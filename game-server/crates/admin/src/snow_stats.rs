@@ -21,6 +21,8 @@ pub(crate) struct SnowMilestoneOut {
     id: u32,
     /// Số hộp hay số khối cần.
     need: u32,
+    /// Mốc hộp: hộp mốc này đếm (0 mọi hộp); mốc đắp luôn 0.
+    item: u32,
     /// Số người đã đạt.
     reached: u64,
     /// Số người đã nhận (bấm Nhận hay nhận qua thư lúc hết đợt).
@@ -46,7 +48,7 @@ pub(crate) struct SnowStatsOut {
     /// Tổng hộp đã mở và tổng Khối Tuyết đã đắp.
     boxes: u64,
     built: u64,
-    /// Số cần tăng dần.
+    /// Theo hộp rồi số cần tăng dần.
     box_milestones: Vec<SnowMilestoneOut>,
     build_milestones: Vec<SnowMilestoneOut>,
     /// Mở nhiều hộp nhất trước, tối đa 20 người.
@@ -60,11 +62,12 @@ fn sorted(rows: &[Milestone], counts: Vec<(u64, u64)>) -> Vec<SnowMilestoneOut> 
         .map(|(m, (reached, claimed))| SnowMilestoneOut {
             id: m.id,
             need: m.need,
+            item: m.item,
             reached,
             claimed,
         })
         .collect();
-    out.sort_by_key(|m| m.need);
+    out.sort_by_key(|m| (m.item, m.need));
     out
 }
 

@@ -5,6 +5,7 @@ using Games.Core.Snow;
 using Games.Core.Spend;
 using Games.Core.Text;
 using Games.UI.Screens;
+using UnityEngine.UI;
 
 namespace Games.EditorTools
 {
@@ -29,10 +30,18 @@ namespace Games.EditorTools
                     new SnowRecipe(824, "Hộp Quà Tuyết Xanh", 0, 1, new[] { Card(819, 1), Card(818, 1), Card(820, 1), Card(821, 1) }),
                 },
                 SnowItem = 822, SnowName = "Khối Tuyết", Built = 18, BuildTop = 50, Boxes = 120,
-                BoxRows = new[]
+                BoxTables = new[]
                 {
-                    SnowRow(1, 50, 2, Card(41, 100000), Card(416, 5)), SnowRow(2, 100, 1, Card(744, 1), Card(39, 5)), SnowRow(3, 200, 0, Card(802, 1), Card(417, 5)),
-                    SnowRow(4, 300, 0, Card(745, 1), Card(418, 3)), SnowRow(5, 500, 0, Card(803, 1), Card(419, 2)),
+                    new SnowBoxTable(823, 120, new[]
+                    {
+                        SnowRow(1, 50, 2, Card(41, 100000), Card(416, 5)), SnowRow(2, 100, 1, Card(744, 1), Card(39, 5)), SnowRow(3, 200, 0, Card(802, 1), Card(417, 5)),
+                        SnowRow(4, 300, 0, Card(745, 1), Card(418, 3)), SnowRow(5, 500, 0, Card(803, 1), Card(419, 2)),
+                    }),
+                    new SnowBoxTable(824, 35, new[]
+                    {
+                        SnowRow(6, 50, 0, Card(41, 100000), Card(416, 5)), SnowRow(7, 100, 0, Card(744, 1), Card(39, 5)), SnowRow(8, 200, 0, Card(802, 1), Card(417, 5)),
+                        SnowRow(9, 300, 0, Card(745, 1), Card(418, 3)), SnowRow(10, 500, 0, Card(803, 1), Card(419, 2)),
+                    }),
                 },
                 BuildRows = new[]
                 {
@@ -41,17 +50,28 @@ namespace Games.EditorTools
             };
         }
 
-        /// <summary>Sự kiện Noel (docs/app/hud-windows.md#sự-kiện-noel) với túi mẫu: hud-snow-craft, -boxes, -build; đuôi -cleanup là ngày thu dọn,
-        /// hud-snow-craft-quantity mở hộp số lượng. Trả null: cửa sổ đã mở ở đây.</summary>
+        static SnowRanking SnowRankingSample(string me)
+        {
+            string[] names = { "Tuyết Sơn", "BăngNhi", me, "LãngKhách", "HồngTuyết", "TiểuLong", "MinhNguyệt", "ThanhPhong", "ĐôngTà", "HànBăng" };
+            uint[] blocks = { 248, 231, 205, 180, 152, 120, 96, 73, 50, 31 };
+            var rows = new SnowRankRow[names.Length];
+            for (int i = 0; i < rows.Length; i++) rows[i] = new SnowRankRow((uint)i + 1, 100 + (ulong)i, names[i], blocks[i]);
+            return new SnowRanking(rows, 3, 205);
+        }
+
+        /// <summary>Sự kiện Noel (docs/app/hud-windows.md#sự-kiện-noel) với túi mẫu: hud-snow-craft, -boxes, -build, -ranking; đuôi -cleanup là ngày thu dọn,
+        /// hud-snow-craft-quantity mở hộp số lượng, hud-snow-boxes-blue chọn bảng Hộp Quà Tuyết Xanh. Trả null: cửa sổ đã mở ở đây.</summary>
         static string MockSnow(WorldHud hud, string part)
         {
             HudState s = hud.State;
             s.Snow = SnowSample(part.EndsWith("-cleanup"));
-            AfterShot.Add(() => s.Snow = SnowInfo.Off);
+            s.SnowRanking = SnowRankingSample(hud.Character != null ? hud.Character.name : "Bạn");
+            AfterShot.Add(() => (s.Snow, s.SnowRanking) = (SnowInfo.Off, null));
             s.Items.Bag.Clear();
             foreach ((int id, int n) in new[] { (819, 14), (818, 9), (817, 6), (821, 3), (822, 4) }) s.Items.Bag.Add(new ItemStack { ItemId = id, Quantity = n, Durability = -1 });
-            hud.Open(part.StartsWith("snow-boxes") ? "snow-boxes" : part.StartsWith("snow-build") ? "snow-build" : "snow-craft");
+            hud.Open(part.StartsWith("snow-boxes") ? "snow-boxes" : part.StartsWith("snow-build") ? "snow-build" : part.StartsWith("snow-ranking") ? "snow-ranking" : "snow-craft");
             if (part.EndsWith("-quantity")) ClickDeep(FindDeep(hud.Windows.CurrentRoot, "Recipe 0"), L.T("snow.button.craft"));
+            if (part.EndsWith("-blue")) Click(FindDeep(hud.Windows.CurrentRoot, "Box 824").GetComponent<Button>());
             return null;
         }
     }

@@ -256,7 +256,11 @@ pub struct Snow {
     pub event: u64,
     /// Số hộp đã mở, số Khối Tuyết đã đắp trong đợt.
     pub boxes: u32,
+    /// Số đã mở của từng loại hộp trong đợt: `(mã hộp, số)`, theo lần mở đầu tiên (mốc hộp có `item`).
+    pub opened: Vec<(u32, u32)>,
     pub built: u32,
+    /// Lúc đắp lần cuối, ms Unix (0: chưa đắp): bảng xếp hạng Người Tuyết, bằng khối thì ai đắp xong trước xếp trên.
+    pub built_at: u64,
     /// Id các mốc đã nhận của từng bảng.
     pub box_claimed: Vec<u32>,
     pub build_claimed: Vec<u32>,

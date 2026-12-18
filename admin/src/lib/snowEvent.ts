@@ -64,3 +64,40 @@ export function materialError(r: SnowRecipe, k: number): string | null {
 
 /** Một loại hộp dưới dạng hộp của màn Mở hộp: mở không mất phí, không đòi cấp. */
 export const recipeBox = (r: SnowRecipe): OpenDef => ({ item: r.item, fee: 0, currency: 1, level: 0, gifts: r.gifts })
+
+/**
+ * Các bảng mốc hộp, mỗi bảng một hộp (`item` của mốc): mọi hộp (0) trước nếu có mốc nào, rồi mọi hộp trong công thức (kể cả
+ * hộp chưa có mốc, để thêm được), cuối cùng hộp lạ (công thức đã bỏ: server báo lỗi khi lưu).
+ */
+export function boxTables(r: Pick<SnowRules, 'recipes' | 'box_milestones'>): number[] {
+  const used = r.box_milestones.map((m) => m.item ?? 0)
+  const out: number[] = used.includes(0) ? [0] : []
+  for (const item of [...r.recipes.map((x) => x.item), ...used]) if (!out.includes(item)) out.push(item)
+  return out
+}
+
+/** Các mốc của bảng hộp `item`, ghi, đọc như một bảng riêng: `seq` là `box_seq` chung (mã mốc không trùng giữa các bảng). */
+export function boxTrack(r: Pick<SnowRules, 'box_milestones' | 'box_seq'>, item: number) {
+  const all = r.box_milestones
+  return {
+    milestones: all.filter((m) => (m.item ?? 0) === item),
+    milestone_seq: all.reduce((a, m) => Math.max(a, m.id), r.box_seq ?? 0),
+  }
+}
+
+/**
+ * Sửa bảng hộp `item` qua `fn` rồi ghi lại vào `box_milestones`: mốc của bảng này đứng chỗ cũ, mốc mới thêm cuối và mang
+ * `item` của bảng.
+ */
+export function setBoxTrack(
+  d: Pick<SnowRules, 'box_milestones' | 'box_seq'>,
+  item: number,
+  fn: (f: { milestones: SnowRules['box_milestones']; milestone_seq?: number }) => void,
+) {
+  const f = boxTrack(d, item)
+  fn(f)
+  const mine = f.milestones.map((m) => ({ ...m, item }))
+  const others = d.box_milestones.filter((m) => (m.item ?? 0) !== item)
+  d.box_milestones = [...others, ...mine]
+  d.box_seq = Math.max(d.box_seq ?? 0, f.milestone_seq ?? 0)
+}

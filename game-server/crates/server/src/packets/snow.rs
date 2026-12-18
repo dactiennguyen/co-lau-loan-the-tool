@@ -16,6 +16,28 @@ pub(crate) mod op {
     pub const BUY: u8 = 3;
     pub const BUILD: u8 = 4;
     pub const CLAIM: u8 = 5;
+    pub const RANKING: u8 = 6;
+}
+
+/// SnowRanking: `u8 n, n × {u32 hạng, u64 mã, str tên, u32 khối, u64 lúc đắp lần cuối}, u32 hạng của mình (0 chưa có tên), u32
+/// khối, u64 lúc` (như RankingList, không có byte tab).
+pub(crate) fn ranking_body(
+    rows: &[game_core::ranking::Row],
+    mine: &game_core::ranking::Mine,
+) -> Vec<u8> {
+    let rows = &rows[..rows.len().min(u8::MAX as usize)];
+    rows.iter()
+        .fold(Writer::new().u8(rows.len() as u8), |w, r| {
+            w.u32(r.rank)
+                .u64(r.id as u64)
+                .str(&r.name)
+                .u32(r.value)
+                .u64(r.at)
+        })
+        .u32(mine.rank)
+        .u32(mine.value)
+        .u64(mine.at)
+        .into_bytes()
 }
 
 /// SnowInfo của một nhân vật lúc `now`; `tab`: thẻ cửa sổ cần mở (0 chỉ cập nhật). `u8 trạng thái (0 tắt: hết gói, 1 đang
@@ -23,8 +45,8 @@ pub(crate) mod op {
 /// đồ, u16 x, u16 y` (chỗ chân như gói Map), `u8 số ô mỗi bên quái không vào gần`, **Hoa Tuyết** `u32 mã (0 không có), str
 /// tên, u32 số phát hôm nay (0 không phát), u8 đã nhận, u64 giá, u8 tiền, u32 còn mua được hôm nay`, **công thức** `u8 n, n ×
 /// {u32 hộp, str tên, u64 phí, u8 tiền, u8 m, m × {u32 mã, str tên, u32 số}}`, **Khối Tuyết** `u32 mã, str tên, u32 đã đắp, u32
-/// mốc cuối`, `u32 hộp đã mở`, rồi hai bảng mốc (hộp, đắp), mỗi bảng `u8 n, n × {u32 mã, u32 số cần, u8 trạng thái, u8 m, m ×
-/// thẻ}` như SpendInfo.
+/// mốc cuối`, `u32 hộp đã mở`, **mốc hộp** `u8 g, g × {u32 hộp (0 mọi hộp), u32 số hộp đó đã mở, bảng}`, rồi bảng mốc đắp;
+/// mỗi bảng `u8 n, n × {u32 mã, u32 số cần, u8 trạng thái, u8 m, m × thẻ}` như SpendInfo.
 pub(crate) fn info_body(cat: &Catalog, r: &SnowRules, s: &Snow, now: u64, tab: u8) -> Vec<u8> {
     let Some(v) = snow::view(r, s, now) else {
         return off_body();
@@ -74,10 +96,16 @@ pub(crate) fn info_body(cat: &Catalog, r: &SnowRules, s: &Snow, now: u64, tab: u
         .u32(v.own.built)
         .u32(r.build_top())
         .u32(v.own.boxes);
-    v.rows
-        .iter()
-        .fold(w, |w, rows| milestones(cat, w, rows))
-        .into_bytes()
+    let tables = v.box_tables();
+    let tables = &tables[..tables.len().min(u8::MAX as usize)];
+    let w = tables.iter().fold(w.u8(tables.len() as u8), |w, t| {
+        milestones(
+            cat,
+            w.u32(t.item).u32(t.opened.min(u32::MAX as u64) as u32),
+            &t.rows,
+        )
+    });
+    milestones(cat, w, &v.rows[1]).into_bytes()
 }
 
 fn milestones(cat: &Catalog, w: Writer, rows: &[Row]) -> Writer {
@@ -104,6 +132,14 @@ pub(crate) fn off_body() -> Vec<u8> {
 pub mod client {
     use super::*;
     pub use crate::packets::spend::client::SpendRow as SnowRow;
+
+    /// Một bảng mốc hộp: hộp (0 mọi hộp), số đã mở, các mốc.
+    #[derive(Debug, Clone, Default, PartialEq, Eq)]
+    pub struct SnowBoxTable {
+        pub item: u32,
+        pub opened: u32,
+        pub rows: Vec<SnowRow>,
+    }
 
     #[derive(Debug, Clone, Default, PartialEq, Eq)]
     pub struct SnowRecipe {
@@ -138,7 +174,7 @@ pub mod client {
         pub built: u32,
         pub build_top: u32,
         pub boxes: u32,
-        pub box_rows: Vec<SnowRow>,
+        pub box_tables: Vec<SnowBoxTable>,
         pub build_rows: Vec<SnowRow>,
     }
 
@@ -213,9 +249,41 @@ pub mod client {
             built: rd.u32()?,
             build_top: rd.u32()?,
             boxes: rd.u32()?,
-            box_rows: rows(&mut rd)?,
+            box_tables: rd.list_u8(|rd| {
+                Some(SnowBoxTable {
+                    item: rd.u32()?,
+                    opened: rd.u32()?,
+                    rows: rows(rd)?,
+                })
+            })?,
             build_rows: rows(&mut rd)?,
         };
         rd.done().then_some(i)
+    }
+
+    pub fn ranking() -> Vec<u8> {
+        vec![op::RANKING]
+    }
+
+    /// SnowRanking: các dòng và dòng của mình.
+    pub fn snow_ranking(
+        payload: &[u8],
+    ) -> Option<(Vec<game_core::ranking::Row>, game_core::ranking::Mine)> {
+        let mut rd = Reader::new(payload);
+        let rows = rd.list_u8(|rd| {
+            Some(game_core::ranking::Row {
+                rank: rd.u32()?,
+                id: rd.u64()? as i64,
+                name: rd.str()?,
+                value: rd.u32()?,
+                at: rd.u64()?,
+            })
+        })?;
+        let mine = game_core::ranking::Mine {
+            rank: rd.u32()?,
+            value: rd.u32()?,
+            at: rd.u64()?,
+        };
+        rd.done().then_some((rows, mine))
     }
 }

@@ -23,6 +23,23 @@ namespace Games.Core.Snow
             return false;
         }
 
+        /// <summary>Có mốc hộp nhận được ở bảng nào đó.</summary>
+        public static bool Ready(IReadOnlyList<SnowBoxTable> tables)
+        {
+            foreach (SnowBoxTable t in tables)
+                if (Ready(t.Rows)) return true;
+            return false;
+        }
+
+        /// <summary>Tên bảng mốc hộp: tên hộp theo công thức, 0 là mọi hộp.</summary>
+        public static string BoxName(SnowInfo i, uint item)
+        {
+            if (item == 0) return L.T("snow.text.all_boxes");
+            foreach (SnowRecipe r in i.Recipes)
+                if (r.ItemId == item) return r.Name;
+            return L.F("snow.text.box_id", ("id", item));
+        }
+
         /// <summary>Số hộp chế được từ túi, nhiều nhất <see cref="CraftMax"/>; <paramref name="have"/>: số món (mã server) đang có,
         /// <paramref name="money"/>: tiền đang có theo loại của phí.</summary>
         public static int Craftable(SnowRecipe r, Func<uint, long> have, Func<int, long> money)

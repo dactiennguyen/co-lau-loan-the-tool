@@ -257,11 +257,13 @@ fn milestone_world() -> Catalog {
         Milestone {
             id: 5,
             need: 10,
+            item: 0,
             items: vec![item(1, 3, true)],
         },
         Milestone {
             id: 4,
             need: 2,
+            item: 0,
             items: vec![item(41, 500, true), item(1, 2, false)],
         },
     ];

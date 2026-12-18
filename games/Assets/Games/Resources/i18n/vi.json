@@ -1815,14 +1815,23 @@
       "free": "Nhận {n} bông",
       "free_taken": "Đã nhận"
     },
+    "ranking": {
+      "blocks": "{n} khối",
+      "column": "Đã đắp",
+      "empty": "Chưa ai đắp Người Tuyết",
+      "not_ranked": "Bạn chưa đắp khối nào nên chưa có tên trong bảng"
+    },
     "tab": {
       "boxes": "Quà mốc",
       "build": "Người Tuyết",
-      "craft": "Chế tạo"
+      "craft": "Chế tạo",
+      "ranking": "Xếp hạng"
     },
     "text": {
+      "all_boxes": "Mọi hộp",
       "all_reached": "Đã đạt mọi mốc",
-      "boxes": "Đã mở {n} hộp quà",
+      "box_head": "Mốc sử dụng {name}",
+      "box_id": "Hộp {id}",
       "built": "Đã đắp {n} khối",
       "buy_left": "Giá {price} {currency}/bông, hôm nay còn mua được {left}",
       "buy_over": "Hết sự kiện, không nhận và mua thêm được nữa",

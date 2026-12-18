@@ -36,6 +36,7 @@ namespace Games.Tests
             public string Buy(int quantity) => Add($"buy {quantity}");
             public string Build(int quantity) => Add($"build {quantity}");
             public string Claim(SnowTrack track, uint id) => Add($"claim {track} {id}");
+            public string AskRanking() => Add("ranking");
         }
 
         static SpendMilestone Row(uint id, uint need, int status) => new SpendMilestone(id, need, status, new[] { new LuckyCard(39, "Quà", 5, true) });
@@ -47,8 +48,14 @@ namespace Games.Tests
             Recipes = new[]
             {
                 new SnowRecipe(823, "Hộp Đỏ", 10000, 1, new[] { new LuckyCard(Scarf, "", 1, false), new LuckyCard(Hat, "", 1, false), new LuckyCard(Red, "", 1, false) }),
+                new SnowRecipe(824, "Hộp Xanh", 0, 1, new[] { new LuckyCard(Flake, "", 1, false) }),
             },
-            SnowItem = Block, SnowName = "Khối Tuyết", Built = 7, BuildTop = 15, Boxes = 120, BoxRows = new[] { Row(1, 50, 2), Row(2, 100, 1), Row(3, 200, 0) },
+            SnowItem = Block, SnowName = "Khối Tuyết", Built = 7, BuildTop = 15, Boxes = 150,
+            BoxTables = new[]
+            {
+                new SnowBoxTable(823, 120, new[] { Row(1, 50, 2), Row(2, 100, 1), Row(3, 200, 0) }),
+                new SnowBoxTable(824, 30, new[] { Row(6, 50, 0), Row(7, 100, 0) }),
+            },
             BuildRows = new[] { Row(1, 5, 1), Row(2, 15, 0) },
         };
 
@@ -99,6 +106,31 @@ namespace Games.Tests
         });
 
         [Test]
+        public void Each_box_has_its_own_milestone_table([Values] bool portrait) => Run(portrait, "snow-boxes", (hud, win, sent) =>
+        {
+            Assert.AreEqual("Mốc sử dụng Hộp Đỏ", TextOf(win(), "Total"));
+            Assert.AreEqual("120 / 200", TextOf(win(), "BarText"));
+            Assert.IsNotNull(Find(Find(win(), "Box 823"), "Dot"), "bảng có mốc nhận được có chấm đỏ");
+            Assert.IsNull(Find(Find(win(), "Box 824"), "Dot"));
+
+            Press(Find(win(), "Box 824"));
+            Assert.AreEqual("Mốc sử dụng Hộp Xanh", TextOf(win(), "Total"));
+            Assert.AreEqual("30 / 50", TextOf(win(), "BarText"), "chỉ đếm Hộp Xanh");
+            Assert.IsNull(Find(win(), "Milestone 1"));
+            Assert.IsNotNull(Find(win(), "Milestone 6"));
+            Assert.IsNull(Find(Find(win(), "Milestone 6"), L.T("snow.button.claim")));
+
+            hud.SnowUpdated();
+            Assert.AreEqual("Mốc sử dụng Hộp Xanh", TextOf(win(), "Total"), "vẽ lại vẫn giữ bảng đang xem");
+            hud.State.Snow = Sample();
+            hud.State.Snow.BoxTables = new[] { hud.State.Snow.BoxTables[0] };
+            hud.SnowUpdated();
+            Assert.AreEqual("Mốc sử dụng Hộp Đỏ", TextOf(win(), "Total"), "bảng đang xem mất thì về bảng đầu");
+            Assert.IsNull(Find(win(), "Box 823"), "một bảng thì không có hàng nút chọn");
+            CollectionAssert.IsEmpty(sent);
+        });
+
+        [Test]
         public void An_open_quantity_box_is_kept_until_it_closes_and_the_window_closes_with_the_event() => Run(false, "snow-craft", (hud, win, sent) =>
         {
             Press(Find(Find(win(), "Recipe 0"), L.T("snow.button.craft")));
@@ -116,6 +148,31 @@ namespace Games.Tests
             Assert.IsNull(win());
             hud.Open("snow-boxes");
             Assert.IsNull(win(), "không có sự kiện thì không mở");
+        });
+
+        // docs/app/hud-windows.md#sự-kiện-noel: thẻ Xếp hạng cạnh Người Tuyết, hỏi lại mỗi lần mở, chạm dòng người khác thì xem thông tin.
+        [Test]
+        public void Ranking_tab_asks_the_server_and_a_row_opens_the_player_info([Values] bool portrait) => Run(portrait, "snow-build", (hud, win, sent) =>
+        {
+            Press(Find(win(), L.T("snow.tab.ranking")));
+            CollectionAssert.AreEqual(new[] { "ranking" }, sent);
+            Assert.AreEqual(L.T("common.text.loading"), TextOf(win(), "Empty"), "chưa có bảng");
+
+            hud.State.SnowRanking = new SnowRanking(new[] { new SnowRankRow(1, 41, "BăngNhi", 30), new SnowRankRow(2, 42, "An", 12) }, 0, 0);
+            hud.SnowUpdated();
+            Assert.AreEqual("BăngNhi", TextOf(Find(win(), "Row 0"), "Name"));
+            Assert.AreEqual("30 khối", TextOf(Find(win(), "Row 0"), "Value"));
+            Assert.IsNotNull(Find(Find(win(), "Row 0"), "Medal"), "top 3 có huy chương");
+            Assert.AreEqual(L.T("snow.ranking.not_ranked"), TextOf(Find(win(), "Mine"), "None"));
+
+            Find(win(), "Row 1").GetComponent<Button>().onClick.Invoke();
+            Assert.IsTrue(hud.Windows.PlayerInfoView.IsOpen, "xem thông tin người đó");
+            hud.Open("snow-ranking");
+            CollectionAssert.AreEqual(new[] { "ranking", "ranking" }, sent, "quay lại thẻ thì hỏi lại");
+            hud.State.SnowRanking = new SnowRanking(new[] { new SnowRankRow(1, 41, "BăngNhi", 31) }, 0, 0);
+            hud.SnowUpdated();
+            Assert.AreEqual("31 khối", TextOf(Find(win(), "Row 0"), "Value"));
+            Assert.AreEqual(2, sent.Count, "vẽ lại thì không hỏi");
         });
 
         [Test]

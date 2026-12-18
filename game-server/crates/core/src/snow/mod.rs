@@ -16,7 +16,7 @@ use crate::common::time::vn_day;
 use crate::data::{Catalog, MobDef};
 use crate::ground;
 use crate::items::{self, Grant};
-use crate::lucky::{attach, by_need, MilestoneItem};
+use crate::lucky::{attach, by_need, Milestone, MilestoneItem};
 use crate::mail::{MailText, NewMail, Queued};
 use crate::model::{Player, Snow};
 use crate::npc_menu::{self, Row as MenuRow};
@@ -239,6 +239,10 @@ pub fn opened(
     begin(cat, p, now, text);
     let s = &mut p.welfare.snow;
     s.boxes = s.boxes.saturating_add(n);
+    match s.opened.iter_mut().find(|(box_, _)| *box_ == item) {
+        Some((_, k)) => *k = k.saturating_add(n),
+        None => s.opened.push((item, n)),
+    }
     let mut rng = Rng::new(seed);
     let got = (0..n)
         .filter(|_| rng.next_f64() * 100.0 < recipe.snow_percent)
@@ -389,6 +393,7 @@ pub fn build(
     out.bag_changed = true;
     let s = &mut p.welfare.snow;
     s.built += qty;
+    s.built_at = now;
     out.notices.push(SnowNotice::Built {
         qty,
         total: s.built,
@@ -396,10 +401,23 @@ pub fn build(
     Ok(())
 }
 
-fn counted(s: &Snow, t: Track) -> (u64, &[u32]) {
+/// Số đã làm mà mốc `m` của bảng `t` đếm: số khối đã đắp; số hộp đã mở, mọi hộp hay riêng hộp `m.item`.
+pub fn done(s: &Snow, t: Track, m: &Milestone) -> u64 {
     match t {
-        Track::Boxes => (s.boxes as u64, &s.box_claimed),
-        Track::Build => (s.built as u64, &s.build_claimed),
+        Track::Build => s.built as u64,
+        Track::Boxes if m.item == 0 => s.boxes as u64,
+        Track::Boxes => s
+            .opened
+            .iter()
+            .find(|(box_, _)| *box_ == m.item)
+            .map_or(0, |&(_, n)| n as u64),
+    }
+}
+
+fn claimed(s: &Snow, t: Track) -> &[u32] {
+    match t {
+        Track::Boxes => &s.box_claimed,
+        Track::Build => &s.build_claimed,
     }
 }
 
@@ -423,10 +441,9 @@ pub fn claim(
     near(cat, p, now, false)?;
     begin(cat, p, now, text);
     let s = p.welfare.snow.clone();
-    let (total, claimed) = counted(&s, t);
     let rows = cat.snow_event.milestones_by_need(t);
-    let got =
-        spend::take(cat, p, rows, total, claimed, id, out).ok_or(SnowError::NoMilestone { id })?;
+    let got = spend::take(cat, p, rows, &|m| done(&s, t, m), claimed(&s, t), id, out)
+        .ok_or(SnowError::NoMilestone { id })?;
     claimed_mut(&mut p.welfare.snow, t).extend(got);
     Ok(())
 }
@@ -456,8 +473,8 @@ pub fn settle(cat: &Catalog, p: &mut Player, now: u64, text: Translate) -> usize
     let mut sent = 0;
     for t in Track::iter() {
         for m in by_need(tables[t.id() as usize]) {
-            let (total, claimed) = counted(&p.welfare.snow, t);
-            if status(m, total, claimed) != READY {
+            let s = &p.welfare.snow;
+            if status(m, done(s, t, m), claimed(s, t)) != READY {
                 continue;
             }
             claimed_mut(&mut p.welfare.snow, t).push(m.id);
@@ -499,6 +516,43 @@ pub struct View<'a> {
     pub rows: [Vec<Row<'a>>; 2],
 }
 
+/// Một bảng mốc hộp: các mốc cùng `item` (0 = mọi hộp), số hộp đó đã mở, các dòng theo `need` tăng dần.
+#[derive(Debug, Clone, PartialEq)]
+pub struct BoxTable<'a> {
+    pub item: u32,
+    pub opened: u64,
+    pub rows: Vec<Row<'a>>,
+}
+
+impl View<'_> {
+    /// Mốc hộp chia theo hộp: bảng mọi hộp trước, rồi theo thứ tự công thức, hộp lạ cuối cùng.
+    pub fn box_tables(&self) -> Vec<BoxTable<'_>> {
+        let mut items: Vec<u32> = Vec::new();
+        let order = std::iter::once(0)
+            .chain(self.rules.recipes.iter().map(|x| x.item))
+            .chain(self.rows[0].iter().map(|r| r.milestone.item));
+        for item in order {
+            if !items.contains(&item) && self.rows[0].iter().any(|r| r.milestone.item == item) {
+                items.push(item);
+            }
+        }
+        items
+            .into_iter()
+            .map(|item| {
+                let rows: Vec<Row> = self.rows[0]
+                    .iter()
+                    .filter(|r| r.milestone.item == item)
+                    .cloned()
+                    .collect();
+                let opened = rows
+                    .first()
+                    .map_or(0, |r| done(&self.own, Track::Boxes, r.milestone));
+                BoxTable { item, opened, rows }
+            })
+            .collect()
+    }
+}
+
 pub fn view<'a>(r: &'a SnowRules, s: &Snow, now: u64) -> Option<View<'a>> {
     let phase = r.phase(now);
     if !phase.visible() {
@@ -506,12 +560,11 @@ pub fn view<'a>(r: &'a SnowRules, s: &Snow, now: u64) -> Option<View<'a>> {
     }
     let own = current(r, s, now);
     let rows = [Track::Boxes, Track::Build].map(|t| {
-        let (total, claimed) = counted(&own, t);
         r.milestones_by_need(t)
             .into_iter()
             .map(|m| Row {
                 milestone: m,
-                status: status(m, total, claimed),
+                status: status(m, done(&own, t, m), claimed(&own, t)),
             })
             .collect()
     });

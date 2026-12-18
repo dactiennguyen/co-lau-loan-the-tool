@@ -1904,6 +1904,8 @@ export interface LuckyMilestoneItem {
 export interface LuckyMilestone {
   id: number;
   need: number;
+  /** Chỉ mốc hộp của Sự kiện Noel: mốc đếm số hộp mã này đã mở (một hộp trong `recipes`); 0 hay không có là mọi hộp. */
+  item?: number;
   items: LuckyMilestoneItem[];
 }
 
@@ -2009,8 +2011,9 @@ export interface SnowStats {
   players: number;
   boxes: number;
   built: number;
-  boxMilestones: { id: number; need: number; reached: number; claimed: number }[];
-  buildMilestones: { id: number; need: number; reached: number; claimed: number }[];
+  /** Theo hộp (`item`, 0 mọi hộp) rồi số cần. */
+  boxMilestones: { id: number; need: number; item: number; reached: number; claimed: number }[];
+  buildMilestones: { id: number; need: number; item: number; reached: number; claimed: number }[];
   top: { characterId: number; name: string; boxes: number; built: number }[];
 }
 

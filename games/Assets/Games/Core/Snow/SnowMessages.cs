@@ -24,6 +24,9 @@ namespace Games.Core.Snow
         Craft = 1,
         Boxes = 2,
         Build = 3,
+
+        /// <summary>Bảng xếp hạng Người Tuyết, chỉ của client (server không gửi thẻ này).</summary>
+        Ranking = 4,
     }
 
     /// <summary>Bảng mốc của gói nhận quà.</summary>
@@ -101,6 +104,20 @@ namespace Games.Core.Snow
         }
     }
 
+    /// <summary>Một bảng mốc hộp: các mốc đếm số hộp <see cref="ItemId"/> đã dùng (0: mọi hộp cộng lại).</summary>
+    public sealed class SnowBoxTable
+    {
+        public readonly uint ItemId, Opened;
+        public readonly IReadOnlyList<SpendMilestone> Rows;
+
+        public SnowBoxTable(uint item, uint opened, IReadOnlyList<SpendMilestone> rows)
+        {
+            ItemId = item;
+            Opened = opened;
+            Rows = rows;
+        }
+    }
+
     /// <summary>SnowInfo đã đọc. Mã món là mã của server.</summary>
     public sealed class SnowInfo
     {
@@ -120,11 +137,49 @@ namespace Games.Core.Snow
         public uint SnowItem;
         public string SnowName = "";
 
-        /// <summary>Số khối đã đắp, số khối của mốc cuối, số hộp đã mở.</summary>
+        /// <summary>Số khối đã đắp, số khối của mốc cuối, số hộp đã mở (mọi loại).</summary>
         public uint Built, BuildTop, Boxes;
-        public IReadOnlyList<SpendMilestone> BoxRows = new SpendMilestone[0], BuildRows = new SpendMilestone[0];
+
+        /// <summary>Mốc hộp, mỗi loại hộp một bảng (bảng mọi hộp trước, rồi theo thứ tự công thức).</summary>
+        public IReadOnlyList<SnowBoxTable> BoxTables = new SnowBoxTable[0];
+        public IReadOnlyList<SpendMilestone> BuildRows = new SpendMilestone[0];
 
         public bool Running => State == SnowState.Running;
+    }
+
+    /// <summary>Một dòng của bảng xếp hạng Người Tuyết.</summary>
+    public sealed class SnowRankRow
+    {
+        public SnowRankRow(uint rank, ulong id, string name, uint blocks)
+        {
+            Rank = rank;
+            Id = id;
+            Name = name;
+            Blocks = blocks;
+        }
+
+        public uint Rank { get; }
+        /// <summary>Mã nhân vật (ID nhân vật hiện ra là 100000000 + mã).</summary>
+        public ulong Id { get; }
+        public string Name { get; }
+        /// <summary>Số Khối Tuyết đã đắp trong đợt.</summary>
+        public uint Blocks { get; }
+    }
+
+    /// <summary>Bảng xếp hạng Người Tuyết đã đọc (game-server/docs/rules/snow.md#bảng-xếp-hạng): top theo số khối đã đắp, hạng của mình.</summary>
+    public sealed class SnowRanking
+    {
+        public SnowRanking(IReadOnlyList<SnowRankRow> rows, uint myRank, uint myBlocks)
+        {
+            Rows = rows;
+            MyRank = myRank;
+            MyBlocks = myBlocks;
+        }
+
+        public IReadOnlyList<SnowRankRow> Rows { get; }
+        /// <summary>Hạng của mình, 0 khi chưa đắp khối nào.</summary>
+        public uint MyRank { get; }
+        public uint MyBlocks { get; }
     }
 
     /// <summary>Gói Sự kiện Noel (game-server/docs/rules/snow.md#gói). Vector byte: game-server/tests/vectors/protocol.txt.</summary>
@@ -133,7 +188,7 @@ namespace Games.Core.Snow
         /// <summary>Mã mốc 0: mọi mốc đang nhận được của bảng.</summary>
         public const uint All = 0;
 
-        const int DoInfo = 0, DoCraft = 1, DoFree = 2, DoBuy = 3, DoBuild = 4, DoClaim = 5;
+        const int DoInfo = 0, DoCraft = 1, DoFree = 2, DoBuy = 3, DoBuild = 4, DoClaim = 5, DoRanking = 6;
 
         /// <summary>Snow (C2S 290), hỏi lại SnowInfo: <c>u8 0</c>.</summary>
         public static byte[] Ask() => new PacketWriter().U8(DoInfo).ToArray();
@@ -153,12 +208,39 @@ namespace Games.Core.Snow
         /// <summary>Nhận quà mốc: <c>u8 5, u8 bảng, u32 mã mốc</c> (<see cref="All"/>: mọi mốc nhận được).</summary>
         public static byte[] Claim(SnowTrack track, uint id) => new PacketWriter().U8(DoClaim).U8((int)track).U32(id).ToArray();
 
+        /// <summary>Hỏi bảng xếp hạng Người Tuyết: <c>u8 6</c>; server trả SnowRanking.</summary>
+        public static byte[] AskRanking() => new PacketWriter().U8(DoRanking).ToArray();
+
+        /// <summary>
+        /// SnowRanking (S2C 291): <c>u8 n, n × {u32 hạng, u64 mã nhân vật, str tên, u32 khối đã đắp, u64 lúc đắp lần cuối}, u32 hạng của mình
+        /// (0 chưa có tên), u32 khối, u64 lúc</c>.
+        /// </summary>
+        public static SnowRanking Ranking(byte[] payload)
+        {
+            var r = new PacketReader(payload);
+            int n = r.U8();
+            var rows = new List<SnowRankRow>(n);
+            for (int i = 0; i < n; i++)
+            {
+                uint rank = r.U32();
+                ulong id = r.U64();
+                string name = r.Str();
+                uint blocks = r.U32();
+                r.U64();
+                rows.Add(new SnowRankRow(rank, id, name, blocks));
+            }
+            uint myRank = r.U32(), myBlocks = r.U32();
+            r.U64();
+            r.End();
+            return new SnowRanking(rows, myRank, myBlocks);
+        }
+
         /// <summary>
         /// SnowInfo (S2C 290): <c>u8 trạng thái</c> (0: hết gói), <c>u8 thẻ, str tên, u64 hết sự kiện, u64 hết thu dọn</c>, NPC <c>u32 mã,
         /// str tên, u16 bản đồ, u16 x, u16 y, u8 số ô quái không vào gần</c>, Hoa Tuyết <c>u32 mã, str tên, u32 phát, u8 đã nhận, u64 giá, u8 tiền, u32 còn mua
         /// được</c>, công thức <c>u8 n, n × {u32 hộp, str tên, u64 phí, u8 tiền, u8 m, m × {u32 mã, str tên, u32 số}}</c>, <c>u32 Khối Tuyết,
-        /// str tên, u32 đã đắp, u32 mốc cuối, u32 hộp đã mở</c>, hai bảng mốc (hộp, đắp) như SpendInfo. Trạng thái lạ coi như không có sự
-        /// kiện.
+        /// str tên, u32 đã đắp, u32 mốc cuối, u32 hộp đã mở</c>, mốc hộp <c>u8 g, g × {u32 hộp (0 mọi hộp), u32 đã mở, bảng}</c>, bảng mốc
+        /// đắp; mỗi bảng như SpendInfo. Trạng thái lạ coi như không có sự kiện.
         /// </summary>
         public static SnowInfo Info(byte[] payload)
         {
@@ -177,7 +259,14 @@ namespace Games.Core.Snow
             i.Built = r.U32();
             i.BuildTop = r.U32();
             i.Boxes = r.U32();
-            i.BoxRows = Rows(r);
+            int g = r.U8();
+            var tables = new List<SnowBoxTable>(g);
+            for (int k = 0; k < g; k++)
+            {
+                uint item = r.U32(), opened = r.U32();
+                tables.Add(new SnowBoxTable(item, opened, Rows(r)));
+            }
+            i.BoxTables = tables;
             i.BuildRows = Rows(r);
             r.End();
             return i;

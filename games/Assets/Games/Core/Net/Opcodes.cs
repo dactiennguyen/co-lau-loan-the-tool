@@ -189,8 +189,8 @@ namespace Games.Core.Net
             /// <summary>Kho đồ: cất vào, lấy ra, sắp xếp (<c>Games.Core.Stash.StashMessages</c>); luôn trả Stash. Chỉ gửi sau khi đã nhận S2C
             /// Stash trong phiên này.</summary>
             public const int Stash = 280;
-            /// <summary>Sự kiện Noel: chế hộp, Hoa Tuyết, đắp Người Tuyết, nhận quà mốc (<c>Games.Core.Snow.SnowMessages</c>); luôn trả
-            /// SnowInfo. Chỉ gửi khi SnowInfo gần nhất nói đang có sự kiện.</summary>
+            /// <summary>Sự kiện Noel: chế hộp, Hoa Tuyết, đắp Người Tuyết, nhận quà mốc (<c>Games.Core.Snow.SnowMessages</c>); trả
+            /// SnowInfo, riêng việc 6 (bảng xếp hạng) trả SnowRanking. Chỉ gửi khi SnowInfo gần nhất nói đang có sự kiện.</summary>
             public const int Snow = 290;
         }
 
@@ -358,6 +358,8 @@ namespace Games.Core.Net
             /// <summary>Sự kiện Noel (<c>Games.Core.Snow.SnowMessages</c>): lúc vào game khi có sự kiện, mỗi khi đổi, NPC bảo mở cửa sổ, và trả
             /// lời mọi C2S Snow.</summary>
             public const int SnowInfo = 290;
+            /// <summary>Bảng xếp hạng Người Tuyết (<c>Games.Core.Snow.SnowMessages.Ranking</c>), trả lời C2S Snow việc 6.</summary>
+            public const int SnowRanking = 291;
         }
     }
 }

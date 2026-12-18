@@ -58,6 +58,7 @@ namespace Games.UI.Screens
             if (!_snowDirty) return;
             _snowDirty = false;
             _hud.State.Snow = _snow.Info;
+            _hud.State.SnowRanking = _snow.Ranking;
             _hud.SnowUpdated();
         }
 

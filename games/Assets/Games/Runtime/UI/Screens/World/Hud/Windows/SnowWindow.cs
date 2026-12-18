@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Games.Core.Items;
 using Games.Core.Lucky;
 using Games.Core.Snow;
+using Games.Core.Social;
 using Games.Core.Spend;
 using Games.Core.Text;
 using Games.UI.Specs;
@@ -16,8 +17,10 @@ using static Games.UI.Screens.HudChrome;
 namespace Games.UI.Screens
 {
     /// <summary>
-    /// Cửa sổ Sự kiện Noel (docs/app/hud-windows.md#sự-kiện-noel): thẻ Chế tạo (hộp quà, Hoa Tuyết), Quà mốc (số hộp đã mở), Người Tuyết (đắp
-    /// Khối Tuyết). Mọi tên, số, công thức, quà lấy từ SnowInfo, số món từ túi. Thiếu nguyên liệu hay tiền vẫn gửi: server báo thiếu gì.
+    /// Cửa sổ Sự kiện Noel (docs/app/hud-windows.md#sự-kiện-noel): thẻ Chế tạo (hộp quà, Hoa Tuyết), Quà mốc (mỗi loại hộp một bảng mốc
+    /// sử dụng, chọn bằng hàng nút tên hộp), Người Tuyết (đắp
+    /// Khối Tuyết), Xếp hạng (số khối đã đắp, chạm dòng xem thông tin người đó). Mọi tên, số, công thức, quà lấy từ SnowInfo, số món từ túi.
+    /// Thiếu nguyên liệu hay tiền vẫn gửi: server báo thiếu gì.
     /// </summary>
     sealed class SnowWindow : HudWindowBase
     {
@@ -25,10 +28,13 @@ namespace Games.UI.Screens
 
         public SnowWindow(HudWindows host) : base(host) { }
 
-        static readonly SnowTab[] TabOrder = { SnowTab.Craft, SnowTab.Boxes, SnowTab.Build };
+        static readonly SnowTab[] TabOrder = { SnowTab.Craft, SnowTab.Boxes, SnowTab.Build, SnowTab.Ranking };
 
         readonly HudQuantityBox _quantity = new HudQuantityBox();
         SnowTab _tab = SnowTab.Craft;
+
+        /// <summary>Hộp của bảng mốc đang xem ở thẻ Quà mốc; không còn bảng đó thì lấy bảng đầu.</summary>
+        uint _boxTable;
         object _shown;
         bool _stale;
 
@@ -38,6 +44,8 @@ namespace Games.UI.Screens
         public void Open(SnowTab tab)
         {
             if (Info.State == SnowState.Off) return;
+            // Mỗi lần mở thẻ Xếp hạng thì hỏi lại; bảng cũ (nếu có) hiện trong lúc chờ.
+            if (tab == SnowTab.Ranking && (_tab != tab || Current != Name)) Hud.SnowHandler?.AskRanking();
             _tab = tab;
             Draw();
         }
@@ -60,14 +68,26 @@ namespace Games.UI.Screens
             UiKit.Txt(f, "Time", SnowBoard.TimeLine(Info, DateTimeOffset.UtcNow),
                 TextStyle.Heading(Spec.TextSize, GroupInk, StageMode.Portrait ? TextAnchor.MiddleCenter : TextAnchor.MiddleRight).Wrapped(), lay.Time);
             if (_tab == SnowTab.Craft) Craft(f, lay);
-            else if (_tab == SnowTab.Boxes) Track(f, SnowTrack.Boxes, lay.Body);
+            else if (_tab == SnowTab.Boxes) Boxes(f, lay.Body);
+            else if (_tab == SnowTab.Ranking) Ranking(f, lay.Body);
             else Build(f, lay);
         }
 
-        static string TabName(SnowTab tab) =>
-            L.T(tab == SnowTab.Craft ? "snow.tab.craft" : tab == SnowTab.Boxes ? "snow.tab.boxes" : "snow.tab.build");
+        static string TabName(SnowTab tab) => L.T(tab switch
+        {
+            SnowTab.Craft => "snow.tab.craft",
+            SnowTab.Boxes => "snow.tab.boxes",
+            SnowTab.Ranking => "snow.tab.ranking",
+            _ => "snow.tab.build",
+        });
 
-        bool Ready(SnowTab tab) => tab == SnowTab.Boxes ? SnowBoard.Ready(Info.BoxRows) : tab == SnowTab.Build ? SnowBoard.Ready(Info.BuildRows) : FreeReady;
+        bool Ready(SnowTab tab) => tab switch
+        {
+            SnowTab.Boxes => SnowBoard.Ready(Info.BoxTables),
+            SnowTab.Build => SnowBoard.Ready(Info.BuildRows),
+            SnowTab.Craft => FreeReady,
+            _ => false,
+        };
 
         bool FreeReady => Info.Running && Info.Token.ItemId != 0 && Info.Token.Free > 0 && !Info.Token.FreeTaken;
 
@@ -154,18 +174,48 @@ namespace Games.UI.Screens
             int all = (int)Math.Min(Math.Max(1, have), ushort.MaxValue);
             Btn(p, L.T("snow.button.build_one"), have > 0, lay.BuildOne, () => Send(() => Hud.SnowHandler.Build(1)));
             Btn(p, L.T("snow.button.build_all"), have > 0, lay.BuildAll, () => Send(() => Hud.SnowHandler.Build(all)));
-            Track(f, SnowTrack.Build, lay.BuildList);
+            Track(f, SnowTrack.Build, Info.BuildRows, Info.Built, L.F("snow.text.built", ("n", Dots(Info.Built))), lay.BuildList);
+        }
+
+        // ---- Thẻ Quà mốc: mỗi loại hộp một bảng ----
+
+        void Boxes(RectTransform f, Rect r)
+        {
+            IReadOnlyList<SnowBoxTable> tables = Info.BoxTables;
+            if (tables.Count == 0) return;
+            SnowBoxTable shown = tables[0];
+            foreach (SnowBoxTable t in tables)
+                if (t.ItemId == _boxTable) shown = t;
+            _boxTable = shown.ItemId;
+            if (tables.Count > 1)
+            {
+                float w = Mathf.Min(Spec.BoxTabs.MaxW, (r.width - Spec.BoxTabs.Gap * (tables.Count - 1)) / tables.Count);
+                for (int i = 0; i < tables.Count; i++)
+                {
+                    SnowBoxTable t = tables[i];
+                    Image bg = Tab(f, SnowBoard.BoxName(Info, t.ItemId), t == shown, r.x + (w + Spec.BoxTabs.Gap) * i, r.y, w, Spec.BoxTabs.H, () =>
+                    {
+                        _boxTable = t.ItemId;
+                        Draw();
+                    });
+                    bg.name = "Box " + t.ItemId;
+                    if (SnowBoard.Ready(t.Rows)) UiKit.Img(bg.transform, "Dot", HudClusterSpec.BadgeDot, w - Spec.Tabs.DotSize - Spec.Tabs.DotInset, Spec.Tabs.DotInset,
+                        Spec.Tabs.DotSize, Spec.Tabs.DotSize);
+                }
+                float down = Spec.BoxTabs.H + Spec.BoxTabs.Below;
+                r = new Rect(r.x, r.y + down, r.width, r.height - down);
+            }
+            Track(f, SnowTrack.Boxes, shown.Rows, shown.Opened, L.F("snow.text.box_head", ("name", SnowBoard.BoxName(Info, shown.ItemId))), r);
         }
 
         // ---- Bảng mốc (Quà mốc, Người Tuyết) ----
 
-        void Track(RectTransform f, SnowTrack track, Rect r)
+        /// <param name="total">số đã làm mà các mốc này đếm.</param>
+        /// <param name="head">dòng đầu bảng.</param>
+        void Track(RectTransform f, SnowTrack track, IReadOnlyList<SpendMilestone> rows, uint total, string head, Rect r)
         {
-            bool boxes = track == SnowTrack.Boxes;
-            IReadOnlyList<SpendMilestone> rows = boxes ? Info.BoxRows : Info.BuildRows;
-            uint total = boxes ? Info.Boxes : Info.Built;
             bool ready = SnowBoard.Ready(rows);
-            UiKit.Txt(f, "Total", L.F(boxes ? "snow.text.boxes" : "snow.text.built", ("n", Dots(total))), TextStyle.Heading(Spec.TitleSize, Ink, TextAnchor.MiddleLeft), r.x, r.y,
+            UiKit.Txt(f, "Total", head, TextStyle.Heading(Spec.TitleSize, Ink, TextAnchor.MiddleLeft), r.x, r.y,
                 r.width - Spec.Track.ButtonW - Spec.Row.Gap, Spec.Track.HeadH);
             GiftBtn(f, L.T("snow.button.claim_all"), ready, r.xMax - Spec.Track.ButtonW, r.y, Spec.Track.ButtonW, Spec.Track.HeadH,
                 () => { if (ready) Send(() => Hud.SnowHandler.Claim(track, SnowMessages.All)); });
@@ -199,6 +249,59 @@ namespace Games.UI.Screens
                 UiKit.Txt(row, "Status", L.T(claimed ? "snow.text.claimed" : "snow.text.not_yet"), TextStyle.Heading(Spec.TextSize, Muted, TextAnchor.MiddleCenter), bx, by,
                     Spec.Row.ButtonW, Spec.Row.ButtonH);
             return h;
+        }
+
+        // ---- Thẻ Xếp hạng ----
+
+        void Ranking(RectTransform f, Rect b)
+        {
+            SnowRanking board = S.SnowRanking;
+            float x0 = Spec.Board.Pad, nameW = b.width - 2 * Spec.Board.Pad - Spec.Board.RankW - Spec.Board.ValueW;
+            TextStyle head = TextStyle.Heading(Spec.Board.HeadSize, Muted, TextAnchor.MiddleCenter);
+            UiKit.Txt(f, "HeadRank", L.T("ranking.head.rank"), head, b.x + x0, b.y, Spec.Board.RankW, Spec.Board.HeadH);
+            UiKit.Txt(f, "HeadName", L.T("ranking.head.name"), head, b.x + x0 + Spec.Board.RankW, b.y, nameW, Spec.Board.HeadH);
+            UiKit.Txt(f, "HeadValue", L.T("snow.ranking.column"), head, b.xMax - x0 - Spec.Board.ValueW, b.y, Spec.Board.ValueW, Spec.Board.HeadH);
+
+            float listY = b.y + Spec.Board.HeadH, listH = b.height - Spec.Board.HeadH - Spec.Board.MineH - Spec.Board.MineGap;
+            RectTransform list = Scroll(f, "Rows", b.x, listY, b.width, listH, out _);
+            int n = board != null ? board.Rows.Count : 0;
+            string me = Hud.Character != null ? Hud.Character.name : null;
+            for (int i = 0; i < n; i++)
+            {
+                SnowRankRow r = board.Rows[i];
+                Rect at = new Rect(0, (Spec.Board.RowH + Spec.Board.RowGap) * i, b.width, Spec.Board.RowH);
+                Image row = GiftFrame(list, "Row " + i, r.Name == me ? WelfareSpec.Frames.CodeRowUsed : WelfareSpec.Frames.CodeRow, at);
+                RankCells(row.transform, r.Rank, r.Name, r.Blocks, b.width);
+                if (r.Name != me) UiKit.Click(row, () => Host.PlayerInfo((long)r.Id, r.Name, InfoFrom.Ranking, () => Open(SnowTab.Ranking))).transition = Selectable.Transition.None;
+            }
+            ContentHeight(list, Mathf.Max(listH, (Spec.Board.RowH + Spec.Board.RowGap) * n - Spec.Board.RowGap));
+            if (n == 0)
+                UiKit.Txt(f, "Empty", L.T(board == null ? "common.text.loading" : "snow.ranking.empty"), TextStyle.Heading(Spec.TextSize, Muted, TextAnchor.MiddleCenter),
+                    b.x, listY, b.width, listH);
+
+            Rect mine = new Rect(b.x, b.yMax - Spec.Board.MineH, b.width, Spec.Board.MineH);
+            Image mineRow = Card(f, "Mine", HudCommonSpec.RowCardSelected, mine);
+            if (board == null) return;
+            if (board.MyRank == 0)
+                UiKit.Txt(mineRow.transform, "None", L.T("snow.ranking.not_ranked"), TextStyle.Heading(Spec.TextSize, Ink, TextAnchor.MiddleCenter), 0, 0, mine.width, mine.height);
+            else RankCells(mineRow.transform, board.MyRank, me ?? "", board.MyBlocks, mine.width, mine.height);
+        }
+
+        /// <summary>Hạng (1–3 có huy chương), tên, số khối trong một dòng rộng <paramref name="w"/>.</summary>
+        static void RankCells(Transform row, uint rank, string name, uint blocks, float w, float h = Spec.Board.RowH)
+        {
+            float x0 = Spec.Board.Pad, nameW = w - 2 * Spec.Board.Pad - Spec.Board.RankW - Spec.Board.ValueW;
+            if (rank >= 1 && rank <= HudRankingSpec.Row.MedalCount)
+            {
+                UiKit.Img(row, "Medal", HudRankingSpec.Row.MedalPrefix + rank, x0 + (Spec.Board.RankW - Spec.Board.MedalW) / 2, (h - Spec.Board.MedalH) / 2,
+                    Spec.Board.MedalW, Spec.Board.MedalH);
+                UiKit.Txt(row, "Rank", rank.ToString(), TextStyle.Heading(Spec.Board.RankSize, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline),
+                    x0, 0, Spec.Board.RankW, h);
+            }
+            else UiKit.Txt(row, "Rank", rank.ToString(), TextStyle.Heading(Spec.Board.RankSize, Ink, TextAnchor.MiddleCenter), x0, 0, Spec.Board.RankW, h);
+            UiKit.Txt(row, "Name", NoTags(name), TextStyle.Heading(Spec.Board.NameSize, Ink, TextAnchor.MiddleCenter), x0 + Spec.Board.RankW, 0, nameW, h);
+            UiKit.Txt(row, "Value", L.F("snow.ranking.blocks", ("n", Dots(blocks))), TextStyle.Heading(Spec.Board.ValueSize, OwnedInk, TextAnchor.MiddleCenter),
+                w - x0 - Spec.Board.ValueW, 0, Spec.Board.ValueW, h);
         }
 
         /// <summary>Ô món: chạm thì mở Chi tiết món.</summary>
@@ -270,7 +373,7 @@ namespace Games.UI.Screens
             var counts = new System.Text.StringBuilder();
             foreach (SnowRecipe r in Info.Recipes)
                 foreach (LuckyCard m in r.Materials) counts.Append(S.Carried(m.ItemId)).Append(' ');
-            return (Info, counts.ToString(), S.Carried(Info.Token.ItemId), S.Carried(Info.SnowItem), S.Money.Xu, S.Money.XuLock, S.Money.Luong);
+            return (Info, counts.ToString(), S.Carried(Info.Token.ItemId), S.Carried(Info.SnowItem), S.Money.Xu, S.Money.XuLock, S.Money.Luong, S.SnowRanking);
         }
 
         static string Currency(int currency) =>

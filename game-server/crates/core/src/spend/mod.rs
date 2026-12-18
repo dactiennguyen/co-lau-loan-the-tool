@@ -117,8 +117,16 @@ pub fn claim(
     }
     let (total, claimed) = progress(r, &p.welfare.spend);
     let claimed = claimed.to_vec();
-    let got = take(cat, p, r.milestones_by_need(), total, &claimed, id, out)
-        .ok_or(SpendError::NoMilestone { id })?;
+    let got = take(
+        cat,
+        p,
+        r.milestones_by_need(),
+        &|_| total,
+        &claimed,
+        id,
+        out,
+    )
+    .ok_or(SpendError::NoMilestone { id })?;
     p.welfare.spend.claimed.extend(got);
     Ok(())
 }
@@ -129,18 +137,18 @@ pub(crate) fn take(
     cat: &Catalog,
     p: &mut Player,
     rows: Vec<&Milestone>,
-    total: u64,
+    total: &dyn Fn(&Milestone) -> u64,
     claimed: &[u32],
     id: u32,
     out: &mut Outcome,
 ) -> Option<Vec<u32>> {
     let targets: Vec<&Milestone> = if id == ALL {
         rows.into_iter()
-            .filter(|m| status(m, total, claimed) == READY)
+            .filter(|m| status(m, total(m), claimed) == READY)
             .collect()
     } else {
         let m = rows.into_iter().find(|m| m.id == id)?;
-        match status(m, total, claimed) {
+        match status(m, total(m), claimed) {
             CLAIMED => {
                 out.notices.push(WelfareNotice::Already);
                 return Some(Vec::new());

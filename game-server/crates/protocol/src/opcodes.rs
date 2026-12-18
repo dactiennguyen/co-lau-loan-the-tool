@@ -190,8 +190,9 @@ pub mod c2s {
     pub const STASH: u16 = 280;
     /// Sự kiện Noel (`docs/rules/snow.md#gói`) [project đặt]: `u8 việc`; 0 hỏi lại; 1 chế hộp `u32 mã hộp, u16 số`; 2 nhận Hoa
     /// Tuyết của ngày; 3 mua Hoa Tuyết `u16 số`; 4 đắp Người Tuyết `u16 số khối`; 5 nhận quà mốc `u8 bảng (0 hộp đã mở, 1 khối
-    /// đã đắp), u32 mã mốc` (0: mọi mốc nhận được). Luôn trả SnowInfo. Client chỉ gửi khi cửa sổ đang mở (đã nhận SnowInfo),
-    /// nên không gửi gói lạ tới server cũ. Không dùng được trong trận.
+    /// đã đắp), u32 mã mốc` (0: mọi mốc nhận được); 6 bảng xếp hạng Người Tuyết (trả SnowRanking, không có sự kiện thì
+    /// SnowInfo tắt). Việc 0–5 luôn trả SnowInfo. Client chỉ gửi khi cửa sổ đang mở (đã nhận SnowInfo), nên không gửi gói lạ
+    /// tới server cũ. Không dùng được trong trận.
     pub const SNOW: u16 = 290;
 }
 
@@ -430,4 +431,8 @@ pub mod s2c {
     /// (`server/src/packets/snow.rs`). Gửi lúc vào game khi sự kiện đang mở và mỗi khi đổi; client tự thêm, bỏ NPC theo gói này.
     /// Client cũ không đăng ký nên bỏ qua (không thấy NPC).
     pub const SNOW_INFO: u16 = 290;
+    /// Bảng xếp hạng Người Tuyết (`docs/rules/snow.md#bảng-xếp-hạng`) [project đặt], trả việc 6 của Snow: `u8 n, n × {u32 hạng,
+    /// u64 mã nhân vật, str tên, u32 khối đã đắp, u64 lúc đắp lần cuối}, u32 hạng của mình (0 chưa có tên), u32 khối, u64 lúc`.
+    /// Gói thêm, client cũ không hỏi nên không nhận: không tăng giao thức.
+    pub const SNOW_RANKING: u16 = 291;
 }

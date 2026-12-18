@@ -13,6 +13,8 @@ namespace Games.UI.Screens
         string Buy(int quantity);
         string Build(int quantity);
         string Claim(SnowTrack track, uint id);
+        /// <summary>Hỏi bảng xếp hạng Người Tuyết; bảng về sau bằng <see cref="HudState.SnowRanking"/>.</summary>
+        string AskRanking();
     }
 
     public sealed partial class WorldHud

@@ -10,6 +10,9 @@ namespace Games.UI.Screens
         /// <summary>Sự kiện Noel (docs/app/hud-windows.md#sự-kiện-noel); <see cref="SnowInfo.Off"/> khi không có sự kiện.</summary>
         public SnowInfo Snow = SnowInfo.Off;
 
+        /// <summary>Bảng xếp hạng Người Tuyết lần hỏi gần nhất; null khi chưa có.</summary>
+        public SnowRanking SnowRanking;
+
         /// <summary>Số món mã server <paramref name="item"/> trong túi, gộp mọi chồng (khoá và không khoá).</summary>
         public long Carried(uint item)
         {

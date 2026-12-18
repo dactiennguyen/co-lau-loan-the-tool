@@ -78,7 +78,9 @@ use super::smith::shop_body;
 use super::smith::{quote_body, result_body as smith_result_body};
 use super::snapshots::player;
 use super::snow::client as snow_client;
-use super::snow::{info_body as snow_info_body, off_body as snow_off_body};
+use super::snow::{
+    info_body as snow_info_body, off_body as snow_off_body, ranking_body as snow_ranking_body,
+};
 use super::social::client as social_client;
 use super::social::{blocks_body, info_body as player_info_body, info_missing_body, report_body};
 use super::spend::client as spend_client;
@@ -1131,6 +1133,7 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
         ("c2s", "Snow(buy)", c2s::SNOW, snow_client::buy(4)),
         ("c2s", "Snow(build)", c2s::SNOW, snow_client::build(9)),
         ("c2s", "Snow(claim)", c2s::SNOW, snow_client::claim(1, 2)),
+        ("c2s", "Snow(ranking)", c2s::SNOW, snow_client::ranking()),
         ("s2c", "SnowInfo", s2c::SNOW_INFO, snow_sample(1, 2)),
         (
             "s2c",
@@ -1139,6 +1142,40 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             snow_sample(15 * 24, 0),
         ),
         ("s2c", "SnowInfo(off)", s2c::SNOW_INFO, snow_off_body()),
+        (
+            "s2c",
+            "SnowRanking",
+            s2c::SNOW_RANKING,
+            snow_ranking_body(
+                &[
+                    game_core::ranking::Row {
+                        rank: 1,
+                        id: 100_000_007,
+                        name: "Tuyết".into(),
+                        value: 30,
+                        at: 1_798_000_000_000,
+                    },
+                    game_core::ranking::Row {
+                        rank: 2,
+                        id: 12,
+                        name: "An".into(),
+                        value: 30,
+                        at: 1_798_000_500_000,
+                    },
+                ],
+                &game_core::ranking::Mine {
+                    rank: 2,
+                    value: 30,
+                    at: 1_798_000_500_000,
+                },
+            ),
+        ),
+        (
+            "s2c",
+            "SnowRanking(unranked)",
+            s2c::SNOW_RANKING,
+            snow_ranking_body(&[], &game_core::ranking::Mine::default()),
+        ),
         // ---- Sự kiện Noel: hết ----
         // ---- 14: Sổ danh hiệu ----
         ("c2s", "Titles", c2s::TITLES, Vec::new()),
@@ -2951,11 +2988,13 @@ fn lucky_milestones_sample(cat: &Catalog, on: bool) -> Vec<u8> {
             Milestone {
                 id: 2,
                 need: 50,
+                item: 0,
                 items: vec![item(2, 3, false), item(42, 10, true)],
             },
             Milestone {
                 id: 1,
                 need: 20,
+                item: 0,
                 items: vec![item(41, 5000, true), item(415, 2, true)],
             },
         ]
@@ -2981,7 +3020,18 @@ fn snow_sample(hours: u64, tab: u8) -> Vec<u8> {
     let cat = Catalog::builtin();
     let start = 1_797_872_400_000u64;
     let gift = |item, qty, locked| MilestoneItem { item, qty, locked };
-    let mile = |id, need, items| Milestone { id, need, items };
+    let mile = |id, need, items| Milestone {
+        id,
+        need,
+        item: 0,
+        items,
+    };
+    let boxed = |id, need, item, items| Milestone {
+        id,
+        need,
+        item,
+        items,
+    };
     let mat = |item, qty| Material { item, qty };
     let r = SnowRules {
         name: "Sự kiện Noel".into(),
@@ -3025,9 +3075,9 @@ fn snow_sample(hours: u64, tab: u8) -> Vec<u8> {
             },
         ],
         box_milestones: vec![
-            mile(1, 50, vec![gift(41, 100_000, true)]),
-            mile(2, 100, vec![gift(744, 1, true), gift(39, 5, true)]),
-            mile(3, 200, vec![gift(417, 5, false)]),
+            boxed(1, 50, 823, vec![gift(41, 100_000, true)]),
+            boxed(2, 100, 823, vec![gift(744, 1, true), gift(39, 5, true)]),
+            boxed(3, 50, 824, vec![gift(417, 5, false)]),
         ],
         build_milestones: vec![
             mile(1, 5, vec![gift(39, 3, true)]),
@@ -3040,6 +3090,7 @@ fn snow_sample(hours: u64, tab: u8) -> Vec<u8> {
     let s = game_core::model::Snow {
         event: r.event_key(),
         boxes: 120,
+        opened: vec![(823, 100), (824, 20)],
         built: 7,
         box_claimed: vec![1],
         day: Some(game_core::welfare::day_of(now)),
@@ -3058,7 +3109,12 @@ fn spend_sample(cat: &Catalog, hours: i64) -> Vec<u8> {
     use game_core::spend::SpendRules;
     let start = 1_796_180_400_000u64;
     let item = |item, qty, locked| MilestoneItem { item, qty, locked };
-    let mile = |id, need, items| Milestone { id, need, items };
+    let mile = |id, need, items| Milestone {
+        id,
+        need,
+        item: 0,
+        items,
+    };
     let r = SpendRules {
         event_start: start,
         event_end: start + 7 * 86_400_000,

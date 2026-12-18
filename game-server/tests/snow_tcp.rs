@@ -16,8 +16,10 @@ use game_storage::{MemoryStore, PgStore, SnowNeeds, SnowStats, Store};
 
 const NPC: u32 = 900;
 const RED: u32 = 823;
+const BLUE: u32 = 824;
 
-/// Đợt quanh giờ thật, người mới đứng cạnh Cây Thông Noel; mốc hộp 2 (Xu khóa), mốc đắp 1 và 3.
+/// Đợt quanh giờ thật, người mới đứng cạnh Cây Thông Noel; mốc 2 Hộp Quà Tuyết Đỏ (mã 1), mốc 1 Hộp Quà Tuyết Xanh (mã 6),
+/// mốc đắp 1 và 2.
 fn world() -> Catalog {
     let mut cat = Catalog::builtin();
     cat.welfare = Default::default();
@@ -26,8 +28,16 @@ fn world() -> Catalog {
     e.enabled = true;
     (e.event_start, e.event_end) = (now - 3_600_000, now + 86_400_000);
     e.recipes[0].snow_percent = 100.0;
-    e.box_milestones.truncate(1);
+    e.box_milestones.retain(|m| [1, 6].contains(&m.id));
+    assert_eq!(
+        e.box_milestones
+            .iter()
+            .map(|m| (m.id, m.item))
+            .collect::<Vec<_>>(),
+        [(1, RED), (6, BLUE)]
+    );
     e.box_milestones[0].need = 2;
+    e.box_milestones[1].need = 1;
     e.build_milestones.truncate(2);
     e.build_milestones[0].need = 1;
     e.build_milestones[1].need = 2;
@@ -118,7 +128,7 @@ async fn flow(store: Arc<dyn Store>, user: &str, name: &str) {
     let got = exchange(&mut r, &mut w, c2s::SNOW, &sc::buy(2)).await;
     assert_eq!(info(&got).buy_left, 10);
 
-    // Chế 2 hộp, mở cả hai: đủ mốc hộp, có Khối Tuyết.
+    // Chế 2 Hộp Quà Tuyết Đỏ, mở cả hai: đủ mốc Tuyết Đỏ, mốc Tuyết Xanh không đếm hộp đỏ; có Khối Tuyết.
     let got = exchange(&mut r, &mut w, c2s::SNOW, &sc::craft(RED, 2)).await;
     assert_eq!(notices(&got), ["Chế thành công 2 Hộp Quà Tuyết Đỏ"]);
     let bag = store.bag(id).await.unwrap();
@@ -132,23 +142,41 @@ async fn flow(store: Arc<dyn Store>, user: &str, name: &str) {
     .await;
     let more = exchange(&mut r, &mut w, c2s::SNOW, &sc::ask()).await;
     let i = info(&more);
+    let tables = i
+        .box_tables
+        .iter()
+        .map(|t| (t.item, t.opened, t.rows[0].id, t.rows[0].status))
+        .collect::<Vec<_>>();
     assert_eq!(
-        (i.boxes, i.box_rows[0].status),
-        (2, 1),
+        (i.boxes, tables),
+        (2, vec![(RED, 2, 1, 1), (BLUE, 0, 6, 0)]),
         "{:?}",
         notices(&got)
     );
     let got = exchange(&mut r, &mut w, c2s::SNOW, &sc::build(1)).await;
     let i = info(&got);
     assert_eq!((i.built, i.build_rows[0].status), (1, 1));
+
+    // Bảng xếp hạng Người Tuyết: có tên với số khối đã đắp, hạng của mình; không gửi SnowInfo.
+    let got = exchange(&mut r, &mut w, c2s::SNOW, &sc::ranking()).await;
+    let (rows, mine) = sc::snow_ranking(find(&got, s2c::SNOW_RANKING)).unwrap();
+    assert_eq!(
+        rows.iter()
+            .map(|x| (x.rank, x.id, x.name.as_str(), x.value))
+            .collect::<Vec<_>>(),
+        [(1, id, name, 1)]
+    );
+    assert_eq!((mine.rank, mine.value), (1, 1));
+    assert!(!got.iter().any(|f| f.opcode == s2c::SNOW_INFO));
+
     let got = exchange(&mut r, &mut w, c2s::SNOW, &sc::claim(1, 0)).await;
     assert_eq!(notices(&got), ["Đã nhận 1 phần thưởng"]);
     assert_eq!(info(&got).build_rows[0].status, 2);
 
     // Thống kê và người còn quà (mốc hộp chưa nhận).
     let needs = SnowNeeds {
-        boxes: vec![(1, 2)],
-        build: vec![(1, 1), (2, 2)],
+        boxes: vec![(1, 2, RED), (6, 1, BLUE)],
+        build: vec![(1, 1, 0), (2, 2, 0)],
     };
     assert_eq!(
         store.snow_stats(event, &needs, 10).await.unwrap(),
@@ -156,7 +184,7 @@ async fn flow(store: Arc<dyn Store>, user: &str, name: &str) {
             players: 1,
             boxes: 2,
             built: 1,
-            box_milestones: vec![(1, 0)],
+            box_milestones: vec![(1, 0), (0, 0)],
             build_milestones: vec![(1, 1), (0, 0)],
             top: vec![(id, name.to_string(), 2, 1)],
         }
@@ -243,4 +271,80 @@ async fn opening_the_event_reaches_an_idle_player() {
     .await
     .expect("phải nhận SnowInfo mà không gửi gì");
     assert_eq!(sc::snow_info(&frame.payload).unwrap().npc.0, NPC);
+}
+
+/// Bảng xếp hạng Người Tuyết: nhiều khối trước, bằng khối thì đắp xong trước xếp trên; chưa đắp hay đợt khác không có tên.
+async fn board(store: Arc<dyn Store>, tag: &str) {
+    let cat = world();
+    let event = cat.snow_event.event_key();
+    let addr = start(store.clone(), cat, fixed_day, |s| s).await;
+    let nick = |i: usize| format!("T{}x{i}", tag.replace('_', ""));
+    // (số khối, lúc đắp lần cuối, đợt)
+    let made = [
+        (2, 2_000, event),
+        (3, 9_000, event),
+        (2, 1_000, event),
+        (0, 0, event),
+        (9, 500, event + 1),
+    ];
+    let mut ids = Vec::new();
+    for (i, (built, at, of)) in made.into_iter().enumerate() {
+        let user = format!("{tag}0{i}");
+        drop(new_player(addr, &user, &nick(i)).await);
+        let id = store.character(&user).await.unwrap().unwrap().id;
+        store
+            .update_player(
+                id,
+                Box::new(move |p| {
+                    p.welfare.snow.event = of;
+                    p.welfare.snow.built = built;
+                    p.welfare.snow.built_at = at;
+                }),
+            )
+            .await
+            .unwrap();
+        ids.push(id);
+    }
+    let top = store.snow_top(event, 100).await.unwrap();
+    assert_eq!(
+        top.iter()
+            .map(|r| (r.rank, r.id, r.value, r.at))
+            .collect::<Vec<_>>(),
+        [
+            (1, ids[1], 3, 9_000),
+            (2, ids[2], 2, 1_000),
+            (3, ids[0], 2, 2_000)
+        ]
+    );
+    assert_eq!(top[0].name, nick(1));
+    assert_eq!(store.snow_top(event, 2).await.unwrap().len(), 2);
+    let mine = store.snow_mine(event, ids[0]).await.unwrap();
+    assert_eq!((mine.rank, mine.value, mine.at), (3, 2, 2_000));
+    assert_eq!(
+        store.snow_mine(event, ids[3]).await.unwrap().rank,
+        0,
+        "chưa đắp"
+    );
+    assert_eq!(
+        store.snow_mine(event, ids[4]).await.unwrap().rank,
+        0,
+        "đợt khác"
+    );
+    assert_eq!(store.snow_mine(event + 1, ids[4]).await.unwrap().rank, 1);
+}
+
+#[tokio::test]
+async fn the_snowman_ranking() {
+    board(Arc::new(MemoryStore::default()), "snr_").await;
+}
+
+#[tokio::test]
+async fn the_snowman_ranking_on_postgres() {
+    let Ok(url) = std::env::var("TEST_DATABASE_URL") else {
+        eprintln!("bỏ qua: chưa đặt TEST_DATABASE_URL");
+        return;
+    };
+    let pg = PgStore::connect(&url).await.unwrap();
+    let tag = game_core::common::time::now_ms() % 1_000_000;
+    board(Arc::new(pg), &format!("sr{tag}_")).await;
 }

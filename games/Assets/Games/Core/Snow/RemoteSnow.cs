@@ -23,9 +23,17 @@ namespace Games.Core.Snow
                 Set(SnowMessages.Info(f.Payload));
                 if (Info.Tab != SnowTab.None) Opened?.Invoke(Info.Tab);
             });
+            r.On(Opcodes.S2C.SnowRanking, f =>
+            {
+                Ranking = SnowMessages.Ranking(f.Payload);
+                Changed?.Invoke();
+            });
         }
 
         public SnowInfo Info { get; private set; } = SnowInfo.Off;
+
+        /// <summary>Bảng xếp hạng Người Tuyết lần hỏi gần nhất; null khi chưa có.</summary>
+        public SnowRanking? Ranking { get; private set; }
 
         /// <summary>Đã gửi lệnh, server chưa trả lời.</summary>
         public bool Waiting { get; private set; }
@@ -44,8 +52,15 @@ namespace Games.Core.Snow
         /// <param name="id"><see cref="SnowMessages.All"/>: mọi mốc nhận được của bảng.</param>
         public bool Claim(SnowTrack track, uint id) => Send(SnowMessages.Claim(track, id));
 
+        /// <summary>Hỏi bảng xếp hạng (SnowRanking tới sau, báo bằng <see cref="Changed"/>); không giữ hộp chờ như các lệnh khác.</summary>
+        public bool AskRanking() => Info.State != SnowState.Off && _send(Opcodes.C2S.Snow, SnowMessages.AskRanking());
+
         /// <summary>Phiên mới, mất kết nối: không có sự kiện tới khi server gửi lại.</summary>
-        public void Reset() => Set(SnowInfo.Off);
+        public void Reset()
+        {
+            Ranking = null;
+            Set(SnowInfo.Off);
+        }
 
         void Set(SnowInfo info)
         {

@@ -142,7 +142,7 @@ impl Default for Labels {
     fn default() -> Self {
         Labels {
             craft: "Chế tạo hộp quà".into(),
-            boxes: "Quà mốc mở hộp".into(),
+            boxes: "Quà mốc sử dụng hộp".into(),
             build: "Đắp Người Tuyết".into(),
             guide: "Hướng dẫn".into(),
             guide_text: String::new(),
@@ -679,18 +679,25 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
             }
         }
     }
-    for (key, rows, seq) in [
-        ("snow_event.box_milestones", &r.box_milestones, r.box_seq),
+    let boxes: Vec<u32> = r.recipes.iter().map(|x| x.item).collect();
+    for (key, rows, seq, boxes) in [
+        (
+            "snow_event.box_milestones",
+            &r.box_milestones,
+            r.box_seq,
+            &boxes[..],
+        ),
         (
             "snow_event.build_milestones",
             &r.build_milestones,
             r.build_seq,
+            &[][..],
         ),
     ] {
         if seq > ID_MAX || rows.iter().any(|m| m.id == 0 || m.id > ID_MAX) {
             out.push(format!("{key}: id cần 1–{ID_MAX}"));
         }
-        rows_problems(cat, key, rows, MONEY_MAX, out);
+        rows_problems(cat, key, rows, boxes, MONEY_MAX, out);
         too_big(cat, key, rows, out);
     }
 }

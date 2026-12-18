@@ -10,6 +10,13 @@
   ./queue.sh pair cay_thong:1 cay_thong:2
   python3.13 noel.py pickpair LẦN         tách cây (bỏ người tuyết) và người tuyết -> tree_hi.png, snowman_hi.png
   python3.13 noel.py build                out/110580.png, 110581.png, 110589.fx.bytes + .meta
+  python3.13 noel.py prepp2               ai/cay_thong/portrait2_in.png + portrait2_prompt.txt (chân dung cũ làm mẫu khung, người tuyết mới)
+  ./queue.sh portrait2 cay_thong:1 cay_thong:2
+  python3.13 noel.py pickp2 LẦN           chọn bản chân dung mới -> codex_portrait.png, portrait_hi.png; rồi build
+
+Người tuyết cạnh cây đã vẽ lại theo người tuyết của cửa sổ sự kiện: snowman_hi.png = bước 5 của design/icon-art job noel_stage4
+lần 1 (snow_stage.py), cắt khỏi tấm, thu cao 561 (người tuyết mũ ông già Noel cũ cao 501); chân dung
+hộp thoại vẽ lại theo người tuyết mới bằng prepp2/pickp2.
 
 Cây không thở như người: khung 1 nghiêng ngọn rất nhẹ (gốc và người tuyết đứng yên) và đồ vàng sáng lên. Nhịp 15 + 15 tick như
 cây Noel của game gốc 1.2.1 (110409.fx). Không bóng dưới chân như mọi NPC; chân cây là ụ tuyết."""
@@ -32,7 +39,7 @@ SHEET, TALL = 110580, 338           # cao hình trên tấm (x2); NPC thường 
 W, H, GROUND, K = 1536, 1024, 950, 2.6
 SPLIT = 640                         # bên trái là mẫu, bên phải là chỗ vẽ
 KEY = np.array([255, 0, 255])
-GAP = 4                             # khe giữa cây và người tuyết, điểm tấm
+GAP = -8                            # khe giữa cây và người tuyết, điểm tấm; âm = cán chổi chồm vào sát tán cây
 SWAY = 3                            # ngọn lệch ở khung 1, điểm tấm
 STYLE = (HERE.parents[1] / '.claude/skills/art-style/style_prompt.txt').read_text().strip()
 PAINT = """STYLE: painted by the same hand as the two characters: one smooth dark outline around every shape, thinner softer inner lines, soft painted shading in every part (a gentle change from light to a deep shadow of the same colour), light from the upper left. Colours fresh but natural, like gouache: red #D5413A with shadow #942629, warm gold #F0B93A with shadow #C98530, steel blue #3F75C2, wood brown #7B4430 and #4B2721, cool white #F2F6FA with shadow #A9BACB. Deep shadows under each tier give depth.
@@ -173,6 +180,34 @@ ALSO: one even dark outline (dark slate blue around the snow) as thick as that o
 """)
 
 
+def prepp2():
+    """Chân dung hộp thoại theo người tuyết mới: bên trái chân dung cũ (khung, cỡ, cây phía sau), giữa người tuyết mới cả người."""
+    c = Image.new('RGBA', (W, H), (255, 0, 255, 255))
+    old = Image.open(D / 'portrait_santa_hi.png').convert('RGBA')   # chân dung người tuyết mũ ông già Noel
+    old = old.resize((round(old.width * 500 / old.height), 500), Image.LANCZOS)
+    c.alpha_composite(old, (40, 860 - old.height))
+    man = Image.open(D / 'snowman_hi.png').convert('RGBA')
+    man = man.resize((round(man.width * 420 / man.height), 420), Image.LANCZOS)
+    c.alpha_composite(man, (560, 860 - man.height))
+    c.convert('RGB').save(D / 'portrait2_in.png')
+    (D / 'portrait2_prompt.txt').write_text(f"""Use the image generation tool in EDIT mode on portrait2_in.png (in the current directory) and save the result as portrait2_out.png in the current directory (copy the generated file there without resizing or cropping it). Landscape 3:2 picture.
+
+portrait2_in.png, on a flat magenta #FF00FF background, shows two pictures of the same 2D mobile game. Keep both as they are:
+- at the LEFT an old dialogue portrait: the head and shoulders of a snowman in a red Santa hat, with the top of a snowy Christmas tree and its gold star behind him, cut off flat at the bottom. Take from it ONLY the framing: the size, the bust cut flat at the bottom, the tree top with the star behind, the gold bell at the left and the red ball at the right, the line weight and the colours of the tree.
+- in the MIDDLE the NEW snowman, full body. Take from it the whole character design.
+
+Draw in the empty right part a NEW dialogue portrait with exactly the framing of the left one, but with the NEW snowman from the middle instead of the old one: his head and the top of his big belly large in front at the lower centre, looking at the viewer with a friendly smile; the red knitted beanie with the cream ribbed brim, the white-and-green zigzag band, the cream pompom and the holly sprig; the round red earmuffs; the red-and-green plaid scarf with big checks; rosy cheeks, coal eyes, orange carrot nose. No Santa hat, no broom, no arms needed. Behind him the top of the same tree with the gold star above the beanie, not touching it. One compact group about 440 px wide and 500 px high, cut off perfectly flat and straight at the bottom, the bottom edge on the same line as the left portrait.
+
+Draw it like the new snowman: one smooth, even, clean outline in very dark slate blue around the snow, dark red around red parts, never pure black; smooth round pompom and earmuffs, not fluffy; no knit texture, no stitches; snow truly white with one soft blue-grey shadow; few big clean shapes, it is shown only about 220 px wide. No sparkles, no text, no frame, no shadow. Flat magenta #FF00FF everywhere else.
+""")
+    print(D / 'portrait2_in.png')
+
+
+def pickp2(run):
+    shutil.copy(D / f'run_portrait2{run}/portrait2_out.png', D / 'codex_portrait.png')
+    largest(key(Image.open(D / 'codex_portrait.png')), 0.6).save(D / 'portrait_hi.png')
+
+
 def parts(a, n):
     """n mảng lớn nhất, từ trái sang phải, mỗi mảng cắt sát."""
     lab, k = nd.label(nd.binary_dilation(a[..., 3] > 100, iterations=2))
@@ -267,4 +302,4 @@ def build():
 
 if __name__ == '__main__':
     c, *r = sys.argv[1:] or ['']
-    {'prep': prep, 'cut': cut, 'pick': pick, 'pickp': pickp, 'prepair': prepair, 'pickpair': pickpair, 'build': build}.get(c, lambda *a: print(__doc__))(*r)
+    {'prep': prep, 'cut': cut, 'pick': pick, 'pickp': pickp, 'prepp2': prepp2, 'pickp2': pickp2, 'prepair': prepair, 'pickpair': pickpair, 'build': build}.get(c, lambda *a: print(__doc__))(*r)

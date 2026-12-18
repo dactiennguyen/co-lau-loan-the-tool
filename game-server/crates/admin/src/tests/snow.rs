@@ -36,7 +36,7 @@ async fn everything_of_the_event_is_saved_from_one_screen() {
     let r = put(value.clone()).await;
     assert_eq!(r.json()["applied"], true, "{}", r.text);
     let e = shared.cat().snow_event.clone();
-    assert_eq!((e.event_id, e.box_seq, e.build_seq), (start, 5, 4));
+    assert_eq!((e.event_id, e.box_seq, e.build_seq), (start, 10, 4));
     assert!(e.closed.is_empty(), "đợt đã đóng gửi lên bị bỏ qua");
     assert_eq!(
         (e.name.as_str(), e.npc.name.as_str()),
@@ -86,6 +86,7 @@ async fn stats_count_both_milestone_tables() {
             Box::new(move |p| {
                 p.welfare.snow.event = start;
                 p.welfare.snow.boxes = 120;
+                p.welfare.snow.opened = vec![(823, 100), (824, 20)];
                 p.welfare.snow.built = 7;
                 p.welfare.snow.box_claimed = vec![1];
             }),
@@ -96,11 +97,20 @@ async fn stats_count_both_milestone_tables() {
     assert_eq!((&r["boxes"], &r["built"]), (&json!(120), &json!(7)));
     assert_eq!(
         r["boxMilestones"][0],
-        json!({ "id": 1, "need": 50, "reached": 1, "claimed": 1 })
+        json!({ "id": 1, "need": 50, "item": 823, "reached": 1, "claimed": 1 })
+    );
+    assert_eq!(
+        r["boxMilestones"][1],
+        json!({ "id": 2, "need": 100, "item": 823, "reached": 1, "claimed": 0 })
+    );
+    assert_eq!(
+        r["boxMilestones"][5],
+        json!({ "id": 6, "need": 50, "item": 824, "reached": 0, "claimed": 0 }),
+        "20 Hộp Quà Tuyết Xanh chưa tới mốc 50 của nó"
     );
     assert_eq!(
         r["buildMilestones"][0],
-        json!({ "id": 1, "need": 5, "reached": 1, "claimed": 0 })
+        json!({ "id": 1, "need": 5, "item": 0, "reached": 1, "claimed": 0 })
     );
     assert_eq!(r["top"][0]["name"], "KiemKhach");
 }

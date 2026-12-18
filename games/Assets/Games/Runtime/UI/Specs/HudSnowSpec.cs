@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Games.UI.Specs
 {
     /// <summary>
-    /// Cửa sổ Sự kiện Noel (docs/app/hud-windows.md#sự-kiện-noel), phần thêm của bản làm lại: khung Dialog của game, ba thẻ. Toạ độ tính từ
+    /// Cửa sổ Sự kiện Noel (docs/app/hud-windows.md#sự-kiện-noel), phần thêm của bản làm lại: khung Dialog của game, bốn thẻ. Toạ độ tính từ
     /// góc khung; trong một dòng thì tính từ góc dòng.
     /// </summary>
     public static class HudSnowSpec
@@ -52,6 +52,21 @@ namespace Games.UI.Specs
             public const float HeadH = 34, ButtonW = 124, BarY = HeadH + 8, ListY = BarY + 26 + 8;
         }
 
+        /// <summary>Thẻ Quà mốc có nhiều loại hộp: hàng nút chọn bảng (tên hộp) ở đầu, bảng mốc của hộp đang chọn bên dưới.</summary>
+        public static class BoxTabs
+        {
+            public const float H = 34, MaxW = 220, Gap = 8, Below = 10;
+        }
+
+        /// <summary>Thẻ Xếp hạng: dòng đầu cột (Hạng, Tên, Số khối), các dòng người chơi (top 3 có huy chương như BXH), dòng của mình ở đáy.</summary>
+        public static class Board
+        {
+            public const float HeadH = 26, RowH = 40, RowGap = 4, MineH = 44, MineGap = 8, Pad = 10;
+            public const float RankW = 70, ValueW = 120, NameSize = 16, RankSize = 18, ValueSize = 16, HeadSize = 14;
+            /// <summary>Huy chương hạng 1–3 (ảnh của BXH), giữa cột hạng.</summary>
+            public const float MedalW = 46, MedalH = 28;
+        }
+
         /// <summary>Cách xếp một hướng màn hình.</summary>
         public sealed class Layout
         {
@@ -73,10 +88,10 @@ namespace Games.UI.Specs
             static Layout MakeLandscape()
             {
                 const float w = 780, inner = w - 2 * Pad, bodyY = Top + Tabs.H + 10, bodyH = 316, side = 250;
-                const float picture = 190, tabs = 3 * (126 + Tabs.Gap);
+                const float picture = 190, tabW = 116, tabs = 4 * (tabW + Tabs.Gap);
                 return new Layout
                 {
-                    W = w, H = bodyY + bodyH + 30, TabW = 126, Time = new Rect(Pad + tabs, Top, inner - tabs, Tabs.H), Body = new Rect(Pad, bodyY, inner, bodyH),
+                    W = w, H = bodyY + bodyH + 30, TabW = tabW, Time = new Rect(Pad + tabs, Top, inner - tabs, Tabs.H), Body = new Rect(Pad, bodyY, inner, bodyH),
                     RecipeCols = 2, TokenH = 68,
                     Snowman = new Rect(Pad, bodyY, side, bodyH), Picture = new Rect((side - picture) / 2, 8, picture, picture),
                     Owned = new Rect(8, 214, side - 16, 24),
@@ -91,7 +106,7 @@ namespace Games.UI.Specs
                 const float right = picture + 24, rightW = inner - right - 12;
                 return new Layout
                 {
-                    W = w, H = bodyY + bodyH + 30, TabW = (inner - 2 * Tabs.Gap) / 3, Time = new Rect(Pad, timeY, inner, 34), Body = new Rect(Pad, bodyY, inner, bodyH),
+                    W = w, H = bodyY + bodyH + 30, TabW = (inner - 3 * Tabs.Gap) / 4, Time = new Rect(Pad, timeY, inner, 34), Body = new Rect(Pad, bodyY, inner, bodyH),
                     RecipeCols = 1, TokenH = 108, TokenButtonsBelow = true,
                     Snowman = new Rect(Pad, bodyY, inner, top), Picture = new Rect(12, 8, picture, picture),
                     Owned = new Rect(right, 46, rightW, 24),

@@ -17,6 +17,8 @@ type Cached = (Instant, Arc<Vec<Row>>);
 pub(crate) struct Cache {
     ttl: Duration,
     tabs: Mutex<HashMap<u8, Cached>>,
+    /// Bảng Người Tuyết (`handlers::snow`): của đợt nào.
+    snow: Mutex<Option<(u64, Cached)>>,
 }
 
 impl Cache {
@@ -24,6 +26,7 @@ impl Cache {
         Self {
             ttl,
             tabs: Mutex::new(HashMap::new()),
+            snow: Mutex::new(None),
         }
     }
 
@@ -40,6 +43,19 @@ impl Cache {
     fn put(&self, tab: u8, now: Instant, rows: Arc<Vec<Row>>) {
         if !self.ttl.is_zero() {
             self.tabs.lock().unwrap().insert(tab, (now, rows));
+        }
+    }
+
+    /// Top bảng Người Tuyết của đợt `event` còn mới.
+    pub(crate) fn snow(&self, event: u64, now: Instant) -> Option<Arc<Vec<Row>>> {
+        let snow = self.snow.lock().unwrap();
+        let (of, (at, rows)) = snow.as_ref()?;
+        (*of == event && now.duration_since(*at) < self.ttl).then(|| rows.clone())
+    }
+
+    pub(crate) fn put_snow(&self, event: u64, now: Instant, rows: Arc<Vec<Row>>) {
+        if !self.ttl.is_zero() {
+            *self.snow.lock().unwrap() = Some((event, (now, rows)));
         }
     }
 }
@@ -102,7 +118,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     send(w, s2c::RANKING_LIST, &list_body(tab, &rows, &mine)).await
 }
 
-async fn db<W: AsyncWrite + Unpin, T>(
+pub(crate) async fn db<W: AsyncWrite + Unpin, T>(
     w: &mut W,
     peer: SocketAddr,
     r: Result<T, game_storage::StoreError>,

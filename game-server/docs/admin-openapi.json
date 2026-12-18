@@ -21758,7 +21758,7 @@
                 "items": {
                   "$ref": "#/components/schemas/SnowMilestoneOut"
                 },
-                "description": "Số cần tăng dần."
+                "description": "Theo hộp rồi số cần tăng dần."
               },
               "boxes": {
                 "type": "integer",
@@ -32110,6 +32110,7 @@
         "required": [
           "id",
           "need",
+          "item",
           "reached",
           "claimed"
         ],
@@ -32123,6 +32124,12 @@
           "id": {
             "type": "integer",
             "format": "int32",
+            "minimum": 0
+          },
+          "item": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Mốc hộp: hộp mốc này đếm (0 mọi hộp); mốc đắp luôn 0.",
             "minimum": 0
           },
           "need": {
@@ -32184,7 +32191,7 @@
             "items": {
               "$ref": "#/components/schemas/SnowMilestoneOut"
             },
-            "description": "Số cần tăng dần."
+            "description": "Theo hộp rồi số cần tăng dần."
           },
           "boxes": {
             "type": "integer",

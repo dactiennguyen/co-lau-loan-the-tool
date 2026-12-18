@@ -86,11 +86,13 @@ fn milestones_read_back() {
             Milestone {
                 id: 7,
                 need: 30,
+                item: 0,
                 items: vec![item(415, 2, false)],
             },
             Milestone {
                 id: 3,
                 need: 10,
+                item: 0,
                 items: vec![item(41, 5000, true), item(415, 1, true)],
             },
         ],

@@ -275,7 +275,7 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
     if r.milestone_seq > ID_MAX {
         out.push(format!("spend_event: milestone_seq tối đa {ID_MAX}"));
     }
-    rows_problems(cat, "spend_event", &r.milestones, MONEY_MAX, out);
+    rows_problems(cat, "spend_event", &r.milestones, &[], MONEY_MAX, out);
     too_big(cat, "spend_event", &r.milestones, out);
 }
 

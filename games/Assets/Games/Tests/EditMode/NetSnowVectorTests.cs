@@ -12,7 +12,7 @@ namespace Games.Tests
         static readonly string[] SnowCovered =
         {
             "c2s Snow(info)", "c2s Snow(craft)", "c2s Snow(free)", "c2s Snow(buy)", "c2s Snow(build)", "c2s Snow(claim)", "s2c SnowInfo", "s2c SnowInfo(cleanup)",
-            "s2c SnowInfo(off)",
+            "s2c SnowInfo(off)", "c2s Snow(ranking)", "s2c SnowRanking", "s2c SnowRanking(unranked)",
         };
 
         static SnowInfo SnowVector(string name) => SnowMessages.Info(V(name, Opcodes.S2C.SnowInfo).Bytes);
@@ -38,9 +38,18 @@ namespace Games.Tests
             CollectionAssert.AreEqual(new[] { (823u, 10000ul, 1, 3), (824u, 0ul, 1, 2) }, i.Recipes.Select(r => (r.ItemId, r.Fee, r.Currency, r.Materials.Count)));
             CollectionAssert.AreEqual(new[] { (820u, 2u), (821u, 1u) }, i.Recipes[1].Materials.Select(m => (m.ItemId, m.Quantity)));
             Assert.AreEqual((822u, "Khối Tuyết", 7u, 15u, 120u), (i.SnowItem, i.SnowName, i.Built, i.BuildTop, i.Boxes));
-            CollectionAssert.AreEqual(new[] { (1u, 50u, 2), (2u, 100u, 1), (3u, 200u, 0) }, i.BoxRows.Select(m => (m.Id, m.Need, m.Status)));
+            CollectionAssert.AreEqual(new[] { (823u, 100u, 2), (824u, 20u, 1) }, i.BoxTables.Select(t => (t.ItemId, t.Opened, t.Rows.Count)));
+            CollectionAssert.AreEqual(new[] { (1u, 50u, 2), (2u, 100u, 1) }, i.BoxTables[0].Rows.Select(m => (m.Id, m.Need, m.Status)));
+            CollectionAssert.AreEqual(new[] { (3u, 50u, 0) }, i.BoxTables[1].Rows.Select(m => (m.Id, m.Need, m.Status)));
             CollectionAssert.AreEqual(new[] { (1u, 5u, 1), (2u, 15u, 0) }, i.BuildRows.Select(m => (m.Id, m.Need, m.Status)));
-            CollectionAssert.AreEqual(new[] { (744u, 1u, true), (39u, 5u, true) }, i.BoxRows[1].Items.Select(c => (c.ItemId, c.Quantity, c.Locked)));
+            CollectionAssert.AreEqual(new[] { (744u, 1u, true), (39u, 5u, true) }, i.BoxTables[0].Rows[1].Items.Select(c => (c.ItemId, c.Quantity, c.Locked)));
+
+            CollectionAssert.AreEqual(V("c2s Snow(ranking)", Opcodes.C2S.Snow).Bytes, SnowMessages.AskRanking());
+            SnowRanking board = SnowMessages.Ranking(V("s2c SnowRanking", Opcodes.S2C.SnowRanking).Bytes);
+            CollectionAssert.AreEqual(new[] { (1u, 100000007ul, "Tuyết", 30u), (2u, 12ul, "An", 30u) }, board.Rows.Select(r => (r.Rank, r.Id, r.Name, r.Blocks)));
+            Assert.AreEqual((2u, 30u), (board.MyRank, board.MyBlocks));
+            SnowRanking none = SnowMessages.Ranking(V("s2c SnowRanking(unranked)", Opcodes.S2C.SnowRanking).Bytes);
+            Assert.AreEqual((0, 0u), (none.Rows.Count, none.MyRank));
 
             SnowInfo end = SnowVector("s2c SnowInfo(cleanup)");
             Assert.AreEqual((SnowState.Cleanup, SnowTab.None, false), (end.State, end.Tab, end.Running));
@@ -67,12 +76,21 @@ namespace Games.Tests
             Assert.AreEqual(1, opened.Count, "gói chỉ cập nhật thì không mở cửa sổ");
             CollectionAssert.AreEqual(SnowMessages.Craft(823, 12), sent.Single());
 
+            int changed = 0;
+            snow.Changed += () => changed++;
+            Assert.IsTrue(snow.AskRanking());
+            Assert.IsFalse(snow.Waiting, "hỏi bảng không giữ hộp chờ");
+            router.Dispatch(new Frame(Opcodes.S2C.SnowRanking, V("s2c SnowRanking", Opcodes.S2C.SnowRanking).Bytes));
+            Assert.AreEqual((1, 2), (changed, snow.Ranking.Rows.Count));
+
             Arrive("s2c SnowInfo(off)");
             Assert.IsFalse(snow.Build(1), "sự kiện đã đóng");
+            Assert.IsFalse(snow.AskRanking());
             Arrive("s2c SnowInfo");
             snow.Free();
             snow.Reset();
             Assert.AreEqual((SnowState.Off, false), (snow.Info.State, snow.Waiting), "mất kết nối: quên sự kiện, tắt hộp chờ");
+            Assert.IsNull(snow.Ranking, "và bảng xếp hạng");
         }
     }
 }

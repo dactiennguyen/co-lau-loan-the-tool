@@ -27,7 +27,12 @@ fn world() -> Catalog {
     };
     let now = game_core::common::time::now_ms();
     let item = |item, qty, locked| MilestoneItem { item, qty, locked };
-    let mile = |id, need, items| Milestone { id, need, items };
+    let mile = |id, need, items| Milestone {
+        id,
+        need,
+        item: 0,
+        items,
+    };
     cat.spend_event = SpendRules {
         event_start: now - 3_600_000,
         event_end: now + 86_400_000,

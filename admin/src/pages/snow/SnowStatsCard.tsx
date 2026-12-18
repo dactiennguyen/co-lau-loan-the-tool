@@ -6,15 +6,15 @@ import { errorMessage } from '@/lib/apiError'
 import { formatCount, formatTime } from '@/lib/format'
 import { characterLink } from '@/pages/stats/historyCells'
 import { AdminSnowService } from '@/services/adminSnow.service'
-import type { SnowStats } from '@/types'
+import type { ItemDef, SnowStats } from '@/types'
 
 type Row = SnowStats['boxMilestones'][number]
 type Player = SnowStats['top'][number]
 
 const num = (v: number) => <span className="num">{formatCount(v)}</span>
 
-/** Thống kê đợt (`GET /snow/stats`): số người đạt, nhận từng mốc của hai bảng và người mở nhiều hộp nhất. */
-export function SnowStatsCard() {
+/** Thống kê đợt (`GET /snow/stats`): số người đạt, nhận từng mốc của các bảng (mỗi hộp một bảng, bảng đắp) và người mở nhiều hộp nhất. */
+export function SnowStatsCard({ names }: { names: Map<number, ItemDef> }) {
   const { data, isFetching, refetch, error } = useQuery({ queryKey: ['admin-snow-stats'], queryFn: AdminSnowService.stats })
   const players = data?.players ?? 0
 
@@ -59,7 +59,18 @@ export function SnowStatsCard() {
               <Hint>Đợt đặt từ {formatTime(data.eventId)}</Hint>
             </Space>
             <div style={{ display: 'grid', gap: 16, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 360px), 1fr))' }}>
-              <Table<Row> rowKey="id" size="small" title={() => 'Mốc mở hộp'} columns={columns('hộp')} dataSource={data.boxMilestones} pagination={false} scroll={{ x: 'max-content' }} />
+              {[...new Set(data.boxMilestones.map((m) => m.item))].map((item) => (
+                <Table<Row>
+                  key={item}
+                  rowKey="id"
+                  size="small"
+                  title={() => (item === 0 ? 'Mốc mở hộp (mọi hộp)' : `Mốc sử dụng ${names.get(item)?.name ?? `hộp ${item}`}`)}
+                  columns={columns('hộp')}
+                  dataSource={data.boxMilestones.filter((m) => m.item === item)}
+                  pagination={false}
+                  scroll={{ x: 'max-content' }}
+                />
+              ))}
               <Table<Row> rowKey="id" size="small" title={() => 'Mốc đắp Người Tuyết'} columns={columns('khối')} dataSource={data.buildMilestones} pagination={false} scroll={{ x: 'max-content' }} />
               <Table<Player>
                 rowKey="characterId"

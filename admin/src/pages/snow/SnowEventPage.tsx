@@ -8,7 +8,7 @@ import { useConfigDraft, useLeaveGuard } from '@/hooks/useConfigDraft'
 import { errorMessage } from '@/lib/apiError'
 import { formatTime } from '@/lib/format'
 import { SNOW_BOX_KIND, SNOW_BUILD_KIND, eventError } from '@/lib/luckyMilestones'
-import { PHASE_LABEL, SNOW_LIMITS, closeAt, snowPhase, tokensPerDay, type SnowPhase } from '@/lib/snowEvent'
+import { PHASE_LABEL, SNOW_LIMITS, boxTables, boxTrack, closeAt, setBoxTrack, snowPhase, tokensPerDay, type SnowPhase } from '@/lib/snowEvent'
 import { mutate } from '@/pages/drops/BandsEditor'
 import { unitValue } from '@/pages/open/openMath'
 import { usePrices } from '@/pages/open/usePrices'
@@ -31,16 +31,29 @@ function Part({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
-/** Một bảng mốc của sự kiện đọc, ghi như `MilestoneFields` (giờ chung của cả sự kiện, `seq` riêng từng bảng). */
-function track(r: SnowRules, key: 'box' | 'build'): MilestoneFields {
-  return { event_start: r.event_start, event_end: r.event_end, milestone_seq: r[`${key}_seq`], milestones: r[`${key}_milestones`] }
+/** Bảng mốc đắp đọc, ghi như `MilestoneFields` (giờ chung của cả sự kiện). */
+function buildTrack(r: SnowRules): MilestoneFields {
+  return { event_start: r.event_start, event_end: r.event_end, milestone_seq: r.build_seq, milestones: r.build_milestones }
 }
 
-function setTrack(d: SnowRules, key: 'box' | 'build', fn: (f: MilestoneFields) => void) {
-  const f = track(d, key)
+function setBuildTrack(d: SnowRules, fn: (f: MilestoneFields) => void) {
+  const f = buildTrack(d)
   fn(f)
-  d[`${key}_milestones`] = f.milestones
-  d[`${key}_seq`] = f.milestone_seq ?? 0
+  d.build_milestones = f.milestones
+  d.build_seq = f.milestone_seq ?? 0
+}
+
+/** Bảng mốc của một hộp (`item` 0: mọi hộp) đọc như `MilestoneFields`. */
+function boxFields(r: SnowRules, item: number): MilestoneFields {
+  return { event_start: r.event_start, event_end: r.event_end, ...boxTrack(r, item) }
+}
+
+/** Cho `MilestoneTable` sửa bảng của một hộp (chỉ mốc và `seq`; giờ sửa ở ô Thời gian). */
+function editBox(d: SnowRules, f: Pick<MilestoneFields, 'milestones' | 'milestone_seq'>, fn: (f: MilestoneFields) => void) {
+  const full: MilestoneFields = { event_start: d.event_start, event_end: d.event_end, ...f }
+  fn(full)
+  f.milestones = full.milestones
+  f.milestone_seq = full.milestone_seq
 }
 
 /** Sự kiện Noel (khoá `snow_event`): mọi thứ của sự kiện trên một trang, một nháp. */
@@ -84,7 +97,7 @@ export function SnowEventPage() {
       <Card>
         <Space orientation="vertical" size={12} style={{ width: '100%' }}>
           <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
-            Người chơi đánh quái nhặt nguyên liệu, tới NPC của sự kiện chế hộp quà rồi mở trong Hành trang. Mở đủ số hộp hay đắp đủ số Khối Tuyết
+            Người chơi đánh quái nhặt nguyên liệu, tới NPC của sự kiện chế hộp quà rồi mở trong Hành trang. Dùng đủ số hộp (mỗi loại hộp một bảng mốc riêng) hay đắp đủ số Khối Tuyết
             thì nhận quà mốc. Mọi số, chữ, món ở đây sửa xong bấm Áp dụng là người đang chơi thấy ngay.
           </Typography.Paragraph>
           <ConfigBar cfg={cfg} />
@@ -122,8 +135,8 @@ export function SnowEventPage() {
               <IntInput value={r.cleanup_days} max={SNOW_LIMITS.cleanupMax} suffix="ngày" width={120} onChange={(v) => set((d) => void (d.cleanup_days = v))} />
             </Space>
           </Space>
-          <EventRange r={track(r, 'box')} set={(fn) => set((d) => {
-            const f = track(d, 'box')
+          <EventRange r={buildTrack(r)} set={(fn) => set((d) => {
+            const f = buildTrack(d)
             fn(f)
             d.event_start = f.event_start
             d.event_end = f.event_end
@@ -195,23 +208,30 @@ export function SnowEventPage() {
         <SnowBoxes list={r.recipes} defaults={cfg.info?.default.recipes} set={(fn) => set((d) => fn(d.recipes))} />
       </Part>
 
-      <Part title="Quà mốc mở hộp">
-        <MilestoneTable
-          r={track(r, 'box')}
-          set={(fn) => set((d) => setTrack(d, 'box', fn))}
-          kind={SNOW_BOX_KIND}
-          names={names}
-          value={price}
-          itemsTitle="Quà (bấm Nhận trong game)"
-          emptyText="Chưa có mốc: thẻ Quà mốc trong game trống"
-        />
-      </Part>
+      {boxTables(r).map((item) => {
+        const known = item === 0 || r.recipes.some((x) => x.item === item)
+        return (
+          <Part key={`box-${item}`} title={item === 0 ? 'Mốc mở hộp (mọi hộp)' : `Mốc sử dụng ${names.get(item)?.name ?? `hộp ${item}`}`}>
+            {item === 0 && <Hint>Các mốc này đếm mọi loại hộp cộng lại. Mốc mới nên thêm vào bảng của từng hộp.</Hint>}
+            {!known && <Alert type="error" showIcon title={`Hộp ${item} không còn trong công thức: bỏ các mốc này hoặc thêm lại công thức`} />}
+            <MilestoneTable
+              r={boxFields(r, item)}
+              set={(fn) => set((d) => setBoxTrack(d, item, (f) => editBox(d, f, fn)))}
+              kind={SNOW_BOX_KIND}
+              names={names}
+              value={price}
+              itemsTitle="Quà (bấm Nhận trong game)"
+              emptyText="Chưa có mốc cho hộp này"
+            />
+          </Part>
+        )
+      })}
 
       <Part title="Quà mốc đắp Người Tuyết">
         <Hint>Người Tuyết trong game lớn dần theo các mốc này. Đắp tới mốc cuối là xong.</Hint>
         <MilestoneTable
-          r={track(r, 'build')}
-          set={(fn) => set((d) => setTrack(d, 'build', fn))}
+          r={buildTrack(r)}
+          set={(fn) => set((d) => setBuildTrack(d, fn))}
           kind={SNOW_BUILD_KIND}
           names={names}
           value={price}
@@ -220,7 +240,7 @@ export function SnowEventPage() {
         />
       </Part>
 
-      <SnowStatsCard />
+      <SnowStatsCard names={names} />
     </Space>
   )
 }

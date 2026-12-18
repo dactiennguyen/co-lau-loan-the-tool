@@ -5,10 +5,11 @@ use std::sync::{Arc, Weak};
 use game_core::data::Catalog;
 use game_core::model::Snow;
 use game_core::npc_menu::{self, Dynamic, Open};
+use game_core::ranking;
 use game_core::snow::{self, MenuAction, Track};
 
 use crate::packets::quests::npc_say_body;
-use crate::packets::snow::{info_body, off_body, op};
+use crate::packets::snow::{info_body, off_body, op, ranking_body};
 use crate::prelude::*;
 
 #[derive(Default)]
@@ -167,6 +168,7 @@ enum Op {
     Buy { qty: u16 },
     Build { qty: u16 },
     Claim { track: Track, id: u32 },
+    Ranking,
 }
 
 fn read(payload: &[u8]) -> Option<Op> {
@@ -184,6 +186,7 @@ fn read(payload: &[u8]) -> Option<Op> {
             track: Track::from_id(rd.u8()?)?,
             id: rd.u32()?,
         },
+        op::RANKING => Op::Ranking,
         _ => return None,
     };
     rd.done().then_some(op)
@@ -201,6 +204,9 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
         return bad_layout(w, "Snow").await;
     };
     let now = (shared.clock)();
+    if matches!(op, Op::Ranking) {
+        return ranking(w, shared, conn, peer, now).await;
+    }
     let text = crate::text::translate();
     if !matches!(op, Op::Info) {
         plain(w, shared, conn, peer, |cat, p, out| match op {
@@ -210,6 +216,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             Op::Buy { qty } => snow::buy(cat, p, qty, now, text, out),
             Op::Build { qty } => snow::build(cat, p, qty, now, text, out),
             Op::Claim { track, id } => snow::claim(cat, p, track, id, now, text, out),
+            Op::Ranking => Ok(()),
         })
         .await?;
     }
@@ -217,4 +224,37 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     conn.snow.built = None;
     conn.snow.sent = Vec::new();
     watch(w, shared, conn).await
+}
+
+/// Việc 6: bảng xếp hạng Người Tuyết của đợt đang có (đang diễn ra hay thu dọn), chỉ đọc, không cần đứng cạnh NPC. Không có sự
+/// kiện thì gửi SnowInfo tắt (client đóng cửa sổ).
+async fn ranking<W: AsyncWrite + Unpin>(
+    w: &mut W,
+    shared: &Shared,
+    conn: &mut Conn,
+    peer: SocketAddr,
+    now: u64,
+) -> SessionResult {
+    let cat = shared.cat();
+    let r = &cat.snow_event;
+    if !r.phase(now).visible() {
+        conn.snow.built = None;
+        conn.snow.sent = Vec::new();
+        return watch(w, shared, conn).await;
+    }
+    let event = r.event_key();
+    let store = shared.store.as_ref();
+    let rows = match shared.ranking.snow(event, Instant::now()) {
+        Some(rows) => rows,
+        None => {
+            let rows = Arc::new(
+                super::ranking::db(w, peer, store.snow_top(event, ranking::TOP).await).await?,
+            );
+            shared.ranking.put_snow(event, Instant::now(), rows.clone());
+            rows
+        }
+    };
+    let me = conn.character_id.unwrap_or(0);
+    let mine = super::ranking::db(w, peer, store.snow_mine(event, me).await).await?;
+    send(w, s2c::SNOW_RANKING, &ranking_body(&rows, &mine)).await
 }

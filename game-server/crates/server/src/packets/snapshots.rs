@@ -1047,6 +1047,7 @@ fn lucky_packets() {
         milestones: vec![Milestone {
             id: 3,
             need: 10,
+            item: 0,
             items: vec![MilestoneItem {
                 item: 41,
                 qty: 500,
@@ -1081,6 +1082,7 @@ fn snow_packets() {
     let s = Snow {
         event: day,
         boxes: 60,
+        opened: vec![(823, 60)],
         built: 5,
         build_claimed: vec![1],
         ..Snow::default()
@@ -1091,7 +1093,20 @@ fn snow_packets() {
     assert_eq!((i.npc.0, i.npc.1.as_str()), (900, "Cây Thông Noel"));
     assert_eq!(i.mob_gap, 3);
     assert_eq!((i.boxes, i.built), (60, 5));
-    assert_eq!((i.box_rows[0].status, i.build_rows[0].status), (1, 2));
+    // Mốc hộp mặc định: một bảng mỗi hộp, Tuyết Đỏ đã mở 60 (mốc 50 nhận được), Tuyết Xanh chưa mở hộp nào.
+    let t = &i.box_tables;
+    assert_eq!(
+        (t.len(), t[0].item, t[0].opened, t[1].item, t[1].opened),
+        (2, 823, 60, 824, 0)
+    );
+    assert_eq!(
+        (
+            t[0].rows[0].status,
+            t[1].rows[0].status,
+            i.build_rows[0].status
+        ),
+        (1, 0, 2)
+    );
     // Những ngày thu dọn: NPC vẫn đứng, gói đổi trạng thái.
     let end = info_body(&cat, &r, &s, 15 * day, 0);
     assert_eq!(snow_info(&end).unwrap().state, 2);
@@ -1123,6 +1138,7 @@ fn spend_packets() {
         milestones: vec![Milestone {
             id: 3,
             need: 10,
+            item: 0,
             items: vec![item(41, 500, true), item(1, 2, true)],
         }],
         ..SpendRules::default()

@@ -16,7 +16,12 @@ fn item(item: u32, qty: u32, locked: bool) -> MilestoneItem {
 }
 
 fn milestone(id: u32, need: u32, items: Vec<MilestoneItem>) -> Milestone {
-    Milestone { id, need, items }
+    Milestone {
+        id,
+        need,
+        item: 0,
+        items,
+    }
 }
 
 /// Đợt [START, END): mốc 40 Ken (Xu khóa), mốc 120 Ken (Xu + đá khoá + đá không khoá).

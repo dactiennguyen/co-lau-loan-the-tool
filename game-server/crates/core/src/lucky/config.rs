@@ -1,7 +1,7 @@
 //! `[lucky_flip]` của `data/world.toml` (mục `lucky_flip` của trang quản trị): vé, số lượt của Lật x10, giới hạn ngày,
 //! bảng quà, đợt sự kiện và thưởng mốc lượt lật. Luật: docs/rules/lucky.md#cấu-hình
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use serde::{Deserialize, Serialize};
 
@@ -75,7 +75,15 @@ pub struct MilestoneItem {
 pub struct Milestone {
     pub id: u32,
     pub need: u32,
+    /// Chỉ bảng mốc hộp của Sự kiện Noel (`snow_event.box_milestones`): mốc đếm số hộp mã này đã mở (một hộp của
+    /// `snow_event.recipes`); 0 là đếm mọi hộp. Các bảng mốc khác luôn 0.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub item: u32,
     pub items: Vec<MilestoneItem>,
+}
+
+fn is_zero(v: &u32) -> bool {
+    *v == 0
 }
 
 /// Trạng thái đợt sự kiện của thưởng mốc lúc `now` (byte trạng thái của gói LuckyMilestones).
@@ -309,7 +317,7 @@ fn milestone_problems(cat: &Catalog, out: &mut Vec<String>) {
     if set && (r.event_start == 0 || r.event_end <= r.event_start) {
         out.push("lucky_flip: event_end phải sau event_start (cả hai 0 là không đặt đợt)".into());
     }
-    rows_problems(cat, "lucky_flip", &r.milestones, MONEY_MAX, out);
+    rows_problems(cat, "lucky_flip", &r.milestones, &[], MONEY_MAX, out);
 }
 
 /// Kiểm danh sách mốc của mục cấu hình `key` (thưởng mốc Lật hình, mốc tiêu Ken): id và `need` không trùng, món có thật, số
@@ -318,11 +326,27 @@ pub(crate) fn rows_problems(
     cat: &Catalog,
     key: &str,
     milestones: &[Milestone],
+    boxes: &[u32],
     money_max: u32,
     out: &mut Vec<String>,
 ) {
-    if milestones.len() > MILESTONES_MAX {
-        out.push(format!("{key}: tối đa {MILESTONES_MAX} mốc"));
+    // Mỗi bảng (một hộp, hay item 0) tối đa MILESTONES_MAX mốc, như trang admin đếm theo từng bảng.
+    let mut per_table: HashMap<u32, usize> = HashMap::new();
+    for m in milestones {
+        *per_table.entry(m.item).or_default() += 1;
+    }
+    let mut over: Vec<u32> = per_table
+        .into_iter()
+        .filter(|&(_, n)| n > MILESTONES_MAX)
+        .map(|(item, _)| item)
+        .collect();
+    over.sort_unstable();
+    for item in over {
+        if item == 0 {
+            out.push(format!("{key}: tối đa {MILESTONES_MAX} mốc"));
+        } else {
+            out.push(format!("{key}: hộp {item} tối đa {MILESTONES_MAX} mốc"));
+        }
     }
     let mut ids = HashSet::new();
     let mut needs = HashSet::new();
@@ -331,9 +355,15 @@ pub(crate) fn rows_problems(
         if !ids.insert(m.id) {
             out.push(format!("{at}: id trùng"));
         }
+        if m.item != 0 && !boxes.contains(&m.item) {
+            out.push(format!(
+                "{at}: item {} không phải hộp nào của bảng này",
+                m.item
+            ));
+        }
         if m.need == 0 || m.need > NEED_MAX {
             out.push(format!("{at}: need cần 1–{NEED_MAX}"));
-        } else if !needs.insert(m.need) {
+        } else if !needs.insert((m.item, m.need)) {
             out.push(format!("{at}: need {} trùng mốc khác", m.need));
         }
         if m.items.is_empty() || m.items.len() > MILESTONE_ITEMS_MAX {

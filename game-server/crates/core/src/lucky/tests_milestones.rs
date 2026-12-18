@@ -17,7 +17,12 @@ fn item(item: u32, qty: u32, locked: bool) -> MilestoneItem {
 }
 
 fn milestone(id: u32, need: u32, items: Vec<MilestoneItem>) -> Milestone {
-    Milestone { id, need, items }
+    Milestone {
+        id,
+        need,
+        item: 0,
+        items,
+    }
 }
 
 /// Bảng một quà Đá cấp 5 (chồng được), đợt [START, END), mốc 3 lượt (Xu khóa + đá khoá) và mốc 12 lượt (đá không khoá

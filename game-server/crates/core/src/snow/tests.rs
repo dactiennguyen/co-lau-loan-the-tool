@@ -224,6 +224,120 @@ fn opened_boxes_count_and_roll_snow_blocks_until_the_event_closes() {
     assert_eq!(p.welfare.snow.boxes, 10);
     open(&mut p, GREEN, 6, CLOSE);
     assert_eq!((p.welfare.snow.boxes, have(&p, SNOW)), (10, 4));
+    assert_eq!(p.welfare.snow.opened, [(GREEN, 4), (RED, 6)]);
+}
+
+#[test]
+fn each_box_has_its_own_milestone_table() {
+    let cat = cat();
+    let mut p = player(&cat, &[]);
+    p.welfare.snow = Snow {
+        event: START,
+        boxes: 150,
+        opened: vec![(RED, 120), (GREEN, 30)],
+        ..Snow::default()
+    };
+    let v = view(&cat.snow_event, &p.welfare.snow, T).unwrap();
+    let tables: Vec<_> = v
+        .box_tables()
+        .iter()
+        .map(|t| {
+            let rows: Vec<_> = t.rows.iter().map(|r| (r.milestone.id, r.status)).collect();
+            (t.item, t.opened, rows)
+        })
+        .collect();
+    let row = |id, status| (id, status);
+    assert_eq!(
+        tables,
+        [
+            (
+                RED,
+                120,
+                vec![
+                    row(1, READY),
+                    row(2, READY),
+                    row(3, NOT_YET),
+                    row(4, NOT_YET),
+                    row(5, NOT_YET)
+                ]
+            ),
+            (
+                GREEN,
+                30,
+                vec![
+                    row(6, NOT_YET),
+                    row(7, NOT_YET),
+                    row(8, NOT_YET),
+                    row(9, NOT_YET),
+                    row(10, NOT_YET)
+                ]
+            ),
+        ],
+        "150 hộp cả hai loại nhưng Tuyết Xanh mới 30"
+    );
+    let (r, _) = run(&mut p, |p, t, o| claim(&cat, p, Track::Boxes, ALL, T, t, o));
+    assert_eq!(r, Ok(()));
+    assert_eq!(p.welfare.snow.box_claimed, [1, 2]);
+    let (r, out) = run(&mut p, |p, t, o| claim(&cat, p, Track::Boxes, 6, T, t, o));
+    assert_eq!(r, Ok(()));
+    assert_eq!(out.notices, [Notice::from(WelfareNotice::NotYet)]);
+    assert_eq!(p.welfare.snow.box_claimed, [1, 2]);
+}
+
+#[test]
+fn a_box_table_must_name_a_box_of_the_recipes() {
+    let problems = |edit: fn(&mut SnowRules)| {
+        let mut cat = cat();
+        edit(&mut cat.snow_event);
+        cat.problems()
+    };
+    assert_eq!(
+        problems(|r| r.box_milestones[0].item = 744),
+        ["snow_event.box_milestones: mốc 1: item 744 không phải hộp nào của bảng này"]
+    );
+    assert_eq!(
+        problems(|r| r.build_milestones[0].item = RED),
+        ["snow_event.build_milestones: mốc 1: item 823 không phải hộp nào của bảng này"]
+    );
+    assert_eq!(
+        problems(|r| r.box_milestones[1].need = r.box_milestones[0].need),
+        ["snow_event.box_milestones: mốc 2: need 50 trùng mốc khác"]
+    );
+    assert!(
+        problems(|r| r.box_milestones[5].need = r.box_milestones[0].need).is_empty(),
+        "hai hộp được trùng số cần"
+    );
+    // Giới hạn số mốc đếm theo từng bảng hộp, như trang admin.
+    fn grow(r: &mut SnowRules, item: u32, upto: usize) {
+        let base = r
+            .box_milestones
+            .iter()
+            .find(|m| m.item == item)
+            .unwrap()
+            .clone();
+        let mut id = r.box_seq;
+        while r.box_milestones.iter().filter(|m| m.item == item).count() < upto {
+            id += 1;
+            r.box_milestones.push(Milestone {
+                id,
+                need: 1000 + id,
+                ..base.clone()
+            });
+        }
+        r.box_seq = id;
+    }
+    assert!(
+        problems(|r| {
+            grow(r, RED, 20);
+            grow(r, GREEN, 20);
+        })
+        .is_empty(),
+        "mỗi hộp 20 mốc, cả hai 40"
+    );
+    assert_eq!(
+        problems(|r| grow(r, RED, 21)),
+        ["snow_event.box_milestones: hộp 823 tối đa 20 mốc"]
+    );
 }
 
 #[test]
@@ -297,6 +411,7 @@ fn unclaimed_gifts_are_mailed_after_the_cleanup_days() {
     p.welfare.snow = Snow {
         event: START,
         boxes: 120,
+        opened: vec![(RED, 120)],
         built: 5,
         box_claimed: vec![1],
         ..Snow::default()
@@ -327,7 +442,7 @@ fn a_new_round_pays_the_old_one_first_and_starts_from_zero() {
     next.box_milestones.truncate(1);
     next.name = "Sự kiện mới".into();
     carry(&old.snow_event, &mut next, CLOSE + 1);
-    assert_eq!(next.box_seq, 5);
+    assert_eq!(next.box_seq, 10);
     assert_eq!(next.closed.len(), 1);
     assert_eq!(next.closed[0].name, "Sự kiện Noel");
     let mut cat = old.clone();
@@ -336,6 +451,7 @@ fn a_new_round_pays_the_old_one_first_and_starts_from_zero() {
     p.welfare.snow = Snow {
         event: START,
         boxes: 130,
+        opened: vec![(RED, 130)],
         ..Snow::default()
     };
     let now = CLOSE + DAY_MS + 5;

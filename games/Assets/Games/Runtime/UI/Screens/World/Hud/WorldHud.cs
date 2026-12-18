@@ -419,6 +419,7 @@ namespace Games.UI.Screens
                 case "snow-craft": _windows.Snow(SnowTab.Craft); return true;
                 case "snow-boxes": _windows.Snow(SnowTab.Boxes); return true;
                 case "snow-build": _windows.Snow(SnowTab.Build); return true;
+                case "snow-ranking": _windows.Snow(SnowTab.Ranking); return true;
                 case "chat": _chat.Open(); return true;
                 case "todo": _windows.Todo(L.T("hud.todo.titles")); return true;
                 case "nap": _windows.TopUp(); return true;

@@ -48,7 +48,7 @@ pub(crate) async fn run(shared: Shared) {
 
 /// Hai bảng mốc của một đợt để hỏi database.
 pub fn needs([boxes, build]: snow::Tables<'_>) -> SnowNeeds {
-    let list = |rows: &[Milestone]| rows.iter().map(|m| (m.id, m.need)).collect();
+    let list = |rows: &[Milestone]| rows.iter().map(|m| (m.id, m.need, m.item)).collect();
     SnowNeeds {
         boxes: list(boxes),
         build: list(build),

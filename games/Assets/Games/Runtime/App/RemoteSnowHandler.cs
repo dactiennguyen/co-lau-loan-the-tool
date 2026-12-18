@@ -20,5 +20,6 @@ namespace Games
         public string Buy(int quantity) => Sent(_snow.Buy(quantity));
         public string Build(int quantity) => Sent(_snow.Build(quantity));
         public string Claim(SnowTrack track, uint id) => Sent(_snow.Claim(track, id));
+        public string AskRanking() => Sent(_snow.AskRanking());
     }
 }

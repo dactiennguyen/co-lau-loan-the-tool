@@ -2584,7 +2584,7 @@ enabled = false
 event_start = 0
 event_end = 0
 cleanup_days = 3
-box_seq = 5
+box_seq = 10
 build_seq = 4
 snow_item = 822
 # Quái cùng nền đất đứng cách NPC ít nhất chừng này ô mỗi bên khi sự kiện mở (0: đi như thường).
@@ -2601,10 +2601,10 @@ text = "Giáng Sinh an lành! Đem nguyên liệu Noel tới đây chế hộp q
 
 [snow_event.labels]
 craft = "Chế tạo hộp quà"
-boxes = "Quà mốc mở hộp"
+boxes = "Quà mốc sử dụng hộp"
 build = "Đắp Người Tuyết"
 guide = "Hướng dẫn"
-guide_text = "Đánh quái để nhặt Khăn Choàng, Nón Giáng Sinh và Người Tuyết Đỏ; quái Luyện Ngục rơi Người Tuyết Xanh. Hoa Tuyết nhận mỗi ngày ở đây, khi trả nhiệm vụ hàng ngày, hoặc mua thêm.\nĐủ nguyên liệu thì chế hộp quà ở đây rồi mở trong Hành trang. Mở đủ số hộp được nhận quà mốc.\nMở hộp có thể ra Khối Tuyết: đem về đây đắp Người Tuyết để nhận thêm quà.\nHết sự kiện còn mấy ngày để dùng nốt đồ; quà mốc chưa nhận sẽ gửi vào Hòm thư."
+guide_text = "Đánh quái để nhặt Khăn Choàng, Nón Giáng Sinh và Người Tuyết Đỏ; quái Luyện Ngục rơi Người Tuyết Xanh. Hoa Tuyết nhận mỗi ngày ở đây, khi trả nhiệm vụ hàng ngày, hoặc mua thêm.\nĐủ nguyên liệu thì chế hộp quà ở đây rồi mở trong Hành trang. Mỗi loại hộp có quà mốc riêng: dùng đủ số hộp loại nào thì nhận quà mốc của loại đó.\nMở hộp có thể ra Khối Tuyết: đem về đây đắp Người Tuyết để nhận thêm quà.\nHết sự kiện còn mấy ngày để dùng nốt đồ; quà mốc chưa nhận sẽ gửi vào Hòm thư."
 
 # percent % số trận thắng ra một món, bốc theo weight; per_day món mỗi nhân vật mỗi ngày.
 [snow_event.map_drops]
@@ -2677,29 +2677,67 @@ gifts = [
   { weight = 20, item = 745 },                          # Rương Thần Thú
 ]
 
+# Mốc hộp theo từng hộp (`item`: mã hộp trong recipes; 0 là đếm mọi hộp). Mỗi hộp một bảng, cùng quà lúc đầu: 823 Hộp Quà
+# Tuyết Đỏ id 1–5, 824 Hộp Quà Tuyết Xanh id 6–10.
+
 [[snow_event.box_milestones]]
 id = 1
 need = 50
+item = 823
 items = [{ item = 41, qty = 100000, locked = true }, { item = 416, qty = 5, locked = true }]
 
 [[snow_event.box_milestones]]
 id = 2
 need = 100
+item = 823
 items = [{ item = 744, qty = 1, locked = true }, { item = 39, qty = 5, locked = true }]
 
 [[snow_event.box_milestones]]
 id = 3
 need = 200
+item = 823
 items = [{ item = 802, qty = 1, locked = true }, { item = 417, qty = 5, locked = true }]
 
 [[snow_event.box_milestones]]
 id = 4
 need = 300
+item = 823
 items = [{ item = 745, qty = 1, locked = true }, { item = 418, qty = 3, locked = true }]
 
 [[snow_event.box_milestones]]
 id = 5
 need = 500
+item = 823
+items = [{ item = 803, qty = 1, locked = true }, { item = 419, qty = 2, locked = true }]
+
+[[snow_event.box_milestones]]
+id = 6
+need = 50
+item = 824
+items = [{ item = 41, qty = 100000, locked = true }, { item = 416, qty = 5, locked = true }]
+
+[[snow_event.box_milestones]]
+id = 7
+need = 100
+item = 824
+items = [{ item = 744, qty = 1, locked = true }, { item = 39, qty = 5, locked = true }]
+
+[[snow_event.box_milestones]]
+id = 8
+need = 200
+item = 824
+items = [{ item = 802, qty = 1, locked = true }, { item = 417, qty = 5, locked = true }]
+
+[[snow_event.box_milestones]]
+id = 9
+need = 300
+item = 824
+items = [{ item = 745, qty = 1, locked = true }, { item = 418, qty = 3, locked = true }]
+
+[[snow_event.box_milestones]]
+id = 10
+need = 500
+item = 824
 items = [{ item = 803, qty = 1, locked = true }, { item = 419, qty = 2, locked = true }]
 
 [[snow_event.build_milestones]]

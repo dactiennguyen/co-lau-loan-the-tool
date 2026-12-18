@@ -131,7 +131,7 @@ namespace Games.EditorTools
             // snowtalk=1: hộp thoại của Cây Thông Noel như server gửi ([snow_event.npc], labels của world.toml).
             if (values.TryGetValue("snowtalk", out float talk) && talk != 0)
                 screen.View.Entities.ShowSay(900, "Cây Thông Noel", "Giáng Sinh an lành! Đem nguyên liệu Noel tới đây chế hộp\nquà, rồi cùng đắp Người Tuyết nhé.",
-                    new[] { "Chế tạo hộp quà", "Quà mốc mở hộp", "Đắp Người Tuyết", "Hướng dẫn", "Đóng" }.Select((l, i) => new NpcRow((byte)i, l)).ToArray());
+                    new[] { "Chế tạo hộp quà", "Quà mốc sử dụng hộp", "Đắp Người Tuyết", "Hướng dẫn", "Đóng" }.Select((l, i) => new NpcRow((byte)i, l)).ToArray());
             // boss=1: Thủ Lĩnh Sơn Tặc của server cạnh nhân vật (hệ Hỏa 1, cờ boss); đứng xa ô (71, 7) kẻo chồng lên con có sẵn của bản đồ.
             if (values.TryGetValue("boss", out float boss) && boss != 0)
                 screen.View.Entities.SetServerMobs(new[]
