@@ -104,9 +104,11 @@ namespace Games.Core.Battle.Presentation
         /// <summary>Thanh mana chớp trắng 10 tick (0,4 s), mờ dần từ độ trắng <see cref="FlashAlpha"/>.</summary>
         public const int FlashTicks = 10;
         public const float FlashAlpha = 0.75f;
-        /// <summary>Đủ mana chưởng: phần xanh của thanh mana nháy sáng một nhịp mỗi 25 tick (1 s), trắng phủ lên tới <see cref="BlinkAlpha"/>
-        /// giữa nhịp rồi về xanh.</summary>
+        /// <summary>Vừa đủ mana chưởng: phần xanh của thanh mana nháy sáng <see cref="Pulses"/> nhịp, mỗi nhịp 25 tick (1 s), trắng phủ lên tới
+        /// <see cref="BlinkAlpha"/> giữa nhịp rồi về xanh; hết nhịp thì thôi.</summary>
         public const int PulseTicks = 25;
+        public const int Pulses = 3;
+        public const int BlinkTicks = Pulses * PulseTicks;
         public const float BlinkAlpha = 0.6f;
     }
 

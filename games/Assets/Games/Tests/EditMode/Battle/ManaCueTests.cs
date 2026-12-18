@@ -58,14 +58,43 @@ namespace Games.Tests
         }
 
         [Test]
-        public void The_blink_repeats_every_second()
+        public void The_blink_stops_after_three_one_second_pulses()
         {
+            Assert.AreEqual(1000, BattleCueSpec.PulseTicks * BattleFlowSpec.TickMs, "một nhịp một giây");
             var cue = new ManaCue(25);
-            cue.Step(25);
-            float first = cue.Phase;
-            for (int i = 0; i < BattleCueSpec.PulseTicks; i++) cue.Step(25);
-            Assert.AreEqual(first, cue.Phase, 1e-6);
-            Assert.AreEqual(BattleCueSpec.PulseTicks * BattleFlowSpec.TickMs, 1000, "một nhịp một giây");
+            cue.Step(0);
+            Assert.AreEqual(3, Peaks(cue, 25, 10 * BattleCueSpec.PulseTicks), "nháy 3 lần rồi thôi");
+            Assert.IsTrue(cue.Ready);
+            Assert.AreEqual(0f, cue.BarAlpha, "hết nhịp thì xanh hẳn");
+            Assert.AreEqual(0, Peaks(cue, 49, 5 * BattleCueSpec.PulseTicks), "mana thêm nhưng vẫn đủ: không nháy lại");
+        }
+
+        [Test]
+        public void The_blink_starts_again_only_after_the_mana_drops_below_the_cost()
+        {
+            var cue = new ManaCue(50);
+            cue.Step(0);
+            Assert.AreEqual(3, Peaks(cue, 50, 5 * BattleCueSpec.PulseTicks));
+            Assert.AreEqual(0, Peaks(cue, 10, BattleCueSpec.PulseTicks), "tung chưởng: thôi nháy");
+            Assert.AreEqual(3, Peaks(cue, 50, 5 * BattleCueSpec.PulseTicks), "đủ lại thì nháy 3 lần nữa");
+            cue.Step(0);
+            Peaks(cue, 50, BattleCueSpec.PulseTicks / 2);
+            cue.Step(0);
+            Assert.AreEqual(0f, cue.Wave, "tụt giữa nhịp thì tắt ngay");
+        }
+
+        static int Peaks(ManaCue cue, int mana, int ticks)
+        {
+            int n = 0;
+            bool up = false;
+            for (int i = 0; i < ticks; i++)
+            {
+                cue.Step(mana);
+                bool high = cue.Wave > 0.5f;
+                if (high && !up) n++;
+                up = high;
+            }
+            return n;
         }
 
         [Test]

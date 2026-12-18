@@ -796,9 +796,10 @@ Code: `ManaCue` (Core/Battle/Presentation), `SidePanelView.FlashMana`; số ở 
 
 - **Vừa đầy một cọc:** mana đang vẽ trên thanh vừa đầy thêm một cọc (25 mana, `BattleSkillSpec.ManaPerStep`) thì phần đã đầy phủ trắng,
   độ đục 0,75 rồi tắt dần trong 10 tick (0,4 s). Tick đầu trận không chớp, mana tụt không chớp.
-- **Đủ mana chưởng:** mana đang vẽ đủ giá chưởng rẻ nhất đã học mà đáng báo (chưởng đánh hay Hỏa Kiếm Thuật, `ManaPlan.Cheapest`; không
-  tính chưởng hồi máu, tăng chỉ số, chưởng giá quá thanh mana) thì phần xanh nháy sáng: mỗi 25 tick (1 s) trắng phủ lên từ 0 tới 0,6 giữa
-  nhịp rồi về xanh (nửa vòng cos, `ManaCue.Wave`), tới khi mana tụt dưới giá đó. Cùng lúc vừa đầy cọc thì lấy độ trắng cao hơn
+- **Vừa đủ mana chưởng:** mana đang vẽ vừa đủ giá chưởng rẻ nhất đã học mà đáng báo (chưởng đánh hay Hỏa Kiếm Thuật, `ManaPlan.Cheapest`; không
+  tính chưởng hồi máu, tăng chỉ số, chưởng giá quá thanh mana) thì phần xanh nháy sáng **3 nhịp rồi thôi** (`BattleCueSpec.Pulses`; chủ game
+  18/12: nháy suốt thì nhiều quá, "1 vài lần xong dừng"): mỗi nhịp 25 tick (1 s) trắng phủ lên từ 0 tới 0,6 giữa nhịp rồi về xanh (nửa
+  vòng cos, `ManaCue.Wave`). Mana tụt dưới giá đó thì tắt ngay, lần sau đủ lại mới nháy tiếp 3 nhịp. Cùng lúc vừa đầy cọc thì lấy độ trắng cao hơn
   (`ManaCue.BarAlpha`). Nháy cả khi tự đánh.
 - Lớp trắng là một `Image` không ảnh, con của ảnh phần đầy, dài theo `fillAmount` (thanh ngang hay thanh dọc ở màn dọc).
 - Đã thử và bỏ (18/12): quầng sáng sau nút Kỹ năng (xanh nhạt lẫn vào trời, cỏ; vàng thì chủ game chê xấu).

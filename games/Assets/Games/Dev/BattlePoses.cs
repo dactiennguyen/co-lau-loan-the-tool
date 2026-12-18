@@ -218,7 +218,7 @@ namespace Games.Dev
         }
 
         // docs/app/battle-screen.md#đủ-mana-thanh-mana-nháy
-        /// <summary>Mana của mình chạy từ 0 lên 2 cọc (50) rồi chạy thêm <paramref name="ticks"/> tick: thanh mana chớp rồi nháy theo nhịp.</summary>
+        /// <summary>Mana của mình chạy từ 0 lên 2 cọc (50) rồi chạy thêm <paramref name="ticks"/> tick: thanh mana chớp rồi nháy 3 nhịp.</summary>
         public static void ManaCue(BattleScreen s, int ticks)
         {
             Fighter p = s.Controller.Start.Player;
