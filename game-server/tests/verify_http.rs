@@ -1,6 +1,7 @@
 //! Xác minh và đổi Gmail trên web qua HTTP thật (docs/rules/public-api.md#gmail, docs/rules/verify.md#trên-web): tắt khi
 //! chưa cấu hình, gửi mã (thư giả, không gọi Resend), chờ gửi lại, mã sai, xác minh; đổi Gmail cần mật khẩu và mã gửi tới
-//! Gmail mới, Gmail cũ nhận thư báo, mã Quên mật khẩu cũ hết dùng, chờ một ngày mới đổi tiếp.
+//! Gmail mới (Gmail cũ đã xác minh: cả mã gửi tới Gmail cũ), Gmail cũ nhận thư báo, mã Quên mật khẩu cũ hết dùng, chờ một
+//! ngày mới đổi tiếp.
 
 use std::net::SocketAddr;
 use std::sync::{Arc, Mutex};
@@ -501,4 +502,82 @@ async fn change_gmail_with_the_password_and_a_code_sent_to_the_new_gmail() {
         .unwrap();
     assert_eq!(a.email, "hommoi2026@gmail.com");
     assert!(a.email_verified_at.is_some());
+}
+
+/// Gmail cũ đã xác minh: đổi Gmail cần thêm mã gửi tới Gmail cũ. Người chỉ biết mật khẩu (không có hòm cũ) không đổi được
+/// Gmail, nên không chiếm được đường Quên mật khẩu.
+#[tokio::test]
+async fn a_verified_gmail_must_confirm_the_change_with_its_own_code() {
+    let (web, shared, fake, cookie) = start().await;
+    mail_on(&shared).await;
+    // Xác minh từ hai ngày trước: hết thời gian chờ đổi.
+    let two_days_ago = (shared.clock)() - 2 * 24 * 3_600_000;
+    verify::set_by_admin(&shared, "tester_01", true, two_days_ago)
+        .await
+        .unwrap();
+
+    let r = http(
+        web,
+        "POST",
+        EMAIL_SEND,
+        &cookie,
+        &json!({ "password": "secret1", "email": "hommoi2026@gmail.com" }).to_string(),
+    )
+    .await;
+    assert_eq!(r.status, 200, "{}", r.body);
+    assert_eq!(
+        r.body["data"],
+        json!({ "email": "ho•••@gmail.com", "oldEmail": "ng•••@gmail.com", "resendAfter": 60 })
+    );
+    let mails = fake.sent.lock().unwrap().clone();
+    let (to_new, to_old) = (&mails[mails.len() - 2], &mails[mails.len() - 1]);
+    assert_eq!(to_new.to, "hommoi2026@gmail.com");
+    assert_eq!(to_old.to, "nguyenvanan@gmail.com");
+    assert_eq!(to_old.subject, "Xác nhận đổi Gmail Anh Hùng Loạn Thế");
+    assert!(to_old.text.contains("ho•••@gmail.com"), "{}", to_old.text);
+    let code_of = |m: &OutMail| {
+        let at = m.text.find("là:").expect("có mã") + "là:".len();
+        m.text[at..].trim_start()[..6].to_string()
+    };
+    let (code, old_code) = (code_of(to_new), code_of(to_old));
+
+    let change = |code: &str, old: &str| {
+        json!({ "email": "hommoi2026@gmail.com", "code": code, "oldCode": old }).to_string()
+    };
+    // Thiếu mã Gmail cũ: không đổi.
+    let r = http(web, "POST", EMAIL, &cookie, &change(&code, "")).await;
+    assert_eq!((r.status, r.field()), (400, "oldCode"), "{}", r.body);
+    // Mã Gmail cũ sai: không đổi; mã Gmail mới vẫn dùng được, chỉ gõ lại mã Gmail cũ.
+    let r = http(
+        web,
+        "POST",
+        EMAIL,
+        &cookie,
+        &change(&code, other(&old_code)),
+    )
+    .await;
+    assert_eq!(
+        (r.status, r.field(), r.error()),
+        (400, "oldCode", "Mã không đúng")
+    );
+    let a = shared
+        .store
+        .find_account("tester_01")
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(a.email, "nguyenvanan@gmail.com");
+
+    let r = http(web, "POST", EMAIL, &cookie, &change(&code, &old_code)).await;
+    assert_eq!(r.status, 200, "{}", r.body);
+    assert_eq!(
+        r.body["data"],
+        json!({ "email": "hommoi2026@gmail.com", "emailVerified": true })
+    );
+    let notice = fake.last();
+    assert_eq!(notice.to, "nguyenvanan@gmail.com");
+    assert_eq!(
+        notice.subject,
+        "Gmail tài khoản Anh Hùng Loạn Thế đã được đổi"
+    );
 }

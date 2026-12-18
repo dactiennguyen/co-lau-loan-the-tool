@@ -92,8 +92,8 @@ impl Msg for VerifyNotice {
     }
 }
 
-/// Chữ trong thư mã xác minh, thư mã đổi Gmail (gửi tới Gmail mới) và thư báo đã đổi (gửi tới Gmail cũ); tên game, dòng
-/// cuối và lời chào dùng chung `RecoverMail`.
+/// Chữ trong thư mã xác minh, thư mã đổi Gmail (gửi tới Gmail mới), thư mã xác nhận đổi (gửi tới Gmail cũ đã xác minh) và
+/// thư báo đã đổi (gửi tới Gmail cũ); tên game, dòng cuối và lời chào dùng chung `RecoverMail`.
 #[derive(Debug, Clone, PartialEq, Eq, EnumIter)]
 pub enum VerifyMail {
     Subject,
@@ -110,6 +110,13 @@ pub enum VerifyMail {
         minutes: u64,
     },
     ChangeIgnore,
+    ChangeOldSubject,
+    ChangeOldHeading,
+    /// `email`: Gmail mới đã che.
+    ChangeOldIntro {
+        email: String,
+    },
+    ChangeOldIgnore,
     ChangedSubject,
     ChangedHeading,
     /// `email`: Gmail mới đã che.
@@ -132,6 +139,10 @@ impl Msg for VerifyMail {
             Self::ChangeIntro => "verify.mail.change_intro",
             Self::ChangeExpires { .. } => "verify.mail.change_expires",
             Self::ChangeIgnore => "verify.mail.change_ignore",
+            Self::ChangeOldSubject => "verify.mail.change_old_subject",
+            Self::ChangeOldHeading => "verify.mail.change_old_heading",
+            Self::ChangeOldIntro { .. } => "verify.mail.change_old_intro",
+            Self::ChangeOldIgnore => "verify.mail.change_old_ignore",
             Self::ChangedSubject => "verify.mail.changed_subject",
             Self::ChangedHeading => "verify.mail.changed_heading",
             Self::ChangedBody { .. } => "verify.mail.changed_body",
@@ -144,7 +155,9 @@ impl Msg for VerifyMail {
             Self::Expires { minutes } | Self::ChangeExpires { minutes } => {
                 vec![("minutes", minutes.to_string())]
             }
-            Self::ChangedBody { email } => vec![("email", email.clone())],
+            Self::ChangedBody { email } | Self::ChangeOldIntro { email } => {
+                vec![("email", email.clone())]
+            }
             _ => vec![],
         }
     }

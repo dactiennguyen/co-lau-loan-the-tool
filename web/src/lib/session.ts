@@ -153,8 +153,11 @@ export function resetPassword(body: ResetBody): Promise<ApiResult<{ username: st
   return callApi<{ username: string }>(RESET_URL, { method: "POST", body: JSON.stringify(body) });
 }
 
-/** Đã gửi mã xác minh hay mã đổi Gmail: `email` là Gmail nhận mã đã che, `resendAfter` số giây tới lúc xin lại được. */
-export type CodeSent = { email: string; resendAfter: number };
+/**
+ * Đã gửi mã xác minh hay mã đổi Gmail: `email` là Gmail nhận mã đã che, `resendAfter` số giây tới lúc xin lại được. Đổi Gmail
+ * khi Gmail cũ đã xác minh: `oldEmail` là Gmail cũ đã che, cũng nhận một mã (phải nhập cả hai).
+ */
+export type CodeSent = { email: string; oldEmail?: string; resendAfter: number };
 
 /** Gmail của tài khoản sau khi xác minh hay đổi. */
 export type EmailState = { email: string; emailVerified: boolean };
@@ -174,9 +177,13 @@ export function sendEmailChangeCode(password: string, email: string): Promise<Ap
   return callApi<CodeSent>(EMAIL_SEND_URL, { method: "POST", body: JSON.stringify({ password, email }) });
 }
 
-/** Đổi sang Gmail mới bằng mã gửi tới Gmail đó; lỗi 400 có `field` = `code` | `email`. */
-export function changeEmail(email: string, code: string): Promise<ApiResult<EmailState>> {
-  return callApi<EmailState>(EMAIL_URL, { method: "POST", body: JSON.stringify({ email, code }) });
+/**
+ * Đổi sang Gmail mới bằng mã gửi tới Gmail đó, và `oldCode` (mã gửi tới Gmail cũ) khi lần xin mã trả `oldEmail`; lỗi có
+ * `field` = `code` | `oldCode` | `email`.
+ */
+export function changeEmail(email: string, code: string, oldCode?: string): Promise<ApiResult<EmailState>> {
+  const body = oldCode === undefined ? { email, code } : { email, code, oldCode };
+  return callApi<EmailState>(EMAIL_URL, { method: "POST", body: JSON.stringify(body) });
 }
 
 export function markLoggedIn(on: boolean) {

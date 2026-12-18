@@ -1,6 +1,7 @@
 //! Xác minh và đổi Gmail trên trang Tài khoản (`docs/rules/public-api.md#gmail`, luật: `docs/rules/verify.md#trên-web`):
 //! `POST /account/verify/send` (gửi mã tới Gmail đang dùng), `POST /account/verify` (nhập mã), `POST /account/email/send`
-//! (mật khẩu + Gmail mới: gửi mã tới Gmail mới), `POST /account/email` (nhập mã: đổi). Mọi đường dẫn cần cookie phiên.
+//! (mật khẩu + Gmail mới: gửi mã tới Gmail mới, và tới Gmail cũ đã xác minh), `POST /account/email` (nhập mã: đổi).
+//! Mọi đường dẫn cần cookie phiên.
 //! Mã, giới hạn, thư: `game_server::verify`.
 
 use axum::extract::State;
@@ -37,11 +38,14 @@ pub(crate) struct EmailSendReq {
 }
 
 #[derive(Deserialize, Default)]
-#[serde(deny_unknown_fields, default)]
+#[serde(deny_unknown_fields, default, rename_all = "camelCase")]
 pub(crate) struct EmailReq {
     /// Gmail mới, như lúc xin mã.
     email: String,
+    /// Mã gửi tới Gmail mới.
     code: String,
+    /// Mã gửi tới Gmail cũ; cần khi Gmail cũ đã xác minh (`oldEmail` của lần xin mã).
+    old_code: String,
 }
 
 #[derive(Serialize)]
@@ -49,6 +53,9 @@ pub(crate) struct EmailReq {
 pub(crate) struct CodeSent {
     /// Gmail nhận mã, đã che.
     email: String,
+    /// Đổi Gmail: Gmail cũ đã che khi cũng gửi mã xác nhận tới đó (Gmail cũ đã xác minh); không có thì không cần mã đó.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    old_email: Option<String>,
     /// Giây tới lúc được xin mã mới.
     resend_after: u64,
 }
@@ -87,6 +94,10 @@ fn status_of(r: &Refused) -> (StatusCode, Option<&'static str>, Option<u64>) {
             }
         },
         Refused::Email(_) => (StatusCode::BAD_REQUEST, Some("email"), None),
+        Refused::OldCode(e) => match e {
+            RecoverError::TooManyWrong => (StatusCode::TOO_MANY_REQUESTS, Some("oldCode"), None),
+            _ => (StatusCode::BAD_REQUEST, Some("oldCode"), None),
+        },
         Refused::Code(e) => match e {
             RecoverError::TooSoon { secs } => (StatusCode::TOO_MANY_REQUESTS, None, Some(*secs)),
             RecoverError::TooManyWrong | RecoverError::Busy => {
@@ -107,7 +118,7 @@ fn error(r: Refused) -> Response {
         Refused::Store(e) => return ApiError::server(e).into_response(),
         Refused::Verify(e) => e as &dyn game_core::action::Msg,
         Refused::Email(e) => e,
-        Refused::Code(e) => e,
+        Refused::Code(e) | Refused::OldCode(e) => e,
     };
     let (status, field, retry) = status_of(&r);
     let mut err = ApiError::of(status, msg);
@@ -122,10 +133,12 @@ fn error(r: Refused) -> Response {
     res
 }
 
-/// Đã gửi mã: chờ `resendSecs` của luật hiện tại mới xin được mã mới.
-fn sent(p: &Public, email: String) -> Response {
+/// Đã gửi mã (tới `email`, và tới `old_email` khi đổi Gmail đã xác minh): chờ `resendSecs` của luật hiện tại mới xin được
+/// mã mới.
+fn sent(p: &Public, email: String, old_email: Option<String>) -> Response {
     Json(CodeSent {
         email,
+        old_email,
         resend_after: p.shared.verify.rules().resend_secs,
     })
     .into_response()
@@ -150,7 +163,7 @@ pub(crate) async fn verify_send(
     let now = (p.shared.clock)();
     let ip = counted.then_some(ip);
     match verify::send_code(&p.shared, &account.username, ip, now).await {
-        Ok(email) => sent(&p, email),
+        Ok(email) => sent(&p, email, None),
         // Vừa tắt hay vừa xác minh ở nơi khác giữa hai lần đọc.
         Err(Refused::Verify(VerifyError::Off)) => error(VerifyError::WebOff.into()),
         Err(e) => error(e),
@@ -188,7 +201,7 @@ pub(crate) async fn verify_code(
     }
 }
 
-/// Xin đổi Gmail: kiểm mật khẩu hiện tại rồi gửi mã tới Gmail mới.
+/// Xin đổi Gmail: kiểm mật khẩu hiện tại rồi gửi mã tới Gmail mới (và tới Gmail cũ đã xác minh).
 pub(crate) async fn email_send(
     State(p): State<Public>,
     Extension(ClientIp(ip, counted)): Extension<ClientIp>,
@@ -217,7 +230,7 @@ pub(crate) async fn email_send(
     let now = (p.shared.clock)();
     let at = counted.then_some(ip);
     match verify::send_change_code(&p.shared, &account, &req.email, at, now).await {
-        Ok(email) => sent(&p, email),
+        Ok(s) => sent(&p, s.email, s.old_email),
         Err(e) => error(e),
     }
 }
@@ -234,7 +247,8 @@ pub(crate) async fn email_change(
         Err(res) => return res,
     };
     let now = (p.shared.clock)();
-    match verify::confirm_change(&p.shared, &account.username, &req.email, &req.code, now).await {
+    let user = &account.username;
+    match verify::confirm_change(&p.shared, user, &req.email, &req.code, &req.old_code, now).await {
         Ok(a) => {
             tracing::info!("[web {ip}] {} đổi Gmail", a.username);
             Json(EmailOut {

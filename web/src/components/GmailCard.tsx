@@ -20,7 +20,7 @@ import { FieldError, useCountdown } from "./FormBits";
 /** Bước của phần xác minh và phần đổi Gmail. */
 type Verify = { kind: "idle" } | { kind: "code"; sent: CodeSent };
 type Change = { kind: "closed" } | { kind: "ask" } | { kind: "code"; sent: CodeSent; email: string };
-type Key = "code" | "email" | "password" | "newCode";
+type Key = "code" | "email" | "password" | "newCode" | "oldCode";
 
 /** Câu chờ đổi Gmail; `hours` từ `/me` (`emailChangeWait`) hay `Retry-After`. */
 function waitText(hours: number): string {
@@ -29,7 +29,8 @@ function waitText(hours: number): string {
 
 /**
  * Thẻ Gmail trong trang Tài khoản (game-server/docs/rules/verify.md#trên-web): Gmail đầy đủ, đã xác minh hay chưa, nút
- * gửi mã xác minh (khi máy chủ bật xác minh) và Đổi Gmail (mật khẩu hiện tại + mã gửi tới Gmail mới). Xong thì báo
+ * gửi mã xác minh (khi máy chủ bật xác minh) và Đổi Gmail (mật khẩu hiện tại + mã gửi tới Gmail mới, và mã gửi tới Gmail cũ
+ * khi Gmail cũ đã xác minh). Xong thì báo
  * `onChange` để trang cập nhật `/me`.
  */
 export function GmailCard({ me, onChange }: { me: Me; onChange: (next: Partial<Me>) => void }) {
@@ -41,6 +42,7 @@ export function GmailCard({ me, onChange }: { me: Me; onChange: (next: Partial<M
   const [newEmail, setNewEmail] = useState("");
   const [password, setPassword] = useState("");
   const [newCode, setNewCode] = useState("");
+  const [oldCode, setOldCode] = useState("");
   const [showPw, setShowPw] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<Key, string>>>({});
   const [alert, setAlert] = useState("");
@@ -149,6 +151,7 @@ export function GmailCard({ me, onChange }: { me: Me; onChange: (next: Partial<M
     reset();
     setChange({ kind: "closed" });
     setNewCode("");
+    setOldCode("");
     setPassword("");
     setShowPw(false);
   }
@@ -177,8 +180,13 @@ export function GmailCard({ me, onChange }: { me: Me; onChange: (next: Partial<M
     setSending(false);
     if (r.data) {
       startWait(r.data.resendAfter);
-      setInfo(codeSentText(r.data));
+      setInfo(
+        r.data.oldEmail
+          ? `Đã gửi mã ${RESET_CODE_LEN} số tới Gmail mới ${r.data.email} và một mã khác tới Gmail cũ ${r.data.oldEmail}. Không thấy thư thì xem cả mục Thư rác (Spam).`
+          : codeSentText(r.data),
+      );
       setNewCode("");
+      setOldCode("");
       setChange({ kind: "code", sent: r.data, email });
       if (again) inputs.current.newCode?.focus();
       return;
@@ -209,9 +217,15 @@ export function GmailCard({ me, onChange }: { me: Me; onChange: (next: Partial<M
       fail("newCode", bad);
       return;
     }
+    const needOld = !!change.sent.oldEmail;
+    const badOld = needOld ? checkResetCode(oldCode) : null;
+    if (badOld) {
+      fail("oldCode", badOld);
+      return;
+    }
     setErrors({});
     setSending(true);
-    const r = await changeEmail(change.email, newCode.trim());
+    const r = await changeEmail(change.email, newCode.trim(), needOld ? oldCode.trim() : undefined);
     setSending(false);
     if (r.data) {
       // Thư báo tới Gmail cũ chỉ gửi khi nick có Gmail cũ, và máy chủ gửi được thì gửi (không chờ kết quả ở đây).
@@ -220,7 +234,8 @@ export function GmailCard({ me, onChange }: { me: Me; onChange: (next: Partial<M
       return;
     }
     if (r.field === "email") setChange({ kind: "ask" });
-    failWith(r, (f) => (f === "code" ? "newCode" : f === "email" ? "email" : null));
+    if (r.field === "oldCode") setOldCode("");
+    failWith(r, (f) => (f === "code" ? "newCode" : f === "oldCode" ? "oldCode" : f === "email" ? "email" : null));
   }
 
   /** Một ô nhập; `k` là tên ô trong state lỗi. */
@@ -336,7 +351,9 @@ export function GmailCard({ me, onChange }: { me: Me; onChange: (next: Partial<M
         {asking ? (
           <>
             <p className="register-note">
-              Nhập Gmail mới và mật khẩu hiện tại. Mã xác nhận sẽ gửi tới Gmail mới; đổi xong, Gmail cũ nhận thư báo.
+              {me.emailVerified
+                ? "Nhập Gmail mới và mật khẩu hiện tại. Máy chủ gửi một mã tới Gmail mới và một mã tới Gmail cũ (đã xác minh): cần cả hai mã mới đổi được, để người biết mật khẩu cũng không chiếm được Gmail của bạn."
+                : "Nhập Gmail mới và mật khẩu hiện tại. Mã xác nhận sẽ gửi tới Gmail mới; đổi xong, Gmail cũ nhận thư báo."}
             </p>
             {messages}
             {/* Cho trình quản lý mật khẩu biết mật khẩu này thuộc tài khoản nào. */}
@@ -360,7 +377,13 @@ export function GmailCard({ me, onChange }: { me: Me; onChange: (next: Partial<M
             </label>
             <button type="submit" className="btn-gold register-submit" disabled={sending || wait > 0} aria-busy={sending}>
               {sending && <span className="spinner" aria-hidden />}
-              {sending ? "Đang gửi…" : wait > 0 ? `Gửi mã sau ${wait} giây` : "Gửi mã tới Gmail mới"}
+              {sending
+                ? "Đang gửi…"
+                : wait > 0
+                  ? `Gửi mã sau ${wait} giây`
+                  : me.emailVerified
+                    ? "Gửi mã tới Gmail mới và Gmail cũ"
+                    : "Gửi mã tới Gmail mới"}
             </button>
           </>
         ) : (
@@ -373,6 +396,15 @@ export function GmailCard({ me, onChange }: { me: Me; onChange: (next: Partial<M
             </p>
             {messages}
             {field("newCode", `Mã ${RESET_CODE_LEN} số trong thư gửi tới Gmail mới`, newCode, setNewCode, codeProps)}
+            {change.sent.oldEmail &&
+              field(
+                "oldCode",
+                `Mã ${RESET_CODE_LEN} số trong thư gửi tới Gmail cũ (${change.sent.oldEmail})`,
+                oldCode,
+                setOldCode,
+                codeProps,
+                "Thư \"Xác nhận đổi Gmail\" gửi tới Gmail đang dùng.",
+              )}
             <button type="submit" className="btn-gold register-submit" disabled={sending} aria-busy={sending}>
               {sending && <span className="spinner" aria-hidden />}
               {sending ? "Đang đổi…" : "Xác nhận đổi Gmail"}

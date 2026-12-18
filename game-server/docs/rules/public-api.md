@@ -21,8 +21,8 @@ game, nên luật form, câu báo, chuẩn hoá, băm mật khẩu và giới h�
 | `POST /api/v1/account/reset` | `{username, code, password, confirm}` | `{username}`: đã đặt mật khẩu mới |
 | `POST /api/v1/account/verify/send` | — (cookie phiên) | `{email, resendAfter}`: đã gửi mã xác minh tới Gmail đang dùng; xem mục "Gmail" |
 | `POST /api/v1/account/verify` | `{code}` (cookie phiên) | `{email, emailVerified}` |
-| `POST /api/v1/account/email/send` | `{password, email}` (cookie phiên) | `{email, resendAfter}`: đã gửi mã tới Gmail mới (`email` đã che) |
-| `POST /api/v1/account/email` | `{email, code}` (cookie phiên) | `{email, emailVerified}`: đã đổi Gmail |
+| `POST /api/v1/account/email/send` | `{password, email}` (cookie phiên) | `{email, oldEmail?, resendAfter}`: đã gửi mã tới Gmail mới (`email` đã che), và tới Gmail cũ đã xác minh (`oldEmail` đã che; không có thì không cần mã đó) |
+| `POST /api/v1/account/email` | `{email, code, oldCode?}` (cookie phiên) | `{email, emailVerified}`: đã đổi Gmail; `oldCode` là mã gửi tới Gmail cũ, bắt buộc khi Gmail cũ đã xác minh |
 
 `birthday` dạng `yyyy-MM-dd`. Thân là JSON (`Content-Type: application/json`), tên trường camelCase, trường lạ bị từ
 chối (`deny_unknown_fields`); thiếu trường thì coi như ô đó để trống (nhận câu báo của ô đó).
@@ -151,8 +151,9 @@ Gmail: [verify.md](verify.md#trên-web). Mọi đường dẫn cần cookie phi�
 | Mã | Khi | `details.field` |
 |---|---|---|
 | 400 | Gmail mới sai luật đăng ký, trùng Gmail đang dùng, hay đã đủ số nick | `email` |
-| 400 | `current` trống hay sai ở `email/send` (câu như Đổi mật khẩu; sai thì tính vào giới hạn đăng nhập sai) | `password` |
+| 400 | `password` trống hay sai ở `email/send` (câu như Đổi mật khẩu; sai thì tính vào giới hạn đăng nhập sai) | `password` |
 | 400 | mã trống, sai, hết hạn; mã đổi Gmail gõ với Gmail khác Gmail đã nhận mã cũng là sai | `code` |
+| 400 / 429 | `POST /account/email`: mã gửi tới Gmail cũ trống, sai, hết hạn (429 khi sai quá nhiều: xin mã mới) | `oldCode` |
 | 409 | `verify*` khi đã xác minh rồi, hay Gmail đang dùng đã đủ số nick đã xác minh, hay tài khoản không có Gmail | — |
 | 429 | chưa hết `resendSecs` (`Retry-After`), hòm hay IP đủ thư mỗi giờ (`Retry-After`), sai mã quá nhiều, bảng mã đầy | — |
 | 429 | `email*` trong 24 giờ sau lần xác minh hay đổi gần nhất; `Retry-After` = số giờ còn lại × 3600 | — |

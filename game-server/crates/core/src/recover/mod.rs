@@ -261,6 +261,13 @@ impl Codes {
         }
     }
 
+    /// Bỏ mã đang dùng được nhưng giữ các lần gửi: chờ gửi lại và số lần gửi mỗi giờ vẫn tính (khác `forget`).
+    pub fn drop_code(&mut self, username: &str) {
+        if let Some(e) = self.users.get_mut(username) {
+            e.hash = None;
+        }
+    }
+
     /// Hạn của mã đang dùng được (ms); `None` khi không có.
     pub fn expires(&self, username: &str) -> Option<u64> {
         self.users

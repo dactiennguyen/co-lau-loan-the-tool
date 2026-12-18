@@ -63,16 +63,21 @@ Công tắc tắt (hay Gửi email tắt) thì thẻ chỉ báo "máy chủ chư
 **Đổi Gmail** (chủ game 18/12, khác game gốc):
 1. Người chơi nhập Gmail mới và mật khẩu hiện tại. Server xét theo thứ tự: Gmail mới đúng luật đăng ký, mật khẩu (sai thì tính vào
    giới hạn đăng nhập sai như Đổi mật khẩu), Gmail mới khác Gmail đang dùng (so theo `gmail_key`), Gmail mới chưa đủ
-   `accountsPerGmail` nick. Đạt thì gửi mã 6 số **tới Gmail mới**.
-2. Nhập đúng mã thì đổi Gmail; Gmail mới tính luôn là **đã xác minh** (người chơi vừa chứng minh có hòm đó). Mã gắn với đúng Gmail
+   `accountsPerGmail` nick. Đạt thì gửi mã 6 số **tới Gmail mới**. Gmail đang dùng **đã xác minh** thì gửi thêm một mã khác
+   **tới Gmail cũ** (thư "Xác nhận đổi Gmail", ghi Gmail mới đã che; chủ game 18/12 sau review): người lấy được mật khẩu mà
+   không có hòm cũ thì không đổi được Gmail, nên không chiếm được đường Quên mật khẩu. Gmail chưa xác minh thì không cần mã
+   này (chưa chắc hòm đó là của người chơi). Chủ nick mất hòm cũ đã xác minh thì nhờ quản trị viên đổi.
+2. Nhập đúng mã (và mã Gmail cũ khi có) thì đổi Gmail; mã Gmail mới đúng mà mã Gmail cũ sai thì mã Gmail mới giữ nguyên, chỉ
+   gõ lại mã Gmail cũ; Gmail mới tính luôn là **đã xác minh** (người chơi vừa chứng minh có hòm đó). Mã gắn với đúng Gmail
    đã gửi: gửi mã tới A rồi gõ B thì mã không nhận.
 3. Mã đã gửi tới hòm cũ (xác minh, Quên mật khẩu) hết dùng. Hòm cũ nhận thư báo "Gmail tài khoản … đã được đổi" kèm Gmail mới đã che
    (gửi được thì gửi, không chặn việc đổi). Phiên đăng nhập web vẫn giữ.
 - Chỉ cần Gửi email đang chạy, **không cần bật công tắc xác minh**, để người chơi vẫn sửa được Gmail sai khi xác minh đang tắt.
 - Sau khi xác minh hay đổi, phải chờ **24 giờ** mới đổi tiếp (`verify::CHANGE_EVERY_MS`, tính từ `email_verified_at`): tránh
   người lấy được mật khẩu đổi ngay Gmail rồi chiếm luôn tài khoản trước khi chủ thật kịp đọc thư báo.
-- Mã đổi Gmail có bảng riêng nhưng theo cùng giới hạn của bảng trên (`codeMinutes`, `wrongMax`, `resendSecs`); số thư mỗi hòm
-  (tính trên hòm mới) và mỗi IP cộng chung với thư xác minh.
+- Mã đổi Gmail (Gmail mới) và mã xác nhận (Gmail cũ) mỗi loại một bảng riêng nhưng theo cùng giới hạn của bảng trên
+  (`codeMinutes`, `wrongMax`, `resendSecs`); số thư mỗi hòm (hòm nhận thư) và mỗi IP cộng chung với thư xác minh, hai thư là
+  hai lần.
 
 ## Giao thức
 

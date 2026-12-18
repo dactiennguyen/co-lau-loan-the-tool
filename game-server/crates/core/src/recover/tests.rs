@@ -111,6 +111,16 @@ fn a_used_code_can_be_given_back_when_saving_failed() {
 }
 
 #[test]
+fn dropping_a_code_keeps_the_resend_wait() {
+    let mut c = Codes::default();
+    c.issue("a", H1, 0).unwrap();
+    c.drop_code("a");
+    assert_eq!(c.expires("a"), None);
+    assert_eq!(c.check("a", H1, 1), Err(RecoverError::CodeWrong));
+    assert!(c.wait("a", 1).is_some());
+}
+
+#[test]
 fn a_full_table_drops_idle_accounts_first() {
     let mut c = Codes::default();
     for i in 0..CODES_MAX {
