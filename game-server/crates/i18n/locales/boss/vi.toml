@@ -21,6 +21,9 @@ map_boss_still = "%{boss} vẫn đang ở %{map} khu %{zone}"
 map_boss_appeared = "%{boss} đã xuất hiện tại %{map} khu %{zone}"
 # Như s2c/45 gốc: "BOSS Thủ Lĩnh Sơn Tặc đang ở Làng Thanh Khê: khu 0, 1, …".
 map_boss_zones = "BOSS %{boss} đang ở %{map}: khu %{zones}"
+# Boss lang thang chết, chia phần quà admin đặt cho người đủ sát thương (project đặt, chủ game 18/12).
+roam_killed = "%{boss} đã bị hạ tại %{map}: %{items} phần quà chia cho %{players} người gây từ %{min} sát thương"
+roam_no_item = "Bạn gây %{damage} sát thương lên %{boss} nhưng lần này không nhận được phần quà nào"
 # Bình Huyết Linh sau trận đánh boss thế giới (docs/rules/boss.md#bình-huyết-linh). vial_need_sword như s2c/1256 gốc:
 # "Cần mặc Băng Kiếm để làm đầy Bình Huyết Linh"; các câu còn lại project đặt.
 vial_need_sword = "Cần mặc %{sword} để làm đầy %{vial}"
@@ -45,6 +48,8 @@ mail_top_title = "Quà hạng %{rank} %{boss}"
 mail_top_body = "Bạn đứng hạng %{rank} về sát thương ở bậc %{range} khi đánh %{boss} ngày %{day}/%{month}/%{year}"
 mail_killer_title = "Quà kết liễu %{boss}"
 mail_killer_body = "Bạn đã kết liễu %{boss} ngày %{day}/%{month}/%{year}"
+mail_roam_title = "Quà chia %{boss}"
+mail_roam_body = "Bạn đứng hạng %{rank}/%{players} về sát thương (%{damage}) khi hạ %{boss} ngày %{day}/%{month}/%{year}"
 # Dòng quà ở BossReward.
 prize_xu = "%{amount} Xu"
 prize_xu_khoa = "%{amount} Xu khóa"

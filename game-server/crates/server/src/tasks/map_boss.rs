@@ -4,9 +4,10 @@
 use std::collections::BTreeMap;
 use std::sync::Mutex;
 
-use game_core::boss::{BossNotice, Change, MapBosses};
+use game_core::boss::{BossNotice, Change, MapBosses, RoamLoot};
 
 use crate::prelude::*;
+use crate::text::tr;
 
 pub const TICK: Duration = Duration::from_millis(500);
 
@@ -25,6 +26,90 @@ pub(crate) async fn run(shared: Shared) {
     loop {
         every.tick().await;
         refresh(&shared);
+        let loot = shared.map_bosses.lock().unwrap().take_loot();
+        for l in loot {
+            announce_loot(&shared, &l);
+            pay_loot(&shared, &l);
+        }
+    }
+}
+
+/// Báo cả server boss lang thang đã bị hạ và bao nhiêu phần quà chia cho bao nhiêu người (chỉ khung chat).
+fn announce_loot(shared: &Shared, l: &RoamLoot) {
+    let cat = shared.cat();
+    let (boss, _, map) = crate::handlers::boss::names(&cat, l.spawn);
+    let killed = BossNotice::RoamKilled {
+        boss,
+        map,
+        items: l.shares.iter().filter(|s| s.prize.is_some()).count(),
+        players: l.shares.len(),
+        min: cat.map_boss(l.spawn).map_or(0, |d| d.loot_min()),
+    };
+    shared
+        .presence
+        .announce_chat_only(&crate::text::tr(&killed));
+}
+
+/// Lần thử gửi thư quà chia tối đa (mỗi `PAYOUT_RETRY_MS`, chừng 10 phút) khi database lỗi.
+const PAY_TRIES: u32 = 120;
+
+/// Gửi thư quà chia của boss lang thang ngoài khoá boss, mỗi người một task: database lỗi với một người thì người đó thử
+/// lại, người khác không phải chờ; thư đã gửi không gửi lại (khoá thư).
+fn pay_loot(shared: &Shared, l: &RoamLoot) {
+    let cat = shared.cat();
+    let boss = crate::handlers::boss::names(&cat, l.spawn).0;
+    let sender = tr(&game_core::mail::MailText::Sender);
+    for (rank, share) in l.shares.iter().enumerate() {
+        let (title, body) = l.mail_texts(&boss, rank + 1, share);
+        match l.mail(&cat, share, &sender, &tr(&title), &tr(&body)) {
+            Some(m) => {
+                tokio::spawn(pay_share(shared.clone(), l.spawn, l.gen, share.id, m));
+            }
+            None => {
+                let none = BossNotice::RoamNoItem {
+                    boss: boss.clone(),
+                    damage: share.damage,
+                };
+                shared.presence.send_to(
+                    &[share.id],
+                    s2c::NOTICE,
+                    &crate::packets::quests::notice_body(&tr(&none)),
+                );
+            }
+        }
+    }
+}
+
+async fn pay_share(shared: Shared, spawn: u32, gen: u32, id: i64, m: game_core::mail::NewMail) {
+    for n in 1..=PAY_TRIES {
+        match shared
+            .store
+            .send_mail(id, m.clone(), common::time::now_ms())
+            .await
+        {
+            Ok(Some(m)) => {
+                crate::handlers::mail::push(&shared, id, &m);
+                let text = tr(&BossNotice::MailSent {
+                    title: m.title.clone(),
+                });
+                shared.presence.send_to(
+                    &[id],
+                    s2c::NOTICE,
+                    &crate::packets::quests::notice_body(&text),
+                );
+                return;
+            }
+            // Khoá thư đã có: thư này gửi rồi.
+            Ok(None) => return,
+            Err(e) => {
+                if n == 1 || n == PAY_TRIES {
+                    tracing::error!(
+                        "không gửi được thư quà chia boss (spawn {spawn}, lần {gen}) cho {id} (lần thử {n}): {e:?}"
+                    );
+                }
+                tokio::time::sleep(Duration::from_millis(game_core::boss::PAYOUT_RETRY_MS)).await;
+            }
+        }
     }
 }
 

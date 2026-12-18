@@ -533,6 +533,29 @@ export interface MapBossDef {
   /** Boss lang thang: mọi boss cùng `roam` là một con của cả server (docs/rules/boss.md#boss-lang-thang). Màn này không
    * sửa, giữ nguyên khi lưu. */
   roam?: string;
+  /** Boss lang thang, trận tính giờ: mỗi đòn [ít, nhiều]% máu tối đa của người chơi; không có: [30, 50]. */
+  blow_pct?: [number, number] | null;
+  /** Boss lang thang: % đòn đấm chết luôn; không có: 10. */
+  kill_pct?: number | null;
+  /** Boss lang thang: sát thương tối thiểu để được chia quà; không có: 10.000. */
+  loot_min?: number | null;
+  /** Boss lang thang chết: các loại phần quà, mỗi người đủ sát thương được tối đa một phần; không có: không ai được gì. */
+  prizes?: RoamPrize[];
+}
+
+/** Một món có thể ra trong một phần quà của boss lang thang (mã 40–42 là tiền). */
+export interface RoamPick {
+  item: number;
+  qty: number;
+  /** Trọng số bốc trong phần quà. */
+  weight: number;
+  locked: boolean;
+}
+
+/** `count` phần giống nhau; người nhận một phần được đúng một món trong `picks`. */
+export interface RoamPrize {
+  count: number;
+  picks: RoamPick[];
 }
 
 export interface MapBossLive {

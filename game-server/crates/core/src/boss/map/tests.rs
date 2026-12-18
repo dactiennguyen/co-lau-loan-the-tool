@@ -61,12 +61,12 @@ fn shared_hp_kill_and_respawn_in_a_free_zone() {
     let c = b.join(7, zone, 2).unwrap();
     assert_eq!((a.gen, a.hp, a.max_hp), (c.gen, 100, 100));
     // Hai người cùng trừ một thanh máu.
-    assert_eq!(b.hit(&cat, 7, zone, a.gen, 30, 10).unwrap().hp, 70);
+    assert_eq!(b.hit(&cat, 7, zone, a.gen, 1, 30, 10).unwrap().hp, 70);
     assert_eq!(b.hp_of(7, zone, c.gen), Some(70));
-    let h = b.hit(&cat, 7, zone, c.gen, 500, 20).unwrap();
+    let h = b.hit(&cat, 7, zone, c.gen, 1, 500, 20).unwrap();
     assert_eq!((h.credited, h.hp, h.killed), (70, 0, true));
     assert_eq!(b.hp_of(7, zone, a.gen), None, "người kia thấy boss đã chết");
-    assert!(b.hit(&cat, 7, zone, a.gen, 1, 21).is_none());
+    assert!(b.hit(&cat, 7, zone, a.gen, 1, 1, 21).is_none());
     assert_eq!(b.next_spawn(7), Some(5_020));
     assert!(b.sync(&cat, 5_019).is_empty());
     let ch = b.sync(&cat, 5_020);
@@ -176,7 +176,7 @@ fn respawn_now_brings_back_dead_bosses_on_the_next_sync() {
     b.sync(&cat, 0);
     assert_eq!(b.respawn_now(7), 0, "đủ con thì không có con nào chờ");
     let g = b.join(7, 1, 1).unwrap().gen;
-    assert!(b.hit(&cat, 7, 1, g, 10, 1_000).unwrap().killed);
+    assert!(b.hit(&cat, 7, 1, g, 1, 10, 1_000).unwrap().killed);
     assert_eq!((b.pending(7), b.next_spawn(7)), (1, Some(3_601_000)));
     assert!(b.sync(&cat, 2_000).is_empty(), "chưa tới giờ");
     assert_eq!(b.respawn_now(7), 1);
@@ -210,7 +210,7 @@ fn each_appearance_stands_on_one_of_the_spots() {
         assert!(spots.contains(&at), "{at:?}");
         seen.insert(at);
         let gen = b.alive(7, 0).unwrap().gen;
-        assert!(b.hit(&cat, 7, 0, gen, 10, now).unwrap().killed);
+        assert!(b.hit(&cat, 7, 0, gen, 1, 10, now).unwrap().killed);
         assert_eq!(b.position(7, 0), None, "chết thì không còn chỗ đứng");
         now += 1_000;
     }
@@ -262,7 +262,11 @@ fn a_roaming_boss_lives_once_and_comes_back_on_another_map_after_respawn() {
     assert!(b.sync(&cat, 1).is_empty(), "đang sống thì không thêm con");
     assert_eq!((b.pending(spawn), b.next_spawn(spawn)), (0, None));
     let a = b.join(spawn, zone, 1).unwrap();
-    assert!(b.hit(&cat, spawn, zone, a.gen, 1000, 100).unwrap().killed);
+    assert!(
+        b.hit(&cat, spawn, zone, a.gen, 1, 1000, 100)
+            .unwrap()
+            .killed
+    );
     assert_eq!(b.next_spawn(7), Some(100 + 1_800_000));
     assert_eq!(b.pending(8), 1);
     assert!(b.sync(&cat, 1_800_099).is_empty(), "chưa tới 30 phút");
@@ -290,7 +294,7 @@ fn a_living_roaming_boss_is_reminded_every_ten_minutes_and_admin_can_bring_it_ba
     assert_eq!(b.reminders(ROAM_REMIND_MS), vec![(spawn, zone)]);
     assert!(b.reminders(ROAM_REMIND_MS + 1).is_empty(), "vừa báo");
     let a = b.join(spawn, zone, 9).unwrap();
-    b.hit(&cat, spawn, zone, a.gen, 100, 5);
+    b.hit(&cat, spawn, zone, a.gen, 1, 100, 5);
     assert!(
         b.reminders(10 * ROAM_REMIND_MS).is_empty(),
         "chết rồi thì không báo"
@@ -310,4 +314,227 @@ fn an_empty_roam_name_is_a_problem() {
             .contains("map_boss 7: roam không được trống"),
         "{err}"
     );
+}
+
+/// Boss lang thang ở spawn 7 (máu 1000, ai gây từ 50 sát thương được chia) với `prizes` cho trước.
+fn roam_cat(prizes: &str) -> Catalog {
+    cat_with(&format!(
+        "[[map_boss]]\nspawn = 7\nroam = \"Hổ\"\nzones = [0]\nhp = 1000\nloot_min = 50\nblow_pct = [20, 40]\n{prizes}\n"
+    ))
+}
+
+/// Giết con boss của `cat` bằng các nhát (người, sát thương) theo thứ tự, trả phần chia.
+fn kill(cat: &Catalog, seed: u64, hits: &[(i64, u64)]) -> RoamLoot {
+    let mut b = MapBosses::new(seed);
+    b.sync(cat, 0);
+    let j = b.join(7, 0, 1).unwrap();
+    assert!(b.take_loot().is_empty());
+    for &(id, amount) in hits {
+        b.hit(cat, 7, 0, j.gen, id, amount, 3);
+    }
+    let mut loot = b.take_loot();
+    assert_eq!(loot.len(), 1, "{loot:?}");
+    assert!(b.take_loot().is_empty(), "lấy một lần");
+    let l = loot.remove(0);
+    assert_eq!((l.spawn, l.zone, l.gen, l.at), (7, 0, j.gen, 3));
+    l
+}
+
+#[test]
+fn a_dead_roaming_boss_gives_one_prize_to_each_player_over_the_minimum() {
+    let cat = roam_cat(
+        "prizes = [{ picks = [{ item = 1, qty = 2 }] }, \
+         { picks = [{ item = 1, qty = 5, weight = 0 }, { item = 1, qty = 3, weight = 2, locked = false }] }]",
+    );
+    let def = cat.map_boss(7).unwrap();
+    assert_eq!(
+        def.pct_blow(),
+        Some(PctBlow {
+            lo: 20,
+            hi: 40,
+            kill: ROAM_KILL_PCT
+        })
+    );
+    let mut b = MapBosses::new(1);
+    b.sync(&cat, 0);
+    assert_eq!(
+        b.join(7, 0, 1).unwrap().blow,
+        def.pct_blow(),
+        "trận tính giờ, đòn theo % máu"
+    );
+    for seed in 0..50 {
+        let l = kill(&cat, seed, &[(1, 30), (2, 300), (2, 0), (3, 5_000)]);
+        let ids: Vec<(i64, u64)> = l.shares.iter().map(|s| (s.id, s.damage)).collect();
+        assert_eq!(
+            ids,
+            vec![(3, 670), (2, 300)],
+            "người 1 chưa đủ 50 sát thương"
+        );
+        let mut got: Vec<(u64, bool)> = l
+            .shares
+            .iter()
+            .map(|s| s.prize.map(|p| (p.qty, p.locked)).unwrap())
+            .collect();
+        got.sort_unstable();
+        assert_eq!(
+            got,
+            vec![(2, true), (3, false)],
+            "hai phần, mỗi người một; món tỉ lệ 0 không ra"
+        );
+    }
+}
+
+#[test]
+fn when_prizes_run_short_the_winners_are_drawn_by_damage() {
+    let cat = roam_cat("prizes = [{ count = 1, picks = [{ item = 1 }] }]");
+    let mut big = 0;
+    for seed in 0..400 {
+        let l = kill(&cat, seed, &[(1, 100), (2, 900)]);
+        let won: Vec<i64> = l
+            .shares
+            .iter()
+            .filter(|s| s.prize.is_some())
+            .map(|s| s.id)
+            .collect();
+        assert_eq!(won.len(), 1, "một phần quà, một người");
+        big += (won[0] == 2) as u32;
+    }
+    assert!(
+        (320..=395).contains(&big),
+        "gây 90% sát thương thì trúng khoảng 90%: {big}"
+    );
+}
+
+#[test]
+fn a_prize_kind_with_more_parts_comes_up_more_often() {
+    let cat = roam_cat(
+        "prizes = [{ count = 3, picks = [{ item = 1, qty = 1 }] }, { count = 1, picks = [{ item = 1, qty = 9 }] }]",
+    );
+    let mut many = 0;
+    for seed in 0..400 {
+        let l = kill(&cat, seed, &[(1, 1_000)]);
+        many += (l.shares[0].prize.unwrap().qty == 1) as u32;
+    }
+    assert!((260..=340).contains(&many), "3 trên 4 phần: {many}");
+}
+
+#[test]
+fn no_prizes_means_nobody_gets_anything_and_a_plain_map_boss_leaves_no_loot() {
+    let l = kill(&roam_cat(""), 1, &[(1, 1_000)]);
+    assert_eq!(l.shares.len(), 1);
+    assert_eq!(l.shares[0].prize, None);
+    let cat = cat_with("[[map_boss]]\nspawn = 7\nzones = [0]\nhp = 10\n");
+    assert_eq!(cat.map_boss(7).unwrap().pct_blow(), None);
+    let mut b = MapBosses::new(1);
+    b.sync(&cat, 0);
+    let j = b.join(7, 0, 1).unwrap();
+    assert_eq!(j.blow, None);
+    assert!(b.hit(&cat, 7, 0, j.gen, 1, 10, 1).unwrap().killed);
+    assert!(b.take_loot().is_empty());
+}
+
+#[test]
+fn roaming_fight_numbers_and_prizes_are_checked() {
+    for (row, want) in [
+        ("blow_pct = [0, 10]", "blow_pct"),
+        ("blow_pct = [50, 20]", "blow_pct"),
+        ("blow_pct = [20, 101]", "blow_pct"),
+        ("kill_pct = 101", "kill_pct"),
+        (
+            "prizes = [{ count = 0, picks = [{ item = 1 }] }]",
+            "mỗi loại từ 1 phần",
+        ),
+        (
+            "prizes = [{ count = 501, picks = [{ item = 1 }] }]",
+            "không quá 500 phần",
+        ),
+        ("prizes = [{ picks = [] }]", "phần quà 1: cần từ 1"),
+        (
+            "prizes = [{ picks = [{ item = 999 }] }]",
+            "vật phẩm 999 không có",
+        ),
+        ("prizes = [{ picks = [{ item = 1, weight = 0 }] }]", "tỉ lệ"),
+        ("prizes = [{ picks = [{ item = 1, qty = 0 }] }]", "số lượng"),
+        (
+            "prizes = [{ picks = [{ item = 1, qty = 70000 }] }]",
+            "số lượng",
+        ),
+        // Cộng u32 thì 4294967295 + 2 tràn về 1 và lọt kiểm.
+        (
+            "prizes = [{ count = 4294967295, picks = [{ item = 1 }] }, { count = 2, picks = [{ item = 1 }] }]",
+            "không quá 500 phần",
+        ),
+    ] {
+        let err = Catalog::parse(&format!(
+            "{SAMPLE}\n{EXTRA}\n[[map_boss]]\nspawn = 7\nroam = \"Hổ\"\n{row}\n"
+        ))
+        .unwrap_err();
+        assert!(err.to_string().contains(want), "{row}: {err}");
+    }
+    let xu = crate::wallet::MONEY_XU;
+    Catalog::parse(&format!(
+        "{SAMPLE}\n{EXTRA}\n[[map_boss]]\nspawn = 7\nroam = \"Hổ\"\nprizes = [{{ picks = [{{ item = {xu}, qty = 500000 }}] }}]\n"
+    ))
+    .expect("Xu được quá 65535");
+    Catalog::parse(&format!(
+        "{SAMPLE}\n{EXTRA}\n[[map_boss]]\nspawn = 7\nroam = \"Hổ\"\nprizes = [{{ picks = [{{ item = {xu}, qty = 5000000000 }}] }}]\n"
+    ))
+    .expect("Xu được quá u32");
+    for row in [
+        "kill_pct = 5",
+        "loot_min = 1",
+        "prizes = [{ picks = [{ item = 1 }] }]",
+    ] {
+        let err = Catalog::parse(&format!(
+            "{SAMPLE}\n{EXTRA}\n[[map_boss]]\nspawn = 7\n{row}\n"
+        ))
+        .unwrap_err();
+        assert!(
+            err.to_string().contains("chỉ dùng cho boss lang thang"),
+            "{row}: {err}"
+        );
+    }
+}
+
+#[test]
+fn a_prize_goes_out_as_one_mail_money_as_money_items_as_items() {
+    let cat = Catalog::sample();
+    let share = |id, item, locked| Share {
+        id,
+        damage: 900,
+        prize: Some(RoamPick {
+            item,
+            qty: 70_000,
+            weight: 1,
+            locked,
+        }),
+    };
+    let loot = RoamLoot {
+        spawn: 9,
+        zone: 0,
+        gen: 4,
+        at: 1_000,
+        shares: Vec::new(),
+    };
+    let m = loot
+        .mail(
+            &cat,
+            &share(5, crate::wallet::MONEY_XU, true),
+            "Hệ Thống",
+            "t",
+            "b",
+        )
+        .unwrap();
+    assert_eq!((m.xu, m.items.len()), (70_000, 0));
+    assert_eq!(m.key.as_deref(), Some("roam:9:4:1000:5"));
+    let m = loot.mail(&cat, &share(6, 1, false), "s", "t", "b").unwrap();
+    assert_eq!((m.xu, m.items.len()), (0, 1));
+    let it = m.items[0];
+    assert_eq!((it.item_id, it.qty, it.locked), (1, u16::MAX, false));
+    let none = Share {
+        id: 7,
+        damage: 900,
+        prize: None,
+    };
+    assert!(loot.mail(&cat, &none, "s", "t", "b").is_none());
 }

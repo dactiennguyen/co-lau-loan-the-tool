@@ -1,10 +1,11 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Alert,
   App,
   Button,
   Card,
+  Drawer,
   InputNumber,
   Select,
   Space,
@@ -19,6 +20,9 @@ import { ThunderboltOutlined } from '@ant-design/icons'
 import { ConfigBar } from '@/components/config/ConfigBar'
 import { useConfigDraft, useLeaveGuard } from '@/hooks/useConfigDraft'
 import { mutate } from '@/pages/drops/BandsEditor'
+import { useItemNames } from '@/components/config/ItemSelect'
+import { PercentSlider } from '@/components/config/PercentSlider'
+import { RoamPrizes, prizeParts } from './RoamPrizes'
 import { AdminEventsService } from '@/services/adminEvents.service'
 import { LIVE_MS } from '@/hooks/useStatusQueries'
 import { errorMessage } from '@/lib/apiError'
@@ -47,6 +51,9 @@ function zoneRanges(zones: number[]): string {
 }
 
 const same = (a?: MapBossDef, b?: MapBossDef) => JSON.stringify(a) === JSON.stringify(b)
+/** Số mặc định của boss lang thang khi ô để trống (`ROAM_KILL_PCT`, `ROAM_LOOT_MIN` của crates/core/src/boss/map.rs). */
+const ROAM_KILL_PCT = 10
+const ROAM_LOOT_MIN = 10_000
 
 /** Quá số khu này thì mỗi khu chỉ là một vạch mảnh không số (số khu xem khi rê chuột), để dòng bảng không cao. */
 const COMPACT_ZONES = 6
@@ -137,6 +144,10 @@ export function MapBossesPage() {
   const byspawn = useMemo(() => new Map((status.data?.bosses ?? []).map((b) => [b.spawn, b])), [status.data])
   const defaults = useMemo(() => new Map((cfg.info?.default ?? []).map((b) => [b.spawn, b])), [cfg.info])
   const running = useMemo(() => new Map((cfg.info?.value ?? []).map((b) => [b.spawn, b])), [cfg.info])
+  // Boss lang thang đang mở bảng Phần quà (tên `roam`).
+  const [prizesOf, setPrizesOf] = useState<string | null>(null)
+  const prizeIds = (cfg.draft ?? []).flatMap((b) => (b.prizes ?? []).flatMap((p) => p.picks.map((x) => x.item)))
+  const names = useItemNames(prizeIds)
   // Áp dụng (hay về mặc định, quay lại bản cũ) xong thì server đã đồng bộ boss: tải lại trạng thái ngay.
   const version = cfg.info?.version
   useEffect(() => {
@@ -156,21 +167,147 @@ export function MapBossesPage() {
       if (b) fn(b)
     })
 
-  function confirmRespawn(row: MapBossRow) {
+  function confirmRespawn(row: MapBossRow, roam?: boolean) {
     modal.confirm({
       title: `Cho ${row.name} ra ngay?`,
-      content: `${row.pending} con đang chờ ở ${row.mapName} sẽ ra ngay ở khu còn trống; cả server nhận thông báo "BOSS ${row.name} đang ở …" như lúc tới giờ.`,
+      content: roam
+        ? `${row.name} sẽ ra ngay ở một khu ngẫu nhiên của một bản đồ đang bật trong nhóm; cả server nhận thông báo "${row.name} đã xuất hiện tại …".`
+        : `${row.pending} con đang chờ ở ${row.mapName} sẽ ra ngay ở khu còn trống; cả server nhận thông báo "BOSS ${row.name} đang ở …" như lúc tới giờ.`,
       okText: 'Ra ngay',
       cancelText: 'Huỷ',
       onOk: async () => {
         try {
           const r = await respawn.mutateAsync(row.spawn)
-          message.success(r.zones.length ? `${row.name} đã ra ở khu ${r.zones.join(', ')}` : 'Không còn khu trống để ra')
+          // Boss lang thang có thể ra ở bản đồ khác của nhóm: server trả spawn nơi nó ra.
+          const where = roam ? ` ${byspawn.get(r.spawn)?.mapName ?? ''}` : ''
+          message.success(r.zones.length ? `${row.name} đã ra ở${where} khu ${r.zones.join(', ')}` : 'Không còn khu trống để ra')
         } catch (err) {
           message.error(errorMessage(err, 'Không cho ra được'))
         }
       },
     })
+  }
+
+  /** Tên, bản đồ và nhãn nháp / đã sửa của một dòng. */
+  const draftTag = (b: MapBossDef) => {
+    const changed = !same(b, running.get(b.spawn))
+    const custom = !same(b, defaults.get(b.spawn))
+    return changed ? <Tag color="blue">nháp</Tag> : custom ? <Tag color="gold">đã sửa</Tag> : null
+  }
+
+  const enabledColumn = (tip?: string): TableColumnsType<MapBossDef>[number] => ({
+    title: tip ? <Tooltip title={tip}>Bật</Tooltip> : 'Bật',
+    key: 'enabled',
+    width: 70,
+    render: (_, b) => (
+      <Switch aria-label="Bật boss" checked={b.enabled} onChange={(v) => set(b.spawn, (x) => void (x.enabled = v))} />
+    ),
+  })
+
+  /** `reset`: số khu của nút "Đặt lại khu 0–N" (boss thường 10, boss lang thang 100). */
+  const zonesColumn = (reset: number): TableColumnsType<MapBossDef>[number] => ({
+    title: 'Khu xuất hiện',
+    key: 'zones',
+    width: 220,
+    render: (_, b) => (
+      <Space orientation="vertical" size={2} style={{ width: '100%' }}>
+        <Select
+          aria-label="Khu xuất hiện"
+          mode="multiple"
+          size="small"
+          style={{ width: 210 }}
+          maxTagCount={0}
+          maxTagPlaceholder={() => (b.zones.length ? `khu ${zoneRanges(b.zones)} (${b.zones.length})` : '')}
+          placeholder="Chọn khu"
+          value={b.zones}
+          options={ZONE_OPTIONS}
+          status={b.zones.length ? undefined : 'error'}
+          onChange={(v: number[]) =>
+            set(b.spawn, (x) => {
+              x.zones = [...v].sort((p, q) => p - q)
+              if (x.count > x.zones.length) x.count = x.zones.length
+            })
+          }
+        />
+        {!b.zones.length ? (
+          <Typography.Text type="danger" style={{ fontSize: 12 }}>
+            Chọn ít nhất một khu
+          </Typography.Text>
+        ) : zoneRanges(b.zones) !== `0–${reset - 1}` ? (
+          <Button
+            type="link"
+            size="small"
+            style={{ padding: 0, height: 'auto', fontSize: 12 }}
+            onClick={() => set(b.spawn, (x) => void (x.zones = Array.from({ length: reset }, (_, z) => z)))}
+          >
+            Đặt lại khu 0–{reset - 1}
+          </Button>
+        ) : null}
+      </Space>
+    ),
+  })
+
+  /** Ô máu; `apply` ghi số mới (boss lang thang: mọi bản đồ của con đó). */
+  const hpCell = (b: MapBossDef, apply: (v: number | null) => void, note?: string) => {
+    const def = byspawn.get(b.spawn)?.defaultHp
+    return (
+      <Space orientation="vertical" size={2}>
+        <InputNumber
+          aria-label="Máu mỗi con"
+          size="small"
+          min={1}
+          value={b.hp}
+          placeholder={def != null ? formatCount(def) : 'của quái'}
+          onChange={(v) => apply(v ?? null)}
+          style={{ width: 112 }}
+        />
+        <Typography.Text type={note ? 'warning' : 'secondary'} style={{ fontSize: 12 }}>
+          {note ?? (b.hp == null ? 'theo quái' : def != null ? `quái: ${formatCount(def)}` : '')}
+        </Typography.Text>
+      </Space>
+    )
+  }
+
+  const respawnCell = (b: MapBossDef, apply: (v: number | null) => void, note?: string) => {
+    const def = byspawn.get(b.spawn)?.defaultRespawnSecs
+    const secs = b.respawn_secs ?? def
+    return (
+      <Space orientation="vertical" size={2}>
+        <InputNumber
+          aria-label="Giây từ lúc chết tới lúc ra lại"
+          size="small"
+          min={1}
+          max={604_800}
+          value={b.respawn_secs}
+          placeholder={def != null ? `${def}` : 'của spawn'}
+          onChange={(v) => apply(v ?? null)}
+          style={{ width: 112 }}
+        />
+        <Typography.Text type={note ? 'warning' : 'secondary'} style={{ fontSize: 12 }}>
+          {note ?? (secs != null ? `${formatDuration(secs)}${b.respawn_secs == null ? ' (spawn)' : ''}` : '')}
+        </Typography.Text>
+      </Space>
+    )
+  }
+
+  /** Nút Ra ngay; `row` là dòng trạng thái gửi lên server (boss lang thang: một bản đồ đang bật của con đó). */
+  const respawnButton = (row?: MapBossRow, roam?: boolean) => {
+    const why = !canEdit
+      ? needTip(false, 'events.edit')
+      : !row
+        ? ''
+        : !row.enabled
+          ? 'Boss đang tắt'
+          : row.pending === 0
+            ? 'Đủ con rồi, không con nào chờ'
+            : ''
+    return (
+      <Tooltip title={why}>
+        <Button size="small" icon={<ThunderboltOutlined />} disabled={!row || !!why} onClick={() => row && confirmRespawn(row, roam)}>
+          Ra ngay
+        </Button>
+      </Tooltip>
+    )
   }
 
   const columns: TableColumnsType<MapBossDef> = [
@@ -180,8 +317,6 @@ export function MapBossesPage() {
       fixed: 'left',
       render: (_, b) => {
         const row = byspawn.get(b.spawn)
-        const changed = !same(b, running.get(b.spawn))
-        const custom = !same(b, defaults.get(b.spawn))
         return (
           <div style={{ lineHeight: 1.3, minWidth: 170 }}>
             <div style={{ fontWeight: 600 }}>
@@ -191,66 +326,13 @@ export function MapBossesPage() {
             <Typography.Text type="secondary" style={{ fontSize: 12 }}>
               {row?.mapName ?? '—'} · spawn #{b.spawn}
             </Typography.Text>
-            <div>
-              {changed ? <Tag color="blue">nháp</Tag> : custom ? <Tag color="gold">đã sửa</Tag> : null}
-            </div>
+            <div>{draftTag(b)}</div>
           </div>
         )
       },
     },
-    {
-      title: 'Bật',
-      key: 'enabled',
-      width: 70,
-      render: (_, b) => (
-        <Switch
-          aria-label="Bật boss"
-          checked={b.enabled}
-          onChange={(v) => set(b.spawn, (x) => void (x.enabled = v))}
-        />
-      ),
-    },
-    {
-      title: 'Khu xuất hiện',
-      key: 'zones',
-      width: 220,
-      render: (_, b) => (
-        <Space orientation="vertical" size={2} style={{ width: '100%' }}>
-          <Select
-            aria-label="Khu xuất hiện"
-            mode="multiple"
-            size="small"
-            style={{ width: 210 }}
-            maxTagCount={0}
-            maxTagPlaceholder={() => (b.zones.length ? `khu ${zoneRanges(b.zones)} (${b.zones.length})` : '')}
-            placeholder="Chọn khu"
-            value={b.zones}
-            options={ZONE_OPTIONS}
-            status={b.zones.length ? undefined : 'error'}
-            onChange={(v: number[]) =>
-              set(b.spawn, (x) => {
-                x.zones = [...v].sort((p, q) => p - q)
-                if (x.count > x.zones.length) x.count = x.zones.length
-              })
-            }
-          />
-          {!b.zones.length ? (
-            <Typography.Text type="danger" style={{ fontSize: 12 }}>
-              Chọn ít nhất một khu
-            </Typography.Text>
-          ) : zoneRanges(b.zones) !== '0–9' ? (
-            <Button
-              type="link"
-              size="small"
-              style={{ padding: 0, height: 'auto', fontSize: 12 }}
-              onClick={() => set(b.spawn, (x) => void (x.zones = Array.from({ length: 10 }, (_, z) => z)))}
-            >
-              Đặt lại khu 0–9
-            </Button>
-          ) : null}
-        </Space>
-      ),
-    },
+    enabledColumn(),
+    zonesColumn(10),
     {
       title: 'Số con',
       key: 'count',
@@ -276,51 +358,13 @@ export function MapBossesPage() {
       title: 'Máu mỗi con',
       key: 'hp',
       width: 128,
-      render: (_, b) => {
-        const def = byspawn.get(b.spawn)?.defaultHp
-        return (
-          <Space orientation="vertical" size={2}>
-            <InputNumber
-              aria-label="Máu mỗi con"
-              size="small"
-              min={1}
-              value={b.hp}
-              placeholder={def != null ? formatCount(def) : 'của quái'}
-              onChange={(v) => set(b.spawn, (x) => void (x.hp = v ?? null))}
-              style={{ width: 112 }}
-            />
-            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-              {b.hp == null ? 'theo quái' : def != null ? `quái: ${formatCount(def)}` : ''}
-            </Typography.Text>
-          </Space>
-        )
-      },
+      render: (_, b) => hpCell(b, (v) => set(b.spawn, (x) => void (x.hp = v))),
     },
     {
       title: 'Ra lại sau (giây)',
       key: 'respawn',
       width: 128,
-      render: (_, b) => {
-        const def = byspawn.get(b.spawn)?.defaultRespawnSecs
-        const secs = b.respawn_secs ?? def
-        return (
-          <Space orientation="vertical" size={2}>
-            <InputNumber
-              aria-label="Giây từ lúc chết tới lúc ra lại"
-              size="small"
-              min={1}
-              max={604_800}
-              value={b.respawn_secs}
-              placeholder={def != null ? `${def}` : 'của spawn'}
-              onChange={(v) => set(b.spawn, (x) => void (x.respawn_secs = v ?? null))}
-              style={{ width: 112 }}
-            />
-            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-              {secs != null ? `${formatDuration(secs)}${b.respawn_secs == null ? ' (spawn)' : ''}` : ''}
-            </Typography.Text>
-          </Space>
-        )
-      },
+      render: (_, b) => respawnCell(b, (v) => set(b.spawn, (x) => void (x.respawn_secs = v))),
     },
     {
       title: 'Đang đứng (theo khu)',
@@ -331,34 +375,228 @@ export function MapBossesPage() {
       title: '',
       key: 'act',
       width: 100,
+      render: (_, b) => respawnButton(byspawn.get(b.spawn)),
+    },
+  ]
+
+  // Boss lang thang: mỗi con một nhóm dòng (một dòng mỗi bản đồ), xếp liền nhau; máu, thời gian ra lại, trạng thái
+  // và Ra ngay là của cả con nên gộp ô (rowSpan) trên dòng đầu nhóm.
+  const rows = cfg.draft ?? []
+  const plain = rows.filter((b) => !b.roam)
+  const roamNames = [...new Set(rows.flatMap((b) => (b.roam ? [b.roam] : [])))]
+  const groupOf = (name: string) => rows.filter((b) => b.roam === name)
+  const roamRows = roamNames.flatMap(groupOf)
+  const span = (b: MapBossDef) => {
+    const g = groupOf(b.roam ?? '')
+    return { rowSpan: g[0]?.spawn === b.spawn ? g.length : 0 }
+  }
+  const setGroup = (b: MapBossDef, fn: (x: MapBossDef) => void) =>
+    mutate(cfg, (d) => d.filter((x) => x.roam === b.roam).forEach(fn))
+  /** Ghi một ô riêng của boss lang thang; về mặc định thì bỏ hẳn khoá như server gửi (không thì nháp không bao giờ hết). */
+  const setOpt = <K extends 'blow_pct' | 'kill_pct' | 'loot_min'>(b: MapBossDef, key: K, v: MapBossDef[K] | null, def?: MapBossDef[K]) =>
+    setGroup(b, (x) => {
+      // Nhập đúng số mặc định cũng là để trống, không thành "đã sửa".
+      if (v == null || v === def) delete x[key]
+      else x[key] = v
+    })
+  /** Sửa phần quà trên bản đồ đầu nhóm rồi chép cho cả nhóm (các bản đồ luôn chung một bộ quà). */
+  const setPrizes = (roam: string, fn: (p: NonNullable<MapBossDef['prizes']>) => void) =>
+    mutate(cfg, (d) => {
+      const g = d.filter((x) => x.roam === roam)
+      if (!g.length) return
+      const next = structuredClone(g[0].prizes ?? [])
+      fn(next)
+      g.forEach((x) => {
+        if (next.length) x.prizes = structuredClone(next)
+        else delete x.prizes
+      })
+    })
+  const prizeBoss = prizesOf == null ? undefined : groupOf(prizesOf)[0]
+  /** Câu cảnh báo khi các bản đồ của một con đang để số khác nhau (sửa ô gộp là đặt chung cho cả nhóm). */
+  const mixed = (b: MapBossDef, pick: (x: MapBossDef) => unknown) =>
+    new Set(groupOf(b.roam ?? '').map((x) => JSON.stringify(pick(x) ?? null))).size > 1
+      ? 'các bản đồ đang khác nhau'
+      : undefined
+
+  /** Ô số của cả con boss lang thang; để trống là số mặc định (`placeholder`). */
+  const numInput = (
+    label: string,
+    value: number | null | undefined,
+    placeholder: number,
+    min: number,
+    max: number,
+    apply: (v: number | null) => void,
+    width = 72,
+  ) => (
+    <InputNumber
+      aria-label={label}
+      size="small"
+      min={min}
+      max={max}
+      value={value ?? null}
+      placeholder={formatCount(placeholder)}
+      onChange={(v) => apply(v ?? null)}
+      style={{ width }}
+    />
+  )
+  const note = (text?: string, warn?: boolean) => (
+    <Typography.Text type={warn ? 'warning' : 'secondary'} style={{ fontSize: 12 }}>
+      {text}
+    </Typography.Text>
+  )
+
+  const roamColumns: TableColumnsType<MapBossDef> = [
+    {
+      title: 'Boss',
+      key: 'boss',
+      fixed: 'left',
+      onCell: span,
+      render: (_, b) => {
+        const g = groupOf(b.roam ?? '')
+        const row = byspawn.get(b.spawn)
+        const live = g.flatMap((x) => (byspawn.get(x.spawn)?.live ?? []).map((l) => ({ l, row: byspawn.get(x.spawn) })))
+        const next = g.map((x) => byspawn.get(x.spawn)?.nextSpawn).find((t) => t != null)
+        const wait = next != null ? Math.max(0, (next - Date.now()) / 1000) : null
+        const on = g.some((x) => x.enabled)
+        return (
+          <div style={{ lineHeight: 1.4, minWidth: 190 }}>
+            <div style={{ fontWeight: 600 }}>
+              {row?.name ?? b.roam}{' '}
+              {row && <Typography.Text type="secondary">cấp {row.level}</Typography.Text>}
+            </div>
+            <Tag color="purple" style={{ marginTop: 2 }}>
+              Lang thang · {g.length} bản đồ
+            </Tag>
+            <div style={{ fontSize: 12, marginTop: 2 }}>
+              {!on ? (
+                <Tag>Đang tắt</Tag>
+              ) : live.length ? (
+                live.map(({ l, row: r }) => (
+                  <Typography.Text key={`${r?.spawn}-${l.zone}`} style={{ fontSize: 12 }}>
+                    Đang ở {r?.mapName} khu {l.zone}:{' '}
+                    <span className="num">
+                      {formatCount(l.hp)} / {formatCount(l.maxHp)}
+                    </span>{' '}
+                    máu{l.fighters ? ` · ${l.fighters} người đang đánh` : ''}
+                  </Typography.Text>
+                ))
+              ) : (
+                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                  Chưa ra{wait != null ? ` · ra sau ${formatDuration(wait)} (${formatTime(next)})` : ''}
+                </Typography.Text>
+              )}
+            </div>
+          </div>
+        )
+      },
+    },
+    {
+      title: 'Bản đồ',
+      key: 'map',
       render: (_, b) => {
         const row = byspawn.get(b.spawn)
-        const why = !canEdit
-          ? needTip(false, 'events.edit')
-          : !row
-            ? ''
-            : !row.enabled
-              ? 'Boss đang tắt'
-              : row.pending === 0
-                ? 'Đủ con rồi, không con nào chờ'
-                : ''
         return (
-          <Tooltip title={why}>
-            <Button
-              size="small"
-              icon={<ThunderboltOutlined />}
-              disabled={!row || !!why}
-              onClick={() => row && confirmRespawn(row)}
-            >
-              Ra ngay
-            </Button>
-          </Tooltip>
+          <div style={{ lineHeight: 1.3, minWidth: 120 }}>
+            <div>{row?.mapName ?? '—'}</div>
+            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+              spawn #{b.spawn} {draftTag(b)}
+            </Typography.Text>
+          </div>
         )
+      },
+    },
+    enabledColumn('Tắt: con boss không ra ở bản đồ này nữa'),
+    zonesColumn(ZONES),
+    {
+      title: 'Máu',
+      key: 'hp',
+      width: 128,
+      onCell: span,
+      render: (_, b) =>
+        hpCell(b, (v) => setGroup(b, (x) => void (x.hp = v)), mixed(b, (x) => x.hp)),
+    },
+    {
+      title: 'Ra lại sau (giây)',
+      key: 'respawn',
+      width: 128,
+      onCell: span,
+      render: (_, b) =>
+        respawnCell(b, (v) => setGroup(b, (x) => void (x.respawn_secs = v)), mixed(b, (x) => x.respawn_secs)),
+    },
+    {
+      title: 'Đòn boss (% máu người chơi)',
+      key: 'blow',
+      width: 300,
+      onCell: span,
+      render: (_, b) => {
+        const [lo, hi] = b.blow_pct ?? [null, null]
+        const setBlow = (i: 0 | 1, v: number | null) => {
+          const next: [number, number] = [...(b.blow_pct ?? [30, 50])]
+          next[i] = v ?? (i === 0 ? 30 : 50)
+          setOpt(b, 'blow_pct', next[0] === 30 && next[1] === 50 ? null : next)
+        }
+        const [a, z] = b.blow_pct ?? [30, 50]
+        // Server từ chối ít > nhiều (`map_problems`): báo ngay ở đây.
+        const warn = a > z ? 'đòn ít nhất lớn hơn nhiều nhất' : mixed(b, (x) => [x.blow_pct, x.kill_pct])
+        return (
+          <Space orientation="vertical" size={2}>
+            <Space size={4}>
+              {numInput('Đòn ít nhất, % máu tối đa', lo, 30, 1, 100, (v) => setBlow(0, v), 64)}–
+              {numInput('Đòn nhiều nhất, % máu tối đa', hi, 50, 1, 100, (v) => setBlow(1, v), 64)}%
+            </Space>
+            <Space size={4}>
+              Đấm chết
+              <PercentSlider
+                label="% đòn đấm chết luôn"
+                value={(b.kill_pct ?? ROAM_KILL_PCT) / 100}
+                digits={0}
+                width={90}
+                onChange={(v) => setOpt(b, 'kill_pct', Math.round(v * 100), ROAM_KILL_PCT)}
+              />
+            </Space>
+            {note(warn ?? 'mỗi 25–31 giây một đòn', !!warn)}
+          </Space>
+        )
+      },
+    },
+    {
+      title: 'Chia quà khi chết',
+      key: 'loot',
+      width: 210,
+      onCell: span,
+      render: (_, b) => {
+        const warn = mixed(b, (x) => [x.loot_min, x.prizes ?? []])
+        const prizes = b.prizes ?? []
+        return (
+          <Space orientation="vertical" size={2}>
+            <Space size={4}>
+              Từ
+              {numInput('Sát thương tối thiểu', b.loot_min, 10_000, 1, 1e12, (v) =>
+                setOpt(b, 'loot_min', v, ROAM_LOOT_MIN),
+              104)}
+              sát thương
+            </Space>
+            <Button size="small" onClick={() => setPrizesOf(b.roam ?? null)}>
+              {prizes.length ? `Phần quà: ${prizes.length} loại · ${formatCount(prizeParts(prizes))} phần` : 'Đặt phần quà'}
+            </Button>
+            {note(warn ?? (prizes.length ? 'mỗi người tối đa một phần' : 'chưa có quà: không ai được gì'), !!warn || !prizes.length)}
+          </Space>
+        )
+      },
+    },
+    {
+      title: '',
+      key: 'act',
+      width: 100,
+      onCell: span,
+      render: (_, b) => {
+        const g = groupOf(b.roam ?? '')
+        const row = g.map((x) => byspawn.get(x.spawn)).find((r) => r?.enabled) ?? byspawn.get(b.spawn)
+        return respawnButton(row, true)
       },
     },
   ]
 
-  const rows = cfg.draft ?? []
   const alive = (status.data?.bosses ?? []).reduce((s, b) => s + b.live.length, 0)
   const fighting = (status.data?.bosses ?? []).reduce((s, b) => s + b.live.reduce((t, l) => t + l.fighters, 0), 0)
 
@@ -374,7 +612,7 @@ export function MapBossesPage() {
           cfg={cfg}
           extra={
             <Typography.Text type="secondary" className="num">
-              {rows.length} boss · {alive} con đang đứng · {fighting} người đang đánh
+              {plain.length} boss bản đồ · {roamNames.length} boss lang thang · {alive} con đang đứng · {fighting} người đang đánh
             </Typography.Text>
           }
         />
@@ -384,14 +622,49 @@ export function MapBossesPage() {
           rowKey="spawn"
           size="small"
           columns={columns}
-          dataSource={rows}
+          dataSource={plain}
           loading={cfg.query.isLoading}
           pagination={false}
           scroll={{ x: 'max-content' }}
           rowClassName={(b) => (b.enabled ? '' : 'row-off')}
           locale={{ emptyText: 'world.toml chưa khai [[map_boss]] nào' }}
         />
+        {roamRows.length > 0 && (
+          <>
+            <Typography.Title level={5} style={{ margin: '8px 0 0' }}>
+              Boss lang thang
+            </Typography.Title>
+            <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
+              Cả server chỉ có một con mỗi loại, ra ở một khu ngẫu nhiên của một bản đồ trong nhóm; bị hạ thì sau thời gian
+              ra lại con mới ra ở bản đồ khác. Đánh như Bạch Hổ: trận tính giờ, boss đánh theo % máu của người chơi, thua
+              thì hồi đầy máu và vào lại ngay, trận không cho EXP, Xu, đồ rơi. Boss chết thì mỗi người gây đủ sát thương
+              được một phần quà đặt ở đây (đông hơn số phần thì bốc người, ai đánh nhiều dễ trúng hơn), trong phần quà bốc
+              một món theo %; quà gửi qua thư. Máu, ra lại, đòn và phần quà đặt chung cho cả con; khu và bật/tắt theo từng
+              bản đồ. Chỉ số ở Quái &amp; đồ rơi.
+            </Typography.Paragraph>
+            <Table
+              rowKey="spawn"
+              size="small"
+              bordered
+              columns={roamColumns}
+              dataSource={roamRows}
+              loading={cfg.query.isLoading}
+              pagination={false}
+              scroll={{ x: 'max-content' }}
+              rowClassName={(b) => (b.enabled ? '' : 'row-off')}
+            />
+          </>
+        )}
       </Space>
+      <Drawer
+        open={prizeBoss != null}
+        onClose={() => setPrizesOf(null)}
+        title={`Phần quà: ${prizesOf ?? ''}`}
+        size={860}
+        destroyOnHidden
+      >
+        {prizeBoss && prizesOf != null && <RoamPrizes prizes={prizeBoss.prizes ?? []} names={names} set={(fn) => setPrizes(prizesOf, fn)} />}
+      </Drawer>
     </Card>
   )
 }

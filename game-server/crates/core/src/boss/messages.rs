@@ -6,6 +6,7 @@
 use strum::EnumIter;
 
 use crate::action::Msg;
+use crate::clan::thousands;
 
 /// Tên boss, bản đồ, người chơi là chuỗi (world.toml, database).
 #[derive(Debug, Clone, PartialEq, Eq, EnumIter)]
@@ -84,6 +85,16 @@ pub enum BossNotice {
         map: String,
         zones: Vec<u8>,
     },
+    /// Báo cả server: boss lang thang bị hạ, `items` phần quà chia cho `players` người gây từ `min` sát thương.
+    RoamKilled {
+        boss: String,
+        map: String,
+        items: usize,
+        players: usize,
+        min: u64,
+    },
+    /// Đủ ngưỡng sát thương mà không được bốc phần quà nào.
+    RoamNoItem { boss: String, damage: u64 },
     /// Bình Huyết Linh (`vial`: tên bình rỗng, `sword`: tên Băng Kiếm): mang bình mà không mặc Băng Kiếm.
     VialNeedSword { sword: String, vial: String },
     /// Trận vừa rồi làm đầy `count` bình; `filled`/`max` bình trong lần boss xuất hiện này.
@@ -113,6 +124,8 @@ impl Msg for BossNotice {
             Self::MapBossStill { .. } => "boss.map_boss_still",
             Self::MapBossAppeared { .. } => "boss.map_boss_appeared",
             Self::MapBossZones { .. } => "boss.map_boss_zones",
+            Self::RoamKilled { .. } => "boss.roam_killed",
+            Self::RoamNoItem { .. } => "boss.roam_no_item",
             Self::VialNeedSword { .. } => "boss.vial_need_sword",
             Self::VialFilled { .. } => "boss.vial_filled",
             Self::VialProgress { .. } => "boss.vial_progress",
@@ -154,6 +167,22 @@ impl Msg for BossNotice {
                     ("map", map.clone()),
                     ("zones", zones.join(", ")),
                 ]
+            }
+            Self::RoamKilled {
+                boss,
+                map,
+                items,
+                players,
+                min,
+            } => vec![
+                ("boss", boss.clone()),
+                ("map", map.clone()),
+                ("items", items.to_string()),
+                ("players", players.to_string()),
+                ("min", thousands(*min)),
+            ],
+            Self::RoamNoItem { boss, damage } => {
+                vec![("boss", boss.clone()), ("damage", thousands(*damage))]
             }
             Self::VialNeedSword { sword, vial } => {
                 vec![("sword", sword.clone()), ("vial", vial.clone())]
@@ -240,6 +269,19 @@ pub enum BossText {
         month: u32,
         year: i32,
     },
+    /// Thư quà chia của boss lang thang: hạng `rank` trong `players` người đủ sát thương.
+    MailRoamTitle {
+        boss: String,
+    },
+    MailRoamBody {
+        boss: String,
+        rank: usize,
+        players: usize,
+        damage: u64,
+        day: u32,
+        month: u32,
+        year: i32,
+    },
     /// Dòng quà ở BossReward.
     PrizeXu {
         amount: u64,
@@ -277,6 +319,8 @@ impl Msg for BossText {
             Self::MailTopBody { .. } => "boss.mail_top_body",
             Self::MailKillerTitle { .. } => "boss.mail_killer_title",
             Self::MailKillerBody { .. } => "boss.mail_killer_body",
+            Self::MailRoamTitle { .. } => "boss.mail_roam_title",
+            Self::MailRoamBody { .. } => "boss.mail_roam_body",
             Self::PrizeXu { .. } => "boss.prize_xu",
             Self::PrizeXuKhoa { .. } => "boss.prize_xu_khoa",
             Self::PrizeItem { .. } => "boss.prize_item",
@@ -302,7 +346,9 @@ impl Msg for BossText {
                 ("min", min.to_string()),
                 ("max", max.to_string()),
             ],
-            Self::MailJoinTitle { boss } | Self::MailKillerTitle { boss } => {
+            Self::MailJoinTitle { boss }
+            | Self::MailKillerTitle { boss }
+            | Self::MailRoamTitle { boss } => {
                 vec![("boss", boss.clone())]
             }
             Self::MailJoinBody {
@@ -342,6 +388,24 @@ impl Msg for BossText {
                 year,
             } => {
                 let mut v = vec![("boss", boss.clone())];
+                v.extend(date(*day, *month, *year));
+                v
+            }
+            Self::MailRoamBody {
+                boss,
+                rank,
+                players,
+                damage,
+                day,
+                month,
+                year,
+            } => {
+                let mut v = vec![
+                    ("boss", boss.clone()),
+                    ("rank", rank.to_string()),
+                    ("players", players.to_string()),
+                    ("damage", thousands(*damage)),
+                ];
                 v.extend(date(*day, *month, *year));
                 v
             }

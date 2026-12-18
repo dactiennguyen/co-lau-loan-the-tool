@@ -3809,7 +3809,7 @@ async fn map_bosses_are_listed_edited_checked_and_respawned() {
         let zone = m.zones_of(spawn as u32)[0];
         let j = m.join(spawn as u32, zone, 1).unwrap();
         assert!(
-            m.hit(&c, spawn as u32, zone, j.gen, j.hp as u64, now_ms())
+            m.hit(&c, spawn as u32, zone, j.gen, 1, j.hp as u64, now_ms())
                 .unwrap()
                 .killed
         );
