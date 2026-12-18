@@ -90,3 +90,9 @@ maps.toml, world.toml map + world-map region level + "Bản đồ" sign, then fi
 8. Update the doc's "Nhà đã làm" table and the cut-line table.
 
 Python: `/usr/bin/python3` (has Pillow; no numpy).
+
+## Ground that does not look like bricks (18/12)
+
+One 96 px body cell repeated everywhere reads as bricks or fish scales whatever the painting. M30 and M31 spread the ground over 12 × 3 cells:
+`design/map-art/ground/ground.py` + `MapGround.cs`, see docs/remake/map-art.md "Đất trải mảng lớn M30, M31". Let Codex paint on a real game
+screenshot first, with original ground as the reference, and let the user pick before cutting. Smooth airbrushed bodies were rejected ("trơn").

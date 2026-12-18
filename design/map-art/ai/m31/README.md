@@ -48,3 +48,8 @@ làm lộ lưới khi đất nhiều chi tiết, nên T lấy ở vùng êm nh�
 (`BODY_SRC`, tấm thân được chỉnh màu về thân trong cảnh). Chủ game duyệt rồi bảo giảm màu chút: `TONE`.
 Cắt ô: `BODY_SRC=<tấm thân> TONE=0.58,0.61 CLEAN_YELLOW=0 python3.13 scripts/ground_cells.py . terrain.png 640 200 690 44`
 rồi `ladder_cells.py`.
+
+## Đất hiện dùng (18/12)
+
+Thay bản 3 ở trên: [Đất trải mảng lớn](../../../../docs/remake/map-art.md#đất-trải-mảng-lớn-m30-m31), dựng bằng `design/map-art/ground/ground.py`.
+Chạy lại `m31_ai.py` rồi chép `out/21.png` vào game sẽ đưa đất cũ trở lại.

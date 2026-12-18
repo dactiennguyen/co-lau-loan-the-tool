@@ -60,3 +60,8 @@ Chủ game chọn ô biến thể 21 (khối băng lớn trong, lấy ở (1048,
 `BODY_ONLY=21` chép ô 21 sang mọi mã thân (19–22, 27–29), giữ bóng từng mã, làm SAU TONE (TONE đo cả sheet; sheet toàn ô
 sáng bị kéo tối hơn bản đã duyệt). Ô 21 khâu mép về T nên tự lặp liền. Đã thử lấy T + 3 biến thể "giống ô 21 nhất" trên tấm thân:
 vẫn có cục tối lặp mỗi 96 px, bỏ.
+
+## Đất hiện dùng (18/12)
+
+Thay bản 3 ở trên: [Đất trải mảng lớn](../../../../docs/remake/map-art.md#đất-trải-mảng-lớn-m30-m31), dựng bằng `design/map-art/ground/ground.py`.
+Chạy lại `m30_ai.py` rồi chép `out/20.png` vào game sẽ đưa đất cũ trở lại.

@@ -71,6 +71,27 @@ namespace Games.Tests
         }
 
         [Test]
+        public void GroundOfM30AndM31PicksTheCellByPlace()
+        {
+            const int cells = 840;
+            Assert.AreEqual(224, MapGround.Cell(20, 1, 0, 0, cells));
+            Assert.AreEqual(221, MapGround.Cell(21, 1, 0, 0, cells));
+            Assert.AreEqual(224 + 4 * 36 + 2 * 12 + 11, MapGround.Cell(20, 6, 5, 23, cells));
+            Assert.AreEqual(MapGround.Cell(20, 19, 4, 7, cells), MapGround.Cell(20, 21, 4, 7, cells));
+            Assert.AreEqual(224 + MapGround.Count - 1, MapGround.Cell(20, 35, 2, 11, cells));
+            Assert.LessOrEqual(224 + MapGround.Count - 1, cells);
+        }
+
+        [Test]
+        public void OtherCodesTilesetsAndOldSheetsKeepTheirCell()
+        {
+            Assert.AreEqual(41, MapGround.Cell(20, 41, 3, 3, 840));
+            Assert.AreEqual(36, MapGround.Cell(21, 36, 3, 3, 840));
+            Assert.AreEqual(6, MapGround.Cell(3, 6, 3, 3, 840));
+            Assert.AreEqual(6, MapGround.Cell(20, 6, 3, 3, 224));
+        }
+
+        [Test]
         public void Server_layout_of_M1_is_the_captured_village()
         {
             string file = System.IO.Path.Combine(MapsDir(), "M1.bin");

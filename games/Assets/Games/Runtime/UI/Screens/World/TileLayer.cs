@@ -9,17 +9,18 @@ namespace Games.UI.Screens
     public sealed class TileLayer : MaskableGraphic
     {
         byte[] _codes;
-        int _rows, _cols;
+        int _rows, _cols, _tilesetId;
         float _cell;
         Texture2D _tileset;
 
         public override Texture mainTexture => _tileset != null ? _tileset : s_WhiteTexture;
 
-        public void Show(byte[] layer, int rows, int cols, Texture2D texture, float cellSize)
+        public void Show(byte[] layer, int rows, int cols, int tilesetId, Texture2D texture, float cellSize)
         {
             _codes = layer;
             _rows = rows;
             _cols = cols;
+            _tilesetId = tilesetId;
             _tileset = texture;
             _cell = cellSize;
             rectTransform.pivot = new Vector2(0, 1);
@@ -40,7 +41,7 @@ namespace Games.UI.Screens
                 {
                     int code = _codes[r * _cols + col];
                     if (code <= 0 || code > perRow * perCol) continue;
-                    (int cx, int cy) = MapLayout.Cell(code, perRow);
+                    (int cx, int cy) = MapLayout.Cell(MapGround.Cell(_tilesetId, code, r, col, perRow * perCol), perRow);
                     float u0 = (cx * MapSpec.TilesetCell + inset) / w, u1 = ((cx + 1) * MapSpec.TilesetCell - inset) / w;
                     float v1 = 1 - (cy * MapSpec.TilesetCell + inset) / h, v0 = 1 - ((cy + 1) * MapSpec.TilesetCell - inset) / h;
                     float x0 = col * _cell, x1 = x0 + _cell, y1 = -r * _cell, y0 = y1 - _cell;

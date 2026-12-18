@@ -69,7 +69,7 @@ namespace Games.UI.Screens
                 tiles.rectTransform.SetParent(_world, false);
                 tiles.rectTransform.anchorMin = tiles.rectTransform.anchorMax = new Vector2(0, 1);
                 tiles.rectTransform.anchoredPosition = Vector2.zero;
-                tiles.Show(layout.tiles, layout.rows, layout.cols, tileset, MapSpec.ClientTile * HudStageSpec.Scale);
+                tiles.Show(layout.tiles, layout.rows, layout.cols, layout.tileset, tileset, MapSpec.ClientTile * HudStageSpec.Scale);
             }
 
             Entities = new MapEntityLayer(_world, MapEntityLayer.OverlayRoot(viewport), map, HudStageSpec.Scale, serverMobs);

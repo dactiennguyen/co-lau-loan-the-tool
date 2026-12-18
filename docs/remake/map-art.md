@@ -339,6 +339,24 @@ phải M3 (cột 149, hàng mặt đất 14, tường thành phía đông Vệ X
 cột 127. Vòng xoáy đứng như NPC (chân (x + 16, y + 32) trên Ground, ngoài làn quái), biển ở mép với y = hàng · 32 − 16
 (test `new_portals_stand_on_ground`). Vẽ lại lưới thì chạy test đó và dời cổng nếu hỏng.
 
+### Đất trải mảng lớn M30, M31
+
+18/12 chủ game chê đất M30, M31 "gạch xấu quá": một ô 96 px lặp khắp mặt đất. Bản mới (astra 6.3 vẽ, chủ game chọn) trải hoa văn
+trên mảng 12 × 3 ô, nên không còn thấy ô lặp.
+
+- **Sheet**: `maps/20.png`, `maps/21.png` rộng 1920 px (20 ô mỗi hàng) × 4032. Ô 1–223 (M30), 1–220 (M31) giữ mã cũ; phần thêm
+  bắt đầu ở 224 và 221: 17 mã đất × 36 ô.
+- **Client** chọn ô theo chỗ trên bản đồ (`MapGround.Cell`, gọi trong `TileLayer`): `đầu + thứ tự mã × 36 + (hàng % 3) × 12 + cột % 12`.
+  Mã 20, 21, 22 dùng như 19. Layout `.bin` và server không đổi. Ô mã đất cũ trên sheet vẫn có hình đất, nên bản game chưa biết luật này không bị lỗ.
+- **Dựng lại**: `python3.13 design/map-art/ground/ground.py 30 <thư mục ra>` (hoặc 31), chép `sheet.png` vào `maps/20.png` (21). Sửa thứ tự
+  mã, `PW`, `PH` trong script thì sửa cả `MapGround.cs`.
+- **Nguồn vẽ** ở `design/map-art/ground/<map>/`: `edge.png` (dải mép: cỏ khô, rễ, tuyết, nhũ băng) và `wall.png` (vách đá). Script khâu hai tấm cho
+  lặp liền (đường nối đi theo khe tối giữa các viên đá), nghiêng dải mép theo dốc, đổ bóng dưới mép, bo mép dưới.
+
+Bài học: bản sóng mượt bị chê "trơn"; chỉ thay ảnh mà vẫn lặp ô 96 px thì tranh nào cũng thành vảy cá. Cách được chọn: cho Codex vẽ thẳng
+lên ảnh chụp cảnh trong game, kèm ảnh đất map gốc làm chuẩn (`prompt_concept.txt`), chủ game chọn tranh, rồi mới tách thành dải mép
+(`prompt_edge.txt`) và vách (`prompt_wall.txt`).
+
 ### M30 Tuyết Lĩnh, M31 Hỏa Diệm Sơn
 
 M31 (cấp 210, tên tạm) đã nối vào game: tileset 21, nền 10063 / 10064 trong `MapArt.asset`, `game-server/data/maps/M31.bin`,
