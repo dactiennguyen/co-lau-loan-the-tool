@@ -13,6 +13,10 @@ import {
   matchGroup,
   setEntries,
   setShare,
+  setUnlockedAll,
+  sharedUnlocked,
+  startQualities,
+  stopQualities,
   toChests,
   type GroupLike,
   type RollLike,
@@ -247,4 +251,33 @@ test('dropChests: món riêng của nhóm (entries)', () => {
       { id: 412, share: 0.25 },
     ],
   )
+})
+
+test('dropChests: % không khóa chung của cả nhóm, bỏ qua tiền', () => {
+  const list = [
+    { item: 411, weight: 1, min: 1, max: 1 },
+    { item: 41, weight: 1, min: 100, max: 200 },
+    { item: 412, weight: 1, min: 1, max: 1, unlocked: 0.3 },
+  ]
+  assert.equal(sharedUnlocked(list), null)
+  setUnlockedAll(list, 0.3)
+  assert.equal(sharedUnlocked(list), 0.3)
+  assert.equal(list[1].unlocked, undefined, 'tiền không có không khóa')
+  assert.equal(list[0].unlocked, 0.3)
+  setUnlockedAll(list, 0)
+  assert.equal(sharedUnlocked(list), 0)
+  assert.ok(list.every((e) => !('unlocked' in e)), '0 thì bỏ trường như server ghi')
+  assert.equal(sharedUnlocked([{ item: 40, weight: 1, min: 1, max: 1 }]), undefined)
+  assert.equal(sharedUnlocked([]), undefined)
+})
+
+test('dropChests: bật "Theo %" giữ phẩm chất đang chọn, tắt về phẩm chất nhiều nhất', () => {
+  const grp = g(1, [100])
+  grp.quality = 2
+  startQualities(grp)
+  assert.deepEqual(grp.qualities, [0, 0, 10_000, 0])
+  grp.qualities = [1000, 2000, 3000, 4000]
+  stopQualities(grp)
+  assert.equal(grp.quality, 3)
+  assert.equal('qualities' in grp, false, 'tắt thì không ghi qualities, server theo bảng cấp như cũ')
 })

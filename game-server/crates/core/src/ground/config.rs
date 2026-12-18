@@ -160,6 +160,10 @@ pub struct ChestGroup {
     pub max: u32,
     #[serde(default = "one_u8")]
     pub quality: u8,
+    /// Phần (trọng số) của Thường, Hiếm, Quý, Sử Thi khi nhóm ra trang bị (docs/rules/drops.md#phẩm-chất-riêng-của-nhóm):
+    /// có thì thay `[[gear.drop_quality]]` của cấp quái và `quality`. Không có (mặc định): như trước, không ghi ra.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub qualities: Option<[u32; 4]>,
     /// Như `DropRoll::unlocked`.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub unlocked: f64,
@@ -623,6 +627,11 @@ pub(crate) fn bands_problems(cat: &Catalog, list: &[DropBand], name: &str, out: 
                 out.push(format!("{at}: tổng weight các nhóm phải > 0"));
             }
             for g in &c.groups {
+                if g.qualities
+                    .is_some_and(|w| w.iter().map(|&x| x as u64).sum::<u64>() == 0)
+                {
+                    out.push(format!("{at}: qualities cần tổng phần > 0"));
+                }
                 if !g.entries.is_empty() {
                     check_entries(cat, &at, g, out);
                     continue;
