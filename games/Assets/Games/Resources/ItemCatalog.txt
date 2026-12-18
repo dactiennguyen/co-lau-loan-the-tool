@@ -817,3 +817,7 @@ I	821	22	439	-1	0	1	2	999	0	Hoa Tuyết	Nguyên liệu chế Hộp Quà Tuyết 
 I	822	22	440	-1	0	1	2	999	0	Khối Tuyết	Dùng ở Cây Thông Noel để đắp Người Tuyết. Có thể nhận được khi mở hộp quà Noel.	-1
 I	823	29	441	-1	0	1	2	999	0	Hộp Quà Tuyết Đỏ	Mở ra một phần quà ngẫu nhiên, có thể kèm Khối Tuyết.	-1
 I	824	29	442	-1	0	1	2	999	0	Hộp Quà Tuyết Xanh	Mở ra một phần quà quý ngẫu nhiên, có thể kèm Khối Tuyết.	-1
+I	825	29	443	-1	0	151	2	99	0	Ngân Phượng Bảo Rương	Mở ra ngẫu nhiên 1 trang bị cấp 151 đúng hệ, đúng giới. Vũ khí +17, món khác +16.	-1
+I	826	29	444	-1	0	151	2	99	0	Hoàng Kim Bảo Rương	Mở ra ngẫu nhiên 1 trang bị cấp 151 đúng hệ, đúng giới. Vũ khí +18, món khác +16.	-1
+I	827	29	445	-1	0	151	2	99	0	Huyền Lôi Bảo Rương	Mở ra ngẫu nhiên 1 trang bị cấp 151 đúng hệ, đúng giới. Vũ khí +19, món khác +16.	-1
+I	828	29	446	-1	0	151	2	99	0	Thiên Long Bảo Rương	Mở ra ngẫu nhiên 1 trang bị cấp 151 đúng hệ, đúng giới. Vũ khí +20, món khác +16.	-1

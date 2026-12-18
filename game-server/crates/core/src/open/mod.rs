@@ -177,9 +177,10 @@ pub fn open(
         })?;
         // Hạt khoá khác mã bốc chỉ số (cùng `dice.2`) để hai việc không dính nhau.
         let locked = items::locked_count(g.lock(), 1, dice.2.rotate_left(32)) == 1;
+        let plus = gear.plus_of(cat, id);
         let grant = Grant {
             locked,
-            plus: gear.plus,
+            plus,
             element: c.element,
             quality: gear.quality,
             roll: if crate::gear::rollable(cat, id) {
@@ -195,16 +196,13 @@ pub fn open(
             return Err(need_room());
         }
         let item = cat.item_name(id);
-        out.notices.push(if gear.plus > 0 {
-            OpenNotice::ReceivedGearPlus {
-                item,
-                plus: gear.plus,
-            }
+        out.notices.push(if plus > 0 {
+            OpenNotice::ReceivedGearPlus { item, plus }
         } else {
             OpenNotice::ReceivedGear { item }
         });
         got.gift = id;
-        got.plus = gear.plus;
+        got.plus = plus;
         got.element = grant.element;
         got.quality = grant.quality;
         got.unlocked = u32::from(!locked);

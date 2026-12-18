@@ -1,5 +1,6 @@
 use super::*;
 use crate::action::Notice;
+use crate::data::EquipSlot;
 use crate::history::{ActionItem, ActionKind, ActionResult, Spent};
 use crate::model::{BagItem, Character, Term};
 use crate::rng::Rng;
@@ -62,6 +63,10 @@ fn the_builtin_eggs_cost_what_the_game_charges() {
             (747, 0, Currency::Xu),
             (802, 0, Currency::Xu),
             (803, 0, Currency::Xu),
+            (825, 0, Currency::Xu),
+            (826, 0, Currency::Xu),
+            (827, 0, Currency::Xu),
+            (828, 0, Currency::Xu),
         ]
     );
 }
@@ -265,6 +270,10 @@ fn the_project_tables_load_as_documented() {
         (720, 12, 51, vec![51, 101]),
         (721, 14, 101, vec![101]),
         (722, 16, 101, vec![101]),
+        (825, 17, 151, vec![151]),
+        (826, 18, 151, vec![151]),
+        (827, 19, 151, vec![151]),
+        (828, 20, 151, vec![151]),
     ] {
         let o = def(&cat, item).unwrap();
         assert_eq!((o.fee, o.level, o.gifts.len()), (0, level, 1));
@@ -464,12 +473,69 @@ fn a_chest_gives_gear_by_level_gender_and_element() {
 }
 
 #[test]
+fn a_151_chest_gives_weapons_their_plus_and_other_gear_16() {
+    let cat = Catalog::builtin();
+    let weapon = |id: u32| cat.item(id).unwrap().equip.as_ref().unwrap().slot == EquipSlot::Weapon;
+    for (item, plus) in [(825, 17), (826, 18), (827, 19), (828, 20)] {
+        let g = def(&cat, item).unwrap().gifts[0].gear.as_ref().unwrap();
+        // Đủ 6 vũ khí và 48 món 6 bộ, không nhẫn Luyện Ngục.
+        assert_eq!(g.pools[0].items.len(), 54);
+        assert!(!g.pools[0].items.iter().any(|i| [748, 749].contains(i)));
+        for gender in [0, 1] {
+            let ids: Vec<u32> = (0..54u64)
+                .map(|d| pick_gear(&cat, g, 151, gender, d).unwrap())
+                .collect();
+            let w = ids.iter().position(|&i| weapon(i)).unwrap() as u64;
+            let a = ids.iter().position(|&i| !weapon(i)).unwrap() as u64;
+            for (d, want) in [(w, plus), (a, 16)] {
+                // Hỏa (1), cấp 151.
+                let mut p = holding(item, 151, gender, 1);
+                let mut out = Outcome::default();
+                let got = open(&cat, &mut p, 0, (0, d, 7), &mut out).unwrap();
+                assert_eq!(
+                    (got.plus, got.element),
+                    (want, 1),
+                    "hộp {item} món {}",
+                    got.gift
+                );
+                let b = p.bag.iter().find(|b| b.item_id == got.gift).unwrap();
+                assert_eq!((b.plus, b.element, b.locked), (want, 1, true));
+                assert_eq!(
+                    out.notices[0],
+                    Notice::from(OpenNotice::ReceivedGearPlus {
+                        item: cat.item_name(got.gift),
+                        plus: want
+                    })
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn gear_plus_up_to_16_is_kept_whatever_the_item_level() {
+    let cat = Catalog::builtin();
+    let g = |plus| GearGift {
+        plus,
+        quality: 1,
+        pools: vec![],
+    };
+    // Nón cấp 51 (60): trần Pháp sư +12, nhưng quà +16 vẫn ra +16 như trước; quà +20 thì món không phải vũ khí 151 ra +16.
+    assert_eq!(g(16).plus_of(&cat, 60), 16);
+    assert_eq!(g(20).plus_of(&cat, 60), 16);
+    assert_eq!(g(20).plus_of(&cat, 742), 20);
+    assert_eq!(g(18).plus_of(&cat, 742), 18);
+}
+
+#[test]
 fn chests_refuse_below_their_level() {
     let cat = Catalog::builtin();
     for (item, level, need, name) in [
         (720, 50, 51, "Lam Thiết Bảo Rương"),
         (721, 100, 101, "Tử Kim Bảo Rương"),
         (722, 100, 101, "Xích Long Bảo Rương"),
+        (825, 150, 151, "Ngân Phượng Bảo Rương"),
+        (828, 150, 151, "Thiên Long Bảo Rương"),
     ] {
         let mut p = holding(item, level, 0, 1);
         let before = p.clone();
@@ -519,8 +585,12 @@ fn startup_checks_the_gear_gift() {
     let ok =
         "{ weight = 1, gear = { plus = 12, pools = [{ min_level = 51, items = [60, 111] }] } }";
     assert_eq!(gear_open(ok), Vec::<String>::new());
+    // Quá +16 được khi bảng có vũ khí cấp 151 (món khác ra +16).
+    let high = "{ weight = 1, gear = { plus = 20, pools = [{ min_level = 51, items = [60, 111] }, { min_level = 151, items = [742, 750, 751] }] } }";
+    assert_eq!(gear_open(high), Vec::<String>::new());
     for (bad, says) in [
-        ("{ weight = 1, gear = { plus = 17, pools = [{ min_level = 51, items = [60, 111] }] } }", "plus 17"),
+        ("{ weight = 1, gear = { plus = 17, pools = [{ min_level = 51, items = [60, 111] }] } }", "plus 17: không món nào"),
+        ("{ weight = 1, gear = { plus = 21, pools = [{ min_level = 51, items = [60, 111] }] } }", "ngoài 0..=20"),
         ("{ weight = 1, gear = { plus = 1, quality = 4, pools = [{ min_level = 51, items = [60, 111] }] } }", "quality 4"),
         ("{ weight = 1, gear = { plus = 1, pools = [] } }", "1–20 bảng"),
         ("{ weight = 1, gear = { plus = 1, pools = [{ min_level = 51, items = [] }] } }", "1–200 món"),

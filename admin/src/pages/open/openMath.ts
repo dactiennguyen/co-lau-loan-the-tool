@@ -9,7 +9,9 @@ export const OPEN_LIMITS = {
   moneyMax: 1_000_000,
   feeMax: 1_000_000_000,
   levelMax: 1000,
-  plusMax: 16,
+  /** Vũ khí cấp 151 tới +20; món khác ra +16 (`GearGift::plus_of`). */
+  plusMax: 20,
+  gearPlusMax: 16,
   poolsMax: 20,
   poolItemsMax: 200,
 } as const
@@ -130,6 +132,9 @@ export function shares(o: OpenDef): Map<string, number> {
   return m
 }
 
+/** Vũ khí cấp 151 trở lên: món duy nhất lên quá +16 (bảng `weapon_plus_cap` của Pháp sư). */
+export const isWeapon151 = (d?: ItemDef) => d?.slot === 'weapon' && d.level > 150
+
 /** Lỗi của một quà, như `open::problems` (để tô đỏ trước khi gửi). */
 export function giftProblem(g: OpenGift, names: Map<number, ItemDef>): string | null {
   if (g.weight <= 0) return 'weight phải lớn hơn 0'
@@ -140,6 +145,8 @@ export function giftProblem(g: OpenGift, names: Map<number, ItemDef>): string | 
     if (g.gear.pools.length === 0) return 'cần ít nhất một bảng trang bị'
     if (g.gear.pools.some((p, i) => i > 0 && p.min_level <= g.gear!.pools[i - 1].min_level)) return 'bảng xếp min_level tăng dần'
     if (g.gear.pools.some((p) => p.items.length === 0)) return 'bảng trang bị trống'
+    if (g.gear.plus > OPEN_LIMITS.gearPlusMax && !g.gear.pools.some((p) => p.items.some((id) => isWeapon151(names.get(id)))))
+      return `quá +${OPEN_LIMITS.gearPlusMax} chỉ vũ khí cấp 151 lên được: bảng cần có vũ khí cấp 151`
     return null
   }
   if (g.lock_rate != null && MONEY.has(g.item!)) return 'quà tiền vào ví, không có khóa'

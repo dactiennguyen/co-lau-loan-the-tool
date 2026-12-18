@@ -411,6 +411,7 @@ function GearGiftEditor({
         <Tag color={QUALITY_COLORS[g.quality]}>Trang bị</Tag>
         <IntInput size="small" aria-label="Cấp +" prefix="+" max={OPEN_LIMITS.plusMax} width={72} value={g.plus} onChange={(v) => onChange((x) => void (x.plus = v))} />
         <Select size="small" aria-label="Phẩm chất" value={g.quality} options={QUALITY_OPTIONS} onChange={(v) => onChange((x) => void (x.quality = v))} style={{ width: 100 }} />
+        {g.plus > OPEN_LIMITS.gearPlusMax && <Hint>vũ khí cấp 151 ra +{g.plus}, món khác ra +{OPEN_LIMITS.gearPlusMax}</Hint>}
       </Space>
       {g.pools.map((p, j) => (
         <Space key={j} wrap size={4} align="start">

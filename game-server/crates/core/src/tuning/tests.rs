@@ -675,7 +675,11 @@ fn open_patch_replaces_the_tables_and_each_check_refuses() {
         ),
         (
             Box::new(|o| o[8].gifts[0].gear.as_mut().unwrap().plus = 17),
-            "720: gear plus 17 ngoài 0..=16".into(),
+            "720: gear plus 17: không món nào".into(),
+        ),
+        (
+            Box::new(|o| o[8].gifts[0].gear.as_mut().unwrap().plus = 21),
+            "720: gear plus 21 ngoài 0..=20".into(),
         ),
         (
             Box::new(|o| o[8].gifts[0].gear.as_mut().unwrap().quality = 4),

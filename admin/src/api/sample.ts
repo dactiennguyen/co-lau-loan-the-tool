@@ -529,6 +529,10 @@ const itemDefs: ItemDef[] = [
   { id: 747, name: "Rương Thiên Dực", kind: "Khác", stack: 999, level: 0, rollable: false },
   { id: 802, name: "Rương Cải Trang", kind: "Khác", stack: 999, level: 0, rollable: false },
   { id: 803, name: "Rương Thiên Diện", kind: "Khác", stack: 999, level: 0, rollable: false },
+  { id: 825, name: "Ngân Phượng Bảo Rương", kind: "Khác", stack: 99, level: 151, rollable: false },
+  { id: 826, name: "Hoàng Kim Bảo Rương", kind: "Khác", stack: 99, level: 151, rollable: false },
+  { id: 827, name: "Huyền Lôi Bảo Rương", kind: "Khác", stack: 99, level: 151, rollable: false },
+  { id: 828, name: "Thiên Long Bảo Rương", kind: "Khác", stack: 99, level: 151, rollable: false },
   { id: 717, name: "Khai Linh Đan", kind: "Khác", stack: 999, level: 0, rollable: false },
   { id: 817, name: "Người Tuyết Đỏ", kind: "Nguyên liệu", stack: 999, level: 0, rollable: false },
   { id: 818, name: "Nón Giáng Sinh", kind: "Nguyên liệu", stack: 999, level: 0, rollable: false },
@@ -1354,6 +1358,11 @@ const defaults: Record<ConfigKey, unknown> = {
     // Rương Cải Trang, Rương Thiên Diện (project đặt 16/12).
     { item: 802, fee: 0, currency: 0, level: 0, gifts: [[6, 7], [3, 30], [1, 0]].flatMap(([weight, days]) => [799, 800, 801].map((item) => ({ weight, item, min: 1, max: 1, ...(days ? { days } : {}) }))) },
     { item: 803, fee: 0, currency: 0, level: 0, gifts: [[5, 30], [3, 90], [2, 0]].flatMap(([weight, days]) => [799, 800, 801].map((item) => ({ weight, item, min: 1, max: 1, ...(days ? { days } : {}) }))) },
+    // Bảo rương đồ cấp 151 +17 … +20 (project đặt 18/12): vũ khí ra đúng số +, món khác +16.
+    ...[17, 18, 19, 20].map((plus, i) => ({
+      item: 825 + i, fee: 0, currency: 0, level: 151,
+      gifts: [{ weight: 1, min: 1, max: 1, gear: { plus, quality: 1, pools: [{ min_level: 151, items: [738, 739, 740, 741, 742, 743, 750, 751, 752, 753] }] } }],
+    })),
   ] satisfies OpenDef[],
   gear: {
     quality_percent: [100, 100, 115, 130],

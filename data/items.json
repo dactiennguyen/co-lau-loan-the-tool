@@ -842,6 +842,10 @@
   {"id":821,"name":"Hoa Tuyết","desc":"Nguyên liệu chế Hộp Quà Tuyết Xanh. Nhận mỗi ngày ở Cây Thông Noel, khi trả nhiệm vụ hàng ngày, hoặc mua ở Cây Thông Noel.","type":22,"icon":439,"graphic":-1,"elementBits":0,"level":1,"gender":2,"stack":999,"e":1,"durability":0,"g":-1},
   {"id":822,"name":"Khối Tuyết","desc":"Dùng ở Cây Thông Noel để đắp Người Tuyết. Có thể nhận được khi mở hộp quà Noel.","type":22,"icon":440,"graphic":-1,"elementBits":0,"level":1,"gender":2,"stack":999,"e":1,"durability":0,"g":-1},
   {"id":823,"name":"Hộp Quà Tuyết Đỏ","desc":"Mở ra một phần quà ngẫu nhiên, có thể kèm Khối Tuyết.","type":29,"icon":441,"graphic":-1,"elementBits":0,"level":1,"gender":2,"stack":999,"e":0,"durability":0,"g":-1},
-  {"id":824,"name":"Hộp Quà Tuyết Xanh","desc":"Mở ra một phần quà quý ngẫu nhiên, có thể kèm Khối Tuyết.","type":29,"icon":442,"graphic":-1,"elementBits":0,"level":1,"gender":2,"stack":999,"e":0,"durability":0,"g":-1}
+  {"id":824,"name":"Hộp Quà Tuyết Xanh","desc":"Mở ra một phần quà quý ngẫu nhiên, có thể kèm Khối Tuyết.","type":29,"icon":442,"graphic":-1,"elementBits":0,"level":1,"gender":2,"stack":999,"e":0,"durability":0,"g":-1},
+  {"id":825,"name":"Ngân Phượng Bảo Rương","desc":"Mở ra ngẫu nhiên 1 trang bị cấp 151 đúng hệ, đúng giới. Vũ khí +17, món khác +16.","type":29,"icon":443,"graphic":-1,"elementBits":0,"level":151,"gender":2,"stack":99,"e":0,"durability":0,"g":-1},
+  {"id":826,"name":"Hoàng Kim Bảo Rương","desc":"Mở ra ngẫu nhiên 1 trang bị cấp 151 đúng hệ, đúng giới. Vũ khí +18, món khác +16.","type":29,"icon":444,"graphic":-1,"elementBits":0,"level":151,"gender":2,"stack":99,"e":0,"durability":0,"g":-1},
+  {"id":827,"name":"Huyền Lôi Bảo Rương","desc":"Mở ra ngẫu nhiên 1 trang bị cấp 151 đúng hệ, đúng giới. Vũ khí +19, món khác +16.","type":29,"icon":445,"graphic":-1,"elementBits":0,"level":151,"gender":2,"stack":99,"e":0,"durability":0,"g":-1},
+  {"id":828,"name":"Thiên Long Bảo Rương","desc":"Mở ra ngẫu nhiên 1 trang bị cấp 151 đúng hệ, đúng giới. Vũ khí +20, món khác +16.","type":29,"icon":446,"graphic":-1,"elementBits":0,"level":151,"gender":2,"stack":99,"e":0,"durability":0,"g":-1}
  ]
 }

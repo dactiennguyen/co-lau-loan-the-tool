@@ -3079,6 +3079,110 @@ gifts = [
   { weight = 2, item = 801 },
 ]
 
+# Bảo rương đồ cấp 151 +17 … +20 (project đặt 18/12, chủ game chỉnh trong admin Mở hộp): như Xích Long Bảo Rương nhưng
+# bốc trong 6 vũ khí và 48 món 6 bộ cấp 151 (bỏ nhẫn Luyện Ngục 748/749). Chỉ vũ khí cấp 151 lên quá +16 nên vũ khí ra đúng
+# số +, món khác ra +16 (`GearGift::plus_of`). Chưa có nguồn mặc định (không rơi, không bán).
+# Ngân Phượng Bảo Rương: +17.
+[[open]]
+item = 825
+fee = 0
+currency = 0
+level = 151
+
+[[open.gifts]]
+weight = 1
+
+[open.gifts.gear]
+plus = 17
+
+[[open.gifts.gear.pools]]
+min_level = 151
+items = [
+  738, 739, 740, 741, 742, 743,              # vũ khí
+  750, 751, 752, 753, 754, 755, 756, 757,    # Long Khải
+  758, 759, 760, 761, 762, 763, 764, 765,    # Hỏa Phượng
+  766, 767, 768, 769, 770, 771, 772, 773,    # Dạ Liên
+  774, 775, 776, 777, 778, 779, 780, 781,    # Lạc Hồng
+  782, 783, 784, 785, 786, 787, 788, 789,    # Nhật Nguyệt
+  790, 791, 792, 793, 794, 795, 796, 797,    # Âu Cơ
+]
+
+# Hoàng Kim Bảo Rương: +18.
+[[open]]
+item = 826
+fee = 0
+currency = 0
+level = 151
+
+[[open.gifts]]
+weight = 1
+
+[open.gifts.gear]
+plus = 18
+
+[[open.gifts.gear.pools]]
+min_level = 151
+items = [
+  738, 739, 740, 741, 742, 743,              # vũ khí
+  750, 751, 752, 753, 754, 755, 756, 757,    # Long Khải
+  758, 759, 760, 761, 762, 763, 764, 765,    # Hỏa Phượng
+  766, 767, 768, 769, 770, 771, 772, 773,    # Dạ Liên
+  774, 775, 776, 777, 778, 779, 780, 781,    # Lạc Hồng
+  782, 783, 784, 785, 786, 787, 788, 789,    # Nhật Nguyệt
+  790, 791, 792, 793, 794, 795, 796, 797,    # Âu Cơ
+]
+
+# Huyền Lôi Bảo Rương: +19.
+[[open]]
+item = 827
+fee = 0
+currency = 0
+level = 151
+
+[[open.gifts]]
+weight = 1
+
+[open.gifts.gear]
+plus = 19
+
+[[open.gifts.gear.pools]]
+min_level = 151
+items = [
+  738, 739, 740, 741, 742, 743,              # vũ khí
+  750, 751, 752, 753, 754, 755, 756, 757,    # Long Khải
+  758, 759, 760, 761, 762, 763, 764, 765,    # Hỏa Phượng
+  766, 767, 768, 769, 770, 771, 772, 773,    # Dạ Liên
+  774, 775, 776, 777, 778, 779, 780, 781,    # Lạc Hồng
+  782, 783, 784, 785, 786, 787, 788, 789,    # Nhật Nguyệt
+  790, 791, 792, 793, 794, 795, 796, 797,    # Âu Cơ
+]
+
+# Thiên Long Bảo Rương: +20.
+[[open]]
+item = 828
+fee = 0
+currency = 0
+level = 151
+
+[[open.gifts]]
+weight = 1
+
+[open.gifts.gear]
+plus = 20
+
+[[open.gifts.gear.pools]]
+min_level = 151
+items = [
+  738, 739, 740, 741, 742, 743,              # vũ khí
+  750, 751, 752, 753, 754, 755, 756, 757,    # Long Khải
+  758, 759, 760, 761, 762, 763, 764, 765,    # Hỏa Phượng
+  766, 767, 768, 769, 770, 771, 772, 773,    # Dạ Liên
+  774, 775, 776, 777, 778, 779, 780, 781,    # Lạc Hồng
+  782, 783, 784, 785, 786, 787, 788, 789,    # Nhật Nguyệt
+  790, 791, 792, 793, 794, 795, 796, 797,    # Âu Cơ
+]
+
+
 # ---- Thế giới thật: sinh bằng tools/world-from-data.py, đừng sửa tay. Bắt đầu ----
 
 # Đồ thưởng nhiệm vụ (mã của game gốc).
@@ -19634,6 +19738,27 @@ stack = 999
 [[item]]
 id = 747
 name = "Rương Thiên Dực"
+stack = 999
+
+# Bảo rương đồ cấp 151 +17 … +20 (project đặt 18/12): mở theo [[open]] (game-server/docs/rules/open.md#bảo-rương-151).
+[[item]]
+id = 825
+name = "Ngân Phượng Bảo Rương"
+stack = 999
+
+[[item]]
+id = 826
+name = "Hoàng Kim Bảo Rương"
+stack = 999
+
+[[item]]
+id = 827
+name = "Huyền Lôi Bảo Rương"
+stack = 999
+
+[[item]]
+id = 828
+name = "Thiên Long Bảo Rương"
 stack = 999
 
 [[item]]

@@ -80,6 +80,7 @@ Cách suy cho trứng, theo khuôn hai trứng đã đo:
 | Lam Thiết Bảo Rương (720) | 0 | 51 | 1 trang bị +12: cấp nhân vật 51–100 bốc trong 57 món cấp 51 của `[[drop_band]]` 51–100, từ 101 bốc trong 33 món cấp 101 |
 | Tử Kim Bảo Rương (721) | 0 | 101 | 1 trang bị cấp 101 +14 |
 | Xích Long Bảo Rương (722) | 0 | 101 | 1 trang bị cấp 101 +16 |
+| Ngân Phượng, Hoàng Kim, Huyền Lôi, Thiên Long Bảo Rương (825–828) | 0 | 151 | 1 trang bị cấp 151 +17 / +18 / +19 / +20; chỉ vũ khí đúng số +, món khác +16 ([Bảo rương 151](#bảo-rương-151)) |
 | Rương Thú Cưng (744) | 0 | | 1 Thú cưng Slime (423) 100% ([Rương thú cưng](#rương-thú-cưng)) |
 | Rương Thần Thú (745) | 0 | | 1 Thú cưng Slime (423) 100% |
 | Rương Phi Vũ (746) | 0 | | 1 cánh: Cánh Tiên (393) 50%, Cánh Quỷ (396) 50% ([Rương cánh](#rương-cánh)) |
@@ -118,6 +119,19 @@ có: mã 746, 747 trong `data/items.json`, loại 29, icon i408, i409 (`design/p
 | Cấp | Không đòi cấp để mở; đeo cánh vẫn theo cấp của cánh |
 | Mô tả món | "Mở ra ngẫu nhiên 1 đôi cánh." / "Mở ra ngẫu nhiên 1 đôi cánh quý.": không kể tên để admin đổi bảng không làm sai chữ |
 | Đổi cánh, tỉ lệ, nguồn, deploy | Như [rương thú cưng](#rương-thú-cưng): admin › Mở hộp (hộp 746 / 747); chưa có nguồn mặc định; server và client cùng lúc; production đã sửa khoá `open` thì bấm nút **+ Rương Phi Vũ #746 (mặc định)** / **#747** (12/12: trang Mở hộp hiện một nút cho mỗi hộp có trong mặc định mà bản đang chạy chưa có, thêm với bảng quà mặc định; bản `open` v202 trên production thiếu cả 744–747) |
+
+### Bảo rương 151
+
+Project đặt 18/12 (người dùng: thêm rương đồ cộng cao như Bảo Rương, chỉ đồ cấp 151, mọi ô, chủ game chỉnh trong admin).
+Game gốc không có: mã 825 Ngân Phượng (+17), 826 Hoàng Kim (+18), 827 Huyền Lôi (+19), 828 Thiên Long (+20) Bảo Rương, loại
+29, cấp mở 151, icon i443–i446.
+
+| Luật | Server |
+|---|---|
+| Mặc định | Quà `gear` như Xích Long Bảo Rương: một bảng `min_level = 151` gồm 6 vũ khí 738–743 và 48 món 6 bộ 750–797 (không nhẫn Luyện Ngục 748/749), bốc đều trong các món đúng giới tính; hệ nhân vật, Hiếm, đã khoá |
+| Số + | Quà tới +16 ra đúng số đó như mọi Bảo Rương. Phần quá +16 chỉ món có trần Pháp sư cao hơn nhận (`GearGift::plus_of`, `smith::item_plus_cap`, bảng `weapon_plus_cap`): vũ khí cấp 151 tới +20, mọi món khác +16. Hạ `weapon_plus_cap` của cấp 151 dưới số + của rương thì lúc lưu sẽ bị từ chối với lỗi ở hộp 825–828. Rương +20 ra Nón Long Khải thì nón +16. Lời báo và lịch sử ghi số + thật |
+| Mô tả món | "Mở ra ngẫu nhiên 1 trang bị cấp 151 đúng hệ, đúng giới. Vũ khí +N, món khác +16." |
+| Đổi bảng, nguồn, deploy | Admin › Mở hộp (ô "+" tới 20, quá 16 thì bảng phải có vũ khí cấp 151). Chưa có nguồn mặc định. Deploy server, admin, rồi bản game mới (tên, icon); production đã sửa khoá `open` thì bấm 4 nút thêm hộp mặc định |
 
 ### Rương cải trang
 
@@ -188,7 +202,7 @@ gifts = [
 
 Một lần mở: bảng là dòng cuối có `min_level` ≤ cấp nhân vật; lọc món mặc được của giới tính nhân vật (`appearance[0]`, món không giới tính luôn được); bốc đều. Ba số ngẫu nhiên mỗi lần đập: chọn phần quà, chọn số lượng (hay món của quà `gear`), mã bốc chỉ số.
 
-Lúc khởi động server kiểm: món có thật và không khai hai lần, `currency` 0–2, phí tối đa 10⁹, `level` tối đa 1.000, 1–50 phần quà, mỗi phần quà `weight` > 0, `lock_rate` 0–10 000 và không khai ở quà tiền, mỗi phần quà đúng một trong `item`, `gear`; quà `item` có thật (hay tiền 40–42), `1 ≤ min ≤ max` (tối đa 1.000.000 với tiền; với món tối đa 999 và không quá số chồng tối đa `stack` của món). Quà `gear`: không khai `min`, `max`; `plus` 0–16, `quality` 0–3; 1–20 bảng, `min_level` tăng dần, bảng đầu không cao hơn `level` của món; mỗi bảng 1–200 món, món là trang bị (không thú cưng, không cánh) có cấp mặc không quá `min_level`, có ít nhất một món cho nam và một món cho nữ.
+Lúc khởi động server kiểm: món có thật và không khai hai lần, `currency` 0–2, phí tối đa 10⁹, `level` tối đa 1.000, 1–50 phần quà, mỗi phần quà `weight` > 0, `lock_rate` 0–10 000 và không khai ở quà tiền, mỗi phần quà đúng một trong `item`, `gear`; quà `item` có thật (hay tiền 40–42), `1 ≤ min ≤ max` (tối đa 1.000.000 với tiền; với món tối đa 999 và không quá số chồng tối đa `stack` của món). Quà `gear`: không khai `min`, `max`; `plus` 0–20 (quá 16 thì phải có món lên được tới đó, tức vũ khí cấp 151), `quality` 0–3; 1–20 bảng, `min_level` tăng dần, bảng đầu không cao hơn `level` của món; mỗi bảng 1–200 món, món là trang bị (không thú cưng, không cánh) có cấp mặc không quá `min_level`, có ít nhất một món cho nam và một món cho nữ.
 
 **Số trong world.toml là mặc định, admin sửa được** (04/12): khoá cấu hình `open` thay cả `[[open]]` lúc chạy, màn **Mở hộp**
 (`/open`, [admin.md](admin.md#mở-hộp-trang-bị-quà-lên-cấp)), kiểm như trên. Lần đập sau dùng bảng mới; lưu xong mọi người online

@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use crate::data::{Catalog, EquipSlot};
 use crate::items::LOCK_SCALE;
 use crate::model::DAYS_MAX;
-use crate::smith::GEAR_PLUS_MAX;
+use crate::smith::{item_plus_cap, GEAR_PLUS_MAX, PLUS_MAX};
 use crate::wallet::Currency;
 
 const GIFTS_MAX: usize = 50;
@@ -84,7 +84,8 @@ impl OpenGift {
 }
 
 /// Quà là một trang bị: chọn `pools` theo cấp nhân vật (dòng cuối có `min_level` ≤ cấp), lọc món đúng giới tính
-/// (món không giới tính luôn được), bốc đều; món ra mang hệ của nhân vật, cường hoá `plus`, phẩm chất `quality`.
+/// (món không giới tính luôn được), bốc đều; món ra mang hệ của nhân vật, cường hoá `plus`, phẩm chất `quality`. `plus`
+/// quá +16 chỉ vũ khí cấp 151 nhận đủ; món khác ra ở trần của nó ([`GearGift::plus_of`]).
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct GearGift {
@@ -103,6 +104,18 @@ pub struct GearPool {
 }
 
 impl GearGift {
+    /// Cấp + của món `id` khi ra từ quà này: `plus` tới +16 như trước (kể cả món cấp thấp, chủ game có thể đặt); phần quá
+    /// +16 chỉ món có trần Pháp sư cao hơn (vũ khí cấp 151) nhận, món khác ra +16.
+    pub fn plus_of(&self, cat: &Catalog, id: u32) -> u8 {
+        if self.plus <= GEAR_PLUS_MAX {
+            return self.plus;
+        }
+        cat.item(id).map_or(GEAR_PLUS_MAX, |d| {
+            self.plus
+                .min(item_plus_cap(cat, d, LEVEL_MAX).max(GEAR_PLUS_MAX))
+        })
+    }
+
     /// Bảng của nhân vật cấp `level`; `None` khi thấp hơn mọi bảng.
     pub fn pool(&self, level: u16) -> Option<&GearPool> {
         self.pools.iter().rev().find(|p| p.min_level <= level)
@@ -164,9 +177,16 @@ pub fn fits_gender(cat: &Catalog, item: u32, gender: u8) -> bool {
 }
 
 fn gear_problems(cat: &Catalog, at: &str, o: &OpenDef, g: &GearGift, out: &mut Vec<String>) {
-    if g.plus > GEAR_PLUS_MAX {
+    if g.plus > PLUS_MAX {
+        out.push(format!("{at}: gear plus {} ngoài 0..={PLUS_MAX}", g.plus));
+    } else if g.plus > GEAR_PLUS_MAX
+        && !g.pools.iter().flat_map(|p| &p.items).any(|&id| {
+            cat.item(id)
+                .is_some_and(|d| item_plus_cap(cat, d, LEVEL_MAX) >= g.plus)
+        })
+    {
         out.push(format!(
-            "{at}: gear plus {} ngoài 0..={GEAR_PLUS_MAX}",
+            "{at}: gear plus {}: không món nào trong bảng lên được tới đó (quá +{GEAR_PLUS_MAX} chỉ có vũ khí cấp 151)",
             g.plus
         ));
     }
@@ -730,5 +750,16 @@ pub fn defaults() -> Vec<OpenDef> {
         // 10% vĩnh viễn; quý 50% 30 ngày, 30% 90 ngày, 20% vĩnh viễn
         def(802, 0, 0, 0, costumes([(6, 7), (3, 30), (1, 0)])),
         def(803, 0, 0, 0, costumes([(5, 30), (3, 90), (2, 0)])),
+        // Ngân Phượng, Hoàng Kim, Huyền Lôi, Thiên Long Bảo Rương (project đặt 18/12): đồ cấp 151 +17 … +20; chỉ vũ khí
+        // lên quá +16, món khác ra +16
+        def(825, 0, 0, 151, vec![gear(17, vec![(151, gear_151())])]),
+        def(826, 0, 0, 151, vec![gear(18, vec![(151, gear_151())])]),
+        def(827, 0, 0, 151, vec![gear(19, vec![(151, gear_151())])]),
+        def(828, 0, 0, 151, vec![gear(20, vec![(151, gear_151())])]),
     ]
+}
+
+/// 6 vũ khí và 48 món 6 bộ cấp 151 (không nhẫn Luyện Ngục 748/749).
+fn gear_151() -> Vec<u32> {
+    (738..=743).chain(750..=797).collect()
 }
