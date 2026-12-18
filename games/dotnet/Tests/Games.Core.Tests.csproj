@@ -29,6 +29,7 @@
     <Compile Remove="../../Assets/Games/Tests/EditMode/Ranking/HudRankingTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/HudBachHoTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/AutoWindowTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/AutoFarm/LnAutoStopTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/AutoFarm/PowerSaverOverlayTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/AutoFarm/QuitPromptTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/Art/WeaponBlazeArtTests.cs" />

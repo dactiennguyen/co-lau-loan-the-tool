@@ -34,7 +34,8 @@ namespace Games.Core.Net
     /// và đã qua 2 s (<see cref="PingMeter.ProbeGapMs"/>); trên bản đồ (<see cref="InWorld"/>) gửi mỗi <see cref="WorldPingInterval"/>.
     /// Server đóng kết nối sau 120 s không nhận gói nào. <see cref="CurrentPing"/> là số Ping hiện trên màn.</item>
     /// <item>Trên bản đồ, <see cref="ConnectionWatch.MaxUnanswered"/> gói giữ kết nối không có gói nào về thì tự đóng như game gốc;
-    /// <see cref="Probe"/> (app quay lại) gửi một Ping, không có gói nào về trong hạn thì đóng (games/README.md#kết-nối-lại).</item>
+    /// <see cref="Probe"/> (app quay lại) gửi một Ping, không có gói nào về trong hạn thì đóng (games/README.md#kết-nối-lại). Ngoài bản đồ,
+    /// kể cả trong trận, thì im lặng quá <see cref="SilenceTimeout"/> sau một Ping là đóng.</item>
     /// <item>Hàng đợi gói nhận giữ tối đa <see cref="MaxInbox"/> gói: đầy (app ở nền lâu, luồng chính không lấy ra) thì đóng như mất
     /// kết nối và bỏ cả hàng, app tự nối lại và nhận lại trạng thái từ đầu.</item>
     /// <item>Gói Error (255) hay Kicked (56), server đóng, đứt mạng, gói sai khung: chuyển sang
@@ -49,6 +50,8 @@ namespace Games.Core.Net
         /// <summary>Luồng gửi Ping thức dậy mỗi chừng này để xem đã tới lúc gửi chưa.</summary>
         public static readonly TimeSpan PingPoll = TimeSpan.FromMilliseconds(100);
         public static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(10);
+        /// <summary>Hai lần thức của luồng gửi Ping cách nhau hơn chừng này là app vừa bị ngừng (ở nền, máy ngủ).</summary>
+        static readonly TimeSpan StalledAfter = TimeSpan.FromSeconds(5);
 
         /// <summary>
         /// Số gói nhận tối đa chờ luồng chính lấy ra. Lúc app chạy, <see cref="Pump"/> lấy 256 gói mỗi khung hình (hàng nghìn gói mỗi
@@ -107,6 +110,9 @@ namespace Games.Core.Net
         /// <summary>Tự gửi Ping theo nhịp của game gốc (đặt trước <see cref="ConnectAsync"/>). Tắt thì chỉ gửi khi gọi
         /// <see cref="Ping"/> (test, công cụ thử kết nối), để kịch bản server giả không gặp gói Ping lạ.</summary>
         public bool AutoPing { get; set; }
+
+        /// <summary>Ngoài bản đồ: gửi Ping rồi chờ chừng này không có gói nào về thì đóng như đứt mạng; đặt trước <see cref="ConnectAsync"/>.</summary>
+        public TimeSpan SilenceTimeout { get; set; } = ReconnectSpec.SilenceTimeout;
 
         /// <summary>Số gói nhận tối đa chờ lấy ra (<see cref="DefaultMaxInbox"/>); đặt trước <see cref="ConnectAsync"/>.</summary>
         public int MaxInbox { get; set; } = DefaultMaxInbox;
@@ -314,11 +320,19 @@ namespace Games.Core.Net
 
         async Task PingLoop()
         {
+            long silence = (long)SilenceTimeout.TotalMilliseconds, last = NowMs;
             try
             {
                 while (!_cts.IsCancellationRequested)
                 {
                     long now = NowMs;
+                    if (now - last > (long)StalledAfter.TotalMilliseconds) Watch.Resumed(now, silence);
+                    last = now;
+                    if (Watch.Silent(now))
+                    {
+                        Close(L.T("net.error.keepalive_expired"), CloseCause.Transport);
+                        return;
+                    }
                     if (_inWorld)
                     {
                         if (Meter.SinceLastSent(now) >= (long)WorldPingInterval.TotalMilliseconds)
@@ -336,6 +350,10 @@ namespace Games.Core.Net
                     else if (Meter.CanProbe(now))
                     {
                         Ping();
+                    }
+                    else if (Meter.Pending > 0)
+                    {
+                        Watch.Expect(now, silence);
                     }
                     await Task.Delay(PingPoll, _cts.Token).ConfigureAwait(false);
                 }

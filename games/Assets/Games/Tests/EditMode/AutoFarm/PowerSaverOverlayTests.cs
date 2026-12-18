@@ -65,6 +65,23 @@ namespace Games.Tests
             Assert.IsFalse(overlay.KeepAwake, "theo ô Giữ màn hình sáng của Cài đặt");
         }
 
+        // Đứt mạng lúc tự động: để máy tự tắt màn lúc đang nối lại thì game dừng, không nối lại được.
+        [Test]
+        public void Reconnecting_keeps_the_screen_on_and_says_so_on_the_cover()
+        {
+            AutoFarmController farm = Running();
+            var overlay = new PowerSaverOverlay(farm, _main.GetComponent<Canvas>());
+            overlay.Tick(1, 0, false);
+            overlay.Tick(1, 60_000, false);
+            Assert.IsTrue(overlay.Showing);
+            farm.Suspend(61_000);
+            overlay.Tick(1, 61_000, false, returning: true);
+            Assert.IsTrue(overlay.KeepAwake);
+            Assert.AreEqual("Mất kết nối, đang kết nối lại...", Find(GameObject.Find("Power Saver"), "Status").text);
+            overlay.Tick(1, 62_000, false);
+            Assert.IsFalse(overlay.KeepAwake, "thôi nối lại thì máy được tắt màn");
+        }
+
         [Test]
         public void Covers_every_screen_after_a_minute_and_unlocks()
         {

@@ -157,6 +157,11 @@ namespace Games.UI.Screens
         internal void SwapRingBeforeAuto(long now) => _ring.BeforeStart(now);
         internal bool TickRing(long now) => _ring.Tick(now);
         internal void RingRejoined() => _ring.Rejoined();
+
+        /// <summary>Server gửi bản đồ trước, rồi mới tới khu, túi, đồ đang mặc và độ bền; mạng chậm thì chúng về sau vài khung hình. Đủ rồi mới
+        /// chạy lại tự động: chưa biết khu thì tự động tưởng vừa rời chỗ, chưa biết độ bền thì không kịp đổi nhẫn hỏng trước gói bắt đầu.</summary>
+        internal bool EntryArrived =>
+            _view?.Map != null && (_players == null || _players.Map == _view.Map.id) && (_character == null || _character.Arrived);
         internal void AutoChallengeFailed() => _auto.ChallengeFailed();
 
         internal (bool on, string text) AutoAssistBattle() => _auto.AssistBattle();
@@ -297,6 +302,7 @@ namespace Games.UI.Screens
         {
             if (App != null && App.Services.Network != null) App.Services.Network.InWorld = true;
             Listen();
+            _attack.Shown();
             OwnHud();
             Attach(Remote);
             AttachDaily(App != null ? App.Services.Daily : null);

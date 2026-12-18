@@ -56,6 +56,7 @@ namespace Games.Core.Character
             r.On(Opcodes.S2C.Durability, f =>
             {
                 Durability = CharacterMessages.Durability(f.Payload);
+                Arrived = true;
                 Changed?.Invoke();
             });
             r.On(Opcodes.S2C.Costume, f =>
@@ -105,6 +106,9 @@ namespace Games.Core.Character
 
         public IReadOnlyList<ItemRow> Equipment { get; private set; } = Array.Empty<ItemRow>();
         public IReadOnlyList<DurabilityRow> Durability { get; private set; } = Array.Empty<DurabilityRow>();
+
+        /// <summary>Đã nhận đủ túi, đồ đang mặc và độ bền của lần vào game này (server gửi độ bền sau cùng).</summary>
+        public bool Arrived { get; private set; }
         public IReadOnlyList<EffectRow> Effects { get; private set; } = Array.Empty<EffectRow>();
 
         /// <summary>Gói Costume gần nhất; null khi phiên này chưa có (không có cải trang, server cũ): không hiện ô Ẩn Cải Trang.</summary>
@@ -128,6 +132,7 @@ namespace Games.Core.Character
             _bag.Clear();
             Equipment = Array.Empty<ItemRow>();
             Durability = Array.Empty<DurabilityRow>();
+            Arrived = false;
             Costume = null;
             Effects = Array.Empty<EffectRow>();
             Skills = null;

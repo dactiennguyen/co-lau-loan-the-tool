@@ -88,6 +88,7 @@
       "hide": "Ẩn"
     },
     "reconnect": {
+      "to_login": "Về đăng nhập",
       "waiting": "Mất kết nối, đang kết nối lại..."
     },
     "server": {

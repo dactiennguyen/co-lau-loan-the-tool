@@ -26,6 +26,7 @@ namespace Games.UI
         FxView _hammer, _spark;
         FxAction _hammerAction, _sparkAction;
         float _cellW = Spec.Spinner, _cellH = Spec.Spinner;
+        RectTransform _button;
 
         public RectTransform Spinner { get; private set; }
 
@@ -62,6 +63,27 @@ namespace Games.UI
             UiWait w = Build(parent, true);
             w.Message = text ?? Spec.Text;
             return w;
+        }
+
+        /// <summary>Một hộp vòng sao riêng, không phải hộp chung: nơi khác gọi <see cref="Hide"/> không tắt nó. Người gọi tự xoá.</summary>
+        public static UiWait Own(Transform parent, string text)
+        {
+            UiWait w = Build(parent);
+            w.Message = text;
+            return w;
+        }
+
+        /// <summary>Thêm một nút dưới chữ, kiểu nút hộp thông báo (game gốc không có hộp chờ có nút). Có rồi thì thôi.</summary>
+        public void AddButton(string label, System.Action click)
+        {
+            if (_button != null) return;
+            const int border = DialogSpec.Notice.ButtonBorder;
+            Image btn = UiKit.Nine(_box, "Button", HudFrameSpec.Button.Gray, new Vector4(border, border, border, border), 0, 0, Spec.ButtonW, DialogSpec.Notice.ButtonH);
+            UiKit.Txt(btn.transform, "Label", label, TextStyle.Heading(DialogSpec.Notice.ButtonFont, UiColor.Of(Palette.White), TextAnchor.MiddleCenter)
+                .Outlined(DialogSpec.Notice.ButtonOutline, UiColor.Of(Palette.Black)), 0, 0, Spec.ButtonW, DialogSpec.Notice.ButtonH);
+            UiKit.Click(btn, click);
+            _button = btn.rectTransform;
+            Layout();
         }
 
         public static void Hide()
@@ -190,9 +212,12 @@ namespace Games.UI
             float labelH = _label.preferredHeight / HudStageSpec.Scale; // cao chữ đo như pack() của libGDX
             float contentW = Mathf.Max(_cellW, Spec.LabelWidth);
             float w = contentW + inset * 2, h = _cellH + Spec.LabelTop + labelH + inset * 2;
+            if (_button != null) h += Spec.ButtonTop + DialogSpec.Notice.ButtonH;
             UiKit.Put(_box, Edge.C, Mathf.Round((HudStageSpec.Width - w) / 2), Mathf.Round((HudStageSpec.Height - h) / 2), w, h);
             UiKit.Put(Spinner, Edge.TL, inset + (contentW - _cellW) / 2, inset, _cellW, _cellH);
             UiKit.Put(_label.rectTransform, Edge.TL, inset + (contentW - Spec.LabelWidth) / 2, inset + _cellH + Spec.LabelTop, Spec.LabelWidth, labelH);
+            if (_button != null)
+                UiKit.Put(_button, Edge.TL, Mathf.Round((w - Spec.ButtonW) / 2), inset + _cellH + Spec.LabelTop + labelH + Spec.ButtonTop, Spec.ButtonW, DialogSpec.Notice.ButtonH);
         }
     }
 }

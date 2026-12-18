@@ -426,7 +426,7 @@ Những phần dưới đây là [project đặt], số ở `AutoFarmSpec.Loop`;
     nối lại) vì server từ chối gói đó khi nhẫn hỏng. Đeo nhẫn thường, hay không đeo nhẫn, thì không đổi.
   - **Nhẫn nào**: chỉ nhẫn **cùng tầng** với nhẫn đang đeo, còn độ bền; nhẫn đã khoá trước, rồi nhẫn mòn hơn. Nhẫn chưa khoá chỉ dùng khi
     tích "Dùng cả nhẫn chưa khóa" (prefs `auto_ring_unlocked`, mặc định tắt), vì đeo vào là khoá, không bán được nữa.
-  - **Dừng có lời**: hết nhẫn cùng tầng, chỉ còn nhẫn chưa khoá, hay xin đổi mà 5 s (`Loop.RingWaitMs`) chưa thấy nhẫn mới. Chỉ xin một lần:
+  - **Dừng có lời**: hết nhẫn cùng tầng, chỉ còn nhẫn chưa khoá, hay xin đổi mà 15 s (`Loop.RingWaitMs`) chưa thấy nhẫn mới (quá 5 s, `Loop.RingProbeMs`, thì thử kết nối còn sống không; chết thì nối lại rồi chạy tiếp, không dừng). Chỉ xin một lần:
     nhẫn cũ vào đúng ô túi của nhẫn mới, nên xin lại lúc túi của client còn cũ là đeo lại nhẫn hỏng. Lúc Bắt đầu mà hết nhẫn thì server từ
     chối bằng câu của nó.
   - Test: `WorldRingTests`, `AutoWindowTests.Ring_swap_boxes_start_off_say_same_tier_only_and_are_saved`.

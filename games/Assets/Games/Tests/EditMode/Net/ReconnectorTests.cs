@@ -78,10 +78,14 @@ namespace Games.Tests
         sealed class FakeDelay
         {
             public readonly List<TimeSpan> Waits = new List<TimeSpan>();
+            public TimeSpan Now;
+
+            public TimeSpan Clock() => Now;
 
             public Task Wait(TimeSpan t, CancellationToken ct)
             {
                 Waits.Add(t);
+                Now += t;
                 ct.ThrowIfCancellationRequested();
                 return Task.CompletedTask;
             }
@@ -121,17 +125,34 @@ namespace Games.Tests
         }
 
         [Test]
-        public void Gives_up_after_max_attempts_with_the_last_reason()
+        public void Keeps_trying_for_the_whole_window_then_gives_up_with_the_last_reason()
         {
             var steps = new ScriptedSteps();
-            for (int i = 1; i <= ReconnectSpec.MaxAttempts; i++) steps.ConnectResults.Enqueue(ReconnectStepResult.Lost("lần " + i));
-            var delay = new FakeDelay();
-            ReconnectResult result = Run(new Reconnector(steps, delay.Wait));
+            for (int i = 1; i <= 500; i++) steps.ConnectResults.Enqueue(ReconnectStepResult.Lost("lần " + i));
+            var delay = new FakeDelay { Now = TimeSpan.FromHours(2) };
+            ReconnectResult result = Run(new Reconnector(steps, delay.Wait, delay.Clock));
+            int attempts = (int)(ReconnectSpec.Window.TotalSeconds / ReconnectSpec.RetryDelay.TotalSeconds) + 1;
             Assert.AreEqual(ReconnectEnd.GaveUp, result.End);
-            Assert.AreEqual(ReconnectSpec.MaxAttempts, result.Attempts);
-            Assert.AreEqual("lần " + ReconnectSpec.MaxAttempts, result.Message);
-            Assert.AreEqual(ReconnectSpec.MaxAttempts, steps.Calls.Count, "không đăng nhập khi chưa nối được");
-            Assert.AreEqual(ReconnectSpec.MaxAttempts - 1, delay.Waits.Count);
+            Assert.AreEqual(attempts, result.Attempts);
+            Assert.AreEqual("lần " + attempts, result.Message);
+            Assert.AreEqual(attempts, steps.Calls.Count, "không đăng nhập khi chưa nối được");
+            Assert.AreEqual(TimeSpan.FromHours(2) + ReconnectSpec.Window, delay.Now, "mất mạng 5 phút vẫn còn thử");
+        }
+
+        // Kết nối cũ của nhân vật chưa lưu xong ("Nhân vật đang thoát ở nơi khác"), lỗi database: lần sau thường vào được.
+        [Test]
+        public void A_refusal_when_entering_is_tried_again_a_few_times()
+        {
+            var steps = new ScriptedSteps();
+            steps.EnterResults.Enqueue(ReconnectStepResult.Refused("Nhân vật đang thoát"));
+            ReconnectResult result = Run(new Reconnector(steps, new FakeDelay().Wait));
+            Assert.AreEqual((ReconnectEnd.Entered, 2), (result.End, result.Attempts));
+
+            steps = new ScriptedSteps();
+            for (int i = 0; i < 10; i++) steps.EnterResults.Enqueue(ReconnectStepResult.Refused("Nhân vật đang thoát"));
+            result = Run(new Reconnector(steps, new FakeDelay().Wait));
+            Assert.AreEqual((ReconnectEnd.Refused, ReconnectSpec.EnterRefusals), (result.End, result.Attempts));
+            Assert.AreEqual("Nhân vật đang thoát", result.Message);
         }
 
         [Test]

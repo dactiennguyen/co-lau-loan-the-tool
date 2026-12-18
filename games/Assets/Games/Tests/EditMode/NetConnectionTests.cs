@@ -381,6 +381,38 @@ namespace Games.Tests
             }
         }
 
+        /// <summary>Trong trận (ngoài bản đồ) mạng chết im: Ping chỉ gửi khi cái trước có trả lời nên không đếm đủ ba lần; im lặng quá hạn là đóng.</summary>
+        [Test]
+        public void SilenceOutsideTheMapClosesAsATransportDrop()
+        {
+            foreach (bool answer in new[] { false, true })
+            {
+                var release = new TaskCompletionSource<bool>();
+                using (var server = new FakeServer(async s =>
+                {
+                    var d = new FrameDecoder();
+                    var q = new Queue<Frame>();
+                    await ReadFrame(s, d, q);
+                    await Write(s, Opcodes.S2C.Welcome, Welcome("Thử"));
+                    if (answer)
+                    {
+                        Frame ping = await ReadFrame(s, d, q);
+                        await Write(s, Opcodes.S2C.Pong, ping.Payload);
+                    }
+                    await release.Task.ConfigureAwait(false);
+                }))
+                using (var conn = new GameConnection { AutoPing = true, SilenceTimeout = TimeSpan.FromMilliseconds(500) })
+                {
+                    Run(conn.ConnectAsync(server.Uri, Wait));
+                    // Có Pong: Ping sau cách 2 s, nên 1,2 s đầu không có gì phải chờ.
+                    bool closed = SpinWait.SpinUntil(() => conn.State == ConnectionState.Closed, TimeSpan.FromSeconds(answer ? 1.2 : 5));
+                    Assert.AreEqual(!answer, closed);
+                    if (!answer) Assert.AreEqual(CloseCause.Transport, conn.Cause);
+                    release.SetResult(true);
+                }
+            }
+        }
+
         /// <summary>Tự nối lại đăng nhập bằng đúng tài khoản, mật khẩu của lần đăng nhập trước (chỉ trong bộ nhớ); quên rồi thì không gửi gì.</summary>
         [Test]
         public void ReloginSendsTheSameCredentials()

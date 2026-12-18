@@ -46,5 +46,30 @@ namespace Games.Tests
             Assert.IsFalse(w.Probing);
             Assert.IsFalse(w.ProbeExpired(100_000), "có gói về: kết nối còn sống");
         }
+
+        [Test]
+        public void Silence_is_counted_from_the_first_unanswered_ping_until_any_packet()
+        {
+            var w = new ConnectionWatch();
+            Assert.IsFalse(w.Silent(100_000), "không chờ gì");
+            w.Expect(1000, 30_000);
+            w.Expect(5000, 30_000);
+            Assert.IsFalse(w.Silent(30_999));
+            Assert.IsTrue(w.Silent(31_000), "lần chờ sau giữ hạn cũ");
+            w.Received();
+            Assert.IsFalse(w.Silent(100_000));
+        }
+
+        [Test]
+        public void A_stalled_app_gets_the_whole_wait_again()
+        {
+            var w = new ConnectionWatch();
+            w.Resumed(1000, 30_000);
+            Assert.IsFalse(w.Silent(100_000), "không chờ gì thì ngừng một lúc cũng không sao");
+            w.Expect(1000, 30_000);
+            w.Resumed(60_000, 30_000);
+            Assert.IsFalse(w.Silent(60_000), "app vừa chạy lại: gói về lúc ngừng có thể chưa đọc");
+            Assert.IsTrue(w.Silent(90_000));
+        }
     }
 }

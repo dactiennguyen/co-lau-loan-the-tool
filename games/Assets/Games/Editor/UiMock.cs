@@ -27,7 +27,7 @@ namespace Games.EditorTools
         static double _readyAt;
 
         public static readonly string[] Screens =
-            { "splash", "login", "wait", "login-busy", "busy", "busy-spark", "register", "create", "create-female", "create-colors", "lobby", "enter", "world", "world-female",
+            { "splash", "login", "wait", "reconnect", "login-busy", "busy", "busy-spark", "register", "create", "create-female", "create-colors", "lobby", "enter", "world", "world-female",
               "login-notice", "login-notice-2", "login-quit", "login-clear", "login-verify", "login-verify-remind" };
 
         static UiMock()
@@ -255,6 +255,13 @@ namespace Games.EditorTools
                     app.Session = null;
                     LoginScreen login = app.Show<LoginScreen>();
                     UiWait.Show(login.Root, Games.UI.Specs.SplashSpec.Connecting);
+                    return true;
+                }
+                case "reconnect":
+                {
+                    // games/README.md#kết-nối-lại: từ lần thử thứ hai hộp chờ có nút thôi chờ (GameApp.ShowReconnectBox).
+                    if (!await Stage(app, auth, "world")) return false;
+                    UiWait.Own(app.Screens.Current.Root, Games.Core.Text.L.T("app.reconnect.waiting")).AddButton(Games.Core.Text.L.T("app.reconnect.to_login"), () => { });
                     return true;
                 }
                 case "login-busy":

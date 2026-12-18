@@ -88,6 +88,9 @@ Không nối lại sau "vào game ở nơi khác" là cố ý: nối lại sẽ 
 - Trên bản đồ, như `com.mh.x.sqe` của game gốc: tới giờ gửi gói giữ kết nối (30 s) mà đã có 3 gói gửi đi không có gói nào về thì
   đóng ("keep-alive het han" của game gốc [Đo-bin: captures/evidence-ping-0212/README.md]). Game gốc xoá bộ đếm từ một sự kiện của
   luồng đọc chưa rõ; bản làm lại tính mọi gói nhận được [Suy luận].
+- Ngoài bản đồ, kể cả **trong trận** (bản làm lại thêm): ở đó Ping chỉ gửi khi cái trước đã có trả lời nên luật trên không bao giờ đếm đủ,
+  mạng chết im thì trận tự động đứng chờ mãi. Còn Ping chưa trả lời mà `ReconnectSpec.SilenceTimeout` = 30 s không có gói nào về thì
+  đóng như đứt mạng. App vừa bị ngừng (ở nền) thì tính lại trọn 30 s.
 - App quay lại (`OnApplicationPause(false)`, `OnApplicationFocus(true)`): `NetClient.CheckAlive` gửi một Ping, không có gói nào
   về trong `ReconnectSpec.ProbeTimeout` = 8 s thì đóng như đứt mạng. Server đã đóng thì socket báo ngay khi app chạy lại; gói thử
   dành cho lúc socket chết im (đổi mạng, NAT quên). Game gốc không có bước này.
@@ -96,16 +99,20 @@ Không nối lại sau "vào game ở nơi khác" là cố ý: nối lại sẽ 
 
 1. Dừng tự động không gửi gói (`AutoFarmController.Suspend`, giữ cài đặt trong trận, giờ, số trận), đóng hộp kết quả trận, xoá
    dữ liệu server của phiên (`RemoteWorld`, túi, người chơi…, `RemoteBattleSession.Clear`: trận đang đánh mất cùng kết nối cũ).
-   Màn đang hiện (bản đồ hay trận) đứng yên dưới hộp chờ `UiWait` "Mất kết nối, đang kết nối lại..." (modal, không có nút huỷ:
-   game gốc không có hộp này để theo).
+   Màn đang hiện (bản đồ hay trận) đứng yên dưới hộp chờ riêng (`UiWait.Own`, modal) "Mất kết nối, đang kết nối lại..."; từ lần thử
+   thứ hai có nút "Về đăng nhập" (như đăng xuất) cho ai không muốn chờ. Tự động đang chạy thì trong lúc nối lại vẫn giữ màn hình sáng,
+   cửa sổ nổi Android và chặn ngủ trên máy tính (`GameApp.AutoReturning`): để máy tắt màn là game dừng, không nối lại được.
 2. Mỗi lần thử: nối + bắt tay → `RemoteAuthService.Relogin()` (tài khoản, mật khẩu của lần đăng nhập trước, chỉ trong bộ nhớ, không
    ghi ra đâu, không log; `ForgetLogin` khi về màn Đăng nhập hay đăng xuất) → EnterGame như lúc đăng nhập (`GameApp.TryEnterGame`,
    hiện lại màn bản đồ). Server thấy nhân vật còn ở kết nối cũ thì đẩy kết nối cũ ra (Kicked tới socket đã chết) và chờ nó lưu
-   xong, tối đa 15 s (`presence::claim`); quá hạn thì Error "Nhân vật đang thoát ở nơi khác, hãy thử lại" và lần nối lại dừng.
-3. Tối đa `ReconnectSpec.MaxAttempts` = 3 lần, lần đầu ngay, sau cách `RetryDelay` = 3 s (mỗi lần nối tối đa 10 s) [số của bản làm
-   lại]. Bước nào đứt mạng thì thử lần sau; server từ chối (đăng nhập sai vì mật khẩu đã đổi, khoá, server đầy, sai phiên bản) thì
-   về màn Đăng nhập ngay với câu của server (hộp thông báo). Hết lần thử: về màn Đăng nhập với câu "Mất kết nối máy chủ: …" như cũ.
-4. Vào lại được: tự động đang chạy lúc mất kết nối thì màn bản đồ gửi lại gói bắt đầu nếu vẫn ở bản đồ đó
+   xong, tối đa 15 s (`presence::claim`); quá hạn thì Error "Nhân vật đang thoát ở nơi khác, hãy thử lại".
+3. Thử trong `ReconnectSpec.Window` = 5 phút (chỉ tính lúc app chạy, không tính lúc tắt màn hình hay ẩn app), lần đầu ngay, sau cách
+   `RetryDelay` = 3 s cộng ngẫu nhiên tới 1 s (mỗi lần nối tối đa 10 s) [số của bản làm lại]. Bước nào đứt mạng thì thử lần sau; server từ
+   chối (đăng nhập sai vì mật khẩu đã đổi, khoá, server đầy, sai phiên bản) thì về màn Đăng nhập ngay với câu của server (hộp thông báo).
+   Riêng từ chối ở bước vào game (nhân vật chưa thoát xong, lỗi database) thường là tạm thời: thử lại, `EnterRefusals` = 3 lần liền mới
+   thôi. Hết 5 phút: về màn Đăng nhập với câu "Mất kết nối máy chủ: …" như cũ.
+4. Vào lại được và đã nhận đủ khu, túi, độ bền (`WorldScreen.EntryArrived`: server gửi Map trước, mạng chậm thì các gói kia về sau):
+   tự động đang chạy lúc mất kết nối thì màn bản đồ gửi lại gói bắt đầu nếu vẫn ở bản đồ đó
    (`AutoFarmController.Restore`, lấy khu đang đứng vì server chọn lại khu); khác bản đồ thì thôi. Đang tạm dừng lúc mất kết
    nối thì về lại tạm dừng, không gửi gói, thanh còn nút Tiếp tục (09/12: bật màn hình rồi chạm màn bản đồ thì tự động tạm
    dừng, gói dừng gửi trên kết nối đã chết mới làm lộ ra mất kết nối; trước đây trường hợp này mất hẳn tự động).

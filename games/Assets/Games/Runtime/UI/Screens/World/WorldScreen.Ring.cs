@@ -13,6 +13,7 @@ namespace Games.UI.Screens
     {
         /// <summary>Lúc xin đổi nhẫn mà chưa thấy nhẫn mới; −1: không chờ.</summary>
         long _askedAt = -1;
+        bool _probed;
 
         public WorldRing(WorldScreen host) => Host = host;
 
@@ -34,6 +35,7 @@ namespace Games.UI.Screens
             if (Waiting(now)) return;
             AutoRingPlan plan = Plan();
             _askedAt = plan.Need == AutoRingNeed.Swap && Host._character.Equip(plan.Slot) ? now : -1;
+            _probed = false;
         }
 
         /// <summary>Vừa tự nối lại: lần xin trước lúc đứt có thể chưa tới server.</summary>
@@ -48,7 +50,13 @@ namespace Games.UI.Screens
                 _askedAt = -1;
                 return false;
             }
-            if (Waiting(now)) return true;
+            if (Waiting(now))
+            {
+                if (_probed || now - _askedAt < FarmLoop.RingProbeMs) return true;
+                _probed = true;
+                Host.Game?.Services?.Network?.CheckAlive();
+                return true;
+            }
             if (_askedAt >= 0)
             {
                 _askedAt = -1;
@@ -59,6 +67,7 @@ namespace Games.UI.Screens
             {
                 // Không gửi được là kết nối vừa đứt: đứng chờ, nối lại xong tự động chạy tiếp.
                 if (Host._character.Equip(plan.Slot)) _askedAt = now;
+                _probed = false;
                 return true;
             }
             Host.AutoFarm.StopWith(plan.Need == AutoRingNeed.OnlyUnlocked ? FarmText.OnlyUnlockedRing(plan.Tier) : FarmText.NoRing(plan.Tier), now);

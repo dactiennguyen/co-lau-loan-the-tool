@@ -171,6 +171,13 @@ namespace Games.UI.Screens
             OpenDuel(d, ranked);
         }
 
+        /// <summary>Màn bản đồ vừa hiện mà không có hộp VS: không còn xem trận nào. Đứt mạng hay đăng xuất giữa lúc xem thì không qua
+        /// <see cref="LeaveBattle"/>; cờ sót lại làm trận sau của mình bị coi là xem, tự động không đánh.</summary>
+        internal void Shown()
+        {
+            if (_transition == null) _watching = false;
+        }
+
         /// <summary>Màn thế giới ẩn: bỏ trận đang giữ (phiên trận vẫn giữ <see cref="RemoteBattleSession.PendingDuel"/>, màn hiện lại thì
         /// mời lại).</summary>
         internal void DropHeldDuel() => _heldDuel = null;

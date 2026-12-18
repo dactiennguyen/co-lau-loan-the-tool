@@ -9,13 +9,28 @@ namespace Games.Core.Net
     /// </summary>
     public static class ReconnectSpec
     {
-        /// <summary>Số lần thử nối lại (mỗi lần: nối, đăng nhập, vào game) trước khi về màn Đăng nhập.</summary>
-        public const int MaxAttempts = 3;
+        /// <summary>Thử nối lại (mỗi lần: nối, đăng nhập, vào game) trong chừng này rồi mới về màn Đăng nhập: đủ cho lúc mất sóng, khởi động
+        /// lại modem hay server khởi động lại. Chỉ tính lúc app chạy, không tính lúc tắt màn hình hay ẩn app.</summary>
+        public static readonly TimeSpan Window = TimeSpan.FromMinutes(5);
 
         /// <summary>Chờ giữa hai lần thử (lần đầu thử ngay).</summary>
         public static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(3);
 
+        /// <summary>Cộng thêm ngẫu nhiên tới chừng này vào <see cref="RetryDelay"/>: server khởi động lại thì mọi máy rớt cùng lúc, không để
+        /// tất cả đăng nhập lại cùng một nhịp.</summary>
+        public static readonly TimeSpan RetryJitter = TimeSpan.FromSeconds(1);
+
+        /// <summary>Server từ chối ở bước vào game chừng này lần liền thì mới thôi: lúc đó thường là tạm thời (kết nối cũ của nhân vật chưa
+        /// lưu xong, lỗi database). Mật khẩu đã đổi hay tài khoản bị khoá thì bước đăng nhập của lần thử sau từ chối ngay.</summary>
+        public const int EnterRefusals = 3;
+
+        /// <summary>Từ lần thử này hộp chờ có nút về màn Đăng nhập (nối lại được ngay thì không cần hiện).</summary>
+        public const int CancelFromAttempt = 2;
+
         /// <summary>Hạn chờ gói thử khi app quay lại (<see cref="NetClient.CheckAlive"/>): mạng di động vừa thức có thể chậm vài giây.</summary>
         public static readonly TimeSpan ProbeTimeout = TimeSpan.FromSeconds(8);
+
+        /// <summary>Ngoài bản đồ (trong trận): gửi Ping rồi mà chừng này không có gói nào về thì coi là đứt mạng (<see cref="ConnectionWatch.Silent"/>).</summary>
+        public static readonly TimeSpan SilenceTimeout = TimeSpan.FromSeconds(30);
     }
 }

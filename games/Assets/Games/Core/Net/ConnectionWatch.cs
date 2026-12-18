@@ -7,6 +7,8 @@ namespace Games.Core.Net
     /// gửi gói giữ kết nối mà đã có <see cref="MaxUnanswered"/> gói gửi đi chưa có gói nào về thì coi là mất kết nối.</item>
     /// <item>Gói thử khi app quay lại (bản làm lại thêm): không có gói nào về trong hạn thì coi là mất kết nối, để không phải chờ
     /// tới lượt giữ kết nối kế tiếp.</item>
+    /// <item>Ngoài bản đồ, kể cả trong trận (bản làm lại thêm): Ping chỉ gửi khi cái trước đã có trả lời, nên luật thứ nhất không bao giờ
+    /// đếm đủ. Im lặng quá hạn sau một Ping (<see cref="Silent"/>) thì coi là mất kết nối, kẻo trận tự động đứng chờ mãi.</item>
     /// </list>
     /// Mili giây của đồng hồ đơn điệu. An toàn khi gọi từ nhiều luồng (luồng đọc, luồng Ping).
     /// </summary>
@@ -17,7 +19,7 @@ namespace Games.Core.Net
 
         readonly object _gate = new object();
         int _unanswered;
-        long _probeUntil = -1;
+        long _probeUntil = -1, _silentUntil = -1;
 
         /// <summary>Số gói giữ kết nối đã gửi từ lần nhận gói gần nhất.</summary>
         public int Unanswered
@@ -38,7 +40,7 @@ namespace Games.Core.Net
             lock (_gate)
             {
                 _unanswered = 0;
-                _probeUntil = -1;
+                _probeUntil = _silentUntil = -1;
             }
         }
 
@@ -52,6 +54,31 @@ namespace Games.Core.Net
         public bool KeepAliveExpired
         {
             get { lock (_gate) return _unanswered >= MaxUnanswered; }
+        }
+
+        /// <summary>Ngoài bản đồ còn Ping chưa có trả lời: chờ một gói bất kỳ tới <paramref name="now"/> + <paramref name="timeoutMs"/>.
+        /// Đang chờ thì giữ hạn cũ; có gói về thì hạn tính lại.</summary>
+        public void Expect(long now, long timeoutMs)
+        {
+            lock (_gate)
+            {
+                if (_silentUntil < 0) _silentUntil = now + timeoutMs;
+            }
+        }
+
+        /// <summary>Luồng Ping vừa bị ngừng một lúc (app ở nền): gói về trong lúc đó có thể chưa đọc, cho thêm trọn hạn chờ.</summary>
+        public void Resumed(long now, long timeoutMs)
+        {
+            lock (_gate)
+            {
+                if (_silentUntil >= 0) _silentUntil = now + timeoutMs;
+            }
+        }
+
+        /// <summary>Đã quá hạn của <see cref="Expect"/> mà chưa có gói nào về.</summary>
+        public bool Silent(long now)
+        {
+            lock (_gate) return _silentUntil >= 0 && now >= _silentUntil;
         }
 
         /// <summary>Bắt đầu chờ gói thử tới <paramref name="now"/> + <paramref name="timeoutMs"/>. Đang chờ thì giữ hạn cũ.</summary>

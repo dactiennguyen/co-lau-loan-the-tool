@@ -46,6 +46,30 @@ namespace Games.Tests
         }
 
         [Test]
+        public void An_own_box_outlives_the_shared_one_and_takes_one_button()
+        {
+            var root = new GameObject("root", typeof(RectTransform));
+            try
+            {
+                UiWait own = UiWait.Own(root.transform, "Mất kết nối, đang kết nối lại...");
+                UiWait.Show(root.transform);
+                UiWait.Hide(); // màn bản đồ dựng lại, hộp NPC có trả lời...
+                Assert.IsTrue(own != null);
+                int clicks = 0;
+                own.AddButton("Về đăng nhập", () => clicks++);
+                own.AddButton("Về đăng nhập", () => clicks++);
+                UnityEngine.UI.Button button = own.GetComponentsInChildren<UnityEngine.UI.Button>().Single();
+                button.onClick.Invoke();
+                Assert.AreEqual(1, clicks);
+            }
+            finally
+            {
+                UiWait.Hide();
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        [Test]
         public void Waiting_box_draws_four_9212_stars()
         {
             var root = new GameObject("root", typeof(RectTransform));

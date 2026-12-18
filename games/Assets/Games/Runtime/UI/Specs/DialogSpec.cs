@@ -63,6 +63,8 @@ namespace Games.UI.Specs
             public const int SpinnerDivisor = 2;
             public const float LabelTop = 12, LabelWidth = 260;
             public const int LabelFont = 18;
+            /// <summary>Nút của hộp "đang kết nối lại" (<c>UiWait.AddButton</c>), số của bản làm lại.</summary>
+            public const float ButtonTop = 14, ButtonW = 140;
         }
 
         /// <summary>Hộp chờ Sửa chữa, Rèn, Chế tạo (<c>UiKit.Loading</c>, <c>com.g.e.sqav</c>): khung và chữ như <see cref="Wait"/>, ô là búa đập đe (<c>SmithSpinnerSpec</c>).</summary>

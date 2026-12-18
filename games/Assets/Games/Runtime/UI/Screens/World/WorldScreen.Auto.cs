@@ -321,7 +321,7 @@ namespace Games.UI.Screens
         internal void Tick()
         {
             long now = AutoNow;
-            if (Host._view != null && App != null && App.TakeRejoined())
+            if (App != null && Host.EntryArrived && App.TakeRejoined())
             {
                 Host.PickupRejoined(now);
                 Host.RingRejoined();

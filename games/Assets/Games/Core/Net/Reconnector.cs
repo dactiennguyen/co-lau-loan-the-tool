@@ -68,7 +68,7 @@ namespace Games.Core.Net
         /// <summary>Server từ chối: về màn Đăng nhập với câu của server.</summary>
         Refused,
 
-        /// <summary>Hết <see cref="ReconnectSpec.MaxAttempts"/> lần thử mà vẫn đứt mạng: về màn Đăng nhập.</summary>
+        /// <summary>Thử hết <see cref="ReconnectSpec.Window"/> mà vẫn đứt mạng: về màn Đăng nhập.</summary>
         GaveUp,
 
         /// <summary>Bị huỷ (đăng xuất, đổi chế độ, thoát game) giữa chừng.</summary>
@@ -94,22 +94,32 @@ namespace Games.Core.Net
     }
 
     /// <summary>
-    /// Tự nối lại sau khi đứt mạng lúc đang trong game (games/README.md#kết-nối-lại): tối đa <see cref="ReconnectSpec.MaxAttempts"/>
-    /// lần, mỗi lần nối → đăng nhập → vào game, cách nhau <see cref="ReconnectSpec.RetryDelay"/>. Bước nào đứt mạng thì thử lại từ đầu;
-    /// server từ chối thì dừng ngay. Các bước chạy trên luồng gọi <see cref="Run"/> (Unity: luồng chính).
+    /// Tự nối lại sau khi đứt mạng lúc đang trong game (games/README.md#kết-nối-lại): trong <see cref="ReconnectSpec.Window"/>, mỗi lần
+    /// nối → đăng nhập → vào game, cách nhau <see cref="ReconnectSpec.RetryDelay"/>. Bước nào đứt mạng thì thử lại từ đầu; server từ chối
+    /// thì dừng ngay, riêng bước vào game thì sau <see cref="ReconnectSpec.EnterRefusals"/> lần liền. Các bước chạy trên luồng gọi
+    /// <see cref="Run"/> (Unity: luồng chính).
     /// </summary>
     public sealed class Reconnector
     {
         readonly IReconnectSteps _steps;
         readonly Func<TimeSpan, CancellationToken, Task> _delay;
+        readonly Func<TimeSpan> _clock;
 
-        public Reconnector(IReconnectSteps steps, Func<TimeSpan, CancellationToken, Task>? delay = null)
+        /// <param name="delay">chờ giữa hai lần thử; null: <see cref="Task.Delay(TimeSpan, CancellationToken)"/>.</param>
+        /// <param name="clock">đồng hồ tính <see cref="Window"/> (app đưa giờ app thật sự chạy); null: đồng hồ đơn điệu.</param>
+        public Reconnector(IReconnectSteps steps, Func<TimeSpan, CancellationToken, Task>? delay = null, Func<TimeSpan>? clock = null)
         {
             _steps = steps ?? throw new ArgumentNullException(nameof(steps));
             _delay = delay ?? Task.Delay;
+            if (clock == null)
+            {
+                var watch = System.Diagnostics.Stopwatch.StartNew();
+                clock = () => watch.Elapsed;
+            }
+            _clock = clock;
         }
 
-        public int MaxAttempts { get; set; } = ReconnectSpec.MaxAttempts;
+        public TimeSpan Window { get; set; } = ReconnectSpec.Window;
         public TimeSpan RetryDelay { get; set; } = ReconnectSpec.RetryDelay;
 
         /// <summary>Đang chạy <see cref="Run"/>.</summary>
@@ -127,12 +137,15 @@ namespace Games.Core.Net
             Running = true;
             Attempt = 0;
             string? last = null;
+            int enterRefusals = 0;
             try
             {
-                for (int i = 1; i <= MaxAttempts; i++)
+                TimeSpan until = _clock() + Window;
+                for (int i = 1; ; i++)
                 {
                     if (i > 1)
                     {
+                        if (_clock() + RetryDelay > until) return new ReconnectResult(ReconnectEnd.GaveUp, last, Attempt);
                         try
                         {
                             await _delay(RetryDelay, ct);
@@ -146,9 +159,10 @@ namespace Games.Core.Net
                     Attempt = i;
                     AttemptStarted?.Invoke(i);
                     ReconnectStepResult r;
+                    bool entering = false;
                     try
                     {
-                        r = await Try(ct);
+                        (r, entering) = await Try(ct);
                     }
                     catch (OperationCanceledException)
                     {
@@ -165,13 +179,16 @@ namespace Games.Core.Net
                         case ReconnectStepOutcome.Ok:
                             return new ReconnectResult(ReconnectEnd.Entered, null, i);
                         case ReconnectStepOutcome.Refused:
-                            return new ReconnectResult(ReconnectEnd.Refused, r.Message, i);
+                            if (!entering || ++enterRefusals >= ReconnectSpec.EnterRefusals)
+                                return new ReconnectResult(ReconnectEnd.Refused, r.Message, i);
+                            last = r.Message ?? last;
+                            break;
                         default:
+                            enterRefusals = 0;
                             last = r.Message ?? last;
                             break;
                     }
                 }
-                return new ReconnectResult(ReconnectEnd.GaveUp, last, Attempt);
             }
             finally
             {
@@ -179,13 +196,14 @@ namespace Games.Core.Net
             }
         }
 
-        async Task<ReconnectStepResult> Try(CancellationToken ct)
+        /// <summary>Một lần thử; <c>entering</c>: kết quả là của bước vào game.</summary>
+        async Task<(ReconnectStepResult result, bool entering)> Try(CancellationToken ct)
         {
             ReconnectStepResult r = await Step(_steps.Connect(), ct);
-            if (r.Outcome != ReconnectStepOutcome.Ok || ct.IsCancellationRequested) return r;
+            if (r.Outcome != ReconnectStepOutcome.Ok || ct.IsCancellationRequested) return (r, false);
             r = await Step(_steps.Login(), ct);
-            if (r.Outcome != ReconnectStepOutcome.Ok || ct.IsCancellationRequested) return r;
-            return await Step(_steps.Enter(), ct);
+            if (r.Outcome != ReconnectStepOutcome.Ok || ct.IsCancellationRequested) return (r, false);
+            return (await Step(_steps.Enter(), ct), true);
         }
 
         /// <summary>

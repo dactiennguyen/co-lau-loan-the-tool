@@ -14,6 +14,8 @@ TREO MÁY); ảnh mock vẽ cả các canvas gốc khác đang bật (`UiMock.Ca
 - **"Đang chạy"** = tự động bật và không tạm dừng (`AutoFarmController.Active && !Paused`, kể cả trong trận tự chơi).
 - **Giữ màn hình sáng**: đang chạy và ô "Giữ màn hình sáng khi tự động" bật (mặc định bật) thì `Screen.sleepTimeout = NeverSleep`;
   ngược lại trả về `SystemSetting` (máy tự tắt màn như thường).
+- **Đang nối lại** sau khi đứt mạng lúc tự động chạy (`GameApp.AutoReturning`): tính như đang chạy (giữ màn hình sáng, thu nhỏ trên Android,
+  chặn ngủ trên máy tính), dòng giờ của màn treo máy là "Mất kết nối, đang kết nối lại...".
 - **Đánh hộ** ([auto-fight-original](auto-fight-original.md#đánh-hộ)): máy đang đánh hộ trận này (`BattleScreen.MachineFights`) thì cũng giữ
   màn hình sáng theo cùng ô Cài đặt, và trên Android ra ngoài thì thu nhỏ như tự động; không có màn treo máy.
 - **Màn treo máy** hiện khi đang chạy và đã quá "Màn treo máy" (Tắt / 1 / 3 / 5 phút, mặc định 1 phút) không chạm, không bấm
@@ -137,7 +139,7 @@ Tự động đang chạy (không tạm dừng) mà người chơi bấm Home ha
   - Sau khi đăng nhập lại mất cần điều khiển: đã sửa (05/12, [battle-transition](battle-transition.md#hết-trận-và-về-bản-đồ)).
 - Tắt màn quá `IDLE` = 120 s thì server đóng phiên (trận đang đánh mất). Mở lại màn, game tự nối lại: hộp chờ "Mất kết nối, đang
   kết nối lại...", đăng nhập lại bằng tài khoản của phiên, vào lại bản đồ, tự động đang chạy thì chạy lại nếu vẫn ở bản đồ đó;
-  không được sau 3 lần thì về màn Đăng nhập như trước ([games/README.md#kết-nối-lại](../../games/README.md#kết-nối-lại)). Dưới
+  không được sau 5 phút (chỉ tính lúc app chạy) thì về màn Đăng nhập như trước ([games/README.md#kết-nối-lại](../../games/README.md#kết-nối-lại)). Dưới
   120 s thì kết nối cũ còn, game chạy tiếp; gói thử lúc quay lại phát hiện socket chết im. Chưa thử trên máy thật.
 - Chưa thử trên máy thật (Android/iOS): độ sáng màn không đổi (chỉ màn đen), mức tiết kiệm pin chưa đo.
 - Phần máy tính (hộp hỏi khi bấm X, ẩn cửa sổ, chặn ngủ / App Nap) chưa chạy trên bản build Windows hay macOS thật: Editor không

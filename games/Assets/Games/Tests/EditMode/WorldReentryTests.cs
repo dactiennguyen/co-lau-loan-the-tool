@@ -3,6 +3,7 @@ using Games.Core.AutoFarm;
 using Games.Core.Character;
 using Games.Core.Common;
 using Games.Core.Net;
+using Games.Core.Players;
 using Games.Core.Text;
 using Games.UI.Screens;
 using Games.UI.Specs;
@@ -104,6 +105,63 @@ namespace Games.Tests
             {
                 Object.DestroyImmediate(host);
             }
+        }
+
+        // games/README.md#kết-nối-lại: server gửi Map trước; khu, túi, độ bền về sau. Chạy lại tự động ngay khi có bản đồ thì khu về sau làm nó tưởng
+        // vừa rời chỗ, và nhẫn hỏng chưa kịp đổi nên server từ chối.
+        [Test]
+        public void Auto_comes_back_only_after_the_zone_and_the_gear_arrived()
+        {
+            TextAsset offline = Resources.Load<TextAsset>(WorldScreenSpec.OfflineMap);
+            Assume.That(offline, Is.Not.Null);
+            LogAssert.ignoreFailingMessages = true;
+            var host = new GameObject("Host", typeof(RectTransform));
+            try
+            {
+                GameApp app = host.AddComponent<GameApp>();
+                var router = new PacketRouter();
+                typeof(GameApp).GetProperty(nameof(GameApp.Services)).SetValue(app, new Services(null));
+                var farm = new AutoFarmController(new NoTransport());
+                typeof(GameApp).GetProperty(nameof(GameApp.AutoFarm)).SetValue(app, farm);
+                var world = new WorldScreen();
+                world.Create(app, host.transform);
+                world.Root.gameObject.SetActive(true);
+                world.Enter(offline.bytes);
+                world._players = new RemotePlayers(router, (op, data) => true);
+                world._character = new RemoteCharacter(router, (op, data) => true);
+                int map = world.View.Map.id;
+                Private("_autoResume").SetValue(app, new AutoResume(new AutoSettings { Mobs = { 7 } }, map));
+                Private("_rejoined").SetValue(app, true);
+                Assert.IsTrue(app.AutoReturning);
+
+                world.TickAuto();
+                Assert.AreEqual(AutoFarmPhase.Off, farm.Phase, "mới có bản đồ");
+                world.Hud.State.Zone.Current = 3;
+                router.Dispatch(new Frame(Opcodes.S2C.Zone, ZoneMessages.Zone(map, 3, 10)));
+                world.TickAuto();
+                Assert.AreEqual(AutoFarmPhase.Off, farm.Phase, "chưa có túi, độ bền");
+                router.Dispatch(new Frame(Opcodes.S2C.Durability, CharacterMessages.Durability(new System.Collections.Generic.List<DurabilityRow>())));
+                world.TickAuto();
+                Assert.AreEqual((AutoFarmPhase.Waiting, 3), (farm.Phase, farm.Zone), "gửi gói bắt đầu với khu đang đứng");
+                Assert.IsFalse(app.AutoReturning);
+            }
+            finally
+            {
+                Object.DestroyImmediate(host);
+            }
+        }
+
+        static System.Reflection.FieldInfo Private(string name) =>
+            typeof(GameApp).GetField(name, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+
+        [Test]
+        public void A_watched_fight_cut_by_a_lost_connection_is_forgotten()
+        {
+            var attack = new WorldAttack(new WorldScreen());
+            System.Reflection.FieldInfo watching = typeof(WorldAttack).GetField("_watching", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            watching.SetValue(attack, true);
+            attack.Shown();
+            Assert.AreEqual(false, watching.GetValue(attack), "trận sau là trận của mình: tự động đánh");
         }
 
         sealed class NoTransport : IAutoTransport

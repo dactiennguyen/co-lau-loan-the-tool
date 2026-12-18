@@ -56,7 +56,9 @@ namespace Games
         /// <param name="pinned">game đang ở cửa sổ nổi Android (<see cref="AndroidPip.Pinned"/>): không phủ màn đen.</param>
         /// <param name="assisting">máy đang đánh hộ trận này (<see cref="BattleScreen.MachineFights"/>): giữ màn hình sáng theo cùng ô Cài đặt,
         /// không phủ màn đen.</param>
-        public void Tick(float dt, long nowMs, bool touched, bool pinned = false, bool assisting = false)
+        /// <param name="returning">đứt mạng lúc tự động đang chạy, game đang nối lại để chạy tiếp (<see cref="GameApp.AutoReturning"/>): như đang
+        /// chạy. Để máy tắt màn lúc này thì game dừng, không nối lại được nữa.</param>
+        public void Tick(float dt, long nowMs, bool touched, bool pinned = false, bool assisting = false, bool returning = false)
         {
             _poll -= dt;
             if (_poll <= 0)
@@ -71,13 +73,13 @@ namespace Games
                 _saver.Wake(nowMs);
             }
             else if (_saver.Showing && touched && KeyPressed()) _saver.Wake(nowMs, byKey: true);
-            bool running = _auto != null && _auto.Active && !_auto.Paused;
+            bool running = returning || _auto != null && _auto.Active && !_auto.Paused;
             _saver.Tick(running, touched, _keepScreenOn, _delaySeconds, nowMs, pinned);
             KeepAwake = _saver.KeepAwake || assisting && _keepScreenOn;
             ApplyAwake(KeepAwake);
             _desktop?.SetBusy(running || assisting, KeepAwake);
             ApplyShown(_saver.Showing);
-            if (_shown) Refresh(dt, nowMs);
+            if (_shown) Refresh(dt, nowMs, returning);
         }
 
         /// <summary>Mở khoá ở khung tới (vuốt đủ dài trên lớp phủ).</summary>
@@ -130,7 +132,7 @@ namespace Games
             return t;
         }
 
-        void Refresh(float dt, long nowMs)
+        void Refresh(float dt, long nowMs, bool returning)
         {
             _drift += dt;
             if (_drift >= PowerSaverSpec.DriftSeconds)
@@ -140,7 +142,7 @@ namespace Games
                 Place();
             }
             if (_auto == null) return;
-            string status = _auto.Active ? _auto.BarText(false, nowMs).left
+            string status = returning && !_auto.Active ? L.T("app.reconnect.waiting") : _auto.Active ? _auto.BarText(false, nowMs).left
                 : string.IsNullOrEmpty(_auto.StopReason) ? L.T("auto.saver.stopped") : L.F("auto.saver.stopped_reason", ("reason", _auto.StopReason));
             if (_status.text != status) _status.text = status;
             string count = L.F("auto.saver.fights", ("fights", _auto.Fights), ("losses", _auto.Losses));

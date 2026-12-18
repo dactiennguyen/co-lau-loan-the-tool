@@ -101,7 +101,10 @@ namespace Games.Core.AutoFarm
             public const long SeekDelayMs = 500;
             /// <summary>Xin đổi nhẫn rồi chờ nhẫn mới hiện ra tối đa chừng này ms; quá thì dừng. Không xin lại: túi của client còn cũ thì ô đó
             /// giờ là nhẫn hỏng vừa tháo, xin lại là đeo nó vào.</summary>
-            public const long RingWaitMs = 5000;
+            public const long RingWaitMs = 15000;
+            /// <summary>Xin đổi nhẫn mà chừng này ms chưa thấy trả lời: thử xem kết nối còn sống không. Đã chết thì game nối lại rồi tự động
+            /// chạy tiếp, thay vì hết <see cref="RingWaitMs"/> là dừng hẳn.</summary>
+            public const long RingProbeMs = 5000;
             /// <summary>Thua đủ chừng này trận trong một lần chạy thì dừng (mặc định của ô trong cửa sổ; 0 là không dừng).</summary>
             public const int LossLimitDefault = 10, LossLimitMax = 999;
         }

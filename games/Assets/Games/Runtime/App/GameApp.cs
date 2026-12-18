@@ -71,6 +71,14 @@ namespace Games
         /// khi chưa đóng. Đặt lại mỗi lần thử: kết nối của lần thử trước đã bị thay.</summary>
         string _closedWhileReconnecting;
 
+        /// <summary>Hộp "đang kết nối lại": hộp riêng, vì các màn bên dưới tự tắt hộp chờ chung khi chúng bị ẩn hay dựng lại.</summary>
+        UiWait _reconnectBox;
+        /// <summary>Giờ app thật sự chạy (giây): tắt màn hình hay ẩn app thì đứng, để <see cref="ReconnectSpec.Window"/> không trôi hết lúc đó.</summary>
+        double _awakeSeconds;
+
+        /// <summary>Tự động đang chạy lúc đứt mạng và sẽ chạy lại khi vào lại được bản đồ.</summary>
+        public bool AutoReturning => _autoResume != null && !_autoResume.Paused;
+
         /// <summary>Đang tự nối lại (hộp chờ "Mất kết nối, đang kết nối lại..." đang hiện).</summary>
         public bool Reconnecting => _reconnector != null && _reconnector.Running;
 
@@ -133,13 +141,19 @@ namespace Games
             Services.BattleSource = Services.Battle != null ? RemoteSource(Services) : offline.Battle;
             // Nối server ở màn tải (SplashScreen), không phải lúc dựng dịch vụ.
             if (Services.Network != null) Services.Network.Closed += OnNetworkClosed;
-            _reconnector = Services.Network != null ? new Reconnector(new AppReconnectSteps(this)) : null;
+            _reconnector = Services.Network != null ? new Reconnector(new AppReconnectSteps(this), RetryDelay, () => TimeSpan.FromSeconds(_awakeSeconds)) : null;
             if (_reconnector != null)
-                _reconnector.AttemptStarted += _ =>
+                _reconnector.AttemptStarted += attempt =>
                 {
                     _closedWhileReconnecting = null;
-                    ShowReconnectWait();
+                    ShowReconnectBox(attempt);
                 };
+        }
+
+        static Task RetryDelay(TimeSpan wait, CancellationToken ct)
+        {
+            double extra = ReconnectSpec.RetryJitter.TotalSeconds * UnityEngine.Random.value;
+            return Task.Delay(wait + TimeSpan.FromSeconds(extra), ct);
         }
 
         /// <summary>Trận theo server; câu chat trong trận của người đã chặn chat không hiện.</summary>
@@ -155,6 +169,7 @@ namespace Games
         {
             // Trước mọi thứ: lỗi ở phần sau không được làm cửa sổ kẹt ở trạng thái thôi vẽ.
             Desktop.DrawWhenVisible(Time.unscaledDeltaTime);
+            _awakeSeconds += Math.Min(Time.unscaledDeltaTime, 1f);
             Services.Network?.Pump();
             Services.Device?.Tick((long)(Time.realtimeSinceStartupAsDouble * 1000));
             Games.UI.FrameRate.Tick();
@@ -164,8 +179,9 @@ namespace Games
             Music.Tick(Time.unscaledDeltaTime);
             // Sau màn bản đồ: khung mở khoá, màn bản đồ vẫn thấy màn treo máy đang hiện nên không tạm dừng tự động.
             bool assisting = Screens.Current is BattleScreen battle && battle.MachineFights;
-            Pip.Tick(AutoFarm.Active && !AutoFarm.Paused || assisting, Time.unscaledDeltaTime);
-            PowerSaver.Tick(Time.unscaledDeltaTime, GameClock.UtcNowMs, PowerSaverOverlay.InputThisFrame(), Pip.Pinned, assisting);
+            bool returning = AutoReturning;
+            Pip.Tick(AutoFarm.Active && !AutoFarm.Paused || assisting || returning, Time.unscaledDeltaTime);
+            PowerSaver.Tick(Time.unscaledDeltaTime, GameClock.UtcNowMs, PowerSaverOverlay.InputThisFrame(), Pip.Pinned, assisting, returning);
         }
 
         void OnDestroy()
@@ -270,6 +286,8 @@ namespace Games
                 Debug.LogWarning($"Vào game lỗi: {e}");
                 return (EnterOutcome.Lost, e.Message);
             }
+            // Đăng xuất (nút của hộp "đang kết nối lại") đúng lúc câu trả lời vừa về: không hiện bản đồ đè lên màn Đăng nhập.
+            if (Session != session) return (EnterOutcome.Cancelled, null);
             Character = characters.Find(c => c.serverId == Server.id);
             if (Character == null)
             {
@@ -406,7 +424,7 @@ namespace Games
 
         /// <summary>
         /// Đứt mạng lúc đang trong game: giữ màn đang hiện dưới hộp chờ, nối lại → đăng nhập bằng tài khoản của phiên → vào game
-        /// (games/README.md#kết-nối-lại). Server từ chối thì về màn Đăng nhập với câu của server; hết lần thử thì về với câu mất kết
+        /// (games/README.md#kết-nối-lại). Server từ chối thì về màn Đăng nhập với câu của server; hết giờ thử thì về với câu mất kết
         /// nối như trước. Tự động đang chạy thì màn bản đồ chạy lại sau khi vào (<see cref="TakeAutoResume"/>).
         /// </summary>
         async Task Reconnect(string reason, AutoResume carriedResume = null)
@@ -418,20 +436,19 @@ namespace Games
             AutoResume resume = AutoFarm.Suspend(GameClock.UtcNowMs) ?? carriedResume;
             ResultDialogView.CloseShown();
             ResetServices();
+            _autoResume = resume;
             if (Services.Network != null) Services.Network.InWorld = false;
-            ShowReconnectWait();
+            ShowReconnectBox(1);
             ReconnectResult r = await _reconnector.Run(cts.Token);
-            // Hộp chờ đã tắt trong CancelReconnect, trước khi người huỷ đổi màn: tắt ở đây có thể tắt nhầm hộp chờ của màn mới.
             if (cts.IsCancellationRequested || r.End == ReconnectEnd.Cancelled) return;
             if (ReferenceEquals(_reconnectCts, cts)) _reconnectCts = null;
             cts.Dispose();
-            UiWait.Hide();
+            HideReconnectBox();
             CrashReports.Log($"Tự nối lại: {r.End} sau {r.Attempts} lần");
             switch (r.End)
             {
                 case ReconnectEnd.Entered:
                     Debug.Log($"Mạng: đã nối lại sau {r.Attempts} lần thử");
-                    _autoResume = resume;
                     _rejoined = true;
                     // Kết nối mới rớt giữa danh sách nhân vật và lúc lần thử xong: lần đóng đã bị bỏ qua lúc đang thử, không có
                     // lần báo thứ hai, màn bản đồ sẽ đứng trên socket chết. Xử lý lại như vừa mất kết nối.
@@ -450,10 +467,20 @@ namespace Games
             }
         }
 
-        void ShowReconnectWait()
+        /// <summary>Hộp nằm thẳng trên canvas nên còn nguyên khi lần thử đổi sang màn bản đồ. Nối lâu thì có nút thôi chờ.</summary>
+        void ShowReconnectBox(int attempt)
         {
             UiScreen now = Screens?.Current;
-            if (now != null) UiWait.Show(now.Root, L.T("app.reconnect.waiting"));
+            if (now == null) return;
+            if (_reconnectBox == null) _reconnectBox = UiWait.Own(now.Root, L.T("app.reconnect.waiting"));
+            _reconnectBox.transform.SetAsLastSibling();
+            if (attempt >= ReconnectSpec.CancelFromAttempt) _reconnectBox.AddButton(L.T("app.reconnect.to_login"), Logout);
+        }
+
+        void HideReconnectBox()
+        {
+            if (_reconnectBox != null) Destroy(_reconnectBox.gameObject);
+            _reconnectBox = null;
         }
 
         void CancelReconnect()
@@ -463,8 +490,7 @@ namespace Games
             _closedWhileReconnecting = null;
             if (cts == null) return;
             cts.Cancel();
-            // Hộp "đang kết nối lại" của lần thử bị huỷ: tắt ngay, trước khi người gọi đổi màn và có thể hiện hộp chờ của mình.
-            UiWait.Hide();
+            HideReconnectBox();
         }
 
         /// <summary>Màn bản đồ hỏi có vừa vào lại game sau khi tự nối lại không (một lần).</summary>
