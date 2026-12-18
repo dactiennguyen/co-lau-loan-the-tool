@@ -1282,6 +1282,7 @@
       "fee_end": " giờ",
       "fee_mid": " Xu, bán trong ",
       "ken_fee": "Bán bằng Ken: phí chợ {percent}%, giá {min} – {max} Ken",
+      "no_sellable": "Không có món nào rao bán được",
       "pick_prompt": "Chọn vật phẩm trong hành trang để rao bán",
       "price": "Giá bán ({currency})",
       "price_hint": "Nhập giá",

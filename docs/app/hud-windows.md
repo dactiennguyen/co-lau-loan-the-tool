@@ -1526,6 +1526,11 @@ Menu id 17 mở "Chợ trời" `com.g.e.sqdi` (lớp 1104, rộng `f2913a` 560) 
 
 Remake: Online nối server từ bước 6 (960a2c8d): `MarketWindow` → `RemoteMailMarket` → `RemoteMarket` (gói 90–96, luật ở [market.md](../../game-server/docs/rules/market.md)); Offline/mock dùng dữ liệu giả.
 
+**Tab Bán chỉ hiện món không khoá (khác game gốc, chủ game chọn 18/12), cả ngang lẫn dọc:** xếp liền nhau theo thứ tự túi, ô trống lấp
+kín khung, không vẽ ô túi chưa mở; không có món nào thì ghi "Không có món nào rao bán được" (`MarketWindow.SellableSlots`, cùng luật với
+túi của tab Gửi thư). Game gốc hiện cả túi và báo "Vật phẩm không thể rao bán!" khi chọn món khoá; server vẫn kiểm như cũ.
+Mock: `mock-market-sell`, `mock-market-sell-empty`.
+
 #### Tìm và xếp (khác game gốc)
 
 **Khác game gốc (yêu cầu người dùng 03/12).** Game gốc không có tìm theo tên, không có xếp theo giá ở Chợ trời. REA bản 1.1.2

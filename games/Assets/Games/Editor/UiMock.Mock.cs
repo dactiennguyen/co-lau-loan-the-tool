@@ -18,7 +18,7 @@ namespace Games.EditorTools
             "mock-bag-actions", "mock-item-ring", "mock-item-repair", "mock-item-title", "mock-item-stone", "mock-item-egg", "mock-item-pet-chest", "mock-item-worn-repair",
             "mock-ask-bind", "mock-ask-open", "mock-ask-drop", "mock-ask-repair", "mock-open-many",
             "mock-self-stats", "mock-quests", "mock-titles", "mock-market", "mock-welfare", "mock-ranking", "mock-notice", "mock-notice-2", "mock-notice-long", "mock-friends-delete", "mock-toast", "mock-toast3", "mock-toast-tall", "mock-toast-repeat",
-            "mock-market-sell", "mock-market-sell-info", "mock-market-raoban", "mock-market-raoban-one", "mock-self-add", "mock-mail-many", "mock-mail-sent", "mock-mail-send", "mock-mail-send-quantity", "mock-mail-send-empty",
+            "mock-market-sell", "mock-market-sell-empty", "mock-market-sell-info", "mock-market-raoban", "mock-market-raoban-one", "mock-self-add", "mock-mail-many", "mock-mail-sent", "mock-mail-send", "mock-mail-send-quantity", "mock-mail-send-empty",
             "mock-self-focus", "mock-self-focus-worn", "mock-market-detail", "mock-market-detail-mine", "mock-market-search",
             "mock-market-raoban-ken", "mock-market-detail-ken", "mock-market-buy-ken", "mock-market-selling",
             "mock-whisper", "mock-self-plus20", "mock-self-plus20-scroll", "mock-self-costume", "mock-self-costume-ninja", "mock-self-costume-samurai", "mock-item-costume", "mock-item-costume-ended", "mock-item-costume-new", "mock-item-costume-chest",
@@ -279,6 +279,7 @@ namespace Games.EditorTools
                     break;
                 case "mock-market-raoban-ken":
                     // Bán bằng Ken (khác game gốc, chủ game chọn 13/12): Chọn món ở tab Bán, bấm nút Ken ở hàng chọn tiền, gõ giá 250.
+                    hud.State.Items.Bag[4].Locked = false; // tab Bán chỉ hiện món không khoá
                     hud.Open("market-sell");
                     await Task.Delay(100);
                     ClickDeep(FindDeep(root, "BagGrid"), "Item 4");
@@ -293,12 +294,19 @@ namespace Games.EditorTools
                 case "mock-market-raoban-one":
                 case "mock-market-sell-info":
                     // Chạm món ở tab Bán: bảng chi tiết với nút Chọn (game gốc, 14-npc.md CT1), Chọn mở hộp Rao bán.
+                    hud.State.Items.Bag[4].Locked = hud.State.Items.Bag[12].Locked = false; // tab Bán chỉ hiện món không khoá
                     hud.Open("market-sell");
                     await Task.Delay(100);
                     ClickDeep(FindDeep(root, "BagGrid"), name == "mock-market-raoban-one" ? "Item 12" : "Item 4");
                     if (name == "mock-market-sell-info") break;
                     await Task.Delay(100);
                     ClickDeep(FindDeep(root, "ItemInfo"), Games.Core.Text.L.T("common.button.choose"));
+                    break;
+                case "mock-market-sell-empty":
+                    // Tab Bán khi cả túi là món khoá.
+                    foreach (Games.Core.Items.ItemStack it in hud.State.Items.Bag)
+                        if (it != null) it.Locked = true;
+                    hud.Open("market-sell");
                     break;
                 case "mock-self-focus":
                 case "mock-self-focus-worn":

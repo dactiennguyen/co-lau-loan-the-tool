@@ -9,7 +9,6 @@ using Games.Core.Text;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
-using ListSpec = Games.UI.Specs.HudListSpec;
 using MarketSpec = Games.UI.Specs.HudMarketSpec;
 using SellSpec = Games.UI.Specs.HudMarketSpec.SellDialog;
 using MkPortrait = Games.UI.Specs.HudMarketSpec.Portrait;
@@ -247,24 +246,22 @@ namespace Games.UI.Screens
             Panel(page, "Bag", _marketGeo.Bag);
             const float cell = MarketSpec.Sell.Cell, step = MarketSpec.Sell.Step;
             int cols = _marketGeo.Cols;
+            List<int> sellable = SellableSlots(s);
+            if (sellable.Count == 0)
+            {
+                UiKit.Txt(page, "BagEmpty", L.T("market.sell.no_sellable"), TextStyle.Body(MarketSpec.List.EmptySize, Color.black, TextAnchor.MiddleCenter), _marketGeo.Bag);
+                return;
+            }
             RectTransform grid = SlotScroll(page, "BagGrid", MarketSpec.Sell.GridX, MarketSpec.Sell.GridY, _marketGeo.GridW, _marketGeo.GridH);
-            int slots = SellSlots(s.Items.BagOpen, cols);
-            ContentHeight(grid, Mathf.Max(_marketGeo.GridH, MarketSpec.Sell.GridTopPad + step * (slots / cols)));
-            for (int i = 0; i < slots; i++)
+            int cells = SellCells(sellable.Count, cols, _marketGeo.GridH);
+            ContentHeight(grid, Mathf.Max(_marketGeo.GridH, MarketSpec.Sell.GridTopPad + step * (cells / cols)));
+            for (int i = 0; i < cells; i++)
             {
                 float x = MarketSpec.Sell.GridPad + step * (i % cols), y = MarketSpec.Sell.GridTopPad + step * (i / cols);
-                if (ItemSlotRules.Locked(i, s.Items.BagOpen))
-                {
-                    UiKit.Img(grid, "Locked " + i, ListSpec.SlotLocked, x, y, cell, cell);
-                    continue;
-                }
                 EmptySlot(grid, "Cell " + i, x, y, cell);
-                ItemStack it = i < s.Items.Bag.Count ? s.Items.Bag[i] : null;
-                if (it == null) continue;
-                int slot = i;
-                // Món khoá: server từ chối bằng Notice "Vật phẩm không thể rao bán!" (bản 1.1.x báo ngay trên máy ở nút Chọn; hộp Rao bán
-                // com.g.e.sqee của bản mới có kiểm trước không thì chưa đo).
-                ItemSlot(grid, "Item " + i, it, x, y, cell, () => SellInfo(s, slot));
+                if (i >= sellable.Count) continue;
+                int slot = sellable[i];
+                ItemSlot(grid, "Item " + slot, s.Items.Bag[slot], x, y, cell, () => SellInfo(s, slot));
             }
         }
 
@@ -283,9 +280,15 @@ namespace Games.UI.Screens
             Host.ItemInfo(it, -1, slot, buttons);
         }
 
-        internal static int SellSlots(int open) => SellSlots(open, MarketSpec.Sell.Cols);
+        /// <summary>
+        /// Ô túi của các món rao bán được (không khoá), theo thứ tự túi. Khác game gốc (hiện cả túi, món khoá báo "Vật phẩm không thể rao
+        /// bán!"): chủ game chọn 18/12, như túi của tab Gửi thư (<see cref="MailSendWindow.SendableSlots"/>).
+        /// </summary>
+        internal static List<int> SellableSlots(HudState s) => MailSendWindow.SendableSlots(s);
 
-        internal static int SellSlots(int open, int cols) => ItemSlotRules.Rows(open, cols) * cols;
+        /// <summary>Số ô vẽ ở tab Bán: đủ hàng cho mọi món, ô trống lấp kín khung cao <paramref name="height"/>.</summary>
+        internal static int SellCells(int items, int cols, float height) =>
+            cols * Mathf.Max(Mathf.FloorToInt((height - MarketSpec.Sell.GridTopPad) / MarketSpec.Sell.Step), (items + cols - 1) / cols);
 
         internal static int SellQuantity(int wanted, int stack) => Mathf.Max(1, Mathf.Min(Mathf.Max(1, stack), wanted));
 

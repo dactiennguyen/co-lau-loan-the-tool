@@ -496,6 +496,18 @@ namespace Games.Tests
             CollectionAssert.IsEmpty(MailSendWindow.SendableSlots(s));
         }
 
+        /// <summary>Tab Bán của Chợ trời chỉ hiện món không khoá (chủ game chọn 18/12), số ô vẫn là ô túi thật.</summary>
+        [Test]
+        public void Sell_tab_lists_only_unlocked_items_with_their_bag_slot()
+        {
+            HudState s = OfflineState();
+            s.Items.Bag.Clear();
+            s.Items.Bag.AddRange(new[] { new ItemStack { ItemId = 1, Locked = true }, null, new ItemStack { ItemId = 2 }, new ItemStack { ItemId = 3 } });
+            CollectionAssert.AreEqual(new[] { 2, 3 }, MarketWindow.SellableSlots(s));
+            s.Items.Bag[2].Locked = s.Items.Bag[3].Locked = true;
+            CollectionAssert.IsEmpty(MarketWindow.SellableSlots(s));
+        }
+
         [Test]
         public void Attachments_follow_the_bag()
         {

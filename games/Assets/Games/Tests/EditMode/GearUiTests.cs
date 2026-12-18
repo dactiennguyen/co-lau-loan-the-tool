@@ -119,11 +119,13 @@ namespace Games.Tests
         }
 
         [Test]
-        public void Sell_tab_lists_the_whole_bag_with_locked_cells_after_it()
+        public void Sell_tab_fills_the_panel_and_adds_rows_for_more_items()
         {
             Assert.AreEqual(16, Games.UI.Specs.HudMarketSpec.Sell.Cols);
-            Assert.AreEqual(48, MarketWindow.SellSlots(42), "42 / 16 + 1 = 3 hàng");
-            Assert.AreEqual(64, MarketWindow.SellSlots(48), "48 / 16 + 1 = 4 hàng");
+            const float h = Games.UI.Specs.HudMarketSpec.Sell.GridH; // 262: kín 5 hàng ô 50
+            Assert.AreEqual(80, MarketWindow.SellCells(1, 16, h), "ít món: ô trống lấp kín khung");
+            Assert.AreEqual(80, MarketWindow.SellCells(80, 16, h));
+            Assert.AreEqual(96, MarketWindow.SellCells(81, 16, h), "tràn 5 hàng thì thêm hàng để cuộn");
             Assert.AreEqual(1, MarketWindow.SellQuantity(0, 999));
             Assert.AreEqual(999, MarketWindow.SellQuantity(5000, 999));
             Assert.AreEqual(7, MarketWindow.SellQuantity(7, 999));
