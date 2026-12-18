@@ -87,6 +87,19 @@ Kỹ năng     H × (3 + S) / 3 + K (S kiếm bị phá hay rơi theo chuỗi; K
   trần. Xem trước Khiêu chiến (`battle::pvp::preview`, trang quản trị) theo cùng trần [project đặt 11/12].
 - Game gốc không có luật khắc hệ nào đo được, nên server cũng không có; hệ của quái chỉ để hiện [Đo].
 
+<a id="số-sát-thương-hiện"></a>
+
+### Số sát thương hiện
+
+Máu thật chặn ở 0: bên bị đánh mất `min(sát thương, máu còn)` (`Turn::damage`, `Cast::damage`, `Blow::damage`), và chỉ phần
+này tính vào sát thương lên boss (`Battle::dealt`: boss thế giới, Bạch Hổ, boss bản đồ, Bình Huyết Linh), hút máu và bảng
+thống kê mô phỏng. Còn **số nổi** trên client là sát thương **đầy đủ** của đòn, kể cả nhát kết liễu (máu còn 50, đòn 300 →
+"-300"): ô sát thương của BattleTurn, BattleCast, BattleBlow gửi `hit` (trước khi chặn), máu sau đòn nằm trong khối chỉ số
+của gói. Game gốc làm vậy: phiên Bạch Hổ 21/11 (`captures/bh2-2026-11-21/bh2.jsonl`), mimosa còn 211 máu thì boss đánh 239,
+còn 157 thì 290, còn 68 thì 453, các gói `s2c/21` đều ghi máu về 0 [Đo]; chủ game cũng báo vậy với quái thường (18/12).
+Trước 18/12 server gửi số đã chặn. Client cũ và mới đều chỉ dùng ô này để hiện số (và để Tự động đoán sát thương), nên không
+cần đổi client.
+
 ### Chỉ số của thú cưng
 
 Dòng % của thú cưng ([Linh thú](smith.md#linh-thú), [items.md](items.md#thú-cưng)) cộng vào nhân vật như dòng trang bị

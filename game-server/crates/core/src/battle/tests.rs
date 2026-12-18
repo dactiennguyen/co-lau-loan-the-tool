@@ -308,6 +308,58 @@ fn a_skill_hits_like_three_swords_plus_its_damage() {
     assert_eq!(b.result, Some(BattleResult::Won));
 }
 
+/// Nhát kết liễu: máu chỉ về 0 và chỉ phần trừ được tính vào `dealt`, nhưng `hit` (số nổi) là cả đòn như game gốc
+/// (docs/rules/battle.md#số-sát-thương-hiện).
+#[test]
+fn a_finishing_blow_shows_the_whole_hit_but_takes_only_the_hp_left() {
+    let cat = Catalog::sample();
+    let r = BattleRules::default();
+    // Kỹ năng: quái còn 50 máu, đòn 3 kiếm + 300.
+    let mut b = Battle::new(1, cat.mob(1).unwrap(), player(), Rng::new(1));
+    b.player.mp = 25;
+    b.mob.hp = 50;
+    let full = swords(3, &b, false) + 300;
+    let c = b.cast(Side::Player, &plain(25, 300, 0), &r).unwrap();
+    assert_eq!((c.hit, c.damage, b.mob.hp), (full, 50, 0));
+    assert_eq!((b.dealt, b.result), (50, Some(BattleResult::Won)));
+    // Đòn kiếm: quái còn 1 máu.
+    let mut b = Battle::new(1, cat.mob(1).unwrap(), player(), Rng::new(1));
+    b.board = sword_board();
+    b.mob.hp = 1;
+    let t = b.play(Side::Player, Move::new(6, 2, 7, 2), &r).unwrap();
+    let full = swords(t.cleared[0], &b, false);
+    assert!(full > 1 && !t.missed && !t.crit);
+    assert_eq!((t.hit, t.damage, b.mob.hp, b.dealt), (full, 1, 0, 1));
+    // Còn máu thì hai số bằng nhau.
+    let mut b = Battle::new(1, cat.mob(1).unwrap(), player(), Rng::new(1));
+    b.board = sword_board();
+    let t = b.play(Side::Player, Move::new(6, 2, 7, 2), &r).unwrap();
+    assert_eq!(t.hit, t.damage);
+    // Đòn theo giờ của quái: người chơi còn 1 máu.
+    let mob = cat.mob(1).unwrap();
+    let mut b = Battle::new(1, mob, player(), Rng::new(2));
+    b.timed = true;
+    b.mob.accuracy = 1_000_000;
+    b.player.hp = 1;
+    let blow = b.timed_blow(&r).unwrap();
+    assert!(!blow.missed && !blow.blocked && blow.hit > 1, "{blow:?}");
+    assert_eq!((blow.damage, b.player.hp), (1, 0));
+    assert_eq!(b.result, Some(BattleResult::Lost));
+    // Đòn theo % máu tối đa của boss lang thang: 30–50% của 1000 khi còn 100 máu.
+    let mut b = Battle::new(1, mob, player(), Rng::new(3));
+    b.timed = true;
+    b.player.max_hp = 1_000;
+    b.player.hp = 100;
+    b.pct_blow = Some(PctBlow {
+        lo: 30,
+        hi: 50,
+        kill: 0,
+    });
+    let blow = b.timed_blow(&r).unwrap();
+    assert!((300..=500).contains(&blow.hit), "{}", blow.hit);
+    assert_eq!((blow.damage, b.player.hp), (100, 0));
+}
+
 fn replays(before: &Board, c: &Cast, after: &Board) {
     let mut t = before.clone();
     let mut refill = match3::ListRefill {

@@ -192,7 +192,8 @@ pub(crate) fn turn_body(t: &Turn, b: &Battle, seq: u32) -> Vec<u8> {
     w = t.spawns.iter().fold(w, |w, &v| w.u8(v as u8));
     w = t.cleared.iter().fold(w, |w, &n| w.u16(n as u16));
     w = w
-        .u32(t.damage)
+        // Sát thương của đòn chưa chặn bằng máu còn lại (số nổi, như game gốc); máu thật nằm trong `fighters`.
+        .u32(t.hit)
         // 1 hụt, 2 cản đòn (thú cưng; client cũ đọc khác 0 là hụt).
         .u8(if t.blocked { 2 } else { t.missed as u8 })
         .u8(t.crit as u8)
@@ -243,7 +244,7 @@ pub(crate) fn cast_body(
     w = c.spawns.iter().fold(w, |w, &v| w.u8(v as u8));
     w = c.cleared.iter().fold(w, |w, &n| w.u16(n as u16));
     w = w
-        .u32(c.damage)
+        .u32(c.hit)
         .u8(c.missed as u8)
         .u8(c.crit as u8)
         .u8(c.doubled as u8)
@@ -301,7 +302,7 @@ pub(crate) fn item_body(item: u32, name: &str, hp: u32, mp: u32, b: &Battle, seq
 /// BattleBlow: đòn theo đồng hồ của quái trong trận tính giờ (`next_secs` 0 khi hết trận).
 pub(crate) fn blow_body(blow: &Blow, b: &Battle, next_secs: u32) -> Vec<u8> {
     let w = Writer::new()
-        .u32(blow.damage)
+        .u32(blow.hit)
         .u8(if blow.blocked { 2 } else { blow.missed as u8 })
         .u8(blow.crit as u8);
     let next = if b.result.is_some() {

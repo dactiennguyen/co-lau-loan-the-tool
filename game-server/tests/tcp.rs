@@ -1596,12 +1596,13 @@ async fn learning_and_using_a_skill() {
             c.level,
             c.mp,
             c.mode,
-            c.damage,
             c.foe.hp,
             c.next
         ),
-        (0, "Hỏa Cầu Thuật", 1, 25, 1, 20, 0, 255)
+        (0, "Hỏa Cầu Thuật", 1, 25, 1, 0, 255)
     );
+    // Số nổi là cả đòn (≥ 20 + 11), không chặn bằng 20 HP còn lại: docs/rules/battle.md#số-sát-thương-hiện.
+    assert!(c.damage >= 31, "{}", c.damage);
     assert!([4, 6, 7, 8].contains(&c.cells.len()), "{:?}", c.cells);
     assert_eq!(
         c.player.mp, c.mana,

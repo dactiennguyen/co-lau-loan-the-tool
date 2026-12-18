@@ -79,3 +79,41 @@ fn effects_ride_in_the_fighter_blocks() {
     assert_eq!(got.foe.effects[0].left, 5);
     assert_eq!(got.player.effects[0].left, 1);
 }
+
+/// Ô sát thương của gói là cả đòn (`hit`), máu trong khối chỉ số vẫn về 0 (docs/rules/battle.md#số-sát-thương-hiện).
+#[test]
+fn a_finishing_blow_sends_the_whole_hit_and_hp_zero() {
+    use super::client;
+    let cat = Catalog::sample();
+    let mut b = battle_with(&cat, BattleResult::Won, 100);
+    b.result = None;
+    b.player.mp = 25;
+    b.player.accuracy = 1_000_000;
+    b.mob.hp = 50;
+    let k = SkillUse {
+        id: 9,
+        mp: 25,
+        damage: 300,
+        heal: 0,
+        heal_percent: 0,
+        board: None,
+        keep_turn: 0,
+        buff: None,
+        weaken: None,
+        drain: None,
+        sap: 0,
+    };
+    let c = b.cast(Side::Player, &k, &cat.battle).unwrap();
+    assert!(c.hit > 300 && c.damage == 50, "{c:?}");
+    let got = client::battle_cast(&cast_body(Side::Player, &k, "k", 1, &c, &b, 3)).unwrap();
+    assert_eq!((got.damage, got.foe.hp), (c.hit, 0));
+
+    let mut b = battle_with(&cat, BattleResult::Won, 1);
+    b.result = None;
+    b.timed = true;
+    b.mob.accuracy = 1_000_000;
+    let blow = b.timed_blow(&cat.battle).unwrap();
+    assert!(blow.hit > 1 && blow.damage == 1, "{blow:?}");
+    let got = client::battle_blow(&blow_body(&blow, &b, 0)).unwrap();
+    assert_eq!((got.0, got.3.hp), (blow.hit, 0));
+}

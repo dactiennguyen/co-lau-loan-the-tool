@@ -249,6 +249,9 @@ pub struct Turn {
     pub spawns: Vec<i16>,
     pub cleared: [u32; 7],
     pub damage: u32,
+    /// Sát thương của đòn trước khi chặn bằng máu còn lại của bên bị đánh: số nổi trên client. Game gốc hiện số này cả
+    /// ở nhát kết liễu (máu còn 50, đòn 300 → "-300"; docs/rules/battle.md#số-sát-thương-hiện). `damage` là máu thật bị trừ.
+    pub hit: u32,
     pub missed: bool,
     /// Đòn đánh thường bị cản đòn chặn hết (thú cưng).
     pub blocked: bool,
@@ -386,6 +389,9 @@ pub struct Cast {
     pub spawns: Vec<i16>,
     pub cleared: [u32; 7],
     pub damage: u32,
+    /// Sát thương của đòn trước khi chặn bằng máu còn lại của bên bị đánh: số nổi trên client. Game gốc hiện số này cả
+    /// ở nhát kết liễu (máu còn 50, đòn 300 → "-300"; docs/rules/battle.md#số-sát-thương-hiện). `damage` là máu thật bị trừ.
+    pub hit: u32,
     /// Kỹ năng có K bị né (`skill_miss_rate`), hay kiếm rơi theo chuỗi của kỹ năng không có K hụt như nước đi.
     pub missed: bool,
     pub crit: bool,
@@ -426,6 +432,8 @@ enum Strike {
 
 struct Gains {
     damage: u32,
+    /// Trước khi chặn bằng máu còn lại (`Turn::hit`).
+    hit: u32,
     missed: bool,
     blocked: bool,
     crit: bool,
@@ -500,6 +508,9 @@ pub struct PctBlow {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Blow {
     pub damage: u32,
+    /// Sát thương của đòn trước khi chặn bằng máu còn lại của bên bị đánh: số nổi trên client. Game gốc hiện số này cả
+    /// ở nhát kết liễu (máu còn 50, đòn 300 → "-300"; docs/rules/battle.md#số-sát-thương-hiện). `damage` là máu thật bị trừ.
+    pub hit: u32,
     pub missed: bool,
     /// Cản đòn (thú cưng) chặn hết.
     pub blocked: bool,
@@ -696,6 +707,7 @@ impl Battle {
         if damage > 0 && def.absorb > 0 {
             damage = round(damage as f64 * (100 - def.absorb.min(100)) as f64 / 100.0).max(1);
         }
+        let hit = damage;
         damage = damage.min(foe.hp);
         foe.hp -= damage;
         let heal = round(o.count(piece::HEART) as f64 * me.heart)
@@ -725,6 +737,7 @@ impl Battle {
         }
         Gains {
             damage,
+            hit,
             missed,
             blocked,
             crit,
@@ -793,6 +806,7 @@ impl Battle {
             spawns,
             cleared: o.cleared,
             damage: g.damage,
+            hit: g.hit,
             missed: g.missed,
             blocked: g.blocked,
             crit: g.crit,
@@ -989,6 +1003,7 @@ impl Battle {
             spawns,
             cleared: o.cleared,
             damage: g.damage,
+            hit: g.hit,
             missed: g.missed,
             crit: g.crit,
             doubled: g.doubled,
@@ -1100,6 +1115,7 @@ impl Battle {
         if damage > 0 && def.absorb > 0 {
             damage = round(damage as f64 * (100 - def.absorb.min(100)) as f64 / 100.0).max(1);
         }
+        let hit = damage;
         damage = damage.min(self.player.hp);
         self.player.hp -= damage;
         let revived = self.player.hp == 0 && self.revive(Side::Player, rules);
@@ -1108,6 +1124,7 @@ impl Battle {
         }
         Some(Blow {
             damage,
+            hit,
             missed: h.missed,
             blocked: h.blocked,
             crit: h.crit,
@@ -1119,12 +1136,12 @@ impl Battle {
     fn pct_hit(&mut self, p: PctBlow, rules: &BattleRules) -> Blow {
         let kill = self.rng.next_f64() * 100.0 < p.kill.min(100) as f64;
         let pct = between(&mut self.rng, p.lo, p.hi) as u64;
-        let damage = if kill {
+        let hit = if kill {
             self.player.hp
         } else {
             ((self.player.max_hp as u64 * pct).div_ceil(100)).max(1) as u32
-        }
-        .min(self.player.hp);
+        };
+        let damage = hit.min(self.player.hp);
         self.player.hp -= damage;
         let revived = self.player.hp == 0 && self.revive(Side::Player, rules);
         if self.player.hp == 0 {
@@ -1132,6 +1149,7 @@ impl Battle {
         }
         Blow {
             damage,
+            hit,
             missed: false,
             blocked: false,
             crit: kill,

@@ -898,7 +898,9 @@ Remake: `EndBannerView` (`Frame`, `Box`), `BattleEndBanner.Frame(bước)`. Th�
   (0x14ae3a4 → 0x14aea30), `d > 0` → không (0x14ae418), `d = 0` → chỉ khi cờ tĩnh `sqmb.q` (0x14ae548) và `sqce.a().U` (0x14ae9e0)
   cùng bật. `sqmb.q` = `sqm.a(B)B` mặc định 0 (0x18b11e4), đọc sau đuôi `1e 00` của gói (0x18b12c8 → 0x18b14d8); gói 641 byte đã bắt
   không còn byte đó nên `q` = false. `U` = 0 với người chơi, 1 với quái (dump `07-auto-battle`). Remake: `BattleNumbers.Shows`
-  (`hpChange < 0 && dam ≥ 1`), `BattleController.ApplyUnits` (REA tĩnh 03/12, checklist 04 G2). Hồi máu,
+  (`hpChange < 0 && dam ≥ 1`), `BattleController.ApplyUnits` (REA tĩnh 03/12, checklist 04 G2). `dam` là sát thương **đầy đủ** của đòn, kể cả nhát
+  kết liễu (máu còn 211, boss đánh 239 → "−239", máu 0; phiên Bạch Hổ 21/11 `captures/bh2-2026-11-21/bh2.jsonl`) [Đo]; server
+  remake gửi số chưa chặn từ 18/12 (game-server/docs/rules/battle.md#số-sát-thương-hiện), trước đó gửi số đã chặn bằng máu còn. Hồi máu,
   nội lực, nộ **không** có số nổi, chỉ đẩy thanh qua `sqll.a(hp, mana, power, tên, 0)` (0x14ac960) [bin-native]; bình thì thêm chùm hạt bay vào thanh ([Dùng bình](#dùng-bình-trong-trận)).
 - **Màu.** `sqmx.a63` (0x144b1f8) chọn hàng màu từ: `flags[2]` của `s2c/19` (`sqpv.a50` 0x18c5c10 lưu vào `sqsz.C`; `sqnc.a8`
   0x14c0050, bảng 0x5c853c: 1 → `sqjr.d`, 2 → `sqjr.a`, 3 → `sqjr.g`, 4 → `sqjr.h`), cờ "nộ đầy" của bên ra đòn chụp trước khi áp
