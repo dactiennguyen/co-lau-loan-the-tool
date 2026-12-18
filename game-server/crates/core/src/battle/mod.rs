@@ -482,6 +482,18 @@ pub struct Battle {
     /// Trận hai người chơi (Khiêu chiến, [`Battle::pvp`]): `player` là người mời, `mob` là người được mời; sát thương theo
     /// [`pvp::pvp_hit3`], không % lên quái, không EXP, Xu (docs/rules/arena.md#trận).
     pub pvp: bool,
+    /// Trận tính giờ với boss lang thang: đòn theo đồng hồ của quái trừ theo % máu tối đa của người chơi thay vì Tấn
+    /// công (docs/rules/boss.md#boss-lang-thang).
+    pub pct_blow: Option<PctBlow>,
+}
+
+/// Đòn của boss lang thang: mỗi đòn trừ `lo`–`hi`% máu tối đa của người chơi, `kill`% đòn trừ hết máu. Không hụt, không
+/// cản, không hấp thụ, không theo P.Thủ (chủ game 18/12: người chơi mạnh không đứng mãi được).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PctBlow {
+    pub lo: u8,
+    pub hi: u8,
+    pub kill: u8,
 }
 
 /// Một đòn theo đồng hồ của quái trong trận tính giờ.
@@ -519,6 +531,7 @@ impl Battle {
             bonus: 0,
             timed: false,
             pvp: false,
+            pct_blow: None,
         }
     }
 
@@ -545,6 +558,7 @@ impl Battle {
             bonus: 0,
             timed: false,
             pvp: true,
+            pct_blow: None,
         }
     }
 
@@ -1059,6 +1073,9 @@ impl Battle {
             return None;
         }
         self.mob_actions += 1;
+        if let Some(p) = self.pct_blow {
+            return Some(self.pct_hit(p, rules));
+        }
         let (atk, def) = (self.stats(Side::Mob), self.stats(Side::Player));
         let mut h = SwordHit {
             damage: 0,
@@ -1096,6 +1113,30 @@ impl Battle {
             crit: h.crit,
             revived,
         })
+    }
+
+    /// Đòn theo % máu tối đa ([`PctBlow`]); `crit` khi là đòn trừ hết máu.
+    fn pct_hit(&mut self, p: PctBlow, rules: &BattleRules) -> Blow {
+        let kill = self.rng.next_f64() * 100.0 < p.kill.min(100) as f64;
+        let pct = between(&mut self.rng, p.lo, p.hi) as u64;
+        let damage = if kill {
+            self.player.hp
+        } else {
+            ((self.player.max_hp as u64 * pct).div_ceil(100)).max(1) as u32
+        }
+        .min(self.player.hp);
+        self.player.hp -= damage;
+        let revived = self.player.hp == 0 && self.revive(Side::Player, rules);
+        if self.player.hp == 0 {
+            self.result = Some(BattleResult::Lost);
+        }
+        Blow {
+            damage,
+            missed: false,
+            blocked: false,
+            crit: kill,
+            revived,
+        }
     }
 
     pub fn flee(&mut self) {

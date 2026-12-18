@@ -421,11 +421,17 @@ async fn start<W: AsyncWrite + Unpin>(
         None => Rng::from_os(),
     };
     let mut battle = Battle::new(spawn_id, mob, player, rng);
-    // Trận tính giờ: Bạch Hổ (boss thế giới) và quái Luyện Ngục; boss bản đồ vẫn theo lượt (người dùng 04/12).
+    // Trận tính giờ: Bạch Hổ (boss thế giới), boss lang thang (chủ game 18/12) và quái Luyện Ngục; boss bản đồ thường
+    // vẫn theo lượt (người dùng 04/12).
     let luyen_nguc = cat
         .spawn(spawn_id)
         .is_some_and(|s| game_core::luyen_nguc::floor(cat, s.map).is_some());
-    battle.timed = boss.is_some() || (map_boss.is_none() && luyen_nguc);
+    let roam_blow = map_boss.and_then(|j| j.blow);
+    battle.timed = boss.is_some() || roam_blow.is_some() || (map_boss.is_none() && luyen_nguc);
+    // Boss lang thang: đòn theo % máu; trận không EXP, Xu, đồ rơi, đồ chia qua thư khi boss chết
+    // (docs/rules/boss.md#boss-lang-thang).
+    battle.pct_blow = roam_blow;
+    battle.no_reward = roam_blow.is_some();
     if let Some(j) = boss {
         battle.world_boss(&j);
     }
@@ -971,11 +977,13 @@ pub(crate) async fn abandon(shared: &Shared, conn: &mut Conn, peer: SocketAddr) 
     // Boss: sát thương đã trừ vào máu chung từng nước; quà vẫn đi bằng thư (`tasks::boss::pay`).
     conn.boss = None;
     // Boss bản đồ: nước kết liễu đã làm con boss biến mất; rớt mạng trước khi kịp gửi kết quả thì vẫn ghi thưởng cho
-    // người kết liễu (gói gửi vào chỗ bỏ đi).
-    let killed = conn
-        .fight
-        .as_ref()
-        .is_some_and(|f| f.map_boss.is_some() && f.battle.result.is_some() && !f.battle.no_reward);
+    // người kết liễu (gói gửi vào chỗ bỏ đi). Boss lang thang trận nào cũng không thưởng (`no_reward` từ đầu), nên trận đã
+    // xong cũng ghi kết quả như thường (nhiệm vụ Diệt Boss của người kết liễu).
+    let killed = conn.fight.as_ref().is_some_and(|f| {
+        f.map_boss.is_some()
+            && f.battle.result.is_some()
+            && (!f.battle.no_reward || f.battle.pct_blow.is_some())
+    });
     if killed {
         if let Err(e) = finish(&mut tokio::io::sink(), shared, conn, peer).await {
             tracing::error!("[{peer}] không ghi được kết quả boss bản đồ: {e}");

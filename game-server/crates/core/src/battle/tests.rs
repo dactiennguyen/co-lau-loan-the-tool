@@ -864,6 +864,42 @@ fn a_timed_battle_keeps_the_turn_and_the_mob_hits_on_the_clock() {
 }
 
 #[test]
+fn a_roaming_boss_blow_takes_a_share_of_max_hp_or_all_of_it() {
+    let cat = Catalog::sample();
+    let mob = cat.mob(1).unwrap();
+    let rules = BattleRules::default();
+    let mut kills = 0;
+    for seed in 0..200 {
+        let mut b = Battle::new(1, mob, player(), Rng::new(seed));
+        b.timed = true;
+        b.player.max_hp = 1_000;
+        b.player.hp = 1_000;
+        // Né, P.Thủ, hấp thụ không đỡ được.
+        b.player.evasion = 1_000_000;
+        b.player.defense = 1_000_000;
+        b.player.absorb = 100;
+        b.pct_blow = Some(PctBlow {
+            lo: 30,
+            hi: 50,
+            kill: 10,
+        });
+        let hit = b.timed_blow(&rules).unwrap();
+        assert!(!hit.missed && !hit.blocked);
+        if hit.crit {
+            kills += 1;
+            assert_eq!((hit.damage, b.result), (1_000, Some(BattleResult::Lost)));
+        } else {
+            assert!((300..=500).contains(&hit.damage), "{}", hit.damage);
+            assert_eq!(b.player.hp, 1_000 - hit.damage);
+        }
+    }
+    assert!(
+        (5..=40).contains(&kills),
+        "khoảng 10% đòn đấm chết: {kills}"
+    );
+}
+
+#[test]
 fn pvp_hit_fits_the_measured_duels_not_the_mob_formula() {
     // [Chưa đo đủ] docs/rules/arena.md#sát-thương: CS1 đo 234 và 376; PK1 đo 397 (P.Thủ 144) và 396 (P.Thủ 120).
     let f = |level, attack, defense| Fighter {

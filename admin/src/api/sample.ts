@@ -987,6 +987,12 @@ const defaults: Record<ConfigKey, unknown> = {
     { spawn: 99, enabled: true, hp: null, zones: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], count: 0, respawn_secs: null },
     { spawn: 130, enabled: true, hp: null, zones: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], count: 0, respawn_secs: null },
     { spawn: 193, enabled: true, hp: null, zones: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], count: 0, respawn_secs: null },
+    // Boss lang thang: cùng `roam` là một con của cả server.
+    ...[622, 623, 624, 625].map((spawn) => ({ spawn, enabled: true, hp: 4_000_000, zones: Array.from({ length: 100 }, (_, z) => z), count: 0, respawn_secs: 1800, roam: "Hổ Tinh", prizes: [
+      { count: 18, picks: [{ item: 606, qty: 2, weight: 7_000, locked: true }, { item: 40, qty: 50_000, weight: 3_000, locked: true }] },
+      { count: 2, picks: [{ item: 748, qty: 1, weight: 10_000, locked: false }] },
+    ] })),
+    ...[626, 627].map((spawn) => ({ spawn, enabled: true, hp: 10_000_000, zones: Array.from({ length: 100 }, (_, z) => z), count: 0, respawn_secs: 1800, roam: "Tam Đầu Ma Cẩu" })),
   ] satisfies MapBossDef[],
   maps: maps.map(({ id, name, width, height }) => ({ id, name, width, height })) satisfies MapDef[],
   npcs: [
@@ -2329,7 +2335,16 @@ const MAP_BOSS_INFO: Record<number, { name: string; level: number; map: number; 
   99: { name: "Tướng Xích Vũ", level: 38, map: 5, mapName: "Rừng Trúc", hp: 26_000, respawn: 60 },
   130: { name: "Tướng Thiết Hổ", level: 52, map: 8, mapName: "Hẻm Núi", hp: 48_000, respawn: 60 },
   193: { name: "Tướng Thiết Kích", level: 75, map: 12, mapName: "Tam Khê", hp: 96_000, respawn: 60 },
+  622: { name: "Hổ Tinh", level: 75, map: 8, mapName: "Bạch Nham", hp: 94_609, respawn: 1800 },
+  623: { name: "Hổ Tinh", level: 75, map: 9, mapName: "Phong Nguyên", hp: 94_609, respawn: 1800 },
+  624: { name: "Hổ Tinh", level: 75, map: 10, mapName: "Tiên Cốc", hp: 94_609, respawn: 1800 },
+  625: { name: "Hổ Tinh", level: 75, map: 12, mapName: "Tam Khê", hp: 94_609, respawn: 1800 },
+  626: { name: "Tam Đầu Ma Cẩu", level: 110, map: 13, mapName: "Nguyệt Đàm", hp: 149_586, respawn: 1800 },
+  627: { name: "Tam Đầu Ma Cẩu", level: 110, map: 14, mapName: "Tân Trạch", hp: 149_586, respawn: 1800 },
 };
+/** Boss lang thang: con đang sống của mỗi nhóm (spawn, khu), hay lúc con kế tiếp ra. */
+const roamAlive: Record<string, { spawn: number; zone: number } | null> = { "Hổ Tinh": { spawn: 625, zone: 52 }, "Tam Đầu Ma Cẩu": null };
+const roamNext: Record<string, number> = { "Tam Đầu Ma Cẩu": now + 12 * 60_000 };
 /** Con đã chết đang chờ: spawn → số con và lúc ra. */
 const mapBossPending: Record<number, { n: number; at: number }> = { 99: { n: 2, at: now + 3 * 60_000 } };
 
@@ -2340,6 +2355,20 @@ function mapBossStatus(): MapBossesStatus {
     overridden: info("map_bosses").overridden,
     bosses: list.map((b, i) => {
       const m = MAP_BOSS_INFO[b.spawn];
+      if (b.roam) {
+        const alive = roamAlive[b.roam];
+        const on = list.some((x) => x.roam === b.roam && x.enabled);
+        const maxHp = b.hp ?? m.hp;
+        return {
+          spawn: b.spawn, name: m.name, mob: 286, level: m.level, map: m.map, mapName: m.mapName, enabled: b.enabled,
+          zones: b.zones, count: b.count, hp: b.hp, respawnSecs: b.respawn_secs, defaultHp: m.hp, defaultRespawnSecs: m.respawn,
+          wanted: 1,
+          overridden: JSON.stringify((defaults.map_bosses as MapBossDef[]).find((d) => d.spawn === b.spawn)) !== JSON.stringify(b),
+          live: alive?.spawn === b.spawn ? [{ zone: alive.zone, hp: Math.round(maxHp * 0.62), maxHp, fighters: 3, x: 1472, y: 480 }] : [],
+          pending: on && !alive ? 1 : 0,
+          nextSpawn: on && !alive ? (roamNext[b.roam] ?? now) : null,
+        };
+      }
       const wanted = b.count === 0 ? b.zones.length : Math.min(b.count, b.zones.length);
       const pend = b.enabled ? Math.min(mapBossPending[b.spawn]?.n ?? 0, wanted) : 0;
       const maxHp = b.hp ?? m.hp;
@@ -2751,6 +2780,14 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
   if (m) {
     const spawn = Number(m[1]);
     const row = mapBossStatus().bosses.find((b) => b.spawn === spawn);
+    const roam = (current("map_bosses") as MapBossDef[]).find((b) => b.spawn === spawn)?.roam;
+    if (roam && row?.pending) {
+      const pool = (current("map_bosses") as MapBossDef[]).filter((b) => b.roam === roam && b.enabled);
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      const zone = pick.zones[Math.floor(Math.random() * pick.zones.length)];
+      roamAlive[roam] = { spawn: pick.spawn, zone };
+      return { spawn: pick.spawn, zones: [zone] };
+    }
     const n = row?.pending ?? 0;
     if (!row || !n) throw new Error("Đủ con rồi, không con nào đang chờ ra");
     delete mapBossPending[spawn];

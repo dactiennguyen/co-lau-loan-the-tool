@@ -54,7 +54,7 @@ pub(crate) fn map_boss_gone(shared: &Shared, f: &mut Fight) -> Option<End> {
 /// Trừ phần `dealt` tăng từ `before` vào máu chung dưới khoá boss; chỉ phần trừ được mới tính vào `dealt`.
 pub(crate) fn boss_hit(shared: &Shared, id: i64, f: &mut Fight, before: u64) {
     if let Some(gen) = f.map_boss {
-        return map_boss_hit(shared, f, gen, before);
+        return map_boss_hit(shared, id, f, gen, before);
     }
     let Some(session) = f.boss else {
         return;
@@ -130,8 +130,9 @@ pub(crate) async fn boss_over<W: AsyncWrite + Unpin>(
 }
 
 /// Boss bản đồ: trừ phần `dealt` tăng từ `before` vào máu chung của con ở khu đang đánh. Hạ được thì thắng có thưởng
-/// (người kết liễu); con đó đã chết từ trước thì thắng không thưởng.
-fn map_boss_hit(shared: &Shared, f: &mut Fight, gen: u32, before: u64) {
+/// (người kết liễu; boss lang thang thì không, đồ chia qua thư: `tasks::map_boss`); con đó đã chết từ trước thì thắng
+/// không thưởng.
+fn map_boss_hit(shared: &Shared, id: i64, f: &mut Fight, gen: u32, before: u64) {
     let (spawn, zone) = (f.battle.spawn_id, f.zone);
     let amount = f.battle.dealt.saturating_sub(before);
     let cat = shared.cat();
@@ -140,6 +141,7 @@ fn map_boss_hit(shared: &Shared, f: &mut Fight, gen: u32, before: u64) {
         spawn,
         zone,
         gen,
+        id,
         amount,
         common::time::now_ms(),
     );

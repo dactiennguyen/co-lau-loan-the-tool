@@ -5,8 +5,14 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 use serde::{Deserialize, Serialize};
 
-use crate::data::Catalog;
+use super::{BossText, DAY_MS, VN_MS};
+use crate::battle::PctBlow;
+use crate::common::Date;
+use crate::data::{Catalog, REWARD_ITEMS_MAX, XU_MAX};
+use crate::items::Grant;
+use crate::mail::{MailItem, NewMail};
 use crate::rng::Rng;
+use crate::wallet::Currency;
 use crate::zones::ZONES;
 
 /// Khu mặc định: boss của game gốc báo "khu 0, 1, …, 9" [Đo 08-server-map-zone].
@@ -14,6 +20,66 @@ pub const DEFAULT_ZONES: u8 = 10;
 pub const RESPAWN_MAX_SECS: u32 = 7 * 86_400;
 /// Boss lang thang đang sống: cứ chừng này lại báo cả server "… vẫn đang ở …" (s2c/45 gốc báo định kỳ; nhịp gốc chưa đo).
 pub const ROAM_REMIND_MS: u64 = 10 * 60_000;
+/// Boss lang thang đánh như Bạch Hổ (chủ game 18/12): mặc định mỗi đòn 30–50% máu tối đa, 10% đòn đấm chết luôn; chết
+/// thì mỗi người gây từ 10.000 sát thương được một phần quà admin đặt (`prizes`). Số project đặt, admin sửa.
+pub const ROAM_BLOW_PCT: [u8; 2] = [30, 50];
+pub const ROAM_KILL_PCT: u8 = 10;
+pub const ROAM_LOOT_MIN: u64 = 10_000;
+/// Trần của `prizes`: số loại phần quà, tổng số phần (`count` cộng lại).
+pub const ROAM_PRIZE_KINDS_MAX: usize = 50;
+pub const ROAM_PRIZES_MAX: u32 = 500;
+
+/// Một món có thể ra trong một phần quà của boss lang thang. Mã tiền (Xu, Xu khóa, Ken) vào tiền của thư.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoamPick {
+    pub item: u32,
+    /// Vật phẩm tới 65.535, tiền tới `XU_MAX`.
+    #[serde(default = "one_u64")]
+    pub qty: u64,
+    /// Trọng số bốc trong phần quà (cùng đơn vị với các món khác của phần đó).
+    #[serde(default = "one")]
+    pub weight: u32,
+    /// Vật phẩm vào thư đã khoá giao dịch (tiền thì bỏ qua).
+    #[serde(default = "yes")]
+    pub locked: bool,
+}
+
+/// Một loại phần quà: `count` phần giống nhau, người nhận một phần được đúng một món trong `picks`, bốc theo `weight`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoamPrize {
+    #[serde(default = "one")]
+    pub count: u32,
+    pub picks: Vec<RoamPick>,
+}
+
+impl RoamPrize {
+    fn roll(&self, rng: &mut Rng) -> Option<RoamPick> {
+        let total: u64 = self.picks.iter().map(|p| p.weight as u64).sum();
+        if total == 0 {
+            return None;
+        }
+        let mut at = (rng.next_f64() * total as f64) as u64;
+        self.picks
+            .iter()
+            .find(|p| {
+                let hit = at < p.weight as u64;
+                at -= (p.weight as u64).min(at);
+                hit
+            })
+            .or_else(|| self.picks.iter().rev().find(|p| p.weight > 0))
+            .copied()
+    }
+}
+
+fn one() -> u32 {
+    1
+}
+
+fn one_u64() -> u64 {
+    1
+}
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -43,6 +109,18 @@ pub struct MapBossDef {
     /// bỏ qua); bị hạ thì sau `respawn_secs` của spawn vừa chết, con mới ra ở spawn khác (khi nhóm có hơn một spawn).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub roam: Option<String>,
+    /// Boss lang thang: mỗi đòn trừ [ít, nhiều]% máu tối đa của người chơi; không khai: [`ROAM_BLOW_PCT`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub blow_pct: Option<[u8; 2]>,
+    /// Boss lang thang: % đòn trừ hết máu; không khai: [`ROAM_KILL_PCT`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kill_pct: Option<u8>,
+    /// Boss lang thang: các loại phần quà chia khi chết (docs/rules/boss.md#boss-lang-thang); trống thì không ai được gì.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub prizes: Vec<RoamPrize>,
+    /// Boss lang thang: sát thương tối thiểu để được chia quà; không khai: [`ROAM_LOOT_MIN`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub loot_min: Option<u64>,
 }
 
 fn yes() -> bool {
@@ -72,6 +150,27 @@ impl MapBossDef {
                 .map_or(1, |m| m.hp)
                 .max(1)
         })
+    }
+
+    /// Đòn trong trận của boss lang thang; boss bản đồ thường `None` (trận theo lượt).
+    pub fn pct_blow(&self) -> Option<PctBlow> {
+        self.roam.as_ref()?;
+        let [lo, hi] = self.blow_pct.unwrap_or(ROAM_BLOW_PCT);
+        Some(PctBlow {
+            lo,
+            hi,
+            kill: self.kill_pct.unwrap_or(ROAM_KILL_PCT),
+        })
+    }
+
+    /// Tổng số phần quà (`count` cộng lại).
+    pub fn prize_count(&self) -> u64 {
+        self.prizes.iter().map(|p| p.count as u64).sum()
+    }
+
+    /// Sát thương tối thiểu để được chia quà (ít nhất 1: người không gây gì không được).
+    pub fn loot_min(&self) -> u64 {
+        self.loot_min.unwrap_or(ROAM_LOOT_MIN).max(1)
     }
 
     pub fn respawn_ms(&self, cat: &Catalog) -> u64 {
@@ -119,6 +218,26 @@ pub fn map_problems(cat: &Catalog, out: &mut Vec<String>) {
         if b.roam.as_deref().is_some_and(|r| r.trim().is_empty()) {
             out.push(format!("{at}: roam không được trống"));
         }
+        if let Some([lo, hi]) = b.blow_pct {
+            if lo == 0 || lo > hi || hi > 100 {
+                out.push(format!(
+                    "{at}: blow_pct cần [ít, nhiều] với 1 ≤ ít ≤ nhiều ≤ 100"
+                ));
+            }
+        }
+        if b.kill_pct.is_some_and(|k| k > 100) {
+            out.push(format!("{at}: kill_pct phải từ 0 tới 100"));
+        }
+        let roam_only = b.blow_pct.is_some()
+            || b.kill_pct.is_some()
+            || b.loot_min.is_some()
+            || !b.prizes.is_empty();
+        if b.roam.is_none() && roam_only {
+            out.push(format!(
+                "{at}: blow_pct, kill_pct, loot_min, prizes chỉ dùng cho boss lang thang (roam)"
+            ));
+        }
+        prize_problems(cat, b, &at, out);
         if b.count as usize > b.zones.len() {
             out.push(format!("{at}: count lớn hơn số khu của zones"));
         }
@@ -132,6 +251,41 @@ pub fn map_problems(cat: &Catalog, out: &mut Vec<String>) {
     }
 }
 
+fn prize_problems(cat: &Catalog, b: &MapBossDef, at: &str, out: &mut Vec<String>) {
+    if b.prizes.len() > ROAM_PRIZE_KINDS_MAX {
+        out.push(format!(
+            "{at}: prizes quá {ROAM_PRIZE_KINDS_MAX} loại phần quà"
+        ));
+    }
+    let parts_max = ROAM_PRIZES_MAX as u64;
+    if b.prizes.iter().any(|p| p.count == 0) || b.prize_count() > parts_max {
+        out.push(format!(
+            "{at}: prizes mỗi loại từ 1 phần, tổng không quá {ROAM_PRIZES_MAX} phần"
+        ));
+    }
+    for (n, p) in b.prizes.iter().enumerate() {
+        let at = format!("{at}: phần quà {}", n + 1);
+        if p.picks.is_empty() || p.picks.len() > REWARD_ITEMS_MAX {
+            out.push(format!("{at}: cần từ 1 tới {REWARD_ITEMS_MAX} món"));
+        }
+        if p.picks.iter().all(|k| k.weight == 0) {
+            out.push(format!("{at}: tỉ lệ các món đều bằng 0"));
+        }
+        for k in &p.picks {
+            let max = match Currency::of_item(k.item) {
+                Some(_) => XU_MAX,
+                None => u16::MAX as u64,
+            };
+            if cat.item(k.item).is_none() && Currency::of_item(k.item).is_none() {
+                out.push(format!("{at}: vật phẩm {} không có", k.item));
+            }
+            if k.qty == 0 || k.qty > max {
+                out.push(format!("{at}: vật phẩm {} số lượng từ 1 tới {max}", k.item));
+            }
+        }
+    }
+}
+
 /// Một con boss đang đứng ở một khu.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Instance {
@@ -140,6 +294,8 @@ pub struct Instance {
     pub hp: u32,
     pub max_hp: u32,
     pub fighters: HashSet<i64>,
+    /// Sát thương từng người đã trừ vào máu chung của lần xuất hiện này (chia đồ boss lang thang).
+    pub damage: HashMap<i64, u64>,
     /// Chỗ đứng của lần xuất hiện này (một trong `spots`, hay x, y của spawn).
     pub x: u16,
     pub y: u16,
@@ -176,6 +332,29 @@ pub struct MapJoined {
     pub gen: u32,
     pub hp: u32,
     pub max_hp: u32,
+    /// Boss lang thang: trận tính giờ, đòn theo % máu ([`MapBossDef::pct_blow`]).
+    pub blow: Option<PctBlow>,
+}
+
+/// Phần chia của một người khi boss lang thang chết.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Share {
+    pub id: i64,
+    pub damage: u64,
+    /// Món bốc được trong phần quà của người này; `None`: hết phần quà, không được gì.
+    pub prize: Option<RoamPick>,
+}
+
+/// Đống đồ của một con boss lang thang vừa chết, chờ server gửi thư ([`MapBosses::take_loot`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RoamLoot {
+    pub spawn: u32,
+    pub zone: u8,
+    /// Mã lần xuất hiện, cùng lúc chết làm khoá chống gửi thư trùng.
+    pub gen: u32,
+    pub at: u64,
+    /// Người đủ `loot_min`, sát thương nhiều đứng trước (kể cả người không được phần quà nào).
+    pub shares: Vec<Share>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -191,6 +370,7 @@ pub struct MapHit {
 pub struct MapBosses {
     bosses: HashMap<u32, Boss>,
     roams: HashMap<String, Roam>,
+    loot: Vec<RoamLoot>,
     next_gen: u32,
     rng: Rng,
 }
@@ -200,6 +380,7 @@ impl MapBosses {
         MapBosses {
             bosses: HashMap::new(),
             roams: HashMap::new(),
+            loot: Vec::new(),
             next_gen: 1,
             rng: Rng::new(seed),
         }
@@ -321,6 +502,7 @@ impl MapBosses {
                         hp: max_hp,
                         max_hp,
                         fighters: HashSet::new(),
+                        damage: HashMap::new(),
                         x,
                         y,
                     },
@@ -396,6 +578,7 @@ impl MapBosses {
                     hp: max_hp,
                     max_hp,
                     fighters: HashSet::new(),
+                    damage: HashMap::new(),
                     x,
                     y,
                 },
@@ -485,16 +668,21 @@ impl MapBosses {
 
     /// `None` khi khu này không có con nào (`BossError::NotHere`).
     pub fn join(&mut self, spawn: u32, zone: u8, id: i64) -> Option<MapJoined> {
-        let i = self
-            .bosses
-            .get_mut(&spawn)
-            .and_then(|b| b.live.get_mut(&zone))?;
+        let b = self.bosses.get_mut(&spawn)?;
+        let blow = b.def.as_ref().and_then(MapBossDef::pct_blow);
+        let i = b.live.get_mut(&zone)?;
         i.fighters.insert(id);
         Some(MapJoined {
             gen: i.gen,
             hp: i.hp,
             max_hp: i.max_hp,
+            blow,
         })
+    }
+
+    /// Đống đồ của các boss lang thang đã chết từ lần gọi trước.
+    pub fn take_loot(&mut self) -> Vec<RoamLoot> {
+        std::mem::take(&mut self.loot)
     }
 
     /// Máu chung của con `gen`; `None` khi con đó đã chết hay biến mất.
@@ -504,13 +692,16 @@ impl MapBosses {
             .map(|i| i.hp)
     }
 
-    /// Trừ `amount` vào máu chung. Hạ boss thì con đó biến mất và hẹn giờ con mới.
+    /// Người `id` trừ `amount` vào máu chung. Hạ boss thì con đó biến mất và hẹn giờ con mới; boss lang thang thì chia
+    /// đống đồ ([`MapBosses::take_loot`]).
+    #[allow(clippy::too_many_arguments)]
     pub fn hit(
         &mut self,
         cat: &Catalog,
         spawn: u32,
         zone: u8,
         gen: u32,
+        id: i64,
         amount: u64,
         now: u64,
     ) -> Option<MapHit> {
@@ -518,17 +709,31 @@ impl MapBosses {
         let i = boss.live.get_mut(&zone).filter(|i| i.gen == gen)?;
         let credited = amount.min(i.hp as u64) as u32;
         i.hp -= credited;
+        if credited > 0 {
+            *i.damage.entry(id).or_default() += credited as u64;
+        }
         let hit = MapHit {
             credited,
             hp: i.hp,
             killed: i.hp == 0,
         };
         if hit.killed {
-            boss.live.remove(&zone);
+            let dead = boss.live.remove(&zone);
             let def = cat.map_boss(spawn);
             let respawn = def.map_or(60_000, |d| d.respawn_ms(cat));
-            match def.and_then(|d| d.roam.as_ref()) {
-                Some(r) => self.roams.entry(r.clone()).or_default().pending = Some(now + respawn),
+            match def.and_then(|d| d.roam.as_ref().map(|r| (d, r))) {
+                Some((d, r)) => {
+                    self.roams.entry(r.clone()).or_default().pending = Some(now + respawn);
+                    let damage = dead.map(|i| i.damage).unwrap_or_default();
+                    let shares = split(d, &damage, &mut self.rng);
+                    self.loot.push(RoamLoot {
+                        spawn,
+                        zone,
+                        gen,
+                        at: now,
+                        shares,
+                    });
+                }
                 None => boss.pending.push(now + respawn),
             }
         }
@@ -582,6 +787,105 @@ impl MapBosses {
         b.pending.iter_mut().for_each(|t| *t = 0);
         b.pending.len()
     }
+}
+
+impl RoamLoot {
+    /// Tiêu đề và nội dung thư của người hạng `rank` (từ 1); ngày là ngày boss chết, giờ Việt Nam.
+    pub fn mail_texts(&self, boss: &str, rank: usize, share: &Share) -> (BossText, BossText) {
+        let d = Date::from_days(((self.at + VN_MS) / DAY_MS) as i64);
+        (
+            BossText::MailRoamTitle {
+                boss: boss.to_string(),
+            },
+            BossText::MailRoamBody {
+                boss: boss.to_string(),
+                rank,
+                players: self.shares.len(),
+                damage: share.damage,
+                day: d.day,
+                month: d.month,
+                year: d.year,
+            },
+        )
+    }
+
+    /// Thư của một phần chia: tiền (Xu, Xu khóa, Ken) vào tiền của thư, vật phẩm vào món của thư (như quà boss thế giới).
+    /// Khoá chống trùng theo spawn, lần xuất hiện, lúc chết và người. Không được phần quà nào thì không có thư.
+    pub fn mail(
+        &self,
+        cat: &Catalog,
+        share: &Share,
+        sender: &str,
+        title: &str,
+        body: &str,
+    ) -> Option<NewMail> {
+        let p = share.prize?;
+        let key = format!("roam:{}:{}:{}:{}", self.spawn, self.gen, self.at, share.id);
+        let mut m = NewMail::system(sender, title, body).with_key(key);
+        let qty = p.qty;
+        match Currency::of_item(p.item) {
+            Some(Currency::Xu) => m.xu = qty,
+            Some(Currency::XuKhoa) => m.xu_khoa = qty,
+            Some(Currency::Luong) => m.luong = qty,
+            None => {
+                let g = Grant {
+                    locked: p.locked,
+                    ..Grant::new(p.item, p.qty.min(u16::MAX as u64) as u16)
+                };
+                m.items = vec![MailItem::grant(cat, g)];
+            }
+        }
+        Some(m)
+    }
+}
+
+/// Chia quà khi boss lang thang chết: người gây từ `loot_min` sát thương mỗi người được tối đa một phần quà. Đủ phần thì ai
+/// cũng được; thiếu phần thì bốc người theo trọng số sát thương (không lặp). Mỗi người được bốc một phần còn lại trong các
+/// phần của `prizes` (bốc đều theo phần, loại nhiều phần dễ ra hơn), rồi một món trong phần đó theo `weight`.
+/// docs/rules/boss.md#boss-lang-thang
+fn split(def: &MapBossDef, damage: &HashMap<i64, u64>, rng: &mut Rng) -> Vec<Share> {
+    let min = def.loot_min();
+    let mut shares: Vec<Share> = damage
+        .iter()
+        .filter(|(_, &d)| d >= min)
+        .map(|(&id, &damage)| Share {
+            id,
+            damage,
+            prize: None,
+        })
+        .collect();
+    shares.sort_unstable_by(|a, b| b.damage.cmp(&a.damage).then(a.id.cmp(&b.id)));
+    let mut slots: Vec<usize> = def
+        .prizes
+        .iter()
+        .enumerate()
+        .flat_map(|(i, p)| std::iter::repeat_n(i, p.count as usize))
+        .collect();
+    let mut winners: Vec<usize> = (0..shares.len()).collect();
+    if winners.len() > slots.len() {
+        let mut left = std::mem::take(&mut winners);
+        let mut total: u64 = left.iter().map(|&i| shares[i].damage).sum();
+        while winners.len() < slots.len() {
+            let mut at = (rng.next_f64() * total as f64) as u64;
+            let k = left
+                .iter()
+                .position(|&i| {
+                    let hit = at < shares[i].damage;
+                    at -= shares[i].damage.min(at);
+                    hit
+                })
+                .unwrap_or(left.len() - 1);
+            let i = left.swap_remove(k);
+            total -= shares[i].damage;
+            winners.push(i);
+        }
+    }
+    for (n, &w) in winners.iter().enumerate() {
+        let j = n + rng.below(slots.len() - n);
+        slots.swap(n, j);
+        shares[w].prize = def.prizes[slots[n]].roll(rng);
+    }
+    shares
 }
 
 #[cfg(test)]
