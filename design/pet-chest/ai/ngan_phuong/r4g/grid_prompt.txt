@@ -1,0 +1,22 @@
+Use the image generation tool in EDIT mode on grid_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+grid_in.png is the bag icon of "Ngân Phượng Bảo Rương", a treasure chest from a 2D chibi mobile RPG, on a flat magenta #FF00FF
+background. ref.png shows three ORIGINAL chests of the same game (grey, purple, red-gold) at a larger size: use it only as
+the reference for how the light is painted, do not copy their colours or parts.
+
+Keep the chest of grid_in.png: the same chest shape, size, angle and position, the lid open the same way, the same frame
+bands, corner caps, lock plate and the two crests on the lid, and EXACTLY the same colours of the frame and panels (they
+are approved). Same dark warm brown outline, same thickness.
+
+1. Light from inside, exactly like the originals in ref.png: the open chest is full of soft cool white light with a faint icy cyan tint (#FFFFFF to #CDEFFF). The inside of
+the chest and the underside of the lid get a smooth gradient from that light colour near the opening to the panel colour
+at the edges; the item(s) rising out of the chest are back-lit by it (a soft bright halo of that colour right behind them,
+inside the chest's opening only). This is the only glow: it stays inside the chest silhouette, no rays, no beams, no
+sparkles, no stars, no particles, nothing outside the chest.
+2. Keep the sword hilt and the round helmet/shield inside exactly as they are (same parts, same colours).
+3. Shading like the originals: each part a mid tone, a soft darker shadow side, a smooth gradient and one small soft
+highlight. A rich, finished, premium look, a little more polished than the originals, but clean.
+
+Do NOT add anything else: no patterns or engravings on the panels, no cloud or scroll ornaments, no gems, no extra plates,
+no text. Clean fresh colours, not neon, not glossy plastic, no hard white shine lines. Keep the flat magenta #FF00FF
+background everywhere outside the chest; no frame, no box, no ground shadow.

@@ -59,33 +59,6 @@ CHESTS = {
                   'The front lock plate is a gold sun medallion with a red gem. Inside the open chest, instead of a '
                   'weapon, a glowing golden sun orb with flame-feather rays and a few gold sparkles. Precious and '
                   'legendary but clean and readable.'),
-    # Bảo rương đồ cấp 151 +17 … +20 (825–828, project đặt 18/12): cùng dáng Bảo Rương gốc (kiếm + mũ giáp trong lòng),
-    # sang dần theo số +.
-    'ngan_phuong': ('Ngân Phượng Bảo Rương', 825,
-                    'a GEAR treasure chest one rank above the red-gold chest. Main colour: clean bright silver-white '
-                    'steel panels (cool white, light steel grey shading) with polished gold trim and gold corner caps. '
-                    'A small pair of silver phoenix wing crests on the two back corners of the lid, kept close to the '
-                    'lid. Front lock plate: a gold phoenix-feather medallion. Inside the open chest, like the original: '
-                    'a sword hilt and a round helmet/shield in silver and gold, with a soft white glow. Clean and readable.'),
-    'hoang_kim': ('Hoàng Kim Bảo Rương', 826,
-                  'a GEAR treasure chest two ranks above the red-gold chest. Main colour: rich warm solid GOLD all over '
-                  '(gold panels, darker orange-gold bevels, bright yellow-gold highlights) with a few deep red gem '
-                  'accents. Short gold horn crests on the two back corners of the lid like the original red chest but '
-                  'bigger. Front lock plate: a red gem in a gold sun medallion. Inside the open chest: a sword hilt and '
-                  'a round helmet/shield in gold and red, with a warm golden glow. Clean and readable.'),
-    'huyen_loi': ('Huyền Lôi Bảo Rương', 827,
-                  'a GEAR treasure chest three ranks above the red-gold chest, themed on THUNDER. Main colour: deep '
-                  'dark violet / indigo-purple panels with polished gold trim and gold corner caps. Two small gold '
-                  'lightning-bolt crests stand on the two back corners of the lid. Front lock plate: a gold medallion '
-                  'with a violet lightning bolt. Inside the open chest: a sword hilt and a round helmet/shield in '
-                  'violet and gold, with a bright blue-violet glow and two short crisp lightning sparks. Clean and readable.'),
-    'thien_long': ('Thiên Long Bảo Rương', 828,
-                   'the HIGHEST GEAR treasure chest, four ranks above the red-gold chest, themed on a CELESTIAL DRAGON. '
-                   'Main colour: rich jade green panels with heavy polished gold trim and gold corner caps. A gold '
-                   'dragon head crest with two horns on top of the lid front, and two small gold dragon horns on the '
-                   'back corners. Front lock plate: a gold dragon-claw medallion holding a white pearl. Inside the open '
-                   'chest: a sword hilt and a round helmet/shield in gold and jade, with a strong golden glow and a few '
-                   'gold sparkles. Precious and legendary but clean and readable.'),
 }
 
 PROMPT = """Use the image generation tool in EDIT mode on grid_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
@@ -104,14 +77,11 @@ Keep the flat magenta #FF00FF background everywhere outside the chest; no frame,
 """
 
 
-PICK = {'thu_cung': 3, 'than_thu': 3, 'phi_vu': 'r2/1', 'thien_duc': 2,
-        # 18/12: Codex không chạy được (proxy tắt), icon tạm = đổi màu i327 bằng recolor_151.py
-        'ngan_phuong': 'recolor', 'hoang_kim': 'recolor', 'huyen_loi': 'recolor', 'thien_long': 'recolor'}
+PICK = {'thu_cung': 3, 'than_thu': 3, 'phi_vu': 'r2/1', 'thien_duc': 2}
 # Rương cánh: người dùng chê bản BOX + mép mờ 0,5 px "hơi mờ" (12/12) -> thu bằng LANCZOS, làm nét màu (UnsharpMask),
 # mép mờ ít hơn. Hai rương thú giữ cách cũ (đã cài, người dùng ưng).
 SHARP = {'phi_vu', 'thien_duc'}
-ICON = {'thu_cung': 406, 'than_thu': 407, 'phi_vu': 408, 'thien_duc': 409,
-        'ngan_phuong': 443, 'hoang_kim': 444, 'huyen_loi': 445, 'thien_long': 446}
+ICON = {'thu_cung': 406, 'than_thu': 407, 'phi_vu': 408, 'thien_duc': 409}
 
 
 def install(keys):

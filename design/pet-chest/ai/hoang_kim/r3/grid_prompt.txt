@@ -1,0 +1,15 @@
+Use the image generation tool in EDIT mode on grid_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+grid_in.png is the bag icon of a treasure chest from a 2D chibi mobile RPG, on a flat magenta #FF00FF background. It is
+"Hoàng Kim Bảo Rương", one chest of a set; the problem is that every chest of the set has the same gold frame, so they all look the
+same at small size.
+
+Keep EXACTLY the same drawing: same shape, size, angle, position, the same parts (lid, frame bands, corner caps, the two
+crests on the lid, the keyhole lock plate, the sword hilt and round shield inside), same outline thickness, same simple
+shading (each part a mid tone, a darker shadow side and one small soft highlight).
+
+Recolour it: the whole FRAME becomes a deep rich bronze-gold (#D99A2B lit, #B06A1E mid, #7A4214 shadow), darker and more orange than before; the panels and the inside of the lid become a strong bright ORANGE (#F07D1E, shaded #C2551A); the two horn crests follow the frame colour. Overall the chest reads ORANGE.
+
+Do NOT add anything: no patterns or engravings, no ornaments, no gems, no sparkles, no stars, no light rays, no glow, no
+particles. Clean fresh colours, not neon, not glossy plastic, no hard white shine lines. The outline stays a dark warm
+brown. Keep the flat magenta #FF00FF background everywhere outside the chest; no frame, no box, no ground shadow, no text.
