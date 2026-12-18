@@ -2934,14 +2934,14 @@ khi sự kiện đóng. Quái cùng nền đất không đi trước NPC: [chừ
 
 | Thẻ | Có gì |
 |---|---|
-| Chế tạo | mỗi loại hộp một khung: số chế được, phí, từng nguyên liệu "đang có/cần" (đủ thì xanh, thiếu thì đỏ). Dưới cùng là Hoa Tuyết: nhận một lần mỗi ngày, mua |
+| Chế tạo | mỗi loại hộp một khung: số chế được, phí, "Đã chế 99/1.000" (giới hạn cả đợt từ gói SnowLimits, đủ thì đỏ; loại hộp không giới hạn thì không có dòng này), từng nguyên liệu "đang có/cần" (đủ thì xanh, thiếu thì đỏ). Dưới cùng là Hoa Tuyết: nhận một lần mỗi ngày, mua |
 | Quà mốc | mỗi loại hộp một bảng "Mốc sử dụng <tên hộp>": hàng nút tên hộp ở trên (chấm đỏ khi bảng đó có quà nhận được; chỉ một bảng thì không có hàng nút), thanh số hộp loại đó đã dùng tới mốc kế, các mốc và quà, nhận từng mốc hay tất cả (Nhận tất cả nhận cả các bảng khác) |
 | Người Tuyết | hình lớn dần theo số mốc đã đạt (`ui/snow_stage_0` tới `_4`, đạt hết mới ra hình cuối), số Khối Tuyết đang có, Đắp 1, Đắp hết, các mốc và quà |
 | Xếp hạng | người đắp nhiều khối nhất trong đợt (100 người; top 3 có huy chương như BXH), dòng của mình ở đáy (vàng). Mở thẻ là hỏi lại server (SnowRanking); chạm dòng người khác mở Xem thông tin, Quay lại về thẻ này |
 
 - Bốn thẻ trên một hàng (ngang rộng 116; dọc chia đều). Khung 780 × 444 khi ngang, 500 × 720 khi dọc (`HudSnowSpec`). Ngang: hai loại hộp một hàng; dọc: một loại một hàng. Ô quà của một mốc tự
   xuống dòng khi hết chỗ.
-- Chế được hơn 1 thì hỏi số lượng, chọn sẵn mức cao nhất (tối đa 99). Không đủ đồ vẫn gửi lên, server báo thiếu món nào. Mua Hoa Tuyết
+- Chế được hơn 1 thì hỏi số lượng, chọn sẵn mức cao nhất (tối đa 1000, và không quá số còn lại của cả đợt). Không đủ đồ vẫn gửi lên, server báo thiếu món nào. Mua Hoa Tuyết
   chọn sẵn 1 bông vì trả bằng Ken.
 - Chấm đỏ trên thẻ: còn Hoa Tuyết chưa nhận hôm nay, còn quà mốc chưa nhận.
 - Ngày thu dọn: dòng giờ đổi thành hạn dùng nốt đồ, Hoa Tuyết không nhận và không mua được.

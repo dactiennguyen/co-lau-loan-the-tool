@@ -1973,6 +1973,8 @@ export interface SnowRecipe {
   currency: number;
   /** % số lần mở ra thêm một Khối Tuyết. */
   snow_percent: number;
+  /** Số hộp loại này mỗi người chế được trong cả đợt; 0 là không giới hạn. */
+  limit: number;
   materials: { item: number; qty: number }[];
   /** Quà trong hộp, như `gifts` của Mở hộp. */
   gifts: OpenGift[];

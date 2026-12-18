@@ -1841,6 +1841,7 @@
       "claimed": "Đã nhận",
       "cleanup": "Đã hết sự kiện. Dùng nốt đồ, nhận quà tới {time} (còn {left})",
       "craftable": "Chế được {n}",
+      "crafted": "Đã chế {n}/{max}",
       "ends": "Kết thúc: {time} (còn {left})",
       "fee": "Phí {price} {currency}",
       "have_need": "{have}/{need}",

@@ -10,6 +10,9 @@ namespace Games.UI.Screens
         /// <summary>Sự kiện Noel (docs/app/hud-windows.md#sự-kiện-noel); <see cref="SnowInfo.Off"/> khi không có sự kiện.</summary>
         public SnowInfo Snow = SnowInfo.Off;
 
+        /// <summary>Giới hạn chế cả đợt của các loại hộp có giới hạn.</summary>
+        public IReadOnlyList<SnowLimit> SnowLimits = new SnowLimit[0];
+
         /// <summary>Bảng xếp hạng Người Tuyết lần hỏi gần nhất; null khi chưa có.</summary>
         public SnowRanking SnowRanking;
 

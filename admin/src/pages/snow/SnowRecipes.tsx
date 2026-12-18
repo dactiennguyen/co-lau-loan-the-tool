@@ -10,7 +10,7 @@ import type { ItemDef, SnowRecipe } from '@/types'
 
 export const CURRENCY_OPTIONS = CURRENCIES.map((label, value) => ({ value, label }))
 
-/** Các loại hộp chế ở NPC: nguyên liệu, phí, % ra thêm Khối Tuyết lúc mở. Quà trong hộp ở `SnowBoxes`. */
+/** Các loại hộp chế ở NPC: nguyên liệu, phí, số chế tối đa mỗi người, % ra thêm Khối Tuyết lúc mở. Quà trong hộp ở `SnowBoxes`. */
 export function SnowRecipes({
   list,
   names,
@@ -63,6 +63,11 @@ export function SnowRecipes({
                 <Select value={r.currency} options={CURRENCY_OPTIONS} onChange={(v) => set((d) => void (d[i].currency = v))} style={{ width: 110 }} aria-label="Loại tiền" />
               </Space>
               <Space size={8} wrap>
+                <span>Mỗi người chế tối đa</span>
+                <IntInput aria-label="Số hộp mỗi người chế tối đa" value={r.limit} max={SNOW_LIMITS.craftLimitMax} width={110} onChange={(v) => set((d) => void (d[i].limit = v))} />
+                <Hint>{r.limit > 0 ? 'hộp trong cả sự kiện' : '0: không giới hạn'}</Hint>
+              </Space>
+              <Space size={8} wrap>
                 <span>Mở ra thêm Khối Tuyết</span>
                 <PercentSlider label="% ra Khối Tuyết" value={r.snow_percent / 100} width={110} onChange={(v) => set((d) => void (d[i].snow_percent = Math.round(v * 10_000) / 100))} />
               </Space>
@@ -73,7 +78,7 @@ export function SnowRecipes({
       <Button
         icon={<PlusOutlined />}
         disabled={list.length >= SNOW_LIMITS.recipesMax}
-        onClick={() => set((d) => void d.push({ item: 823, fee: 0, currency: 1, snow_percent: 5, materials: [{ item: 819, qty: 1 }], gifts: [{ weight: 1, item: 41, min: 100, max: 100 }] }))}
+        onClick={() => set((d) => void d.push({ item: 823, fee: 0, currency: 1, snow_percent: 5, limit: 1000, materials: [{ item: 819, qty: 1 }], gifts: [{ weight: 1, item: 41, min: 100, max: 100 }] }))}
       >
         Thêm loại hộp
       </Button>

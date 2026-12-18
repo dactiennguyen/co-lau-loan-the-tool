@@ -360,6 +360,9 @@ namespace Games.Core.Net
             public const int SnowInfo = 290;
             /// <summary>Bảng xếp hạng Người Tuyết (<c>Games.Core.Snow.SnowMessages.Ranking</c>), trả lời C2S Snow việc 6.</summary>
             public const int SnowRanking = 291;
+            /// <summary>Giới hạn chế hộp của cả đợt (<c>Games.Core.Snow.SnowMessages.Limits</c>): tới trước SnowInfo khi đổi; server cũ không
+            /// gửi.</summary>
+            public const int SnowLimits = 292;
         }
     }
 }

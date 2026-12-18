@@ -239,10 +239,7 @@ pub fn opened(
     begin(cat, p, now, text);
     let s = &mut p.welfare.snow;
     s.boxes = s.boxes.saturating_add(n);
-    match s.opened.iter_mut().find(|(box_, _)| *box_ == item) {
-        Some((_, k)) => *k = k.saturating_add(n),
-        None => s.opened.push((item, n)),
-    }
+    add(&mut s.opened, item, n);
     let mut rng = Rng::new(seed);
     let got = (0..n)
         .filter(|_| rng.next_f64() * 100.0 < recipe.snow_percent)
@@ -253,7 +250,22 @@ pub fn opened(
     }
 }
 
-/// Chế `qty` hộp `item`: đủ nguyên liệu (món khoá dùng trước) và phí cho cả `qty` mới chế. Hộp ra luôn khoá.
+/// Số của hộp `item` trong một danh sách `(mã hộp, số)` của `Snow`.
+fn count(list: &[(u32, u32)], item: u32) -> u32 {
+    list.iter()
+        .find(|(box_, _)| *box_ == item)
+        .map_or(0, |&(_, n)| n)
+}
+
+fn add(list: &mut Vec<(u32, u32)>, item: u32, n: u32) {
+    match list.iter_mut().find(|(box_, _)| *box_ == item) {
+        Some((_, k)) => *k = k.saturating_add(n),
+        None => list.push((item, n)),
+    }
+}
+
+/// Chế `qty` hộp `item`: còn trong giới hạn của cả đợt, đủ nguyên liệu (món khoá dùng trước) và phí cho cả `qty` mới chế. Hộp ra
+/// luôn khoá.
 pub fn craft(
     cat: &Catalog,
     p: &mut Player,
@@ -266,6 +278,16 @@ pub fn craft(
     near(cat, p, now, false)?;
     let r = cat.snow_event.recipe(item).ok_or(SnowError::NoRecipe)?;
     let qty = qty.clamp(1, CRAFT_MAX);
+    begin(cat, p, now, text);
+    let have = count(&p.welfare.snow.crafted, item);
+    if r.limit > 0 && have.saturating_add(qty as u32) > r.limit {
+        return Err(SnowError::CraftLimit {
+            item: cat.item_name(item),
+            have,
+            max: r.limit,
+        }
+        .into());
+    }
     for m in &r.materials {
         let need = m.qty.saturating_mul(qty as u32);
         let have = items::count(&p.bag, m.item);
@@ -287,7 +309,7 @@ pub fn craft(
     if !items::give(cat, p, &[Grant::locked(item, qty)]) {
         return Err(CommonError::FullBag.into());
     }
-    begin(cat, p, now, text);
+    add(&mut p.welfare.snow.crafted, item, qty as u32);
     out.bag_changed = true;
     out.character_changed |= r.fee > 0;
     out.notices.push(SnowNotice::Crafted {
@@ -406,11 +428,7 @@ pub fn done(s: &Snow, t: Track, m: &Milestone) -> u64 {
     match t {
         Track::Build => s.built as u64,
         Track::Boxes if m.item == 0 => s.boxes as u64,
-        Track::Boxes => s
-            .opened
-            .iter()
-            .find(|(box_, _)| *box_ == m.item)
-            .map_or(0, |&(_, n)| n as u64),
+        Track::Boxes => count(&s.opened, m.item) as u64,
     }
 }
 
@@ -522,6 +540,31 @@ pub struct BoxTable<'a> {
     pub item: u32,
     pub opened: u64,
     pub rows: Vec<Row<'a>>,
+}
+
+/// Giới hạn chế cả đợt của một loại hộp, và số nhân vật đã chế (gói SnowLimits).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CraftLimit {
+    pub item: u32,
+    pub crafted: u32,
+    pub max: u32,
+}
+
+/// Các loại hộp có giới hạn lúc `now`, theo thứ tự công thức; trống khi sự kiện không hiện.
+pub fn limits(r: &SnowRules, s: &Snow, now: u64) -> Vec<CraftLimit> {
+    if !r.phase(now).visible() {
+        return Vec::new();
+    }
+    let own = current(r, s, now);
+    r.recipes
+        .iter()
+        .filter(|x| x.limit > 0)
+        .map(|x| CraftLimit {
+            item: x.item,
+            crafted: count(&own.crafted, x.item),
+            max: x.limit,
+        })
+        .collect()
 }
 
 impl View<'_> {

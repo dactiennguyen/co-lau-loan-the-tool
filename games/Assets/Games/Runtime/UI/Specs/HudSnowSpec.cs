@@ -21,11 +21,12 @@ namespace Games.UI.Specs
             public const float DotInset = 2, DotSize = 14;
         }
 
-        /// <summary>Một loại hộp: ảnh hộp, tên, dòng số chế được và phí, nút Chế tạo; hàng nguyên liệu ở dưới.</summary>
+        /// <summary>Một loại hộp: ảnh hộp, tên, dòng số chế được, dòng phí và số đã chế trong cả đợt (bên phải), nút Chế tạo; hàng nguyên liệu ở dưới.</summary>
         public static class Recipe
         {
             public const float H = 142, Gap = 8, Pad = 12, Icon = 54, TextX = Pad + Icon + 10, NameY = 12, NameH = 20, CraftableY = 33, FeeY = 50, LineH = 17;
             public const float ButtonW = 92, ButtonH = 34, ButtonY = 12;
+            public const float LimitW = 140;
             public const float MaterialY = 74, Cell = 42, Step = 52, CountY = MaterialY + Cell + 1, CountH = 16;
         }
 

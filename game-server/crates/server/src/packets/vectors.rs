@@ -79,7 +79,8 @@ use super::smith::{quote_body, result_body as smith_result_body};
 use super::snapshots::player;
 use super::snow::client as snow_client;
 use super::snow::{
-    info_body as snow_info_body, off_body as snow_off_body, ranking_body as snow_ranking_body,
+    info_body as snow_info_body, limits_body as snow_limits_body, off_body as snow_off_body,
+    ranking_body as snow_ranking_body,
 };
 use super::social::client as social_client;
 use super::social::{blocks_body, info_body as player_info_body, info_missing_body, report_body};
@@ -1142,6 +1143,24 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             snow_sample(15 * 24, 0),
         ),
         ("s2c", "SnowInfo(off)", s2c::SNOW_INFO, snow_off_body()),
+        (
+            "s2c",
+            "SnowLimits",
+            s2c::SNOW_LIMITS,
+            snow_limits_body(&[
+                game_core::snow::CraftLimit {
+                    item: 823,
+                    crafted: 99,
+                    max: 1000,
+                },
+                game_core::snow::CraftLimit {
+                    item: 824,
+                    crafted: 0,
+                    max: 500,
+                },
+            ]),
+        ),
+        ("s2c", "SnowLimits(none)", s2c::SNOW_LIMITS, snow_limits_body(&[])),
         (
             "s2c",
             "SnowRanking",
@@ -3062,6 +3081,7 @@ fn snow_sample(hours: u64, tab: u8) -> Vec<u8> {
                 fee: 10_000,
                 currency: 1,
                 snow_percent: 5.0,
+                limit: 1000,
                 materials: vec![mat(819, 1), mat(818, 1), mat(817, 1)],
                 gifts: Vec::new(),
             },
@@ -3070,6 +3090,7 @@ fn snow_sample(hours: u64, tab: u8) -> Vec<u8> {
                 fee: 0,
                 currency: 1,
                 snow_percent: 20.0,
+                limit: 1000,
                 materials: vec![mat(820, 2), mat(821, 1)],
                 gifts: Vec::new(),
             },

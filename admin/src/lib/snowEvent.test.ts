@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { boxTables, boxTrack, closeAt, fightsToCap, materialError, setBoxTrack, snowPhase, tokensPerDay } from './snowEvent.ts'
 
 const DAY = 86_400_000
-const recipe = { item: 823, fee: 0, currency: 1, snow_percent: 5, materials: [{ item: 819, qty: 1 }], gifts: [] }
+const recipe = { item: 823, fee: 0, currency: 1, snow_percent: 5, limit: 1000, materials: [{ item: 819, qty: 1 }], gifts: [] }
 
 test('giai đoạn như server: mở, thu dọn, kết thúc', () => {
   const r = { enabled: true, event_start: 10 * DAY, event_end: 24 * DAY, cleanup_days: 3, recipes: [recipe] }

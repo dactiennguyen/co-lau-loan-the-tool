@@ -104,6 +104,22 @@ namespace Games.Core.Snow
         }
     }
 
+    /// <summary>Giới hạn chế cả đợt của một loại hộp, và số mình đã chế.</summary>
+    public readonly struct SnowLimit
+    {
+        public readonly uint ItemId, Crafted, Max;
+
+        public SnowLimit(uint item, uint crafted, uint max)
+        {
+            ItemId = item;
+            Crafted = crafted;
+            Max = max;
+        }
+
+        /// <summary>Còn chế được bấy nhiêu hộp; quản trị hạ giới hạn xuống dưới số đã chế thì là 0.</summary>
+        public uint Left => Max > Crafted ? Max - Crafted : 0;
+    }
+
     /// <summary>Một bảng mốc hộp: các mốc đếm số hộp <see cref="ItemId"/> đã dùng (0: mọi hộp cộng lại).</summary>
     public sealed class SnowBoxTable
     {
@@ -233,6 +249,17 @@ namespace Games.Core.Snow
             r.U64();
             r.End();
             return new SnowRanking(rows, myRank, myBlocks);
+        }
+
+        /// <summary>SnowLimits (S2C 292): <c>u8 n, n × {u32 mã hộp, u32 đã chế, u32 tối đa cả đợt}</c>, chỉ loại hộp có giới hạn.</summary>
+        public static IReadOnlyList<SnowLimit> Limits(byte[] payload)
+        {
+            var r = new PacketReader(payload);
+            int n = r.U8();
+            var list = new List<SnowLimit>(n);
+            for (int i = 0; i < n; i++) list.Add(new SnowLimit(r.U32(), r.U32(), r.U32()));
+            r.End();
+            return list;
         }
 
         /// <summary>

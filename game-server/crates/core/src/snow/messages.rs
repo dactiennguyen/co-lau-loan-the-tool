@@ -16,6 +16,12 @@ pub enum SnowError {
         need: u32,
         have: u32,
     },
+    /// Quá số hộp `item` chế được trong cả đợt: đã chế `have` trên `max`.
+    CraftLimit {
+        item: String,
+        have: u32,
+        max: u32,
+    },
     NoFree,
     FreeTaken,
     NotSold,
@@ -36,6 +42,7 @@ impl Msg for SnowError {
             Self::Closed => "snow.closed",
             Self::NoRecipe => "snow.no_recipe",
             Self::Lack { .. } => "snow.lack",
+            Self::CraftLimit { .. } => "snow.craft_limit",
             Self::NoFree => "snow.no_free",
             Self::FreeTaken => "snow.free_taken",
             Self::NotSold => "snow.not_sold",
@@ -51,6 +58,12 @@ impl Msg for SnowError {
                 ("item", item.clone()),
                 ("need", amount_text(*need as u64)),
                 ("have", amount_text(*have as u64)),
+            ],
+            Self::CraftLimit { item, have, max } => vec![
+                ("item", item.clone()),
+                ("have", amount_text(*have as u64)),
+                ("max", amount_text(*max as u64)),
+                ("left", amount_text(max.saturating_sub(*have) as u64)),
             ],
             Self::BuyLimit { left } => vec![("left", left.to_string())],
             Self::NoMilestone { id } => vec![("id", id.to_string())],

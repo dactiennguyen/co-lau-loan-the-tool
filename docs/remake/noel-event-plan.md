@@ -78,7 +78,7 @@ trên nền đất này đi hai bên, không vào gần cây hơn 3 ô (sửa đ
 
 | Dòng | Việc |
 |---|---|
-| Chế tạo hộp quà | Mở thẻ Chế tạo: chọn Đỏ hoặc Xanh, số lượng chọn sẵn mức cao nhất (tối đa 99). Cuối thẻ có nhận và mua Hoa Tuyết |
+| Chế tạo hộp quà | Mở thẻ Chế tạo: chọn Đỏ hoặc Xanh, số lượng chọn sẵn mức cao nhất (tối đa 1000; cả đợt mỗi loại 1000, sửa trong admin). Cuối thẻ có nhận và mua Hoa Tuyết |
 | Quà mốc mở hộp | Mở thẻ Quà mốc: số hộp đã mở, các mốc, nhận từng mốc hay tất cả |
 | Đắp Người Tuyết | Mở thẻ Người Tuyết: hình người tuyết của mình, Đắp 1, Đắp hết, các mốc |
 | Hướng dẫn | Lời hướng dẫn, sửa được ở trang quản trị |

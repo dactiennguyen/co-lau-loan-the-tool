@@ -109,7 +109,8 @@ namespace Games.UI.Screens
         void RecipeCard(RectTransform list, int index, SnowRecipe r, float x, float y, float w)
         {
             RectTransform card = Panel(list, "Recipe " + index, x, y, w, Spec.Recipe.H).rectTransform;
-            int can = SnowBoard.Craftable(r, S.Carried, S.Purse);
+            SnowLimit? limit = SnowBoard.Limit(S.SnowLimits, r.ItemId);
+            int can = SnowBoard.Craftable(r, S.Carried, S.Purse, limit);
             Cell(card, "Box", new LuckyCard(r.ItemId, r.Name, 1, true), false, Spec.Recipe.Pad, Spec.Recipe.Pad, Spec.Recipe.Icon);
             float textW = w - Spec.Recipe.TextX - Spec.Recipe.ButtonW - 2 * Spec.Recipe.Pad;
             UiKit.Txt(card, "Name", r.Name, TextStyle.Heading(Spec.TitleSize, Ink, TextAnchor.MiddleLeft), Spec.Recipe.TextX, Spec.Recipe.NameY, textW, Spec.Recipe.NameH);
@@ -118,6 +119,10 @@ namespace Games.UI.Screens
             UiKit.Txt(card, "Fee", r.Fee > 0 ? L.F("snow.text.fee", ("price", Dots(Long(r.Fee))), ("currency", Currency(r.Currency))) : L.T("snow.text.no_fee"),
                 TextStyle.Heading(Spec.TextSize, r.Fee == 0 || S.Purse(r.Currency) >= Long(r.Fee) ? Muted : GdxRed, TextAnchor.MiddleLeft), Spec.Recipe.TextX, Spec.Recipe.FeeY,
                 textW, Spec.Recipe.LineH);
+            if (limit is SnowLimit l)
+                UiKit.Txt(card, "Limit", L.F("snow.text.crafted", ("n", Dots(l.Crafted)), ("max", Dots(l.Max))),
+                    TextStyle.Heading(Spec.TextSize, l.Left > 0 ? Muted : GdxRed, TextAnchor.MiddleRight), w - Spec.Recipe.Pad - Spec.Recipe.LimitW, Spec.Recipe.FeeY,
+                    Spec.Recipe.LimitW, Spec.Recipe.LineH);
             Btn(card, L.T("snow.button.craft"), can > 0, w - Spec.Recipe.Pad - Spec.Recipe.ButtonW, Spec.Recipe.ButtonY, Spec.Recipe.ButtonW, Spec.Recipe.ButtonH,
                 () => Ask(r.ItemId, can, L.T("snow.button.craft"), L.T("snow.button.craft"), n => Hud.SnowHandler.Craft(r.ItemId, n)));
             for (int i = 0; i < r.Materials.Count; i++)
@@ -367,13 +372,13 @@ namespace Games.UI.Screens
             Host.KeepScroll(Draw);
         }
 
-        /// <summary>Mọi thứ cửa sổ vẽ: gói SnowInfo, số món liên quan trong túi, tiền.</summary>
+        /// <summary>Mọi thứ cửa sổ vẽ: gói SnowInfo, giới hạn chế, số món liên quan trong túi, tiền.</summary>
         object Key()
         {
             var counts = new System.Text.StringBuilder();
             foreach (SnowRecipe r in Info.Recipes)
                 foreach (LuckyCard m in r.Materials) counts.Append(S.Carried(m.ItemId)).Append(' ');
-            return (Info, counts.ToString(), S.Carried(Info.Token.ItemId), S.Carried(Info.SnowItem), S.Money.Xu, S.Money.XuLock, S.Money.Luong, S.SnowRanking);
+            return (Info, counts.ToString(), S.Carried(Info.Token.ItemId), S.Carried(Info.SnowItem), S.Money.Xu, S.Money.XuLock, S.Money.Luong, S.SnowRanking, S.SnowLimits);
         }
 
         static string Currency(int currency) =>

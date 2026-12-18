@@ -9,7 +9,7 @@ use game_core::ranking;
 use game_core::snow::{self, MenuAction, Track};
 
 use crate::packets::quests::npc_say_body;
-use crate::packets::snow::{info_body, off_body, op, ranking_body};
+use crate::packets::snow::{info_body, limits_body, off_body, op, ranking_body};
 use crate::prelude::*;
 
 #[derive(Default)]
@@ -20,6 +20,8 @@ pub(crate) struct Watch {
     built: Option<(Weak<Catalog>, snow::Phase, Snow)>,
     /// SnowInfo đã gửi; không gửi gì thì như gói tắt.
     sent: Vec<u8>,
+    /// SnowLimits đã gửi; lúc vào game coi như đã gửi bản trống.
+    limits: Vec<u8>,
 }
 
 pub(crate) fn seen(conn: &mut Conn, p: &Player) {
@@ -39,11 +41,12 @@ pub(crate) async fn enter<W: AsyncWrite + Unpin>(
         seen: Some(p.welfare.snow.clone()),
         built: None,
         sent: off_body(),
+        limits: limits_body(&[]),
     };
     watch(w, shared, conn).await
 }
 
-/// Gửi lại SnowInfo khi đổi: số đếm, ngày mới, sự kiện mở hay đóng, quản trị sửa cấu hình. Router gọi trước mỗi lần chờ.
+/// Gửi lại SnowLimits rồi SnowInfo khi đổi: số đếm, ngày mới, sự kiện mở hay đóng, quản trị sửa cấu hình. Router gọi trước mỗi lần chờ.
 pub(crate) async fn watch<W: AsyncWrite + Unpin>(
     w: &mut W,
     shared: &Shared,
@@ -63,8 +66,13 @@ pub(crate) async fn watch<W: AsyncWrite + Unpin>(
     if conn.snow.built.as_ref().is_some_and(same) {
         return Ok(());
     }
+    let limits = limits_body(&snow::limits(&cat.snow_event, &s, now));
     let body = info_body(&cat, &cat.snow_event, &s, now, snow::TAB_NONE);
     conn.snow.built = Some((Arc::downgrade(&cat), phase, s));
+    if limits != conn.snow.limits {
+        send(w, s2c::SNOW_LIMITS, &limits).await?;
+        conn.snow.limits = limits;
+    }
     if body == conn.snow.sent {
         return Ok(());
     }

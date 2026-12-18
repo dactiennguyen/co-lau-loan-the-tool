@@ -144,6 +144,118 @@ fn crafting_takes_materials_and_the_fee_and_gives_locked_boxes() {
 }
 
 #[test]
+fn one_craft_makes_at_most_a_thousand_boxes_and_costs_nothing_when_the_bag_is_full() {
+    let cat = cat();
+    let mut p = player(&cat, &[(819, 1503), (818, 1503), (817, 1503)]);
+    p.character.xu_khoa = 15_000_000;
+    let mut full = p.clone();
+    let (r, _) = run(&mut p, |p, t, o| craft(&cat, p, RED, u16::MAX, T, t, o));
+    assert_eq!(r, Ok(()));
+    assert_eq!(
+        [819, 818, 817, RED].map(|i| have(&p, i)),
+        [503, 503, 503, 1000]
+    );
+    assert_eq!(p.character.xu_khoa, 5_000_000);
+    let mut stacks: Vec<u16> = p
+        .bag
+        .iter()
+        .filter(|b| b.item_id == RED)
+        .map(|b| b.qty)
+        .collect();
+    stacks.sort_unstable();
+    assert_eq!(stacks, [1, 999], "một ô chứa 999");
+
+    // Chế xong vẫn không có ô nào cho hộp: không mất gì.
+    let cap = items::capacity(&full.character);
+    while items::give(&cat, &mut full, &[Grant::locked(744, 999)]) {}
+    assert!(full.bag.len() >= cap as usize);
+    let before = full.clone();
+    let (r, _) = run(&mut full, |p, t, o| craft(&cat, p, RED, 1000, T, t, o));
+    assert_eq!(r, Err(CommonError::FullBag.into()));
+    assert_eq!(have(&full, 819), have(&before, 819));
+    assert_eq!(full.character.xu_khoa, 15_000_000);
+}
+
+#[test]
+fn each_box_has_its_own_craft_limit_for_the_whole_round() {
+    let cat = with(|r| {
+        r.recipes[0].limit = 5;
+        r.recipes[1].limit = 0;
+    });
+    let goods = [819, 818, 817, 820, TOKEN].map(|i| (i, 100));
+    let mut p = player(&cat, &goods);
+    assert_eq!(
+        run(&mut p, |p, t, o| craft(&cat, p, RED, 3, T, t, o)).0,
+        Ok(())
+    );
+    let over = |have| {
+        Err(SnowError::CraftLimit {
+            item: "Hộp Quà Tuyết Đỏ".into(),
+            have,
+            max: 5,
+        }
+        .into())
+    };
+    let (r, _) = run(&mut p, |p, t, o| craft(&cat, p, RED, 3, T, t, o));
+    assert_eq!(r, over(3));
+    assert_eq!(
+        (have(&p, RED), have(&p, 817)),
+        (3, 97),
+        "quá giới hạn thì không mất gì"
+    );
+    assert_eq!(
+        run(&mut p, |p, t, o| craft(&cat, p, RED, 2, T, t, o)).0,
+        Ok(())
+    );
+    // Hôm sau, và cả lúc đã mở hết hộp, vẫn tính là đã chế đủ.
+    items::remove(&mut p.bag, RED, 5);
+    let next = T + DAY_MS;
+    assert_eq!(
+        run(&mut p, |p, t, o| craft(&cat, p, RED, 1, next, t, o)).0,
+        over(5)
+    );
+    // Hộp kia không giới hạn, không chung số với hộp này.
+    assert_eq!(
+        run(&mut p, |p, t, o| craft(&cat, p, GREEN, 50, T, t, o)).0,
+        Ok(())
+    );
+    assert_eq!(p.welfare.snow.crafted, [(RED, 5), (GREEN, 50)]);
+    let red = CraftLimit {
+        item: RED,
+        crafted: 5,
+        max: 5,
+    };
+    assert_eq!(limits(&cat.snow_event, &p.welfare.snow, T), [red]);
+    assert!(limits(&cat.snow_event, &p.welfare.snow, CLOSE).is_empty());
+    // Đợt mới đếm lại từ 0.
+    let mut later = cat.clone();
+    (later.snow_event.event_start, later.snow_event.event_end) = (CLOSE, CLOSE + DAY_MS);
+    let again = limits(&later.snow_event, &p.welfare.snow, CLOSE);
+    assert_eq!(again, [CraftLimit { crafted: 0, ..red }]);
+}
+
+/// Bản sửa lưu trong database trước khi có `limit` (production) vẫn đọc được và nhận giới hạn mặc định.
+#[test]
+fn a_saved_recipe_without_a_limit_gets_the_default_one() {
+    let mut v = serde_json::to_value(&cat().snow_event).unwrap();
+    v["recipes"][0].as_object_mut().unwrap().remove("limit");
+    let r: SnowRules = serde_json::from_value(v).unwrap();
+    assert_eq!(r.recipes[0].limit, 1000);
+}
+
+#[test]
+fn a_limit_below_a_milestone_warns_and_a_huge_one_is_refused() {
+    let on = cat().snow_event;
+    let low = with(|r| r.recipes[0].limit = 499);
+    let warned = save_warnings(&on, &low, T);
+    assert_eq!(warned.len(), 1, "{warned:?}");
+    assert!(warned[0].contains("499 hộp, ít hơn mốc 500 hộp"));
+    let mut huge = cat();
+    huge.snow_event.recipes[0].limit = 100_001;
+    assert_eq!(huge.problems().len(), 1);
+}
+
+#[test]
 fn every_action_needs_the_npc_and_an_open_event() {
     let cat = cat();
     let mut p = player(&cat, &[(819, 5), (818, 3), (817, 2), (SNOW, 3)]);

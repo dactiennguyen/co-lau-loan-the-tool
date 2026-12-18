@@ -77,6 +77,23 @@ namespace Games.Tests
         });
 
         [Test]
+        public void Each_box_shows_how_many_were_made_of_its_limit([Values] bool portrait) => Run(portrait, "snow-craft", (hud, win, sent) =>
+        {
+            Assert.IsNull(Find(win(), "Limit"), "server không gửi giới hạn");
+            hud.State.SnowLimits = new[] { new SnowLimit(823, 998, 1000) };
+            hud.SnowUpdated();
+            Assert.AreEqual("Đã chế 998/1.000", TextOf(Find(win(), "Recipe 0"), "Limit"));
+            Assert.AreEqual("Chế được 2", TextOf(win(), "Craftable"), "đồ đủ 3 hộp, đợt chỉ còn 2");
+            Assert.IsNull(Find(Find(win(), "Recipe 1"), "Limit"), "hộp không giới hạn");
+
+            hud.State.SnowLimits = new[] { new SnowLimit(823, 1000, 1000) };
+            hud.SnowUpdated();
+            Assert.AreEqual("Chế được 0", TextOf(win(), "Craftable"));
+            Press(Find(Find(win(), "Recipe 0"), L.T("snow.button.craft")));
+            CollectionAssert.AreEqual(new[] { "craft 823 1" }, sent, "server báo đã chế đủ");
+        });
+
+        [Test]
         public void Snowflakes_are_free_once_a_day_and_bought_from_one() => Run(true, "snow-craft", (hud, win, sent) =>
         {
             Press(Find(win(), "Nhận 5 bông"));

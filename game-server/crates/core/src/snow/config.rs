@@ -12,16 +12,19 @@ use crate::open::{self, OpenBox, OpenDef, OpenGift};
 use crate::spend::{too_big, MONEY_MAX};
 use crate::wallet::Currency;
 
-/// Số hộp nhiều nhất một lần chế.
-pub const CRAFT_MAX: u16 = 99;
+/// Số hộp nhiều nhất một lần chế; client có cùng số ở `SnowBoard.CraftMax`.
+pub const CRAFT_MAX: u16 = 1000;
+/// Số hộp mỗi loại một nhân vật chế được trong cả đợt khi công thức không ghi `limit`.
+pub const CRAFT_LIMIT: u32 = 1000;
 /// Số đợt đã đóng luôn giữ lại (`SnowRules::closed`), như Mốc tiêu Ken.
 const CLOSED_KEPT: usize = 5;
 /// Số ngày thu dọn nhiều nhất sau khi hết đợt.
 const CLEANUP_MAX: u32 = 30;
 /// Khoảng trống quanh NPC nhiều nhất, ô mỗi bên.
 const MOB_GAP_MAX: u8 = 20;
-/// Số lượng lớn nhất của một món trong công thức, của mọi giới hạn ngày.
+/// Số lượng lớn nhất của một món trong công thức.
 const QTY_MAX: u32 = 999;
+/// Số lớn nhất của mọi giới hạn ngày và giới hạn chế cả đợt.
 const DAILY_MAX: u32 = 100_000;
 const DROP_ITEMS_MAX: usize = 20;
 const RECIPES_MAX: usize = 6;
@@ -81,6 +84,10 @@ pub struct Material {
     pub qty: u32,
 }
 
+fn craft_limit() -> u32 {
+    CRAFT_LIMIT
+}
+
 /// Một loại hộp: chế từ `materials` và phí, mở ra một phần của `gifts`.
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -94,6 +101,9 @@ pub struct Recipe {
     /// % số lần mở hộp này ra thêm một Khối Tuyết.
     #[serde(default)]
     pub snow_percent: f64,
+    /// Số hộp loại này mỗi nhân vật chế được trong cả đợt; 0 là không giới hạn.
+    #[serde(default = "craft_limit")]
+    pub limit: u32,
     pub materials: Vec<Material>,
     /// Quà trong hộp, cùng luật với `gifts` của `[[open]]`; mở không mất phí, không đòi cấp.
     #[serde(default)]
@@ -490,6 +500,21 @@ pub fn save_warnings(cur: &SnowRules, cat: &Catalog, now: u64) -> Vec<String> {
             ));
         }
     }
+    for r in next.recipes.iter().filter(|r| r.limit > 0) {
+        let top = next
+            .box_milestones
+            .iter()
+            .filter(|m| m.item == r.item)
+            .map(|m| m.need)
+            .max();
+        if let Some(need) = top.filter(|&need| need > r.limit) {
+            out.push(format!(
+                "{}: cả đợt chế tối đa {} hộp, ít hơn mốc {need} hộp, nên không ai chế đủ để nhận mốc đó",
+                cat.item_name(r.item),
+                r.limit
+            ));
+        }
+    }
     let sources: HashSet<u32> = next
         .map_drops
         .items
@@ -652,6 +677,11 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
         }
         open::def_problems(cat, &x.as_open(), out);
         percent(out, &format!("{at}: % Khối Tuyết"), x.snow_percent);
+        if x.limit > DAILY_MAX {
+            out.push(format!(
+                "snow_event: {at}: số hộp chế cả đợt tối đa {DAILY_MAX} (0 là không giới hạn)"
+            ));
+        }
         if x.fee > MONEY_MAX as u64 || Currency::from_u8(x.currency).is_none() {
             out.push(format!(
                 "snow_event: {at}: phí tối đa {MONEY_MAX}, tiền 0 Xu, 1 Xu khóa hay 2 Ken"

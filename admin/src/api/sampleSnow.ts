@@ -16,7 +16,7 @@ const RULES: Omit<SnowRules, "event_start" | "event_end"> = {
   ln_drops: { percent: 15, per_day: 20, items: [{ item: 820, weight: 1 }] },
   token: { item: 821, free: 5, per_quest: 1, quests_per_day: 3, price: 1, currency: 2, buy_per_day: 12 },
   recipes: [
-    { item: 823, fee: 10000, currency: 1, snow_percent: 5, materials: [{ item: 819, qty: 1 }, { item: 818, qty: 1 }, { item: 817, qty: 1 }],
+    { item: 823, fee: 10000, currency: 1, snow_percent: 5, limit: 1000, materials: [{ item: 819, qty: 1 }, { item: 818, qty: 1 }, { item: 817, qty: 1 }],
       gifts: [
         { weight: 3500, item: 41, min: 8000, max: 15000 },
         { weight: 2000, item: 415, min: 1, max: 2 },
@@ -31,7 +31,7 @@ const RULES: Omit<SnowRules, "event_start" | "event_end"> = {
         { weight: 20, item: 802, min: 1, max: 1 },
       ],
     },
-    { item: 824, fee: 0, currency: 1, snow_percent: 20, materials: [{ item: 819, qty: 1 }, { item: 818, qty: 1 }, { item: 820, qty: 1 }, { item: 821, qty: 1 }],
+    { item: 824, fee: 0, currency: 1, snow_percent: 20, limit: 1000, materials: [{ item: 819, qty: 1 }, { item: 818, qty: 1 }, { item: 820, qty: 1 }, { item: 821, qty: 1 }],
       gifts: [
         { weight: 2500, item: 41, min: 15000, max: 25000 },
         { weight: 2340, item: 416, min: 1, max: 2 },

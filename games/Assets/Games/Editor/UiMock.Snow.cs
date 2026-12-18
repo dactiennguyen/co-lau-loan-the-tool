@@ -66,7 +66,8 @@ namespace Games.EditorTools
             HudState s = hud.State;
             s.Snow = SnowSample(part.EndsWith("-cleanup"));
             s.SnowRanking = SnowRankingSample(hud.Character != null ? hud.Character.name : "Bạn");
-            AfterShot.Add(() => (s.Snow, s.SnowRanking) = (SnowInfo.Off, null));
+            s.SnowLimits = new[] { new SnowLimit(823, 996, 1000), new SnowLimit(824, 1000, 1000) };
+            AfterShot.Add(() => (s.Snow, s.SnowRanking, s.SnowLimits) = (SnowInfo.Off, null, new SnowLimit[0]));
             s.Items.Bag.Clear();
             foreach ((int id, int n) in new[] { (819, 14), (818, 9), (817, 6), (821, 3), (822, 4) }) s.Items.Bag.Add(new ItemStack { ItemId = id, Quantity = n, Durability = -1 });
             hud.Open(part.StartsWith("snow-boxes") ? "snow-boxes" : part.StartsWith("snow-build") ? "snow-build" : part.StartsWith("snow-ranking") ? "snow-ranking" : "snow-craft");

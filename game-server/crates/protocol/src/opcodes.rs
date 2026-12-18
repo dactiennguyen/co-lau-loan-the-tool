@@ -435,4 +435,8 @@ pub mod s2c {
     /// u64 mã nhân vật, str tên, u32 khối đã đắp, u64 lúc đắp lần cuối}, u32 hạng của mình (0 chưa có tên), u32 khối, u64 lúc`.
     /// Gói thêm, client cũ không hỏi nên không nhận: không tăng giao thức.
     pub const SNOW_RANKING: u16 = 291;
+    /// Giới hạn chế hộp của cả đợt Sự kiện Noel (`docs/rules/snow.md#gói`) [project đặt]: `u8 n, n × {u32 mã hộp, u32 đã chế, u32 tối
+    /// đa}`, chỉ loại hộp có giới hạn. Gửi trước SnowInfo khi đổi. Gói riêng vì bản game 0.1.150 báo lỗi khi SnowInfo thừa byte; client cũ
+    /// bỏ qua: không tăng giao thức.
+    pub const SNOW_LIMITS: u16 = 292;
 }

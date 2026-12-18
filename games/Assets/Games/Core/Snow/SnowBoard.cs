@@ -9,8 +9,8 @@ namespace Games.Core.Snow
     /// <summary>Chữ, số hộp chế được và tiến độ mốc của cửa sổ Sự kiện Noel, tính từ SnowInfo (docs/app/hud-windows.md#sự-kiện-noel).</summary>
     public static class SnowBoard
     {
-        /// <summary>Số hộp nhiều nhất của một lần chế.</summary>
-        public const int CraftMax = 99;
+        /// <summary>Số hộp nhiều nhất của một lần chế, cùng số với server (<c>snow::config::CRAFT_MAX</c>).</summary>
+        public const int CraftMax = 1000;
 
         /// <summary>Người Tuyết có 5 hình, từ đống tuyết (0) tới lúc xong (4).</summary>
         public const int LastStage = 4;
@@ -41,14 +41,22 @@ namespace Games.Core.Snow
         }
 
         /// <summary>Số hộp chế được từ túi, nhiều nhất <see cref="CraftMax"/>; <paramref name="have"/>: số món (mã server) đang có,
-        /// <paramref name="money"/>: tiền đang có theo loại của phí.</summary>
-        public static int Craftable(SnowRecipe r, Func<uint, long> have, Func<int, long> money)
+        /// <paramref name="money"/>: tiền đang có theo loại của phí, <paramref name="limit"/>: giới hạn cả đợt của hộp này (null: không có).</summary>
+        public static int Craftable(SnowRecipe r, Func<uint, long> have, Func<int, long> money, SnowLimit? limit = null)
         {
-            long n = CraftMax;
+            long n = limit is SnowLimit l ? Math.Min(CraftMax, l.Left) : CraftMax;
             foreach (LuckyCard m in r.Materials)
                 if (m.Quantity > 0) n = Math.Min(n, have(m.ItemId) / m.Quantity);
             if (r.Fee > 0) n = Math.Min(n, money(r.Currency) / Long(r.Fee));
             return (int)Math.Max(0, n);
+        }
+
+        /// <summary>Giới hạn chế cả đợt của hộp <paramref name="item"/>; null khi không giới hạn.</summary>
+        public static SnowLimit? Limit(IReadOnlyList<SnowLimit> limits, uint item)
+        {
+            foreach (SnowLimit l in limits)
+                if (l.ItemId == item) return l;
+            return null;
         }
 
         /// <summary>Hình Người Tuyết theo số mốc đắp đã đạt: chưa đạt mốc nào là 0, đạt hết là <see cref="LastStage"/>.</summary>

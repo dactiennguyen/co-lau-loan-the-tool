@@ -28,6 +28,7 @@ fn world() -> Catalog {
     e.enabled = true;
     (e.event_start, e.event_end) = (now - 3_600_000, now + 86_400_000);
     e.recipes[0].snow_percent = 100.0;
+    e.recipes[0].limit = 3;
     e.box_milestones.retain(|m| [1, 6].contains(&m.id));
     assert_eq!(
         e.box_milestones
@@ -57,6 +58,10 @@ fn info(got: &[Frame]) -> sc::SnowInfo {
         .last()
         .unwrap_or_else(|| panic!("không có SnowInfo: {:?}", notices(got)));
     sc::snow_info(last).unwrap()
+}
+
+fn limits(got: &[Frame]) -> Vec<(u32, u32, u32)> {
+    sc::snow_limits(find(got, s2c::SNOW_LIMITS)).unwrap()
 }
 
 fn notices(got: &[Frame]) -> Vec<String> {
@@ -100,6 +105,13 @@ async fn flow(store: Arc<dyn Store>, user: &str, name: &str) {
     assert_eq!((i.state, i.tab, i.npc.0, i.npc.2), (1, 0, NPC, 1));
     assert_eq!((i.free, i.free_taken, i.buy_left), (5, false, 12));
     assert_eq!(i.recipes[0].item, RED);
+    assert_eq!(limits(&got), [(RED, 0, 3), (BLUE, 0, 1000)]);
+    let order: Vec<u16> = got
+        .iter()
+        .map(|f| f.opcode)
+        .filter(|o| [s2c::SNOW_LIMITS, s2c::SNOW_INFO].contains(o))
+        .collect();
+    assert_eq!(order, [s2c::SNOW_LIMITS, s2c::SNOW_INFO]);
 
     // Nói chuyện: năm nút; Hướng dẫn rồi OK; Chế tạo mở cửa sổ ở thẻ 1.
     let got = exchange(&mut r, &mut w, c2s::TALK_NPC, &client::talk(NPC)).await;
@@ -131,6 +143,17 @@ async fn flow(store: Arc<dyn Store>, user: &str, name: &str) {
     // Chế 2 Hộp Quà Tuyết Đỏ, mở cả hai: đủ mốc Tuyết Đỏ, mốc Tuyết Xanh không đếm hộp đỏ; có Khối Tuyết.
     let got = exchange(&mut r, &mut w, c2s::SNOW, &sc::craft(RED, 2)).await;
     assert_eq!(notices(&got), ["Chế thành công 2 Hộp Quà Tuyết Đỏ"]);
+    assert_eq!(limits(&got), [(RED, 2, 3), (BLUE, 0, 1000)]);
+    let got = exchange(&mut r, &mut w, c2s::SNOW, &sc::craft(RED, 2)).await;
+    assert_eq!(
+        notices(&got),
+        ["Cả sự kiện mỗi người chế tối đa 3 Hộp Quà Tuyết Đỏ, bạn đã chế 2, còn chế được 1"]
+    );
+    info(&got);
+    assert!(
+        all(&got, s2c::SNOW_LIMITS).is_empty(),
+        "không đổi thì không gửi lại"
+    );
     let bag = store.bag(id).await.unwrap();
     let slot = bag.iter().find(|b| b.item_id == RED).unwrap().slot;
     let got = exchange(

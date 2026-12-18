@@ -2633,11 +2633,13 @@ buy_per_day = 12
 
 # gifts: quà trong hộp, cú pháp như gifts của [[open]]; trọng số tính trên 10 000 (100 = 1%). Khối Tuyết ra kèm bốc riêng theo
 # snow_percent, không nằm trong bảng.
+# limit: số hộp loại đó mỗi nhân vật chế được trong cả đợt (0 không giới hạn).
 [[snow_event.recipes]]
 item = 823
 fee = 10000
 currency = 1
 snow_percent = 5
+limit = 1000
 materials = [{ item = 819, qty = 1 }, { item = 818, qty = 1 }, { item = 817, qty = 1 }]
 gifts = [
   { weight = 3500, item = 41, min = 8000, max = 15000 },# Xu khóa
@@ -2658,6 +2660,7 @@ item = 824
 fee = 0
 currency = 1
 snow_percent = 20
+limit = 1000
 materials = [{ item = 819, qty = 1 }, { item = 818, qty = 1 }, { item = 820, qty = 1 }, { item = 821, qty = 1 }]
 gifts = [
   { weight = 2500, item = 41, min = 15000, max = 25000 },# Xu khóa

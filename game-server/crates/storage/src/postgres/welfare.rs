@@ -59,7 +59,7 @@ pub(crate) async fn load(db_: &mut PgConnection, character_id: i64) -> Result<We
                 lucky_event, lucky_event_flips, lucky_sent,
                 spend_event, spend_total, spend_claimed,
                 snow_event, snow_boxes, snow_built, snow_built_at, snow_box_claimed, snow_build_claimed,
-                snow_opened_items, snow_opened_counts,
+                snow_opened_items, snow_opened_counts, snow_crafted_items, snow_crafted_counts,
                 to_char(snow_day, 'YYYY-MM-DD') AS snow_day, snow_map_drops, snow_ln_drops,
                 snow_free_taken, snow_quests, snow_bought
          FROM character_welfare WHERE character_id = $1",
@@ -101,6 +101,10 @@ pub(crate) async fn load(db_: &mut PgConnection, character_id: i64) -> Result<We
             opened: from_ids(r.get("snow_opened_items"))
                 .into_iter()
                 .zip(from_ids(r.get("snow_opened_counts")))
+                .collect(),
+            crafted: from_ids(r.get("snow_crafted_items"))
+                .into_iter()
+                .zip(from_ids(r.get("snow_crafted_counts")))
                 .collect(),
             box_claimed: from_ids(r.get("snow_box_claimed")),
             build_claimed: from_ids(r.get("snow_build_claimed")),
@@ -167,12 +171,12 @@ pub(crate) async fn save(
               spend_event, spend_total, spend_claimed,
               snow_event, snow_boxes, snow_built, snow_box_claimed, snow_build_claimed, snow_day,
               snow_map_drops, snow_ln_drops, snow_free_taken, snow_quests, snow_bought, snow_built_at,
-              snow_opened_items, snow_opened_counts)
+              snow_opened_items, snow_opened_counts, snow_crafted_items, snow_crafted_counts)
          VALUES ($1, $2, $3, $4, $5, $6::date, $7, $8, $9::date, $10,
                  $11::date, $12, $13, $14::date, $15, $16, $17, $18, $19::date, $20,
                  $21::date, $22, $23, $24, $25, $26, $27, $28,
                  $29, $30, $31,
-                 $32, $33, $34, $35, $36, $37::date, $38, $39, $40, $41, $42, $43, $44, $45)
+                 $32, $33, $34, $35, $36, $37::date, $38, $39, $40, $41, $42, $43, $44, $45, $46, $47)
          ON CONFLICT (character_id) DO UPDATE
          SET checkin_month = $2, checkin_days = $3, month_claimed = $4, level_claimed = $5,
              online_day = $6::date, online_secs = $7, online_claimed = $8, lucky_day = $9::date,
@@ -187,6 +191,7 @@ pub(crate) async fn save(
              snow_build_claimed = $36, snow_day = $37::date, snow_map_drops = $38,
              snow_ln_drops = $39, snow_free_taken = $40, snow_quests = $41, snow_bought = $42, snow_built_at = $43,
              snow_opened_items = $44, snow_opened_counts = $45,
+             snow_crafted_items = $46, snow_crafted_counts = $47,
              updated_at = now()",
     )
     .bind(character_id)
@@ -235,6 +240,8 @@ pub(crate) async fn save(
     .bind(w.snow.built_at.min(i64::MAX as u64) as i64)
     .bind(ids(&w.snow.opened.iter().map(|&(i, _)| i).collect::<Vec<_>>()))
     .bind(ids(&w.snow.opened.iter().map(|&(_, n)| n).collect::<Vec<_>>()))
+    .bind(ids(&w.snow.crafted.iter().map(|&(i, _)| i).collect::<Vec<_>>()))
+    .bind(ids(&w.snow.crafted.iter().map(|&(_, n)| n).collect::<Vec<_>>()))
     .execute(db_)
     .await
     .map_err(db)?;

@@ -4,6 +4,7 @@
 closed = "Sự kiện đã kết thúc hoặc chưa mở"
 no_recipe = "Không có loại hộp quà này"
 lack = "Cần %{need} %{item} (đang có %{have})"
+craft_limit = "Cả sự kiện mỗi người chế tối đa %{max} %{item}, bạn đã chế %{have}, còn chế được %{left}"
 no_free = "Hôm nay không phát Hoa Tuyết"
 free_taken = "Hôm nay bạn đã nhận rồi, mai quay lại nhé"
 not_sold = "Hiện không bán Hoa Tuyết"

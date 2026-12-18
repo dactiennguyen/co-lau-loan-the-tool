@@ -19,12 +19,23 @@ namespace Games.Tests
         [Test]
         public void Craftable_is_limited_by_the_scarcest_material_the_fee_and_the_cap()
         {
-            var bag = new Dictionary<uint, long> { [819] = 7, [818] = 500 };
+            var bag = new Dictionary<uint, long> { [819] = 7, [818] = 1503 };
             long Have(uint item) => bag.TryGetValue(item, out long n) ? n : 0;
             Assert.AreEqual(3, SnowBoard.Craftable(Recipe(0, (819, 2), (818, 1)), Have, _ => 0), "khăn 7 / 2");
             Assert.AreEqual(1, SnowBoard.Craftable(Recipe(10000, (819, 2)), Have, c => c == 1 ? 19999 : 0), "Xu khóa đủ một hộp");
             Assert.AreEqual(0, SnowBoard.Craftable(Recipe(0, (817, 1)), Have, _ => 0), "chưa có Người Tuyết Đỏ");
-            Assert.AreEqual(SnowBoard.CraftMax, SnowBoard.Craftable(Recipe(0, (818, 1)), Have, _ => 0));
+            Assert.AreEqual(1000, SnowBoard.Craftable(Recipe(0, (818, 1)), Have, _ => 0), "một lần nhiều nhất 1000 hộp");
+        }
+
+        [Test]
+        public void Craftable_stops_at_the_limit_of_the_whole_event()
+        {
+            SnowRecipe r = Recipe(0, (818, 1));
+            var limits = new[] { new SnowLimit(823, 990, 1000), new SnowLimit(824, 1200, 1000) };
+            Assert.AreEqual(10, SnowBoard.Craftable(r, _ => 5000, _ => 0, SnowBoard.Limit(limits, 823)), "còn 10 hộp");
+            Assert.AreEqual(3, SnowBoard.Craftable(r, _ => 3, _ => 0, SnowBoard.Limit(limits, 823)), "nguyên liệu ít hơn");
+            Assert.AreEqual(0, SnowBoard.Craftable(r, _ => 5000, _ => 0, SnowBoard.Limit(limits, 824)), "giới hạn vừa hạ xuống dưới số đã chế");
+            Assert.AreEqual(1000, SnowBoard.Craftable(r, _ => 5000, _ => 0, SnowBoard.Limit(limits, 900)), "hộp không giới hạn");
         }
 
         [TestCase(0u, 0)]

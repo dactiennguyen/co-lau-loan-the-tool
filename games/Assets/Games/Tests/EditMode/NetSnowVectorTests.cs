@@ -13,6 +13,7 @@ namespace Games.Tests
         {
             "c2s Snow(info)", "c2s Snow(craft)", "c2s Snow(free)", "c2s Snow(buy)", "c2s Snow(build)", "c2s Snow(claim)", "s2c SnowInfo", "s2c SnowInfo(cleanup)",
             "s2c SnowInfo(off)", "c2s Snow(ranking)", "s2c SnowRanking", "s2c SnowRanking(unranked)",
+            "s2c SnowLimits", "s2c SnowLimits(none)",
         };
 
         static SnowInfo SnowVector(string name) => SnowMessages.Info(V(name, Opcodes.S2C.SnowInfo).Bytes);
@@ -51,6 +52,10 @@ namespace Games.Tests
             SnowRanking none = SnowMessages.Ranking(V("s2c SnowRanking(unranked)", Opcodes.S2C.SnowRanking).Bytes);
             Assert.AreEqual((0, 0u), (none.Rows.Count, none.MyRank));
 
+            IReadOnlyList<SnowLimit> limits = SnowMessages.Limits(V("s2c SnowLimits", Opcodes.S2C.SnowLimits).Bytes);
+            CollectionAssert.AreEqual(new[] { (823u, 99u, 1000u, 901u), (824u, 0u, 500u, 500u) }, limits.Select(l => (l.ItemId, l.Crafted, l.Max, l.Left)));
+            CollectionAssert.IsEmpty(SnowMessages.Limits(V("s2c SnowLimits(none)", Opcodes.S2C.SnowLimits).Bytes));
+
             SnowInfo end = SnowVector("s2c SnowInfo(cleanup)");
             Assert.AreEqual((SnowState.Cleanup, SnowTab.None, false), (end.State, end.Tab, end.Running));
             Assert.AreSame(SnowInfo.Off, SnowVector("s2c SnowInfo(off)"));
@@ -83,6 +88,9 @@ namespace Games.Tests
             router.Dispatch(new Frame(Opcodes.S2C.SnowRanking, V("s2c SnowRanking", Opcodes.S2C.SnowRanking).Bytes));
             Assert.AreEqual((1, 2), (changed, snow.Ranking.Rows.Count));
 
+            router.Dispatch(new Frame(Opcodes.S2C.SnowLimits, V("s2c SnowLimits", Opcodes.S2C.SnowLimits).Bytes));
+            Assert.AreEqual((2, 2), (changed, snow.Limits.Count));
+
             Arrive("s2c SnowInfo(off)");
             Assert.IsFalse(snow.Build(1), "sự kiện đã đóng");
             Assert.IsFalse(snow.AskRanking());
@@ -91,6 +99,7 @@ namespace Games.Tests
             snow.Reset();
             Assert.AreEqual((SnowState.Off, false), (snow.Info.State, snow.Waiting), "mất kết nối: quên sự kiện, tắt hộp chờ");
             Assert.IsNull(snow.Ranking, "và bảng xếp hạng");
+            CollectionAssert.IsEmpty(snow.Limits, "và giới hạn chế");
         }
     }
 }

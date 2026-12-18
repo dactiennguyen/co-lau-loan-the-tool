@@ -2,7 +2,7 @@
 
 use game_core::data::Catalog;
 use game_core::model::Snow;
-use game_core::snow::{self, SnowRules};
+use game_core::snow::{self, CraftLimit, SnowRules};
 use game_core::spend::Row;
 use game_core::wallet::Currency;
 
@@ -37,6 +37,16 @@ pub(crate) fn ranking_body(
         .u32(mine.rank)
         .u32(mine.value)
         .u64(mine.at)
+        .into_bytes()
+}
+
+/// SnowLimits: `u8 n, n × {u32 mã hộp, u32 đã chế, u32 tối đa cả đợt}`.
+pub(crate) fn limits_body(list: &[CraftLimit]) -> Vec<u8> {
+    let list = &list[..list.len().min(u8::MAX as usize)];
+    list.iter()
+        .fold(Writer::new().u8(list.len() as u8), |w, l| {
+            w.u32(l.item).u32(l.crafted).u32(l.max)
+        })
         .into_bytes()
 }
 
@@ -259,6 +269,13 @@ pub mod client {
             build_rows: rows(&mut rd)?,
         };
         rd.done().then_some(i)
+    }
+
+    /// SnowLimits: `(mã hộp, đã chế, tối đa)`.
+    pub fn snow_limits(payload: &[u8]) -> Option<Vec<(u32, u32, u32)>> {
+        let mut rd = Reader::new(payload);
+        let list = rd.list_u8(|rd| Some((rd.u32()?, rd.u32()?, rd.u32()?)))?;
+        rd.done().then_some(list)
     }
 
     pub fn ranking() -> Vec<u8> {

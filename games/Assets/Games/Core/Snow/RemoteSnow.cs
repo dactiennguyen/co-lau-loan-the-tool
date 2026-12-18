@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Games.Core.Net;
 
 namespace Games.Core.Snow
@@ -23,6 +24,11 @@ namespace Games.Core.Snow
                 Set(SnowMessages.Info(f.Payload));
                 if (Info.Tab != SnowTab.None) Opened?.Invoke(Info.Tab);
             });
+            r.On(Opcodes.S2C.SnowLimits, f =>
+            {
+                Limits = SnowMessages.Limits(f.Payload);
+                Changed?.Invoke();
+            });
             r.On(Opcodes.S2C.SnowRanking, f =>
             {
                 Ranking = SnowMessages.Ranking(f.Payload);
@@ -34,6 +40,11 @@ namespace Games.Core.Snow
 
         /// <summary>Bảng xếp hạng Người Tuyết lần hỏi gần nhất; null khi chưa có.</summary>
         public SnowRanking? Ranking { get; private set; }
+
+        /// <summary>Giới hạn chế cả đợt của các loại hộp có giới hạn; trống khi không có (hay server cũ).</summary>
+        public IReadOnlyList<SnowLimit> Limits { get; private set; } = NoLimits;
+
+        static readonly SnowLimit[] NoLimits = new SnowLimit[0];
 
         /// <summary>Đã gửi lệnh, server chưa trả lời.</summary>
         public bool Waiting { get; private set; }
@@ -59,6 +70,7 @@ namespace Games.Core.Snow
         public void Reset()
         {
             Ranking = null;
+            Limits = NoLimits;
             Set(SnowInfo.Off);
         }
 

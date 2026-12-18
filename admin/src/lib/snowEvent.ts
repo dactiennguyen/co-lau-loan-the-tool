@@ -9,6 +9,7 @@ export const SNOW_LIMITS = {
   dropItemsMax: 20,
   qtyMax: 999,
   dailyMax: 100_000,
+  craftLimitMax: 100_000,
   moneyMax: 100_000_000,
   labelMax: 100,
   textMax: 500,
