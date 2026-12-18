@@ -788,6 +788,21 @@ Dải 18+ trong trận không làm (người dùng chọn, 05/12). Test `BattleS
     `ButtonMode` vẫn tính 0/1/2 nên Đầu hàng/Thoát bật như q 3. Thoát hỏi "Bạn muốn thoát khỏi trận đấu" (hộp của Đầu hàng) rồi gửi
     WatchLeave (05/12).
 
+### Đủ mana: thanh mana nháy
+
+Bản làm lại, game gốc không có (chủ game 18/12: "khi đầy cọc mana thì làm cho ô dùng kỹ năng sáng lên để dễ biết, nhiều khi không để ý
+thanh mana"; xem bản quầng sáng sau nút xong thì chọn cho phần xanh của thanh mana nháy). Chỉ đổi phần vẽ, không gửi gì lên server.
+Code: `ManaCue` (Core/Battle/Presentation), `SidePanelView.FlashMana`; số ở `BattleCueSpec`. Chỉ thanh của mình, thanh đối thủ không đổi; xem trận người khác thì không báo.
+
+- **Vừa đầy một cọc:** mana đang vẽ trên thanh vừa đầy thêm một cọc (25 mana, `BattleSkillSpec.ManaPerStep`) thì phần đã đầy phủ trắng,
+  độ đục 0,75 rồi tắt dần trong 10 tick (0,4 s). Tick đầu trận không chớp, mana tụt không chớp.
+- **Đủ mana chưởng:** mana đang vẽ đủ giá chưởng rẻ nhất đã học mà đáng báo (chưởng đánh hay Hỏa Kiếm Thuật, `ManaPlan.Cheapest`; không
+  tính chưởng hồi máu, tăng chỉ số, chưởng giá quá thanh mana) thì phần xanh nháy sáng: mỗi 25 tick (1 s) trắng phủ lên từ 0 tới 0,6 giữa
+  nhịp rồi về xanh (nửa vòng cos, `ManaCue.Wave`), tới khi mana tụt dưới giá đó. Cùng lúc vừa đầy cọc thì lấy độ trắng cao hơn
+  (`ManaCue.BarAlpha`). Nháy cả khi tự đánh.
+- Lớp trắng là một `Image` không ảnh, con của ảnh phần đầy, dài theo `fillAmount` (thanh ngang hay thanh dọc ở màn dọc).
+- Đã thử và bỏ (18/12): quầng sáng sau nút Kỹ năng (xanh nhạt lẫn vào trời, cỏ; vàng thì chủ game chê xấu).
+
 ### Hộp Đầu hàng
 
 Hộp `com.g.e.sqam` (singleton `com.g.sqa.h()`, cmd 3002). Dựng: `super("", skin, "default")`, modal, không kéo, không đổi cỡ, tiêu đề ẩn;

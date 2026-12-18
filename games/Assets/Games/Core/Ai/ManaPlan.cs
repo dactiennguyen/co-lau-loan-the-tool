@@ -33,6 +33,17 @@ namespace Games.Core.Ai
         /// <summary>Trận tính giờ bơm nội lực để tung được chưởng này: chưởng đánh hay Hỏa Kiếm Thuật, không phải chưởng hồi máu, tăng chỉ số.</summary>
         public static bool Pumps(SkillEffect? e) => e != null && (e.Kind == SkillKind.Damage || e.Kind == SkillKind.Fire);
 
+        // docs/app/battle-screen.md#đủ-mana-thanh-mana-nháy
+        /// <summary>Giá chưởng rẻ nhất trong <paramref name="skills"/> đáng báo "đủ mana" (chưởng đánh hay Hỏa Kiếm Thuật, như <see cref="Pumps"/>)
+        /// mà thanh <paramref name="manaMax"/> chứa được; 0 khi không có.</summary>
+        public static int Cheapest(IReadOnlyList<SkillEffect> skills, int manaMax)
+        {
+            int least = 0;
+            foreach (SkillEffect e in skills)
+                if (Pumps(e) && e.Cost > 0 && e.Cost <= manaMax && (least == 0 || e.Cost < least)) least = e.Cost;
+            return least;
+        }
+
         /// <summary>Hỏa Kiếm Thuật trong <paramref name="skills"/>: thay chưởng đánh khi người chơi chỉ tích nó; null khi không có.</summary>
         public static SkillEffect? Fire(IReadOnlyList<SkillEffect> skills, in AiSide me)
         {

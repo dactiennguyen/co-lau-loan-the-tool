@@ -330,5 +330,36 @@ namespace Games.UI.Screens
         }
 
         internal string HpText => _hpText.text;
+
+        // Lớp trắng chớp/nháy trên phần mana đã đầy; tạo lần đầu cần tới.
+        Image _rowFlash, _colFlash;
+
+        // docs/app/battle-screen.md#đủ-mana-thanh-mana-nháy
+        /// <summary>Phủ trắng độ đục <paramref name="alpha"/> lên phần mana đang đầy (vừa đầy cọc, đủ mana chưởng); 0: tắt. Bản làm lại.</summary>
+        public void FlashMana(float alpha)
+        {
+            Image fill = _vertical ? _colMana : _rowMana, other = _vertical ? _rowFlash : _colFlash;
+            if (other != null && other.enabled) other.enabled = false;
+            Image flash = _vertical ? _colFlash : _rowFlash;
+            if (alpha <= 0 || fill == null)
+            {
+                if (flash != null && flash.enabled) flash.enabled = false;
+                return;
+            }
+            if (flash == null)
+            {
+                flash = UiKit.Image("Mana Flash", fill.transform, Color.clear);
+                flash.raycastTarget = false;
+                UiKit.Stretch(flash.rectTransform);
+                if (_vertical) _colFlash = flash;
+                else _rowFlash = flash;
+            }
+            RectTransform r = flash.rectTransform;
+            r.anchorMax = _vertical ? new Vector2(1, fill.fillAmount) : new Vector2(fill.fillAmount, 1);
+            flash.color = new Color(1, 1, 1, alpha);
+            if (!flash.enabled) flash.enabled = true;
+        }
+
+        internal float ManaFlashAlpha => (_vertical ? _colFlash : _rowFlash) is Image f && f.enabled ? f.color.a : 0;
     }
 }

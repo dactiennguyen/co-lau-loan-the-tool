@@ -23,7 +23,7 @@ namespace Games.EditorTools
             "battle-rage-attack:3", "battle-rage-attack:8", "battle-rage-attack:11", "battle-dead:5", "battle-dead:14",
             "battle-pvp:0", "battle-pvp-costume:0", "battle-pvp-attack:14", "battle-wing-attack:14", "battle-wing-hurt:12", "battle-wing-cast:6",
             "battle-surrender", "battle-surrender:1", "battle-surrender:2", "battle-hpbonus:0", "battle-hpbonus:1", "battle-hpbonus:4",
-            "battle-power-full:0", "battle-power-full:1", "battle-mana-full", "battle-watch",
+            "battle-power-full:0", "battle-power-full:1", "battle-mana-full", "battle-mana-cue:2", "battle-mana-cue:15", "battle-watch",
             "battle-revive:2", "battle-revive:12", "battle-revive-me:2", "battle-revive-me:12",
         };
 
@@ -179,6 +179,11 @@ namespace Games.EditorTools
                     BattlePoses.FullBars(s, parts[0] == "battle-power-full", true);
                     BattlePoses.Step(s, 4);
                     BattlePoses.BlinkTo(s, parts[0] == "battle-power-full" && arg == 1);
+                    break;
+                case "battle-mana-cue": // battle-mana-cue:N: mana lên 2 cọc rồi N tick (thanh mana chớp rồi nháy)
+                    Require(BattlePoses.StepUntil(s, Input), "input");
+                    BattlePoses.Step(s, 30);
+                    BattlePoses.ManaCue(s, arg);
                     break;
                 case "battle-settings":
                     Require(BattlePoses.StepUntil(s, Input), "input");

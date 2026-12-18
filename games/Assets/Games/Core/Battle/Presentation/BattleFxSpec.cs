@@ -98,6 +98,18 @@ namespace Games.Core.Battle.Presentation
         public const int TimeFull = 179, TimeMin = 1;
     }
 
+    // docs/app/battle-screen.md#đủ-mana-thanh-mana-nháy
+    public static class BattleCueSpec
+    {
+        /// <summary>Thanh mana chớp trắng 10 tick (0,4 s), mờ dần từ độ trắng <see cref="FlashAlpha"/>.</summary>
+        public const int FlashTicks = 10;
+        public const float FlashAlpha = 0.75f;
+        /// <summary>Đủ mana chưởng: phần xanh của thanh mana nháy sáng một nhịp mỗi 25 tick (1 s), trắng phủ lên tới <see cref="BlinkAlpha"/>
+        /// giữa nhịp rồi về xanh.</summary>
+        public const int PulseTicks = 25;
+        public const float BlinkAlpha = 0.6f;
+    }
+
     // docs/app/battle-transition.md#banner-thắngthua
     public static class BattleEndSpec
     {

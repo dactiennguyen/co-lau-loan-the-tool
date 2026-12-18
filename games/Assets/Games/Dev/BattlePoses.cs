@@ -217,6 +217,20 @@ namespace Games.Dev
             }
         }
 
+        // docs/app/battle-screen.md#đủ-mana-thanh-mana-nháy
+        /// <summary>Mana của mình chạy từ 0 lên 2 cọc (50) rồi chạy thêm <paramref name="ticks"/> tick: thanh mana chớp rồi nháy theo nhịp.</summary>
+        public static void ManaCue(BattleScreen s, int ticks)
+        {
+            Fighter p = s.Controller.Start.Player;
+            p.Mana = 0;
+            s.Stage.Panel(0).Set(p, true);
+            s.Stage.Advance();
+            p.Mana = System.Math.Min(p.ManaMax, 2 * Games.Core.Skills.BattleSkillSpec.ManaPerStep);
+            s.Stage.Panel(0).Set(p);
+            for (int i = 0; i < ticks; i++) s.Stage.Advance();
+            s.Controller?.Present(0);
+        }
+
         public static void BlinkTo(BattleScreen s, bool hidden)
         {
             for (int i = 0; i < 4 && s.Stage.Panel(0).PowerHidden != hidden; i++) s.Stage.Advance();

@@ -1,4 +1,5 @@
 using System;
+using Games.Core.Ai;
 using Games.Core.Auth;
 using Games.Core.Battle.Presentation;
 using Games.Core.Battle.Rules;
@@ -115,9 +116,17 @@ namespace Games.UI.Screens
             Effects.Numbers.SetAsLastSibling();
             End = new EndBannerView(root, 0, 0);
             Buttons = new ButtonBar(leftEdge, _rightEdge, width, height, start.AutoFight, safeInset, _portrait);
+            _watching = start.Kind == BattleFlowSpec.WatchKind;
+            ManaCue = new ManaCue(ManaPlan.Cheapest(AutoActions.Learnt(SkillTreeData.Tree, start.Player), start.Player.ManaMax));
             Buttons.SetKind(start.Kind);
             Layout(width, height, scalePercent, safeInset);
         }
+
+        /// <summary>Báo mana của mình: thanh mana chớp mỗi cọc, nháy khi đủ chưởng (docs/app/battle-screen.md#đủ-mana-thanh-mana-nháy).</summary>
+        public readonly ManaCue ManaCue;
+
+        // Xem trận người khác: thanh bên trái không phải của mình, không báo mana.
+        readonly bool _watching;
 
         public RectTransform Center => _center;
 
@@ -273,6 +282,7 @@ namespace Games.UI.Screens
                 _panels[side].Blink();
                 if (!Hold.Consume(side)) _panels[side].Step();
             }
+            ManaCue.Step(_panels[0].Shown.mana);
             Sparks.Step();
             ManaSparks.Step();
             End.Step();
@@ -301,6 +311,7 @@ namespace Games.UI.Screens
             TintBackground(DayNight.BackdropTint(GameClock.UtcNowMs, HudPrefs.TimeOfDay, _tinted));
             Board.Present(alpha);
             foreach (SidePanelView p in _panels) p.Present();
+            _panels[0].FlashMana(_watching ? 0 : ManaCue.BarAlpha);
             Sparks.Present();
             ManaSparks.Present();
             Effects.Present();
