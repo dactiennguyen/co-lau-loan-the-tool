@@ -298,7 +298,8 @@ Còn mở.
 
 - `sqed(sqdx tấm, bên, …)` [bin-Java]: một `sqfa s` chạy tấm quái, `w = 10`, `y = 11`, `G = −1000`, lật như `sqeb`, `a_(36)` (neo
   đáy-trái), `p = sqnn`, `q = sqno(s)`.
-- `sqea` giống thế, thêm một `sqfa v` chạy **động tác 5** của cùng tấm, `v.a(false)` [bin-Java]. Vẽ `v` ở đâu: Còn mở.
+- `sqea` giống thế, thêm một `sqfa v` chạy **động tác 5** của cùng tấm, `v.a(false)` [bin-Java]. Vẽ `v` ở đâu: Còn mở. Remake
+  tự làm quái ném động tác 5, nổ động tác 6: [Quái ném hiệu ứng](#quái-ném-hiệu-ứng-động-tác-5-và-6) (khác game gốc).
 - **Trạng thái = động tác của tấm**: `sqed.b(n)` (`b2` 0xb6dac4) gán `r = n` rồi `s.b_(n)`; `n == 4` có nhánh riêng; tấm ít động
   tác hơn thì lấy động tác cuối [bin-native].
 
@@ -355,6 +356,31 @@ Remake: `FighterMotion.DropDodge` bỏ phần né (`_dodging = false`, `_dodgeX 
 chỗ (`GoHome`) và ở đầu `StepMob` khi đang về chỗ (lao/lùi với `_forward = false`) mà còn né. Vung dừng khi số nhát còn lại `≤ 0`
 (gốc `== 0`). Lưới an toàn thêm: [battle-screen](battle-screen.md#lưới-an-toàn-chờ-hai-người-rảnh). Thử:
 `FighterOverlapTests.A_mob_dodging_while_it_walks_home_…`, `Random_overlapping_attacks_and_misses_…`.
+
+#### Quái ném hiệu ứng (động tác 5 và 6)
+
+**Bản làm lại, khác game gốc (18/12).** Game gốc có `sqea.v` chạy động tác 5 của tấm quái nhưng chưa rõ vẽ ở đâu (bảng Còn mở).
+Chủ game muốn quái có hiệu ứng riêng (vệt chém, sóng nước) thật sự ném vào người chơi, nên remake tự làm:
+
+- Chỉ tấm trận có **động tác 5 vẽ được** (ít nhất một bước có mảnh và một tick không âm; `MobThrow.Usable`). Tấm 5 động tác
+  (Gà Điên `100009`, phần lớn quái) như cũ. Động tác 7 (nhịp `[-1]` ở mọi tấm đã biết) bỏ qua. Không có động tác 6 thì chỉ bay.
+- **Lúc ném**: tick 0 của mỗi vòng vung mà cuối vòng sẽ trúng: lúc tới nơi (`b(1)`) và mỗi lần trúng (`Impact`) trừ lần cuối.
+  Vòng dài `L` tick; tick cuối vòng về chỗ khi số nhát còn lại `≤ 0`, mà số nhát giảm 1 mỗi tick, nên vòng có trúng khi số
+  nhát bây giờ `≥ L` và động tác vung lặp (`FighterMotion.ThrowIfStrikes`, sự kiện `Throw(L, !trượt)`).
+- **Bay** `L` tick (Hổ Tinh 5, Gà Điên 8 nếu có): động tác 5 chạy không lặp từ tick 0 (hết bảng thì giữ bước cuối), đi thẳng từ
+  tâm hộp quái lúc ném tới tâm hộp người bị đánh (tính lại mỗi tick, người chơi né/nảy thì theo). Tới nơi đúng tick trúng
+  (người chơi đau, âm `atk_hit`). Ví dụ Gà Điên `n = 31` ([dòng thời gian](#quái-ăn-kiếm)): ném tick 2, 10, 18, nổ 10, 18, 26.
+- **Nổ**: động tác 6 chạy một lần (độ dài bảng, Hổ Tinh 3 tick) ở tâm người bị đánh rồi tắt. Đòn trượt thì không nổ.
+- Tâm hộp ở cỡ nhân vật: `x + w/2`, `y − h·k/2` với `k = BattleGeometry.FighterScale`; hộp động tác vẽ giữa điểm đó, tỉ lệ
+  `FxViewSpec.PixelScale · k` như thân quái, lật như quái (quái bên phải nhìn trái, không lật).
+- Thứ tự vẽ: lớp `Mob Throws` của `BattleStage` ngay sau `Fighters`, trên cả hai nhân vật (và chữ "Xí Hụt" của họ), dưới tia
+  trúng đòn và số sát thương (`Effects.Numbers`). Tối đa 3 hiệu ứng cùng lúc (`BattleFighterSpec.Throw.Pool`; thường 1 bay +
+  1 nổ).
+- Không đổi luật trận, sát thương, nhịp lượt hay server: chỉ vẽ thêm.
+
+Code: `Core/Battle/Presentation/MobThrow.cs`, `BattleFighterSpec.Throw`, `FighterMotion.Throw`, `FighterView.ShowThrows`.
+Thử: `MobThrowTests` (mỗi lần trúng đúng một lần ném, nổ đúng tick trúng với vòng vung 3/5/8 tick và số nhát 11–40; trượt
+không nổ; vung không lặp thì không ném; tấm Hổ Tinh `100189` / `100229` ném được, Gà Điên không).
 
 ### `com.mh.sqll`: đội, chỗ đứng, thứ tự vẽ
 

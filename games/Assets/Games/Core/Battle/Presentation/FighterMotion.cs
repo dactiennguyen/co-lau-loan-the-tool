@@ -31,6 +31,13 @@ namespace Games.Core.Battle.Presentation
         public event Action<int>? StateSet;
         public event Action? Heavy;
 
+        /// <summary>
+        /// Bản làm lại (khác game gốc, 18/12): quái bắt đầu một vòng vung mà cuối vòng sẽ trúng (<see cref="Impact"/>): số tick tới
+        /// lúc trúng và có nổ ở người chơi không (trượt thì không). <c>FighterView</c> ném động tác 5 của tấm quái theo đó
+        /// (docs/app/battle-fighters.md#quái-ném-hiệu-ứng-động-tác-5-và-6).
+        /// </summary>
+        public event Action<int, bool>? Throw;
+
         public FighterMotion(bool mob, int side, int x, int y, int w, int h, Func<int, int>? length = null, int motions = 0, Func<int, bool>? loops = null,
             Func<int, int>? rand = null)
         {
@@ -367,14 +374,23 @@ namespace Games.Core.Battle.Presentation
             {
                 case BattleFighterSpec.Swing:
                     SwingStep();
-                    if (Tick == 0) Impact();
+                    if (Tick == 0)
+                    {
+                        Impact();
+                        ThrowIfStrikes();
+                    }
                     if (AtEnd && _hitsLeft <= 0) GoHome();
                     break;
                 case BattleFighterSpec.Lunge:
                 case BattleFighterSpec.Back:
                     if (_forward)
                     {
-                        if (MoveTo(_targetX, _targetY, _speedX, _speedY)) { SwingStart(); Set(BattleFighterSpec.Swing); }
+                        if (MoveTo(_targetX, _targetY, _speedX, _speedY))
+                        {
+                            SwingStart();
+                            Set(BattleFighterSpec.Swing);
+                            ThrowIfStrikes();
+                        }
                     }
                     else if (MoveTo(_homeX, _homeY, _speedX, _speedY))
                     {
@@ -387,6 +403,19 @@ namespace Games.Core.Battle.Presentation
                     break;
             }
             StepDodge();
+        }
+
+        /// <summary>
+        /// Bản làm lại (khác game gốc, 18/12): gọi ở tick 0 của một vòng vung (vừa tới nơi hoặc vừa trúng). Vòng này dài
+        /// <c>L</c> tick; tick cuối vòng về chỗ nếu số nhát còn lại khi đó <c>≤ 0</c>, không thì vòng sau mở bằng một lần trúng
+        /// đúng <c>L</c> tick sau. Số nhát giảm 1 mỗi tick, nên trúng khi số nhát bây giờ <c>≥ L</c> và động tác vung lặp
+        /// (docs/app/battle-fighters.md#quái-ném-hiệu-ứng-động-tác-5-và-6).
+        /// </summary>
+        void ThrowIfStrikes()
+        {
+            int length = Math.Max(1, Length(BattleFighterSpec.Swing));
+            if (Throw == null || !Loops(BattleFighterSpec.Swing) || _hitsLeft < length) return;
+            Throw(length, !_miss);
         }
 
         /// <summary>

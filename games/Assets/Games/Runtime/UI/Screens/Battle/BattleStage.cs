@@ -100,8 +100,10 @@ namespace Games.UI.Screens
             RectTransform fighters = UiKit.Node(root, "Fighters");
             (int px, int py) = SpotFor(BattleViewSpec.FighterSlotPlayer, width, height, Cell, by);
             (int ox, int oy) = SpotFor(BattleViewSpec.FighterSlotOpponent, width, height, Cell, by);
-            _fighters[0] = new FighterView(fighters, start.Player, px, py, false, look, options, rng);
-            _fighters[1] = new FighterView(fighters, start.Opponent, ox, oy, true, start.Opponent.IsMob ? null : start.Opponent.Look, options, rng);
+            // docs/app/battle-fighters.md#quái-ném-hiệu-ứng-động-tác-5-và-6: trên cả hai nhân vật, dưới số sát thương (Effects.Numbers).
+            RectTransform throws = UiKit.Node(root, "Mob Throws");
+            _fighters[0] = new FighterView(fighters, start.Player, px, py, false, look, options, rng, throws);
+            _fighters[1] = new FighterView(fighters, start.Opponent, ox, oy, true, start.Opponent.IsMob ? null : start.Opponent.Look, options, rng, throws);
             foreach (FighterView f in _fighters) f.Motion.Heavy += OnHeavy;
             Rumble.Pulse += (ms, amplitude) => Vibrate?.Invoke(ms, amplitude);
             Sparks = new SparkPool(root, "Hit Sparks", BattleFighterSpec.Spark.Pool, BattleFighterSpec.Spark.Action, rng);

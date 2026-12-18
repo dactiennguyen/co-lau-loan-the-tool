@@ -28,7 +28,7 @@ bước có 1 mảnh): game không ghép bộ phận, mỗi tư thế là một 
 | 2 lao tới | 1 (62) | 1 | Dáng chạy xổ tới, người nghiêng về trước, có vệt gió |
 | 3 trúng đòn | 1 | 8 | Mặt đau kiểu truyện tranh: mắt `><` hay tròn xoe, miệng há |
 | 4 ngã | 1 | 12, nháy `{0, −1, …}` | Thường là khung đứng hay khung đau, game nháy ẩn hiện rồi biến mất |
-| 5–7 (21 tấm) | 1–4 | 3–6 | Hiệu ứng riêng của đòn (chớp sáng, lưỡi liềm sáng), không có thân quái; vẽ ở đâu: còn mở |
+| 5–7 (21 tấm) | 1–4 | 3–6 | Hiệu ứng riêng của đòn (chớp sáng, lưỡi liềm sáng), không có thân quái; game gốc vẽ ở đâu: còn mở. Remake (18/12): 5 bay từ quái tới người chơi, 6 nổ ở người chơi ([battle-fighters](../app/battle-fighters.md#quái-ném-hiệu-ứng-động-tác-5-và-6)) |
 
 **Tấm đi bộ**: 2 động tác giống nhau, thường 24 bước (35 tấm), 20–23 hay ít nhất 12 bước, ~2 nhịp mỗi bước (vòng 50 nhịp =
 2 giây). Thân gần như giữ nguyên, chân bước, thân nhún 1–3 px. Neo trên-trái (0), tấm trận neo đáy-trái (36).
@@ -247,7 +247,9 @@ của Khỉ Đá (mép dưới vào 1/4 đáy) và móng xám của Sơn Dương
 
 ## 4. Còn mở
 
-- Động tác 5–7 (hiệu ứng riêng của 21 tấm): `sqea.v` vẽ ở đâu chưa giải; khuôn có 8 động tác thì chưa làm được.
+- Động tác 5–7 (hiệu ứng riêng của 21 tấm): `sqea.v` vẽ ở đâu chưa giải. Remake tự vẽ từ 18/12: 5 bay tới người chơi, 6 nổ
+  ([battle-fighters](../app/battle-fighters.md#quái-ném-hiệu-ứng-động-tác-5-và-6)); khuôn có 8 động tác thì
+  chưa làm được (quái mới có thì 5 = hiệu ứng ném, 6 = nổ).
 - Bộ M16 (102070–102130) và M17 (102000–102060) đã gắn vào game (mục 5), chưa chạy trên server thật / máy thật; cần deploy
   server + Game publish cùng lúc. Chưa có đồ rơi.
 - Đi bộ 8 dáng then chốt (khuôn 12–24 bước): nhìn trong game ổn, chưa so ảnh động cạnh quái gốc trên máy thật.

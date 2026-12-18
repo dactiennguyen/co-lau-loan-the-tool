@@ -31,11 +31,14 @@ namespace Games.UI.Screens
         float _slashX, _slashY;
         Image _text;
         readonly FighterText _say = new FighterText();
+        readonly MobThrow _throw;
+        readonly List<(RectTransform node, FxView view)> _throwViews = new List<(RectTransform, FxView)>();
 
         public readonly FighterMotion Motion;
 
+        /// <param name="throws">Lớp vẽ hiệu ứng quái ném (trên cả hai nhân vật, dưới số sát thương); null thì vẽ trong nhóm của mình.</param>
         public FighterView(Transform parent, Fighter f, int x, int y, bool right, CharacterRecord look, CharacterOptionSet options,
-            System.Random rng = null)
+            System.Random rng = null, Transform throws = null)
         {
             _right = right;
             int side = right ? 1 : 0;
@@ -59,6 +62,12 @@ namespace Games.UI.Screens
                 int h = stand != null ? Mathf.RoundToInt(stand.Height * FxViewSpec.PixelScale) : (int)PhysicsSpec.Height;
                 Motion = new FighterMotion(true, side, right ? x - w : x, y, w, h, m => _sheet?.Action(m)?.Length ?? 1, _sheet?.Actions.Length ?? 0,
                     m => _sheet?.Action(m)?.Loop ?? true);
+                if (_mob != null && MobThrow.Usable(_sheet))
+                {
+                    _throw = new MobThrow(MobThrow.BurstTicks(_sheet));
+                    MakeThrowViews(throws != null ? throws : _group, art.Picture(f.Sprite), right);
+                    Motion.Throw += OnThrow;
+                }
             }
             else
             {
@@ -113,6 +122,27 @@ namespace Games.UI.Screens
                 return (null, null, null);
             }
             return (node, view, new BattlePet(view.Model, side, look.wing != WingSpec.None));
+        }
+
+        // docs/app/battle-fighters.md#quái-ném-hiệu-ứng-động-tác-5-và-6
+        void MakeThrowViews(Transform parent, Texture2D picture, bool right)
+        {
+            RectTransform layer = UiKit.Node(parent, right ? "Opponent Throws" : "Player Throws");
+            for (int i = 0; i < BattleFighterSpec.Throw.Pool; i++)
+            {
+                RectTransform node = UiKit.Node(layer, "Throw " + i);
+                var view = new FxView("Fx", node, _sheet, picture, HudStageSpec.Scale);
+                node.gameObject.SetActive(false);
+                _throwViews.Add((node, view));
+            }
+        }
+
+        // Bản làm lại (khác game gốc, 18/12): điểm ném là tâm hộp quái lúc bắt đầu vòng vung.
+        void OnThrow(int flight, bool burst)
+        {
+            FighterMotion m = Motion;
+            (float x, float y) = MobThrow.Center(m.X, m.Y, m.W, m.H, BattleGeometry.FighterScale(HudPrefs.CharacterScale));
+            _throw.Launch(x, y, flight, burst);
         }
 
         void PlacePet() => _pet?.Place(BattlePet.OwnerPoint(Motion.HomeX, Motion.W), Motion.HomeY);
@@ -176,6 +206,7 @@ namespace Games.UI.Screens
 
         public void Step()
         {
+            _throw?.Step();
             Motion.Step();
             _pet?.Step();
             _rig?.DecorStep();
@@ -226,6 +257,7 @@ namespace Games.UI.Screens
                     _mob.Show(a, a.StepAt(m.Tick), flip);
                 }
             }
+            ShowThrows(m);
             ShowRage(cx, fy);
             _shieldTick = ShowSheet(_shield, _shieldTick, 0, cx, fy);
             _slash.Begin();
@@ -247,6 +279,35 @@ namespace Games.UI.Screens
             {
                 Vector2 size = BattleArt.Load() != null ? BattleArt.Load().Size(_text.name.Substring(5)) : Vector2.zero;
                 UiKit.Box(_text.rectTransform, _say.X - size.x / 2, _say.DrawY - size.y / 2, size.x, size.y);
+            }
+        }
+
+        // docs/app/battle-fighters.md#quái-ném-hiệu-ứng-động-tác-5-và-6
+        void ShowThrows(FighterMotion m)
+        {
+            if (_throw == null) return;
+            float k = BattleGeometry.FighterScale(HudPrefs.CharacterScale);
+            FighterMotion target = m.Opponent;
+            bool flip = !_right;
+            for (int i = 0; i < _throwViews.Count; i++)
+            {
+                (RectTransform node, FxView view) = _throwViews[i];
+                MobThrow.Shot shot = i < _throw.Shots.Count ? _throw.Shots[i] : null;
+                FxAction a = shot == null ? null : _sheet.Action(shot.Flying ? BattleFighterSpec.Throw.FlightAction : BattleFighterSpec.Throw.BurstAction);
+                int step = a == null ? -1 : a.StepAt(shot.Flying ? shot.Age : shot.BurstTick);
+                if (step < 0)
+                {
+                    node.gameObject.SetActive(false);
+                    continue;
+                }
+                (float tx, float ty) = target != null ? MobThrow.Center(target.X, target.Y, target.W, target.H, k) : (shot.FromX, shot.FromY);
+                (float x, float y) = shot.Flying ? MobThrow.At(shot, tx, ty) : (tx, ty);
+                node.gameObject.SetActive(true);
+                node.localScale = new Vector3(k, k, 1);
+                UiKit.At(node, x, y);
+                float w = a.Width * FxViewSpec.PixelScale, h = a.Height * FxViewSpec.PixelScale;
+                view.Place(-w / 2f, -h / 2f);
+                view.Show(a, step, flip);
             }
         }
 

@@ -115,6 +115,19 @@ namespace Games.Core.Battle.Presentation
             public const int Pool = 10, Action = 2, Wait = 10;
         }
 
+        // docs/app/battle-fighters.md#quái-ném-hiệu-ứng-động-tác-5-và-6
+        /// <summary>
+        /// Bản làm lại (khác game gốc, 18/12): quái ném động tác 5 của tấm trận, nổ động tác 6 ở người bị đánh. Thời gian bay không
+        /// cố định: bằng một vòng vung của quái (Hổ Tinh 5 tick, Gà Điên 8), để nổ đúng tick trúng. Điểm ném = tâm hộp quái, đích =
+        /// tâm hộp người bị đánh, cả hai ở cỡ nhân vật <c>BattleGeometry.FighterScale</c>.
+        /// </summary>
+        public static class Throw
+        {
+            public const int FlightAction = 5, BurstAction = 6;
+            /// <summary>Số hiệu ứng cùng lúc: một cái đang bay + một cái đang nổ, thêm một cho chắc.</summary>
+            public const int Pool = 3;
+        }
+
         // docs/app/battle-fighters.md#vết-chém-sqee
         public static class SlashMark
         {
