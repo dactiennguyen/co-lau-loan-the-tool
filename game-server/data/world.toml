@@ -3102,22 +3102,15 @@ gifts = [
   { weight = 1, item = 801 },
 ]
 
-# Rương Thiên Diện (project đặt 16/12): rương cải trang quý, ba bộ ngang nhau; mỗi bộ 50% dùng 30 ngày, 30% 90 ngày,
-# 20% vĩnh viễn.
+# Rương Thiên Diện (project đặt 16/12): rương cải trang quý, ba bộ ngang nhau, đều vĩnh viễn.
 [[open]]
 item = 803
 fee = 0
 currency = 0
 gifts = [
-  { weight = 5, item = 799, days = 30 },
-  { weight = 5, item = 800, days = 30 },
-  { weight = 5, item = 801, days = 30 },
-  { weight = 3, item = 799, days = 90 },
-  { weight = 3, item = 800, days = 90 },
-  { weight = 3, item = 801, days = 90 },
-  { weight = 2, item = 799 },
-  { weight = 2, item = 800 },
-  { weight = 2, item = 801 },
+  { weight = 1, item = 799 },
+  { weight = 1, item = 800 },
+  { weight = 1, item = 801 },
 ]
 
 # Bảo rương đồ cấp 151 +17 … +20 (project đặt 18/12, chủ game chỉnh trong admin Mở hộp): như Xích Long Bảo Rương nhưng

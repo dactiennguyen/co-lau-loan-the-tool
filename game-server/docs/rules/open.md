@@ -86,7 +86,7 @@ Cách suy cho trứng, theo khuôn hai trứng đã đo:
 | Rương Phi Vũ (746) | 0 | | 1 cánh: Cánh Tiên (393) 50%, Cánh Quỷ (396) 50% ([Rương cánh](#rương-cánh)) |
 | Rương Thiên Dực (747) | 0 | | 1 cánh: Cánh Phượng Hoàng (734), Cánh Thanh Long (735), Cánh Tinh Hà (736), mỗi loại 1/3 |
 | Rương Cải Trang (802) | 0 | | 1 bộ cải trang (799, 800, 801 ngang nhau): dùng 7 ngày 60%, 30 ngày 30%, vĩnh viễn 10% ([Rương cải trang](#rương-cải-trang)) |
-| Rương Thiên Diện (803) | 0 | | 1 bộ cải trang (799, 800, 801 ngang nhau): dùng 30 ngày 50%, 90 ngày 30%, vĩnh viễn 20% |
+| Rương Thiên Diện (803) | 0 | | 1 bộ cải trang (799, 800, 801 ngang nhau), luôn vĩnh viễn |
 | Hộp Quà Tuyết Đỏ (823) | 0 | | [Sự kiện Noel](snow.md#hộp-quà), bảng ở `[snow_event]`, không ở `[[open]]` (project đặt): Xu khóa 35%, Đá cấp 5–7 36%, Hoàn Linh Dược, Kim Đan Dược 17%, Vé may mắn, Kim Thạch, Huyết Thạch, Rương Thú Cưng 0,8%, Rương Cải Trang 0,2%. Mở xong còn bốc riêng Khối Tuyết |
 | Hộp Quà Tuyết Xanh (824) | 0 | | như trên, quà cao hơn một bậc |
 
@@ -140,7 +140,7 @@ không có: mã 802 Rương Cải Trang (icon i414) và 803 Rương Thiên Diệ
 
 | Luật | Server |
 |---|---|
-| Mặc định | Ba bộ 799, 800, 801 ngang nhau. Rương Cải Trang: 60% dùng 7 ngày, 30% dùng 30 ngày, 10% vĩnh viễn. Rương Thiên Diện: 50% dùng 30 ngày, 30% dùng 90 ngày, 20% vĩnh viễn |
+| Mặc định | Ba bộ 799, 800, 801 ngang nhau. Rương Cải Trang: 60% dùng 7 ngày, 30% dùng 30 ngày, 10% vĩnh viễn. Rương Thiên Diện: luôn vĩnh viễn (chủ game 19/12). Mô tả món trong client ghi "cải trang vĩnh viễn" nên đừng thêm quà có hạn vào rương này |
 | `days` | Số ngày dùng của quà `item`, 1–3650, chỉ khai được cho cải trang; không khai là vĩnh viễn ([hạn cải trang](items.md#hạn-cải-trang)). Lời báo ghi "Ninja Ảnh Sát (7 ngày)" |
 | Đổi bộ, tỉ lệ, số ngày | Admin › Mở hộp, hộp 802 / 803, cột Hạn dùng |
 | Nguồn, deploy | Như [rương thú cưng](#rương-thú-cưng): chưa có nguồn mặc định; production đã sửa khoá `open` thì bấm nút thêm hộp mặc định sau khi deploy |

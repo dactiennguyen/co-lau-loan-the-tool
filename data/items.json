@@ -821,7 +821,7 @@
   {"id":800,"name":"Ninja Ảnh Sát","desc":"Mặc vào ô Cải trang để thay hình nhân vật và cộng chỉ số. Nâng cấp được ở Pháp sư.","type":6,"icon":412,"graphic":140800,"elementBits":0,"level":1,"gender":2,"stack":1,"e":0,"durability":0,"g":0},
   {"id":801,"name":"Lãng Khách Samurai","desc":"Mặc vào ô Cải trang để thay hình nhân vật và cộng chỉ số. Nâng cấp được ở Pháp sư.","type":6,"icon":413,"graphic":140900,"elementBits":0,"level":1,"gender":2,"stack":1,"e":0,"durability":0,"g":0},
   {"id":802,"name":"Rương Cải Trang","desc":"Mở ra ngẫu nhiên 1 bộ cải trang, dùng có hạn hoặc vĩnh viễn.","type":29,"icon":414,"graphic":-1,"elementBits":0,"level":1,"gender":2,"stack":999,"e":0,"durability":0,"g":-1},
-  {"id":803,"name":"Rương Thiên Diện","desc":"Mở ra ngẫu nhiên 1 bộ cải trang quý, dùng lâu hơn hoặc vĩnh viễn.","type":29,"icon":415,"graphic":-1,"elementBits":0,"level":1,"gender":2,"stack":999,"e":0,"durability":0,"g":-1},
+  {"id":803,"name":"Rương Thiên Diện","desc":"Mở ra ngẫu nhiên 1 bộ cải trang vĩnh viễn.","type":29,"icon":415,"graphic":-1,"elementBits":0,"level":1,"gender":2,"stack":999,"e":0,"durability":0,"g":-1},
   {"id":804,"name":"Chúa Tể Luyện Ngục","desc":"Danh hiệu dành cho kẻ làm chủ Luyện Ngục.","type":7,"icon":416,"graphic":9400,"elementBits":0,"level":1,"gender":2,"stack":1,"e":0,"durability":0,"g":0},
   {"id":805,"name":"Chiến Thần Bất Bại","desc":"Danh hiệu dành cho người trăm trận không thua.","type":7,"icon":417,"graphic":9401,"elementBits":0,"level":1,"gender":2,"stack":1,"e":0,"durability":0,"g":0},
   {"id":806,"name":"Diệt Quỷ Sư","desc":"Danh hiệu dành cho người diệt quỷ ở Luyện Ngục.","type":7,"icon":418,"graphic":9402,"elementBits":0,"level":1,"gender":2,"stack":1,"e":0,"durability":0,"g":0},

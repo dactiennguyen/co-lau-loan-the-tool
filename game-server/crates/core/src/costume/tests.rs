@@ -186,16 +186,13 @@ fn the_chest_gives_costumes_with_and_without_a_term() {
         ]
     );
     assert_eq!(p.bag.iter().filter(|b| b.roll != 0).count(), 3);
-    // Rương Thiên Diện: 50% 30 ngày, 30% 90 ngày, 20% vĩnh viễn, ba bộ ngang nhau.
+    // Rương Thiên Diện: ba bộ ngang nhau, luôn vĩnh viễn.
     let rare = crate::open::def(&cat, 803).unwrap();
-    let share = |days: u16| {
-        let of = rare.gifts.iter().filter(|g| g.days == days);
-        of.map(|g| u64::from(g.weight)).sum::<u64>() * 100 / rare.total_weight()
-    };
-    assert_eq!([30, 90, 0].map(share), [50, 30, 20]);
-    for id in [799, 800, 801] {
-        assert_eq!(rare.gifts.iter().filter(|g| g.item == Some(id)).count(), 3);
-    }
+    let gifts = rare.gifts.iter().map(|g| (g.item, g.weight, g.days));
+    assert_eq!(
+        gifts.collect::<Vec<_>>(),
+        [(Some(799), 1, 0), (Some(800), 1, 0), (Some(801), 1, 0)]
+    );
     // `days` chỉ cho cải trang.
     let mut bad = cat.clone();
     let o = bad.opens.iter_mut().find(|o| o.item == 746).unwrap();

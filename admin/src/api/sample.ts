@@ -1363,7 +1363,7 @@ const defaults: Record<ConfigKey, unknown> = {
     { item: 747, fee: 0, currency: 0, level: 0, gifts: [{ weight: 1, item: 734, min: 1, max: 1 }, { weight: 1, item: 735, min: 1, max: 1 }, { weight: 1, item: 736, min: 1, max: 1 }] },
     // Rương Cải Trang, Rương Thiên Diện (project đặt 16/12).
     { item: 802, fee: 0, currency: 0, level: 0, gifts: [[6, 7], [3, 30], [1, 0]].flatMap(([weight, days]) => [799, 800, 801].map((item) => ({ weight, item, min: 1, max: 1, ...(days ? { days } : {}) }))) },
-    { item: 803, fee: 0, currency: 0, level: 0, gifts: [[5, 30], [3, 90], [2, 0]].flatMap(([weight, days]) => [799, 800, 801].map((item) => ({ weight, item, min: 1, max: 1, ...(days ? { days } : {}) }))) },
+    { item: 803, fee: 0, currency: 0, level: 0, gifts: [799, 800, 801].map((item) => ({ weight: 1, item, min: 1, max: 1 })) },
     // Bảo rương đồ cấp 151 +17 … +20 (project đặt 18/12): vũ khí ra đúng số +, món khác +16.
     ...[17, 18, 19, 20].map((plus, i) => ({
       item: 825 + i, fee: 0, currency: 0, level: 151,

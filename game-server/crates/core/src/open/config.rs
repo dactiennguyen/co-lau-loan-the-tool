@@ -527,10 +527,10 @@ pub fn defaults() -> Vec<OpenDef> {
         days: 0,
     };
     // Ba bộ cải trang ngang nhau cho mỗi cặp (phần, số ngày dùng; 0 là vĩnh viễn).
-    let costumes = |terms: [(u32, u16); 3]| {
+    let costumes = |terms: &[(u32, u16)]| {
         terms
-            .into_iter()
-            .flat_map(|(weight, days)| {
+            .iter()
+            .flat_map(|&(weight, days)| {
                 [799, 800, 801].map(|id| item(weight, id, 1, 1).for_days(days))
             })
             .collect()
@@ -747,9 +747,9 @@ pub fn defaults() -> Vec<OpenDef> {
             vec![item(1, 734, 1, 1), item(1, 735, 1, 1), item(1, 736, 1, 1)],
         ),
         // Rương Cải Trang, Rương Thiên Diện (project đặt 16/12): ba bộ ngang nhau. Thường 60% dùng 7 ngày, 30% 30 ngày,
-        // 10% vĩnh viễn; quý 50% 30 ngày, 30% 90 ngày, 20% vĩnh viễn
-        def(802, 0, 0, 0, costumes([(6, 7), (3, 30), (1, 0)])),
-        def(803, 0, 0, 0, costumes([(5, 30), (3, 90), (2, 0)])),
+        // 10% vĩnh viễn; quý luôn vĩnh viễn
+        def(802, 0, 0, 0, costumes(&[(6, 7), (3, 30), (1, 0)])),
+        def(803, 0, 0, 0, costumes(&[(1, 0)])),
         // Ngân Phượng, Hoàng Kim, Huyền Lôi, Thiên Long Bảo Rương (project đặt 18/12): đồ cấp 151 +17 … +20; chỉ vũ khí
         // lên quá +16, món khác ra +16
         def(825, 0, 0, 151, vec![gear(17, vec![(151, gear_151())])]),
