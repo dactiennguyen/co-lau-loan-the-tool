@@ -1,6 +1,7 @@
 //! Thanh vàng qua TCP (`docs/rules/gold-bar.md`), trên bộ nhớ và PostgreSQL: thỏi vàng của trận thắng quái cộng điểm chứ
 //! không trả Xu, thua thì không cộng, thanh đầy tự đổi thưởng (lần đầu của kỳ rồi các lần sau, dồn nhiều lần một lúc),
-//! sang tuần mới lại có lần đầu, mọi lần đổi vào lịch sử và lịch sử đồ có nguồn `gold_bar`.
+//! sang tuần mới lại có lần đầu, mọi lần đổi vào lịch sử và lịch sử đồ có nguồn `gold_bar`; `via_mail` bật thì thưởng vào
+//! Hòm thư, người đang chơi được báo ngay và nhận được.
 
 mod common;
 
@@ -38,6 +39,14 @@ fn world() -> Catalog {
     m.drops.clear();
     cat.drop_bands.clear();
     cat.welfare = Default::default();
+    cat.gold_bar.via_mail = false;
+    cat
+}
+
+/// `world` với thưởng gửi qua thư (mặc định của server).
+fn mail_world() -> Catalog {
+    let mut cat = world();
+    cat.gold_bar.via_mail = true;
     cat
 }
 
@@ -88,6 +97,8 @@ struct Won {
     gold: u64,
     info: client::Info,
     notices: Vec<String>,
+    /// Mã và tiêu đề các gói MailNew.
+    mails: Vec<(u64, String)>,
 }
 
 async fn battle(r: &mut OwnedReadHalf, w: &mut OwnedWriteHalf) -> Won {
@@ -102,6 +113,11 @@ async fn battle(r: &mut OwnedReadHalf, w: &mut OwnedWriteHalf) -> Won {
         notices: all(&got, s2c::NOTICE)
             .into_iter()
             .filter_map(client::notice)
+            .collect(),
+        mails: all(&got, s2c::MAIL_NEW)
+            .into_iter()
+            .map(|f| client::mail_new(f).unwrap())
+            .map(|m| (m.id, m.title))
             .collect(),
     }
 }
@@ -250,6 +266,7 @@ async fn exchange_flow(
         bar_notices(&a),
         ["Thanh vàng đã đầy, bạn nhận được 10 Ken."]
     );
+    assert!(a.mails.is_empty(), "cộng thẳng: không có thư");
     assert_eq!(
         (
             a.info.character.luong,
@@ -396,6 +413,106 @@ async fn a_full_bar_is_exchanged_first_then_next_and_a_new_week_starts_over() {
     })
     .await;
     exchange_flow(store, addr, &MEMORY_CLOCK, "vang_03", "VangBa").await;
+}
+
+/// Gửi qua thư: ví không đổi tới lúc nhận, mỗi trận một thư (hai trận cùng một ms vẫn hai thư), nhận được đúng số tiền.
+async fn mail_flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, user: &str, name: &str) {
+    let (mut r, mut w) = new_player(addr, user, name).await;
+    let id = store.character(user).await.unwrap().unwrap().id;
+
+    // Đầy 3 lần một lúc: 10 Ken và 2 × 10.000 Xu trong một thư.
+    set_bar(&store, user, 3 * CAP - 1).await;
+    let a = battle(&mut r, &mut w).await;
+    assert_eq!(a.result, 1);
+    assert_eq!(
+        bar_notices(&a),
+        [
+            "Thanh vàng đã đầy, 10 Ken đã gửi vào Hòm thư.",
+            "Thanh vàng đầy 2 lần, 20.000 Xu đã gửi vào Hòm thư."
+        ]
+    );
+    let xu = a.info.character.xu;
+    assert!(xu < 10_000, "Xu chưa vào ví: {xu}");
+    assert_eq!(
+        (a.info.character.luong, a.info.character.gold_bar),
+        (0, a.gold - 1)
+    );
+    let mails = store.mails(id, 50).await.unwrap();
+    assert_eq!(mails.len(), 1);
+    assert_eq!(
+        (mails[0].title.as_str(), mails[0].body.as_str()),
+        (
+            "Thưởng Thanh vàng",
+            "Thanh vàng của bạn đã đầy 3 lần. Bấm nhận để lấy thưởng."
+        )
+    );
+    assert_eq!(
+        (mails[0].luong, mails[0].xu, mails[0].expires_at),
+        (10, 20_000, None)
+    );
+    assert_eq!(a.mails, [(mails[0].id, mails[0].title.clone())]);
+
+    // Trận sau, đồng hồ đứng yên: vẫn là một thư mới, không mất thưởng.
+    set_bar(&store, user, CAP - 1).await;
+    let b = battle(&mut r, &mut w).await;
+    assert_eq!(
+        bar_notices(&b),
+        ["Thanh vàng đã đầy, 10.000 Xu đã gửi vào Hòm thư."]
+    );
+    let mails = store.mails(id, 50).await.unwrap();
+    assert_eq!(mails.len(), 2);
+    assert_eq!(mails.iter().map(|m| m.xu).sum::<u64>(), 30_000);
+    assert_eq!(b.mails.len(), 1);
+
+    // Thanh chưa đầy: không có thư.
+    let c = battle(&mut r, &mut w).await;
+    assert!(bar_notices(&c).is_empty() && c.mails.is_empty());
+
+    // Nhận hết: tiền vào ví.
+    exchange(&mut r, &mut w, c2s::MAIL_CLAIM_ALL, &[]).await;
+    let p = store.character(user).await.unwrap().unwrap();
+    assert_eq!((p.luong, p.xu), (10, c.info.character.xu + 30_000));
+    let log = store
+        .gold_bar_log(
+            &GoldBarFilter {
+                character_id: Some(id),
+                ..Default::default()
+            },
+            50,
+            0,
+        )
+        .await
+        .unwrap();
+    assert_eq!(log.total, 4, "gửi thư vẫn ghi lịch sử đổi");
+}
+
+#[tokio::test]
+async fn rewards_by_mail_are_announced_and_claimed() {
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    let addr = start(store.clone(), mail_world(), fixed_day, |s| {
+        s.with_clock(|| NOON)
+    })
+    .await;
+    mail_flow(store, addr, "vang_04", "VangBon").await;
+}
+
+#[tokio::test]
+async fn rewards_by_mail_on_postgres() {
+    let Ok(url) = std::env::var("TEST_DATABASE_URL") else {
+        eprintln!("bỏ qua: chưa đặt TEST_DATABASE_URL");
+        return;
+    };
+    let pg: Arc<dyn Store> = Arc::new(PgStore::connect(&url).await.unwrap());
+    let tag = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_millis()
+        % 100_000_000;
+    let addr = start(pg.clone(), mail_world(), fixed_day, |s| {
+        s.with_clock(|| NOON)
+    })
+    .await;
+    mail_flow(pg, addr, &format!("thu_{tag}"), &format!("Thu{tag}")).await;
 }
 
 #[tokio::test]

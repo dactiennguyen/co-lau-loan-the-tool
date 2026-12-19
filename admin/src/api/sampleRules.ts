@@ -1025,6 +1025,7 @@ export const GOLD_BAR_DEFAULT: GoldBarRules = {
   period: 'week',
   first: { currency: 2, amount: 10 },
   next: { currency: 0, amount: 10_000 },
+  via_mail: true,
 }
 
 /** `[[ai_tier]]` + `[ai_boss]` như world.toml: bậc 1–9 (20%, chủ game thêm 09/12) và bốn bậc fit trên quái game gốc. */

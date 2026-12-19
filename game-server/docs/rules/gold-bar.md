@@ -44,7 +44,11 @@ trong khi thanh ≥ cap:
   **10.000 Xu**.
 - Điểm một trận đủ nhiều lần `cap` thì đổi nhiều lần liền nhau (lần đầu rồi các lần sau), tối đa `EXCHANGES_MAX` = 100 lần
   mỗi trận; phần còn lại đổi ở trận thắng sau (chỉ gặp khi `cap` vừa bị hạ thấp).
-- Thưởng không còn chỗ trong ví (loại tiền đó đã ở mức tối đa): dừng, điểm giữ nguyên (thanh có thể vượt `cap`), báo
+- **Cách trao** (`via_mail`, chủ game chọn 19/12, mặc định **bật**): bật thì ví không đổi, mọi thưởng sau một trận nằm trong
+  **một thư Hệ Thống** "Thưởng Thanh vàng" (cộng theo loại tiền, không hết hạn), người chơi tự nhận ở
+  [Hòm thư](mail.md); ai đầy thanh cũng được gửi. Tắt thì cộng thẳng vào ví như trước. Bản sửa `gold_bar` đã lưu trước khi có
+  ô này được hiểu là bật.
+- Chỉ khi cộng thẳng: thưởng không còn chỗ trong ví (loại tiền đó đã ở mức tối đa): dừng, điểm giữ nguyên (thanh có thể vượt `cap`), báo
   `gold-bar.wallet_full`; trận thắng sau thử lại.
 - Server lưu **ngày** tài khoản nhận thưởng lần đầu gần nhất. "Đã nhận trong kỳ này" = ngày đó ≥ ngày đầu của kỳ chứa hôm
   nay, nên đổi `week` ↔ `month` giữa kỳ vẫn đúng. Ngày lấy theo đồng hồ của server (`Shared::clock`) lúc đổi, giờ Việt Nam.
@@ -57,9 +61,12 @@ Lời cho người chơi (gói Notice, sau BattleEnd, như các lời khác củ
 |---|---|
 | `gold-bar.exchanged` | Thanh vàng đã đầy, bạn nhận được 10 Ken. |
 | `gold-bar.exchanged_many` | Thanh vàng đầy 4 lần, bạn nhận được 40.000 Xu. |
+| `gold-bar.mailed` | Thanh vàng đã đầy, 10 Ken đã gửi vào Hòm thư. |
+| `gold-bar.mailed_many` | Thanh vàng đầy 4 lần, 40.000 Xu đã gửi vào Hòm thư. |
 | `gold-bar.wallet_full` | Thanh vàng đã đầy nhưng Xu đã tới mức tối đa nên chưa đổi được. |
 
-Một trận ra cả lần đầu lẫn lần sau thì có hai lời: lời của lần đầu, rồi một lời gộp các lần sau. Người chơi không có cửa
+Một trận ra cả lần đầu lẫn lần sau thì có hai lời: lời của lần đầu, rồi một lời gộp các lần sau. Gửi qua thư thì sau
+CharacterInfo có thêm MailNew và MailUnread (chấm đỏ Hòm thư). Người chơi không có cửa
 sổ lịch sử trong game.
 
 ## Lưu và khoá
@@ -70,10 +77,13 @@ sổ lịch sử trong game.
   `gold_bar::settle`, ghi nhân vật, ngày nhận lần đầu và một dòng `gold_bar_log` cho mỗi lần đổi. Hai nhân vật của một
   tài khoản đổi cùng lúc chạy lần lượt ở khoá thứ hai nên chỉ một bên nhận thưởng lần đầu. Thứ tự khoá:
   [storage.md](storage.md#thứ-tự-khoá).
+- `via_mail` bật: thư đi qua `Player::outbox`, cùng transaction đó, nên không có lúc trừ điểm mà thiếu thư hay ngược lại. Khoá
+  thư `gold_bar:<ms>:<số thứ tự>` mỗi thư một khoá.
 - Transaction đổi thưởng lỗi (database) thì không mất gì: điểm đã cộng vẫn ở trong thanh (≥ `cap`), trận thắng sau đổi
   tiếp; lỗi chỉ ghi log, kết nối không bị đóng.
 - Tiền thưởng vào [lịch sử đồ](admin.md#lịch-sử-trận-và-đồ) với nguồn **`gold_bar`** (không lẫn với `battle`), nên Dòng tiền của
-  trang Kinh tế thấy riêng khoản này.
+  trang Kinh tế thấy riêng khoản này. Gửi qua thư thì tiền vào ví lúc người chơi nhận, nguồn **`mail`** như mọi thư; từng
+  lần đổi vẫn xem được ở Lịch sử dưới đây.
 
 <a id="lịch-sử"></a>
 
@@ -94,6 +104,7 @@ cap = 10000             # mức đầy; 100–1.000.000.000
 period = "week"         # "week" hay "month"
 first = { currency = 2, amount = 10 }       # currency: 0 Xu, 1 Xu khóa, 2 Ken; amount 1–1.000.000.000
 next = { currency = 0, amount = 10000 }
+via_mail = true         # true: gửi vào Hòm thư; false: cộng thẳng vào ví
 ```
 
 Sửa lúc chạy: khoá `gold_bar` của trang quản trị (nhóm quyền Phần thưởng; trang **Thanh vàng**). Kiểm lúc khởi động và lúc
@@ -123,6 +134,8 @@ ngược lại.
 - `tests/gold_bar_tcp.rs` (bộ nhớ, và PostgreSQL khi có `TEST_DATABASE_URL`): điểm sau trận thắng, cộng dồn, vào lại game,
   thua không cộng, đổi lần đầu / lần sau / 4 lần một lúc / tuần mới, lịch sử, nguồn `gold_bar` của lịch sử đồ.
 - `tests/arena_tcp.rs`: trận với người kết thúc với 0 điểm, thanh của cả hai bên không đổi.
+- `via_mail`: `crates/core` (ví không đổi, một thư đủ các thưởng, ví đầy vẫn đổi), `tests/gold_bar_tcp.rs` (bộ nhớ và PostgreSQL:
+  MailNew ngay sau trận, hai thư cùng một ms, Nhận hết vào ví).
 - `crates/core/src/tuning/tests.rs`: khoá `gold_bar` thay luật và kiểm số; bản vá `battle` cũ còn `xu_per_gold` vẫn áp được.
 - `crates/admin/src/tests/gold_bar.rs`: khoá `gold_bar` (đọc, sai luật, áp dụng, về mặc định), quyền, lịch sử và các lọc.
 - `crates/server/src/packets/snapshots.rs`, `tests/vectors/protocol.txt`, `tests/vectors/battle-replay.txt`: byte của

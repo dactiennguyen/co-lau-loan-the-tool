@@ -894,6 +894,7 @@ cap = 10000             # thanh đầy ở chừng này điểm
 period = "week"         # "week": từ 00:00 thứ Hai; "month": từ 00:00 ngày 1 (giờ Việt Nam)
 first = { currency = 2, amount = 10 }       # currency: 0 Xu, 1 Xu khóa, 2 Ken
 next = { currency = 0, amount = 10000 }
+via_mail = true         # true: thưởng gửi vào Hòm thư; false: cộng thẳng vào ví
 
 # Nhiệm vụ hằng ngày như game gốc (docs/app/events/14-npc.md#nhiệm-vụ-hàng-ngày): nhận ở Hương Lão Trần Bá (102),
 # tối đa 3 lượt mỗi ngày (hủy vẫn tính lượt), sang ngày mới lúc 0 giờ giờ Việt Nam; làm xong về Hương Lão chọn

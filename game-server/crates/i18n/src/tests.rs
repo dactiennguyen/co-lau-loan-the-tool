@@ -27,7 +27,7 @@ use game_core::daily::{DailyError, DailyNotice};
 use game_core::friends::{FriendsError, FriendsNotice};
 use game_core::gear::{Stat, StatLower};
 use game_core::giftcode::{GiftCodeError, GiftCodeNotice};
-use game_core::gold_bar::GoldBarNotice;
+use game_core::gold_bar::{GoldBarNotice, GoldBarText};
 use game_core::ground::{GroundError, GroundNotice};
 use game_core::inventory::PointStat;
 use game_core::inventory::{InventoryError, InventoryNotice};
@@ -124,6 +124,7 @@ fn all_messages() -> Vec<Box<dyn Msg>> {
     each::<ActivityNotice>(&mut v);
     each::<ActivityPrice>(&mut v);
     each::<GoldBarNotice>(&mut v);
+    each::<GoldBarText>(&mut v);
     each::<LuckyError>(&mut v);
     each::<LuckyNotice>(&mut v);
     each::<LuckyText>(&mut v);
@@ -2076,6 +2077,26 @@ fn gold_bar_texts() -> Cases {
                 currency: Currency::Xu,
             }),
             "Thanh vàng đầy 3 lần, bạn nhận được 30.000 Xu.",
+        ),
+        (
+            Box::new(N::Mailed {
+                amount: s("10"),
+                currency: Currency::Luong,
+            }),
+            "Thanh vàng đã đầy, 10 Ken đã gửi vào Hòm thư.",
+        ),
+        (
+            Box::new(N::MailedMany {
+                times: 3,
+                amount: s("30.000"),
+                currency: Currency::Xu,
+            }),
+            "Thanh vàng đầy 3 lần, 30.000 Xu đã gửi vào Hòm thư.",
+        ),
+        (Box::new(GoldBarText::MailTitle), "Thưởng Thanh vàng"),
+        (
+            Box::new(GoldBarText::MailBody { times: 3 }),
+            "Thanh vàng của bạn đã đầy 3 lần. Bấm nhận để lấy thưởng.",
         ),
         (
             Box::new(N::WalletFull {

@@ -10,13 +10,14 @@ mod config;
 mod messages;
 
 pub use config::*;
-pub use messages::GoldBarNotice;
+pub use messages::{GoldBarNotice, GoldBarText};
 
 use strum::EnumIter;
 
-use crate::action::Outcome;
+use crate::action::{Outcome, Translate};
 use crate::activity::week_of;
 use crate::common::Date;
+use crate::mail::{MailText, NewMail};
 use crate::model::Character;
 use crate::wallet::{self, amount_text, Currency};
 
@@ -101,7 +102,8 @@ pub fn due(r: &GoldBarRules, c: &Character) -> bool {
 
 /// Đổi thưởng khi thanh đầy: còn đủ `cap` điểm thì trừ `cap` và trả một thưởng; phần dư giữ trong thanh. Lần đầu của tài
 /// khoản trong kỳ (`first_day` chưa thuộc kỳ này) trả `first` rồi ghi `first_day = today`; các lần sau trả `next`.
-/// Thưởng không còn chỗ trong ví (tiền ở mức tối đa) thì dừng, điểm giữ nguyên. Trả các lần đã đổi theo thứ tự.
+/// `via_mail` tắt: thưởng vào ví; ví không còn chỗ (tiền ở mức tối đa) thì dừng, điểm giữ nguyên. `via_mail` bật: ví không
+/// đổi, nơi gọi gửi thư [`mail`] trong cùng transaction. Trả các lần đã đổi theo thứ tự.
 pub fn settle(
     r: &GoldBarRules,
     c: &mut Character,
@@ -119,13 +121,15 @@ pub fn settle(
             (Tier::First, r.first)
         };
         let currency = reward.currency();
-        if !wallet::fits(c, currency, reward.amount) {
+        if !r.via_mail && !wallet::fits(c, currency, reward.amount) {
             blocked = Some(currency);
             break;
         }
         let before = c.gold_bar;
         c.gold_bar -= r.cap;
-        wallet::gain(c, currency, reward.amount);
+        if !r.via_mail {
+            wallet::gain(c, currency, reward.amount);
+        }
         if tier == Tier::First {
             *first_day = Some(today);
         }
@@ -147,23 +151,50 @@ pub fn settle(
         let rows: Vec<&Exchange> = done.iter().filter(|e| e.tier == tier).collect();
         let Some(e) = rows.first() else { continue };
         let total: u64 = rows.iter().map(|e| e.amount).sum();
-        out.notices.push(if rows.len() == 1 {
-            GoldBarNotice::Exchanged {
-                amount: amount_text(total),
-                currency: e.currency,
-            }
-        } else {
-            GoldBarNotice::ExchangedMany {
-                times: rows.len() as u32,
-                amount: amount_text(total),
-                currency: e.currency,
-            }
+        let (times, amount, currency) = (rows.len() as u32, amount_text(total), e.currency);
+        out.notices.push(match (r.via_mail, times) {
+            (false, 1) => GoldBarNotice::Exchanged { amount, currency },
+            (false, _) => GoldBarNotice::ExchangedMany {
+                times,
+                amount,
+                currency,
+            },
+            (true, 1) => GoldBarNotice::Mailed { amount, currency },
+            (true, _) => GoldBarNotice::MailedMany {
+                times,
+                amount,
+                currency,
+            },
         });
     }
     if let Some(currency) = blocked {
         out.notices.push(GoldBarNotice::WalletFull { currency });
     }
     done
+}
+
+/// Thư Hệ Thống mang thưởng của các lần đổi `done` sau một trận (một thư, cộng theo loại tiền), không hết hạn. `key`: khoá
+/// chống trùng, mỗi lần gửi một khoá riêng (trùng khoá thì thư không được gửi). `done` rỗng thì không có thư.
+pub fn mail(done: &[Exchange], key: String, text: Translate) -> Option<NewMail> {
+    if done.is_empty() {
+        return None;
+    }
+    let times = done.len() as u32;
+    let mut m = NewMail::system(
+        text(&MailText::Sender),
+        text(&GoldBarText::MailTitle),
+        text(&GoldBarText::MailBody { times }),
+    )
+    .with_key(key);
+    for e in done {
+        let money = match e.currency {
+            Currency::Xu => &mut m.xu,
+            Currency::XuKhoa => &mut m.xu_khoa,
+            Currency::Luong => &mut m.luong,
+        };
+        *money = money.saturating_add(e.amount);
+    }
+    Some(m)
 }
 
 #[cfg(test)]

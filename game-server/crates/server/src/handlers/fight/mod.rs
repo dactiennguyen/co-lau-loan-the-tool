@@ -902,9 +902,10 @@ pub(crate) async fn finish<W: AsyncWrite + Unpin>(
             pool.set_vial(session, id, &v);
         }
     }
+    let mut bar_mailed = false;
     if won {
         // Thanh vàng đầy thì đổi thưởng ngay (docs/rules/gold-bar.md#đổi-thưởng).
-        super::gold_bar::settle(shared, conn, peer, &mut p, &mut out).await;
+        bar_mailed = super::gold_bar::settle(shared, conn, peer, &mut p, &mut out).await;
         super::clan::battle_won(shared, id).await;
         match ticket {
             Some(ClanTicket::Raid(t)) => super::clan::raid::won(shared, id, t).await,
@@ -957,6 +958,9 @@ pub(crate) async fn finish<W: AsyncWrite + Unpin>(
     .await?;
     super::ground::dropped(w, shared, conn, &drops).await?;
     send_outcome(w, (shared.clock)(), &cat, &p, &out, true).await?;
+    if bar_mailed {
+        super::mail::send_outbox(w, shared, peer, &p).await?;
+    }
     send_mobs(w, shared, (p.character.map, zone)).await?;
     tracing::info!(
         "[{peer}] {} {} {} (+{} EXP, +{} Xu, +{} điểm thanh vàng)",

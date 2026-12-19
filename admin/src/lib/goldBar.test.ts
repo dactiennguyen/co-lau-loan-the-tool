@@ -10,6 +10,7 @@ const rules = (patch: Partial<GoldBarRules> = {}): GoldBarRules => ({
   period: 'week',
   first: { currency: 2, amount: 10 },
   next: { currency: 0, amount: 10_000 },
+  via_mail: true,
   ...patch,
 })
 

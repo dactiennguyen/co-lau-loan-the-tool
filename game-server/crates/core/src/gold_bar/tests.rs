@@ -17,6 +17,14 @@ fn hero(id: i64, gold_bar: u64) -> Character {
     }
 }
 
+/// Luật mặc định, thưởng cộng thẳng vào ví.
+fn wallet_rules() -> GoldBarRules {
+    GoldBarRules {
+        via_mail: false,
+        ..Default::default()
+    }
+}
+
 fn exchanged(amount: &str, currency: Currency) -> Notice {
     GoldBarNotice::Exchanged {
         amount: amount.into(),
@@ -34,6 +42,7 @@ fn defaults_are_the_owners_numbers() {
     );
     assert_eq!((r.first.currency(), r.first.amount), (Currency::Luong, 10));
     assert_eq!((r.next.currency(), r.next.amount), (Currency::Xu, 10_000));
+    assert!(r.via_mail, "thưởng gửi qua thư (chủ game 19/12)");
     assert_eq!(Catalog::builtin().gold_bar, r, "world.toml giữ mặc định");
     assert_eq!(points(&r, 37), 74);
 }
@@ -50,7 +59,7 @@ fn periods_start_on_monday_or_on_day_one() {
 
 #[test]
 fn below_the_cap_nothing_is_exchanged() {
-    let r = GoldBarRules::default();
+    let r = wallet_rules();
     let mut c = hero(1, 9_999);
     let (mut first, mut out) = (None, Outcome::default());
     assert!(!due(&r, &c));
@@ -61,7 +70,7 @@ fn below_the_cap_nothing_is_exchanged() {
 
 #[test]
 fn the_first_exchange_of_the_period_pays_first_and_later_ones_pay_next() {
-    let r = GoldBarRules::default();
+    let r = wallet_rules();
     let today = d(2026, 12, 3);
     let mut c = hero(1, 10_020);
     let (mut first, mut out) = (None, Outcome::default());
@@ -99,7 +108,7 @@ fn the_first_exchange_of_the_period_pays_first_and_later_ones_pay_next() {
 
 #[test]
 fn an_overflowing_bar_is_exchanged_several_times_at_once() {
-    let r = GoldBarRules::default();
+    let r = wallet_rules();
     let mut c = hero(1, 35_000);
     let (mut first, mut out) = (None, Outcome::default());
     let done = settle(&r, &mut c, &mut first, d(2026, 12, 3), &mut out);
@@ -129,7 +138,7 @@ fn an_overflowing_bar_is_exchanged_several_times_at_once() {
 
 #[test]
 fn a_new_week_resets_only_the_first_reward() {
-    let r = GoldBarRules::default();
+    let r = wallet_rules();
     // Chủ nhật 06/12 đã nhận lần đầu; thanh còn dư 7.000 qua tuần mới.
     let mut first = Some(d(2026, 12, 6));
     let mut c = hero(1, 7_000);
@@ -158,7 +167,7 @@ fn a_new_week_resets_only_the_first_reward() {
 fn a_new_month_resets_only_the_first_reward() {
     let r = GoldBarRules {
         period: Period::Month,
-        ..Default::default()
+        ..wallet_rules()
     };
     let mut first = None;
     let mut c = hero(1, 10_000);
@@ -203,7 +212,7 @@ fn switching_week_and_month_mid_period_keeps_the_taken_first_reward() {
 
 #[test]
 fn two_characters_of_one_account_share_the_first_reward() {
-    let r = GoldBarRules::default();
+    let r = wallet_rules();
     let today = d(2026, 12, 3);
     // Trạng thái của tài khoản: một biến chung cho cả hai nhân vật.
     let mut account_first = None;
@@ -243,7 +252,7 @@ fn two_characters_of_one_account_share_the_first_reward() {
 
 #[test]
 fn a_full_wallet_keeps_the_points_in_the_bar() {
-    let r = GoldBarRules::default();
+    let r = wallet_rules();
     let today = d(2026, 12, 3);
     let mut c = hero(1, 25_000);
     c.xu = XU_MAX - 5_000;
@@ -272,7 +281,7 @@ fn a_full_wallet_keeps_the_points_in_the_bar() {
 fn one_settle_exchanges_at_most_the_limit() {
     let r = GoldBarRules {
         cap: CAP_MIN,
-        ..Default::default()
+        ..wallet_rules()
     };
     let mut c = hero(1, CAP_MIN * (EXCHANGES_MAX as u64 + 7));
     let mut first = None;
@@ -300,7 +309,7 @@ fn the_reward_currency_is_the_admins_choice() {
             currency: Currency::Luong as u8,
             amount: 1,
         },
-        ..Default::default()
+        ..wallet_rules()
     };
     let mut c = hero(1, 200_000);
     let done = settle(
@@ -315,6 +324,45 @@ fn the_reward_currency_is_the_admins_choice() {
         [(Currency::XuKhoa, 100_000), (Currency::Luong, 100_000)]
     );
     assert_eq!((c.xu_khoa, c.luong, c.xu, c.gold_bar), (500, 1, 0, 0));
+}
+
+#[test]
+fn by_mail_the_wallet_is_untouched_and_one_mail_carries_every_reward() {
+    let r = GoldBarRules::default();
+    // Ví Xu đã đầy: gửi thư thì vẫn đổi, thưởng chờ trong thư.
+    let mut c = hero(1, 35_000);
+    c.xu = XU_MAX;
+    let (mut first, mut out) = (None, Outcome::default());
+    let done = settle(&r, &mut c, &mut first, d(2026, 12, 3), &mut out);
+    assert_eq!(done.len(), 3);
+    assert_eq!((c.gold_bar, c.luong, c.xu), (5_000, 0, XU_MAX));
+    assert_eq!(first, Some(d(2026, 12, 3)));
+    assert!(out.character_changed);
+    assert_eq!(
+        out.notices,
+        [
+            Notice::from(GoldBarNotice::Mailed {
+                amount: "10".into(),
+                currency: Currency::Luong,
+            }),
+            Notice::from(GoldBarNotice::MailedMany {
+                times: 2,
+                amount: "20.000".into(),
+                currency: Currency::Xu,
+            }),
+        ]
+    );
+
+    let text = |m: &dyn crate::action::Msg| m.key().to_string();
+    let m = mail(&done, "k".into(), &text).unwrap();
+    assert_eq!((m.luong, m.xu, m.xu_khoa), (10, 20_000, 0));
+    assert_eq!((m.items.len(), m.expires_at), (0, None));
+    assert_eq!(m.key.as_deref(), Some("k"));
+    assert_eq!(
+        (m.title.as_str(), m.body.as_str()),
+        ("gold-bar.mail_title", "gold-bar.mail_body")
+    );
+    assert_eq!(mail(&[], "k".into(), &text), None);
 }
 
 #[test]
@@ -342,6 +390,7 @@ fn bad_numbers_are_reported() {
             currency: 0,
             amount: AMOUNT_MAX + 1,
         },
+        via_mail: false,
     };
     let got: Vec<String> = cat
         .problems()
@@ -390,6 +439,9 @@ fn the_rules_read_from_toml_and_json() {
     // Thiếu ô thì lấy mặc định; ô lạ thì lỗi.
     let partial: GoldBarRules = toml::from_str("cap = 500").unwrap();
     assert_eq!((partial.cap, partial.points_per_gold), (500, 2));
+    assert!(r.via_mail, "bản sửa đã lưu chưa có via_mail: gửi thư");
+    let off: GoldBarRules = toml::from_str("via_mail = false").unwrap();
+    assert_eq!(off, wallet_rules());
     assert!(toml::from_str::<GoldBarRules>("caps = 1").is_err());
     assert!(toml::from_str::<GoldBarRules>("period = \"day\"").is_err());
 }

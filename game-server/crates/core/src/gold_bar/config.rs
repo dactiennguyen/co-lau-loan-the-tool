@@ -50,6 +50,9 @@ pub struct GoldBarRules {
     pub first: Reward,
     /// Các lần đổi sau trong cùng kỳ.
     pub next: Reward,
+    /// Thưởng gửi bằng thư Hệ Thống (người chơi tự nhận ở Hòm thư) hay cộng thẳng vào ví. Mặc định gửi thư (chủ game
+    /// 19/12); bản sửa đã lưu chưa có ô này cũng là gửi thư.
+    pub via_mail: bool,
 }
 
 impl Default for GoldBarRules {
@@ -66,6 +69,7 @@ impl Default for GoldBarRules {
                 currency: Currency::Xu as u8,
                 amount: 10_000,
             },
+            via_mail: true,
         }
     }
 }

@@ -426,6 +426,8 @@ export interface GoldBarRules {
   first: GoldBarReward
   /** Thưởng các lần đổi sau trong cùng kỳ. */
   next: GoldBarReward
+  /** `true` (mặc định): thưởng gửi vào Hòm thư, người chơi tự nhận; `false`: cộng thẳng vào ví. */
+  via_mail: boolean
 }
 
 /**

@@ -45,7 +45,8 @@ async fn the_gold_bar_key_is_read_checked_and_applied() {
     assert_eq!(
         d["value"],
         json!({ "points_per_gold": 2, "cap": 10000, "period": "week",
-            "first": { "currency": 2, "amount": 10 }, "next": { "currency": 0, "amount": 10000 } })
+            "first": { "currency": 2, "amount": 10 }, "next": { "currency": 0, "amount": 10000 },
+            "via_mail": true })
     );
 
     // Sai luật: 400 kèm từng lỗi; không đổi gì.
@@ -83,7 +84,8 @@ async fn the_gold_bar_key_is_read_checked_and_applied() {
 
     // Áp dụng: có hiệu lực ngay.
     let next = json!({ "points_per_gold": 5, "cap": 100000, "period": "month",
-        "first": { "currency": 2, "amount": 20 }, "next": { "currency": 1, "amount": 5000 } });
+        "first": { "currency": 2, "amount": 20 }, "next": { "currency": 1, "amount": 5000 },
+        "via_mail": false });
     let r = call(
         &app,
         Method::PUT,
@@ -107,6 +109,7 @@ async fn the_gold_bar_key_is_read_checked_and_applied() {
                 currency: Currency::XuKhoa as u8,
                 amount: 5000
             },
+            via_mail: false,
         }
     );
     assert_eq!(get(&app, path).await.json()["value"], next);
@@ -143,7 +146,8 @@ async fn the_gold_bar_key_and_history_follow_the_rewards_group() {
 async fn gold_bar_history_is_listed_newest_first_and_filtered() {
     let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
     let shared = shared_with(store.clone());
-    let cat = shared.cat();
+    let mut cat = (*shared.cat()).clone();
+    cat.gold_bar.via_mail = false; // thưởng vào ví để xem ngay ở trang người chơi
     let a = new_player(&*store, &cat, "taikhoan_a", "KiemKhach").await;
     let b = new_player(&*store, &cat, "taikhoan_b", "KimCang").await;
     let app = app_with(shared.clone(), None);

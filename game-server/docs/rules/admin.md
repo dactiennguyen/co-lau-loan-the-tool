@@ -488,8 +488,8 @@ Luật: [gold-bar.md](gold-bar.md). Trang quản trị: nhóm Phần thưởng, 
 lịch sử).
 
 - **Khoá `gold_bar`** (thay `[gold_bar]`, nhóm quyền Phần thưởng), sửa qua `/config/{key}` như các mục khác:
-  `{points_per_gold, cap, period ("week", "month"), first: {currency, amount}, next: {currency, amount}}`; `currency` 0 Xu, 1 Xu
-  khóa, 2 Ken. Kiểm lúc lưu: `points_per_gold` 0–1.000, `cap` 100–1.000.000.000, `amount` 1–1.000.000.000, loại tiền 0–2; kỳ lạ
+  `{points_per_gold, cap, period ("week", "month"), first: {currency, amount}, next: {currency, amount}, via_mail}`; `currency` 0 Xu, 1 Xu
+  khóa, 2 Ken; `via_mail` (mặc định `true`): thưởng gửi vào Hòm thư hay cộng thẳng vào ví. Kiểm lúc lưu: `points_per_gold` 0–1.000, `cap` 100–1.000.000.000, `amount` 1–1.000.000.000, loại tiền 0–2; kỳ lạ
   hay trường lạ thì 400. Không ô nào chỉ sửa trong world.toml. Có tác dụng từ trận thắng sau; không cần khởi động lại hay bản
   client mới (mức đầy đi trong CharacterInfo; người đang online thấy mức đầy mới ở lần CharacterInfo kế tiếp).
 - `[battle] xu_per_gold` đã bỏ (thỏi vàng không trả Xu nữa): bản sửa `battle` đã lưu còn ô này vẫn áp dụng được, ô bị bỏ qua và
@@ -500,8 +500,8 @@ lịch sử).
   hay chuỗi quá dài. Mỗi dòng: `id`, `at`, `username`, `characterId`, `name` (tên lúc đọc, rỗng nếu nhân vật không còn),
   `periodStart` (`YYYY-MM-DD`, ngày đầu kỳ giờ Việt Nam), `tier` (`first` lần đầu của tài khoản trong kỳ, `next` các lần sau),
   `currency`, `amount`, `cap` (mức đầy đã dùng), `before`, `after` (điểm của thanh trước và sau lần đổi).
-- Tiền thưởng cũng vào [lịch sử đồ](#lịch-sử-trận-và-đồ) của nhân vật với nguồn `gold_bar`, nên [Dòng tiền server](#dòng-tiền-server)
-  có dòng riêng cho khoản này.
+- Cộng thẳng (`via_mail` tắt) thì tiền thưởng vào [lịch sử đồ](#lịch-sử-trận-và-đồ) của nhân vật với nguồn `gold_bar`, nên [Dòng tiền server](#dòng-tiền-server)
+  có dòng riêng cho khoản này; gửi qua thư thì nguồn là `mail`, ghi lúc người chơi nhận.
 - `GET /players/{id}`: `character.goldBar` là điểm đang có của thanh (chỉ đọc; `PATCH /players/{id}` không sửa).
 
 ### Mốc tiêu Ken

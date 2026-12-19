@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Card, Col, Descriptions, Form, Row, Select, Space } from 'antd'
+import { Card, Col, Descriptions, Form, Row, Select, Space, Switch, Typography } from 'antd'
 import { Explain } from '@/components/config/Explain'
 import { Hint, IntInput, fmt } from '@/components/config/fields'
 import { useConfigDraft } from '@/hooks/useConfigDraft'
@@ -54,7 +54,7 @@ function RewardInput({ value, error, onChange }: { value: GoldBarReward; error?:
 
 /**
  * Thanh vàng › Cài đặt (khoá `gold_bar`, `[gold_bar]` của world.toml): điểm mỗi thỏi vàng, mức đầy, kỳ, thưởng lần đầu
- * trong kỳ và các lần sau. Các lần đã đổi xem ở tab Lịch sử đổi.
+ * trong kỳ và các lần sau, gửi qua thư hay cộng thẳng. Các lần đã đổi xem ở tab Lịch sử đổi.
  */
 export function GoldBarRulesPage() {
   const cfg = useConfigDraft<GoldBarRules>('gold_bar')
@@ -65,8 +65,7 @@ export function GoldBarRulesPage() {
       intro={
         <>
           Thỏi vàng ăn được trong trận đánh quái không cho Xu: thắng trận thì cộng điểm vào Thanh vàng của nhân vật, thanh đầy thì
-          server tự đổi thưởng. Mỗi lần đổi ghi lại ở tab <Link to="/gold-bar/history">Lịch sử đổi</Link>; tiền nhận được nằm trong lịch
-          sử đồ của người chơi với nguồn Thanh vàng. Số mới có tác dụng <b>từ trận thắng sau</b>.
+          server tự đổi thưởng. Mỗi lần đổi ghi lại ở tab <Link to="/gold-bar/history">Lịch sử đổi</Link>. Số mới có tác dụng <b>từ trận thắng sau</b>.
         </>
       }
     >
@@ -124,8 +123,22 @@ export function GoldBarRulesPage() {
                     >
                       <RewardInput value={g.first} error={err.first} onChange={(fn) => set((d) => fn(d.first))} />
                     </Form.Item>
-                    <Form.Item label="Các lần sau" validateStatus={err.next ? 'error' : undefined} help={err.next} style={{ marginBottom: 0 }}>
+                    <Form.Item label="Các lần sau" validateStatus={err.next ? 'error' : undefined} help={err.next}>
                       <RewardInput value={g.next} error={err.next} onChange={(fn) => set((d) => fn(d.next))} />
+                    </Form.Item>
+                    <Form.Item
+                      label="Gửi thưởng qua thư"
+                      extra={
+                        g.via_mail
+                          ? 'Ai đầy thanh cũng có thư "Thưởng Thanh vàng", tự nhận ở Hòm thư, không hết hạn. Tiền vào lịch sử đồ lúc nhận, nguồn Nhận thư.'
+                          : 'Tiền vào ví ngay sau trận, không có thư. Ví đầy thì chưa đổi, điểm giữ trên thanh. Lịch sử đồ ghi nguồn Thanh vàng.'
+                      }
+                      style={{ marginBottom: 0 }}
+                    >
+                      <Space size={8}>
+                        <Switch aria-label="Gửi thưởng qua thư" checked={!!g.via_mail} onChange={(v) => set((d) => void (d.via_mail = v))} />
+                        <Typography.Text strong>{g.via_mail ? 'Bật: gửi vào Hòm thư' : 'Tắt: cộng thẳng vào ví'}</Typography.Text>
+                      </Space>
                     </Form.Item>
                   </Form>
                 </Card>

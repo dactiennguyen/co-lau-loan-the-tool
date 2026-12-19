@@ -1113,7 +1113,8 @@ fn gold_bar_patch_replaces_the_rules_and_checks() {
     assert_eq!(
         v,
         json!({ "points_per_gold": 2, "cap": 10000, "period": "week",
-            "first": { "currency": 2, "amount": 10 }, "next": { "currency": 0, "amount": 10000 } })
+            "first": { "currency": 2, "amount": 10 }, "next": { "currency": 0, "amount": 10000 },
+            "via_mail": true })
     );
     v["cap"] = json!(100_000);
     v["period"] = json!("month");

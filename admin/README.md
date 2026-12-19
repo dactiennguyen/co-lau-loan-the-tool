@@ -153,7 +153,7 @@ chỉ ẩn, khoá cho đỡ bấm nhầm.
 | Trang bị | `/gear` | như Đồ rơi với `gear` (`[gear]` trừ phẩm chất đồ rơi, gồm tab Cánh `[gear.wing]`); áp dụng xong server gửi lại CharacterInfo, túi, đồ đang mặc cho người online |
 | Trận & nhân vật › Luật trận, Chỉ số nhân vật | `/battle`, `/battle/character` | như Đồ rơi với `battle`, `character` (`pages/rules/`); `character` áp dụng xong server gửi lại CharacterInfo cho người online |
 | Năng động & tự động › Điểm năng động, Giờ tự động | `/activity`, `/activity/auto` | như Đồ rơi với `activity`, `auto` |
-| Thanh vàng › Cài đặt | `/gold-bar` | như Đồ rơi với `gold_bar` (`pages/gold-bar/`, hàm thuần `lib/goldBar.ts`): điểm mỗi thỏi vàng, mức đầy, kỳ (tuần, tháng), thưởng lần đầu trong kỳ và các lần sau; có tác dụng từ trận thắng sau |
+| Thanh vàng › Cài đặt | `/gold-bar` | như Đồ rơi với `gold_bar` (`pages/gold-bar/`, hàm thuần `lib/goldBar.ts`): điểm mỗi thỏi vàng, mức đầy, kỳ (tuần, tháng), thưởng lần đầu trong kỳ và các lần sau, gửi qua thư (mặc định) hay cộng thẳng vào ví; có tác dụng từ trận thắng sau |
 | Thanh vàng › Lịch sử đổi | `/gold-bar/history` | `GET /gold-bar/history?characterId=&name=&username=&from=&to=&limit=&offset=` (mọi lần server tự đổi Thanh vàng ra thưởng, mới nhất trước; bộ lọc và trang trên URL). Điểm đang có của một nhân vật: thẻ Thanh vàng ở trang người chơi (`goldBar` của `GET /players/{id}`, chỉ xem) |
 | Đấu Trường | `/arena` | như Đồ rơi với `arena` (`[arena]`, `[arena.ranked]`) |
 | Luật Sứ quân › Doanh Trại, Tiễu phỉ | `/clan-rules`, `/clan-rules/raid` | như Đồ rơi với `clan_camp`, `clan_raid`; `GET /items?ids=` cho tên món Quân nhu |
