@@ -157,6 +157,8 @@ Boss thế giới lang thang theo mô tả của chủ game (02/12): **Chằn Ti
 
 Chủ game đổi ngày 18/12: người kết liễu không còn nhận đồ rơi của quái; đánh như Bạch Hổ (trận tính giờ, đòn theo % máu, có đòn đấm chết luôn) và quà là các phần quà admin đặt, chia cho người đủ sát thương, cùng quà kết liễu nếu admin đặt (bảng dưới).
 
+Chủ game đổi ngày 19/12: nhóm này tên là **Yêu Ma Loạn Thế** (tên trên trang quản trị và trong tin báo; code và tài liệu vẫn gọi là boss lang thang, khoá `roam`). Cách đánh chọn được từng con trong admin, mặc định **theo lượt** (`fight`), mỗi cách có số đòn riêng.
+
 Server làm bằng boss bản đồ: mỗi bản đồ một `[[spawn]]` + `[[map_boss]]`, cùng tên `roam`:
 
 ```toml
@@ -167,8 +169,12 @@ hp = 4000000
 zones = [0, 1, …, 99] # khu được ra (server gốc báo khu 79, 52, 11)
 respawn_secs = 1800   # chết thì 30 phút sau con mới ra
 spots = [[4224, 480], …]  # chỗ đứng: các ô boss bản đồ của bản đồ đó
-blow_pct = [30, 50]   # mỗi đòn trừ 30–50% máu tối đa của người chơi (không khai: [30, 50])
-kill_pct = 10         # 10% đòn đấm chết luôn (không khai: 10)
+fight = "turns"       # "turns" theo lượt (không khai) hay "timed" tính giờ như Bạch Hổ
+turn_blow_pct = [10, 15]  # theo lượt: mỗi đòn trừ 10–15% máu tối đa của người chơi (không khai: [10, 15])
+turn_kill_pct = 3     # theo lượt: 3% đòn đấm chết luôn (không khai: 3)
+blow_pct = [30, 50]   # tính giờ: mỗi đòn trừ 30–50% máu tối đa (không khai: [30, 50])
+kill_pct = 10         # tính giờ: 10% đòn đấm chết luôn (không khai: 10)
+remind_secs = 600     # còn sống thì 10 phút nhắc cả server một lần; 0 không nhắc, hay 60–86.400 (không khai: 600)
 loot_min = 10000      # phải gây từ chừng này sát thương mới được chia quà (không khai: 10.000)
 prizes = [            # các loại phần quà; trống thì boss chết không ai được gì
   { count = 18, picks = [{ item = 606, qty = 2, weight = 70 }, { item = 40, qty = 50000, weight = 30 }] },
@@ -179,14 +185,14 @@ last_hit = [          # quà kết liễu: thêm một món cho người hạ bo
 ]
 ```
 
-`blow_pct`, `kill_pct`, `loot_min`, `prizes`, `last_hit` đặt chung cho cả con (admin sửa một ô cho mọi bản đồ của nhóm); server đọc theo spawn con boss đang đứng.
+`fight`, `turn_blow_pct`, `turn_kill_pct`, `blow_pct`, `kill_pct`, `remind_secs`, `loot_min`, `prizes`, `last_hit` đặt chung cho cả con (admin sửa một ô cho mọi bản đồ của nhóm); server đọc theo spawn con boss đang đứng.
 
 | Luật | Server [project] |
 |---|---|
 | Một con | Cả nhóm `roam` lúc nào cũng đúng một con sống, ở một khu bốc trong `zones` của một spawn; `count` bỏ qua. Đổi cấu hình để lại hơn một con thì giữ con đầu, bỏ phần còn lại |
 | Ra lại | Bị hạ thì sau `respawn_secs` của spawn vừa chết con mới ra ở **spawn khác** lần trước (nhóm chỉ một spawn thì chỗ cũ), khu và chỗ đứng ngẫu nhiên. Khởi động server thì ra ngay (nhịp đầu báo "vẫn đang ở"); đổi cấu hình làm mất con đang sống cũng ra ngay ở spawn khác, người đang đánh con bị bỏ thắng không thưởng |
-| Báo | Ra: cả server "<tên> đã xuất hiện tại <bản đồ> khu N". Còn sống: cứ 10 phút (`ROAM_REMIND_MS`) báo "<tên> vẫn đang ở <bản đồ> khu N" [Đoán: nhịp gốc chưa đo]. Cả hai chỉ vào khung chat, không lên thanh tin chạy (như boss bản đồ máu chung) |
-| Trận | Như Bạch Hổ (chủ game 18/12): **trận tính giờ**, người chơi đi liên tục, boss đánh một đòn mỗi `timed_blow_secs` (25–31 giây). Mỗi đòn trừ `blow_pct` % **máu tối đa** của người chơi (bốc đều, làm tròn lên), `kill_pct` % đòn trừ hết máu (client thấy như chí mạng). Đòn không hụt, không bị cản, không bị hấp thụ, không theo P.Thủ: người chơi mạnh đồ tốt vẫn chỉ đứng được vài đòn. Hồi sinh của người chơi vẫn chạy |
+| Báo | Ra: cả server "Yêu Ma loạn thế! <tên> đang tác oai tác quái tại <bản đồ> khu N". Còn sống: cứ `remind_secs` (10 phút [Đoán: nhịp gốc chưa đo]) báo "<tên> vẫn đang tác oai tác quái tại <bản đồ> khu N"; 0 thì không nhắc (khởi động server vẫn báo một lần). Câu của chủ game 19/12, khác câu gốc ở trên. Cả hai chỉ vào khung chat, không lên thanh tin chạy (như boss bản đồ máu chung) |
+| Trận | `fight` chốt lúc vào trận (admin đổi giữa chừng thì trận đang đánh giữ cách cũ). **Theo lượt** (mặc định, chủ game 19/12): như boss bản đồ thường, boss đi viên sau nước của người chơi; nước nào của nó ăn kiếm hay ra kỹ năng gây sát thương thì trừ `turn_blow_pct` %, `turn_kill_pct` % đòn trừ hết máu. Mô phỏng (số trận nhỏ, người chơi chỉ hồi bằng viên tim): boss gây sát thương ở khoảng 1/5 nước của nó, 10–15% và 3% thì người chơi trụ khoảng 45 nước; 20–30% và 5% khoảng 20 nước. **Tính giờ** (như Bạch Hổ, chủ game 18/12): người chơi đi liên tục, boss đánh một đòn mỗi `timed_blow_secs` (25–31 giây), trừ `blow_pct` % **máu tối đa** của người chơi (bốc đều, làm tròn lên), `kill_pct` % đòn trừ hết máu (client thấy như chí mạng). Cả hai cách: đòn không hụt, không bị cản, không bị hấp thụ, không theo P.Thủ: người chơi mạnh đồ tốt vẫn chỉ đứng được vài đòn. Hồi sinh của người chơi vẫn chạy |
 | Máu chung | Như boss bản đồ: mọi người ở khu con boss đang đứng đánh vào một thanh máu; mỗi phần sát thương trừ được ghi cho người gây ra (giữ qua nhiều trận, mất khi server khởi động lại cùng thanh máu) |
 | Thua, thoát | Như Bạch Hổ: hồi đầy máu (`lose_hp_percent`), không mất EXP, sát thương đã gây vẫn tính, vào lại ngay |
 | Thưởng trận | Không EXP, Xu, đồ rơi, kể cả người kết liễu (như Bạch Hổ); nhiệm vụ vẫn tính như thắng không thưởng |

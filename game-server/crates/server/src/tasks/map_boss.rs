@@ -135,7 +135,6 @@ pub fn refresh(shared: &Shared) -> Vec<Change> {
     report(shared, &cat, &changes);
     for (spawn, zone) in reminders {
         let (boss, _, map) = crate::handlers::boss::names(&cat, spawn);
-        // Như s2c/45 gốc: "Hổ Tinh vẫn đang ở Bạch Nham khu 79".
         let still = BossNotice::MapBossStill { boss, map, zone };
         shared.presence.announce_chat_only(&crate::text::tr(&still));
     }
@@ -160,7 +159,7 @@ pub(crate) fn report(shared: &Shared, cat: &Catalog, changes: &[Change]) {
     for (spawn, zones) in spawned {
         let (boss, _, map) = crate::handlers::boss::names(cat, spawn);
         if cat.map_boss(spawn).is_some_and(|d| d.roam.is_some()) {
-            // Boss lang thang, như s2c/45 gốc: "Hổ Tinh đã xuất hiện tại Tam Khê khu 52".
+            // Boss lang thang có câu riêng, báo từng khu.
             for zone in zones {
                 let appeared = BossNotice::MapBossAppeared {
                     boss: boss.clone(),

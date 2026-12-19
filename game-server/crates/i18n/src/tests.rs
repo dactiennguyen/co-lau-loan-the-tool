@@ -787,7 +787,7 @@ fn texts_unchanged() {
                 map: s("Bạch Nham"),
                 zone: 79,
             }),
-            "Hổ Tinh vẫn đang ở Bạch Nham khu 79",
+            "Hổ Tinh vẫn đang tác oai tác quái tại Bạch Nham khu 79",
         ),
         (
             Box::new(BossNotice::MapBossAppeared {
@@ -795,7 +795,7 @@ fn texts_unchanged() {
                 map: s("Tam Khê"),
                 zone: 52,
             }),
-            "Hổ Tinh đã xuất hiện tại Tam Khê khu 52",
+            "Yêu Ma loạn thế! Hổ Tinh đang tác oai tác quái tại Tam Khê khu 52",
         ),
         (
             Box::new(BossNotice::MapBossZones {

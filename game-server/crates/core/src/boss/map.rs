@@ -2,6 +2,7 @@
 //! đánh vào cùng một thanh máu. Cấu hình đọc lại mỗi lần `sync` (admin đổi lúc chạy được). Thời gian: ms Unix truyền vào.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
+use std::ops::RangeInclusive;
 
 use serde::{Deserialize, Serialize};
 
@@ -18,16 +19,45 @@ use crate::zones::ZONES;
 /// Khu mặc định: boss của game gốc báo "khu 0, 1, …, 9" [Đo 08-server-map-zone].
 pub const DEFAULT_ZONES: u8 = 10;
 pub const RESPAWN_MAX_SECS: u32 = 7 * 86_400;
-/// Boss lang thang đang sống: cứ chừng này lại báo cả server "… vẫn đang ở …" (s2c/45 gốc báo định kỳ; nhịp gốc chưa đo).
-pub const ROAM_REMIND_MS: u64 = 10 * 60_000;
-/// Boss lang thang đánh như Bạch Hổ (chủ game 18/12): mặc định mỗi đòn 30–50% máu tối đa, 10% đòn đấm chết luôn; chết
-/// thì mỗi người gây từ 10.000 sát thương được một phần quà admin đặt (`prizes`). Số project đặt, admin sửa.
+/// Boss lang thang đang sống: mặc định cứ chừng này lại báo cả server "… vẫn đang …" (s2c/45 gốc báo định kỳ; nhịp gốc
+/// chưa đo). Admin sửa trong khoảng `ROAM_REMIND_RANGE`, hay 0 để không nhắc.
+pub const ROAM_REMIND_SECS: u32 = 600;
+pub const ROAM_REMIND_RANGE: RangeInclusive<u32> = 60..=86_400;
+/// Trận tính giờ với boss lang thang (chủ game 18/12): mặc định mỗi đòn 30–50% máu tối đa, 10% đòn đấm chết luôn.
 pub const ROAM_BLOW_PCT: [u8; 2] = [30, 50];
 pub const ROAM_KILL_PCT: u8 = 10;
+/// Trận theo lượt (chủ game 19/12): boss đánh khi nước của nó ăn kiếm, khoảng 1/5 số nước theo mô phỏng.
+pub const ROAM_TURN_BLOW_PCT: [u8; 2] = [10, 15];
+pub const ROAM_TURN_KILL_PCT: u8 = 3;
+/// Boss chết thì mỗi người gây từ chừng này sát thương được một phần quà admin đặt (`prizes`).
 pub const ROAM_LOOT_MIN: u64 = 10_000;
 /// Trần của `prizes`: số loại phần quà, tổng số phần (`count` cộng lại).
 pub const ROAM_PRIZE_KINDS_MAX: usize = 50;
 pub const ROAM_PRIZES_MAX: u32 = 500;
+
+/// Cách đánh của boss lang thang, admin chọn từng con (chủ game 19/12).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RoamFight {
+    /// Theo lượt như boss bản đồ thường.
+    #[default]
+    Turns,
+    /// Trận tính giờ như Bạch Hổ.
+    Timed,
+}
+
+impl RoamFight {
+    fn is_default(&self) -> bool {
+        *self == Self::default()
+    }
+}
+
+/// Luật trận với boss lang thang, chốt lúc vào trận: admin đổi giữa chừng thì trận đang đánh giữ luật cũ.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RoamRules {
+    pub fight: RoamFight,
+    pub blow: PctBlow,
+}
 
 /// Một món có thể ra trong một phần quà của boss lang thang. Mã tiền (Xu, Xu khóa, Ken) vào tiền của thư.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -108,12 +138,24 @@ pub struct MapBossDef {
     /// bỏ qua); bị hạ thì sau `respawn_secs` của spawn vừa chết, con mới ra ở spawn khác (khi nhóm có hơn một spawn).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub roam: Option<String>,
-    /// Boss lang thang: mỗi đòn trừ [ít, nhiều]% máu tối đa của người chơi; không khai: [`ROAM_BLOW_PCT`].
+    /// Boss lang thang: đánh theo lượt (mặc định) hay tính giờ.
+    #[serde(default, skip_serializing_if = "RoamFight::is_default")]
+    pub fight: RoamFight,
+    /// Boss lang thang, trận theo lượt: mỗi đòn trừ [ít, nhiều]% máu tối đa; không khai: [`ROAM_TURN_BLOW_PCT`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub turn_blow_pct: Option<[u8; 2]>,
+    /// Boss lang thang, trận theo lượt: % đòn trừ hết máu; không khai: [`ROAM_TURN_KILL_PCT`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub turn_kill_pct: Option<u8>,
+    /// Boss lang thang, trận tính giờ: mỗi đòn trừ [ít, nhiều]% máu tối đa; không khai: [`ROAM_BLOW_PCT`].
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub blow_pct: Option<[u8; 2]>,
-    /// Boss lang thang: % đòn trừ hết máu; không khai: [`ROAM_KILL_PCT`].
+    /// Boss lang thang, trận tính giờ: % đòn trừ hết máu; không khai: [`ROAM_KILL_PCT`].
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub kill_pct: Option<u8>,
+    /// Boss lang thang: bao lâu nhắc "vẫn đang …" một lần khi còn sống, 0 là không nhắc; không khai: [`ROAM_REMIND_SECS`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub remind_secs: Option<u32>,
     /// Boss lang thang: các loại phần quà chia khi chết (docs/rules/boss.md#boss-lang-thang); trống thì không ai được gì.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub prizes: Vec<RoamPrize>,
@@ -155,15 +197,31 @@ impl MapBossDef {
         })
     }
 
-    /// Đòn trong trận của boss lang thang; boss bản đồ thường `None` (trận theo lượt).
-    pub fn pct_blow(&self) -> Option<PctBlow> {
+    /// Luật trận của boss lang thang; boss bản đồ thường `None` (theo lượt, đòn theo Tấn công).
+    pub fn roam_rules(&self) -> Option<RoamRules> {
         self.roam.as_ref()?;
-        let [lo, hi] = self.blow_pct.unwrap_or(ROAM_BLOW_PCT);
-        Some(PctBlow {
-            lo,
-            hi,
-            kill: self.kill_pct.unwrap_or(ROAM_KILL_PCT),
+        let ([lo, hi], kill) = match self.fight {
+            RoamFight::Turns => (
+                self.turn_blow_pct.unwrap_or(ROAM_TURN_BLOW_PCT),
+                self.turn_kill_pct.unwrap_or(ROAM_TURN_KILL_PCT),
+            ),
+            RoamFight::Timed => (
+                self.blow_pct.unwrap_or(ROAM_BLOW_PCT),
+                self.kill_pct.unwrap_or(ROAM_KILL_PCT),
+            ),
+        };
+        Some(RoamRules {
+            fight: self.fight,
+            blow: PctBlow { lo, hi, kill },
         })
+    }
+
+    /// Nhịp nhắc khi boss lang thang còn sống; `None`: không nhắc.
+    pub fn remind_ms(&self) -> Option<u64> {
+        match self.remind_secs.unwrap_or(ROAM_REMIND_SECS) {
+            0 => None,
+            s => Some(s as u64 * 1_000),
+        }
     }
 
     /// Tổng số phần quà (`count` cộng lại).
@@ -221,24 +279,39 @@ pub fn map_problems(cat: &Catalog, out: &mut Vec<String>) {
         if b.roam.as_deref().is_some_and(|r| r.trim().is_empty()) {
             out.push(format!("{at}: roam không được trống"));
         }
-        if let Some([lo, hi]) = b.blow_pct {
-            if lo == 0 || lo > hi || hi > 100 {
+        for (key, blow) in [("blow_pct", b.blow_pct), ("turn_blow_pct", b.turn_blow_pct)] {
+            if blow.is_some_and(|[lo, hi]| lo == 0 || lo > hi || hi > 100) {
                 out.push(format!(
-                    "{at}: blow_pct cần [ít, nhiều] với 1 ≤ ít ≤ nhiều ≤ 100"
+                    "{at}: {key} cần [ít, nhiều] với 1 ≤ ít ≤ nhiều ≤ 100"
                 ));
             }
         }
-        if b.kill_pct.is_some_and(|k| k > 100) {
-            out.push(format!("{at}: kill_pct phải từ 0 tới 100"));
+        for (key, kill) in [("kill_pct", b.kill_pct), ("turn_kill_pct", b.turn_kill_pct)] {
+            if kill.is_some_and(|k| k > 100) {
+                out.push(format!("{at}: {key} phải từ 0 tới 100"));
+            }
         }
-        let roam_only = b.blow_pct.is_some()
+        if b.remind_secs
+            .is_some_and(|s| s != 0 && !ROAM_REMIND_RANGE.contains(&s))
+        {
+            out.push(format!(
+                "{at}: remind_secs phải là 0 (không nhắc) hay từ {} tới {}",
+                ROAM_REMIND_RANGE.start(),
+                ROAM_REMIND_RANGE.end()
+            ));
+        }
+        let roam_only = !b.fight.is_default()
+            || b.blow_pct.is_some()
             || b.kill_pct.is_some()
+            || b.turn_blow_pct.is_some()
+            || b.turn_kill_pct.is_some()
+            || b.remind_secs.is_some()
             || b.loot_min.is_some()
             || !b.prizes.is_empty()
             || !b.last_hit.is_empty();
         if b.roam.is_none() && roam_only {
             out.push(format!(
-                "{at}: blow_pct, kill_pct, loot_min, prizes, last_hit chỉ dùng cho boss lang thang (roam)"
+                "{at}: fight, blow_pct, kill_pct, turn_blow_pct, turn_kill_pct, remind_secs, loot_min, prizes, last_hit chỉ dùng cho boss lang thang (roam)"
             ));
         }
         prize_problems(cat, b, &at, out);
@@ -328,8 +401,8 @@ struct Roam {
     pending: Option<u64>,
     /// Spawn của lần xuất hiện trước: lần sau tránh nó.
     last: Option<u32>,
-    /// Lần báo "vẫn đang ở" gần nhất (ms).
-    reminded: u64,
+    /// Lần báo gần nhất (ms); `None`: báo ngay ở nhịp kế ([`MapBosses::remind_soon`]).
+    reminded: Option<u64>,
 }
 
 /// Thay đổi cần báo cho người chơi trong khu.
@@ -344,8 +417,8 @@ pub struct MapJoined {
     pub gen: u32,
     pub hp: u32,
     pub max_hp: u32,
-    /// Boss lang thang: trận tính giờ, đòn theo % máu ([`MapBossDef::pct_blow`]).
-    pub blow: Option<PctBlow>,
+    /// Boss lang thang: cách đánh, đòn theo % máu ([`MapBossDef::roam_rules`]).
+    pub roam: Option<RoamRules>,
 }
 
 /// Phần chia của một người khi boss lang thang chết.
@@ -599,7 +672,7 @@ impl MapBosses {
             );
             roam.pending = None;
             roam.last = Some(spawn);
-            roam.reminded = now;
+            roam.reminded = Some(now);
             out.push(Change::Spawned { spawn, zone });
         }
     }
@@ -636,11 +709,11 @@ impl MapBosses {
     /// chưa được báo).
     pub fn remind_soon(&mut self) {
         for r in self.roams.values_mut() {
-            r.reminded = 0;
+            r.reminded = None;
         }
     }
 
-    /// Boss lang thang đang sống đã quá `ROAM_REMIND_MS` từ lần báo trước: (spawn, khu) để báo "vẫn đang ở".
+    /// Boss lang thang đang sống đã quá `remind_secs` từ lần báo trước: (spawn, khu) để báo "vẫn đang …".
     pub fn reminders(&mut self, now: u64) -> Vec<(u32, u8)> {
         let mut due = Vec::new();
         let mut live: Vec<(&u32, &Boss)> = self
@@ -650,14 +723,19 @@ impl MapBosses {
             .collect();
         live.sort_unstable_by_key(|(s, _)| **s);
         for (spawn, b) in live {
-            let Some(name) = b.def.as_ref().and_then(|d| d.roam.as_ref()) else {
+            let Some((d, name)) = b.def.as_ref().and_then(|d| Some((d, d.roam.as_ref()?))) else {
                 continue;
             };
             let Some(r) = self.roams.get_mut(name) else {
                 continue;
             };
-            if now.saturating_sub(r.reminded) >= ROAM_REMIND_MS {
-                r.reminded = now;
+            let due_now = match (r.reminded, d.remind_ms()) {
+                (None, _) => true,
+                (Some(at), Some(every)) => now.saturating_sub(at) >= every,
+                (Some(_), None) => false,
+            };
+            if due_now {
+                r.reminded = Some(now);
                 due.extend(b.live.keys().map(|&z| (*spawn, z)));
             }
         }
@@ -683,14 +761,14 @@ impl MapBosses {
     /// `None` khi khu này không có con nào (`BossError::NotHere`).
     pub fn join(&mut self, spawn: u32, zone: u8, id: i64) -> Option<MapJoined> {
         let b = self.bosses.get_mut(&spawn)?;
-        let blow = b.def.as_ref().and_then(MapBossDef::pct_blow);
+        let roam = b.def.as_ref().and_then(MapBossDef::roam_rules);
         let i = b.live.get_mut(&zone)?;
         i.fighters.insert(id);
         Some(MapJoined {
             gen: i.gen,
             hp: i.hp,
             max_hp: i.max_hp,
-            blow,
+            roam,
         })
     }
 

@@ -2796,7 +2796,7 @@ Gọi tới thanh: s2c/45 (SYSTEM), chat thế giới / riêng đến (`com.d.sq
   sau đó). Gốc: `sqlf.create` thêm nhóm HUD `p` (0x11266cc) và nhóm trận `v` (0x112c07c) vào `h` trước thanh (0x112d4c8).
 - **Khác gốc, chủ game chọn 05/12:**
   - trong trận không hiện thanh (gốc có): thanh ẩn và đứng yên, tin chờ tới khi về bản đồ;
-  - tin boss bản đồ và boss lang thang ("BOSS … đang ở …", "… đã xuất hiện tại …", "… vẫn đang ở …") chỉ vào khung chat,
+  - tin boss bản đồ và boss lang thang ("BOSS … đang ở …", "Yêu Ma loạn thế! … đang tác oai tác quái tại …", "… vẫn đang tác oai tác quái tại …") chỉ vào khung chat,
     không lên thanh. Server gửi tin đó với tên người gửi `chat` (`ChatMessage.ChatOnly`, `Presence::announce_chat_only`);
     game cũ bỏ qua tên của tin server nên vẫn hiện dòng "Hệ thống" như trước.
   - Remake chưa có tin "đập +12 trở lên" của gốc, nên cũng không có trên thanh.

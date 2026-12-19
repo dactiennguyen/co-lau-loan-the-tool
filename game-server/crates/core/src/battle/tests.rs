@@ -952,6 +952,63 @@ fn a_roaming_boss_blow_takes_a_share_of_max_hp_or_all_of_it() {
 }
 
 #[test]
+fn a_roaming_boss_by_turns_hits_for_a_share_of_max_hp_with_swords_and_skills() {
+    let cat = Catalog::sample();
+    let mob = cat.mob(1).unwrap();
+    let rules = BattleRules::default();
+    let start = |seed| {
+        let mut b = Battle::new(1, mob, player(), Rng::new(seed));
+        b.turn = Side::Mob;
+        b.board = sword_board();
+        (b.player.max_hp, b.player.hp) = (1_000, 1_000);
+        (b.player.evasion, b.player.defense) = (1_000_000, 1_000_000);
+        (b.player.absorb, b.player.block) = (100, 100);
+        b.mob.rage = rules.rage_full;
+        b.pct_blow = Some(PctBlow {
+            lo: 10,
+            hi: 15,
+            kill: 3,
+        });
+        b
+    };
+    let mut kills = 0;
+    for seed in 0..300 {
+        let mut b = start(seed);
+        let (damage, crit, quiet) = if seed % 2 == 0 {
+            let t = b.play(Side::Mob, Move::new(6, 2, 7, 2), &rules).unwrap();
+            assert!(t.cleared[piece::SWORD as usize] > 0);
+            (t.damage, t.crit, !t.missed && !t.blocked && !t.doubled)
+        } else {
+            let c = b.cast(Side::Mob, &plain(0, 500, 0), &rules).unwrap();
+            (c.damage, c.crit, !c.missed && !c.doubled)
+        };
+        assert!(quiet, "không hụt, không cản, không gấp đôi theo nộ");
+        if crit {
+            kills += 1;
+            assert_eq!((damage, b.result), (1_000, Some(BattleResult::Lost)));
+        } else {
+            assert!((100..=150).contains(&damage), "{damage}");
+            assert_eq!(b.player.hp, 1_000 - damage);
+        }
+    }
+    assert!((1..=25).contains(&kills), "khoảng 3%: {kills}");
+    // Kỹ năng không gây sát thương và không ăn kiếm: không trừ máu.
+    let mut b = start(1);
+    let c = b.cast(Side::Mob, &plain(0, 0, 0), &rules).unwrap();
+    assert_eq!((c.damage, b.player.hp), (0, 1_000));
+    // Đòn của người chơi lên boss vẫn theo công thức thường.
+    let mut b = start(2);
+    b.turn = Side::Player;
+    let mut usual = b.clone();
+    usual.pct_blow = None;
+    let mv = Move::new(6, 2, 7, 2);
+    assert_eq!(
+        b.play(Side::Player, mv, &rules).unwrap(),
+        usual.play(Side::Player, mv, &rules).unwrap()
+    );
+}
+
+#[test]
 fn pvp_hit_fits_the_measured_duels_not_the_mob_formula() {
     // [Chưa đo đủ] docs/rules/arena.md#sát-thương: CS1 đo 234 và 376; PK1 đo 397 (P.Thủ 144) và 396 (P.Thủ 120).
     let f = |level, attack, defense| Fighter {

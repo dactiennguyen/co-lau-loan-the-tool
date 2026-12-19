@@ -533,9 +533,17 @@ export interface MapBossDef {
   /** Boss lang thang: mọi boss cùng `roam` là một con của cả server (docs/rules/boss.md#boss-lang-thang). Màn này không
    * sửa, giữ nguyên khi lưu. */
   roam?: string;
+  /** Yêu Ma Loạn Thế (`roam`): đánh theo lượt hay tính giờ; không có: theo lượt. */
+  fight?: 'turns' | 'timed';
+  /** Yêu Ma, trận theo lượt: mỗi đòn [ít, nhiều]% máu tối đa của người chơi; không có: [10, 15]. */
+  turn_blow_pct?: [number, number] | null;
+  /** Yêu Ma, trận theo lượt: % đòn đấm chết luôn; không có: 3. */
+  turn_kill_pct?: number | null;
+  /** Yêu Ma còn sống: số giây giữa hai lần nhắc cả server, 0 là không nhắc; không có: 600. */
+  remind_secs?: number | null;
   /** Boss lang thang, trận tính giờ: mỗi đòn [ít, nhiều]% máu tối đa của người chơi; không có: [30, 50]. */
   blow_pct?: [number, number] | null;
-  /** Boss lang thang: % đòn đấm chết luôn; không có: 10. */
+  /** Boss lang thang, trận tính giờ: % đòn đấm chết luôn; không có: 10. */
   kill_pct?: number | null;
   /** Boss lang thang: sát thương tối thiểu để được chia quà; không có: 10.000. */
   loot_min?: number | null;

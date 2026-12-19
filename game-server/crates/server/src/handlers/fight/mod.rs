@@ -10,7 +10,7 @@ use game_core::battle::rewards::{apply_result_scaled, wear_after, Rewards, PERMI
 use game_core::battle::{
     mob_skills, BattleError, BattleResult, Fighter, MobAction, Side, SkillUse,
 };
-use game_core::boss::{BossError, End, JoinError, Joined, MapBosses, MapJoined};
+use game_core::boss::{BossError, End, JoinError, Joined, MapBosses, MapJoined, RoamFight};
 use game_core::data::{near_span, MobDef, CHALLENGE_RANGE};
 use game_core::events::{self as game_events, GameEvent};
 use game_core::match3::Move;
@@ -421,17 +421,19 @@ async fn start<W: AsyncWrite + Unpin>(
         None => Rng::from_os(),
     };
     let mut battle = Battle::new(spawn_id, mob, player, rng);
-    // Trận tính giờ: Bạch Hổ (boss thế giới), boss lang thang (chủ game 18/12) và quái Luyện Ngục; boss bản đồ thường
-    // vẫn theo lượt (người dùng 04/12).
+    // Trận tính giờ: Bạch Hổ (boss thế giới), quái Luyện Ngục và boss lang thang nào admin đặt tính giờ (chủ game 19/12:
+    // mặc định theo lượt); boss bản đồ thường vẫn theo lượt (người dùng 04/12).
     let luyen_nguc = cat
         .spawn(spawn_id)
         .is_some_and(|s| game_core::luyen_nguc::floor(cat, s.map).is_some());
-    let roam_blow = map_boss.and_then(|j| j.blow);
-    battle.timed = boss.is_some() || roam_blow.is_some() || (map_boss.is_none() && luyen_nguc);
+    let roam = map_boss.and_then(|j| j.roam);
+    battle.timed = boss.is_some()
+        || roam.is_some_and(|r| r.fight == RoamFight::Timed)
+        || (map_boss.is_none() && luyen_nguc);
     // Boss lang thang: đòn theo % máu; trận không EXP, Xu, đồ rơi, đồ chia qua thư khi boss chết
     // (docs/rules/boss.md#boss-lang-thang).
-    battle.pct_blow = roam_blow;
-    battle.no_reward = roam_blow.is_some();
+    battle.pct_blow = roam.map(|r| r.blow);
+    battle.no_reward = roam.is_some();
     if let Some(j) = boss {
         battle.world_boss(&j);
     }

@@ -996,7 +996,7 @@ const defaults: Record<ConfigKey, unknown> = {
       { count: 18, picks: [{ item: 606, qty: 2, weight: 7_000, locked: true }, { item: 40, qty: 50_000, weight: 3_000, locked: true }] },
       { count: 2, picks: [{ item: 748, qty: 1, weight: 10_000, locked: false }] },
     ], last_hit: [{ item: 42, qty: 50, weight: 8_000, locked: true }, { item: 748, qty: 1, weight: 2_000, locked: true }] })),
-    ...[626, 627].map((spawn) => ({ spawn, enabled: true, hp: 10_000_000, zones: Array.from({ length: 100 }, (_, z) => z), count: 0, respawn_secs: 1800, roam: "Hà Bá Tướng" })),
+    ...[626, 627].map((spawn) => ({ spawn, enabled: true, hp: 10_000_000, zones: Array.from({ length: 100 }, (_, z) => z), count: 0, respawn_secs: 1800, roam: "Hà Bá Tướng", fight: "timed" as const, remind_secs: 300 })),
   ] satisfies MapBossDef[],
   maps: maps.map(({ id, name, width, height }) => ({ id, name, width, height })) satisfies MapDef[],
   npcs: [

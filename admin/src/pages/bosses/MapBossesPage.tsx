@@ -7,6 +7,7 @@ import {
   Card,
   Drawer,
   InputNumber,
+  Segmented,
   Select,
   Space,
   Switch,
@@ -51,9 +52,17 @@ function zoneRanges(zones: number[]): string {
 }
 
 const same = (a?: MapBossDef, b?: MapBossDef) => JSON.stringify(a) === JSON.stringify(b)
-/** Số mặc định của boss lang thang khi ô để trống (`ROAM_KILL_PCT`, `ROAM_LOOT_MIN` của crates/core/src/boss/map.rs). */
-const ROAM_KILL_PCT = 10
+/** Tên admin thấy của nhóm boss lang thang (`roam`), chủ game đặt 19/12. */
+const ROAM_NAME = 'Yêu Ma Loạn Thế'
+/** Số mặc định của nhóm này khi ô để trống (các hằng `ROAM_*` của crates/core/src/boss/map.rs). */
 const ROAM_LOOT_MIN = 10_000
+const ROAM_REMIND_SECS = 600
+const ROAM_REMIND_MIN = 60
+/** Đòn của từng cách đánh: khoá cấu hình riêng, nên đổi cách đánh không mang số của cách kia sang. */
+const ROAM_FIGHTS = {
+  turns: { blowKey: 'turn_blow_pct', killKey: 'turn_kill_pct', blow: [10, 15], kill: 3, note: 'mỗi lần boss ăn kiếm hay ra chưởng' },
+  timed: { blowKey: 'blow_pct', killKey: 'kill_pct', blow: [30, 50], kill: 10, note: 'theo đồng hồ, số giây ở Luật trận' },
+} as const
 
 /** Quá số khu này thì mỗi khu chỉ là một vạch mảnh không số (số khu xem khi rê chuột), để dòng bảng không cao. */
 const COMPACT_ZONES = 6
@@ -171,7 +180,7 @@ export function MapBossesPage() {
     modal.confirm({
       title: `Cho ${row.name} ra ngay?`,
       content: roam
-        ? `${row.name} sẽ ra ngay ở một khu ngẫu nhiên của một bản đồ đang bật trong nhóm; cả server nhận thông báo "${row.name} đã xuất hiện tại …".`
+        ? `${row.name} sẽ ra ngay ở một khu ngẫu nhiên của một bản đồ đang bật trong nhóm; cả server nhận thông báo "Yêu Ma loạn thế! ${row.name} đang tác oai tác quái tại …".`
         : `${row.pending} con đang chờ ở ${row.mapName} sẽ ra ngay ở khu còn trống; cả server nhận thông báo "BOSS ${row.name} đang ở …" như lúc tới giờ.`,
       okText: 'Ra ngay',
       cancelText: 'Huỷ',
@@ -393,7 +402,7 @@ export function MapBossesPage() {
   const setGroup = (b: MapBossDef, fn: (x: MapBossDef) => void) =>
     mutate(cfg, (d) => d.filter((x) => x.roam === b.roam).forEach(fn))
   /** Ghi một ô riêng của boss lang thang; về mặc định thì bỏ hẳn khoá như server gửi (không thì nháp không bao giờ hết). */
-  const setOpt = <K extends 'blow_pct' | 'kill_pct' | 'loot_min'>(b: MapBossDef, key: K, v: MapBossDef[K] | null, def?: MapBossDef[K]) =>
+  const setOpt = <K extends 'fight' | 'blow_pct' | 'kill_pct' | 'turn_blow_pct' | 'turn_kill_pct' | 'remind_secs' | 'loot_min'>(b: MapBossDef, key: K, v: MapBossDef[K] | null, def?: MapBossDef[K]) =>
     setGroup(b, (x) => {
       // Nhập đúng số mặc định cũng là để trống, không thành "đã sửa".
       if (v == null || v === def) delete x[key]
@@ -477,7 +486,7 @@ export function MapBossesPage() {
               {row && <Typography.Text type="secondary">cấp {row.level}</Typography.Text>}
             </div>
             <Tag color="purple" style={{ marginTop: 2 }}>
-              Lang thang · {g.length} bản đồ
+              {ROAM_NAME} · {g.length} bản đồ
             </Tag>
             <div style={{ fontSize: 12, marginTop: 2 }}>
               {!on ? (
@@ -536,37 +545,69 @@ export function MapBossesPage() {
         respawnCell(b, (v) => setGroup(b, (x) => void (x.respawn_secs = v)), mixed(b, (x) => x.respawn_secs)),
     },
     {
-      title: 'Đòn boss (% máu người chơi)',
+      title: <Tooltip title="Boss còn sống thì cứ chừng này báo lại cả server một lần; 0 là không nhắc">Nhắc lại mỗi (giây)</Tooltip>,
+      key: 'remind',
+      width: 128,
+      onCell: span,
+      render: (_, b) => {
+        const secs = b.remind_secs ?? ROAM_REMIND_SECS
+        // Server từ chối 1–59 giây (`ROAM_REMIND_RANGE`): báo ngay ở đây.
+        const warn = secs > 0 && secs < ROAM_REMIND_MIN ? `ít nhất ${ROAM_REMIND_MIN} giây, hay 0` : mixed(b, (x) => x.remind_secs)
+        return (
+          <Space orientation="vertical" size={2}>
+            {numInput('Giây giữa hai lần nhắc', b.remind_secs, ROAM_REMIND_SECS, 0, 86_400, (v) =>
+              setOpt(b, 'remind_secs', v, ROAM_REMIND_SECS),
+            112)}
+            {note(warn ?? (secs ? formatDuration(secs) : 'không nhắc'), !!warn)}
+          </Space>
+        )
+      },
+    },
+    {
+      title: 'Cách đánh, đòn (% máu người chơi)',
       key: 'blow',
       width: 300,
       onCell: span,
       render: (_, b) => {
-        const [lo, hi] = b.blow_pct ?? [null, null]
+        const fight = b.fight ?? 'turns'
+        const f = ROAM_FIGHTS[fight]
+        const blow = b[f.blowKey]
+        const [lo, hi] = blow ?? [null, null]
+        const [a, z] = blow ?? f.blow
         const setBlow = (i: 0 | 1, v: number | null) => {
-          const next: [number, number] = [...(b.blow_pct ?? [30, 50])]
-          next[i] = v ?? (i === 0 ? 30 : 50)
-          setOpt(b, 'blow_pct', next[0] === 30 && next[1] === 50 ? null : next)
+          const next: [number, number] = [a, z]
+          next[i] = v ?? f.blow[i]
+          setOpt(b, f.blowKey, next[0] === f.blow[0] && next[1] === f.blow[1] ? null : next)
         }
-        const [a, z] = b.blow_pct ?? [30, 50]
         // Server từ chối ít > nhiều (`map_problems`): báo ngay ở đây.
-        const warn = a > z ? 'đòn ít nhất lớn hơn nhiều nhất' : mixed(b, (x) => [x.blow_pct, x.kill_pct])
+        const warn = a > z ? 'đòn ít nhất lớn hơn nhiều nhất' : mixed(b, (x) => [x.fight ?? 'turns', x[f.blowKey], x[f.killKey]])
         return (
           <Space orientation="vertical" size={2}>
+            <Segmented
+              aria-label="Cách đánh"
+              size="small"
+              value={fight}
+              options={[
+                { value: 'turns', label: 'Theo lượt' },
+                { value: 'timed', label: 'Tính giờ' },
+              ]}
+              onChange={(v) => setOpt(b, 'fight', v as 'turns' | 'timed', 'turns')}
+            />
             <Space size={4}>
-              {numInput('Đòn ít nhất, % máu tối đa', lo, 30, 1, 100, (v) => setBlow(0, v), 64)}–
-              {numInput('Đòn nhiều nhất, % máu tối đa', hi, 50, 1, 100, (v) => setBlow(1, v), 64)}%
+              {numInput('Đòn ít nhất, % máu tối đa', lo, f.blow[0], 1, 100, (v) => setBlow(0, v), 64)}–
+              {numInput('Đòn nhiều nhất, % máu tối đa', hi, f.blow[1], 1, 100, (v) => setBlow(1, v), 64)}%
             </Space>
             <Space size={4}>
               Đấm chết
               <PercentSlider
                 label="% đòn đấm chết luôn"
-                value={(b.kill_pct ?? ROAM_KILL_PCT) / 100}
+                value={(b[f.killKey] ?? f.kill) / 100}
                 digits={0}
                 width={90}
-                onChange={(v) => setOpt(b, 'kill_pct', Math.round(v * 100), ROAM_KILL_PCT)}
+                onChange={(v) => setOpt(b, f.killKey, Math.round(v * 100), f.kill)}
               />
             </Space>
-            {note(warn ?? 'mỗi 25–31 giây một đòn', !!warn)}
+            {note(warn ?? f.note, !!warn)}
           </Space>
         )
       },
@@ -625,7 +666,7 @@ export function MapBossesPage() {
           cfg={cfg}
           extra={
             <Typography.Text type="secondary" className="num">
-              {plain.length} boss bản đồ · {roamNames.length} boss lang thang · {alive} con đang đứng · {fighting} người đang đánh
+              {plain.length} boss bản đồ · {roamNames.length} {ROAM_NAME} · {alive} con đang đứng · {fighting} người đang đánh
             </Typography.Text>
           }
         />
@@ -645,14 +686,15 @@ export function MapBossesPage() {
         {roamRows.length > 0 && (
           <>
             <Typography.Title level={5} style={{ margin: '8px 0 0' }}>
-              Boss lang thang
+              {ROAM_NAME}
             </Typography.Title>
             <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
               Cả server chỉ có một con mỗi loại, ra ở một khu ngẫu nhiên của một bản đồ trong nhóm; bị hạ thì sau thời gian
-              ra lại con mới ra ở bản đồ khác. Đánh như Bạch Hổ: trận tính giờ, boss đánh theo % máu của người chơi, thua
-              thì hồi đầy máu và vào lại ngay, trận không cho EXP, Xu, đồ rơi. Boss chết thì mỗi người gây đủ sát thương
+              ra lại con mới ra ở bản đồ khác. Chọn đánh Theo lượt (như boss bản đồ) hay Tính giờ (như Bạch Hổ); mỗi cách có
+              số đòn riêng, đổi thì áp dụng từ trận kế tiếp. Cách nào boss cũng đánh theo % máu của người chơi, thua thì hồi
+              đầy máu và vào lại ngay, trận không cho EXP, Xu, đồ rơi. Boss chết thì mỗi người gây đủ sát thương
               được một phần quà đặt ở đây (đông hơn số phần thì bốc người, ai đánh nhiều dễ trúng hơn), trong phần quà bốc
-              một món theo %; quà gửi qua thư. Máu, ra lại, đòn và phần quà đặt chung cho cả con; khu và bật/tắt theo từng
+              một món theo %; quà gửi qua thư. Máu, ra lại, nhắc lại, cách đánh và phần quà đặt chung cho cả con; khu và bật/tắt theo từng
               bản đồ. Chỉ số ở Quái &amp; đồ rơi.
             </Typography.Paragraph>
             <Table

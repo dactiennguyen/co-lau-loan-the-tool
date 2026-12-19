@@ -490,8 +490,8 @@ pub struct Battle {
     /// Trận hai người chơi (Khiêu chiến, [`Battle::pvp`]): `player` là người mời, `mob` là người được mời; sát thương theo
     /// [`pvp::pvp_hit3`], không % lên quái, không EXP, Xu (docs/rules/arena.md#trận).
     pub pvp: bool,
-    /// Trận tính giờ với boss lang thang: đòn theo đồng hồ của quái trừ theo % máu tối đa của người chơi thay vì Tấn
-    /// công (docs/rules/boss.md#boss-lang-thang).
+    /// Trận với boss lang thang: mọi đòn của quái (theo đồng hồ ở trận tính giờ; ăn kiếm, kỹ năng gây sát thương ở trận
+    /// theo lượt) trừ theo % máu tối đa của người chơi thay vì Tấn công (docs/rules/boss.md#boss-lang-thang).
     pub pct_blow: Option<PctBlow>,
 }
 
@@ -502,6 +502,20 @@ pub struct PctBlow {
     pub lo: u8,
     pub hi: u8,
     pub kill: u8,
+}
+
+impl PctBlow {
+    /// Bốc một đòn vào `def`: sát thương (chưa chặn bằng máu còn lại) và có phải đòn trừ hết máu không.
+    fn strike(self, rng: &mut Rng, def: &Fighter) -> (u32, bool) {
+        let kill = rng.next_f64() * 100.0 < self.kill.min(100) as f64;
+        let pct = between(rng, self.lo, self.hi) as u64;
+        let hit = if kill {
+            def.hp
+        } else {
+            ((def.max_hp as u64 * pct).div_ceil(100)).max(1) as u32
+        };
+        (hit, kill)
+    }
 }
 
 /// Một đòn theo đồng hồ của quái trong trận tính giờ.
@@ -668,7 +682,13 @@ impl Battle {
             Side::Player => atk.normal_vs_mob,
             Side::Mob => 0,
         };
+        // Boss lang thang: đòn nào cũng trừ theo % máu, không hụt, không cản, không hấp thụ, không gấp đôi theo nộ.
+        let pct = self.pct_blow.filter(|_| side == Side::Mob);
         match strike {
+            Strike::Swords if swords == 0 => {}
+            _ if pct.is_some() => {
+                (damage, crit) = pct.map_or((0, false), |p| p.strike(&mut self.rng, foe));
+            }
             Strike::Skill(k) => {
                 // Né trước mọi thứ như đòn kiếm: hụt thì 0, nộ giữ nguyên. Chỉ bốc số khi có thể né: mặc định (0%) giữ
                 // nguyên dãy số cũ.
@@ -688,7 +708,7 @@ impl Battle {
                     damage = skill_damage(h * (3 + swords) as f64 / 3.0, k, crit, rules);
                 }
             }
-            Strike::Swords if swords > 0 && me.attack > 0 => {
+            Strike::Swords if me.attack > 0 => {
                 let h = sword_hit(
                     &mut self.rng,
                     &mut me.rage,
@@ -704,7 +724,7 @@ impl Battle {
             }
             Strike::Swords => {}
         }
-        if damage > 0 && def.absorb > 0 {
+        if damage > 0 && def.absorb > 0 && pct.is_none() {
             damage = round(damage as f64 * (100 - def.absorb.min(100)) as f64 / 100.0).max(1);
         }
         let hit = damage;
@@ -1134,13 +1154,7 @@ impl Battle {
 
     /// Đòn theo % máu tối đa ([`PctBlow`]); `crit` khi là đòn trừ hết máu.
     fn pct_hit(&mut self, p: PctBlow, rules: &BattleRules) -> Blow {
-        let kill = self.rng.next_f64() * 100.0 < p.kill.min(100) as f64;
-        let pct = between(&mut self.rng, p.lo, p.hi) as u64;
-        let hit = if kill {
-            self.player.hp
-        } else {
-            ((self.player.max_hp as u64 * pct).div_ceil(100)).max(1) as u32
-        };
+        let (hit, kill) = p.strike(&mut self.rng, &self.player);
         let damage = hit.min(self.player.hp);
         self.player.hp -= damage;
         let revived = self.player.hp == 0 && self.revive(Side::Player, rules);

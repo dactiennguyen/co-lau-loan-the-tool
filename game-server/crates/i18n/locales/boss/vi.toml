@@ -15,10 +15,11 @@ opened = "%{boss} đã phá vỡ Phong Ấn, đang ẩn náu tại %{map}"
 killed = "%{boss} vừa bị tiêu diệt bởi @%{killer}. Xem kết quả ở mục Bạch Hổ"
 killed_leaders = "%{boss} vừa bị tiêu diệt bởi @%{killer}, công lớn thuộc về %{leaders}. Xem kết quả ở mục Bạch Hổ"
 escaped_from = "%{boss} đã tẩu thoát khỏi %{map}"
-# Lời báo cả server của boss bản đồ, như s2c/45 gốc: "Hổ Tinh vẫn đang ở Bạch Nham khu 79".
-map_boss_still = "%{boss} vẫn đang ở %{map} khu %{zone}"
-# Như s2c/45 gốc: "Hổ Tinh đã xuất hiện tại Tam Khê khu 52".
-map_boss_appeared = "%{boss} đã xuất hiện tại %{map} khu %{zone}"
+# Lời báo cả server của boss bản đồ. Gốc s2c/45: "Hổ Tinh vẫn đang ở Bạch Nham khu 79".
+# Nhóm Yêu Ma Loạn Thế (boss lang thang): chủ game đặt tên và câu 19/12.
+map_boss_still = "%{boss} vẫn đang tác oai tác quái tại %{map} khu %{zone}"
+# Gốc s2c/45: "Hổ Tinh đã xuất hiện tại Tam Khê khu 52".
+map_boss_appeared = "Yêu Ma loạn thế! %{boss} đang tác oai tác quái tại %{map} khu %{zone}"
 # Như s2c/45 gốc: "BOSS Thủ Lĩnh Sơn Tặc đang ở Làng Thanh Khê: khu 0, 1, …".
 map_boss_zones = "BOSS %{boss} đang ở %{map}: khu %{zones}"
 # Boss lang thang chết, chia phần quà admin đặt cho người đủ sát thương (project đặt, chủ game 18/12).

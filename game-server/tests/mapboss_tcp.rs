@@ -197,3 +197,58 @@ async fn disabling_at_runtime_ends_the_fight_without_reward_and_hides_the_boss()
     let got = exchange(&mut a.0, &mut a.1, c2s::ZONE_SWITCH, &zc::switch(1)).await;
     assert_eq!(boss_state(&got), Some(2));
 }
+
+#[tokio::test]
+async fn a_roaming_boss_fights_by_turns_by_default_and_by_the_clock_when_admin_says_so() {
+    let roaming = |more: &str| {
+        let mut cat = world_with(&format!("roam = \"Thử\"\n{more}"));
+        cat.map_bosses[0].hp = Some(1_000_000);
+        cat.map_bosses[0].zones = vec![0];
+        cat
+    };
+    let store = Arc::new(MemoryStore::default());
+    let by_turns = roaming("blow_pct = [90, 90]\nturn_blow_pct = [40, 40]\nturn_kill_pct = 0\n");
+    let addr = start(store, by_turns, fixed_day, |s| s).await;
+    let mut a = new_player(addr, "yeu_ma_01", "DanhYeuMa").await;
+    let got = challenge(&mut a).await;
+    let s = client::battle_start(find(&got, s2c::BATTLE_START)).unwrap();
+    assert_eq!((s.kind, s.foe.hp), (0, 1_000_000), "mặc định theo lượt");
+    // Boss có Tấn công 0: mọi đòn là 40% máu tối đa, và đánh trong lượt của nó chứ không theo đồng hồ.
+    let hit = (s.player.max_hp * 40).div_ceil(100);
+    let mut fight = (s.board, 0);
+    let (mut hits, mut end) = (0, None);
+    for _ in 0..400 {
+        let got = step(&mut a, &mut fight).await;
+        assert!(all(&got, s2c::BATTLE_BLOW).is_empty());
+        for t in all(&got, s2c::BATTLE_TURN) {
+            let t = client::battle_turn(t).unwrap();
+            if t.side == 1 && t.damage > 0 {
+                assert!(t.damage == hit || t.player.hp == 0, "{t:?}");
+                hits += 1;
+            }
+        }
+        if let Some(f) = got.iter().find(|f| f.opcode == s2c::BATTLE_END) {
+            end = client::battle_end(&f.payload);
+            break;
+        }
+    }
+    assert_eq!(
+        end,
+        Some((0, 0, 0, vec![])),
+        "thua không mất, không được gì"
+    );
+    assert!(hits >= 3, "{hits}");
+    // Thua thì vào lại đánh tiếp ngay con đó, máu chung giữ phần đã trừ.
+    let got = challenge(&mut a).await;
+    let s = client::battle_start(find(&got, s2c::BATTLE_START)).unwrap();
+    assert!(s.foe.hp < 1_000_000);
+    assert_eq!(s.player.hp, s.player.max_hp);
+
+    let store = Arc::new(MemoryStore::default());
+    let timed = roaming("fight = \"timed\"\n");
+    let addr = start(store, timed, fixed_day, |s| s).await;
+    let mut b = new_player(addr, "yeu_ma_02", "DanhTinhGio").await;
+    let got = challenge(&mut b).await;
+    let s = client::battle_start(find(&got, s2c::BATTLE_START)).unwrap();
+    assert_eq!(s.kind, 1, "admin đặt tính giờ");
+}

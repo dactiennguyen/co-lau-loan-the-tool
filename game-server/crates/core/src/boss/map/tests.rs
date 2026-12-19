@@ -283,6 +283,8 @@ fn a_roaming_boss_lives_once_and_comes_back_on_another_map_after_respawn() {
     assert_eq!(b.zones_of(spawn), Vec::<u8>::new());
 }
 
+const REMIND_MS: u64 = ROAM_REMIND_SECS as u64 * 1_000;
+
 #[test]
 fn a_living_roaming_boss_is_reminded_every_ten_minutes_and_admin_can_bring_it_back() {
     let cat = roaming();
@@ -290,13 +292,13 @@ fn a_living_roaming_boss_is_reminded_every_ten_minutes_and_admin_can_bring_it_ba
     let Change::Spawned { spawn, zone } = b.sync(&cat, 0)[0] else {
         panic!()
     };
-    assert!(b.reminders(ROAM_REMIND_MS - 1).is_empty());
-    assert_eq!(b.reminders(ROAM_REMIND_MS), vec![(spawn, zone)]);
-    assert!(b.reminders(ROAM_REMIND_MS + 1).is_empty(), "vừa báo");
+    assert!(b.reminders(REMIND_MS - 1).is_empty());
+    assert_eq!(b.reminders(REMIND_MS), vec![(spawn, zone)]);
+    assert!(b.reminders(REMIND_MS + 1).is_empty(), "vừa báo");
     let a = b.join(spawn, zone, 9).unwrap();
     b.hit(&cat, spawn, zone, a.gen, 1, 100, 5);
     assert!(
-        b.reminders(10 * ROAM_REMIND_MS).is_empty(),
+        b.reminders(10 * REMIND_MS).is_empty(),
         "chết rồi thì không báo"
     );
     assert_eq!(b.respawn_now(spawn), 1);
@@ -313,6 +315,38 @@ fn an_empty_roam_name_is_a_problem() {
         err.to_string()
             .contains("map_boss 7: roam không được trống"),
         "{err}"
+    );
+}
+#[test]
+fn the_reminder_pace_is_set_per_boss_and_zero_turns_it_off() {
+    let cat = roam_cat("remind_secs = 60");
+    let mut b = MapBosses::new(4);
+    b.sync(&cat, 0);
+    assert!(b.reminders(59_999).is_empty());
+    assert_eq!(b.reminders(60_000), vec![(7, 0)]);
+    let cat = roam_cat("remind_secs = 0");
+    let mut b = MapBosses::new(4);
+    b.sync(&cat, 0);
+    assert!(b.reminders(100 * REMIND_MS).is_empty(), "0 là không nhắc");
+    // Khởi động server: con ra lúc chưa ai vào vẫn được báo một lần.
+    b.remind_soon();
+    assert_eq!(b.reminders(1), vec![(7, 0)]);
+    assert!(b.reminders(100 * REMIND_MS).is_empty());
+}
+
+#[test]
+fn a_roaming_boss_fights_by_turns_unless_admin_sets_the_clock() {
+    let rules = |row: &str| roam_cat(row).map_boss(7).unwrap().roam_rules().unwrap();
+    let blow = |lo, hi, kill| PctBlow { lo, hi, kill };
+    // `roam_cat` đặt sẵn blow_pct = [20, 40]: chỉ của trận tính giờ, không lẫn sang trận theo lượt.
+    let r = rules("");
+    assert_eq!((r.fight, r.blow), (RoamFight::Turns, blow(10, 15, 3)));
+    let r = rules("turn_blow_pct = [5, 8]\nturn_kill_pct = 0");
+    assert_eq!((r.fight, r.blow), (RoamFight::Turns, blow(5, 8, 0)));
+    let r = rules("fight = \"timed\"\nturn_blow_pct = [5, 8]");
+    assert_eq!(
+        (r.fight, r.blow),
+        (RoamFight::Timed, blow(20, 40, ROAM_KILL_PCT))
     );
 }
 
@@ -347,20 +381,12 @@ fn a_dead_roaming_boss_gives_one_prize_to_each_player_over_the_minimum() {
          { picks = [{ item = 1, qty = 5, weight = 0 }, { item = 1, qty = 3, weight = 2, locked = false }] }]",
     );
     let def = cat.map_boss(7).unwrap();
-    assert_eq!(
-        def.pct_blow(),
-        Some(PctBlow {
-            lo: 20,
-            hi: 40,
-            kill: ROAM_KILL_PCT
-        })
-    );
     let mut b = MapBosses::new(1);
     b.sync(&cat, 0);
     assert_eq!(
-        b.join(7, 0, 1).unwrap().blow,
-        def.pct_blow(),
-        "trận tính giờ, đòn theo % máu"
+        b.join(7, 0, 1).unwrap().roam,
+        def.roam_rules(),
+        "đòn theo % máu"
     );
     for seed in 0..50 {
         let l = kill(&cat, seed, &[(1, 30), (2, 300), (2, 0), (3, 5_000)]);
@@ -424,11 +450,11 @@ fn no_prizes_means_nobody_gets_anything_and_a_plain_map_boss_leaves_no_loot() {
     assert_eq!(l.shares.len(), 1);
     assert_eq!(l.shares[0].prize, None);
     let cat = cat_with("[[map_boss]]\nspawn = 7\nzones = [0]\nhp = 10\n");
-    assert_eq!(cat.map_boss(7).unwrap().pct_blow(), None);
+    assert_eq!(cat.map_boss(7).unwrap().roam_rules(), None);
     let mut b = MapBosses::new(1);
     b.sync(&cat, 0);
     let j = b.join(7, 0, 1).unwrap();
-    assert_eq!(j.blow, None);
+    assert_eq!(j.roam, None);
     assert!(b.hit(&cat, 7, 0, j.gen, 1, 10, 1).unwrap().killed);
     assert!(b.take_loot().is_empty());
 }
@@ -440,6 +466,10 @@ fn roaming_fight_numbers_and_prizes_are_checked() {
         ("blow_pct = [50, 20]", "blow_pct"),
         ("blow_pct = [20, 101]", "blow_pct"),
         ("kill_pct = 101", "kill_pct"),
+        ("turn_blow_pct = [0, 10]", "turn_blow_pct"),
+        ("turn_kill_pct = 101", "turn_kill_pct"),
+        ("remind_secs = 59", "remind_secs"),
+        ("remind_secs = 86401", "remind_secs"),
         (
             "prizes = [{ count = 0, picks = [{ item = 1 }] }]",
             "mỗi loại từ 1 phần",
@@ -485,6 +515,10 @@ fn roaming_fight_numbers_and_prizes_are_checked() {
     .expect("Xu được quá u32");
     for row in [
         "kill_pct = 5",
+        "fight = \"timed\"",
+        "turn_blow_pct = [5, 8]",
+        "turn_kill_pct = 5",
+        "remind_secs = 60",
         "loot_min = 1",
         "prizes = [{ picks = [{ item = 1 }] }]",
         "last_hit = [{ item = 1 }]",
