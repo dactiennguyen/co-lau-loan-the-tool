@@ -51,6 +51,9 @@ namespace Games
         /// <summary>Ô Ẩn Cải Trang của Bản thân vừa đổi (<see cref="CharacterRecord.hideCostume"/> đã đổi trên máy): gửi server, vẽ lại
         /// <see cref="CharacterRecord.costume"/>.</summary>
         void HideCostume(HudState s, CharacterRecord c);
+        /// <summary>Bấm ô Ẩn Chỉ Số của Bản thân: đổi <c>HudState.Character.StatsHidden</c> thành <paramref name="hide"/> và gửi
+        /// server; không gửi được thì giữ như cũ.</summary>
+        void HideStats(HudState s, bool hide);
         /// <summary>Gỡ sớm khoá EXP của Ẩn Binh Phù. Online gửi server, ngôi sao mất khi gói Effects về; Offline bỏ ngay. Trả lời báo
         /// lỗi, rỗng khi không có.</summary>
         string EndExpLock(HudState s);

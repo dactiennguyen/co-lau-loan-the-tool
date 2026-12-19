@@ -191,6 +191,7 @@ namespace Games
             s.Items.BrokenEquip = Array.Exists(s.Items.Equipped, e => e != null && (e.Durability == 0 || e.Term.Ended));
             CostumeState costume = _ch.Costume;
             s.Items.CostumeToggle = costume != null;
+            (s.Character.StatsToggle, s.Character.StatsHidden) = (_ch.StatsHidden != null, _ch.StatsHidden == true);
             if (c != null) c.hideCostume = costume != null && costume.Hidden;
             Dress(s, c);
             ApplyFees(s);
@@ -439,6 +440,11 @@ namespace Games
             if (c == null) return;
             if (!_ch.HideCostume(c.hideCostume)) c.hideCostume = !c.hideCostume;
             WornLook.ApplyCostume(s.Items.Equipped, Cat, c);
+        }
+
+        public void HideStats(HudState s, bool hide)
+        {
+            if (_ch.HideStats(hide)) s.Character.StatsHidden = hide;
         }
 
         public string UpgradeSkill(HudState s, int skill, int amount)

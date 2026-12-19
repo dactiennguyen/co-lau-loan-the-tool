@@ -327,6 +327,9 @@ async fn enter_seeing(
         "ID {code}"
     );
     let f = read_frame(r).await.unwrap();
+    assert_eq!(f.opcode, s2c::STATS_HIDDEN);
+    assert_eq!(client::stats_hidden(&f.payload).map(|v| v.1), Some(false));
+    let f = read_frame(r).await.unwrap();
     assert_eq!(f.opcode, s2c::MAP);
     let map = client::map(&f.payload).unwrap();
     assert_eq!(

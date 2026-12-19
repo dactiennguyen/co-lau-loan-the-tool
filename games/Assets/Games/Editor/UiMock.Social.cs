@@ -16,11 +16,11 @@ namespace Games.EditorTools
         /// Menu người chơi và hai hộp của nó (docs/app/player-menu-ui.md), so với captures/arena-2026-12-04: social-menu = kc-menu.png
         /// (5 nút, Khiêu chiến xám ngoài Đấu Trường), social-menu-arena (M29, cả 5 nút sáng), social-menu-blocked (Bỏ chặn chat),
         /// social-info = cs-chiso.png (bảng Thông tin đã có dữ liệu), social-info-loading, social-info-item (chạm Vũ khí: Chi tiết vật phẩm
-        /// chỉ xem), social-report, social-report-pick.
+        /// chỉ xem), social-info-hidden (người đó Ẩn Chỉ Số), social-report, social-report-pick.
         /// </summary>
         public static readonly string[] SocialScreens =
         {
-            "social-menu", "social-menu-arena", "social-menu-blocked", "social-info", "social-info-fame", "social-info-loading", "social-info-item", "social-info-costume", "social-info-costume-hidden", "social-report", "social-report-pick",
+            "social-menu", "social-menu-arena", "social-menu-blocked", "social-info", "social-info-fame", "social-info-hidden", "social-info-loading", "social-info-item", "social-info-costume", "social-info-costume-hidden", "social-report", "social-report-pick",
         };
 
         static async Task<bool> SocialAt(GameApp app, LocalAuthService auth, string name)
@@ -39,6 +39,7 @@ namespace Games.EditorTools
             {
                 case "social-info":
                 case "social-info-fame":
+                case "social-info-hidden":
                 case "social-info-loading":
                 case "social-info-item":
                 case "social-info-costume":
@@ -50,6 +51,12 @@ namespace Games.EditorTools
                     {
                         sheet.Stats.Insert(5, new KeyValuePair<string, string>(Games.Core.Text.L.T("self.stat.fame"), "1234"));
                         sheet.Look.title = 723;
+                    }
+                    // Người đó đang Ẩn Chỉ Số: server gửi số 0 (gói StatsHidden trước PlayerInfo).
+                    if (name == "social-info-hidden")
+                    {
+                        (sheet.StatsHidden, sheet.Hp, sheet.MaxHp) = (true, 0, 0);
+                        sheet.Stats.Clear();
                     }
                     // Người đó mặc cải trang 800; -hidden: đang Ẩn Cải Trang, server gửi áo thường, món vẫn ở ô Cải trang.
                     if (name.StartsWith("social-info-costume"))

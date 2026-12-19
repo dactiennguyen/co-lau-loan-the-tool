@@ -1489,6 +1489,7 @@
     },
     "hide_costume": "Ẩn Cải Trang",
     "hide_hat": "Ẩn Nón",
+    "hide_stats": "Ẩn Chỉ Số",
     "stat": {
       "accuracy": "Chính Xác",
       "agility": "Thân Pháp",
@@ -1873,6 +1874,7 @@
     },
     "info": {
       "failed": "Chưa lấy được thông tin. Hãy thử lại sau.",
+      "hidden": "Người chơi đang ẩn chỉ số",
       "level": "Cấp {level}",
       "loading": "Đang tải thông tin...",
       "title": "Thông tin"

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Games.Core.Character;
 using Games.Core.Net;
 
 namespace Games.Core.Social
@@ -23,10 +24,24 @@ namespace Games.Core.Social
         public RemoteSocial(PacketRouter r, Func<int, byte[], bool> send)
         {
             _send = send ?? throw new ArgumentNullException(nameof(send));
-            r.On(Opcodes.S2C.PlayerInfo, f => InfoReceived?.Invoke(SocialMessages.PlayerInfo(f.Payload)));
+            r.On(Opcodes.S2C.StatsHidden, f =>
+            {
+                (ulong id, bool hidden) = CharacterMessages.StatsHidden(f.Payload);
+                _hiddenSheet = hidden ? id : 0;
+            });
+            r.On(Opcodes.S2C.PlayerInfo, f =>
+            {
+                PlayerSheet s = SocialMessages.PlayerInfo(f.Payload);
+                s.StatsHidden = s.Found && s.Id == _hiddenSheet;
+                _hiddenSheet = 0;
+                InfoReceived?.Invoke(s);
+            });
             r.On(Opcodes.S2C.ChatBlocks, f => Apply(SocialMessages.ChatBlocks(f.Payload)));
             r.On(Opcodes.S2C.ReportResult, f => Answered(SocialMessages.ReportResult(f.Payload)));
         }
+
+        /// <summary>Người đang Ẩn Chỉ Số theo gói StatsHidden vừa tới, cho gói PlayerInfo ngay sau nó; 0 khi không có.</summary>
+        ulong _hiddenSheet;
 
         /// <summary>Danh sách chặn cục bộ.</summary>
         public IReadOnlyList<BlockedPlayer> Blocked => _blocked;
@@ -153,6 +168,7 @@ namespace Games.Core.Social
             ReportPending = 0;
             _reportName = "";
             _listAsked = false;
+            _hiddenSheet = 0;
             Version++;
         }
     }

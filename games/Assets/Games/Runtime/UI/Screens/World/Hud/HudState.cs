@@ -28,6 +28,8 @@ namespace Games.UI.Screens
         /// <summary>Thanh vàng: điểm đang có và mức đầy (CharacterInfo của server; điểm có thể lớn hơn mức đầy khi server chưa đổi
         /// được thưởng). Mức mặc định chỉ để màn chưa có dữ liệu server vẫn vẽ được thanh.</summary>
         public long GoldBar, GoldBarCap = 10000;
+        /// <summary>Hiện ô Ẩn Chỉ Số (server có tính năng này, gói StatsHidden); <see cref="StatsHidden"/>: đang ẩn với người khác.</summary>
+        public bool StatsToggle, StatsHidden;
         public long Id;
         public int Potential, SkillPoints;
         public int[] Attributes = { 0, 0, 0, 0 };

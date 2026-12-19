@@ -5,7 +5,8 @@
 //! lại cả danh sách sau mỗi lần đổi; báo cáo thành công thì người bị báo vào danh sách chặn (client tự thêm, không gửi
 //! lệnh chặn). Giới hạn và câu lỗi không đo được ghi `[project]`.
 
-use crate::action::GameError;
+use crate::action::{GameError, Outcome};
+use crate::model::Player;
 
 mod messages;
 pub use messages::SocialError;
@@ -140,6 +141,12 @@ pub struct Report {
     pub count: u32,
     /// ms Unix của lần báo gần nhất.
     pub at: u64,
+}
+
+/// Ẩn Chỉ Số (docs/rules/social.md#ẩn-chỉ-số): chỉ đổi bảng Thông tin người khác xem, không đổi chỉ số hay cách vẽ nhân vật.
+pub fn hide_stats(p: &mut Player, hide: bool, _: &mut Outcome) -> Result<(), GameError> {
+    p.character.hide_stats = hide;
+    Ok(())
 }
 
 /// Kiểm một lệnh chặn trước khi gọi database: không chặn chính mình.

@@ -53,6 +53,23 @@ namespace Games.Core.Character
 
         public static byte[] SelfId(ulong id) => new PacketWriter().U64(id).ToArray();
 
+        /// <summary>ID nhân vật trong game = số này + mã nhân vật (game-server/docs/rules/characters.md#id-nhân-vật).</summary>
+        const ulong SelfIdBase = 100_000_000;
+
+        /// <summary>Mã nhân vật <paramref name="character"/> có phải của người có ID <paramref name="selfId"/> (gói SelfId).</summary>
+        public static bool IsSelf(ulong character, ulong selfId) => character != 0 && selfId == SelfIdBase + character;
+
+        /// <summary>StatsHidden (S2C 36): <c>u64 mã nhân vật, u8 đang Ẩn Chỉ Số</c>.</summary>
+        public static (ulong character, bool hidden) StatsHidden(byte[] payload)
+        {
+            var r = new PacketReader(payload);
+            var v = (r.U64(), r.U8() != 0);
+            r.End();
+            return v;
+        }
+
+        public static byte[] StatsHidden(ulong character, bool hidden) => new PacketWriter().U64(character).U8(hidden ? 1 : 0).ToArray();
+
         public static byte[] Info(CharacterInfo c)
         {
             PacketWriter w = c.Character.Write(new PacketWriter()).U64(c.Exp).U64(c.ExpNext).U32(c.Hp).U32(c.MaxHp).U64(c.Xu)
@@ -275,6 +292,9 @@ namespace Games.Core.Character
 
         /// <summary>HideCostume (C2S 29): <c>u8 ẩn</c>.</summary>
         public static byte[] HideCostume(bool hide) => new PacketWriter().U8(hide ? 1 : 0).ToArray();
+
+        /// <summary>HideStats (C2S 31): <c>u8 ẩn</c>.</summary>
+        public static byte[] HideStats(bool hide) => new PacketWriter().U8(hide ? 1 : 0).ToArray();
 
         /// <summary>AddPoints (C2S 17): <c>u8 tiềm năng (0 Cường Lực, 1 Thân Pháp, 2 Nội Lực, 3 Thể Lực), u16 số điểm</c>.</summary>
         public static byte[] AddPoints(int stat, int amount) => new PacketWriter().U8(stat).U16(amount).ToArray();

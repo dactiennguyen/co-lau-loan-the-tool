@@ -32,6 +32,22 @@ server giữ như gói gốc.
 Tiềm năng gốc = hệ + điểm đã cộng + Thể Lực theo cấp (`stats::base_potentials`); phần đồ cộng = tổng của `stats::of` trừ
 gốc ([characters.md](characters.md#chỉ-số)).
 
+<a id="ẩn-chỉ-số"></a>
+
+## Ẩn Chỉ Số
+
+| Việc | Luật | Nguồn |
+|---|---|---|
+| Bật, tắt | Ô "Ẩn Chỉ Số" ở tab Chỉ số của Bản thân, gửi `c2s/31 HideStats`, lưu `characters.hide_stats`, mặc định tắt; server trả StatsHidden của mình | game gốc 1.2.1: CheckBox `com.g.f.sqbx.P`, `c2s/7 u8 3; u8 ẩn` (`sqmz.c(Z)` 0x16e665c gọi `d(Z)` 0x16e6c50) [Đo code] |
+| Người khác xem (menu bản đồ, Bảng xếp hạng) | Bảng chỉ số bên phải thay bằng "Người chơi đang ẩn chỉ số"; rãnh và số máu ở cột trái thay bằng đúng câu đó. Tên, cấp, hình, đồ đang mặc, thanh EXP vẫn hiện | `sqfc.b(sqbs)` 0x2dd6a88: `sqag.a(null)`, nhãn `r` hiện câu; `sqp.draw` 0x33703bc: cờ `au` @0x337698c, vẽ câu @0x3377ea4 rồi bỏ qua rãnh và phần đầy của máu [Đo code] |
+| Số thật | Không rời server: PlayerInfo của người đang ẩn có máu, tiềm năng, chỉ số, danh vọng bằng 0 | project |
+| Xem chính mình từ Bảng xếp hạng | Cũng bị ẩn, để người chơi thấy đúng thứ người khác thấy; Bản thân luôn đủ số | `sqp.draw` chỉ xét cờ "đang xem bảng" `w` và `au` [Đo code] |
+| Thanh máu trên bản đồ, trong trận | Không đổi: gói Players, PlayerHp vẫn mang máu | project |
+
+Cờ của người khác đi bằng gói riêng StatsHidden (36) ngay trước PlayerInfo, vì client cũ đọc PlayerInfo tới đúng byte cuối: thêm byte
+thì bản cũ không mở được bảng của bất kỳ ai. Client cũ bỏ qua gói 36 và chỉ thấy các số 0. Server cũ không gửi 36 lúc vào game nên client
+mới không hiện ô đánh dấu.
+
 ## Chặn chat
 
 | Việc | Luật | Nguồn |

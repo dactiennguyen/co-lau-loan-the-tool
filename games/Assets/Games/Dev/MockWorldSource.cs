@@ -60,6 +60,7 @@ namespace Games.Dev
             return "";
         }
         public void HideCostume(HudState s, CharacterRecord c) => MockWorld.Dress(s, c);
+        public void HideStats(HudState s, bool hide) => s.Character.StatsHidden = hide;
         public string Sell(HudState s, int slot, int quantity, long price, int currency) => MockWorld.Sell(s, slot, quantity, price, currency);
         public void OpenTitles(HudState s) { }
         public string WearTitle(HudState s, int title)

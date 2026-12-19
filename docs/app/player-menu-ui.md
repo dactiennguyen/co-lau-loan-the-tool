@@ -383,6 +383,15 @@ thì đặt nhãn **"Chưa lấy được thông tin. Hãy thử lại sau."**. 
 3. `sqcn.a(sqaf)` (dòng sứ quân); không có sứ quân (`sqcn.a()` sai) thì ô của nó cao 0;
 4. `com.g.a.sqe.a(sqcd)`, ẩn nhãn `r`, cuộn ScrollPane về 0.
 
+**Người đó đang Ẩn Chỉ Số** (1.2.1) [REA]:
+- `com.g.f.sqfc.b(sqbs)` 0x2dd6a88: bảng chỉ số nhận null (không vẽ gì); nhãn `r` đổi thành **"Người chơi đang ẩn chỉ số"** và vẫn hiện.
+- `com.g.i.sqp.draw` 0x33703bc (cột trái): biểu tượng tim còn, rãnh, phần đầy và số máu thay bằng cùng câu đó (chelthm14, màu
+  `sqb.a` = `666666`, giữa rãnh). Thanh EXP, tên, cấp, hình và đồ đang mặc vẫn hiện.
+
+Bản làm lại: server gửi StatsHidden (36) ngay trước PlayerInfo và đặt các số trong PlayerInfo là 0
+([social.md](../../game-server/docs/rules/social.md#ẩn-chỉ-số)), nên số thật không tới máy người xem. Client cũ bỏ qua StatsHidden và
+hiện số 0.
+
 ### Bố cục bảng Thông tin
 
 `sqfe.b()` 0x2c7489c dựng khung, `layout` 0x2c8748c đặt nút đóng [REA]:
@@ -582,7 +591,7 @@ Từ 05/12 (giao thức 5; độ bền đồ mặc trong PlayerInfo từ giao th
 | Danh sách nút, luật xám | `Core/Social/PlayerMenu.cs`: 5 nút (`k` + 2009 + 2010/2011), Khiêu chiến xám theo bản đồ (M29), cấp mình, cấp người kia; bấm nút xám thì toast lý do, menu ở lại | Giao dịch, sứ quân, chặn khiêu chiến (`af`), cờ `sqff.c` |
 | Khiêu chiến | gọi `WorldHud.DuelInvite(tên, cấp)` (nhánh Đấu Trường mở hộp gửi `sqj`) | trận PvP ([arena.md](../../game-server/docs/rules/arena.md)); nút sáng ở M29 (thứ tự 28) |
 | Kết bạn | `WorldHud.AddFriend` như cửa sổ Bạn bè (Online: FriendAdd 171) | — |
-| Xem thông tin | `PlayerInfoWindow` 680 × 425, dọc 500 × 738 hai khối xếp dọc (`Layout`); cột trái chỉ xem, tab Chỉ số, bảng chỉ số; "Đang tải thông tin..." rồi hết 5 giây hay không có người đó thì "Chưa lấy được thông tin. Hãy thử lại sau."; chạm món đang mặc mở Chi tiết món chỉ xem theo người được xem, có độ bền; gói PlayerInfo 230 (nguồn bản đồ/BXH, độ bền và Đúng hệ / Bộ cùng hệ của đồ đang mặc từ giao thức 6); mở từ BXH xem được người offline | sứ quân, kỹ năng; Offline hỏng ngay |
+| Xem thông tin | `PlayerInfoWindow` 680 × 425, dọc 500 × 738 hai khối xếp dọc (`Layout`); cột trái chỉ xem, tab Chỉ số, bảng chỉ số; "Đang tải thông tin..." rồi hết 5 giây hay không có người đó thì "Chưa lấy được thông tin. Hãy thử lại sau."; chạm món đang mặc mở Chi tiết món chỉ xem theo người được xem, có độ bền; gói PlayerInfo 230 (nguồn bản đồ/BXH, độ bền và Đúng hệ / Bộ cùng hệ của đồ đang mặc từ giao thức 6); mở từ BXH xem được người offline; người Ẩn Chỉ Số thì hiện câu thay cho số | sứ quân, kỹ năng; Offline hỏng ngay |
 | Chặn / Bỏ chặn chat | hộp xác nhận (`UiKit.Ask`), toast ngay; danh sách chặn lưu trên server theo nhân vật (ChatBlock 231 / ChatBlocks 231), xin một lần mỗi phiên; tin của người bị chặn bị bỏ ở mọi kênh và tin riêng, dòng cũ và bóng chat bị xoá | hộp Danh sách chặn `com.g.d.sqa` |
 | Báo cáo | `ReportWindow`: 4 ô chọn một, Gửi xám tới khi chọn, chờ 10 giây; Report 232 / ReportResult 232; server ghi báo cáo và tự chặn chat người đó (danh sách chưa đầy); được thì client xin lại danh sách chặn (ChatBlock 0) thay cho tự thêm như game gốc; trả lời tới sau 10 giây chờ vẫn xin lại danh sách chặn nhưng không đóng hộp Báo cáo đang mở (12/12) | trang quản trị chỉ có danh sách (`GET /reports`) |
 

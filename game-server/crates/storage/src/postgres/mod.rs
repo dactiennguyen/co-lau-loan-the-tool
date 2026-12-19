@@ -40,7 +40,7 @@ const CHARACTER_COLUMNS: &str =
     "id, username, name, element, level, exp, hp, xu, xu_khoa, luong, map_id, x, y, appearance, \
      points, skill_points, p_power, p_agility, p_inner, p_vitality, exp_x2_until, bag_extra, hide_hat, \
      keep_spot, duel_wins, duel_losses, fame, title, title_until, gold_bar, hide_costume, \
-     exp_lock_until";
+     exp_lock_until, hide_stats";
 
 pub(crate) const ACCOUNT_COLUMNS: &str =
     "username, full_name, birth_date, email, salt, hash, iterations, locked_until, lock_reason, \
@@ -172,6 +172,7 @@ pub(crate) fn character_row(r: &PgRow) -> Result<Character, StoreError> {
         bag_extra: r.get::<i16, _>("bag_extra").clamp(0, u8::MAX as i16) as u8,
         hide_hat: r.get("hide_hat"),
         hide_costume: r.get("hide_costume"),
+        hide_stats: r.get("hide_stats"),
         keep_spot: r.get("keep_spot"),
         duel_wins: r.get::<i32, _>("duel_wins").max(0) as u32,
         duel_losses: r.get::<i32, _>("duel_losses").max(0) as u32,

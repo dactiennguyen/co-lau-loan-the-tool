@@ -19,32 +19,34 @@ pub(crate) fn info_missing_body(id: i64) -> Vec<u8> {
 /// Lực, Thể Lực), `u32 tấn công, u32 phòng thủ, u32 chính xác, u32 né tránh, u32 chí mạng`, đuôi đồ của PlayerInfo
 /// (thú cưng, hình đồ mặc, Ẩn Nón), rồi đồ đang mặc như Equipment, độ bền đồ đang mặc ([`worn_durability`]) và thưởng
 /// đúng hệ, bộ cùng hệ của đồ đang mặc ([`worn_bonus`]), rồi `u32 danh vọng` (giao thức 13; danh hiệu ở đuôi đồ,
-/// docs/rules/arena.md#danh-vọng). `now`: đồng hồ của `Shared` (ms Unix), xét hạn danh hiệu.
+/// docs/rules/arena.md#danh-vọng). `now`: đồng hồ của `Shared` (ms Unix), xét hạn danh hiệu. Người đang Ẩn Chỉ Số: máu, tiềm năng,
+/// các chỉ số và danh vọng là 0, số thật không rời server (docs/rules/social.md#ẩn-chỉ-số).
 pub(crate) fn info_body(cat: &Catalog, p: &Player, now: u64) -> Vec<u8> {
     let c = &p.character;
     let st = stats::of(cat, p);
     let base = stats::base_potentials(cat, p);
+    let shown = |v: u32| if c.hide_stats { 0 } else { v };
     let w = character(Writer::new().u64(c.id as u64).u8(1), c)
-        .u32(c.hp.min(st.max_hp))
-        .u32(st.max_hp)
+        .u32(shown(c.hp.min(st.max_hp)))
+        .u32(shown(st.max_hp))
         .u64(c.exp)
         .u64(cat.exp_to_next(c.level));
-    let w = base.iter().fold(w, |w, &v| w.u32(v));
+    let w = base.iter().fold(w, |w, &v| w.u32(shown(v)));
     let w = st
         .potentials
         .iter()
         .zip(base)
-        .fold(w, |w, (&all, b)| w.u32(all.saturating_sub(b)))
-        .u32(st.attack)
-        .u32(st.defense)
-        .u32(st.accuracy)
-        .u32(st.evasion)
-        .u32(st.crit);
+        .fold(w, |w, (&all, b)| w.u32(shown(all.saturating_sub(b))))
+        .u32(shown(st.attack))
+        .u32(shown(st.defense))
+        .u32(shown(st.accuracy))
+        .u32(shown(st.evasion))
+        .u32(shown(st.crit));
     let mut out = write_look(w, &items::look_of(cat, p, now)).into_bytes();
     out.extend(equipment_body(cat, p));
     out.extend(worn_durability(cat, p));
     out.extend(worn_bonus(cat, p));
-    out.extend(c.fame.to_be_bytes());
+    out.extend(shown(c.fame).to_be_bytes());
     out
 }
 
@@ -267,6 +269,32 @@ pub mod client {
 mod tests {
     use super::*;
     use crate::packets::snapshots::player;
+
+    #[test]
+    fn a_hidden_sheet_keeps_the_layout_without_the_numbers() {
+        let cat = Catalog::sample();
+        let mut p = player(&cat);
+        p.character.fame = 1234;
+        let open = info_body(&cat, &p, 0);
+        let shown = client::player_info_of(&open).unwrap();
+        p.character.hide_stats = true;
+        let body = info_body(&cat, &p, 0);
+        assert_eq!(body.len(), open.len(), "client cũ đọc tới đúng byte cuối");
+        let hidden = client::player_info_of(&body).unwrap();
+        let blank = client::Info {
+            max_hp: 0,
+            base: [0; 4],
+            gear: [0; 4],
+            attack: 0,
+            fame: 0,
+            ..shown
+        };
+        assert_eq!(hidden, blank, "đồ đang mặc, độ bền, danh hiệu vẫn gửi");
+        // Từ máu tới chí mạng chỉ còn kinh nghiệm khác 0: không sót số nào mà `Info` không đọc.
+        let at = 9 + 2 + p.character.name.len() + 3 + 6;
+        let exp = at + 8..at + 24;
+        assert!((at..at + 24 + 13 * 4).all(|i| exp.contains(&i) || body[i] == 0));
+    }
 
     #[test]
     fn info_carries_worn_durability() {

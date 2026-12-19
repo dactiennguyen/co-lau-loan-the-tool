@@ -71,6 +71,8 @@ pub use opcodes::{c2s, s2c};
 /// bản Game phải lên cùng lúc.
 /// 17 (gói thêm, không tăng số): c2s HideCostume 29 (`u8 ẩn`), s2c Costume 35 (Ẩn Cải Trang, hạn từng cải trang); client cũ
 /// bỏ qua gói lạ (`docs/rules/items.md#hạn-cải-trang`).
+/// 17 (gói thêm, không tăng số): c2s HideStats 31 (`u8 ẩn`), s2c StatsHidden 36 (`u64 mã nhân vật, u8 ẩn`); PlayerInfo của người
+/// đang ẩn giữ nguyên bố cục, các số chỉ số và máu là 0 (`docs/rules/social.md#ẩn-chỉ-số`).
 pub const PROTOCOL_VERSION: u16 = 17;
 /// Độ dài N lớn nhất của một gói (opcode + dữ liệu), byte.
 pub const MAX_FRAME: u32 = 64 * 1024;

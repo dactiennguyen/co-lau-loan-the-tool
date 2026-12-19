@@ -54,7 +54,7 @@ namespace Games
             var v = new SocialState.PlayerSheet
             {
                 Id = (long)s.Id, Look = RemotePlayerFeed.Look(player), Hp = Math.Min(s.Hp, s.MaxHp), MaxHp = s.MaxHp,
-                ExpPercent = s.ExpNext > 0 ? (float)(s.Exp * 100.0 / s.ExpNext) : 0,
+                ExpPercent = s.ExpNext > 0 ? (float)(s.Exp * 100.0 / s.ExpNext) : 0, StatsHidden = s.StatsHidden,
             };
             for (int i = 0; i < 4; i++)
             {

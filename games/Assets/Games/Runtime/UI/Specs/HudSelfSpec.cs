@@ -94,6 +94,15 @@ namespace Games.UI.Specs
             public static readonly Rect Label = new Rect(HideHat.Label.x + Dx * BatchScale, HideHat.Label.y, LabelW * BatchScale, HideHat.Label.height);
         }
 
+        /// <summary>Ẩn Chỉ Số ở thẻ Chỉ số: góc dưới trái khung, cùng hàng với Ẩn Nón. Game gốc 1.2.1 đặt ngay dưới bảng chỉ số
+        /// (<c>com.g.f.sqbx.P</c>); bảng của bản làm lại dài hơn một dòng (Danh Vọng) nên lấy hàng dưới cùng [project đặt, 19/12].</summary>
+        public static class HideStats
+        {
+            public const float LabelW = 100;
+            public static readonly Rect Box = new Rect(Stats.LeftX, HideHat.Box.y, HideHat.Box.width, HideHat.Box.height);
+            public static readonly Rect Label = new Rect(Stats.LeftX + HideHat.Label.x - HideHat.Box.x, HideHat.Label.y, LabelW * BatchScale, HideHat.Label.height);
+        }
+
         // docs/app/hud-windows.md#bản-thân-bố-cục-theo-dump-và-giả-lập
         public static class Money
         {
@@ -253,6 +262,15 @@ namespace Games.UI.Specs
                 public static readonly Rect StatsTitle = new Rect(X, Y + 125, 220, LineH);
                 public const float RowTop = Y + 150, RowStep = 20, RowLeftX = X, RowRightX = X + 219, ValueLeftRight = X + 203, ValueRightRight = X + 422;
                 public const float RowNameW = 160, RowValueW = 100;
+            }
+
+            /// <summary>Ẩn Chỉ Số: cột phải của bảng chỉ số, ngang dòng Danh Vọng (dòng 6, cột phải chỉ có 5 dòng); dưới dòng đó không
+            /// còn chỗ cho ô 26 [project đặt, 19/12].</summary>
+            public static class HideStats
+            {
+                const int Row = 5;
+                public static readonly Rect Box = new Rect(Stats.RowRightX, Stats.RowTop + Stats.RowStep * Row + (Stats.LineH - 26) / 2, 26, 26);
+                public static readonly Rect Label = new Rect(Box.x + 30, Box.y + 5, HudSelfSpec.HideStats.LabelW, 16);
             }
 
             // Frida P-char-skills.tw.log e.sqip (20, 509) 460 × 310: cây ScrollPane 218 × 310 (sqfb 190 = 0,72 · …), cột phải 237

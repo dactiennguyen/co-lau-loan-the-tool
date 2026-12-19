@@ -305,6 +305,42 @@ namespace Games.Tests
             });
         }
 
+        [TestCase(2307, 1080)]
+        [TestCase(1080, 2307)]
+        public void Hidden_sheet_shows_the_sentence_instead_of_the_numbers(int w, int h)
+        {
+            Vector2Int? old = StageSize.ScreenOverride;
+            try
+            {
+                StageSize.ScreenOverride = new Vector2Int(w, h);
+                WithHud((root, hud) =>
+                {
+                    hud.SocialHandler = new FakeSocial();
+                    hud.RunPlayerAction(PlayerAction.ViewInfo, Target());
+                    hud.ShowPlayerSheet(1001, new SocialState.PlayerSheet
+                    {
+                        Id = 1001, Look = new CharacterRecord { name = "NguoiChoiA", level = 30, element = 2 }, ExpPercent = 12.5f, StatsHidden = true,
+                    });
+                    const string Sentence = "Người chơi đang ẩn chỉ số";
+                    PlayerInfoWindow info = hud.Windows.PlayerInfoView;
+                    Assert.AreEqual((false, Sentence), (info.Loading, info.Status));
+                    Assert.IsTrue(Find(root, "Status").gameObject.activeInHierarchy);
+                    Assert.IsNull(Find(root, "Stats"), "không có bảng chỉ số");
+                    Transform sheet = Find(root, "Sheet");
+                    Assert.AreEqual(Sentence, Find(sheet, "Hp Hidden")?.GetComponent<Text>()?.text);
+                    Assert.IsNotNull(Find(sheet, "Hp Icon"));
+                    Assert.IsNull(Find(sheet, "Hp Trough"));
+                    Assert.IsNull(Find(sheet, "Hp Text"));
+                    Assert.IsNotNull(Find(sheet, "Exp Text"), "thanh EXP vẫn hiện như game gốc");
+                    Assert.AreEqual("NguoiChoiA", Find(sheet, "Name")?.GetComponent<Text>()?.text);
+                });
+            }
+            finally
+            {
+                StageSize.ScreenOverride = old;
+            }
+        }
+
         /// <summary>
         /// Dấu cộng của tiềm năng chỉ ở thẻ Chỉ số của chính mình (Bản thân, <c>sqax</c> nhánh của mình); bảng Thông tin của người khác không
         /// có, kể cả khi mở ngay sau Bản thân đang ở thẻ Chỉ số, ngang và dọc (docs/app/player-menu-ui.md#bảng-chỉ-số-sqax, ảnh máy 05/12).

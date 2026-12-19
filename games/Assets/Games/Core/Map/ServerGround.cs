@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using Games.Core.Character;
 
 namespace Games.Core.Map
 {
@@ -24,11 +25,8 @@ namespace Games.Core.Map
             Y = (int)Math.Round(it.Y * MapSpec.ClientPerServer, MidpointRounding.AwayFromZero),
         };
 
-        /// <summary>ID nhân vật trong game = số này + mã nhân vật (game-server/docs/rules/characters.md#id-nhân-vật).</summary>
-        const ulong CharacterIdBase = 100_000_000;
-
         /// <summary>Món do nhân vật có ID <paramref name="selfId"/> (gói SelfId) làm rơi: <paramref name="owner"/> của món là mã nhân vật.</summary>
-        public static bool DroppedBy(ulong owner, ulong selfId) => owner != 0 && selfId == CharacterIdBase + owner;
+        public static bool DroppedBy(ulong owner, ulong selfId) => CharacterMessages.IsSelf(owner, selfId);
 
         /// <summary>
         /// Tự nhặt có nên thử món này: món của mình (<paramref name="mine"/>, <see cref="DroppedBy"/>), món không giữ riêng, hay món đã hết

@@ -85,6 +85,8 @@ namespace Games.Core.Social
         public List<GearBonusRow> Bonus = new List<GearBonusRow>();
         /// <summary>Danh vọng (giao thức 13, game-server/docs/rules/arena.md#danh-vọng); danh hiệu ở <see cref="PlayerLook.Title"/>.</summary>
         public uint Fame;
+        /// <summary>Người đó đang Ẩn Chỉ Số (gói StatsHidden ngay trước PlayerInfo): máu, tiềm năng, chỉ số, danh vọng server gửi là 0.</summary>
+        public bool StatsHidden;
 
         /// <summary>Tiềm năng tổng (gốc + đồ) của ô <paramref name="server"/> theo thứ tự server.</summary>
         public uint Total(int server) => Base[server] + Gear[server];

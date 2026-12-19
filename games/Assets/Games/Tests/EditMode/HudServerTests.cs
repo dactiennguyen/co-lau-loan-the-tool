@@ -339,6 +339,36 @@ namespace Games.Tests
         }
 
         [Test]
+        public void Stats_toggle_waits_for_the_server_and_follows_only_the_own_flag()
+        {
+            var rig = new Rig();
+            var s = new HudState();
+            rig.Push(Opcodes.S2C.CharacterInfo, CharacterMessages.Info(Info()));
+            rig.Push(Opcodes.S2C.SelfId, CharacterMessages.SelfId(100_001_002));
+            rig.Source.Apply(s, null);
+            Assert.IsFalse(s.Character.StatsToggle, "server cũ: không có ô Ẩn Chỉ Số");
+            rig.Source.HideStats(s, true);
+            Assert.AreEqual((0, false), (rig.Sent.Count, s.Character.StatsHidden), "server cũ: không gửi gói lạ");
+
+            rig.Push(Opcodes.S2C.StatsHidden, CharacterMessages.StatsHidden(7, true));
+            rig.Source.Apply(s, null);
+            Assert.IsFalse(s.Character.StatsToggle, "gói của người đang xem, không phải của mình");
+
+            rig.Push(Opcodes.S2C.StatsHidden, CharacterMessages.StatsHidden(1002, false));
+            rig.Source.Apply(s, null);
+            Assert.AreEqual((true, false), (s.Character.StatsToggle, s.Character.StatsHidden));
+            rig.Source.HideStats(s, true);
+            Assert.IsTrue(s.Character.StatsHidden, "đổi dấu tích ngay");
+            Assert.AreEqual((Opcodes.C2S.HideStats, 1), (rig.Sent[0].op, (int)rig.Sent[0].payload[0]));
+            rig.Push(Opcodes.S2C.StatsHidden, CharacterMessages.StatsHidden(1002, true));
+            rig.Source.Apply(s, null);
+            Assert.IsTrue(s.Character.StatsHidden);
+
+            rig.Character.Reset();
+            Assert.IsNull(rig.Character.StatsHidden, "đăng xuất: quên cờ của nhân vật cũ");
+        }
+
+        [Test]
         public void A_costume_in_the_mail_keeps_the_days_in_its_name()
         {
             Assume.That(ItemArt.Catalog, Is.Not.Null);

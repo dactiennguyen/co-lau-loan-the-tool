@@ -64,6 +64,14 @@ namespace Games.Core.Character
                 Costume = CharacterMessages.Costume(f.Payload);
                 Changed?.Invoke();
             });
+            r.On(Opcodes.S2C.StatsHidden, f =>
+            {
+                // Gói của người đang xem (trước PlayerInfo) cũng tới đây: chỉ lấy gói của mình, server gửi SelfId trước.
+                (ulong id, bool hidden) = CharacterMessages.StatsHidden(f.Payload);
+                if (!CharacterMessages.IsSelf(id, SelfId)) return;
+                StatsHidden = hidden;
+                Changed?.Invoke();
+            });
             r.On(Opcodes.S2C.Effects, f =>
             {
                 Effects = CharacterMessages.Effects(f.Payload);
@@ -114,6 +122,9 @@ namespace Games.Core.Character
         /// <summary>Gói Costume gần nhất; null khi phiên này chưa có (không có cải trang, server cũ): không hiện ô Ẩn Cải Trang.</summary>
         public CostumeState? Costume { get; private set; }
 
+        /// <summary>Mình đang Ẩn Chỉ Số (gói StatsHidden); null khi phiên này chưa nhận (server cũ): không hiện ô Ẩn Chỉ Số.</summary>
+        public bool? StatsHidden { get; private set; }
+
         /// <summary>Kỹ năng của hệ nhân vật (gói Skills); null khi chưa nhận.</summary>
         public IReadOnlyList<SkillRow>? Skills { get; private set; }
 
@@ -134,6 +145,7 @@ namespace Games.Core.Character
             Durability = Array.Empty<DurabilityRow>();
             Arrived = false;
             Costume = null;
+            StatsHidden = null;
             Effects = Array.Empty<EffectRow>();
             Skills = null;
             Titles = null;
@@ -170,6 +182,8 @@ namespace Games.Core.Character
         public bool EndEffect(int kind) => _send(Opcodes.C2S.EndEffect, CharacterMessages.EndEffect(kind));
         /// <summary>Ẩn Cải Trang; không gửi khi phiên này chưa nhận gói Costume (server cũ không biết gói này).</summary>
         public bool HideCostume(bool hide) => Costume != null && _send(Opcodes.C2S.HideCostume, CharacterMessages.HideCostume(hide));
+        /// <summary>Ẩn Chỉ Số; không gửi khi phiên này chưa nhận gói StatsHidden (server cũ không biết gói này). Trả lời là StatsHidden.</summary>
+        public bool HideStats(bool hide) => StatsHidden != null && _send(Opcodes.C2S.HideStats, CharacterMessages.HideStats(hide));
         /// <summary>Xin Sổ danh hiệu; trả lời là gói Titles (<see cref="Titles"/>, <see cref="Changed"/>).</summary>
         public bool RequestTitles() => _send(Opcodes.C2S.Titles, Array.Empty<byte>());
         /// <summary>Đeo danh hiệu <paramref name="title"/> của sổ; 0 = Tháo. Kết quả về bằng Notice, CharacterInfo, Titles.</summary>

@@ -93,6 +93,9 @@ namespace Games.Core.Net
             /// <summary>Ẩn Cải Trang (như <c>c2s/7 u8 2; u8 ẩn</c> của game gốc 1.2.1): <c>u8 ẩn</c>. Chỉ gửi sau khi nhận S2C
             /// <see cref="S2C.Costume"/> trong phiên này: server cũ đóng kết nối khi gặp gói lạ.</summary>
             public const int HideCostume = 29;
+            /// <summary>Ẩn Chỉ Số (như <c>c2s/7 u8 3; u8 ẩn</c> của game gốc 1.2.1): <c>u8 ẩn</c>. Chỉ gửi sau khi nhận S2C
+            /// <see cref="S2C.StatsHidden"/> trong phiên này: server cũ đóng kết nối khi gặp gói lạ.</summary>
+            public const int HideStats = 31;
             public const int Repair = 40;
             public const int DropItem = 41;
             public const int SortBag = 42;
@@ -251,6 +254,10 @@ namespace Games.Core.Net
             /// đếm), u64 (số ngày, hay ms Unix lúc hết)}</c>. Chỉ gửi khi có cải trang, trước Bag và Equipment; món không có dòng là
             /// vĩnh viễn.</summary>
             public const int Costume = 35;
+            /// <summary>Cờ Ẩn Chỉ Số (game-server/docs/rules/social.md#ẩn-chỉ-số): <c>u64 mã nhân vật, u8 đang ẩn</c>. Của chính mình: ngay
+            /// sau SelfId khi vào game và sau mỗi HideStats. Của người khác: chỉ khi đang ẩn, ngay trước PlayerInfo của họ (các số
+            /// trong gói đó là 0).</summary>
+            public const int StatsHidden = 36;
             public const int Effects = 40;
             public const int Durability = 41;
             public const int BagSlots = 42;

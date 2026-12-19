@@ -35,6 +35,9 @@ pub mod c2s {
     /// Ẩn Cải Trang (ô đánh dấu ở cửa sổ Bản thân, như `c2s/7 u8 2; u8 ẩn` của game gốc 1.2.1,
     /// `docs/rules/items.md#ẩn-cải-trang`): `u8 ẩn (0, 1)`. Server lưu, trả Costume, cả khu nhận PlayerLook. Dùng được trong trận.
     pub const HIDE_COSTUME: u16 = 29;
+    /// Ẩn Chỉ Số (ô đánh dấu ở tab Chỉ số của Bản thân, như `c2s/7 u8 3; u8 ẩn` của game gốc 1.2.1,
+    /// `docs/rules/social.md#ẩn-chỉ-số`): `u8 ẩn (0, 1)`. Server lưu, trả StatsHidden. Dùng được trong trận.
+    pub const HIDE_STATS: u16 = 31;
     /// Xin Bản đồ thế giới (như `c2s/11 "M99"`, `docs/rules/movement.md#bản-đồ-thế-giới`): rỗng. Trả WorldMap. Dùng được
     /// trong trận.
     pub const WORLD_MAP: u16 = 26;
@@ -260,6 +263,10 @@ pub mod s2c {
     /// thái 0 đã hết hạn (số 0), 1 chưa bắt đầu (số ngày), 2 đang đếm (ms Unix lúc hết). Cải trang vĩnh viễn không có dòng.
     /// Gửi trước CharacterInfo, Bag, Equipment mỗi lần túi hay đồ mặc đổi. Client cũ không đăng ký nên bỏ qua.
     pub const COSTUME: u16 = 35;
+    /// Ẩn Chỉ Số của một nhân vật (`docs/rules/social.md#ẩn-chỉ-số`): `u64 mã nhân vật, u8 ẩn`. Của chính mình: lúc vào game và
+    /// sau HideStats (client hiện ô đánh dấu khi đã nhận). Của người khác: ngay trước PlayerInfo của người đang ẩn. Gói
+    /// riêng vì client cũ đọc PlayerInfo tới đúng byte cuối; client cũ không đăng ký gói này nên bỏ qua.
+    pub const STATS_HIDDEN: u16 = 36;
     pub const EFFECTS: u16 = 40;
     pub const DURABILITY: u16 = 41;
     pub const BAG_SLOTS: u16 = 42;

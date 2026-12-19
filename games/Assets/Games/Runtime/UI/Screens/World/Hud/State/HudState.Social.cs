@@ -40,6 +40,8 @@ namespace Games.UI.Screens
             public CharacterRecord Look = new CharacterRecord();
             public long Hp, MaxHp;
             public float ExpPercent;
+            /// <summary>Người đó đang Ẩn Chỉ Số: không có số máu, tiềm năng, chỉ số; bảng hiện câu thay cho chúng.</summary>
+            public bool StatsHidden;
             /// <summary>Tiềm năng gốc: thẻ ở trên bảng Chỉ số.</summary>
             public int[] Base = new int[4];
             /// <summary>Tiềm năng tổng (gốc + đồ): bốn dòng đầu của phần CHỈ SỐ.</summary>

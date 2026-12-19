@@ -93,6 +93,7 @@ pub(super) fn player(cat: &Catalog) -> Player {
         title_until: 0,
         gold_bar: 8650,
         hide_costume: false,
+        hide_stats: false,
     };
     let quests = cat
         .quests

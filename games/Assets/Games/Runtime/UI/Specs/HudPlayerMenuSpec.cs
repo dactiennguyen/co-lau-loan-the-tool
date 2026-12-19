@@ -102,6 +102,8 @@ namespace Games.UI.Specs
             public const float IconX = 10, BarX = 36, HpTop = 282;
             /// <summary>Dọc: <c>s</c> = rộng nội dung − <c>sqp.a()</c> 0x31e5fb4 (rãnh 202 + 44); thanh bên phải ô, icon s + 8, rãnh s + 34, đỉnh = đỉnh ô.</summary>
             public const float BarSlot = BarW + 44, IconDx = 8, BarDx = 34;
+            /// <summary>Câu "Người chơi đang ẩn chỉ số" thay rãnh và số máu (1.2.1 <c>com.g.i.sqp.draw</c> 0x33703bc): chelthm14, giữa rãnh.</summary>
+            public const uint HiddenInk = 0x666666;
         }
 
         // docs/app/player-menu-ui.md#bảng-chỉ-số-sqax: theo rộng W của sqax (thẻ (W − 6) / 2, cột phải ở W − thẻ). Người khác: không

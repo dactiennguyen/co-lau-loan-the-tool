@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Games.Core.Character;
 using Games.Core.Net;
 using Games.Core.Social;
 using NUnit.Framework;
@@ -29,6 +30,24 @@ namespace Games.Tests
             {
                 Op = BlockOp.Block, Ok = ok, Text = text, List = list.Select(p => new BlockedPlayer { Id = p.id, Name = p.name }).ToList(),
             })));
+
+        [Test]
+        public void Stats_hidden_marks_only_the_sheet_that_follows_it()
+        {
+            (RemoteSocial social, PacketRouter router, _) = Make();
+            var got = new List<(ulong id, bool hidden)>();
+            social.InfoReceived += s => got.Add((s.Id, s.StatsHidden));
+            void Hidden(ulong id, bool hidden) => router.Dispatch(new Frame(Opcodes.S2C.StatsHidden, CharacterMessages.StatsHidden(id, hidden)));
+            void Info(ulong id) => router.Dispatch(new Frame(Opcodes.S2C.PlayerInfo, SocialMessages.PlayerInfo(new PlayerSheet { Id = id, Found = true })));
+            Hidden(7, true);
+            Info(7);
+            Info(7); // người đó hiện lại: server không gửi StatsHidden trước gói này
+            Hidden(7, true);
+            Info(9);
+            Hidden(9, false);
+            Info(9);
+            CollectionAssert.AreEqual(new[] { (7UL, true), (7UL, false), (9UL, false), (9UL, false) }, got);
+        }
 
         [Test]
         public void Block_changes_the_local_list_before_the_server_answers()

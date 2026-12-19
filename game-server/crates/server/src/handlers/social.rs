@@ -4,6 +4,7 @@ use game_core::social::{
     self, BlockOp, InfoFrom, ReportReason, ReportResult, SocialError, BLOCKS_MAX,
 };
 
+use crate::packets::character::stats_hidden_body;
 use crate::packets::social::{blocks_body, info_body, info_missing_body, report_body};
 use crate::prelude::*;
 
@@ -72,6 +73,9 @@ async fn player_info<W: AsyncWrite + Unpin>(
     }
     match shared.store.player(id).await {
         Ok(Some((_, p))) => {
+            if p.character.hide_stats {
+                send(w, s2c::STATS_HIDDEN, &stats_hidden_body(id, true)).await?;
+            }
             send(
                 w,
                 s2c::PLAYER_INFO,

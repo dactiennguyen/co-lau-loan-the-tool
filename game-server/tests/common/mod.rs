@@ -116,6 +116,7 @@ pub async fn enter(r: &mut OwnedReadHalf, w: &mut OwnedWriteHalf) -> client::Inf
     for op in [
         s2c::CHARACTER_INFO,
         s2c::SELF_ID,
+        s2c::STATS_HIDDEN,
         s2c::MAP,
         s2c::ZONE,
         s2c::MOB_BOSSES,

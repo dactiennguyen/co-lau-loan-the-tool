@@ -1,6 +1,6 @@
 //! Túi đồ, trang bị, điểm, kỹ năng, bán cho NPC, sửa, vứt, sắp xếp túi (`docs/rules/items.md`).
 
-use crate::packets::character::EFFECT_EXP_LOCK;
+use crate::packets::character::{stats_hidden_body, EFFECT_EXP_LOCK};
 use crate::prelude::*;
 use game_core::data::Panel;
 use game_core::events::{self as game_events, GameEvent};
@@ -151,6 +151,20 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                 game_core::costume::hide(p, hide == 1, out)
             })
             .await?;
+        }
+        c2s::HIDE_STATS => {
+            let Some(hide) = rd.u8().filter(|&v| v <= 1 && rd.done()) else {
+                return bad_layout(w, "HideStats").await;
+            };
+            let done = act(w, shared, conn, peer, |_, p, out| {
+                game_core::social::hide_stats(p, hide == 1, out)
+            })
+            .await?;
+            if let Some((p, out)) = done {
+                send_outcome(w, (shared.clock)(), &shared.cat(), &p, &out, true).await?;
+                let c = &p.character;
+                send(w, s2c::STATS_HIDDEN, &stats_hidden_body(c.id, c.hide_stats)).await?;
+            }
         }
         c2s::END_EFFECT => {
             if rd.u8() != Some(EFFECT_EXP_LOCK) || !rd.done() {

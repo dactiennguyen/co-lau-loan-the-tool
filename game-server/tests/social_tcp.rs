@@ -26,6 +26,14 @@ async fn blocks(c: &mut Conn, body: &[u8]) -> sc::Blocks {
     sc::blocks(find(&got, s2c::CHAT_BLOCKS)).unwrap()
 }
 
+/// Mọi gói StatsHidden trong `got`.
+fn hidden(got: &[game_protocol::Frame]) -> Vec<(i64, bool)> {
+    all(got, s2c::STATS_HIDDEN)
+        .into_iter()
+        .map(|b| client::stats_hidden(b).unwrap())
+        .collect()
+}
+
 async fn id_of(store: &Arc<dyn Store>, user: &str) -> i64 {
     store.character(user).await.unwrap().unwrap().id
 }
@@ -149,6 +157,30 @@ async fn flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, tag: &str) {
         ReportResult::Done { blocked: false }
     );
 
+    // Ẩn Chỉ Số: B nhận lại cờ của mình; A thấy gói báo ẩn trước bảng, bảng không có số nào; A không ẩn nên không có gói báo.
+    let got = ask(&mut b, c2s::HIDE_STATS, &client::hide_stats(true)).await;
+    assert_eq!(hidden(&got), [(ib, true)]);
+    let got = ask(&mut a, c2s::PLAYER_INFO, &sc::player_info(ib)).await;
+    assert_eq!(hidden(&got), [(ib, true)]);
+    let at = |op| got.iter().position(|f| f.opcode == op).unwrap();
+    assert!(at(s2c::STATS_HIDDEN) < at(s2c::PLAYER_INFO));
+    let info = sc::player_info_of(find(&got, s2c::PLAYER_INFO)).unwrap();
+    assert_eq!((info.name.as_str(), info.level), (bn.as_str(), 1));
+    assert_eq!(
+        (info.max_hp, info.base, info.attack, info.fame),
+        (0, [0; 4], 0, 0)
+    );
+    let got = ask(&mut b, c2s::PLAYER_INFO, &sc::player_info(ia)).await;
+    assert_eq!(hidden(&got), []);
+    // Hiện lại: có số như trước. Ẩn lần nữa để xem sau khi thoát và vào lại.
+    let got = ask(&mut b, c2s::HIDE_STATS, &client::hide_stats(false)).await;
+    assert_eq!(hidden(&got), [(ib, false)]);
+    let got = ask(&mut a, c2s::PLAYER_INFO, &sc::player_info(ib)).await;
+    assert_eq!(hidden(&got), []);
+    let info = sc::player_info_of(find(&got, s2c::PLAYER_INFO)).unwrap();
+    assert!(info.max_hp > 0 && info.attack > 0);
+    ask(&mut b, c2s::HIDE_STATS, &client::hide_stats(true)).await;
+
     // B thoát: không xem được thông tin nữa.
     drop(b);
     let mut gone = false;
@@ -170,6 +202,11 @@ async fn flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, tag: &str) {
     .await;
     let info = sc::player_info_of(find(&got, s2c::PLAYER_INFO)).unwrap();
     assert_eq!((info.id, info.name.as_str()), (ib, bn.as_str()));
+    assert_eq!((hidden(&got), info.max_hp), (vec![(ib, true)], 0));
+    // B vào lại: server nhớ cờ ẩn, gửi ngay lúc vào game.
+    let mut b = login(addr, &bu).await;
+    let got = ask(&mut b, c2s::ENTER_GAME, &[]).await;
+    assert_eq!(hidden(&got), [(ib, true)]);
     // Mã không có, từ Bảng xếp hạng: vẫn báo không có.
     let got = ask(
         &mut a,
@@ -182,8 +219,11 @@ async fn flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, tag: &str) {
         Some((i64::MAX - 9, false))
     );
 
-    // Gói sai bố cục: lệnh lạ, lý do lạ, thiếu mã.
+    // Gói sai bố cục: lệnh lạ, cờ ẩn lạ, lý do lạ, thiếu mã.
     let f = call(&mut a.0, &mut a.1, c2s::CHAT_BLOCK, &[1, 2]).await;
+    assert_eq!(f.opcode, s2c::ERROR);
+    let mut g = new_player(addr, &format!("soi_g_{tag}"), &format!("SoiG{tag}")).await;
+    let f = call(&mut g.0, &mut g.1, c2s::HIDE_STATS, &[2]).await;
     assert_eq!(f.opcode, s2c::ERROR);
     let mut a = new_player(addr, &format!("soi_c_{tag}"), &format!("SoiC{tag}")).await;
     let f = call(&mut a.0, &mut a.1, c2s::CHAT_BLOCK, &[9]).await;

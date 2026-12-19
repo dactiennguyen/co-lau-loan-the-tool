@@ -64,6 +64,18 @@ namespace Games.Tests
         }
 
         [Test]
+        public void Stats_toggle_shows_once_the_server_sends_the_flag()
+        {
+            _hud.OpenSelf(1);
+            GameObject box = Find(Find(_root, "Self"), "HideStats").gameObject;
+            Assert.IsFalse(box.activeSelf, "server cũ: không có ô Ẩn Chỉ Số");
+            _hud.State.Character.StatsToggle = true;
+            _hud.ServerUpdated();
+            Assert.IsTrue(box.activeInHierarchy);
+            Assert.AreEqual("Ẩn Chỉ Số", Find(Find(_root, "Self"), "HideStatsLabel").GetComponent<Text>().text);
+        }
+
+        [Test]
         public void Costume_popup_goes_stale_when_the_server_ends_the_term()
         {
             ItemState items = _hud.State.Items;

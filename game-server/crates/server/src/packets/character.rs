@@ -17,6 +17,11 @@ pub(crate) fn self_id_body(id: i64) -> Vec<u8> {
         .into_bytes()
 }
 
+/// StatsHidden (s2c 36): `u64 mã nhân vật, u8 ẩn` (docs/rules/social.md#ẩn-chỉ-số).
+pub(crate) fn stats_hidden_body(id: i64, hidden: bool) -> Vec<u8> {
+    Writer::new().u64(id as u64).u8(hidden as u8).into_bytes()
+}
+
 /// CharacterInfo; đuôi giao thức 13: `u32 danh vọng, u16 danh hiệu còn hạn (0 = không), u64 hạn (ms Unix, 0 khi không có)`
 /// (docs/rules/arena.md#danh-hiệu); `now` là đồng hồ của `Shared` (ms Unix) để xét hạn danh hiệu. Đuôi giao thức 15:
 /// `u64 điểm thanh vàng, u64 mức đầy` (docs/rules/gold-bar.md#gói-tin).
@@ -377,6 +382,17 @@ pub mod client {
     /// Repair: `u8 nơi (0 đang mặc, 1 túi), u8 ô`.
     pub fn repair(place: u8, slot: u8) -> Vec<u8> {
         vec![place, slot]
+    }
+
+    pub fn hide_stats(hide: bool) -> Vec<u8> {
+        vec![hide as u8]
+    }
+
+    /// `(mã nhân vật, đang ẩn)` của StatsHidden.
+    pub fn stats_hidden(payload: &[u8]) -> Option<(i64, bool)> {
+        let mut rd = Reader::new(payload);
+        let got = (rd.u64()? as i64, rd.u8()? == 1);
+        rd.done().then_some(got)
     }
 
     pub fn hide_costume(hide: bool) -> Vec<u8> {

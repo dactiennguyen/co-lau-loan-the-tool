@@ -117,6 +117,7 @@ namespace Games.UI.Screens
             if (c != null) UiKit.SetSprite(v.HideHat, HideHatKey(c));
             if (c != null) UiKit.SetSprite(v.HideCostume, HideCostumeKey(c));
             v.ShowCostumeToggle(s.Items.CostumeToggle);
+            v.ShowStatsToggle(s);
             for (int i = 0; i < v.Money.Length; i++) v.Money[i].text = Dots(MoneyValue(s, i));
             foreach ((int kind, HudRun run) in v.Worn)
                 if (run.Refresh() && v.EquipFocusKind == kind) _equipFocus?.Hide();
@@ -168,6 +169,17 @@ namespace Games.UI.Screens
             {
                 HideCostume.gameObject.SetActive(show);
                 HideCostumeLabel.gameObject.SetActive(show);
+            }
+
+            /// <summary>Ô Ẩn Chỉ Số của thẻ Chỉ số: chỉ hiện khi server có tính năng này, dấu tích theo cờ đang lưu.</summary>
+            public Image HideStats;
+            public Text HideStatsLabel;
+
+            public void ShowStatsToggle(HudState s)
+            {
+                HideStats.gameObject.SetActive(s.Character.StatsToggle);
+                HideStatsLabel.gameObject.SetActive(s.Character.StatsToggle);
+                UiKit.SetSprite(HideStats, s.Character.StatsHidden ? HudCommonSpec.Check.On : HudCommonSpec.Check.Off);
             }
 
             public readonly Text[] Money = new Text[3];
@@ -613,6 +625,19 @@ namespace Games.UI.Screens
                 v.StatValues[i] = UiKit.Txt(page, stats[i].Key + " Value", stats[i].Value, TextStyle.Heading(size, Color.black, TextAnchor.MiddleRight), vx, y,
                     SelfSpec.Stats.RowValueW, SelfSpec.Stats.RowH);
             }
+            StatsToggle(page, s, v, SelfSpec.HideStats.Box, SelfSpec.HideStats.Label, SelfSpec.HideHat.LabelSize);
+        }
+
+        void StatsToggle(RectTransform page, HudState s, SelfView v, Rect box, Rect label, float labelSize)
+        {
+            v.HideStats = UiKit.Img(page, "HideStats", HudCommonSpec.Check.Off, box);
+            v.HideStatsLabel = UiKit.Txt(page, "HideStatsLabel", L.T("self.hide_stats"), TextStyle.Heading(labelSize, Ink, TextAnchor.MiddleLeft), label);
+            v.ShowStatsToggle(s);
+            UiKit.Click(v.HideStats, () =>
+            {
+                Hud.WorldSource?.HideStats(s, !s.Character.StatsHidden);
+                v.ShowStatsToggle(s);
+            });
         }
 
         // docs/remake/portrait-mode.md#cửa-sổ: sqax.draw 0x36dc9f0 giả lập ở rộng 432 (HudSelfSpec.Portrait.Stats); chữ vẽ từ đỉnh, cao sqd.b() = 20.
@@ -650,6 +675,7 @@ namespace Games.UI.Screens
                 v.StatValues[i] = UiKit.Txt(page, stats[i].Key + " Value", stats[i].Value, TextStyle.Heading(PortraitStats.TextSize, Color.black, TextAnchor.MiddleRight), vr - PortraitStats.RowValueW, y,
                     PortraitStats.RowValueW, PortraitStats.LineH);
             }
+            StatsToggle(page, s, v, SelfPortrait.HideStats.Box, SelfPortrait.HideStats.Label, SelfPortrait.HideHat.LabelSize);
         }
 
         static void Pressed(Button b)

@@ -88,6 +88,8 @@ namespace Games.EditorTools
             // Danh vọng, danh hiệu (game-server/docs/rules/arena.md#danh-hiệu, giao thức 14): dòng Danh Vọng thứ 6 cột trái như
             // RemoteWorldSource; sổ danh hiệu Online như gói Titles: 726 đang đeo còn 29 ngày, 723 đã có còn 6 ngày, có nút Đeo / Tháo.
             if (name == "hud-self-stats-fame") s.Character.Stats.Insert(5, new KeyValuePair<string, string>(Games.Core.Text.L.T("self.stat.fame"), "1234"));
+            // Ô Ẩn Chỉ Số khi server có tính năng này (gói StatsHidden); -fame: đang tích.
+            if (name.StartsWith("hud-self-stats")) (s.Character.StatsToggle, s.Character.StatsHidden) = (true, name == "hud-self-stats-fame");
             if (name == "hud-titles-online")
             {
                 long now = GameClock.UtcNowMs, until = now + 29L * 86_400_000 + 5 * 3_600_000;

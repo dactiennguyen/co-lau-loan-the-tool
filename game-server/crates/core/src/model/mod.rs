@@ -69,6 +69,8 @@ pub struct Character {
     pub hide_hat: bool,
     /// Ẩn Cải Trang (docs/rules/items.md#ẩn-cải-trang): mình và người khác thấy nón, áo thật; cải trang vẫn cộng chỉ số.
     pub hide_costume: bool,
+    /// Ẩn Chỉ Số (docs/rules/social.md#ẩn-chỉ-số): bảng Thông tin gửi cho người khác không có chỉ số và máu.
+    pub hide_stats: bool,
     /// Quản trị viên vừa dời chỗ lúc offline: lần đăng nhập kế tiếp đứng đúng chỗ đó (thả xuống chỗ đứng được) thay vì rơi
     /// từ mép trên bản đồ, rồi tắt (docs/rules/movement.md#đáy-bản-đồ-vào-bản-đồ).
     pub keep_spot: bool,

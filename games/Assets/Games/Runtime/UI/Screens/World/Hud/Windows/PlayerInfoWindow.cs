@@ -135,8 +135,14 @@ namespace Games.UI.Screens
                 return;
             }
             _loading = false;
-            _status.gameObject.SetActive(false);
             SheetColumn(_frame, sheet);
+            if (sheet.StatsHidden)
+            {
+                // Game gốc 1.2.1 (com.g.f.sqfc.b 0x2dd6a88): bảng chỉ số để trống, nhãn "Đang tải" đổi thành câu này.
+                _status.text = L.T("social.info.hidden");
+                return;
+            }
+            _status.gameObject.SetActive(false);
             StatsColumn(_frame, sheet);
         }
 
@@ -169,7 +175,13 @@ namespace Games.UI.Screens
                 rig.AddFootShadow();
                 rig.Show(c, CharacterOptionSet.Default());
             }
-            Bar(col, g, "Hp", SelfSpec.Bar.HpIcon, SelfSpec.Bar.HpIconSize, SelfSpec.Bar.HpFill, g.HpTop,
+            if (s.StatsHidden)
+            {
+                BarIcon(col, g, "Hp", SelfSpec.Bar.HpIcon, SelfSpec.Bar.HpIconSize, g.HpTop);
+                UiKit.Txt(col, "Hp Hidden", L.T("social.info.hidden"), TextStyle.Heading(SheetSpec.BarTextSize, UiColor.Of(SheetSpec.HiddenInk), TextAnchor.MiddleCenter),
+                    g.BarX, g.HpTop, SheetSpec.BarW, SheetSpec.TroughH);
+            }
+            else Bar(col, g, "Hp", SelfSpec.Bar.HpIcon, SelfSpec.Bar.HpIconSize, SelfSpec.Bar.HpFill, g.HpTop,
                 s.MaxHp > 0 ? (float)s.Hp / s.MaxHp : 0, $"{s.Hp}/{s.MaxHp}");
             Bar(col, g, "Exp", SelfSpec.Bar.ExpIcon, SelfSpec.Bar.ExpIconSize, HudCommonSpec.BarExp, g.HpTop + SheetSpec.BarStep, s.ExpPercent / 100f,
                 HudInfo.Percent(s.ExpPercent));
@@ -189,10 +201,13 @@ namespace Games.UI.Screens
             ItemSlot(col, "Worn " + kind, it, x, y, SheetSpec.SlotSize, () => Host.ItemInfo(it, -1, -1, null, s.BonusOf(kind), s));
         }
 
+        static void BarIcon(RectTransform col, InfoGeo g, string name, string iconKey, Vector2 iconSize, float top) =>
+            UiKit.Img(col, name + " Icon", iconKey, g.IconX, top + SheetSpec.TroughH - iconSize.y, iconSize.x, iconSize.y);
+
         static void Bar(RectTransform col, InfoGeo g, string name, string iconKey, Vector2 iconSize, string fillKey, float top, float ratio, string text)
         {
             float y = top + SheetSpec.FillDy;
-            UiKit.Img(col, name + " Icon", iconKey, g.IconX, top + SheetSpec.TroughH - iconSize.y, iconSize.x, iconSize.y);
+            BarIcon(col, g, name, iconKey, iconSize, top);
             UiKit.Img(col, name + " Trough", HudCommonSpec.Trough, g.BarX, top, SheetSpec.BarW, SheetSpec.TroughH);
             Image fill = UiKit.Img(col, name + " Fill", fillKey, g.BarX, y, SheetSpec.BarW, SheetSpec.BarH);
             fill.type = Image.Type.Filled;
