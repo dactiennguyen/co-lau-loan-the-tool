@@ -339,8 +339,8 @@ jobs:
   deploy:
     name: "Deploy: ${{ inputs.environment || 'development' }}"
     needs: [image]
-    # Push thì `inputs.deploy` rỗng: vẫn deploy như trước.
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && inputs.deploy != false
+    # Push thì `inputs.deploy` rỗng, mà biểu thức của GitHub coi rỗng == false: phải hỏi riêng sự kiện push.
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.deploy))
     runs-on: ubuntu-latest
     # Lịch sử deploy theo môi trường (Code › Deployments); muốn duyệt trước khi lên production thì thêm Required
     # reviewers cho môi trường production ở Settings › Environments.
