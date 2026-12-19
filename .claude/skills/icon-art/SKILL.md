@@ -249,6 +249,10 @@ Rút ra từ 27 tấm vẽ thử (hai đời prompt, 18 họ):
   (gốc 70) và từ 101 xuống 66 ở `vatpham` (gốc 75).
 - Dây chuyền: không tả kỹ thì Codex vẽ vòng nhỏ và mặt dây dài, món chỉ rộng 55–60 thay vì 78. Đừng thêm tua dưới mặt dây.
 - Món có phần chìa ra xa (tua kiếm, lá trong miệng thú) làm cả món bị thu nhỏ hoặc chạm mép. Kéo phần đó sát vào thân.
+- Nguyên liệu i215–i238 có viền mềm, ngả theo màu món: viền đen của `cut` làm icon mới lạc bộ. Vẽ hai bước: (1) `prep` với `refs` là bậc trên và
+  bậc dưới để chọn hướng màu, (2) cho Codex đồ lại tấm đã chọn, kèm tấm gốc làm mẫu nét ("outline in the dark shade of the material, never
+  black"), rồi `cut` với `"soft": true`; nhạt thì thêm `"gamma": 1.4` cho ô đó. Mẫu: `jobs/nl_bac4_y.json` (bước 1), `jobs/nl_bac4.json` (bước 2).
+- Món nằm trên thẻ tím mà cả món cũng tím thì bị chê "một màu" (bậc 4 cũ). Chủ game chọn: nền món xám, kem, nâu; tím chỉ là điểm nhấn, thêm chút vàng.
 - Vẽ món hình mới vào ô trống. Chỉ cho Codex sửa từ icon cũ khi món cùng dáng (rương, cùng bộ).
 
 ## Đã thử tới đâu

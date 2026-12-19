@@ -48,7 +48,7 @@ FONT = lambda s: ImageFont.truetype('/System/Library/Fonts/Supplemental/Arial Bo
 
 def spec(job):
     j = json.loads((HERE / 'jobs' / f'{job}.json').read_text())
-    return j, {**F[j['family']], **{k: v for k, v in j.items() if k in ('card', 'disc', 'box', 'size', 'refs', 'bleed', 'halo')}}
+    return j, {**F[j['family']], **{k: v for k, v in j.items() if k in ('card', 'disc', 'box', 'size', 'refs', 'bleed', 'halo', 'soft')}}
 
 
 def original(ref):
@@ -167,7 +167,7 @@ def pieces(job, run):
     return res
 
 
-def shrink(im, w, h):
+def shrink(im, w, h, soft=False):
     """Once, premultiplied, then a light sharpening of the colours: the owner calls soft small icons blurry."""
     a = np.asarray(im).astype(float)
     al = a[..., 3:] / 255
@@ -176,8 +176,8 @@ def shrink(im, w, h):
     o = np.stack(ch, -1)
     o[..., :3] /= np.maximum(o[..., 3:], 1) / 255
     o = np.asarray(image(o))
-    rgb = Image.fromarray(o[..., :3]).filter(ImageFilter.UnsharpMask(1.0, 50, 1))
-    alpha = np.clip((o[..., 3].astype(float) - 24) * 255 / 200, 0, 255)
+    rgb = Image.fromarray(o[..., :3]).filter(ImageFilter.UnsharpMask(1.0, 20 if soft else 50, 1))
+    alpha = o[..., 3].astype(float) if soft else np.clip((o[..., 3].astype(float) - 24) * 255 / 200, 0, 255)
     return image(np.dstack([np.asarray(rgb).astype(float), alpha]))
 
 
@@ -186,9 +186,9 @@ LIMIT_HUE = [0, 35, 60, 85, 130, 165, 200, 235, 270, 300, 325, 360]
 LIMIT = [66, 80, 74, 80, 90, 60, 40, 44, 60, 60, 76, 66]
 
 
-def grade(im, strength=1):
+def grade(im, strength=1, ink=True):
     """Codex colours -> the paint box of the game: chroma bent softly under the limit of its hue, indigo turned to steel blue,
-    the outline to brown-black. strength 1.2 = allowed to be 20 % louder."""
+    the outline to brown-black (ink=False: the outline keeps its own colour). strength 1.2 = allowed to be 20 % louder."""
     a = np.asarray(im).astype(float)
     L, x, y = np.moveaxis(color.rgb2lab(a[..., :3] / 255), -1, 0)
     c, h = np.hypot(x, y), np.degrees(np.arctan2(y, x)) % 360
@@ -199,7 +199,7 @@ def grade(im, strength=1):
     red = np.clip(1 - np.abs((h - 30 + 180) % 360 - 180) / 30, 0, 1)
     L, c = L - (c - soft) * 0.4 * red, soft       # a calmer red must not turn pink
     x, y = c * np.cos(np.radians(h)), c * np.sin(np.radians(h))
-    dark = np.clip((24 - L) / 12, 0, 1) * 0.8
+    dark = np.clip((24 - L) / 12, 0, 1) * 0.8 * ink
     x, y = x + (5 - x) * dark, y + (2 - y) * dark
     a[..., :3] = color.lab2rgb(np.stack([L, x, y], -1)) * 255
     return image(a)
@@ -207,7 +207,9 @@ def grade(im, strength=1):
 
 def build(pic, cell, f):
     """One cut picture -> the icon at the size of the game. Per icon in the job: scale, dx, dy, angle, card, disc, colour,
-    tint [r, g, b] 0-1 = multiplies the white parts only (an icy snowman next to a white one)."""
+    tint [r, g, b] 0-1 = multiplies the white parts only (an icy snowman next to a white one).
+    gamma 1.3 = deeper colours, the white parts stay white.
+    "soft": true for the whole job = outline in the dark colour of the object and softer edges, like the materials i215-i238."""
     if f['kind'] == 'skill':
         frame, area = skill()
         s = min(pic.size)
@@ -222,8 +224,12 @@ def build(pic, cell, f):
         pic = pic.crop(pic.getchannel('A').point(lambda v: 255 * (v > 100)).getbbox())
     bw, bh = f['box']
     k = min(bw / pic.width, bh / pic.height) * cell.get('scale', 1)
-    pic = shrink(pic, max(1, round(pic.width * k)), max(1, round(pic.height * k)))
-    pic = grade(pic, cell.get('colour', 1))
+    pic = shrink(pic, max(1, round(pic.width * k)), max(1, round(pic.height * k)), f.get('soft'))
+    pic = grade(pic, cell.get('colour', 1), not f.get('soft'))
+    if cell.get('gamma'):
+        q = np.asarray(pic).astype(float)
+        q[..., :3] = 255 * (q[..., :3] / 255) ** cell['gamma']
+        pic = image(q)
     if cell.get('tint'):
         a = np.asarray(pic).astype(float)
         hi, lo = a[..., :3].max(-1), a[..., :3].min(-1)
