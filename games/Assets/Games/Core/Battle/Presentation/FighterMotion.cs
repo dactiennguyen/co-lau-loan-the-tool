@@ -11,7 +11,7 @@ namespace Games.Core.Battle.Presentation
         readonly Func<int, int>? _rand;
         readonly int _motions;
         int _homeX, _homeY;
-        int _hitsLeft, _delay, _pending, _speedX, _speedY, _targetX, _targetY, _hop, _lastStep, _dodgeX = BattleFighterSpec.Away;
+        int _hitsLeft, _delay, _pending, _speedX, _speedY, _targetX, _targetY, _hop, _lastStep, _throwLoops, _dodgeX = BattleFighterSpec.Away;
         bool _forward, _miss, _block, _heavy, _dodging, _sounded;
         int _playerMotion;
 
@@ -389,6 +389,7 @@ namespace Games.Core.Battle.Presentation
                         {
                             SwingStart();
                             Set(BattleFighterSpec.Swing);
+                            _throwLoops = 0;
                             ThrowIfStrikes();
                         }
                     }
@@ -408,14 +409,19 @@ namespace Games.Core.Battle.Presentation
         /// <summary>
         /// Bản làm lại (khác game gốc, 18/12): gọi ở tick 0 của một vòng vung (vừa tới nơi hoặc vừa trúng). Vòng này dài
         /// <c>L</c> tick; tick cuối vòng về chỗ nếu số nhát còn lại khi đó <c>≤ 0</c>, không thì vòng sau mở bằng một lần trúng
-        /// đúng <c>L</c> tick sau. Số nhát giảm 1 mỗi tick, nên trúng khi số nhát bây giờ <c>≥ L</c> và động tác vung lặp
-        /// (docs/app/battle-fighters.md#quái-ném-hiệu-ứng-động-tác-5-và-6).
+        /// đúng <c>L</c> tick sau. Số nhát giảm 1 mỗi tick, nên trúng khi số nhát bây giờ <c>≥ L</c> và động tác vung lặp.
+        /// Vòng ngắn hơn <see cref="BattleFighterSpec.Throw.MinFlight"/> thì bay qua vài vòng (vẫn nổ đúng một lần trúng), cái trước tới
+        /// nơi rồi mới ném cái sau (docs/app/battle-fighters.md#quái-ném-hiệu-ứng-động-tác-5-và-6).
         /// </summary>
         void ThrowIfStrikes()
         {
+            if (_throwLoops > 0 && --_throwLoops > 0) return; // cái trước còn đang bay
             int length = Math.Max(1, Length(BattleFighterSpec.Swing));
-            if (Throw == null || !Loops(BattleFighterSpec.Swing) || _hitsLeft < length) return;
-            Throw(length, !_miss);
+            int loops = (BattleFighterSpec.Throw.MinFlight + length - 1) / length;
+            int flight = loops * length;
+            if (Throw == null || !Loops(BattleFighterSpec.Swing) || _hitsLeft < flight) return;
+            _throwLoops = loops;
+            Throw(flight, !_miss);
         }
 
         /// <summary>

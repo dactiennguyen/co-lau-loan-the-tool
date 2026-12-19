@@ -29,7 +29,10 @@ namespace Games.Tests
             var struck = new List<int>();
             int t = 0;
             mob.Throw += (flight, burst) => throws.Add((t, flight, burst));
-            mob.Sound += key => { if (HitSounds.Contains(key)) struck.Add(t); };
+            // Vòng vung 1 tick chỉ kêu ở lần trúng đầu: đếm cả lúc người chơi vào động tác đau.
+            void Strike() { if (struck.Count == 0 || struck[^1] != t) struck.Add(t); }
+            mob.Sound += key => { if (HitSounds.Contains(key)) Strike(); };
+            player.StateSet += state => { if (state == BattleFighterSpec.Hurt) Strike(); };
             mob.Attack(player, hits, miss, false, false, false, false);
             for (t = 0; t < 400; t++)
             {
@@ -58,6 +61,31 @@ namespace Games.Tests
                 Assert.AreEqual(struck[i], throws[i].tick + throws[i].flight, "nổ đúng tick trúng");
                 Assert.IsTrue(throws[i].burst);
             }
+        }
+
+        [TestCase(1, 11)]
+        [TestCase(1, 12)]
+        [TestCase(1, 31)]
+        [TestCase(2, 11)]
+        [TestCase(2, 20)]
+        public void A_very_short_swing_throws_one_shot_at_a_time_and_each_lands_on_a_strike(int swing, int hits)
+        {
+            (List<(int tick, int flight, bool burst)> throws, List<int> struck) = Run(swing, hits);
+            Assert.Greater(throws.Count, 0);
+            for (int i = 0; i < throws.Count; i++)
+            {
+                Assert.GreaterOrEqual(throws[i].flight, BattleFighterSpec.Throw.MinFlight, "bay đủ lâu để thấy");
+                CollectionAssert.Contains(struck, throws[i].tick + throws[i].flight, "nổ đúng tick trúng");
+                if (i > 0) Assert.GreaterOrEqual(throws[i].tick, throws[i - 1].tick + throws[i - 1].flight, "cái trước tới nơi rồi mới ném tiếp");
+            }
+        }
+
+        [Test]
+        public void Fire_monkey_really_swings_for_one_tick_and_throws()
+        {
+            FxSheet monkey = Fx("mobs/100099.fx.bytes");
+            Assert.AreEqual(1, monkey.Action(BattleFighterSpec.Swing).Ticks.Length);
+            Assert.IsTrue(MobThrow.Usable(monkey));
         }
 
         [Test]

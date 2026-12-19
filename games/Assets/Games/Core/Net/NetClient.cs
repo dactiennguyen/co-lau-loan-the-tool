@@ -101,6 +101,9 @@ namespace Games.Core.Net
             }
             catch (Exception e)
             {
+                // Lần nối đã bị bỏ (Disconnect, hay đã có kết nối mới) mà báo hỏng muộn, ví dụ tra tên máy chủ bị treo: ghi vào đây thì
+                // kết nối mới bị coi như đã báo đóng, lúc nó rớt sẽ không có Closed.
+                if (!ReferenceEquals(_conn, conn)) return false;
                 LastError = conn.CloseReason ?? e.Message;
                 LastCause = conn.Cause == CloseCause.None ? CloseCause.Transport : conn.Cause;
                 _closedReported = true;

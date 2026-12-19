@@ -126,6 +126,8 @@ namespace Games.Core.Battle.Presentation
             public const int FlightAction = 5, BurstAction = 6;
             /// <summary>Số hiệu ứng cùng lúc: một cái đang bay + một cái đang nổ, thêm một cho chắc.</summary>
             public const int Pool = 3;
+            /// <summary>Bay ít nhất chừng này tick: vòng vung ngắn hơn (Hỏa Hầu, Voi Mập… 1 tick) thì bay qua vài vòng.</summary>
+            public const int MinFlight = 3;
         }
 
         // docs/app/battle-fighters.md#vết-chém-sqee

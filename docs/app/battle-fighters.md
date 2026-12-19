@@ -367,6 +367,9 @@ Chủ game muốn quái có hiệu ứng riêng (vệt chém, sóng nước) th�
 - **Lúc ném**: tick 0 của mỗi vòng vung mà cuối vòng sẽ trúng: lúc tới nơi (`b(1)`) và mỗi lần trúng (`Impact`) trừ lần cuối.
   Vòng dài `L` tick; tick cuối vòng về chỗ khi số nhát còn lại `≤ 0`, mà số nhát giảm 1 mỗi tick, nên vòng có trúng khi số
   nhát bây giờ `≥ L` và động tác vung lặp (`FighterMotion.ThrowIfStrikes`, sự kiện `Throw(L, !trượt)`).
+- **Vòng vung ngắn** (19/12): vài quái vung chỉ 1 tick (Hỏa Hầu `100099`, Voi Mập, Quái Điểu…), ném mỗi vòng thì hiệu ứng chớp ngay
+  trên mình quái mà không kịp bay. Vòng ngắn hơn 3 tick (`BattleFighterSpec.Throw.MinFlight`) thì bay qua vài vòng, vẫn nổ đúng một
+  lần trúng, và cái trước tới nơi rồi mới ném cái sau.
 - **Bay** `L` tick (Hổ Tinh 5, Gà Điên 8 nếu có): động tác 5 chạy không lặp từ tick 0 (hết bảng thì giữ bước cuối), đi thẳng từ
   tâm hộp quái lúc ném tới tâm hộp người bị đánh (tính lại mỗi tick, người chơi né/nảy thì theo). Tới nơi đúng tick trúng
   (người chơi đau, âm `atk_hit`). Ví dụ Gà Điên `n = 31` ([dòng thời gian](#quái-ăn-kiếm)): ném tick 2, 10, 18, nổ 10, 18, 26.
@@ -380,7 +383,7 @@ Chủ game muốn quái có hiệu ứng riêng (vệt chém, sóng nước) th�
 
 Code: `Core/Battle/Presentation/MobThrow.cs`, `BattleFighterSpec.Throw`, `FighterMotion.Throw`, `FighterView.ShowThrows`.
 Thử: `MobThrowTests` (mỗi lần trúng đúng một lần ném, nổ đúng tick trúng với vòng vung 3/5/8 tick và số nhát 11–40; trượt
-không nổ; vung không lặp thì không ném; tấm Hổ Tinh `100189` / `100229` ném được, Gà Điên không).
+không nổ; vung không lặp thì không ném; tấm Hổ Tinh `100189` / `100229` ném được, Gà Điên không; vòng 1 và 2 tick bay ít nhất 3 tick, mỗi lúc một cái).
 
 ### `com.mh.sqll`: đội, chỗ đứng, thứ tự vẽ
 
