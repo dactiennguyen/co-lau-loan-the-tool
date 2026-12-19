@@ -24,6 +24,10 @@ namespace Games.Core.Net
         /// lưu xong, lỗi database). Mật khẩu đã đổi hay tài khoản bị khoá thì bước đăng nhập của lần thử sau từ chối ngay.</summary>
         public const int EnterRefusals = 3;
 
+        /// <summary>Vào lại được rồi mà rớt tiếp trong chừng này thì tính là chưa yên: lần nối lại sau chờ <see cref="RetryDelay"/> rồi mới
+        /// thử và đếm tiếp số lần, để hộp chờ có nút về màn Đăng nhập và không đăng nhập dồn dập.</summary>
+        public static readonly TimeSpan StableAfter = TimeSpan.FromSeconds(10);
+
         /// <summary>Từ lần thử này hộp chờ có nút về màn Đăng nhập (nối lại được ngay thì không cần hiện).</summary>
         public const int CancelFromAttempt = 2;
 

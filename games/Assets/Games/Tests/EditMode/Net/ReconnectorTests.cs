@@ -40,6 +40,7 @@ namespace Games.Tests
             Assert.AreEqual(ReconnectStepOutcome.Refused, ReconnectStepResult.Failed(false, CloseCause.Protocol, "gói sai").Outcome);
             Assert.AreEqual(ReconnectStepOutcome.Lost, ReconnectStepResult.Failed(false, CloseCause.Transport, "đứt").Outcome);
             Assert.AreEqual(ReconnectStepOutcome.Lost, ReconnectStepResult.Failed(false, CloseCause.Client, "hết giờ").Outcome);
+            Assert.AreEqual(ReconnectStepOutcome.Final, ReconnectStepResult.Failed(false, CloseCause.Server, "Vào game ở nơi khác", true).Outcome, "bị đẩy ra");
             Assert.AreEqual("Server đầy", ReconnectStepResult.Failed(false, CloseCause.Server, "Server đầy").Message);
         }
 
@@ -153,6 +154,44 @@ namespace Games.Tests
             result = Run(new Reconnector(steps, new FakeDelay().Wait));
             Assert.AreEqual((ReconnectEnd.Refused, ReconnectSpec.EnterRefusals), (result.End, result.Attempts));
             Assert.AreEqual("Nhân vật đang thoát", result.Message);
+        }
+
+        // Máy khác đăng nhập đúng lúc đang vào lại: thử nữa là đẩy máy đó ra.
+        [Test]
+        public void Being_kicked_while_entering_stops_at_once()
+        {
+            var steps = new ScriptedSteps();
+            steps.EnterResults.Enqueue(ReconnectStepResult.Final("Tài khoản vừa vào game ở nơi khác"));
+            var delay = new FakeDelay();
+            ReconnectResult result = Run(new Reconnector(steps, delay.Wait));
+            Assert.AreEqual((ReconnectEnd.Refused, 1), (result.End, result.Attempts));
+            Assert.AreEqual("Tài khoản vừa vào game ở nơi khác", result.Message);
+            Assert.IsEmpty(delay.Waits);
+        }
+
+        [Test]
+        public void Dropping_right_after_entering_waits_and_keeps_counting()
+        {
+            var steps = new ScriptedSteps();
+            var delay = new FakeDelay();
+            var attempts = new List<int>();
+            var r = new Reconnector(steps, delay.Wait, delay.Clock);
+            r.AttemptStarted += attempts.Add;
+            Assert.AreEqual((ReconnectEnd.Entered, 1), (Run(r).End, r.Attempt));
+            Assert.IsEmpty(delay.Waits);
+
+            // Vào được rồi rớt ngay, hai lần liền: chờ rồi mới thử, số lần đếm tiếp nên hộp chờ có nút về màn Đăng nhập.
+            delay.Now += TimeSpan.FromSeconds(1);
+            Assert.AreEqual(ReconnectEnd.Entered, Run(r).End);
+            delay.Now += TimeSpan.FromSeconds(1);
+            Assert.AreEqual(ReconnectEnd.Entered, Run(r).End);
+            CollectionAssert.AreEqual(new[] { 1, 2, 3 }, attempts);
+            CollectionAssert.AreEqual(new[] { ReconnectSpec.RetryDelay, ReconnectSpec.RetryDelay }, delay.Waits);
+
+            // Chơi yên một lúc rồi mới rớt: như lần đầu, thử ngay.
+            delay.Now += ReconnectSpec.StableAfter;
+            Assert.AreEqual((ReconnectEnd.Entered, 1), (Run(r).End, r.Attempt));
+            Assert.AreEqual(2, delay.Waits.Count);
         }
 
         [Test]

@@ -67,6 +67,9 @@ namespace Games.Core.Net
         /// <summary>Lần <see cref="Closed"/> gần nhất là do server đóng kèm câu báo (gói Kicked hay Error), không phải đứt mạng.</summary>
         public bool ByServer { get; private set; }
 
+        /// <summary>Như <see cref="ByServer"/>, riêng gói Kicked: bị đẩy ra, đừng tự vào lại (<see cref="GameConnection.Kicked"/>).</summary>
+        public bool Kicked { get; private set; }
+
         /// <summary>Vì sao kết nối gần nhất đóng hay lần nối gần nhất hỏng (<see cref="CloseCause.None"/> khi đang mở): chỉ
         /// <see cref="CloseCause.Transport"/> mới tự nối lại (<see cref="ReconnectPolicy"/>).</summary>
         public CloseCause LastCause { get; private set; }
@@ -83,7 +86,7 @@ namespace Games.Core.Net
             _conn?.Dispose();
             _closedReported = false;
             _closedReason = null;
-            ByServer = false;
+            ByServer = Kicked = false;
             LastCause = CloseCause.None;
             var conn = _factory();
             conn.InWorld = _inWorld;
@@ -128,6 +131,7 @@ namespace Games.Core.Net
                 _closedReported = true;
                 LastError = reason;
                 ByServer = _conn.ByServer;
+                Kicked = _conn.Kicked;
                 LastCause = _conn.Cause;
                 Requests.FailAll(reason);
                 Closed?.Invoke(reason);
@@ -155,7 +159,7 @@ namespace Games.Core.Net
             _conn = null;
             _connecting = null;
             _closedReason = null;
-            ByServer = false;
+            ByServer = Kicked = false;
             LastCause = cause;
             conn?.Close(reason);
             Requests.FailAll(reason);

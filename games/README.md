@@ -110,7 +110,9 @@ Không nối lại sau "vào game ở nơi khác" là cố ý: nối lại sẽ 
    `RetryDelay` = 3 s cộng ngẫu nhiên tới 1 s (mỗi lần nối tối đa 10 s) [số của bản làm lại]. Bước nào đứt mạng thì thử lần sau; server từ
    chối (đăng nhập sai vì mật khẩu đã đổi, khoá, server đầy, sai phiên bản) thì về màn Đăng nhập ngay với câu của server (hộp thông báo).
    Riêng từ chối ở bước vào game (nhân vật chưa thoát xong, lỗi database) thường là tạm thời: thử lại, `EnterRefusals` = 3 lần liền mới
-   thôi. Hết 5 phút: về màn Đăng nhập với câu "Mất kết nối máy chủ: …" như cũ.
+   thôi. Bị đẩy ra (gói Kicked: máy khác vừa vào game, quản trị viên) hay bộ ảnh trên máy hỏng thì thôi ngay (`ReconnectStepOutcome.Final`).
+   Vào lại được mà rớt tiếp trong `StableAfter` = 10 s thì chờ `RetryDelay` rồi mới thử và đếm tiếp số lần (hộp chờ có nút về màn Đăng
+   nhập). Hết 5 phút: về màn Đăng nhập với câu "Mất kết nối máy chủ: …" như cũ.
 4. Vào lại được và đã nhận đủ khu, túi, độ bền (`WorldScreen.EntryArrived`: server gửi Map trước, mạng chậm thì các gói kia về sau):
    tự động đang chạy lúc mất kết nối thì màn bản đồ gửi lại gói bắt đầu nếu vẫn ở bản đồ đó
    (`AutoFarmController.Restore`, lấy khu đang đứng vì server chọn lại khu); khác bản đồ thì thôi. Đang tạm dừng lúc mất kết

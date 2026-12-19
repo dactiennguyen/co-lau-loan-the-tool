@@ -98,6 +98,9 @@ namespace Games.Core.Net
         /// <see cref="CloseReason"/> là nguyên câu của server.</summary>
         public bool ByServer { get; private set; }
 
+        /// <summary>Như <see cref="ByServer"/>, riêng gói Kicked: bị đẩy ra (máy khác vào game, quản trị viên, khoá tài khoản).</summary>
+        public bool Kicked { get; private set; }
+
         /// <summary>Gọi một lần khi kết nối đóng, trên luồng nền: Unity chỉ nên ghi cờ ở đây, xử lý trong luồng chính.</summary>
         public event Action<string>? Closed;
 
@@ -254,6 +257,7 @@ namespace Games.Core.Net
             if (f.Opcode == Opcodes.S2C.Error || f.Opcode == Opcodes.S2C.Kicked)
             {
                 CloseReason = SafeReason(f);
+                Kicked = f.Opcode == Opcodes.S2C.Kicked;
                 ByServer = true;
             }
             if (Volatile.Read(ref _inboxCount) >= MaxInbox)

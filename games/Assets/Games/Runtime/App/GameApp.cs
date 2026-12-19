@@ -533,7 +533,8 @@ namespace Games
             NetSession Net => _app.Services.Network;
 
             ReconnectStepResult Failed(string message) =>
-                ReconnectStepResult.Failed(Net != null && Net.State == ConnectionState.Connected, Net != null ? Net.Cause : CloseCause.Transport, message);
+                ReconnectStepResult.Failed(Net != null && Net.State == ConnectionState.Connected, Net != null ? Net.Cause : CloseCause.Transport, message,
+                    Net != null && Net.Kicked);
 
             public async Task<ReconnectStepResult> Connect()
             {
@@ -564,7 +565,7 @@ namespace Games
                         return ReconnectStepResult.Ok;
                     case EnterOutcome.ContentFailed:
                         Net?.Disconnect(L.T("app.disconnect.content_error"));
-                        return ReconnectStepResult.Refused(error);
+                        return ReconnectStepResult.Final(error); // ảnh trên máy hỏng: đã chờ hai lượt, thử nữa chỉ bắt chờ thêm vài phút
                     default:
                         return Failed(error);
                 }

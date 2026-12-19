@@ -163,12 +163,13 @@ namespace Games.Tests
                         Thread.Sleep(5);
                     }
                     Assert.IsNotNull(closed, kick ? "bị đẩy" : "server đóng");
+                    Assert.AreEqual(kick, net.Kicked, "gói Kicked");
                     Assert.AreEqual(kick, net.ByServer, together ? "Kicked chung lần đọc với Welcome" : "Kicked gói riêng");
                     // games/README.md#kết-nối-lại: bị đẩy ra thì không tự nối lại (đánh nhau với máy kia), server đóng im lặng thì có.
                     Assert.AreEqual(kick ? CloseCause.Server : CloseCause.Transport, net.LastCause);
                     if (kick) Assert.AreEqual(locked, closed);
                     net.Disconnect();
-                    Assert.IsFalse(net.ByServer, "đóng từ phía client thì xoá cờ");
+                    Assert.IsFalse(net.ByServer || net.Kicked, "đóng từ phía client thì xoá cờ");
                     Assert.AreEqual(CloseCause.Client, net.LastCause, "đăng xuất, đổi chế độ: không nối lại");
                 }
             }

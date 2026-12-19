@@ -47,6 +47,9 @@ namespace Games
         /// <summary>Lần đóng gần nhất là server đóng kèm câu báo (<see cref="NetClient.ByServer"/>).</summary>
         public bool ByServer => Client.ByServer;
 
+        /// <summary>Lần đóng gần nhất là bị đẩy ra (<see cref="NetClient.Kicked"/>).</summary>
+        public bool Kicked => Client.Kicked;
+
         /// <summary>Vì sao lần đóng gần nhất xảy ra (<see cref="NetClient.LastCause"/>): chỉ đứt mạng mới tự nối lại.</summary>
         public CloseCause Cause => Client.LastCause;
 

@@ -15,6 +15,10 @@ namespace Games.Core.Net
         /// <summary>Server trả lời "không" (sai mật khẩu vì đã đổi, khoá tài khoản, sai phiên bản, server đầy, vào game ở nơi khác):
         /// thôi, về màn Đăng nhập với câu đó.</summary>
         Refused,
+
+        /// <summary>Như <see cref="Refused"/> nhưng bước nào cũng thôi ngay: bị đẩy ra (máy khác vừa vào game, thử nữa là đẩy máy đó ra
+        /// lại), hay lỗi của app mà thử lại cũng gặp.</summary>
+        Final,
     }
 
     public readonly struct ReconnectStepResult
@@ -36,12 +40,15 @@ namespace Games.Core.Net
 
         public static ReconnectStepResult Refused(string? message) => new ReconnectStepResult(ReconnectStepOutcome.Refused, message);
 
+        public static ReconnectStepResult Final(string? message) => new ReconnectStepResult(ReconnectStepOutcome.Final, message);
+
         /// <summary>
-        /// Một bước hỏng: kết nối còn mở là server đã trả lời từ chối; kết nối đã đóng thì xem <paramref name="cause"/>: server đóng
+        /// Một bước hỏng: bị đẩy ra (<paramref name="kicked"/>) thì thôi hẳn; kết nối còn mở là server đã trả lời từ chối; kết nối đã đóng thì xem <paramref name="cause"/>: server đóng
         /// kèm câu báo hay gói sai khung là từ chối, còn lại là đứt mạng.
         /// </summary>
-        public static ReconnectStepResult Failed(bool stillConnected, CloseCause cause, string? message)
+        public static ReconnectStepResult Failed(bool stillConnected, CloseCause cause, string? message, bool kicked = false)
         {
+            if (kicked && !stillConnected) return Final(message);
             if (stillConnected || cause == CloseCause.Server || cause == CloseCause.Protocol) return Refused(message);
             return Lost(message);
         }
@@ -96,7 +103,8 @@ namespace Games.Core.Net
     /// <summary>
     /// Tự nối lại sau khi đứt mạng lúc đang trong game (games/README.md#kết-nối-lại): trong <see cref="ReconnectSpec.Window"/>, mỗi lần
     /// nối → đăng nhập → vào game, cách nhau <see cref="ReconnectSpec.RetryDelay"/>. Bước nào đứt mạng thì thử lại từ đầu; server từ chối
-    /// thì dừng ngay, riêng bước vào game thì sau <see cref="ReconnectSpec.EnterRefusals"/> lần liền. Các bước chạy trên luồng gọi
+    /// thì dừng ngay, riêng bước vào game thì sau <see cref="ReconnectSpec.EnterRefusals"/> lần liền (<see cref="ReconnectStepOutcome.Final"/> thì ngay). Vào được
+    /// rồi rớt tiếp trong <see cref="ReconnectSpec.StableAfter"/> thì lần chạy sau đếm tiếp số lần thử và chờ trước khi thử. Các bước chạy trên luồng gọi
     /// <see cref="Run"/> (Unity: luồng chính).
     /// </summary>
     public sealed class Reconnector
@@ -104,6 +112,7 @@ namespace Games.Core.Net
         readonly IReconnectSteps _steps;
         readonly Func<TimeSpan, CancellationToken, Task> _delay;
         readonly Func<TimeSpan> _clock;
+        TimeSpan? _enteredAt;
 
         /// <param name="delay">chờ giữa hai lần thử; null: <see cref="Task.Delay(TimeSpan, CancellationToken)"/>.</param>
         /// <param name="clock">đồng hồ tính <see cref="Window"/> (app đưa giờ app thật sự chạy); null: đồng hồ đơn điệu.</param>
@@ -125,7 +134,7 @@ namespace Games.Core.Net
         /// <summary>Đang chạy <see cref="Run"/>.</summary>
         public bool Running { get; private set; }
 
-        /// <summary>Lần thử đang chạy (từ 1), 0 khi chưa chạy.</summary>
+        /// <summary>Lần thử đang chạy hay lần cuối đã chạy (từ 1), 0 khi chưa chạy.</summary>
         public int Attempt { get; private set; }
 
         /// <summary>Bắt đầu một lần thử (số lần thử, từ 1).</summary>
@@ -135,13 +144,16 @@ namespace Games.Core.Net
         {
             if (Running) throw new InvalidOperationException("Reconnector.Run is already running");
             Running = true;
-            Attempt = 0;
+            bool unstable = _enteredAt is { } at && _clock() - at < ReconnectSpec.StableAfter;
+            int first = unstable ? Attempt + 1 : 1;
+            _enteredAt = null;
+            Attempt = first - 1;
             string? last = null;
             int enterRefusals = 0;
             try
             {
                 TimeSpan until = _clock() + Window;
-                for (int i = 1; ; i++)
+                for (int i = first; ; i++)
                 {
                     if (i > 1)
                     {
@@ -177,7 +189,10 @@ namespace Games.Core.Net
                     switch (r.Outcome)
                     {
                         case ReconnectStepOutcome.Ok:
+                            _enteredAt = _clock();
                             return new ReconnectResult(ReconnectEnd.Entered, null, i);
+                        case ReconnectStepOutcome.Final:
+                            return new ReconnectResult(ReconnectEnd.Refused, r.Message, i);
                         case ReconnectStepOutcome.Refused:
                             if (!entering || ++enterRefusals >= ReconnectSpec.EnterRefusals)
                                 return new ReconnectResult(ReconnectEnd.Refused, r.Message, i);
