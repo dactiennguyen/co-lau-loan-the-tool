@@ -711,7 +711,7 @@ tab **Lô mã dùng một lần**. Lưu thẳng trong database (không qua nháp
 | `PATCH /gift-batches/{id}` | `{disabled}` | 404 | một lô |
 | `PUT /gift-batches/{id}/time` | `{from, until}`: `yyyy-MM-dd HH:mm` hay `yyyy-MM-dd`, giờ Việt Nam; thay cả hai, không gửi, `null` hay trống là bỏ (dùng được ngay, vĩnh viễn) | 400 khi sai dạng hay `from` không trước `until`; 404 | một lô |
 | `GET /gift-batches/{id}/codes?used=&limit=&offset=` | | `used` `true` chỉ mã đã dùng, `false` chưa dùng; `limit` tối đa 200; 404 | trang `{code, usedBy, usedName, usedAt}` theo thứ tự chữ |
-| `GET /gift-batches/{id}/export?used=` | | 404 | `{codes}`: cả danh sách (nút tải `.txt` mã chưa dùng) |
+| `GET /gift-batches/{id}/export?used=` | | 404 | `{codes}`: cả danh sách (nút tải `.txt` và nút sao chép mã chưa dùng) |
 
 ## Thống kê mã quà tặng
 

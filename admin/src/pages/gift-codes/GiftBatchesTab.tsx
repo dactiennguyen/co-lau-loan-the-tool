@@ -19,11 +19,12 @@ import {
   Typography,
   type TableColumnsType,
 } from 'antd'
-import { ClockCircleOutlined, DownloadOutlined, EyeOutlined, PauseCircleOutlined, PlayCircleOutlined, PlusOutlined } from '@ant-design/icons'
+import { ClockCircleOutlined, CopyOutlined, DownloadOutlined, EyeOutlined, PauseCircleOutlined, PlayCircleOutlined, PlusOutlined } from '@ant-design/icons'
 import { useItemNames } from '@/components/config/ItemSelect'
 import { Guarded } from '@/components/Guarded'
 import { AdminWorldService } from '@/services/adminWorld.service'
-import { errorMessage } from '@/lib/apiError'
+import { errorMessage, toApiError } from '@/lib/apiError'
+import { copyLater } from '@/lib/clipboard'
 import { formatCount, formatTime } from '@/lib/format'
 import { giftTimeBad, type GiftTimes } from '@/lib/giftTime'
 import type { GiftBatch, GiftBatchCreate } from '@/types'
@@ -54,6 +55,28 @@ function download(name: string, codes: string[]) {
   a.download = name
   a.click()
   URL.revokeObjectURL(url)
+}
+
+/** Sao chép mã chưa dùng của một lô, mỗi dòng một mã; có `count` thì chỉ lấy chừng đó mã đầu danh sách. */
+function useCopyUnused() {
+  const { message } = App.useApp()
+  const [copying, setCopying] = useState<number | null>(null)
+  async function copy(b: GiftBatch, count?: number) {
+    setCopying(b.id)
+    try {
+      const codes = AdminWorldService.exportGiftBatch(b.id, false).then((all) => {
+        if (all.length === 0) throw new Error('Lô không còn mã chưa dùng')
+        return all.slice(0, count)
+      })
+      await copyLater(codes.then((c) => c.join('\n')))
+      message.success(`Đã sao chép ${formatCount((await codes).length)} mã chưa dùng`)
+    } catch (err) {
+      message.error(toApiError(err).message)
+    } finally {
+      setCopying(null)
+    }
+  }
+  return { copying, copy }
 }
 
 function CreateModal({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -192,6 +215,8 @@ function TimeModal({ batch, onClose }: { batch: GiftBatch | null; onClose: () =>
 function CodesDrawer({ batch, onClose }: { batch: GiftBatch | null; onClose: () => void }) {
   const [page, setPage] = useState(1)
   const [filter, setFilter] = useState<'all' | 'used' | 'unused'>('all')
+  const [count, setCount] = useState(50)
+  const { copying, copy } = useCopyUnused()
   const used = filter === 'all' ? undefined : filter === 'used'
   const q = useQuery({
     queryKey: [KEY, 'codes', batch?.id, filter, page],
@@ -200,19 +225,39 @@ function CodesDrawer({ batch, onClose }: { batch: GiftBatch | null; onClose: () 
   })
   return (
     <Drawer title={batch ? `Mã của lô ${batch.name}` : ''} open={batch != null} onClose={onClose} size={560} destroyOnHidden>
-      <Segmented
-        style={{ marginBottom: 12 }}
-        value={filter}
-        onChange={(v) => {
-          setFilter(v as typeof filter)
-          setPage(1)
-        }}
-        options={[
-          { value: 'all', label: 'Tất cả' },
-          { value: 'unused', label: 'Chưa dùng' },
-          { value: 'used', label: 'Đã dùng' },
-        ]}
-      />
+      <Space wrap style={{ justifyContent: 'space-between', width: '100%', marginBottom: 12 }}>
+        <Segmented
+          value={filter}
+          onChange={(v) => {
+            setFilter(v as typeof filter)
+            setPage(1)
+          }}
+          options={[
+            { value: 'all', label: 'Tất cả' },
+            { value: 'unused', label: 'Chưa dùng' },
+            { value: 'used', label: 'Đã dùng' },
+          ]}
+        />
+        <Space.Compact>
+          <InputNumber
+            min={1}
+            max={BATCH_MAX}
+            precision={0}
+            value={count}
+            onChange={(v) => setCount(Number(v ?? 1))}
+            aria-label="Số mã sao chép"
+            style={{ width: 80 }}
+          />
+          <Button
+            icon={<CopyOutlined />}
+            title="Lấy từ đầu danh sách mã chưa dùng"
+            loading={copying != null}
+            onClick={() => batch && void copy(batch, count)}
+          >
+            Sao chép mã chưa dùng
+          </Button>
+        </Space.Compact>
+      </Space>
       {q.error && <Alert type="error" showIcon title={errorMessage(q.error, 'Không đọc được')} style={{ marginBottom: 12 }} />}
       <Table
         rowKey="code"
@@ -260,6 +305,7 @@ export function GiftBatchesTab() {
   const [viewing, setViewing] = useState<GiftBatch | null>(null)
   const [timing, setTiming] = useState<GiftBatch | null>(null)
   const [busy, setBusy] = useState<number | null>(null)
+  const { copying, copy } = useCopyUnused()
   const toggle = useMutation({
     mutationFn: ({ id, disabled }: { id: number; disabled: boolean }) => AdminWorldService.setGiftBatchDisabled(id, disabled),
     onSettled: () => {
@@ -364,7 +410,7 @@ export function GiftBatchesTab() {
     {
       title: '',
       key: 'act',
-      width: 165,
+      width: 195,
       render: (_, b) => (
         <Space size={4}>
           {/* Gia hạn làm mã hết hạn lại đổi được ra quà: cần thêm Tặng đồ/tiền. */}
@@ -380,6 +426,17 @@ export function GiftBatchesTab() {
           {/* Mã chưa dùng đổi được ra quà: xem, tải mã cần thêm Tặng đồ/tiền. */}
           <Guarded need={['rewards.view', 'gift']}>
             <Button size="small" icon={<EyeOutlined />} aria-label={`Xem mã của lô ${b.name}`} title="Xem mã" onClick={() => setViewing(b)} />
+          </Guarded>
+          <Guarded need={['rewards.view', 'gift']}>
+            <Button
+              size="small"
+              icon={<CopyOutlined />}
+              aria-label={`Sao chép mã chưa dùng của lô ${b.name}`}
+              title="Sao chép hết mã chưa dùng"
+              disabled={b.used >= b.total}
+              loading={copying === b.id}
+              onClick={() => void copy(b)}
+            />
           </Guarded>
           <Guarded need={['rewards.view', 'gift']}>
             <Button
