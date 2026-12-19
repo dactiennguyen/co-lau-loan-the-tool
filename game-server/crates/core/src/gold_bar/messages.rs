@@ -62,7 +62,7 @@ impl Msg for GoldBarNotice {
     }
 }
 
-/// Chữ của thư mang thưởng (ghi vào database lúc gửi); `times`: số lần đổi sau trận đó.
+/// Chữ của thư mang thưởng (ghi vào database lúc gửi); `times`: số lần đổi ra loại tiền của thư sau trận đó.
 #[derive(Debug, Clone, PartialEq, Eq, EnumIter)]
 pub enum GoldBarText {
     MailTitle,

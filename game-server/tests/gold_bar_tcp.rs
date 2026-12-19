@@ -415,12 +415,12 @@ async fn a_full_bar_is_exchanged_first_then_next_and_a_new_week_starts_over() {
     exchange_flow(store, addr, &MEMORY_CLOCK, "vang_03", "VangBa").await;
 }
 
-/// Gửi qua thư: ví không đổi tới lúc nhận, mỗi trận một thư (hai trận cùng một ms vẫn hai thư), nhận được đúng số tiền.
+/// Gửi qua thư: ví không đổi tới lúc nhận, mỗi trận một thư cho mỗi loại tiền (hai trận cùng một ms vẫn hai thư), nhận được đúng số tiền.
 async fn mail_flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, user: &str, name: &str) {
     let (mut r, mut w) = new_player(addr, user, name).await;
     let id = store.character(user).await.unwrap().unwrap().id;
 
-    // Đầy 3 lần một lúc: 10 Ken và 2 × 10.000 Xu trong một thư.
+    // Đầy 3 lần một lúc: một thư 10 Ken, một thư 2 × 10.000 Xu.
     set_bar(&store, user, 3 * CAP - 1).await;
     let a = battle(&mut r, &mut w).await;
     assert_eq!(a.result, 1);
@@ -437,20 +437,32 @@ async fn mail_flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, user: &str
         (a.info.character.luong, a.info.character.gold_bar),
         (0, a.gold - 1)
     );
-    let mails = store.mails(id, 50).await.unwrap();
-    assert_eq!(mails.len(), 1);
+    let mut mails = store.mails(id, 50).await.unwrap();
+    mails.sort_by_key(|m| m.id);
+    let got: Vec<_> = mails
+        .iter()
+        .map(|m| (m.body.as_str(), m.luong, m.xu, m.expires_at))
+        .collect();
     assert_eq!(
-        (mails[0].title.as_str(), mails[0].body.as_str()),
-        (
-            "Thưởng Thanh vàng",
-            "Thanh vàng của bạn đã đầy 3 lần. Bấm nhận để lấy thưởng."
-        )
+        got,
+        [
+            (
+                "Thanh vàng của bạn đã đầy 1 lần. Bấm nhận để lấy thưởng.",
+                10,
+                0,
+                None
+            ),
+            (
+                "Thanh vàng của bạn đã đầy 2 lần. Bấm nhận để lấy thưởng.",
+                0,
+                20_000,
+                None
+            ),
+        ]
     );
-    assert_eq!(
-        (mails[0].luong, mails[0].xu, mails[0].expires_at),
-        (10, 20_000, None)
-    );
-    assert_eq!(a.mails, [(mails[0].id, mails[0].title.clone())]);
+    assert!(mails.iter().all(|m| m.title == "Thưởng Thanh vàng"));
+    let ids: Vec<_> = mails.iter().map(|m| (m.id, m.title.clone())).collect();
+    assert_eq!(a.mails, ids);
 
     // Trận sau, đồng hồ đứng yên: vẫn là một thư mới, không mất thưởng.
     set_bar(&store, user, CAP - 1).await;
@@ -460,7 +472,7 @@ async fn mail_flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, user: &str
         ["Thanh vàng đã đầy, 10.000 Xu đã gửi vào Hòm thư."]
     );
     let mails = store.mails(id, 50).await.unwrap();
-    assert_eq!(mails.len(), 2);
+    assert_eq!(mails.len(), 3);
     assert_eq!(mails.iter().map(|m| m.xu).sum::<u64>(), 30_000);
     assert_eq!(b.mails.len(), 1);
 

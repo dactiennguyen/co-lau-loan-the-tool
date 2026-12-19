@@ -85,7 +85,7 @@ Khoá `snow_event` của trang quản trị, cả `[snow_event]` của `data/wor
 
 `event_id`, `box_seq`, `build_seq`, `closed` do server đặt mỗi lần lưu (`snow::carry`). Sửa khi đợt chưa đóng là cùng đợt, người chơi giữ số đã làm; giờ mới sau khi đóng là đợt mới, đếm lại từ 0. Lưu xong người đang online thấy ngay.
 
-Cảnh báo khi lưu (không chặn): bỏ đợt đang mở; tắt công tắc khi đang mở; bỏ một mốc khi đang mở; sửa mốc của đợt đã hết; bỏ một loại hộp; `limit` thấp hơn mốc sử dụng của chính hộp đó; quà hiếm trong hộp ra nhiều hơn mặc định quá 3 lần; nguyên liệu không có chỗ lấy.
+Cảnh báo khi lưu (không chặn): bỏ đợt đang mở; tắt công tắc khi đang mở; bỏ một mốc khi đang mở; sửa mốc của đợt đã hết; bỏ một loại hộp; `limit` thấp hơn mốc sử dụng của chính hộp đó (cũng báo ở ô nhập của tab hộp, và trong log lúc server khởi động khi đã đặt giờ sự kiện); quà hiếm trong hộp ra nhiều hơn mặc định quá 3 lần; nguyên liệu không có chỗ lấy.
 
 ## Lưu
 

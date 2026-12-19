@@ -103,7 +103,7 @@ pub fn due(r: &GoldBarRules, c: &Character) -> bool {
 /// Đổi thưởng khi thanh đầy: còn đủ `cap` điểm thì trừ `cap` và trả một thưởng; phần dư giữ trong thanh. Lần đầu của tài
 /// khoản trong kỳ (`first_day` chưa thuộc kỳ này) trả `first` rồi ghi `first_day = today`; các lần sau trả `next`.
 /// `via_mail` tắt: thưởng vào ví; ví không còn chỗ (tiền ở mức tối đa) thì dừng, điểm giữ nguyên. `via_mail` bật: ví không
-/// đổi, nơi gọi gửi thư [`mail`] trong cùng transaction. Trả các lần đã đổi theo thứ tự.
+/// đổi, nơi gọi gửi thư [`mails`] trong cùng transaction. Trả các lần đã đổi theo thứ tự.
 pub fn settle(
     r: &GoldBarRules,
     c: &mut Character,
@@ -173,28 +173,33 @@ pub fn settle(
     done
 }
 
-/// Thư Hệ Thống mang thưởng của các lần đổi `done` sau một trận (một thư, cộng theo loại tiền), không hết hạn. `key`: khoá
-/// chống trùng, mỗi lần gửi một khoá riêng (trùng khoá thì thư không được gửi). `done` rỗng thì không có thư.
-pub fn mail(done: &[Exchange], key: String, text: Translate) -> Option<NewMail> {
-    if done.is_empty() {
-        return None;
-    }
-    let times = done.len() as u32;
-    let mut m = NewMail::system(
-        text(&MailText::Sender),
-        text(&GoldBarText::MailTitle),
-        text(&GoldBarText::MailBody { times }),
-    )
-    .with_key(key);
+/// Thư Hệ Thống mang thưởng của các lần đổi `done` sau một trận, không hết hạn: mỗi loại tiền một thư, theo thứ tự đổi. Nhận
+/// thư là nhận hết hay không nhận gì, nên Ken để chung với Xu sẽ kẹt theo khi ví Xu đầy. `key`: khoá chống trùng, mỗi lần gọi
+/// phải ra một khoá riêng (trùng khoá thì thư không được gửi). `done` rỗng thì không có thư.
+pub fn mails(done: &[Exchange], mut key: impl FnMut() -> String, text: Translate) -> Vec<NewMail> {
+    let mut sums: Vec<(Currency, u32, u64)> = Vec::new();
     for e in done {
-        let money = match e.currency {
-            Currency::Xu => &mut m.xu,
-            Currency::XuKhoa => &mut m.xu_khoa,
-            Currency::Luong => &mut m.luong,
-        };
-        *money = money.saturating_add(e.amount);
+        match sums.iter_mut().find(|s| s.0 == e.currency) {
+            Some(s) => (s.1, s.2) = (s.1 + 1, s.2.saturating_add(e.amount)),
+            None => sums.push((e.currency, 1, e.amount)),
+        }
     }
-    Some(m)
+    sums.into_iter()
+        .map(|(currency, times, amount)| {
+            let mut m = NewMail::system(
+                text(&MailText::Sender),
+                text(&GoldBarText::MailTitle),
+                text(&GoldBarText::MailBody { times }),
+            )
+            .with_key(key());
+            match currency {
+                Currency::Xu => m.xu = amount,
+                Currency::XuKhoa => m.xu_khoa = amount,
+                Currency::Luong => m.luong = amount,
+            }
+            m
+        })
+        .collect()
 }
 
 #[cfg(test)]

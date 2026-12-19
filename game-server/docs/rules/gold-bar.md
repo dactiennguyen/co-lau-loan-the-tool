@@ -44,8 +44,9 @@ trong khi thanh ≥ cap:
   **10.000 Xu**.
 - Điểm một trận đủ nhiều lần `cap` thì đổi nhiều lần liền nhau (lần đầu rồi các lần sau), tối đa `EXCHANGES_MAX` = 100 lần
   mỗi trận; phần còn lại đổi ở trận thắng sau (chỉ gặp khi `cap` vừa bị hạ thấp).
-- **Cách trao** (`via_mail`, chủ game chọn 19/12, mặc định **bật**): bật thì ví không đổi, mọi thưởng sau một trận nằm trong
-  **một thư Hệ Thống** "Thưởng Thanh vàng" (cộng theo loại tiền, không hết hạn), người chơi tự nhận ở
+- **Cách trao** (`via_mail`, chủ game chọn 19/12, mặc định **bật**): bật thì ví không đổi, thưởng sau một trận nằm trong thư Hệ
+  Thống "Thưởng Thanh vàng" không hết hạn, **mỗi loại tiền một thư** (19/12: nhận thư là nhận hết hay không nhận gì, để chung thì ví Xu
+  đầy làm kẹt cả Ken), người chơi tự nhận ở
   [Hòm thư](mail.md); ai đầy thanh cũng được gửi. Tắt thì cộng thẳng vào ví như trước. Bản sửa `gold_bar` đã lưu trước khi có
   ô này được hiểu là bật.
 - Chỉ khi cộng thẳng: thưởng không còn chỗ trong ví (loại tiền đó đã ở mức tối đa): dừng, điểm giữ nguyên (thanh có thể vượt `cap`), báo
@@ -134,7 +135,7 @@ ngược lại.
 - `tests/gold_bar_tcp.rs` (bộ nhớ, và PostgreSQL khi có `TEST_DATABASE_URL`): điểm sau trận thắng, cộng dồn, vào lại game,
   thua không cộng, đổi lần đầu / lần sau / 4 lần một lúc / tuần mới, lịch sử, nguồn `gold_bar` của lịch sử đồ.
 - `tests/arena_tcp.rs`: trận với người kết thúc với 0 điểm, thanh của cả hai bên không đổi.
-- `via_mail`: `crates/core` (ví không đổi, một thư đủ các thưởng, ví đầy vẫn đổi), `tests/gold_bar_tcp.rs` (bộ nhớ và PostgreSQL:
+- `via_mail`: `crates/core` (ví không đổi, mỗi loại tiền một thư, ví đầy vẫn đổi), `tests/gold_bar_tcp.rs` (bộ nhớ và PostgreSQL:
   MailNew ngay sau trận, hai thư cùng một ms, Nhận hết vào ví).
 - `crates/core/src/tuning/tests.rs`: khoá `gold_bar` thay luật và kiểm số; bản vá `battle` cũ còn `xu_per_gold` vẫn áp được.
 - `crates/admin/src/tests/gold_bar.rs`: khoá `gold_bar` (đọc, sai luật, áp dụng, về mặc định), quyền, lịch sử và các lọc.

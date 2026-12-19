@@ -250,6 +250,9 @@ fn a_limit_below_a_milestone_warns_and_a_huge_one_is_refused() {
     let warned = save_warnings(&on, &low, T);
     assert_eq!(warned.len(), 1, "{warned:?}");
     assert!(warned[0].contains("499 hộp, ít hơn mốc 500 hộp"));
+    assert_eq!(limit_warnings(&low), warned, "lúc khởi động cũng báo");
+    let free = with(|r| r.recipes[0].limit = 0);
+    assert!(limit_warnings(&free).is_empty() && limit_warnings(&cat()).is_empty());
     let mut huge = cat();
     huge.snow_event.recipes[0].limit = 100_001;
     assert_eq!(huge.problems().len(), 1);

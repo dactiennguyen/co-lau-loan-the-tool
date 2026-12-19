@@ -152,6 +152,11 @@ impl CatalogCell {
                 }
             }
         }
+        let cat = self.load();
+        if cat.snow_event.events_on() {
+            let found = game_core::snow::limit_warnings(&cat);
+            warnings.extend(found.into_iter().map(|w| format!("snow_event: {w}")));
+        }
         Ok(warnings)
     }
 }

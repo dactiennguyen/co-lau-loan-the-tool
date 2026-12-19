@@ -54,8 +54,9 @@ pub(crate) async fn settle(
                 }
                 let done = gold_bar::settle(rules, &mut p.character, first_day, today, &mut step);
                 if rules.via_mail {
-                    let mail = gold_bar::mail(&done, mail_key(at), crate::text::translate());
-                    p.outbox.extend(mail.map(|mail| Queued { at, mail }));
+                    let mails = gold_bar::mails(&done, || mail_key(at), crate::text::translate());
+                    p.outbox
+                        .extend(mails.into_iter().map(|mail| Queued { at, mail }));
                 }
                 let end = Holdings::of_player(p);
                 gained = history::diff(&start, &end);

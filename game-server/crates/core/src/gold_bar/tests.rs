@@ -327,7 +327,7 @@ fn the_reward_currency_is_the_admins_choice() {
 }
 
 #[test]
-fn by_mail_the_wallet_is_untouched_and_one_mail_carries_every_reward() {
+fn by_mail_the_wallet_is_untouched_and_each_currency_has_its_own_mail() {
     let r = GoldBarRules::default();
     // Ví Xu đã đầy: gửi thư thì vẫn đổi, thưởng chờ trong thư.
     let mut c = hero(1, 35_000);
@@ -354,15 +354,35 @@ fn by_mail_the_wallet_is_untouched_and_one_mail_carries_every_reward() {
     );
 
     let text = |m: &dyn crate::action::Msg| m.key().to_string();
-    let m = mail(&done, "k".into(), &text).unwrap();
-    assert_eq!((m.luong, m.xu, m.xu_khoa), (10, 20_000, 0));
-    assert_eq!((m.items.len(), m.expires_at), (0, None));
-    assert_eq!(m.key.as_deref(), Some("k"));
-    assert_eq!(
-        (m.title.as_str(), m.body.as_str()),
-        ("gold-bar.mail_title", "gold-bar.mail_body")
-    );
-    assert_eq!(mail(&[], "k".into(), &text), None);
+    let mut n = 0;
+    let mut key = || {
+        n += 1;
+        format!("k{n}")
+    };
+    let got = mails(&done, &mut key, &text);
+    // Ví Xu đầy: thư Xu chờ, thư Ken vẫn nhận được ngay.
+    let money: Vec<_> = got.iter().map(|m| (m.luong, m.xu, m.xu_khoa)).collect();
+    assert_eq!(money, [(10, 0, 0), (0, 20_000, 0)]);
+    let keys: Vec<_> = got.iter().map(|m| m.key.as_deref()).collect();
+    assert_eq!(keys, [Some("k1"), Some("k2")], "mỗi thư một khoá");
+    for m in &got {
+        assert_eq!((m.items.len(), m.expires_at), (0, None));
+        assert_eq!(
+            (m.title.as_str(), m.body.as_str()),
+            ("gold-bar.mail_title", "gold-bar.mail_body")
+        );
+    }
+    assert!(mails(&[], &mut key, &text).is_empty());
+    // Hai mức cùng loại tiền thì chung một thư.
+    let same: Vec<Exchange> = done
+        .iter()
+        .map(|e| Exchange {
+            currency: Currency::Xu,
+            ..*e
+        })
+        .collect();
+    let got = mails(&same, &mut key, &text);
+    assert_eq!((got.len(), got[0].xu, got[0].luong), (1, 20_010, 0));
 }
 
 #[test]

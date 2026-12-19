@@ -470,6 +470,31 @@ pub fn carry(cur: &SnowRules, next: &mut SnowRules, now: u64) {
     }
 }
 
+/// Mốc hộp cao hơn giới hạn chế của loại hộp đó: không ai nhận được. Báo lúc lưu, và lúc khởi động khi sự kiện bật (bản sửa
+/// lưu trước khi có `limit` nhận giới hạn mặc định mà không qua lần lưu nào).
+pub fn limit_warnings(cat: &Catalog) -> Vec<String> {
+    let r = &cat.snow_event;
+    r.recipes
+        .iter()
+        .filter(|x| x.limit > 0)
+        .filter_map(|x| {
+            let top = r
+                .box_milestones
+                .iter()
+                .filter(|m| m.item == x.item)
+                .map(|m| m.need)
+                .max()?;
+            (top > x.limit).then(|| {
+                format!(
+                    "{}: cả đợt chế tối đa {} hộp, ít hơn mốc {top} hộp, nên không ai chế đủ để nhận mốc đó",
+                    cat.item_name(x.item),
+                    x.limit
+                )
+            })
+        })
+        .collect()
+}
+
 /// Cảnh báo (không chặn) khi lưu bản `next` (catalog đã áp dụng là `cat`) lúc `now`, sau `carry`.
 pub fn save_warnings(cur: &SnowRules, cat: &Catalog, now: u64) -> Vec<String> {
     let next = &cat.snow_event;
@@ -517,21 +542,7 @@ pub fn save_warnings(cur: &SnowRules, cat: &Catalog, now: u64) -> Vec<String> {
             ));
         }
     }
-    for r in next.recipes.iter().filter(|r| r.limit > 0) {
-        let top = next
-            .box_milestones
-            .iter()
-            .filter(|m| m.item == r.item)
-            .map(|m| m.need)
-            .max();
-        if let Some(need) = top.filter(|&need| need > r.limit) {
-            out.push(format!(
-                "{}: cả đợt chế tối đa {} hộp, ít hơn mốc {need} hộp, nên không ai chế đủ để nhận mốc đó",
-                cat.item_name(r.item),
-                r.limit
-            ));
-        }
-    }
+    out.extend(limit_warnings(cat));
     let sources: HashSet<u32> = next
         .map_drops
         .items
