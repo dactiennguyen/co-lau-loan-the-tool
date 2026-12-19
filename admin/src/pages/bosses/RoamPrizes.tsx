@@ -230,34 +230,39 @@ function PrizeCard({
         </Space>
       }
     >
-      <Space orientation="vertical" size={8} style={{ width: '100%', minWidth: 0 }}>
-        <GiftWheel
-          parts={picks.map((x, i) => ({ label: `${itemName(x.item, names.get(x.item)?.name)} ×${fmt(x.qty)}`, value: x.weight, color: barColor(i) }))}
-        />
-        <Table<Row>
-          rowKey="_key"
-          size="small"
-          columns={columns}
-          dataSource={keyed(picks)}
-          pagination={false}
-          scroll={{ x: 'max-content' }}
-          locale={{ emptyText: 'Chưa có món nào' }}
-        />
-        <Button
-          size="small"
-          icon={<PlusOutlined />}
-          disabled={picks.length >= ROAM_PRIZE_LIMITS.picks}
-          onClick={() =>
-            set((p) => {
-              const w = addRow(weights, pinned)
-              p.push({ ...NEW_PICK })
-              setWeights(p, w)
-            })
-          }
-        >
-          Thêm món
-        </Button>
-      </Space>
+      {/* Màn rộng: vòng tròn cạnh bảng món; màn hẹp: xuống dòng. */}
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: '8px 20px' }}>
+        <div style={{ flex: '1 1 240px', minWidth: 0 }}>
+          <GiftWheel
+            parts={picks.map((x, i) => ({ label: `${itemName(x.item, names.get(x.item)?.name)} ×${fmt(x.qty)}`, value: x.weight, color: barColor(i) }))}
+          />
+        </div>
+        <Space orientation="vertical" size={8} style={{ flex: '4 1 640px', minWidth: 0 }}>
+          <Table<Row>
+            rowKey="_key"
+            size="small"
+            columns={columns}
+            dataSource={keyed(picks)}
+            pagination={false}
+            scroll={{ x: 'max-content' }}
+            locale={{ emptyText: 'Chưa có món nào' }}
+          />
+          <Button
+            size="small"
+            icon={<PlusOutlined />}
+            disabled={picks.length >= ROAM_PRIZE_LIMITS.picks}
+            onClick={() =>
+              set((p) => {
+                const w = addRow(weights, pinned)
+                p.push({ ...NEW_PICK })
+                setWeights(p, w)
+              })
+            }
+          >
+            Thêm món
+          </Button>
+        </Space>
+      </div>
     </Card>
   )
 }

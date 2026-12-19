@@ -92,6 +92,7 @@ const EventsPage = lazyPage(() => import('@/pages/events/EventsPage'), 'EventsPa
 const BossesPage = lazyPage(() => import('@/pages/bosses/BossesPage'), 'BossesPage')
 const WorldBossConfigPage = lazyPage(() => import('@/pages/bosses/BossesPage'), 'WorldBossConfigPage')
 const MapBossesPage = lazyPage(() => import('@/pages/bosses/MapBossesPage'), 'MapBossesPage')
+const RoamBossesPage = lazyPage(() => import('@/pages/bosses/RoamBossesPage'), 'RoamBossesPage')
 const BossHistoryPage = lazyPage(() => import('@/pages/bosses/BossHistoryPage'), 'BossHistoryPage')
 const OpsMetricsPage = lazyPage(() => import('@/pages/stats/OpsMetricsPage'), 'OpsMetricsPage')
 const DropStatsPage = lazyPage(() => import('@/pages/stats/DropStatsPage'), 'DropStatsPage')
@@ -409,6 +410,8 @@ export const MENU: MenuGroup[] = [
           { path: '/bosses', label: 'Boss thế giới', page: BossesPage },
           { path: '/bosses/world', label: 'Cấu hình boss thế giới', title: 'Boss thế giới: lịch, máu, thưởng', page: WorldBossConfigPage, keys: ['world_bosses'] },
           { path: '/bosses/map', label: 'Boss bản đồ', title: 'Boss bản đồ', page: MapBossesPage, keys: ['map_bosses'] },
+          // Cùng khoá `map_bosses` với Boss bản đồ (như Cánh với `gear`): Tổng quan cấu hình dẫn tới tab trên.
+          { path: '/bosses/roam', label: 'Yêu Ma Loạn Thế', title: 'Yêu Ma Loạn Thế: xuất hiện, cách đánh, phần thưởng', page: RoamBossesPage },
           { path: '/bosses/history', label: 'Lịch sử', title: 'Lịch sử boss thế giới', page: BossHistoryPage },
         ],
       },
