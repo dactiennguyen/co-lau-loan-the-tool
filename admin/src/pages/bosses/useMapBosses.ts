@@ -2,13 +2,12 @@ import { useEffect, useMemo } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useConfigDraft, useLeaveGuard } from '@/hooks/useConfigDraft'
 import { LIVE_MS } from '@/hooks/useStatusQueries'
+import { sameValue } from '@/lib/sameValue'
 import { mutate } from '@/pages/drops/BandsEditor'
 import { AdminEventsService } from '@/services/adminEvents.service'
 import type { MapBossDef } from '@/types'
 
 export const MAP_BOSS_STATUS = ['admin-map-bosses']
-
-const same = (a?: MapBossDef, b?: MapBossDef) => JSON.stringify(a) === JSON.stringify(b)
 
 /** Bản nháp `map_bosses` và trạng thái sống, dùng chung cho tab Boss bản đồ và tab Yêu Ma Loạn Thế. */
 export function useMapBosses() {
@@ -37,6 +36,6 @@ export function useMapBosses() {
       }),
     /** `draft`: khác bản đang chạy; `custom`: khác mặc định. */
     stateOf: (b: MapBossDef): 'draft' | 'custom' | null =>
-      !same(b, running.get(b.spawn)) ? 'draft' : !same(b, defaults.get(b.spawn)) ? 'custom' : null,
+      !sameValue(b, running.get(b.spawn)) ? 'draft' : !sameValue(b, defaults.get(b.spawn)) ? 'custom' : null,
   }
 }

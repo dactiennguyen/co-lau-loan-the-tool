@@ -8,7 +8,8 @@ import type { ConfigDraft } from '@/hooks/useConfigDraft'
 import { useCan } from '@/hooks/usePerms'
 import { errorMessage } from '@/lib/apiError'
 import { formatCount } from '@/lib/format'
-import { resetPart, zoneRanges } from '@/lib/mapBoss'
+import { ROAM_KEEP, resetPart, zoneRanges } from '@/lib/mapBoss'
+import { sameValue } from '@/lib/sameValue'
 import { AdminEventsService } from '@/services/adminEvents.service'
 import type { MapBossDef, MapBossRow } from '@/types'
 import { MAP_BOSS_STATUS } from './useMapBosses'
@@ -162,18 +163,28 @@ export function RespawnButton({ row, roam, bySpawn }: { row?: MapBossRow; roam?:
  * Trả phần của tab về mặc định trong bản nháp (chưa lưu). Hai tab chung khoá `map_bosses`: nút Về mặc định của
  * `ConfigBar` sẽ xoá luôn phần của tab kia mà ở đây không thấy.
  */
-export function PartReset({ cfg, mine, name }: { cfg: ConfigDraft<MapBossDef[]>; mine: (b: MapBossDef) => boolean; name: string }) {
+export function PartReset({
+  cfg,
+  mine,
+  name,
+  keepPrizes,
+}: {
+  cfg: ConfigDraft<MapBossDef[]>
+  mine: (b: MapBossDef) => boolean
+  name: string
+  keepPrizes?: boolean
+}) {
   const { message } = App.useApp()
   const { draft, info } = cfg
-  const next = draft && info ? resetPart(draft, info.default, mine) : null
+  const next = draft && info ? resetPart(draft, info.default, mine, keepPrizes ? ROAM_KEEP : []) : null
   return (
-    <Tooltip title={`Nạp số mặc định của ${name} vào nháp, chưa lưu; tab kia giữ nguyên`}>
+    <Tooltip title={`Nạp số mặc định của ${name} vào nháp, chưa lưu; ${keepPrizes ? 'phần quà đã đặt và tab kia' : 'tab kia'} giữ nguyên`}>
       <Button
         icon={<RollbackOutlined />}
-        disabled={!next || JSON.stringify(next) === JSON.stringify(draft)}
+        disabled={!next || sameValue(next, draft)}
         onClick={() => {
           cfg.setDraft(next)
-          message.info('Đã nạp số mặc định vào nháp, bấm Áp dụng để lưu')
+          message.info(`Đã nạp số mặc định vào nháp${keepPrizes ? ', quà đã đặt giữ nguyên' : ''}; bấm Áp dụng để lưu`)
         }}
       >
         Về mặc định

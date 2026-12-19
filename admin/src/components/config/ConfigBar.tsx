@@ -20,6 +20,7 @@ import { keyEditNeed } from '@/lib/perms'
 import type { ConfigDraft } from '@/hooks/useConfigDraft'
 import { errorMessage, errorProblems } from '@/lib/apiError'
 import { formatTime } from '@/lib/format'
+import { sameValue } from '@/lib/sameValue'
 import type { ApplyResult, ConfigChange, ConfigVersionRow } from '@/types'
 
 const show = (v: unknown) => (v === undefined ? '—' : typeof v === 'string' ? v : JSON.stringify(v))
@@ -259,7 +260,7 @@ export function ConfigBar<T>({ cfg, extra, partReset }: { cfg: ConfigDraft<T>; e
     })
   }
 
-  const defaultDraft = info ? JSON.stringify(info.default) === JSON.stringify(cfg.draft) : true
+  const defaultDraft = info ? sameValue(info.default, cfg.draft) : true
   const drift = info?.defaultChanged || info?.baseUnknown
   const driftActions = (
     <Space wrap size={6}>

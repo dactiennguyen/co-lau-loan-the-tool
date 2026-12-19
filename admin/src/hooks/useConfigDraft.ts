@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useBlocker } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { stableJson } from '@/lib/sameValue'
 import { AdminConfigService } from '@/services/adminConfig.service'
 import type { ApplyResult, ConfigKey, ConfigValue } from '@/types'
 
@@ -20,11 +21,11 @@ export function useConfigDraft<T>(key: ConfigKey) {
   useEffect(() => {
     if (q.data) {
       setDraft(structuredClone(q.data.value))
-      setBase(JSON.stringify(q.data.value))
+      setBase(stableJson(q.data.value))
     }
   }, [q.data])
 
-  const dirty = useMemo(() => draft != null && JSON.stringify(draft) !== base, [draft, base])
+  const dirty = useMemo(() => draft != null && stableJson(draft) !== base, [draft, base])
   const version = q.data?.version ?? 0
 
   const refresh = async () => {

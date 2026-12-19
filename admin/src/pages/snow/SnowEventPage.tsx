@@ -200,7 +200,7 @@ export function SnowEventPage() {
     recipes: (
       <Part title="Công thức hộp quà">
         {r.recipes.length === 0 && <Alert type="warning" showIcon title="Chưa có loại hộp nào: sự kiện không mở được" />}
-        <SnowRecipes list={r.recipes} names={names} set={(fn) => set((d) => fn(d.recipes))} />
+        <SnowRecipes list={r.recipes} milestones={r.box_milestones} names={names} set={(fn) => set((d) => fn(d.recipes))} />
         <Space size={8} wrap>
           <span>Khối Tuyết ra thêm khi mở hộp</span>
           <ItemSelect names={names} value={r.snow_item} onChange={(v) => set((d) => void (d.snow_item = v))} style={{ width: 240 }} />

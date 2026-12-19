@@ -101,6 +101,13 @@ export function tokensPerDay(t: SnowRules['token']): { free: number; bought: num
 }
 
 /** Lỗi nguyên liệu thứ `k` của một hộp (như server). */
+/** Mốc hộp cao nhất mà giới hạn chế của loại hộp này không cho ai chạm tới (như cảnh báo lúc lưu của server), `null` khi ổn. */
+export function unreachableMilestone(r: Pick<SnowRecipe, 'item' | 'limit'>, milestones: SnowRules['box_milestones']): number | null {
+  if (r.limit <= 0) return null
+  const top = Math.max(0, ...milestones.filter((m) => m.item === r.item).map((m) => m.need))
+  return top > r.limit ? top : null
+}
+
 export function materialError(r: SnowRecipe, k: number): string | null {
   const m = r.materials[k]
   if (m.item === r.item) return 'là chính hộp này'

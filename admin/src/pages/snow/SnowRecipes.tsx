@@ -4,19 +4,22 @@ import { ItemSelect } from '@/components/config/ItemSelect'
 import { PercentSlider } from '@/components/config/PercentSlider'
 import { Hint, IntInput } from '@/components/config/fields'
 import { itemName } from '@/lib/constants'
-import { SNOW_LIMITS, materialError } from '@/lib/snowEvent'
+import { formatCount } from '@/lib/format'
+import { SNOW_LIMITS, materialError, unreachableMilestone } from '@/lib/snowEvent'
 import { CURRENCIES } from '@/pages/open/openMath'
-import type { ItemDef, SnowRecipe } from '@/types'
+import type { ItemDef, SnowRecipe, SnowRules } from '@/types'
 
 export const CURRENCY_OPTIONS = CURRENCIES.map((label, value) => ({ value, label }))
 
 /** Các loại hộp chế ở NPC: nguyên liệu, phí, số chế tối đa mỗi người, % ra thêm Khối Tuyết lúc mở. Quà trong hộp ở `SnowBoxes`. */
 export function SnowRecipes({
   list,
+  milestones,
   names,
   set,
 }: {
   list: SnowRecipe[]
+  milestones: SnowRules['box_milestones']
   names: Map<number, ItemDef>
   set: (fn: (d: SnowRecipe[]) => void) => void
 }) {
@@ -65,7 +68,13 @@ export function SnowRecipes({
               <Space size={8} wrap>
                 <span>Mỗi người chế tối đa</span>
                 <IntInput aria-label="Số hộp mỗi người chế tối đa" value={r.limit} max={SNOW_LIMITS.craftLimitMax} width={110} onChange={(v) => set((d) => void (d[i].limit = v))} />
-                <Hint>{r.limit > 0 ? 'hộp trong cả sự kiện' : '0: không giới hạn'}</Hint>
+                {unreachableMilestone(r, milestones) ? (
+                  <Typography.Text type="warning" style={{ fontSize: 12 }}>
+                    Ít hơn mốc {formatCount(unreachableMilestone(r, milestones) ?? 0)} hộp: không ai nhận được mốc đó
+                  </Typography.Text>
+                ) : (
+                  <Hint>{r.limit > 0 ? 'hộp trong cả sự kiện' : '0: không giới hạn'}</Hint>
+                )}
               </Space>
               <Space size={8} wrap>
                 <span>Mở ra thêm Khối Tuyết</span>

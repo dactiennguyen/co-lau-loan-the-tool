@@ -61,6 +61,9 @@ export function RoamBossesPage() {
   const roam = picked && roams.includes(picked) ? picked : roams[0]
   const groupOf = (name: string) => rows.filter((b) => b.roam === name)
 
+  /** Tên quái đang chạy (đổi được ở Quái); `roam` chỉ là mã nhóm trong world.toml, không đổi theo. */
+  const nameOf = (name: string) => groupOf(name).flatMap((b) => bySpawn.get(b.spawn)?.name ?? [])[0] ?? name
+
   /** Tình trạng một con: đang đứng ở đâu, hay bao giờ ra. */
   const liveOf = (name: string) => {
     const g = groupOf(name).flatMap((b) => bySpawn.get(b.spawn) ?? [])
@@ -82,11 +85,19 @@ export function RoamBossesPage() {
             <Link to="/mobs">Quái &amp; đồ rơi</Link>. Lưu chung một mục với <Link to="/bosses/map">Boss bản đồ</Link> nên
             Lịch sử › Quay lại trả cả hai.
           </Typography.Paragraph>
-          <ConfigBar cfg={cfg} partReset={<PartReset cfg={cfg} mine={isRoam} name={ROAM_NAME} />} />
+          <ConfigBar cfg={cfg} partReset={<PartReset cfg={cfg} mine={isRoam} name={ROAM_NAME} keepPrizes />} />
           {status.error && <Alert type="error" showIcon title={errorMessage(status.error, 'Không đọc được trạng thái boss')} />}
           {cfg.query.error && <Alert type="error" showIcon title={errorMessage(cfg.query.error, 'Không đọc được cấu hình')} />}
           {cfg.query.isLoading && <Spin />}
-          {cfg.draft && !roam && <Empty description={`world.toml chưa khai boss ${ROAM_NAME} nào`} />}
+          {cfg.draft && !roam && (
+            <Empty
+              description={
+                cfg.info?.default.some(isRoam)
+                  ? `Bản sửa đã lưu chưa có boss ${ROAM_NAME} nên chúng không ra. Bấm Về mặc định rồi Áp dụng để thêm vào.`
+                  : `world.toml chưa khai boss ${ROAM_NAME} nào`
+              }
+            />
+          )}
           {roam && (
             <Segmented
               aria-label="Chọn boss"
@@ -97,7 +108,7 @@ export function RoamBossesPage() {
                 label: (
                   <div style={{ padding: '6px 8px', lineHeight: 1.35, textAlign: 'left' }}>
                     <div style={{ fontWeight: 600, fontSize: 15 }}>
-                      {name} {groupOf(name).some((b) => stateOf(b) === 'draft') && <Tag color="blue">nháp</Tag>}
+                      {nameOf(name)} {groupOf(name).some((b) => stateOf(b) === 'draft') && <Tag color="blue">nháp</Tag>}
                     </div>
                     <div style={{ fontSize: 12, color: BRAND.textMuted, whiteSpace: 'normal' }}>{brief(name)}</div>
                   </div>

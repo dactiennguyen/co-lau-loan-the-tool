@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { SnowDropItem, SnowRules } from '../types/index.ts'
 import {
+  unreachableMilestone,
   boxTables,
   boxTrack,
   closeAt,
@@ -137,4 +138,12 @@ test('mốc hộp: mỗi hộp một bảng, mã mốc chung một dãy', () => 
   setBoxTrack(d, 824, (f) => void f.milestones.splice(0, 1))
   assert.deepEqual(boxTrack(d, 824).milestones, [])
   assert.equal(d.box_seq, 7)
+})
+
+test('giới hạn chế thấp hơn mốc của chính hộp đó', () => {
+  const rows = [{ item: 818, need: 500 }, { item: 818, need: 1500 }, { item: 819, need: 3000 }] as unknown as SnowRules['box_milestones']
+  assert.equal(unreachableMilestone({ item: 818, limit: 1000 }, rows), 1500)
+  assert.equal(unreachableMilestone({ item: 818, limit: 1500 }, rows), null)
+  assert.equal(unreachableMilestone({ item: 818, limit: 0 }, rows), null)
+  assert.equal(unreachableMilestone({ item: 820, limit: 1 }, rows), null)
 })
