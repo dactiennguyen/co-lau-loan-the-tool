@@ -2266,7 +2266,7 @@ export interface GearSetTier {
   min_quality: number;
 }
 
-/** Một dòng cánh có thể bốc: gốc bốc đều `min..=max` (không nhân phẩm chất), cường hoá cộng vào không quá `cap`. */
+/** Một dòng cánh, cải trang có thể bốc: gốc bốc đều `min..=max` (không nhân phẩm chất), cường hoá cộng vào không quá `cap` (bảng có `plus_percent` không dùng `cap`). */
 export interface WingLine {
   stat: StatKey;
   min: number;
@@ -2281,6 +2281,8 @@ export interface WingRules {
   lines: number;
   pool: WingLine[];
   step: [number, number];
+  /** Có thì thay `step`: mỗi cấp + mọi dòng tăng ngần này % gốc, bảng nhận cả chỉ số thẳng; 0 là không nâng cấp được. Cải trang dùng cách này. */
+  plus_percent?: number;
   /** Trần cường hoá cánh theo cấp NHÂN VẬT (`max_level` tăng dần); rỗng thì theo trần của Pháp sư. */
   plus_cap: { max_level: number; plus: number }[];
   /** Cánh có số dòng, bảng dòng riêng; không có (hay server cũ) thì mọi cánh theo `lines`, `pool` chung. */

@@ -1062,13 +1062,15 @@ export const CLAN_RULES_DEFAULT: ClanRules = {
 export const COSTUME_DEFAULT: WingRules = {
   lines: 3,
   plus_cap: [{ max_level: 1000, plus: 8 }],
-  step: [1, 2],
+  step: [1, 3],
+  plus_percent: 10,
   pool: [
-    { stat: 'hp_pct', min: 2, max: 5, cap: 13, weight: 1 },
-    { stat: 'attack_pct', min: 2, max: 5, cap: 13, weight: 1 },
-    { stat: 'absorb', min: 2, max: 5, cap: 13, weight: 1 },
-    { stat: 'pierce', min: 1, max: 3, cap: 10, weight: 1 },
-    { stat: 'block', min: 1, max: 3, cap: 10, weight: 1 },
-    { stat: 'revive', min: 1, max: 3, cap: 10, weight: 1 },
+    { stat: 'power', min: 10, max: 20, cap: 0, weight: 1 },
+    { stat: 'inner', min: 10, max: 20, cap: 0, weight: 1 },
+    { stat: 'agility', min: 10, max: 20, cap: 0, weight: 1 },
+    { stat: 'vitality', min: 10, max: 20, cap: 0, weight: 1 },
+    { stat: 'attack', min: 10, max: 20, cap: 0, weight: 1 },
+    { stat: 'defense', min: 10, max: 20, cap: 0, weight: 1 },
+    { stat: 'hp', min: 100, max: 200, cap: 0, weight: 1 },
   ],
 }

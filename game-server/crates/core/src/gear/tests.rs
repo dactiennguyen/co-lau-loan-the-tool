@@ -960,6 +960,102 @@ fn a_wing_can_have_its_own_lines() {
     assert_ne!(ensure_roll(&cat, 736, 0), 0);
 }
 
+/// Cải trang: 3 dòng chỉ số thẳng khác nhau, gốc trong khoảng; mỗi cấp + mọi dòng cùng tăng 10% gốc, không theo phẩm chất,
+/// rớt cấp về đúng số cũ (docs/rules/items.md#cải-trang).
+#[test]
+fn costumes_roll_flat_lines_that_all_grow_by_a_percent() {
+    let cat = Catalog::builtin();
+    let c = &cat.gear.costume;
+    assert_eq!((c.lines, c.plus_percent, c.pool.len()), (3, Some(10), 7));
+    let mut rng = Rng::new(3);
+    let mut seen = std::collections::HashSet::new();
+    for _ in 0..2_000 {
+        let roll = new_roll(&mut rng);
+        let base = lines(&cat, 799, roll, 0, 0);
+        assert_eq!(base.len(), 3);
+        let kinds: std::collections::HashSet<_> = base.iter().map(|l| l.stat).collect();
+        assert_eq!(kinds.len(), 3, "không trùng dòng");
+        for l in &base {
+            let r = c.pool.iter().find(|r| r.stat == l.stat).unwrap();
+            assert!((r.min..=r.max).contains(&l.base) && l.plus == 0);
+            assert!(!l.stat.percent());
+            seen.insert((l.stat, l.base));
+        }
+        for plus in 0..=8u8 {
+            let now = lines(&cat, 799, roll, 3, plus);
+            assert_eq!(now, lines(&cat, 799, roll, 0, plus));
+            for (a, b) in now.iter().zip(&base) {
+                assert_eq!((a.stat, a.base), (b.stat, b.base));
+                assert_eq!(a.plus, (a.base * 10 * plus as u32 + 50) / 100);
+            }
+        }
+    }
+    // Ra đủ 7 loại, đủ cả hai đầu khoảng.
+    for r in &c.pool {
+        let of = |v| seen.contains(&(r.stat, v));
+        assert!(of(r.min) && of(r.max) || r.stat == Stat::Hp, "{:?}", r.stat);
+    }
+    assert_eq!(lines(&cat, 799, 0, 0, 8), []);
+}
+
+/// Kiểm bảng cải trang: có `plus_percent` thì nhận chỉ số thẳng, số lớn, không cần `cap`; bỏ đi (bản sửa lưu từ trước) thì theo
+/// luật của cánh. Cảnh báo khi đổi % hay để 0.
+#[test]
+fn the_costume_table_is_checked_by_its_own_rules() {
+    let bad = |f: &dyn Fn(&mut WingRules)| {
+        let mut cat = Catalog::builtin();
+        f(&mut cat.gear.costume);
+        let mut out = Vec::new();
+        problems(&cat, &mut out);
+        out.join("\n")
+    };
+    assert_eq!(bad(&|_| ()), "");
+    assert_eq!(bad(&|c| c.pool[6].max = 50_000), "");
+    assert_eq!(bad(&|c| c.plus_percent = Some(0)), "");
+    assert!(bad(&|c| c.plus_percent = Some(1_001)).contains("plus_percent cần"));
+    assert!(bad(&|c| c.pool[6].max = 2_000_000).contains("Hp: cần min ≤ max"));
+    assert!(bad(&|c| c.pool[0].min = 21).contains("Power: cần min ≤ max"));
+    assert!(bad(&|c| c.pool[0].weight = 0).contains("weight > 0"));
+    // Chỉ số % vẫn đặt được, trần 1000.
+    assert_eq!(bad(&|c| c.pool[0].stat = Stat::Revive), "");
+    assert!(bad(&|c| {
+        c.pool[0].stat = Stat::Revive;
+        c.pool[0].max = 1_001;
+    })
+    .contains("Revive: cần min ≤ max ≤ 1000"));
+    // Không có plus_percent: luật của cánh.
+    let old = bad(&|c| c.plus_percent = None);
+    assert!(old.contains("cải trang chỉ nhận chỉ số %"), "{old}");
+    assert!(old.contains("≤ cap ≤ 1000"), "{old}");
+    assert_eq!(
+        bad(&|c| *c = WingRules {
+            pool: wing_rules().pool,
+            lines: 3,
+            ..WingRules::default()
+        }),
+        ""
+    );
+    // Cánh không tự nhận chỉ số thẳng.
+    let mut cat = Catalog::builtin();
+    cat.gear.wing.pool[0].stat = Stat::Hp;
+    let mut out = Vec::new();
+    problems(&cat, &mut out);
+    assert!(
+        out.iter().any(|x| x.contains("cánh chỉ nhận chỉ số %")),
+        "{out:?}"
+    );
+
+    let def = Catalog::builtin().gear;
+    let mut next = def.clone();
+    assert!(tuning_warnings(&next, &def).is_empty());
+    next.costume.plus_percent = Some(0);
+    let w = tuning_warnings(&next, &def).join("\n");
+    assert!(
+        w.contains("gear.costume khác mặc định") && w.contains("không nâng cấp được"),
+        "{w}"
+    );
+}
+
 /// Cánh bốc được mã; cánh mã 0 vào túi hay có từ trước (lúc vào game) được bốc mã mới, giữ cấp; món khác giữ nguyên.
 /// Cánh không có hệ: không cộng "Đúng hệ".
 #[test]

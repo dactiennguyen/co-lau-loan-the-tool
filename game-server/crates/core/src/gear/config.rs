@@ -249,13 +249,15 @@ pub struct SetTier {
     pub min_quality: u8,
 }
 
-/// Một dòng cánh có thể bốc: gốc bốc đều `min..=max` (không nhân phẩm chất), mỗi lần cường hoá cộng vào không quá `cap`.
+/// Một dòng cánh, cải trang có thể bốc: gốc bốc đều `min..=max` (không nhân phẩm chất), mỗi lần cường hoá cộng vào không
+/// quá `cap`. Bảng có [`WingRules::plus_percent`] không dùng `cap` (để 0).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct WingLine {
     pub stat: Stat,
     pub min: u32,
     pub max: u32,
+    #[serde(default)]
     pub cap: u32,
     #[serde(default = "one")]
     pub weight: u32,
@@ -270,6 +272,11 @@ pub struct WingRules {
     pub lines: u8,
     pub pool: Vec<WingLine>,
     pub step: (u32, u32),
+    /// Có thì thay `step`: mỗi cấp cường hoá **mọi dòng** cùng tăng ngần này % chỉ số gốc của dòng, không có trần dòng, và
+    /// `pool` nhận cả chỉ số thẳng (Cường lực, Sinh lực…). 0: cấp + không cộng gì nên món không nâng cấp được
+    /// (`smith::upgradable`). Cải trang dùng cách này (docs/rules/items.md#cải-trang), cánh theo `step`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub plus_percent: Option<u32>,
     /// Trần cường hoá cánh theo **cấp nhân vật** (`max_level` là cấp nhân vật), thay `smith.plus_cap` (theo cấp món).
     /// Trống thì cánh dùng `smith.plus_cap` như mọi món. Chủ game đặt 07/12: cấp 51 +8, 101 +12, 151 +16. Cánh đã quá
     /// trần (đập trước khi đổi luật) giữ nguyên, chỉ không nâng tiếp.
@@ -299,8 +306,16 @@ impl WingRules {
     }
 }
 
-/// Câu lỗi của một bảng dòng cánh (chung hay riêng), `at` là tên mục.
-fn wing_table_problems(at: &str, lines: u8, pool: &[WingLine], out: &mut Vec<String>) {
+/// Câu lỗi của một bảng dòng cánh, cải trang (chung hay riêng): `at` là tên mục, `what` tên loại món, `flat` là bảng có
+/// [`WingRules::plus_percent`] (nhận chỉ số thẳng, không dùng `cap`).
+fn wing_table_problems(
+    at: &str,
+    what: &str,
+    flat: bool,
+    lines: u8,
+    pool: &[WingLine],
+    out: &mut Vec<String>,
+) {
     if lines == 0 && !pool.is_empty() {
         out.push(format!("{at}: lines phải lớn hơn 0 khi có pool"));
     }
@@ -309,11 +324,28 @@ fn wing_table_problems(at: &str, lines: u8, pool: &[WingLine], out: &mut Vec<Str
     }
     let mut stats = HashSet::new();
     for r in pool {
-        if r.min > r.max || r.max > r.cap || r.cap > PERCENT_MAX || r.weight == 0 {
-            out.push(format!(
-                "{at} {:?}: cần min ≤ max ≤ cap ≤ {PERCENT_MAX}, weight > 0",
-                r.stat
-            ));
+        if flat {
+            let top = if r.stat.percent() {
+                PERCENT_MAX
+            } else {
+                STAT_VALUE_MAX
+            };
+            if r.min > r.max || r.max > top || r.weight == 0 {
+                out.push(format!(
+                    "{at} {:?}: cần min ≤ max ≤ {top}, weight > 0",
+                    r.stat
+                ));
+            }
+        } else {
+            if r.min > r.max || r.max > r.cap || r.cap > PERCENT_MAX || r.weight == 0 {
+                out.push(format!(
+                    "{at} {:?}: cần min ≤ max ≤ cap ≤ {PERCENT_MAX}, weight > 0",
+                    r.stat
+                ));
+            }
+            if !r.stat.percent() {
+                out.push(format!("{at} {:?}: {what} chỉ nhận chỉ số %", r.stat));
+            }
         }
         if !stats.insert(r.stat) {
             out.push(format!("{at} {:?}: khai hai lần", r.stat));
@@ -327,6 +359,7 @@ impl Default for WingRules {
             lines: 0,
             pool: Vec::new(),
             step: (1, 3),
+            plus_percent: None,
             plus_cap: Vec::new(),
             items: Vec::new(),
         }
@@ -470,9 +503,15 @@ pub fn tuning_warnings(next: &GearRules, default: &GearRules) -> Vec<String> {
 
 /// Cảnh báo của một bảng dòng % (`at`: tên mục, `what`: tên loại món).
 fn wing_warnings(at: &str, what: &str, w: &WingRules, d: &WingRules, out: &mut Vec<String>) {
-    if (w.lines, &w.pool, w.step) != (d.lines, &d.pool, d.step) {
+    let rules = |w: &WingRules| (w.lines, w.pool.clone(), w.step, w.plus_percent);
+    if rules(w) != rules(d) {
         out.push(format!(
             "{at} khác mặc định: dòng chỉ số của mọi {what} đã có (kể cả {what} đang đeo) bốc lại từ mã bốc theo bảng mới"
+        ));
+    }
+    if w.plus_percent == Some(0) {
+        out.push(format!(
+            "{at}.plus_percent 0: cấp + không cộng gì, {what} không nâng cấp được"
         ));
     }
     let mut own: Vec<u32> = w.items.iter().chain(&d.items).map(|i| i.item).collect();
@@ -594,7 +633,8 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
 /// Câu lỗi của bảng dòng % của món ô `slot` (`at`: tên mục).
 fn wing_problems(cat: &Catalog, at: &str, slot: EquipSlot, w: &WingRules, out: &mut Vec<String>) {
     let what = slot.label();
-    wing_table_problems(at, w.lines, &w.pool, out);
+    let flat = w.plus_percent.is_some();
+    wing_table_problems(at, what, flat, w.lines, &w.pool, out);
     let mut seen = HashSet::new();
     for i in &w.items {
         let at = format!("{at} {what} {}", i.item);
@@ -611,13 +651,13 @@ fn wing_problems(cat: &Catalog, at: &str, slot: EquipSlot, w: &WingRules, out: &
         if i.pool.is_empty() {
             out.push(format!("{at}: cần ít nhất một dòng trong pool"));
         }
-        wing_table_problems(&at, i.lines, &i.pool, out);
-        for r in i.pool.iter().filter(|r| !r.stat.percent()) {
-            out.push(format!("{at} {:?}: {what} chỉ nhận chỉ số %", r.stat));
-        }
+        wing_table_problems(&at, what, flat, i.lines, &i.pool, out);
     }
     if w.step.0 > w.step.1 || w.step.1 > PERCENT_MAX {
         out.push(format!("{at}: step cần [nhỏ, lớn], lớn ≤ {PERCENT_MAX}"));
+    }
+    if w.plus_percent.is_some_and(|p| p > PERCENT_MAX) {
+        out.push(format!("{at}: plus_percent cần 0–{PERCENT_MAX}"));
     }
     if w.plus_cap
         .windows(2)

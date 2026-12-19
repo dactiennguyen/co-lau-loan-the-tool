@@ -51,21 +51,27 @@ fn a_costume_rolls_three_lines_and_adds_them() {
     assert_ne!(b.roll, 0, "vào túi là có mã bốc");
     let lines = crate::gear::lines(&cat, PIRATE, b.roll, 0, 0);
     assert_eq!(lines.len(), 3);
-    assert!(lines.iter().all(|l| l.stat.percent() && l.total() > 0));
+    assert!(lines.iter().all(|l| !l.stat.percent() && l.total() > 0));
     // Đặt một bảng chắc chắn ra sinh lực để thấy chỉ số đổi khi mặc, khi hết hạn.
     let mut one = cat.clone();
     one.gear.costume.lines = 1;
     one.gear
         .costume
         .pool
-        .retain(|l| l.stat == crate::gear::Stat::HpPct);
-    one.gear.costume.pool[0].min = 50;
-    one.gear.costume.pool[0].max = 50;
-    one.gear.costume.pool[0].cap = 60;
+        .retain(|l| l.stat == crate::gear::Stat::Hp);
+    one.gear.costume.pool[0].min = 150;
+    one.gear.costume.pool[0].max = 150;
     let bare = stats::of(&one, &p);
     wear(&one, &mut p, NOW);
     let worn = stats::of(&one, &p);
-    assert_eq!(worn.max_hp, bare.max_hp * 3 / 2);
+    assert_eq!(worn.max_hp, bare.max_hp + 150);
+    p.equipment[0].plus = 8;
+    assert_eq!(
+        stats::of(&one, &p).max_hp,
+        bare.max_hp + 270,
+        "+10% mỗi cấp"
+    );
+    p.equipment[0].plus = 0;
     p.character.hide_costume = true;
     assert_eq!(stats::of(&one, &p), worn, "ẩn hình vẫn cộng chỉ số");
     p.equipment[0].term = Term::Ended;

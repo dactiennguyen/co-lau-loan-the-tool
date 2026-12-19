@@ -19269,7 +19269,7 @@ name = "Thú cưng Hồ Ly"
 equip = { slot = "pet", level = 1, pet = 9319, attack_pct = 2, hp_pct = 2, crit = 2, fixed = true, durability = 0 }
 
 # Cải trang (docs/rules/items.md#cải-trang): ô costume, không độ bền, cả nam nữ; graphic = tấm hình cả người
-# (140700…140900, meta graphic + 99). Chỉ số bốc theo [gear.costume], nâng cấp được như cánh, có thể có hạn dùng. Chỉ phát
+# (140700…140900, meta graphic + 99). Chỉ số thẳng bốc theo [gear.costume], nâng cấp được tới +8, có thể có hạn dùng. Chỉ phát
 # qua quản trị (thư, mã quà) và hai rương cải trang 802, 803, không bán, không rơi.
 [[item]]
 id = 799
@@ -20487,18 +20487,20 @@ pool = [
   { stat = "revive", min = 1, max = 5, cap = 20 },        # + hồi sinh (battle.revive_hp_percent)
 ]
 
-# Chỉ số cải trang (project đặt 16/12, docs/rules/items.md#cải-trang): cùng cách bốc với cánh, số bằng khoảng nửa cánh vì
-# mặc cùng lúc với cánh; trần +8 mọi cấp nhân vật. Sửa trong admin: Trang bị › Cải trang. Hết hạn thì không cộng.
+# Chỉ số cải trang (docs/rules/items.md#cải-trang): bốc dòng như cánh nhưng là chỉ số thẳng, số thấp (cỡ nhẫn cấp 21–51
+# chưa nâng) vì mặc thêm ngoài bộ đồ và mặc được từ cấp 1; mỗi cấp + mọi dòng tăng plus_percent % gốc, trần +8 mọi cấp nhân
+# vật. Sửa trong admin: Trang bị › Cải trang. Hết hạn thì không cộng.
 [gear.costume]
 lines = 3
-step = [1, 2]
+plus_percent = 10
 plus_cap = [{ max_level = 1000, plus = 8 }]
 pool = [
-  { stat = "hp_pct", min = 2, max = 5, cap = 13 },
-  { stat = "attack_pct", min = 2, max = 5, cap = 13 },
-  { stat = "absorb", min = 2, max = 5, cap = 13 },
-  { stat = "pierce", min = 1, max = 3, cap = 10 },
-  { stat = "block", min = 1, max = 3, cap = 10 },
-  { stat = "revive", min = 1, max = 3, cap = 10 },
+  { stat = "power", min = 10, max = 20 },
+  { stat = "inner", min = 10, max = 20 },
+  { stat = "agility", min = 10, max = 20 },
+  { stat = "vitality", min = 10, max = 20 },
+  { stat = "attack", min = 10, max = 20 },
+  { stat = "defense", min = 10, max = 20 },
+  { stat = "hp", min = 100, max = 200 },
 ]
 

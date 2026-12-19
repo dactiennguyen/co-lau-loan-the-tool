@@ -921,6 +921,35 @@ fn luyen_nguc_rings_are_not_upgraded_but_give_back_what_they_have() {
     assert!(quote_transmute(&cat, &p, &from_ring).ready);
 }
 
+/// Admin để mỗi cấp + cộng 0% thì cải trang không nâng, không nhận Chuyển hoá, không có bản xem trước; món đã có + vẫn Tách
+/// đá lấy lại được. Cánh không đổi.
+#[test]
+fn costumes_whose_plus_adds_nothing_are_not_upgraded() {
+    let mut cat = Catalog::builtin();
+    assert!(upgradable(&cat, 799) && upgradable(&cat, 396));
+    let mut p = player(&cat);
+    put(&mut p, 1, stone(5), 3, 0, true);
+    put(&mut p, 0, 799, 1, 3, false);
+    p.bag[0].roll = 7;
+    let req = UpgradeRequest {
+        careful: false,
+        item: 0,
+        charm: None,
+        stones: vec![(1, 2)],
+    };
+    assert!(quote_upgrade(&cat, &p, &req).ready);
+    assert!(crate::gear::upgrade_preview(&cat, &p, 0).is_some());
+    cat.gear.costume.plus_percent = Some(0);
+    assert!(!upgradable(&cat, 799) && upgradable(&cat, 396));
+    assert_eq!(quote_upgrade(&cat, &p, &req).text, refused(E::NotSuitable));
+    assert!(crate::gear::upgrade_preview(&cat, &p, 0).is_none());
+    assert!(quote_split(&cat, &p, 0).ready);
+    assert_eq!(
+        crate::gear::lines(&cat, 799, 7, 0, 3),
+        crate::gear::lines(&cat, 799, 7, 0, 0)
+    );
+}
+
 /// Cải trang đập như cánh, trần +8, cột riêng của nó khi đặt (docs/rules/items.md#cải-trang); giữ hạn dùng.
 #[test]
 fn costumes_upgrade_like_wings_up_to_plus_8() {
@@ -967,7 +996,7 @@ fn costumes_upgrade_like_wings_up_to_plus_8() {
     assert!(own.1 < wing.1);
     assert_eq!(quote(&cat, 396, 3), wing);
     assert_eq!(split_value(&cat.smith, EquipSlot::Costume, 1), 5);
-    // Nâng thật: một dòng lên 1–2%, hạn dùng còn nguyên.
+    // Nâng thật: mọi dòng lên 10% gốc, hạn dùng còn nguyên.
     let mut p = player(&cat);
     put(&mut p, 1, stone(12), 3, 0, true);
     put(&mut p, 0, 799, 1, 0, false);
@@ -983,13 +1012,9 @@ fn costumes_upgrade_like_wings_up_to_plus_8() {
     assert!(d.success);
     let it = crate::items::at(&p.bag, 0).unwrap();
     assert_eq!((it.plus, it.term), (1, Term::Days(7)));
-    let total = |plus| -> u32 {
-        crate::gear::lines(&cat, 799, 7, 0, plus)
-            .iter()
-            .map(|l| l.total())
-            .sum()
-    };
-    assert!((1..=2).contains(&(total(1) - total(0))));
+    for l in crate::gear::lines(&cat, 799, 7, 0, it.plus) {
+        assert_eq!(l.plus, (l.base + 5) / 10);
+    }
     assert!(!super::pair::reelement_gear(&cat, &p, &p.bag[0].clone()));
     // Hết hạn: không nâng nữa, vẫn tách lấy lại đá.
     p.bag.iter_mut().find(|b| b.slot == 0).unwrap().term = Term::Ended;

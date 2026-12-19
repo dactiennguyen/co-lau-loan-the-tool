@@ -421,6 +421,51 @@ fn gear_patch_carries_the_wing_rules() {
     assert!(e.iter().any(|x| x.contains("nhiều hơn pool")), "{e:?}");
 }
 
+/// `[gear.costume]` trong khoá `gear`: `plus_percent` lưu và đọc lại được; bản sửa kiểu cũ (dòng %, `step`, `cap`, không có
+/// `plus_percent`) vẫn áp dụng và chạy đúng kiểu cũ; không có `costume` thì lấy của world.toml.
+#[test]
+fn gear_patch_carries_both_kinds_of_costume_tables() {
+    let def = cat();
+    let v = Patch::current(GEAR, &def, &def).unwrap().to_json();
+    assert_eq!(v["costume"]["plus_percent"], json!(10));
+    assert!(v["wing"].get("plus_percent").is_none(), "cánh không in");
+
+    let mut new = v.clone();
+    new["costume"]["plus_percent"] = json!(20);
+    new["costume"]["pool"][6]["max"] = json!(5_000);
+    let next = patched(&def, &def, &Patch::from_json(GEAR, &new).unwrap()).unwrap();
+    assert_eq!(next.gear.costume.plus_percent, Some(20));
+    assert_eq!(
+        Patch::current(GEAR, &next, &def).unwrap().to_json()["costume"],
+        new["costume"]
+    );
+
+    let mut old = v.clone();
+    old["costume"] = json!({
+        "lines": 1, "step": [1, 2], "plus_cap": [{ "max_level": 1000, "plus": 8 }],
+        "pool": [{ "stat": "hp_pct", "min": 2, "max": 5, "cap": 13, "weight": 1 }],
+    });
+    let next = patched(&def, &def, &Patch::from_json(GEAR, &old).unwrap()).unwrap();
+    assert_eq!(next.gear.costume.plus_percent, None);
+    let line = |plus| crate::gear::lines(&next, 799, 7, 0, plus)[0];
+    assert_eq!(line(0).stat, crate::gear::Stat::HpPct);
+    for plus in 1..=8 {
+        let (a, b) = (line(plus - 1).total(), line(plus).total());
+        assert!(b <= 13 && ((1..=2).contains(&(b - a)) || b == 13));
+    }
+    // Trộn dòng thẳng vào bảng kiểu cũ thì báo, không lưu được.
+    old["costume"]["pool"][0]["stat"] = json!("hp");
+    let e = patched(&def, &def, &Patch::from_json(GEAR, &old).unwrap()).unwrap_err();
+    assert!(
+        e.iter().any(|x| x.contains("cải trang chỉ nhận chỉ số %")),
+        "{e:?}"
+    );
+
+    old.as_object_mut().unwrap().remove("costume");
+    let next = patched(&next, &def, &Patch::from_json(GEAR, &old).unwrap()).unwrap();
+    assert_eq!(next.gear.costume, def.gear.costume);
+}
+
 /// Đồ rơi trên đất: bốn số sửa được, kiểm bằng `ground::problems`; `xu_khoa_percent` (mức gốc của trang Sự kiện) theo
 /// world.toml, gửi khác thì `locked` báo; bản đã lưu có số khác vẫn áp dụng (lấy số world.toml).
 #[test]

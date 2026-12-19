@@ -452,9 +452,10 @@ fn gear_at<'a>(
 }
 
 /// Món cường hoá lên được (Nâng cấp, đích của Chuyển hoá): không phải nhẫn Luyện Ngục, chỉ để vào tầng và ghép lên tầng
-/// (chủ game đặt 16/12). Nhẫn lỡ có +N từ trước vẫn Tách đá, làm nguồn Chuyển hoá được để lấy lại phần đã nâng.
+/// (chủ game đặt 16/12), cũng không phải cải trang khi admin để mỗi cấp + cộng 0% (`gear::plus_adds`). Món lỡ có +N từ trước
+/// vẫn Tách đá, làm nguồn Chuyển hoá được để lấy lại phần đã nâng.
 pub fn upgradable(cat: &Catalog, item_id: u32) -> bool {
-    crate::luyen_nguc::ring_tier(cat, item_id).is_none()
+    crate::luyen_nguc::ring_tier(cat, item_id).is_none() && crate::gear::plus_adds(cat, item_id)
 }
 
 fn equip_level(def: &ItemDef) -> u16 {

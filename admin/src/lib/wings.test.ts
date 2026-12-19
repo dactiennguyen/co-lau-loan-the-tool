@@ -2,7 +2,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { WingRules } from '@/types'
-import { addOwnWing, dropOwnWing, freeWingStats, isFixed, ownWing, wingItemProblems, wingTable } from './wings.ts'
+import { STAT_LABELS } from './constants.ts'
+import { addOwnWing, changeStat, dropOwnWing, freeWingStats, isFixed, isFlat, newLine, ownWing, plusTotal, wingItemProblems, wingTable } from './wings.ts'
 
 const rules = (): WingRules => ({
   lines: 1,
@@ -74,4 +75,44 @@ test('câu lỗi của cải trang nói đúng mục và tên', () => {
     'gear.costume cải trang 799: cần ít nhất một dòng trong pool',
     'gear.costume cải trang 799: lines 1 nhiều hơn pool 0',
   ])
+})
+
+test('cải trang chỉ số thẳng: nhận chỉ số thẳng, không cần trần, câu lỗi như server', () => {
+  const w: WingRules = {
+    lines: 1,
+    step: [1, 3],
+    plus_percent: 10,
+    plus_cap: [],
+    pool: [{ stat: 'power', min: 10, max: 20, cap: 0, weight: 1 }],
+    items: [{ item: 799, lines: 2, pool: [newLine('hp', true), newLine('revive', true)].map((r) => ({ ...r, weight: 1 })) }],
+  }
+  assert.ok(isFlat(w) && !isFlat(rules()))
+  assert.deepEqual(wingItemProblems(w, 'costume', 'cải trang'), [])
+  w.items![0].pool[0].max = 2_000_000
+  w.items![0].pool[1].max = 1_001
+  assert.deepEqual(wingItemProblems(w, 'costume', 'cải trang'), [
+    'gear.costume cải trang 799 hp: cần min ≤ max ≤ 1000000, weight > 0',
+    'gear.costume cải trang 799 revive: cần min ≤ max ≤ 1000, weight > 0',
+  ])
+  // Mọi chỉ số của server trừ dòng đang có.
+  assert.equal(freeWingStats(w.pool, true).length, Object.keys(STAT_LABELS).length - 1)
+  assert.ok(!freeWingStats([]).includes('power'))
+})
+
+test('số ở +N làm tròn như server', () => {
+  assert.deepEqual([plusTotal(20, 10, 8), plusTotal(14, 10, 1), plusTotal(15, 10, 1), plusTotal(15, 0, 8)], [36, 15, 17, 15])
+})
+
+test('đổi chỉ số của dòng: khác cỡ số thì lấy khoảng mới, cùng cỡ thì giữ', () => {
+  const r = { stat: 'power' as const, min: 12, max: 15, cap: 0, weight: 7 }
+  const after = (stat: Parameters<typeof changeStat>[1], flat = true) => {
+    const x = { ...r }
+    changeStat(x, stat, flat)
+    return [x.stat, x.min, x.max, x.weight]
+  }
+  assert.deepEqual(after('defense'), ['defense', 12, 15, 7])
+  assert.deepEqual(after('hp'), ['hp', 100, 200, 7])
+  assert.deepEqual(after('revive'), ['revive', 1, 3, 7])
+  // Cánh: mọi dòng đều %, giữ khoảng như trước.
+  assert.deepEqual(after('crit', false), ['crit', 12, 15, 7])
 })

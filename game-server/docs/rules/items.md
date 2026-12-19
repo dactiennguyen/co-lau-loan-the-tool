@@ -518,9 +518,15 @@ Bản làm lại (13/12, chủ game duyệt 3 bộ, chủ đề ở design/costu
 
 - Mặc ở ô `costume` (8), riêng mọi ô khác: mặc cùng lúc với áo, nón, cánh, thú. Cấp 1, cả nam nữ, không hệ, `fixed`,
   `durability = 0` (không hỏng, không mòn sau trận). `equip.graphic` bắt buộc khác 0 (kiểm lúc khởi động).
-- **Chỉ số như cánh** (16/12, chủ game; `[gear.costume]`, cùng cấu trúc và cùng cách bốc với [`[gear.wing]`](#cánh)): mỗi món 3 dòng khác
-  nhau theo mã bốc riêng. Gốc: sinh lực, sức tấn công, hấp thu 2–5% (trần 13%); xuyên giáp, cản đòn, hồi sinh 1–3% (trần 10%).
-  Mỗi cấp + cộng 1–2% vào một dòng. Số do project đặt, cỡ nửa cánh; admin sửa ở Trang bị › Cải trang.
+- **Chỉ số thẳng, số thấp** (18/12, chủ game; trước đó là dòng % như cánh). `[gear.costume]` cùng cấu trúc và cùng cách bốc dòng với
+  [`[gear.wing]`](#cánh): mỗi món 3 dòng khác nhau theo mã bốc riêng. Gốc: Cường lực, Nội lực, Thân pháp, Thể lực, Tấn công, Phòng
+  thủ 10–20; Sinh lực 100–200 (cỡ nhẫn cấp 21–51 chưa nâng, vì mặc thêm ngoài bộ đồ và mặc được từ cấp 1). Không nhân phẩm chất.
+  - **Mỗi cấp + mọi dòng tăng `plus_percent` % gốc** (10%), làm tròn trên tổng các cấp (`gear::percent_add`): +8 là +80%, thành 18–36
+    và 180–360. Khác cánh: không bốc dòng ngẫu nhiên theo `step`, không có trần dòng (`cap` để 0). Rớt cấp thì về đúng số cũ.
+  - Bảng có `plus_percent` nhận mọi chỉ số, cả thẳng lẫn %; không có thì theo luật của cánh (chỉ nhận chỉ số %, cần `cap`).
+  - `plus_percent = 0`: cấp + không cộng gì, nên không nâng cấp, không nhận Chuyển hoá (`gear::plus_adds`, `smith::upgradable`,
+    "Vật phẩm không phù hợp"); món đã có + vẫn Tách đá, làm nguồn Chuyển hoá được.
+  - Chỉ số tính lại từ mã bốc mỗi lần đọc nên món đã có đổi theo bảng mới ngay, giữ cấp +. Admin sửa ở Trang bị › Cải trang.
 - **Nâng cấp ở Pháp sư tới +8** (`[gear.costume] plus_cap`, mọi cấp nhân vật như nhau). Đá, phí, Tách đá như cánh cho tới khi admin
   đặt số riêng ([smith.md](smith.md#dữ-liệu)). Không Đổi hệ. Quản trị tặng quá trần thì báo lỗi (`admin.costume_plus`). Không tính vào
   [hào quang](#hào-quang) (`items::aura`), không phần hệ, không bộ cùng hệ (`gear::has_element_part`). Chợ trời xếp vào "Vật Phẩm Khác".

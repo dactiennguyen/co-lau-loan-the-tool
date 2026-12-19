@@ -115,7 +115,8 @@ pub fn ensure_roll(cat: &Catalog, item_id: u32, roll: u32) -> u32 {
 /// Các dòng của cánh, cải trang `item_id` mã `roll` ở +`plus` (docs/rules/items.md#cánh): `lines` dòng khác nhau bốc theo `weight`
 /// trong bảng riêng của cánh (`items`), không có thì bảng chung; gốc
 /// đều trong `min..=max`; mỗi cấp cộng `step` vào một dòng chưa chạm trần. Cùng một dãy số nên +n luôn là phần đầu
-/// của +n+1. Mã 0: không dòng nào.
+/// của +n+1. Bảng có `plus_percent` (cải trang): mỗi cấp mọi dòng tăng ngần đó % gốc, làm tròn trên tổng các cấp, không
+/// trần. Mã 0: không dòng nào.
 pub fn wing_lines(w: &WingRules, item_id: u32, roll: u32, plus: u8) -> Vec<Line> {
     if roll == 0 {
         return Vec::new();
@@ -143,11 +144,25 @@ pub fn wing_lines(w: &WingRules, item_id: u32, roll: u32, plus: u8) -> Vec<Line>
         picked.push((
             Line {
                 stat: r.stat,
-                base: base.min(r.cap),
+                // `cap` chỉ là trần của cách cộng `step`.
+                base: if w.plus_percent.is_some() {
+                    base
+                } else {
+                    base.min(r.cap)
+                },
                 plus: 0,
             },
             r.cap,
         ));
+    }
+    if let Some(pct) = w.plus_percent {
+        return picked
+            .into_iter()
+            .map(|(l, _)| Line {
+                plus: percent_add(l.base, pct, plus),
+                ..l
+            })
+            .collect();
     }
     let (lo, hi) = (w.step.0.min(w.step.1), w.step.0.max(w.step.1));
     for _ in 0..plus {
@@ -163,6 +178,17 @@ pub fn wing_lines(w: &WingRules, item_id: u32, roll: u32, plus: u8) -> Vec<Line>
         l.plus += add.min(*cap - l.total());
     }
     picked.into_iter().map(|(l, _)| l).collect()
+}
+
+/// Phần cộng của một dòng gốc `base` ở +`plus` khi mỗi cấp tăng `pct`% gốc, làm tròn.
+fn percent_add(base: u32, pct: u32, plus: u8) -> u32 {
+    let add = (base as u64 * pct as u64 * plus as u64 + 50) / 100;
+    add.min(u32::MAX as u64) as u32
+}
+
+/// Cấp + có cộng gì cho món này không: cánh, cải trang theo bảng có `plus_percent` 0 thì không.
+pub fn plus_adds(cat: &Catalog, item_id: u32) -> bool {
+    wing_table(cat, item_id).is_none_or(|w| w.plus_percent != Some(0))
 }
 
 /// Mã bốc mới cho một món vừa sinh ra (khác 0, ngoài dải [`SET_ROLL`]).

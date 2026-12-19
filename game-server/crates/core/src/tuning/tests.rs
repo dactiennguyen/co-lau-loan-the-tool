@@ -201,6 +201,12 @@ fn exported_toml_reads_back() {
         lines: 4,
         pool: c.gear.wing.pool.clone(),
     }];
+    c.gear.costume.plus_percent = Some(15);
+    c.gear.costume.items = vec![crate::gear::WingItem {
+        item: 799,
+        lines: 2,
+        pool: c.gear.costume.pool.clone(),
+    }];
     c.battle.turn_secs = 25;
     c.character.points_per_level = 5;
     c.auto.free_minutes += 1;

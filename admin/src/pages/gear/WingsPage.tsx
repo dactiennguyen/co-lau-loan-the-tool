@@ -15,7 +15,7 @@ import { formatPercent } from '@/lib/format'
 import { keyed, type Keyed } from '@/lib/keyed'
 import { inclusion } from '@/lib/odds'
 import { addRow, removeRow } from '@/lib/rebalance'
-import { WING_CAP_MAX, addOwnWing, badWingLines, dropOwnWing, freeWingStats, isFixed, ownWing, wingItemProblems, wingTable } from '@/lib/wings'
+import { WING_CAP_MAX, addOwnWing, badRange, badWingLines, changeStat, dropOwnWing, freeWingStats, isFixed, isFlat, isPercentStat, lineMax, newLine, ownWing, plusTotal, wingItemProblems, wingTable } from '@/lib/wings'
 import { mutate } from '@/pages/drops/BandsEditor'
 import type { GearTuning, StatKey, WingLine, WingRules } from '@/types'
 
@@ -38,14 +38,14 @@ type SetWing = (fn: (d: WingRules) => void) => void
 
 /**
  * Số dòng và bảng dòng của cánh (chung hay riêng một cánh). `free` (bảng riêng): thêm, bớt, đổi được chỉ số; bảng chung chỉ
- * sửa số vì đụng mọi cánh.
+ * sửa số vì đụng mọi cánh. `flat`: bảng chỉ số thẳng (`plus_percent`), không có trần dòng.
  */
-function LinesEditor({ t, set, pins, group, free, name }: { t: LinesTable; set: (fn: (d: LinesTable) => void) => void; pins: Pins; group: string; free?: boolean; name: string }) {
+function LinesEditor({ t, set, pins, group, free, flat, name }: { t: LinesTable; flat: boolean; set: (fn: (d: LinesTable) => void) => void; pins: Pins; group: string; free?: boolean; name: string }) {
   const { one } = useKind()
   const weights = t.pool.map((r) => r.weight)
   const pinned = pins.get(group)
   const have = useMemo(() => inclusion(t.pool.map((r) => r.weight), t.lines), [t.pool, t.lines])
-  const unused = freeWingStats(t.pool)
+  const unused = freeWingStats(t.pool, flat)
   const bad = badWingLines(t)
   const setWeights = (d: LinesTable, ws: number[]) => ws.forEach((x, j) => void (d.pool[j].weight = x))
   const columns: TableColumnsType<Keyed<WingLine>> = [
@@ -61,7 +61,7 @@ function LinesEditor({ t, set, pins, group, free, name }: { t: LinesTable; set: 
             style={{ width: 175 }}
             value={r.stat}
             options={[r.stat, ...unused].map((s) => ({ value: s, label: statLabel(s) }))}
-            onChange={(v) => set((d) => void (d.pool[i].stat = v))}
+            onChange={(v) => set((d) => changeStat(d.pool[i], v, flat))}
           />
         ) : (
           statLabel(r.stat)
@@ -71,27 +71,32 @@ function LinesEditor({ t, set, pins, group, free, name }: { t: LinesTable; set: 
       title: `Gốc khi có ${one} (bốc đều)`,
       key: 'range',
       render: (_, r, i) => {
-        const wrong = r.min > r.max || r.max > r.cap
+        const wrong = badRange(r, flat)
+        const unit = { max: flat ? lineMax(r.stat) : WING_CAP_MAX, width: isPercentStat(r.stat) ? 70 : 90, suffix: isPercentStat(r.stat) ? '%' : undefined }
         return (
           <Space orientation="vertical" size={2}>
             <Space size={4}>
-              <IntInput size="small" aria-label={`${name}: ${statLabel(r.stat)} ít nhất`} max={WING_CAP_MAX} width={70} suffix="%" value={r.min} status={wrong ? 'error' : undefined} onChange={(v) => set((d) => void (d.pool[i].min = v))} />
+              <IntInput size="small" aria-label={`${name}: ${statLabel(r.stat)} ít nhất`} {...unit} value={r.min} status={wrong ? 'error' : undefined} onChange={(v) => set((d) => void (d.pool[i].min = v))} />
               <Typography.Text type="secondary">–</Typography.Text>
-              <IntInput size="small" aria-label={`${name}: ${statLabel(r.stat)} nhiều nhất`} max={WING_CAP_MAX} width={70} suffix="%" value={r.max} status={wrong ? 'error' : undefined} onChange={(v) => set((d) => void (d.pool[i].max = v))} />
+              <IntInput size="small" aria-label={`${name}: ${statLabel(r.stat)} nhiều nhất`} {...unit} value={r.max} status={wrong ? 'error' : undefined} onChange={(v) => set((d) => void (d.pool[i].max = v))} />
             </Space>
-            {wrong && <Hint danger>ít nhất ≤ nhiều nhất ≤ trần</Hint>}
+            {wrong && <Hint danger>{flat ? `ít nhất ≤ nhiều nhất ≤ ${lineMax(r.stat).toLocaleString('vi-VN')}` : 'ít nhất ≤ nhiều nhất ≤ trần'}</Hint>}
           </Space>
         )
       },
     },
-    {
-      title: 'Trần (cả phần cường hoá)',
-      key: 'cap',
-      width: 140,
-      render: (_, r, i) => (
-        <IntInput size="small" aria-label={`${name}: trần ${statLabel(r.stat)}`} min={1} max={WING_CAP_MAX} width={80} suffix="%" value={r.cap} status={r.max > r.cap ? 'error' : undefined} onChange={(v) => set((d) => void (d.pool[i].cap = v))} />
-      ),
-    },
+    ...(flat
+      ? []
+      : [
+          {
+            title: 'Trần (cả phần cường hoá)',
+            key: 'cap',
+            width: 140,
+            render: (_: unknown, r: Keyed<WingLine>, i: number) => (
+              <IntInput size="small" aria-label={`${name}: trần ${statLabel(r.stat)}`} min={1} max={WING_CAP_MAX} width={80} suffix="%" value={r.cap} status={r.max > r.cap ? 'error' : undefined} onChange={(v) => set((d) => void (d.pool[i].cap = v))} />
+            ),
+          },
+        ]),
     {
       title: '% mỗi lần bốc',
       key: 'weight',
@@ -158,7 +163,7 @@ function LinesEditor({ t, set, pins, group, free, name }: { t: LinesTable; set: 
             onClick={() =>
               set((d) => {
                 const ws = addRow(d.pool.map((x) => x.weight), pinned)
-                d.pool.push({ stat: unused[0], min: 1, max: 5, cap: 20, weight: 0 })
+                d.pool.push(newLine(unused[0], flat))
                 setWeights(d, ws)
               })
             }
@@ -207,7 +212,7 @@ function WingList({ w, set, pins }: { w: WingRules; set: SetWing; pins: Pins }) 
     },
     { title: 'Số dòng', key: 'lines', width: 90, render: (_, x) => <b className="num">{wingTable(w, x.id).lines}</b> },
     {
-      title: 'Dòng có thể ra (gốc, %)',
+      title: 'Dòng có thể ra (số gốc)',
       key: 'pool',
       render: (_, x) => (
         <Space wrap size={[4, 4]}>
@@ -278,7 +283,7 @@ function WingList({ w, set, pins }: { w: WingRules; set: SetWing; pins: Pins }) 
           rowExpandable: (x) => ownWing(w, x.id) != null,
           expandedRowRender: (x) => {
             const own = ownWing(w, x.id)
-            return own && <LinesEditor free t={own} name={nameOf(x.id)} pins={pins} group={`wing-${x.id}`} set={(fn) => set((d) => fn(ownWing(d, x.id)!))} />
+            return own && <LinesEditor free flat={isFlat(w)} t={own} name={nameOf(x.id)} pins={pins} group={`wing-${x.id}`} set={(fn) => set((d) => fn(ownWing(d, x.id)!))} />
           },
         }}
       />
@@ -298,15 +303,27 @@ function PlusRules({ w, set }: { w: WingRules; set: SetWing }) {
   const capOf = (level: number) => w.plus_cap.find((c) => level <= c.max_level)?.plus
   return (
     <Space orientation="vertical" size={12} style={{ width: '100%' }}>
-      <Space orientation="vertical" size={2}>
-        <Typography.Text strong>Mỗi cấp + cộng thêm vào một dòng</Typography.Text>
-        <Space size={4}>
-          <IntInput aria-label="Cộng ít nhất" max={WING_CAP_MAX} width={80} suffix="%" value={lo} status={badStep ? 'error' : undefined} onChange={(v) => set((d) => void (d.step = [v, d.step[1]]))} />
-          <Typography.Text type="secondary">–</Typography.Text>
-          <IntInput aria-label="Cộng nhiều nhất" max={WING_CAP_MAX} width={80} suffix="%" value={hi} status={badStep ? 'error' : undefined} onChange={(v) => set((d) => void (d.step = [d.step[0], v]))} />
+      {w.plus_percent != null ? (
+        <Space orientation="vertical" size={2}>
+          <Typography.Text strong>Mỗi cấp + mọi dòng tăng bao nhiêu % số gốc</Typography.Text>
+          <IntInput aria-label="Mỗi cấp tăng % gốc" max={WING_CAP_MAX} width={90} suffix="%" value={w.plus_percent} onChange={(v) => set((d) => void (d.plus_percent = v))} />
+          <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
+            {w.plus_percent > 0
+              ? `Dòng gốc 20 thành ${plusTotal(20, w.plus_percent, 4)} ở +4, ${plusTotal(20, w.plus_percent, 8)} ở +8; dòng gốc 200 thành ${plusTotal(200, w.plus_percent, 8)} ở +8.`
+              : `0%: cấp + không cộng gì nên server không cho nâng cấp ${one} nữa. Món đã có + vẫn Tách đá được.`}
+          </Typography.Text>
         </Space>
-        {badStep && <Hint danger>ít nhất ≤ nhiều nhất</Hint>}
-      </Space>
+      ) : (
+        <Space orientation="vertical" size={2}>
+          <Typography.Text strong>Mỗi cấp + cộng thêm vào một dòng</Typography.Text>
+          <Space size={4}>
+            <IntInput aria-label="Cộng ít nhất" max={WING_CAP_MAX} width={80} suffix="%" value={lo} status={badStep ? 'error' : undefined} onChange={(v) => set((d) => void (d.step = [v, d.step[1]]))} />
+            <Typography.Text type="secondary">–</Typography.Text>
+            <IntInput aria-label="Cộng nhiều nhất" max={WING_CAP_MAX} width={80} suffix="%" value={hi} status={badStep ? 'error' : undefined} onChange={(v) => set((d) => void (d.step = [d.step[0], v]))} />
+          </Space>
+          {badStep && <Hint danger>ít nhất ≤ nhiều nhất</Hint>}
+        </Space>
+      )}
       <Typography.Text strong>Trần cường hoá {one} theo cấp nhân vật</Typography.Text>
       <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
         Nhân vật cấp ≤ mốc chỉ nâng {one} tới +n; dòng cuối áp cho mọi cấp cao hơn. Bảng rỗng thì {one} theo trần + của Pháp sư (theo cấp
@@ -347,7 +364,7 @@ function PlusRules({ w, set }: { w: WingRules; set: SetWing }) {
       </Button>
       <Descriptions size="small" bordered column={1} title="Người chơi thấy">
         <Descriptions.Item label="Mỗi lần nâng thành công">
-          một dòng chưa chạm trần +{lo}–{hi}% (thất bại rớt cấp thì các dòng về đúng số của cấp đó)
+          {w.plus_percent != null ? `mọi dòng +${w.plus_percent}% số gốc` : `một dòng chưa chạm trần +${lo}–${hi}%`} (thất bại rớt cấp thì các dòng về đúng số của cấp đó)
         </Descriptions.Item>
         <Descriptions.Item label="Trần +">
           {w.plus_cap.length === 0
@@ -421,15 +438,28 @@ function LinesPage() {
         {w && (
           <>
             <Explain title="Cách tính">
-              {title} sinh ra bốc đủ số dòng trong bảng của nó (theo % bốc, không trùng loại), mỗi dòng lấy một số gốc trong khoảng. Mỗi cấp cường
-              hoá +1, +2… cộng thêm{' '}
-              <b>
-                {w.step[0]}–{w.step[1]}%
-              </b>{' '}
-              vào một dòng ngẫu nhiên chưa chạm trần. {title} không có hệ, không nhân % phẩm chất. Chỉ số {one} <b>không lưu</b> mà tính lại từ mã bốc
+              {title} sinh ra bốc đủ số dòng trong bảng của nó (theo % bốc, không trùng loại), mỗi dòng lấy một số gốc trong khoảng.{' '}
+              {w.plus_percent != null ? (
+                <>
+                  Mỗi cấp cường hoá +1, +2… <b>mọi dòng</b> tăng thêm <b>{w.plus_percent}%</b> số gốc của dòng.{' '}
+                </>
+              ) : (
+                <>
+                  Mỗi cấp cường hoá +1, +2… cộng thêm{' '}
+                  <b>
+                    {w.step[0]}–{w.step[1]}%
+                  </b>{' '}
+                  vào một dòng ngẫu nhiên chưa chạm trần.{' '}
+                </>
+              )}
+              {title} không có hệ, không nhân % phẩm chất. Chỉ số {one} <b>không lưu</b> mà tính lại từ mã bốc
               của món mỗi lần, nên đổi bảng là đổi dòng của <b>mọi {one} đã có</b> thuộc bảng đó (bảng chung: mọi {one} chưa đặt riêng). Chỉ tăng số
-              dòng thì các dòng cũ giữ loại và số gốc, phần cường hoá chia lại. Áp dụng xong người online nhận lại túi, đồ đang mặc và chỉ số.
+              dòng thì các dòng cũ giữ loại và số gốc{w.plus_percent == null && ', phần cường hoá chia lại'}. Áp dụng xong người online nhận lại túi, đồ đang mặc và chỉ số.
             </Explain>
+            {/* Bản sửa lưu trước khi cải trang có chỉ số thẳng: server vẫn chạy bảng % đó tới khi đổi. */}
+            {!isFlat(w) && cfg.info?.default?.[key]?.plus_percent != null && (
+              <Alert type="warning" showIcon title={`${title} đang chạy bảng % đã lưu từ trước`} description={`Mặc định mới là chỉ số thẳng (Cường lực, Tấn công, Sinh lực…). Bấm "${title} về mặc định" rồi Áp dụng để đổi.`} />
+            )}
             {bad.length > 0 && <Alert type="error" showIcon title="Ô sai" description={bad.join(' · ')} />}
             <Tabs
               items={[
@@ -442,7 +472,7 @@ function LinesPage() {
                       <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
                         Cho mọi {one} chưa đặt riêng. Loại chỉ số của bảng chung cố định; muốn một dòng ít ra thì hạ % bốc.
                       </Typography.Text>
-                      <LinesEditor t={w} set={set} pins={pins} group="shared" name="Bảng chung" />
+                      <LinesEditor flat={isFlat(w)} t={w} set={set} pins={pins} group="shared" name="Bảng chung" />
                     </Space>
                   ),
                 },
