@@ -13,8 +13,8 @@ namespace Games.Core.Smith
         /// <summary>Bùa bảo vệ sơ, trung, cao, siêu cấp (data/items.json, game-server data/world.toml <c>charm</c>).</summary>
         public const int CharmFirst = 35, CharmLast = 38;
 
-        /// <summary>Bùa bảo vệ thần cấp của bản làm lại: giữ cấp tới +20 (game-server/docs/rules/smith.md#vũ-khí-17-20).</summary>
-        public const int CharmTop = 816;
+        /// <summary>Bùa bảo vệ thánh cấp, thần cấp của bản làm lại: giữ cấp tới +18, +20 (game-server/docs/rules/smith.md#vũ-khí-17-20).</summary>
+        public const int CharmHigh = 829, CharmTop = 816;
 
         /// <summary>Chuyển hoá trang bị sơ, trung, cao cấp (game-server <c>transmute</c>).</summary>
         public const int TransmuterFirst = 616, TransmuterLast = 618;

@@ -675,8 +675,8 @@ mod tests {
         let b = book();
         // 733–737: món riêng của bản làm lại (thú, cánh, danh hiệu Đấu Trường); 738–797: vũ khí
         // và đồ bộ cấp 151, rương thú/cánh 744–747, nhẫn Luyện Ngục 748–749, Hồ Ly 798, cải trang và rương cải trang 799–803,
-        // danh hiệu 804–815, đồ Noel 817–824, Bảo rương 151 825–828; 40 thẻ danh hiệu gốc (427–431, 631–641, 646–669) đã bỏ nên mã không còn liền nhau
-        assert_eq!((b.items.len(), b.version), (789, 33));
+        // danh hiệu 804–815, đồ Noel 817–824, Bảo rương 151 825–828, Bùa bảo vệ thánh cấp 829; 40 thẻ danh hiệu gốc (427–431, 631–641, 646–669) đã bỏ nên mã không còn liền nhau
+        assert_eq!((b.items.len(), b.version), (790, 33));
         let hat = b.get(54).unwrap();
         assert_eq!(
             (hat.name.as_str(), hat.kind, hat.icon, hat.durability),

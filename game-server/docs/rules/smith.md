@@ -91,8 +91,9 @@ không bao giờ quá +16 (`GEAR_PLUS_MAX`), kể cả khi admin sửa `plus_cap
 | +18→+19 | 28.835.840 | 5 / 7% | 2 Đá 11 | 2.306.000 | 75 |
 | +19→+20 | 57.671.680 | 4 / 6% | 3 Đá 11 | 3.459.000 | 80 |
 
-- Thất bại không bùa về **+16** (thêm mốc +16 ở `fail_level`). Bùa cũ chỉ tới +16; **Bùa bảo vệ thần cấp** (816, `charm = 20`) giữ cấp. Chưa
-  bán ở đâu: chủ game thêm vào Cửa hàng hay quà trong admin.
+- Thất bại không bùa về **+16** (thêm mốc +16 ở `fail_level`). Bùa cũ chỉ tới +16; **Bùa bảo vệ thánh cấp** (829, `charm = 18`) giữ
+  cấp ở +17→+18, **Bùa bảo vệ thần cấp** (816, `charm = 20`) tới +20. Cả hai chưa bán ở đâu: chủ game thêm vào Cửa hàng hay quà trong
+  admin. +16→+17 đang ở mốc nên không cần bùa.
 - Chỉ số: bảng `gear.plus` bậc 151 có 16 số, +17…+20 tự cộng tiếp bước +15→+16 (tấn công +39 mỗi cấp, thuộc tính +26, sinh lực +250, chí
   mạng +2, trước khi nhân phẩm chất). Muốn khác thì thêm số thứ 17…20 vào `add` trong admin.
 - Tách đá cộng ⌈R/2⌉ mỗi cấp như từ +8. Chuyển hoá chỉ nhận món nguồn tới +16 (618), nên vũ khí +17 trở lên không chuyển được.

@@ -181,7 +181,7 @@ export function UpgradeTab({ cfg }: { cfg: ConfigDraft<SmithRules> }) {
             </Card>
             <Card size="small" title="Riêng vũ khí: cấp + tối đa theo cấp món">
               <PlusCapTable cfg={cfg} rows={s.weapon_plus_cap ?? []} of="weapon_plus_cap" />
-              <Hint>Chỉ vũ khí được quá +16, tới +{PLUS_MAX}. Cần Bùa bảo vệ thần cấp để giữ cấp từ +17.</Hint>
+              <Hint>Chỉ vũ khí được quá +16, tới +{PLUS_MAX}. Từ +17 giữ cấp bằng Bùa bảo vệ thánh cấp (tới +18) hay thần cấp (tới +20).</Hint>
             </Card>
           </Space>
         </Col>

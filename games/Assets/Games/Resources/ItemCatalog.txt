@@ -821,3 +821,4 @@ I	825	29	443	-1	0	151	2	99	0	Ngân Phượng Bảo Rương	Mở ra ngẫu nhiên
 I	826	29	444	-1	0	151	2	99	0	Hoàng Kim Bảo Rương	Mở ra ngẫu nhiên 1 trang bị cấp 151 đúng hệ, đúng giới. Vũ khí +18, món khác +16.	-1
 I	827	29	445	-1	0	151	2	99	0	Huyền Lôi Bảo Rương	Mở ra ngẫu nhiên 1 trang bị cấp 151 đúng hệ, đúng giới. Vũ khí +19, món khác +16.	-1
 I	828	29	446	-1	0	151	2	99	0	Thiên Long Bảo Rương	Mở ra ngẫu nhiên 1 trang bị cấp 151 đúng hệ, đúng giới. Vũ khí +20, món khác +16.	-1
+I	829	22	447	-1	0	1	2	999	0	Bùa bảo vệ thánh cấp	Bảo vệ không rớt cấp khi nâng cấp trang bị từ cấp 1 đến cấp 18	-1

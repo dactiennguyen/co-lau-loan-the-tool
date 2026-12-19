@@ -3,7 +3,7 @@ import type { SmithRules } from '@/types'
 import { STONE_MAX, feeFor, failLevel, plusMaxOf, rateFor, stoneValue, stonesForCap, type GearKind } from './smithMath'
 
 /** Bậc bùa bảo vệ trong world.toml (`charm = N`: dùng được cho lần nâng tới +N), nhỏ trước. */
-export const CHARM_TIERS = [8, 12, 14, 16, 20]
+export const CHARM_TIERS = [8, 12, 14, 16, 18, 20]
 
 export type ClimbOpts = { kind: GearKind; stone: number; careful: boolean; protect: boolean }
 

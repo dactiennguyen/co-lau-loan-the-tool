@@ -93,6 +93,7 @@ namespace Games.Tests
                     Takes(SmithSpec.LinhChauFirst), Takes(SmithSpec.RingTiers[0]), Takes(423), Takes(717),
                 });
             Assert.IsFalse(b.Accepts(null));
+            Assert.AreEqual(charm, Takes(SmithSpec.CharmHigh), "bùa thánh cấp như các bùa kia");
             Assert.AreEqual(charm, Takes(SmithSpec.CharmTop), "bùa thần cấp như các bùa kia");
         }
 

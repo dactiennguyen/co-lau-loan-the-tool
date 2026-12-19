@@ -416,6 +416,13 @@ name = "Bùa bảo vệ thần cấp"
 stack = 999
 charm = 20
 
+# Của bản làm lại: nấc giữa siêu cấp (+16) và thần cấp (+20). Chưa bán ở đâu, như 816.
+[[item]]
+id = 829
+name = "Bùa bảo vệ thánh cấp"
+stack = 999
+charm = 18
+
 # Sự kiện Noel (docs/rules/snow.md): nguyên liệu, Khối Tuyết và hai hộp quà; hộp mở theo [[open]] bên dưới.
 [[item]]
 id = 817

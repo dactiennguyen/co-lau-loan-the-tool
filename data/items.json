@@ -846,6 +846,7 @@
   {"id":825,"name":"Ngân Phượng Bảo Rương","desc":"Mở ra ngẫu nhiên 1 trang bị cấp 151 đúng hệ, đúng giới. Vũ khí +17, món khác +16.","type":29,"icon":443,"graphic":-1,"elementBits":0,"level":151,"gender":2,"stack":99,"e":0,"durability":0,"g":-1},
   {"id":826,"name":"Hoàng Kim Bảo Rương","desc":"Mở ra ngẫu nhiên 1 trang bị cấp 151 đúng hệ, đúng giới. Vũ khí +18, món khác +16.","type":29,"icon":444,"graphic":-1,"elementBits":0,"level":151,"gender":2,"stack":99,"e":0,"durability":0,"g":-1},
   {"id":827,"name":"Huyền Lôi Bảo Rương","desc":"Mở ra ngẫu nhiên 1 trang bị cấp 151 đúng hệ, đúng giới. Vũ khí +19, món khác +16.","type":29,"icon":445,"graphic":-1,"elementBits":0,"level":151,"gender":2,"stack":99,"e":0,"durability":0,"g":-1},
-  {"id":828,"name":"Thiên Long Bảo Rương","desc":"Mở ra ngẫu nhiên 1 trang bị cấp 151 đúng hệ, đúng giới. Vũ khí +20, món khác +16.","type":29,"icon":446,"graphic":-1,"elementBits":0,"level":151,"gender":2,"stack":99,"e":0,"durability":0,"g":-1}
+  {"id":828,"name":"Thiên Long Bảo Rương","desc":"Mở ra ngẫu nhiên 1 trang bị cấp 151 đúng hệ, đúng giới. Vũ khí +20, món khác +16.","type":29,"icon":446,"graphic":-1,"elementBits":0,"level":151,"gender":2,"stack":99,"e":0,"durability":0,"g":-1},
+  {"id":829,"name":"Bùa bảo vệ thánh cấp","desc":"Bảo vệ không rớt cấp khi nâng cấp trang bị từ cấp 1 đến cấp 18","type":22,"icon":447,"graphic":-1,"elementBits":0,"level":1,"gender":2,"stack":999,"e":1,"durability":0,"g":-1}
  ]
 }

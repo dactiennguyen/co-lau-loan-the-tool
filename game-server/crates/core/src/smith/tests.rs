@@ -1174,6 +1174,7 @@ fn only_tier_151_weapons_go_past_16() {
     put(&mut p, 1, stone(12), 50, 0, true);
     put(&mut p, 2, 38, 5, 0, false);
     put(&mut p, 3, 816, 5, 0, false);
+    put(&mut p, 4, 829, 5, 0, false);
     let req = |charm| UpgradeRequest {
         careful: false,
         item: 0,
@@ -1207,6 +1208,20 @@ fn only_tier_151_weapons_go_past_16() {
     let fell = upgrade(&cat, &mut p, &req(None), 99, &mut out).unwrap();
     assert_eq!((fell.success, fell.items[0].plus), (false, 16));
     assert_eq!(items::at(&p.bag, 3).unwrap().qty, 4);
+
+    // Bùa thánh cấp giữ +17 ở lần nâng lên +18, không nhận cho lần lên +19.
+    p.bag[0].plus = 17;
+    let kept = upgrade(&cat, &mut p, &req(Some(4)), 99, &mut out).unwrap();
+    assert_eq!((kept.success, kept.items[0].plus), (false, 17));
+    assert_eq!(items::at(&p.bag, 4).unwrap().qty, 4);
+    p.bag[0].plus = 18;
+    assert_eq!(
+        quote_upgrade(&cat, &p, &req(Some(4))).text,
+        refused(E::CharmTooLow {
+            item: "Bùa bảo vệ thánh cấp".into(),
+            max: 18
+        })
+    );
 }
 
 /// Bảng admin lưu trước 17/12 (16 lần nâng, chưa có `weapon_plus_cap`) vẫn đọc được: nối 4 dòng mặc định, trần không cao hơn
