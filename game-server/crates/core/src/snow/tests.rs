@@ -655,6 +655,51 @@ fn drops_stop_at_the_daily_cap_and_outside_the_event() {
 }
 
 #[test]
+fn a_drop_has_its_quantity_and_lock_and_never_passes_the_daily_cap() {
+    let drops = |min, max, unlocked| {
+        let cat = with(|r| {
+            r.map_drops.percent = 100.0;
+            r.map_drops.per_day = 100;
+            for i in &mut r.map_drops.items {
+                (i.min, i.max, i.unlocked) = (min, max, unlocked);
+            }
+        });
+        let mob = cat
+            .mobs
+            .iter()
+            .find(|m| !crate::luyen_nguc::floor_mob(&cat, m.id))
+            .unwrap();
+        let mut p = player(&cat, &[]);
+        let mut rng = Rng::new(5);
+        let mut out = Vec::new();
+        while let Some(d) = roll_drop(&cat, &mut p, mob, T, &mut rng, test_translate()) {
+            out.push((d.qty, d.unlocked));
+        }
+        assert_eq!(p.welfare.snow.map_drops, 100);
+        out
+    };
+    let plain = drops(1, 1, 0.0);
+    assert_eq!(plain, vec![(1, false); 100], "mặc định một cái, luôn khoá");
+
+    let many = drops(2, 4, 1.0);
+    assert!(many.iter().all(|d| d.1));
+    let (last, rest) = many.split_last().unwrap();
+    let seen: std::collections::BTreeSet<u32> = rest.iter().map(|d| d.0).collect();
+    assert_eq!(seen.into_iter().collect::<Vec<_>>(), [2, 3, 4]);
+    assert!((1..=4).contains(&last.0), "lần cuối chỉ ra phần còn lại");
+    assert_eq!(many.iter().map(|d| d.0).sum::<u32>(), 100);
+
+    let free = drops(1, 1, 0.5).iter().filter(|d| d.1).count();
+    assert!((30..=70).contains(&free), "{free}");
+
+    // Bản sửa cũ chỉ có `item`, `weight`: đọc được và ghi lại đúng dạng cũ.
+    let old = r#"{"item":819,"weight":40}"#;
+    let item: DropItem = serde_json::from_str(old).unwrap();
+    assert_eq!((item.min, item.max, item.unlocked), (1, 1, 0.0));
+    assert_eq!(serde_json::to_string(&item).unwrap(), old);
+}
+
+#[test]
 fn the_npc_menu_opens_the_tabs_and_the_guide() {
     let cat = cat();
     let r = &cat.snow_event;
@@ -693,6 +738,10 @@ fn bad_settings_are_refused_and_odd_ones_only_warned() {
     bad(|r| r.snow_item = 41);
     bad(|r| r.map_drops.percent = 101.0);
     bad(|r| r.map_drops.items.clear());
+    bad(|r| r.map_drops.items[0].min = 2);
+    bad(|r| r.map_drops.items[0].min = 0);
+    bad(|r| r.ln_drops.items[0].max = 1_000);
+    bad(|r| r.ln_drops.items[0].unlocked = 1.5);
     bad(|r| r.token.currency = 9);
     bad(|r| r.token.price = 0);
     bad(|r| r.recipes[0].materials.clear());

@@ -1,6 +1,24 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { boxTables, boxTrack, closeAt, fightsToCap, materialError, setBoxTrack, snowPhase, tokensPerDay } from './snowEvent.ts'
+import type { SnowDropItem, SnowRules } from '../types/index.ts'
+import {
+  boxTables,
+  boxTrack,
+  closeAt,
+  dropChances,
+  dropLock,
+  dropLockMode,
+  dropQtyError,
+  fightsToCap,
+  materialError,
+  setBoxTrack,
+  setDropLock,
+  setDropLockMode,
+  setDropQty,
+  snowPhase,
+  tabProblems,
+  tokensPerDay,
+} from './snowEvent.ts'
 
 const DAY = 86_400_000
 const recipe = { item: 823, fee: 0, currency: 1, snow_percent: 5, limit: 1000, materials: [{ item: 819, qty: 1 }], gifts: [] }
@@ -22,6 +40,58 @@ test('số trận để nhặt hết phần của ngày', () => {
   assert.equal(fightsToCap({ percent: 20, per_day: 100, items }), 500)
   assert.equal(fightsToCap({ percent: 15, per_day: 20, items }), 134)
   assert.equal(fightsToCap({ percent: 0, per_day: 20, items }), null)
+  assert.equal(fightsToCap({ percent: 50, per_day: 300, items: [{ item: 819, weight: 1, min: 1, max: 3 }] }), 300, 'trung bình 2 cái một lần')
+})
+
+test('% mỗi trận của từng món, số lượng và khóa của đồ rơi', () => {
+  const two = [{ item: 819, weight: 3 }, { item: 818, weight: 1 }]
+  assert.deepEqual(dropChances({ percent: 40, per_day: 1, items: two }), [30, 10])
+  assert.deepEqual(dropChances({ percent: 40, per_day: 1, items: [{ item: 819, weight: 0 }] }), [0])
+
+  const x: SnowDropItem = { item: 819, weight: 1 }
+  setDropQty(x, 'min', 2)
+  assert.equal(dropQtyError(x), 'ít nhất lớn hơn nhiều nhất')
+  setDropQty(x, 'max', 1000)
+  assert.equal(dropQtyError(x), 'cần 1–999')
+  setDropQty(x, 'max', 4)
+  assert.equal(dropQtyError(x), null)
+
+  assert.deepEqual([dropLockMode(x), dropLock(x)], ['locked', 10_000])
+  setDropLockMode(x, 'random')
+  assert.deepEqual([dropLockMode(x), x.unlocked], ['random', 0.5])
+  setDropLock(x, 7_000)
+  setDropLockMode(x, 'random')
+  assert.deepEqual([dropLock(x), x.unlocked], [7_000, 0.3], 'đã ngẫu nhiên thì giữ tỉ lệ')
+  setDropLockMode(x, 'free')
+  assert.deepEqual([dropLockMode(x), x.unlocked], ['free', 1])
+  setDropLockMode(x, 'locked')
+  setDropQty(x, 'min', 1)
+  setDropQty(x, 'max', 1)
+  assert.deepEqual(x, { item: 819, weight: 1 }, 'về mặc định thì đúng dạng cũ')
+})
+
+test('lỗi xếp theo tab', () => {
+  const drops = { percent: 20, per_day: 100, items: [{ item: 819, weight: 1 }] }
+  const good: SnowRules = {
+    name: 'Noel', enabled: true, event_start: 0, event_end: 0, cleanup_days: 3, box_seq: 1, build_seq: 0, snow_item: 822, mob_gap: 3,
+    npc: { id: 900, name: 'Cây Thông', map: 1, x: 1, y: 1, text: 'Chào', shop: [] },
+    labels: { craft: 'a', boxes: 'b', build: 'c', guide: 'd', guide_text: '' },
+    map_drops: drops, ln_drops: drops,
+    token: { item: 821, free: 5, per_quest: 1, quests_per_day: 3, price: 1, currency: 2, buy_per_day: 12 },
+    recipes: [recipe], box_milestones: [{ id: 1, need: 50, item: 823, items: [{ item: 744, qty: 1, locked: true }] }], build_milestones: [],
+  }
+  const broken = (r: SnowRules) =>
+    Object.entries(tabProblems(r, (id) => `#${id}`))
+      .filter(([, list]) => list.length > 0)
+      .map(([tab]) => tab)
+  assert.deepEqual(broken(good), [])
+  assert.deepEqual(broken({ ...good, event_start: 5 }), ['general'])
+  assert.deepEqual(broken({ ...good, npc: { ...good.npc, name: ' ' } }), ['npc'])
+  assert.deepEqual(broken({ ...good, ln_drops: { ...drops, items: [{ item: 820, weight: 1, min: 3 }] } }), ['drops'])
+  assert.deepEqual(broken({ ...good, map_drops: { ...drops, items: [] } }), ['drops'])
+  assert.deepEqual(broken({ ...good, token: { ...good.token, price: 0 } }), ['token'])
+  assert.deepEqual(broken({ ...good, recipes: [{ ...recipe, materials: [] }] }), ['recipes'])
+  assert.deepEqual(broken({ ...good, recipes: [{ ...recipe, item: 824 }] }), ['milestones'])
 })
 
 test('Hoa Tuyết mỗi ngày và lỗi nguyên liệu', () => {

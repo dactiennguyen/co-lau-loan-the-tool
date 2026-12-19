@@ -1,14 +1,30 @@
 import { useMemo, type ReactNode } from 'react'
-import { Alert, Card, Form, Input, Select, Space, Switch, Tag, Typography } from 'antd'
+import { useSearchParams } from 'react-router-dom'
+import { Alert, Badge, Card, Form, Input, Select, Space, Switch, Tabs, Tag, Typography } from 'antd'
 import { ConfigBar } from '@/components/config/ConfigBar'
 import { Hint, IntInput, fmt } from '@/components/config/fields'
 import { ItemSelect, useItemNames } from '@/components/config/ItemSelect'
 import { EventRange, MilestoneTable, type MilestoneFields } from '@/components/config/MilestoneTable'
 import { useConfigDraft, useLeaveGuard } from '@/hooks/useConfigDraft'
 import { errorMessage } from '@/lib/apiError'
+import { itemName } from '@/lib/constants'
 import { formatTime } from '@/lib/format'
 import { SNOW_BOX_KIND, SNOW_BUILD_KIND, eventError } from '@/lib/luckyMilestones'
-import { PHASE_LABEL, SNOW_LIMITS, boxTables, boxTrack, closeAt, setBoxTrack, snowPhase, tokensPerDay, type SnowPhase } from '@/lib/snowEvent'
+import {
+  PHASE_LABEL,
+  SNOW_LIMITS,
+  SNOW_TABS,
+  boxTables,
+  boxTrack,
+  closeAt,
+  isSnowTab,
+  setBoxTrack,
+  snowPhase,
+  tabProblems,
+  tokensPerDay,
+  type SnowPhase,
+  type SnowTab,
+} from '@/lib/snowEvent'
 import { mutate } from '@/pages/drops/BandsEditor'
 import { unitValue } from '@/pages/open/openMath'
 import { usePrices } from '@/pages/open/usePrices'
@@ -56,10 +72,15 @@ function editBox(d: SnowRules, f: Pick<MilestoneFields, 'milestones' | 'mileston
   f.milestone_seq = full.milestone_seq
 }
 
-/** Sự kiện Noel (khoá `snow_event`): mọi thứ của sự kiện trên một trang, một nháp. */
+/**
+ * Sự kiện Noel (khoá `snow_event`): mọi thứ của sự kiện trên một trang, chia tab (`?tab=`). Một nháp, một nút Áp dụng cho mọi
+ * tab; công tắc và trạng thái luôn hiện ở trên, tab có lỗi hiện số lỗi.
+ */
 export function SnowEventPage() {
   const cfg = useConfigDraft<SnowRules>('snow_event')
   useLeaveGuard(cfg.dirty)
+  const [sp, setSp] = useSearchParams()
+  const tab: SnowTab = isSnowTab(sp.get('tab')) ? (sp.get('tab') as SnowTab) : 'general'
   const r = cfg.draft
   const set = (fn: (d: SnowRules) => void) => mutate(cfg, fn)
   const ids = useMemo(
@@ -91,78 +112,59 @@ export function SnowEventPage() {
   const phase = snowPhase(r, Date.now())
   const tokens = tokensPerDay(r.token)
   const t = r.token
+  const problems = tabProblems(r, (id) => itemName(id, names.get(id)?.name))
+  const broken = SNOW_TABS.filter((x) => problems[x.key].length > 0)
 
-  return (
-    <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-      <Card>
-        <Space orientation="vertical" size={12} style={{ width: '100%' }}>
-          <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
-            Người chơi đánh quái nhặt nguyên liệu, tới NPC của sự kiện chế hộp quà rồi mở trong Hành trang. Dùng đủ số hộp (mỗi loại hộp một bảng mốc riêng) hay đắp đủ số Khối Tuyết
-            thì nhận quà mốc. Mọi số, chữ, món ở đây sửa xong bấm Áp dụng là người đang chơi thấy ngay.
-          </Typography.Paragraph>
-          <ConfigBar cfg={cfg} />
-          <Space size={12} align="center" wrap>
-            <Switch
-              checked={r.enabled}
-              checkedChildren="Bật"
-              unCheckedChildren="Tắt"
-              onChange={(v) => set((d) => void (d.enabled = v))}
-              aria-label="Bật sự kiện"
+  const panes: Record<SnowTab, ReactNode> = {
+    general: (
+      <Part title="Tên và thời gian">
+        <Space size={[16, 8]} wrap>
+          <Space size={8}>
+            <span>Tên sự kiện</span>
+            <Input
+              value={r.name}
+              maxLength={SNOW_LIMITS.labelMax}
+              status={r.name.trim() ? undefined : 'error'}
+              onChange={(e) => set((d) => void (d.name = e.target.value))}
+              style={{ width: 260 }}
+              aria-label="Tên sự kiện"
             />
-            <Typography.Title level={5} style={{ margin: 0 }}>
-              Sự kiện trong game
-            </Typography.Title>
-            <Tag color={PHASE_COLOR[phase]}>{PHASE_LABEL[phase]}</Tag>
           </Space>
-          <Hint>
-            Người chơi chỉ thấy NPC khi công tắc bật <b>và</b> đang trong giờ. Tắt giữa chừng thì NPC ẩn ngay, người chơi giữ số đã làm, bật lại là chơi
-            tiếp; giờ kết thúc vẫn tính như cũ.
-          </Hint>
-          <Space size={[16, 8]} wrap>
-            <Space size={8}>
-              <span>Tên sự kiện</span>
-              <Input
-                value={r.name}
-                maxLength={SNOW_LIMITS.labelMax}
-                status={r.name.trim() ? undefined : 'error'}
-                onChange={(e) => set((d) => void (d.name = e.target.value))}
-                style={{ width: 260 }}
-                aria-label="Tên sự kiện"
-              />
-            </Space>
-            <Space size={8}>
-              <span>Thu dọn thêm</span>
-              <IntInput value={r.cleanup_days} max={SNOW_LIMITS.cleanupMax} suffix="ngày" width={120} onChange={(v) => set((d) => void (d.cleanup_days = v))} />
-            </Space>
+          <Space size={8}>
+            <span>Thu dọn thêm</span>
+            <IntInput value={r.cleanup_days} max={SNOW_LIMITS.cleanupMax} suffix="ngày" width={120} onChange={(v) => set((d) => void (d.cleanup_days = v))} />
           </Space>
-          <EventRange r={buildTrack(r)} set={(fn) => set((d) => {
-            const f = buildTrack(d)
-            fn(f)
-            d.event_start = f.event_start
-            d.event_end = f.event_end
-          })} />
-          <Hint>
-            Hết giờ thì ngừng rơi đồ, ngừng phát và bán Hoa Tuyết; NPC ở lại thêm số ngày thu dọn để người chơi dùng nốt đồ
-            {r.event_end > 0 && !evError ? ` (tới ${formatTime(closeAt(r))})` : ''}, rồi quà mốc chưa nhận gửi vào Hòm thư. Sửa giờ, mốc hay quà
-            khi đợt chưa hết vẫn là đợt đó, người chơi giữ tiến độ. Xoá giờ là kết thúc ngay.
-          </Hint>
-          {evError && <Alert type="error" showIcon title={evError} />}
-          {!evError && r.event_start === 0 && <Alert type="info" showIcon title="Chưa đặt giờ: NPC không hiện trong game dù công tắc đang bật" />}
-          {!evError && r.event_start > 0 && !r.enabled && <Alert type="warning" showIcon title="Đã đặt giờ nhưng công tắc đang tắt: tới giờ NPC vẫn không hiện" />}
         </Space>
-      </Card>
-
+        <EventRange r={buildTrack(r)} set={(fn) => set((d) => {
+          const f = buildTrack(d)
+          fn(f)
+          d.event_start = f.event_start
+          d.event_end = f.event_end
+        })} />
+        <Hint>
+          Hết giờ thì ngừng rơi đồ, ngừng phát và bán Hoa Tuyết; NPC ở lại thêm số ngày thu dọn để người chơi dùng nốt đồ
+          {r.event_end > 0 && !evError ? ` (tới ${formatTime(closeAt(r))})` : ''}, rồi quà mốc chưa nhận gửi vào Hòm thư. Sửa giờ, mốc hay quà
+          khi đợt chưa hết vẫn là đợt đó, người chơi giữ tiến độ. Xoá giờ là kết thúc ngay.
+        </Hint>
+        {evError && <Alert type="error" showIcon title={evError} />}
+      </Part>
+    ),
+    npc: (
       <Part title="NPC và lời thoại">
         <SnowNpc r={r} set={set} />
       </Part>
-
-      <Part title="Đồ rơi khi đánh quái">
-        <div style={{ display: 'grid', gap: 24, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 520px), 1fr))' }}>
+    ),
+    drops: (
+      <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+        <Part title="Bản đồ thường">
           <SnowDrops title="Bản đồ thường" rule={r.map_drops} names={names} set={(fn) => set((d) => fn(d.map_drops))} />
+        </Part>
+        <Part title="Luyện Ngục">
           <SnowDrops title="Luyện Ngục" rule={r.ln_drops} names={names} set={(fn) => set((d) => fn(d.ln_drops))} />
-        </div>
-      </Part>
-
+        </Part>
+      </Space>
+    ),
+    token: (
       <Part title="Hoa Tuyết">
         <Form layout="vertical">
           <Space wrap align="start" size={[16, 0]}>
@@ -194,7 +196,8 @@ export function SnowEventPage() {
           nhận về luôn khoá.
         </Hint>
       </Part>
-
+    ),
+    recipes: (
       <Part title="Công thức hộp quà">
         {r.recipes.length === 0 && <Alert type="warning" showIcon title="Chưa có loại hộp nào: sự kiện không mở được" />}
         <SnowRecipes list={r.recipes} names={names} set={(fn) => set((d) => fn(d.recipes))} />
@@ -203,44 +206,121 @@ export function SnowEventPage() {
           <ItemSelect names={names} value={r.snow_item} onChange={(v) => set((d) => void (d.snow_item = v))} style={{ width: 240 }} />
         </Space>
       </Part>
-
+    ),
+    gifts: (
       <Part title="Quà trong hộp">
         <SnowBoxes list={r.recipes} defaults={cfg.info?.default.recipes} set={(fn) => set((d) => fn(d.recipes))} />
       </Part>
+    ),
+    milestones: (
+      <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+        {boxTables(r).map((item) => {
+          const known = item === 0 || r.recipes.some((x) => x.item === item)
+          return (
+            <Part key={`box-${item}`} title={item === 0 ? 'Mốc mở hộp (mọi hộp)' : `Mốc sử dụng ${names.get(item)?.name ?? `hộp ${item}`}`}>
+              {item === 0 && <Hint>Các mốc này đếm mọi loại hộp cộng lại. Mốc mới nên thêm vào bảng của từng hộp.</Hint>}
+              {!known && <Alert type="error" showIcon title={`Hộp ${item} không còn trong công thức: bỏ các mốc này hoặc thêm lại công thức`} />}
+              <MilestoneTable
+                r={boxFields(r, item)}
+                set={(fn) => set((d) => setBoxTrack(d, item, (f) => editBox(d, f, fn)))}
+                kind={SNOW_BOX_KIND}
+                names={names}
+                value={price}
+                itemsTitle="Quà (bấm Nhận trong game)"
+                emptyText="Chưa có mốc cho hộp này"
+              />
+            </Part>
+          )
+        })}
 
-      {boxTables(r).map((item) => {
-        const known = item === 0 || r.recipes.some((x) => x.item === item)
-        return (
-          <Part key={`box-${item}`} title={item === 0 ? 'Mốc mở hộp (mọi hộp)' : `Mốc sử dụng ${names.get(item)?.name ?? `hộp ${item}`}`}>
-            {item === 0 && <Hint>Các mốc này đếm mọi loại hộp cộng lại. Mốc mới nên thêm vào bảng của từng hộp.</Hint>}
-            {!known && <Alert type="error" showIcon title={`Hộp ${item} không còn trong công thức: bỏ các mốc này hoặc thêm lại công thức`} />}
-            <MilestoneTable
-              r={boxFields(r, item)}
-              set={(fn) => set((d) => setBoxTrack(d, item, (f) => editBox(d, f, fn)))}
-              kind={SNOW_BOX_KIND}
-              names={names}
-              value={price}
-              itemsTitle="Quà (bấm Nhận trong game)"
-              emptyText="Chưa có mốc cho hộp này"
+        <Part title="Quà mốc đắp Người Tuyết">
+          <Hint>Người Tuyết trong game lớn dần theo các mốc này. Đắp tới mốc cuối là xong.</Hint>
+          <MilestoneTable
+            r={buildTrack(r)}
+            set={(fn) => set((d) => setBuildTrack(d, fn))}
+            kind={SNOW_BUILD_KIND}
+            names={names}
+            value={price}
+            itemsTitle="Quà (bấm Nhận trong game)"
+            emptyText="Chưa có mốc: không đắp được Người Tuyết"
+          />
+        </Part>
+      </Space>
+    ),
+    stats: <SnowStatsCard names={names} />,
+  }
+
+  return (
+    <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+      <Card>
+        <Space orientation="vertical" size={12} style={{ width: '100%' }}>
+          <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
+            Người chơi đánh quái nhặt nguyên liệu, tới NPC của sự kiện chế hộp quà rồi mở trong Hành trang. Dùng đủ số hộp (mỗi loại hộp một bảng mốc riêng) hay đắp đủ số Khối Tuyết
+            thì nhận quà mốc. Mọi số, chữ, món ở đây sửa xong bấm Áp dụng là người đang chơi thấy ngay.
+          </Typography.Paragraph>
+          <ConfigBar cfg={cfg} />
+          <Space size={12} align="center" wrap>
+            <Switch
+              checked={r.enabled}
+              checkedChildren="Bật"
+              unCheckedChildren="Tắt"
+              onChange={(v) => set((d) => void (d.enabled = v))}
+              aria-label="Bật sự kiện"
             />
-          </Part>
-        )
-      })}
+            <Typography.Title level={5} style={{ margin: 0 }}>
+              Sự kiện trong game
+            </Typography.Title>
+            <Tag color={PHASE_COLOR[phase]}>{PHASE_LABEL[phase]}</Tag>
+          </Space>
+          <Hint>
+            Người chơi chỉ thấy NPC khi công tắc bật <b>và</b> đang trong giờ. Tắt giữa chừng thì NPC ẩn ngay, người chơi giữ số đã làm, bật lại là chơi
+            tiếp; giờ kết thúc vẫn tính như cũ.
+          </Hint>
+          {!evError && r.event_start === 0 && <Alert type="info" showIcon title="Chưa đặt giờ: NPC không hiện trong game dù công tắc đang bật" />}
+          {!evError && r.event_start > 0 && !r.enabled && <Alert type="warning" showIcon title="Đã đặt giờ nhưng công tắc đang tắt: tới giờ NPC vẫn không hiện" />}
+          {broken.length > 0 && (
+            <Alert
+              type="warning"
+              showIcon
+              title="Server sẽ từ chối bản này"
+              description={
+                <ul style={{ margin: 0, paddingInlineStart: 18 }}>
+                  {broken.flatMap((x) =>
+                    problems[x.key].map((p, i) => (
+                      <li key={`${x.key}-${i}`}>
+                        {x.label}: {p}
+                      </li>
+                    )),
+                  )}
+                </ul>
+              }
+            />
+          )}
+        </Space>
+      </Card>
 
-      <Part title="Quà mốc đắp Người Tuyết">
-        <Hint>Người Tuyết trong game lớn dần theo các mốc này. Đắp tới mốc cuối là xong.</Hint>
-        <MilestoneTable
-          r={buildTrack(r)}
-          set={(fn) => set((d) => setBuildTrack(d, fn))}
-          kind={SNOW_BUILD_KIND}
-          names={names}
-          value={price}
-          itemsTitle="Quà (bấm Nhận trong game)"
-          emptyText="Chưa có mốc: không đắp được Người Tuyết"
-        />
-      </Part>
-
-      <SnowStatsCard names={names} />
+      <Tabs
+        activeKey={tab}
+        onChange={(k) =>
+          setSp(
+            (prev) => {
+              const n = new URLSearchParams(prev)
+              n.set('tab', k)
+              return n
+            },
+            { replace: true },
+          )
+        }
+        items={SNOW_TABS.map((x) => ({
+          key: x.key,
+          label: (
+            <Badge count={problems[x.key].length} size="small" offset={[8, -2]}>
+              <span>{x.label}</span>
+            </Badge>
+          ),
+          children: panes[x.key],
+        }))}
+      />
     </Space>
   )
 }

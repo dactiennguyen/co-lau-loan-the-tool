@@ -29,6 +29,8 @@ async fn everything_of_the_event_is_saved_from_one_screen() {
     value["npc"]["text"] = json!("Chào bạn");
     value["labels"]["craft"] = json!("Gói quà");
     value["map_drops"]["percent"] = json!(35);
+    value["map_drops"]["items"][0] =
+        json!({ "item": 819, "weight": 40, "min": 1, "max": 3, "unlocked": 0.25 });
     value["token"]["price"] = json!(3);
     value["recipes"][0]["materials"][0]["qty"] = json!(2);
     value["recipes"][0]["gifts"] = json!([{ "weight": 1, "item": 41, "min": 5, "max": 9, }]);
@@ -44,6 +46,8 @@ async fn everything_of_the_event_is_saved_from_one_screen() {
     );
     assert_eq!((e.npc.x, e.labels.craft.as_str()), (700, "Gói quà"));
     assert_eq!((e.map_drops.percent, e.token.price), (35.0, 3));
+    let drop = e.map_drops.items[0];
+    assert_eq!((drop.min, drop.max, drop.unlocked), (1, 3, 0.25));
     assert_eq!(e.recipes[0].materials[0].qty, 2);
     let cat = shared.cat();
     let opening = game_core::open::def(&cat, 823).unwrap();

@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::common::time::DAY_MS;
 use crate::data::{Catalog, NpcDef};
+use crate::ground::{check_unlocked, is_zero};
 use crate::lucky::{by_need, next_event_id, rows_problems, Milestone};
 use crate::open::{self, OpenBox, OpenDef, OpenGift};
 use crate::spend::{too_big, MONEY_MAX};
@@ -35,22 +36,38 @@ const TEXT_MAX: usize = 500;
 /// Id mốc lớn nhất: `character_welfare.snow_*_claimed` là INTEGER. Id 0 là "mọi mốc" (`super::ALL`).
 const ID_MAX: u32 = i32::MAX as u32;
 
-/// Đồ rơi thêm sau trận thắng ở một loại bản đồ: `percent` % số trận ra đúng một món, bốc theo `weight`.
+/// Đồ rơi thêm sau trận thắng ở một loại bản đồ: `percent` % số trận ra một món, bốc theo `weight`; số còn lại không ra gì.
 #[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct DropRule {
     /// 0..=100.
     pub percent: f64,
-    /// Số món nhiều nhất mỗi nhân vật mỗi ngày; 0 là không rơi.
+    /// Số cái nhiều nhất mỗi nhân vật mỗi ngày (cộng số lượng của từng lần rơi); 0 là không rơi.
     pub per_day: u32,
     pub items: Vec<DropItem>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct DropItem {
     pub item: u32,
     pub weight: u32,
+    /// Số lượng một lần rơi, bốc đều `min..=max`. Bằng 1 thì không ghi ra: bản sửa cũ giữ nguyên dạng.
+    #[serde(default = "one", skip_serializing_if = "is_one")]
+    pub min: u32,
+    #[serde(default = "one", skip_serializing_if = "is_one")]
+    pub max: u32,
+    /// Phần 0..1 số lần rơi mà món không khoá giao dịch, như `ground::DropRoll::unlocked`; 0 là luôn khoá.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub unlocked: f64,
+}
+
+fn one() -> u32 {
+    1
+}
+
+fn is_one(v: &u32) -> bool {
+    *v == 1
 }
 
 /// Hoa Tuyết: phát ở NPC, thưởng thêm khi trả nhiệm vụ ngày, bán ở NPC. Món nhận về luôn khoá.
@@ -576,6 +593,14 @@ fn drop_problems(cat: &Catalog, what: &str, d: &DropRule, out: &mut Vec<String>)
     }
     for i in &d.items {
         item(cat, out, what, i.item);
+        if i.min == 0 || i.min > i.max || i.max > QTY_MAX {
+            out.push(format!(
+                "snow_event: {what}: món {} cần 1 ≤ min ≤ max ≤ {QTY_MAX}",
+                i.item
+            ));
+        }
+        let at = format!("snow_event: {what}: món {}", i.item);
+        check_unlocked(out, &at, i.unlocked, false);
     }
     let total: u64 = d.items.iter().map(|i| i.weight as u64).sum();
     if d.percent > 0.0 && d.per_day > 0 && total == 0 {

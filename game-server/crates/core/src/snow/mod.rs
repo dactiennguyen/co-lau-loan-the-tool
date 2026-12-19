@@ -117,7 +117,7 @@ pub fn pick(r: &SnowRules, row: u8) -> Option<MenuAction> {
 }
 
 /// Món sự kiện rơi thêm sau trận thắng quái `mob` (nơi gọi đã xét `ground::drops_allowed`): nhiều nhất một món, trừ vào số
-/// món của ngày ngay khi rơi. Không nhân hệ số của Sự kiện rơi đồ.
+/// cái của ngày ngay khi rơi (lần cuối chỉ ra phần còn lại). Không nhân hệ số của Sự kiện rơi đồ.
 pub fn roll_drop(
     cat: &Catalog,
     p: &mut Player,
@@ -147,20 +147,23 @@ pub fn roll_drop(
         left = left.saturating_sub(i.weight as u64);
         hit
     })?;
+    let span = item.max.saturating_sub(item.min) as usize + 1;
+    let qty = (item.min + rng.below(span) as u32).min(rule.per_day - used);
+    let unlocked = item.unlocked > 0.0 && rng.next_f64() < item.unlocked;
     begin(cat, p, now, text);
     let s = &mut p.welfare.snow;
     if ln {
-        s.ln_drops += 1;
+        s.ln_drops += qty;
     } else {
-        s.map_drops += 1;
+        s.map_drops += qty;
     }
     Some(ground::Drop {
         item_id: item.item,
-        qty: 1,
+        qty,
         element: 0,
         quality: 0,
         roll: 0,
-        unlocked: false,
+        unlocked,
     })
 }
 

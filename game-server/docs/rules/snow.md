@@ -25,7 +25,7 @@ Khi NPC có mặt, quái cùng nền đất không vào gần nó hơn `mob_gap`
 
 ## Đồ rơi
 
-Sau mỗi trận thắng quái mà [được rơi đồ](drops.md), server bốc thêm **nhiều nhất một** món sự kiện: `percent` % ra một món, món nào theo `weight`. Quái Luyện Ngục dùng `ln_drops`, quái khác dùng `map_drops`; mỗi bảng có số món tối đa một ngày của mỗi nhân vật (`per_day`), trừ ngay khi rơi. Ngày theo giờ Việt Nam. Không nhân hệ số của Sự kiện rơi đồ.
+Sau mỗi trận thắng quái mà [được rơi đồ](drops.md), server bốc thêm **nhiều nhất một** món sự kiện: `percent` % ra một món, món nào theo `weight`; số trận còn lại không ra gì. Mỗi món có số lượng một lần rơi `min`–`max` (bốc đều, mặc định 1) và `unlocked`, phần 0–1 số lần rơi mà món không khoá giao dịch (mặc định 0: luôn khoá; bốc một lần cho cả chồng, như [đồ rơi thường](drops.md#không-khóa)). Quái Luyện Ngục dùng `ln_drops`, quái khác dùng `map_drops`; mỗi bảng có số cái tối đa một ngày của mỗi nhân vật (`per_day`), trừ theo số lượng ngay khi rơi; lần rơi cuối chỉ ra phần còn lại. Ngày theo giờ Việt Nam. Không nhân hệ số của Sự kiện rơi đồ.
 
 ## Hoa Tuyết
 
@@ -78,7 +78,7 @@ Khoá `snow_event` của trang quản trị, cả `[snow_event]` của `data/wor
 | `npc` | mã, tên, bản đồ, chỗ đứng, lời | mã không trùng NPC có sẵn |
 | `mob_gap` | số ô mỗi bên NPC mà quái không vào | 0–20; 0 là quái đi như thường |
 | `labels` | chữ các dòng hộp thoại, lời hướng dẫn | dòng 100 chữ, lời 1.000 chữ |
-| `map_drops`, `ln_drops` | `percent`, `per_day`, `items = [{ item, weight }]` | 20 món |
+| `map_drops`, `ln_drops` | `percent`, `per_day`, `items = [{ item, weight, min, max, unlocked }]` (ba trường sau bỏ được) | 20 món; số lượng 1–999 |
 | `token` | xem [Hoa Tuyết](#hoa-tuyết) | |
 | `recipes` | `item` (hộp), `fee`, `currency` (0 Xu, 1 Xu khóa, 2 Ken), `snow_percent`, `limit` (số hộp mỗi người chế được cả đợt, 0 không giới hạn), `materials = [{ item, qty }]`, `gifts` (như [Mở hộp](open.md#cấu-hình)) | 6 loại hộp, mỗi loại 6 nguyên liệu, 1–50 phần quà; `limit` tối đa 100.000 |
 | `box_milestones`, `build_milestones` | `id`, `need`, `items = [{ item, qty, locked }]`; mốc hộp thêm `item` (hộp mốc đếm, 0 mọi hộp) | như [Mốc tiêu Ken](spend.md#cấu-hình); `item` của mốc hộp phải là một hộp của `recipes`, của mốc đắp luôn 0; số cần không trùng trong một hộp; tối đa 20 mốc mỗi bảng (mỗi hộp một bảng) |

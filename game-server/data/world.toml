@@ -2606,7 +2606,8 @@ build = "Đắp Người Tuyết"
 guide = "Hướng dẫn"
 guide_text = "Đánh quái để nhặt Khăn Choàng, Nón Giáng Sinh và Người Tuyết Đỏ; quái Luyện Ngục rơi Người Tuyết Xanh. Hoa Tuyết nhận mỗi ngày ở đây, khi trả nhiệm vụ hàng ngày, hoặc mua thêm.\nĐủ nguyên liệu thì chế hộp quà ở đây rồi mở trong Hành trang. Mỗi loại hộp có quà mốc riêng: dùng đủ số hộp loại nào thì nhận quà mốc của loại đó.\nMở hộp có thể ra Khối Tuyết: đem về đây đắp Người Tuyết để nhận thêm quà.\nHết sự kiện còn mấy ngày để dùng nốt đồ; quà mốc chưa nhận sẽ gửi vào Hòm thư."
 
-# percent % số trận thắng ra một món, bốc theo weight; per_day món mỗi nhân vật mỗi ngày.
+# percent % số trận thắng ra một món, bốc theo weight; per_day cái mỗi nhân vật mỗi ngày. Món nhận thêm được min, max (số
+# lượng một lần rơi, mặc định 1) và unlocked (phần 0..1 không khoá giao dịch, mặc định 0).
 [snow_event.map_drops]
 percent = 20
 per_day = 100

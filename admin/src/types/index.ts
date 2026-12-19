@@ -1966,12 +1966,23 @@ export interface SpendStats {
   top: { characterId: number; name: string; total: number; claimed: number }[];
 }
 
-/** Đồ rơi thêm của Sự kiện Noel ở một loại bản đồ: `percent` % số trận thắng ra đúng một món, bốc theo `weight`. */
+/** Một món của bảng rơi Sự kiện Noel; thiếu `min`, `max` là 1, thiếu `unlocked` là luôn khóa (server bỏ khi ghi). */
+export interface SnowDropItem {
+  item: number;
+  weight: number;
+  /** Số lượng một lần rơi, bốc đều. */
+  min?: number;
+  max?: number;
+  /** Phần 0..1 số lần rơi mà món không khóa giao dịch. */
+  unlocked?: number;
+}
+
+/** Đồ rơi thêm của Sự kiện Noel ở một loại bản đồ: `percent` % số trận thắng ra một món, bốc theo `weight`; còn lại không ra gì. */
 export interface SnowDropRule {
   percent: number;
-  /** Số món nhiều nhất mỗi nhân vật mỗi ngày. */
+  /** Số cái nhiều nhất mỗi nhân vật mỗi ngày. */
   per_day: number;
-  items: { item: number; weight: number }[];
+  items: SnowDropItem[];
 }
 
 /** Một loại hộp chế ở NPC; quà khi mở nằm ở khoá `open`. */
