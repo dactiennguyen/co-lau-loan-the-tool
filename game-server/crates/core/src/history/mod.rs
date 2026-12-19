@@ -80,6 +80,12 @@ impl Holdings {
         Self::of(&p.character, p.bag.iter().chain(&p.stash), &p.equipment)
     }
 
+    /// Cộng (trừ) một khoản tiền đã ghi lịch sử ở chỗ khác, để lần so sau không ghi lại.
+    pub fn adjust_money(&mut self, c: crate::wallet::Currency, by: i64) {
+        let key = (c.item_id(), 0, 0, 0, 0, false);
+        self.items.entry(key).or_insert((0, Term::Forever)).0 += by;
+    }
+
     fn total(&self, item_id: u32) -> i64 {
         self.items
             .range(

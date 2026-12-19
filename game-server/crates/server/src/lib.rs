@@ -103,6 +103,14 @@ pub mod admin_support {
             .send_everyone(game_protocol::s2c::DONATE_BUTTON, &body)
     }
 
+    /// Bản `arena` vừa đổi: mọi người online nhận lại luật phần thưởng khiêu chiến (hiện, ẩn mục Phần thưởng). Trả số người.
+    pub fn resend_duel_prize(shared: &crate::Shared) -> usize {
+        let body = crate::packets::arena::prize_rules_body(&shared.cat().arena.prize);
+        shared
+            .presence
+            .send_everyone(game_protocol::s2c::DUEL_PRIZE_RULES, &body)
+    }
+
     /// Bản `spend_event` vừa đổi: phiên của mọi người online dựng lại SpendInfo ngay (`handlers::spend::watch`), không chờ
     /// Ping 30 s của client. Trả số người.
     pub fn resend_spend(shared: &crate::Shared) -> usize {

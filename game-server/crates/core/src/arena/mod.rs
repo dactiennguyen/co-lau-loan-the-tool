@@ -4,12 +4,14 @@
 
 mod config;
 mod messages;
+pub mod prize;
 pub mod ranked;
 
 pub use config::{
     problems, ArenaRules, FirstBy, FirstRules, FIRST_CAP_MAX, FIRST_CAP_MIN, LONG_TEXT_MAX,
 };
 pub use messages::{ArenaError, ArenaText};
+pub use prize::{Prize, PrizeEnd, PrizeRules};
 
 use std::collections::HashMap;
 
@@ -74,6 +76,8 @@ pub struct Invite {
     pub from: i64,
     pub to: i64,
     pub flags: Flags,
+    /// Phần thưởng (`None`: khiêu chiến thường), chốt lúc mời.
+    pub prize: Option<Prize>,
     /// ms lúc mời.
     pub at: u64,
 }
@@ -173,6 +177,19 @@ impl Invites {
         flags: Flags,
         now: u64,
     ) -> Result<Invite, ArenaError> {
+        self.invite_with(r, from, to, flags, None, now)
+    }
+
+    /// `invite` có phần thưởng (`PrizeRules::prize` đã kiểm).
+    pub fn invite_with(
+        &mut self,
+        r: &ArenaRules,
+        from: i64,
+        to: i64,
+        flags: Flags,
+        prize: Option<Prize>,
+        now: u64,
+    ) -> Result<Invite, ArenaError> {
         self.prune(r, now);
         let gap = r.cooldown_secs as u64 * 1000;
         if let Some(&at) = self.last.get(&(from, to)) {
@@ -189,6 +206,7 @@ impl Invites {
             from,
             to,
             flags,
+            prize,
             at: now,
         };
         // Lời mời cũ của cùng cặp (đã quá hạn chờ mời lại) thì thay.

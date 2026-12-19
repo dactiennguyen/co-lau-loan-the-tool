@@ -36,7 +36,7 @@ pub use admin::{
 };
 pub use alerts::{AlertCounts, AlertFilter, AlertStore, Recorded};
 pub use announce::AnnounceStore;
-pub use arena::ArenaStore;
+pub use arena::{ArenaStore, PrizeHeld, PrizePaid};
 pub use boss::{BossStore, BOSS_PAGE_MAX};
 pub use clan::{ClanStore, ClanWrite};
 pub use config::{ConfigPage, ConfigStore, ConfigVersion, CONFIG_HISTORY_MAX};

@@ -81,7 +81,7 @@ namespace Games
         /// <summary>Chế tạo ở Pháp sư trên server (bước 6); null ở chế độ Offline.</summary>
         public RemoteCraft Craft { get; private set; }
         /// <summary>Lời mời khiêu chiến ở Đấu Trường (game-server/docs/rules/arena.md); null ở chế độ Offline.</summary>
-        public IDuelService Duel { get; private set; }
+        public RemoteDuel Duel { get; private set; }
         /// <summary>Cửa sổ "Trận đang diễn ra" và xem trận (game-server/docs/rules/arena.md#xem-trận); null ở chế độ Offline.</summary>
         public IArenaWatch ArenaWatch { get; private set; }
         /// <summary>Đấu Trường xếp hạng: tab "Đấu", hàng chờ, ghép trận (game-server/docs/rules/arena.md#đấu-trường-xếp-hạng); null ở Offline.</summary>

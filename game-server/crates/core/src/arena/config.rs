@@ -84,6 +84,8 @@ pub struct ArenaRules {
     pub titles: Vec<crate::titles::TitleCard>,
     /// Ai đi trước trong trận hai người chơi (`[arena.first]`).
     pub first: FirstRules,
+    /// Phần thưởng của Khiêu chiến tự do (`[arena.prize]`).
+    pub prize: super::prize::PrizeRules,
     /// Khoá mà bản sửa `arena` đã lưu không có (bản lưu trước 08/12): không đọc, không ghi, chỉ đặt ở `ArenaRules::from_patch_json`;
     /// `tuning::pinned::arena` lấy các ô đó theo world.toml (docs/rules/admin.md#trận-nhân-vật-tự-động-năng-động-đấu-trường-sứ-quân).
     #[serde(skip)]
@@ -100,11 +102,13 @@ pub struct ArenaMissing {
     pub tier_fame: Vec<usize>,
     /// Không có `first` (bản lưu trước 12/12).
     pub first: bool,
+    /// Không có `prize` (bản lưu trước 19/12).
+    pub prize: bool,
 }
 
 impl ArenaMissing {
     pub fn any(&self) -> bool {
-        self.titles || !self.tier_fame.is_empty() || self.first
+        self.titles || !self.tier_fame.is_empty() || self.first || self.prize
     }
 }
 
@@ -133,6 +137,7 @@ impl Default for ArenaRules {
             ranked: Default::default(),
             titles: Vec::new(),
             first: FirstRules::default(),
+            prize: Default::default(),
             missing: ArenaMissing::default(),
         }
     }
@@ -144,6 +149,7 @@ impl ArenaRules {
         let mut r: ArenaRules = serde_json::from_value(v.clone())?;
         r.missing.titles = v.get("titles").is_none();
         r.missing.first = v.get("first").is_none();
+        r.missing.prize = v.get("prize").is_none();
         if let Some(tiers) = v
             .get("ranked")
             .and_then(|k| k.get("weekly_rewards"))
@@ -168,6 +174,9 @@ impl ArenaRules {
             }
             if self.missing.first {
                 o.remove("first");
+            }
+            if self.missing.prize {
+                o.remove("prize");
             }
         }
         if let Some(tiers) = v
@@ -252,5 +261,6 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
             "arena: first.cap cần {FIRST_CAP_MIN}–{FIRST_CAP_MAX} (%)"
         ));
     }
+    super::prize::problems(&r.prize, out);
     super::ranked::problems(cat, out);
 }

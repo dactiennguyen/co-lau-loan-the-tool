@@ -8,8 +8,10 @@ import { Hint, IntInput, PrizeFields, XU_MAX, fmt } from '@/components/config/fi
 import { useConfigDraft, type ConfigDraft } from '@/hooks/useConfigDraft'
 import { mutate } from '@/pages/drops/BandsEditor'
 import { FIRST_BY_LABEL, FIRST_CAP_MAX, FIRST_CAP_MIN, FIRST_DEFAULT, firstChance, type FirstBy, type FirstRules } from '@/lib/firstTurn'
+import { PRIZE_DEFAULT } from '@/lib/duelPrize'
 import { keyed, type Keyed } from '@/lib/keyed'
 import type { ArenaRules, RankedRules, TitleCard, WeeklyTier } from '@/types/rules'
+import { DuelPrizeTab } from './DuelPrizeTab'
 import { PinnedFields, RulesShell } from './parts'
 
 /** Bậc cấp của Đấu Trường xếp hạng (`arena::Bracket`): thưởng ngày, thưởng tuần theo thứ tự này. */
@@ -380,11 +382,13 @@ export function ArenaRulesPage() {
       {(a) => {
         const r = a.ranked
         const first = a.first ?? FIRST_DEFAULT
+        const prize = a.prize ?? PRIZE_DEFAULT
         const tabs = [
           { key: 'schedule', label: 'Lịch, điểm, số trận', children: <ScheduleTab cfg={cfg} a={a} /> },
           { key: 'daily', label: 'Thưởng ngày', children: <DailyTab cfg={cfg} r={r} /> },
           { key: 'weekly', label: `Thưởng tuần (${r.weekly_rewards.length} mốc)`, children: <WeeklyTab cfg={cfg} r={r} /> },
           { key: 'first', label: 'Ai đi trước', children: <FirstTab cfg={cfg} f={first} /> },
+          { key: 'prize', label: `Phần thưởng khiêu chiến (${prize.enabled ? 'hiện' : 'ẩn'})`, children: <DuelPrizeTab cfg={cfg} p={prize} /> },
           { key: 'titles', label: `Danh hiệu (${a.titles.length} thẻ)`, children: <TitlesTab cfg={cfg} a={a} /> },
           { key: 'texts', label: 'Lời Luật, Thưởng', children: <TextsTab cfg={cfg} a={a} /> },
           {

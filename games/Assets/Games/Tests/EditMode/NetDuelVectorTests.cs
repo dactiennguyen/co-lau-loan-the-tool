@@ -8,7 +8,8 @@ namespace Games.Tests
     /// <summary>Vector byte của Khiêu chiến (C2S 220–221, S2C 220–222): cùng giá trị mẫu với vectors.rs (<c>duel_sample</c>).</summary>
     public partial class NetVectorTests
     {
-        static readonly string[] DuelCovered = { "c2s DuelInvite", "c2s DuelAnswer", "s2c DuelInvited", "s2c DuelRefused", "s2c DuelStart", "c2s BattleChat", "s2c BattleChat" };
+        static readonly string[] DuelCovered = { "c2s DuelInvite", "c2s DuelAnswer", "s2c DuelInvited", "s2c DuelRefused", "s2c DuelStart", "c2s BattleChat", "s2c BattleChat",
+            "c2s DuelInvite(prize)", "s2c DuelPrizeInvited", "s2c DuelPrizeRules" };
 
         [Test]
         public void Duel_packets()
@@ -21,6 +22,19 @@ namespace Games.Tests
             Assert.AreEqual((42ul, 1001ul, CharName, 105, 2u, 1u, true, true, 20),
                 (inv.Id, inv.From, inv.Name, inv.Level, inv.Wins, inv.Losses, inv.Flags.Watch, inv.Flags.NoSkills, inv.Seconds));
             Same(invited, DuelMessages.Invited(inv), "DuelInvited mã hoá lại");
+
+            byte[] withPrize = V("c2s DuelInvite(prize)", Opcodes.C2S.DuelInvite).Bytes;
+            Same(withPrize, DuelMessages.Invite(CharName, new DuelFlags(true, false), new DuelPrize { Currency = 2, Stake = 50 }), "DuelInvite có phần thưởng");
+            DuelInvitation rich = DuelMessages.PrizeInvited(V("s2c DuelPrizeInvited", Opcodes.S2C.DuelPrizeInvited).Bytes);
+            Assert.AreEqual((42ul, 1001ul, CharName, 105, 20), (rich.Id, rich.From, rich.Name, rich.Level, rich.Seconds));
+            DuelPrize prize = rich.Prize.Value;
+            Assert.AreEqual((0, 10_000ul, 18_000ul, 10), (prize.Currency, prize.Stake, prize.Payout, prize.FeePercent));
+            DuelPrizeRules rules = DuelPrizeRules.Read(V("s2c DuelPrizeRules", Opcodes.S2C.DuelPrizeRules).Bytes);
+            Assert.AreEqual((true, true, 10, 10), (rules.Xu, rules.Ken, rules.FeePercent, rules.PerDay));
+            Assert.AreEqual((1_000ul, 1_000_000ul), rules.Range(0));
+            Assert.AreEqual((10ul, 1_000ul), rules.Range(2));
+            Assert.AreEqual(prize.Payout, rules.Of(0, prize.Stake).Payout, "client tính như server");
+            Assert.AreEqual(20ul, rules.Of(2, 11).Payout, "phí làm tròn xuống: 10% của 22 là 2");
 
             byte[] refused = V("s2c DuelRefused", Opcodes.S2C.DuelRefused).Bytes;
             Assert.AreEqual(CharName, DuelMessages.Refused(refused));
@@ -40,6 +54,51 @@ namespace Games.Tests
             BattleChatLine line = DuelMessages.Heard(heard);
             Assert.AreEqual((1001ul, 1, "Chào cả nhà"), (line.From, line.Side, line.Text));
             Same(heard, DuelMessages.Heard(line), "BattleChat mã hoá lại");
+        }
+
+        /// <summary>
+        /// Luật phần thưởng khiêu chiến: chưa nhận DuelPrizeRules là ẩn; nhận thì giữ bản mới nhất, 0 loại tiền là ẩn lại; phiên mới ẩn tới
+        /// khi server gửi lại. Lời mời có phần thưởng tới cùng event với lời mời thường.
+        /// </summary>
+        [Test]
+        public void Duel_prize_rules_follow_the_server()
+        {
+            var router = new PacketRouter();
+            var sent = new System.Collections.Generic.List<byte[]>();
+            var duel = new RemoteDuel(router, (op, body) =>
+            {
+                Assert.AreEqual(Opcodes.C2S.DuelInvite, op);
+                sent.Add(body);
+                return true;
+            });
+            Assert.IsFalse(duel.PrizeRules.Shown);
+            router.Dispatch(new Frame(Opcodes.S2C.DuelPrizeRules, V("s2c DuelPrizeRules", Opcodes.S2C.DuelPrizeRules).Bytes));
+            Assert.IsTrue(duel.PrizeRules.Shown);
+            Assert.AreEqual(0, duel.PrizeRules.Preferred, "Xu trước");
+            duel.Invite(CharName, new DuelFlags(true, false), duel.PrizeRules.Of(2, 50));
+            duel.Invite(CharName, new DuelFlags(true, false));
+            Same(V("c2s DuelInvite(prize)", Opcodes.C2S.DuelInvite).Bytes, sent[0], "có phần thưởng");
+            Same(V("c2s DuelInvite", Opcodes.C2S.DuelInvite).Bytes, sent[1], "không phần thưởng: gói như cũ");
+
+            DuelInvitation got = null;
+            duel.Invited += v => got = v;
+            router.Dispatch(new Frame(Opcodes.S2C.DuelPrizeInvited, V("s2c DuelPrizeInvited", Opcodes.S2C.DuelPrizeInvited).Bytes));
+            Assert.IsTrue(got.Prize.HasValue);
+            router.Dispatch(new Frame(Opcodes.S2C.DuelInvited, V("s2c DuelInvited", Opcodes.S2C.DuelInvited).Bytes));
+            Assert.IsFalse(got.Prize.HasValue);
+
+            byte[] off = (byte[])V("s2c DuelPrizeRules", Opcodes.S2C.DuelPrizeRules).Bytes.Clone();
+            off[0] = 2;
+            router.Dispatch(new Frame(Opcodes.S2C.DuelPrizeRules, off));
+            Assert.AreEqual(2, duel.PrizeRules.Preferred, "Xu tắt: chọn sẵn Ken");
+            Assert.IsFalse(duel.PrizeRules.Allows(0));
+            off[0] = 0;
+            router.Dispatch(new Frame(Opcodes.S2C.DuelPrizeRules, off));
+            Assert.IsFalse(duel.PrizeRules.Shown);
+            off[0] = 3;
+            router.Dispatch(new Frame(Opcodes.S2C.DuelPrizeRules, off));
+            duel.Reset();
+            Assert.IsFalse(duel.PrizeRules.Shown, "phiên mới");
         }
 
 #if UNITY_5_3_OR_NEWER

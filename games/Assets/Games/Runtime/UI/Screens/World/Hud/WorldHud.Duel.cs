@@ -21,6 +21,9 @@ namespace Games.UI.Screens
         /// <summary>Người mình mời từ chối (gói DuelRefused).</summary>
         public void DuelRefused(string name) => _windows.DuelInvite.Refused(name);
 
+        /// <summary>Các hộp Khiêu chiến (test, mock).</summary>
+        internal DuelInvite DuelDialogs => _windows.DuelInvite;
+
         /// <summary>Trận khiêu chiến bắt đầu: đóng các hộp Khiêu chiến còn mở.</summary>
         public void CloseDuelDialogs() => _windows.DuelInvite.CloseAll();
 

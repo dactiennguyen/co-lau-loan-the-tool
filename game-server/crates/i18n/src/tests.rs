@@ -919,6 +919,21 @@ fn texts_unchanged() {
             "Cần đạt cấp 10 để khiêu chiến",
         ),
         (
+            Box::new(GameError::from(ArenaError::PrizeRange {
+                currency: Currency::Luong,
+                min: 10,
+                max: 1_000,
+            })),
+            "Phần thưởng mỗi bên góp từ 10 tới 1.000 Ken",
+        ),
+        (
+            Box::new(GameError::from(ArenaError::PrizeFoeNoMoney {
+                name: s("An"),
+                currency: Currency::Xu,
+            })),
+            "An không đủ Xu để góp phần thưởng",
+        ),
+        (
             Box::new(ArenaText::Watch {
                 a: s("Thanh Long"),
                 a_level: 35,

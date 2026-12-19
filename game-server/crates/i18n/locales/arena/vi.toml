@@ -27,6 +27,19 @@ no_skills = "Trận này không dùng kỹ năng"
 watch_not_here = "Chỉ xem trận được trong Đấu Trường"
 # [project]
 match_gone = "Trận đấu đã kết thúc"
+# [project] Phần thưởng của Khiêu chiến tự do (docs/rules/arena.md#phần-thưởng-khiêu-chiến).
+prize_off = "Phần thưởng khiêu chiến đang tắt"
+prize_range = "Phần thưởng mỗi bên góp từ %{min} tới %{max} %{currency}"
+prize_foe_no_money = "%{name} không đủ %{currency} để góp phần thưởng"
+prize_per_day = "Hôm nay bạn đã đánh đủ %{max} trận có phần thưởng"
+prize_foe_per_day = "Hôm nay %{name} đã đánh đủ %{max} trận có phần thưởng"
+prize_won = "Bạn thắng, nhận %{amount} %{currency} (đã trừ phí %{fee}%)"
+prize_won_by_mail = "Bạn thắng %{amount} %{currency} (đã trừ phí %{fee}%), ví đầy nên phần thưởng gửi vào Hòm thư"
+prize_lost = "Bạn thua, mất %{amount} %{currency} đã góp"
+prize_refund = "Trận không diễn ra, đã hoàn lại %{amount} %{currency}"
+prize_mail_title = "Phần thưởng khiêu chiến"
+prize_mail_won = "Bạn thắng trận khiêu chiến có phần thưởng, đã trừ phí %{fee}%."
+prize_mail_refund = "Trận khiêu chiến chưa đánh xong, hoàn lại phần thưởng bạn đã góp."
 # [Đo DT1, dòng chữ chạy; client gốc ghép "[Đấu trường] " + tên + " (Lv." + cấp + ") đang thi đấu với " …]
 watch = "[Đấu trường] %{a} (Lv.%{a_level}) đang thi đấu với %{b} (Lv.%{b_level})"
 

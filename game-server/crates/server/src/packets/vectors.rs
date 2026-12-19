@@ -7,9 +7,9 @@ use std::path::PathBuf;
 
 use super::arena::client as arena_client;
 use super::arena::{
-    battle_chat_body, invited_body, match_found_body, refused_body, start_body as duel_start_body,
-    status_body as arena_status_body, watch_list_body, watch_remove_body, watch_start_body,
-    watch_upsert_body, MatchRow,
+    battle_chat_body, invited_body, match_found_body, prize_invited_body, prize_rules_body,
+    refused_body, start_body as duel_start_body, status_body as arena_status_body, watch_list_body,
+    watch_remove_body, watch_start_body, watch_upsert_body, MatchRow,
 };
 use super::auth::client as auth;
 use super::auth::{auth_body, options_body, pong_body, reason_body, welcome_body};
@@ -1048,6 +1048,43 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             ),
         ),
         ("s2c", "DuelRefused", s2c::DUEL_REFUSED, refused_body(CHAR_NAME)),
+        // Phần thưởng khiêu chiến (docs/rules/arena.md#phần-thưởng-khiêu-chiến).
+        (
+            "c2s",
+            "DuelInvite(prize)",
+            c2s::DUEL_INVITE,
+            arena_client::invite_prize(
+                CHAR_NAME,
+                Flags {
+                    watch: true,
+                    no_skills: false,
+                },
+                2,
+                50,
+            ),
+        ),
+        (
+            "s2c",
+            "DuelPrizeInvited",
+            s2c::DUEL_PRIZE_INVITED,
+            prize_invited_body(
+                invited_body(42, other.id, CHAR_NAME, 105, 2, 1, Flags::default(), 20),
+                &game_core::arena::Prize {
+                    currency: game_core::wallet::Currency::Xu,
+                    stake: 10_000,
+                    fee_percent: 10,
+                },
+            ),
+        ),
+        (
+            "s2c",
+            "DuelPrizeRules",
+            s2c::DUEL_PRIZE_RULES,
+            prize_rules_body(&game_core::arena::PrizeRules {
+                enabled: true,
+                ..Default::default()
+            }),
+        ),
         (
             "s2c",
             "DuelStart",

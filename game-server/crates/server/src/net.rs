@@ -14,6 +14,11 @@ pub async fn serve(listener: TcpListener, shared: Shared) -> std::io::Result<()>
     crate::handlers::clan::load(&shared)
         .await
         .map_err(|e| std::io::Error::other(format!("không nạp được sứ quân: {e:?}")))?;
+    // Trận có phần thưởng dở dang lúc server tắt: hoàn tiền cho cả hai bên.
+    tokio::spawn(crate::handlers::arena::prize::refund_left(
+        shared.clone(),
+        (shared.clock)(),
+    ));
     tokio::spawn(crate::handlers::clan::run(shared.clone()));
     tokio::spawn(crate::handlers::clan::raid::run(shared.clone()));
     tokio::spawn(crate::handlers::clan::siege::run(shared.clone()));

@@ -333,6 +333,12 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                 let body = crate::packets::donate::button_body(&donate);
                 send(w, s2c::DONATE_BUTTON, &body).await?;
             }
+            // Phần thưởng khiêu chiến (docs/rules/arena.md#phần-thưởng-khiêu-chiến): không nhận là ẩn.
+            let arena = &shared.cat().arena;
+            if arena.enabled() && arena.prize.enabled {
+                let body = crate::packets::arena::prize_rules_body(&arena.prize);
+                send(w, s2c::DUEL_PRIZE_RULES, &body).await?;
+            }
             tracing::info!("[{peer}] {user} vào game với {}", c.name);
         }
         c2s::CHARACTER_OPTIONS => {

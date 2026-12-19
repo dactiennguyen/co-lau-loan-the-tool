@@ -243,7 +243,7 @@ namespace Games.EditorTools
             "hud-welfare-net", "hud-welfare-net-checked", "hud-welfare-net-calendar", "hud-welfare-net-online", "hud-welfare-net-loading",
             "hud-welfare-net-milestone", "hud-welfare-net-milestone-claimed", "hud-welfare-net-milestone-item",
             "hud-welfare-net-spin", "hud-welfare-net-spin-blink", "hud-welfare-net-spin-done",
-            "hud-worldmap-net", "hud-worldmap-net-hb1", "hud-duel-invite", "hud-duel-incoming", "hud-duel-matches", "hud-duel-matches-empty",
+            "hud-worldmap-net", "hud-worldmap-net-hb1", "hud-duel-invite", "hud-duel-incoming", "hud-duel-prize", "hud-duel-prize-help", "hud-duel-prize-incoming", "hud-duel-prize-incoming-ken", "hud-duel-incoming-noskill", "hud-duel-prize-incoming-noskill", "hud-duel-matches", "hud-duel-matches-empty",
             "hud-stash", "hud-stash-withdraw", "hud-stash-quantity", "hud-stash-empty",
             "hud-snow-craft", "hud-snow-craft-quantity", "hud-snow-craft-cleanup", "hud-snow-boxes", "hud-snow-boxes-blue", "hud-snow-build", "hud-snow-ranking",
         };

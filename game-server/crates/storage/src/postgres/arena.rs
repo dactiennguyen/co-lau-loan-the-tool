@@ -3,10 +3,73 @@
 use sqlx::postgres::PgRow;
 use sqlx::Row as _;
 
+use game_core::action::{GameError, Translate};
+use game_core::arena::prize::{self, Purse};
 use game_core::arena::ranked::{Bracket, Entry, Standing};
+use game_core::arena::{Prize, PrizeEnd};
+use game_core::model::Character;
+use game_core::wallet::{self, Currency};
 
-use super::{backend, big, PgStore};
-use crate::{ArenaStore, BoxFuture, StoreError};
+use super::{backend, big, mail, PgStore};
+use crate::arena::{payees, prize_key};
+use crate::{ArenaStore, BoxFuture, PrizeHeld, PrizePaid, StoreError};
+
+/// Khoá ví của hai bên theo mã tăng dần (hai trận chéo nhau không thành khoá vòng); nhân vật đã xoá thì thiếu trong kết quả.
+async fn lock_pair(
+    db: &mut sqlx::PgConnection,
+    a: i64,
+    b: i64,
+) -> Result<Vec<Character>, StoreError> {
+    let rows = sqlx::query(
+        "SELECT id, name, xu, xu_khoa, luong FROM characters WHERE id = ANY($1)
+         ORDER BY id FOR NO KEY UPDATE",
+    )
+    .bind(vec![a, b])
+    .fetch_all(db)
+    .await
+    .map_err(backend)?;
+    let money = |r: &PgRow, c: &str| r.get::<i64, _>(c).max(0) as u64;
+    Ok(rows
+        .iter()
+        .map(|r| Character {
+            id: r.get("id"),
+            name: r.get("name"),
+            xu: money(r, "xu"),
+            xu_khoa: money(r, "xu_khoa"),
+            luong: money(r, "luong"),
+            ..Default::default()
+        })
+        .collect())
+}
+
+async fn save_money(db: &mut sqlx::PgConnection, c: &Character) -> Result<(), StoreError> {
+    sqlx::query("UPDATE characters SET xu = $2, luong = $3 WHERE id = $1")
+        .bind(c.id)
+        .bind(big(c.xu))
+        .bind(big(c.luong))
+        .execute(db)
+        .await
+        .map_err(backend)?;
+    Ok(())
+}
+
+/// Trận đã hoàn không tính vào lượt trong ngày.
+async fn prizes_since<'e, E: sqlx::PgExecutor<'e>>(
+    db: E,
+    character_id: i64,
+    since: u64,
+) -> Result<u32, StoreError> {
+    let n: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM duel_prizes
+         WHERE (a_id = $1 OR b_id = $1) AND created_at >= $2 AND status <> 2",
+    )
+    .bind(character_id)
+    .bind(big(since))
+    .fetch_one(db)
+    .await
+    .map_err(backend)?;
+    Ok(n.clamp(0, u32::MAX as i64) as u32)
+}
 
 /// Dòng điểm tuần; `None` khi mã bậc trong database không phải bậc nào (dòng hỏng: bỏ qua như chưa có).
 fn standing(r: &PgRow) -> Option<Standing> {
@@ -180,6 +243,155 @@ impl ArenaStore for PgStore {
             .await
             .map_err(backend)?;
             Ok(())
+        })
+    }
+
+    fn duel_prizes_since(
+        &self,
+        character_id: i64,
+        since: u64,
+    ) -> BoxFuture<'_, Result<u32, StoreError>> {
+        Box::pin(prizes_since(self.pool(), character_id, since))
+    }
+
+    fn duel_prize_open(
+        &self,
+        a: i64,
+        b: i64,
+        prize: Prize,
+        per_day: u16,
+        day_start: u64,
+        now: u64,
+    ) -> BoxFuture<'_, Result<Result<PrizeHeld, GameError>, StoreError>> {
+        Box::pin(async move {
+            // Bỏ `tx` là huỷ transaction.
+            let mut tx = self.pool().begin().await.map_err(backend)?;
+            let mut pair = lock_pair(&mut tx, a, b).await?;
+            let [first, second] = pair.as_mut_slice() else {
+                return Err(StoreError::Backend(format!(
+                    "không có nhân vật {a} hay {b}"
+                )));
+            };
+            let (ca, cb) = if first.id == a {
+                (first, second)
+            } else {
+                (second, first)
+            };
+            let foe = Purse {
+                today: prizes_since(&mut *tx, a, day_start).await?,
+                character: &mut *ca,
+            };
+            let me = Purse {
+                today: prizes_since(&mut *tx, b, day_start).await?,
+                character: &mut *cb,
+            };
+            if let Err(e) = prize::hold(&prize, per_day, me, foe) {
+                return Ok(Err(e));
+            }
+            save_money(&mut tx, ca).await?;
+            save_money(&mut tx, cb).await?;
+            let id: i64 = sqlx::query_scalar(
+                "INSERT INTO duel_prizes (a_id, b_id, currency, stake, fee_percent, created_at)
+                 VALUES ($1, $2, $3, $4, $5, $6) RETURNING id",
+            )
+            .bind(a)
+            .bind(b)
+            .bind(prize.currency as i16)
+            .bind(big(prize.stake))
+            .bind(prize.fee_percent as i16)
+            .bind(big(now))
+            .fetch_one(&mut *tx)
+            .await
+            .map_err(backend)?;
+            let balances = [
+                wallet::balance(ca, prize.currency),
+                wallet::balance(cb, prize.currency),
+            ];
+            tx.commit().await.map_err(backend)?;
+            Ok(Ok(PrizeHeld { id, balances }))
+        })
+    }
+
+    fn duel_prize_close<'a>(
+        &'a self,
+        id: i64,
+        end: PrizeEnd,
+        by_mail: bool,
+        now: u64,
+        text: Translate<'a>,
+    ) -> BoxFuture<'a, Result<Vec<PrizePaid>, StoreError>> {
+        Box::pin(async move {
+            let mut tx = self.pool().begin().await.map_err(backend)?;
+            // Hai bên của dòng không bao giờ đổi: đọc trước để khoá nhân vật trước dòng phần thưởng.
+            let Some(r) = sqlx::query("SELECT a_id, b_id FROM duel_prizes WHERE id = $1")
+                .bind(id)
+                .fetch_optional(&mut *tx)
+                .await
+                .map_err(backend)?
+            else {
+                return Ok(Vec::new());
+            };
+            let (a, b): (i64, i64) = (r.get("a_id"), r.get("b_id"));
+            let mut pair = lock_pair(&mut tx, a, b).await?;
+            let (status, winner) = match end {
+                PrizeEnd::Won(w) => (1i16, Some(w)),
+                PrizeEnd::Refund => (2, None),
+            };
+            let Some(r) = sqlx::query(
+                "UPDATE duel_prizes SET status = $2, winner_id = $3, closed_at = $4
+                 WHERE id = $1 AND status = 0 RETURNING currency, stake, fee_percent",
+            )
+            .bind(id)
+            .bind(status)
+            .bind(winner)
+            .bind(big(now))
+            .fetch_optional(&mut *tx)
+            .await
+            .map_err(backend)?
+            else {
+                return Ok(Vec::new());
+            };
+            let prize = Prize {
+                // Cột chỉ nhận 0, 2 (migration 0081).
+                currency: Currency::from_u8(r.get::<i16, _>("currency").clamp(0, 2) as u8)
+                    .unwrap_or_default(),
+                stake: r.get::<i64, _>("stake").max(0) as u64,
+                fee_percent: r.get::<i16, _>("fee_percent").clamp(0, 100) as u8,
+            };
+            let mut paid = Vec::new();
+            for to in payees(end, a, b) {
+                let Some(c) = pair.iter_mut().find(|c| c.id == to) else {
+                    continue;
+                };
+                let (amount, note) = prize::pay_out(&prize, end, c, by_mail, prize_key(id), text);
+                let (balance, mail) = match note {
+                    None => {
+                        save_money(&mut tx, c).await?;
+                        (Some(wallet::balance(c, prize.currency)), None)
+                    }
+                    Some(n) => (None, mail::insert_mail(&mut tx, to, n, now).await?),
+                };
+                paid.push(PrizePaid {
+                    to,
+                    amount,
+                    balance,
+                    mail,
+                });
+            }
+            tx.commit().await.map_err(backend)?;
+            Ok(paid)
+        })
+    }
+
+    fn duel_prizes_open(&self, before: u64) -> BoxFuture<'_, Result<Vec<i64>, StoreError>> {
+        Box::pin(async move {
+            sqlx::query_scalar(
+                "SELECT id FROM duel_prizes WHERE status = 0 AND created_at < $1 ORDER BY id",
+            )
+            .bind(big(before))
+            .fetch_all(self.pool())
+            .await
+            .map_err(backend)
         })
     }
 }

@@ -16,7 +16,7 @@ namespace Games.UI.Screens
     /// từ chối). Không đóng cửa sổ HUD đang mở: nằm trên lớp phủ của HUD. Gửi và trả lời qua <see cref="WorldHud.DuelService"/>; lỗi
     /// của server tới bằng Notice.
     /// </summary>
-    sealed class DuelInvite : HudWindowBase
+    sealed partial class DuelInvite : HudWindowBase
     {
         GameObject _send, _incoming;
         DuelCountdown _countdown;
@@ -43,35 +43,59 @@ namespace Games.UI.Screens
                 UiKit.Toast(Host.HudRoot, DuelInviteErrorText.Of(error));
                 return;
             }
+            Build(new Draft
+            {
+                Name = name, Level = level, Flags = new DuelFlags(ArenaSpec.WatchDefault, ArenaSpec.NoSkillsDefault), Currency = PrizeRules.Preferred,
+                Stake = PrizeRules.Range(PrizeRules.Preferred).min,
+            });
+        }
+
+        void Build(Draft d)
+        {
             Close(ref _send);
-            var flags = new DuelFlags(ArenaSpec.WatchDefault, ArenaSpec.NoSkillsDefault);
-            string ask = level >= 0 ? L.F(Spec.Send.AskKey, ("name", name), ("level", level)) : L.F(Spec.Send.AskNoLevelKey, ("name", name));
+            DuelPrizeRules rules = PrizeRules;
+            string ask = d.Level >= 0 ? L.F(Spec.Send.AskKey, ("name", d.Name), ("level", d.Level)) : L.F(Spec.Send.AskNoLevelKey, ("name", d.Name));
 
             const float w = Spec.Send.Width;
             Transform block = Block("Duel Invite", out GameObject go);
             _send = go;
             Text label = UiKit.Txt(block, "Ask", ask, TextStyle.Heading(Spec.TextFont, Ink, TextAnchor.UpperLeft).Wrapped(), 0, 0, Spec.Send.LabelW, Spec.TextLine, Edge.C);
-            float labelH = Mathf.Max(Spec.TextLine, Mathf.Ceil(label.preferredHeight / HudStageSpec.Scale));
+            float labelH = Mathf.Max(Spec.TextLine, UiKit.TextHeight(label));
             float watchY = Spec.Send.LabelTop + labelH + Spec.Send.WatchTop;
             float skillsY = watchY + Spec.Send.CheckBox + Spec.Send.NoSkillsTop;
-            float buttonsY = skillsY + Spec.Send.CheckBox + Spec.ButtonTop;
+            float prizeY = skillsY + Spec.Send.CheckBox;
+            float buttonsY = prizeY + PrizeHeight(d, rules) + Spec.ButtonTop;
             float h = buttonsY + Spec.ButtonH + Spec.FrameSpacer;
-            Rect pane = Frame(block, w, h, () => Close(ref _send));
+            Rect pane = Frame(block, Spec.Title, w, h, () => Close(ref _send));
             UiKit.Put(label.rectTransform, Edge.C, pane.x + (w - Spec.Send.LabelW) / 2, pane.y + Spec.Send.LabelTop, Spec.Send.LabelW, labelH);
             label.transform.SetAsLastSibling();
-            Check(block, Spec.Send.Watch, Spec.MarkWatch, flags.Watch, pane.x + Spec.Send.CheckLeft, pane.y + watchY, on => flags.Watch = on);
-            Check(block, Spec.Send.NoSkills, Spec.MarkNoSkills, flags.NoSkills, pane.x + Spec.Send.CheckLeft, pane.y + skillsY, on => flags.NoSkills = on);
-            Buttons(block, pane, w, buttonsY, Spec.Send.Ok, Spec.Send.Cancel, () =>
+            Check(block, Spec.Send.Watch, Spec.MarkWatch, d.Flags.Watch, pane.x + Spec.Send.CheckLeft, pane.y + watchY, on => d.Flags.Watch = on);
+            Check(block, Spec.Send.NoSkills, Spec.MarkNoSkills, d.Flags.NoSkills, pane.x + Spec.Send.CheckLeft, pane.y + skillsY, on => d.Flags.NoSkills = on);
+            if (rules.Shown) PrizeRow(block, d, rules, pane.x + Spec.Send.CheckLeft, pane.y + prizeY + Spec.Prize.Top);
+            Buttons(block, pane, w, buttonsY, Spec.Send.Ok, Spec.Send.Cancel, () => Send(d), () => Close(ref _send));
+        }
+
+        void Send(Draft d)
+        {
+            DuelPrize? prize = null;
+            if (d.Prize)
             {
-                IDuelService service = Hud.DuelService;
-                Close(ref _send);
-                if (service == null || !service.Invite(name, flags))
+                string refusal = PrizeRefusal(d);
+                if (refusal != null)
                 {
-                    UiKit.Toast(Host.HudRoot, WorldHud.NotConnected);
+                    UiKit.Toast(Host.HudRoot, refusal);
                     return;
                 }
-                UiKit.Toast(Host.HudRoot, L.F("arena.invite.sent", ("name", name)));
-            }, () => Close(ref _send));
+                prize = PrizeRules.Of(d.Currency, d.Stake);
+            }
+            IDuelService service = Hud.DuelService;
+            Close(ref _send);
+            if (service == null || !service.Invite(d.Name, d.Flags, prize))
+            {
+                UiKit.Toast(Host.HudRoot, WorldHud.NotConnected);
+                return;
+            }
+            UiKit.Toast(Host.HudRoot, L.F("arena.invite.sent", ("name", d.Name)));
         }
 
         /// <summary>Có người mời mình (DuelInvited): hộp có Đồng ý / Từ chối, tự từ chối khi hết giờ. Lời mời mới thay hộp cũ (lời mời
@@ -86,15 +110,23 @@ namespace Games.UI.Screens
             float textX = Spec.Incoming.IconSize + Spec.Incoming.IconGap;
             Text text = UiKit.Txt(block, "Text", L.F("arena.incoming.text", ("name", inv.Name), ("level", inv.Level)),
                 TextStyle.Heading(Spec.TextFont, Ink, TextAnchor.UpperLeft).Wrapped(), 0, 0, Spec.Incoming.TextW, Spec.TextLine, Edge.C);
-            float textH = Mathf.Max(Spec.TextLine, Mathf.Ceil(text.preferredHeight / HudStageSpec.Scale));
+            float textH = Mathf.Max(Spec.TextLine, UiKit.TextHeight(text));
             bool marks = inv.Flags.Watch || inv.Flags.NoSkills;
             float recordY = textH + Spec.Incoming.RecordTop;
-            float marksY = recordY + Spec.TextLine + Spec.Incoming.MarksTop;
-            float countY = (marks ? marksY + Spec.MarkSize : recordY + Spec.TextLine) + Spec.Incoming.CountdownTop;
+            float recordEnd = recordY + Spec.TextLine;
+            float prizeY = recordEnd + Spec.Prize.IncomingTop;
+            Text terms = null;
+            if (inv.Prize is DuelPrize p)
+            {
+                terms = PrizeTerms(block, p);
+                recordEnd = prizeY + PrizeCardHeight(terms) + Spec.Prize.IncomingBottom;
+            }
+            float marksY = recordEnd + Spec.Incoming.MarksTop;
+            float countY = (marks ? marksY + Spec.MarkSize : recordEnd) + Spec.Incoming.CountdownTop;
             float rowH = Mathf.Max(Spec.Incoming.IconSize, countY + Spec.Incoming.CountdownLine);
             float buttonsY = Spec.Incoming.RowTop + rowH + Spec.ButtonTop;
             float h = buttonsY + Spec.ButtonH + Spec.FrameSpacer;
-            Rect pane = Frame(block, w, h, () => Answer(inv, false));
+            Rect pane = Frame(block, Spec.Title, w, h, () => Answer(inv, false));
             // Bảng rộng 400 căn giữa hộp 440; trong bảng, biểu tượng + chữ (44 + 14 + 326) căn giữa.
             float x0 = pane.x + (w - Spec.Incoming.RowW) / 2 + (Spec.Incoming.RowW - textX - Spec.Incoming.TextW) / 2, y0 = pane.y + Spec.Incoming.RowTop;
             float iconInset = (Spec.Incoming.IconSize - Spec.Incoming.IconArt) / 2;
@@ -103,6 +135,7 @@ namespace Games.UI.Screens
             text.transform.SetAsLastSibling();
             UiKit.Txt(block, "Record", L.F("arena.incoming.record", ("wins", inv.Wins), ("losses", inv.Losses)), TextStyle.Heading(Spec.TextFont, Ink, TextAnchor.UpperLeft),
                 x0 + textX, y0 + recordY, Spec.Incoming.TextW, Spec.TextLine, Edge.C);
+            if (inv.Prize is DuelPrize shown) PrizeCard(block, shown, terms, x0 + textX, y0 + prizeY);
             if (marks)
             {
                 float mx = x0 + textX;
@@ -119,9 +152,10 @@ namespace Games.UI.Screens
         /// <summary>Người mình mời từ chối (DuelRefused).</summary>
         internal void Refused(string name) => UiKit.Toast(Host.HudRoot, L.F("arena.refused", ("name", name ?? "")));
 
-        /// <summary>Trận khiêu chiến bắt đầu: đóng cả hai hộp.</summary>
+        /// <summary>Trận khiêu chiến bắt đầu: đóng mọi hộp.</summary>
         internal void CloseAll()
         {
+            Close(ref _help);
             Close(ref _send);
             Close(ref _incoming);
         }
@@ -149,10 +183,10 @@ namespace Games.UI.Screens
         }
 
         /// <summary>Khung <c>sqbb</c> quanh nội dung rộng <paramref name="w"/>, cao <paramref name="h"/> (đã gồm hàng trống 12); trả ô nội dung.</summary>
-        static Rect Frame(Transform block, float w, float h, Action close)
+        static Rect Frame(Transform block, string title, float w, float h, Action close)
         {
             BattleDialogLayout.Boxed box = BattleDialogLayout.Box(w, h);
-            BagDialog.Shell(block, Spec.Title, box, close);
+            BagDialog.Shell(block, title, box, close);
             return box.Pane;
         }
 
@@ -163,15 +197,15 @@ namespace Games.UI.Screens
             PlaceButton(block, cancel, HudFrameSpec.Button.Gray, x + Spec.ButtonW + Spec.ButtonGap, pane.y + y, cancelClick);
         }
 
-        static void PlaceButton(Transform block, string label, string key, float x, float y, Action click)
+        static void PlaceButton(Transform block, string label, string key, float x, float y, Action click, float w = Spec.ButtonW, float h = Spec.ButtonH)
         {
-            Button b = SkinBtn(block, label, key, x, y, Spec.ButtonW, Spec.ButtonH, click, Spec.ButtonFont);
-            UiKit.Put((RectTransform)b.transform, Edge.C, x, y, Spec.ButtonW, Spec.ButtonH);
+            Button b = SkinBtn(block, label, key, x, y, w, h, click, Spec.ButtonFont);
+            UiKit.Put((RectTransform)b.transform, Edge.C, x, y, w, h);
             b.transform.SetAsLastSibling();
         }
 
-        /// <summary>Ô tích + dấu (biểu tượng 20 × 20) + chữ, như CheckBox có ảnh của <c>sqj</c>; bấm vào ô hay chữ đều đổi.</summary>
-        static void Check(Transform block, string label, string mark, bool on, float x, float y, Action<bool> changed)
+        /// <summary>Ô tích + dấu (biểu tượng 20 × 20) + chữ, như CheckBox có ảnh của <c>sqj</c>; bấm vào ô hay chữ đều đổi. Trả x sau chữ.</summary>
+        static float Check(Transform block, string label, string mark, bool on, float x, float y, Action<bool> changed)
         {
             float box = Spec.Send.CheckBox;
             float inset = (box - Spec.Send.CheckArt) / 2;
@@ -184,7 +218,7 @@ namespace Games.UI.Screens
                 changed?.Invoke(on);
             }
             UiKit.Click(check, Toggle);
-            Mark(block, mark, label, x + box + Spec.MarkGap, y + (box - Spec.MarkSize) / 2, Toggle);
+            return Mark(block, mark, label, x + box + Spec.MarkGap, y + (box - Spec.MarkSize) / 2, Toggle);
         }
 
         /// <summary>Dấu + chữ trên một hàng; trả x sau chữ (cho dấu kế).</summary>

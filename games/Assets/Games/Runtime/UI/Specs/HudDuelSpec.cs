@@ -40,6 +40,30 @@ namespace Games.UI.Specs
             public static string Cancel => L.T("arena.invite.cancel");
         }
 
+        /// <summary>Phần thưởng trong hai hộp (game-server/docs/rules/arena.md#phần-thưởng-khiêu-chiến) [project đặt, game gốc không có].</summary>
+        public static class Prize
+        {
+            /// <summary>Ô "Có phần thưởng" cách ô trên; hàng chọn tiền và số góp; dòng "Đóng góp…, phần thưởng…" dưới hàng.</summary>
+            public const float Top = 10, RowTop = 6, RowH = 32, NoteTop = 6, NoteLine = 16, NoteFont = 14, CurrencyW = 72, Gap = 8;
+            /// <summary>Nút "?" cạnh chữ.</summary>
+            public const float HelpSize = 28, HelpFont = 15, HelpSpacing = 1.15f;
+            public const string HelpMark = "?";
+            /// <summary>Màu chữ về tiền góp, như dòng phí ở Chợ trời.</summary>
+            public const uint NoteInk = HudMarketSpec.SellDialog.FeeInk;
+            /// <summary>Khung phần thưởng của lời mời tới, dưới dòng Thắng/Thua: hàng "Mỗi bên đóng góp" và hàng "Phần thưởng", số tiền hai hàng
+            /// thẳng cột; dưới là phí và khi nào mất. Thẻ vàng của dòng đang chọn để không lẫn với lời mời thường.</summary>
+            public const float IncomingTop = 8, IncomingBottom = 6, CardPad = 10, CardLine = 26, AmountLeft = 146, CoinSize = 24, CoinGap = 6;
+            public const float LabelFont = 16, AmountFont = 18, TermsTop = 5, TermsFont = 14;
+            public const string Card = HudCommonSpec.RowCardSelected;
+            public const uint WinInk = 0xb34700;
+            public static string StakeLabel => L.T("arena.prize.incoming_stake");
+            public static string PayoutLabel => L.T("arena.prize.incoming_payout");
+            public static string Title => L.T("arena.prize.title");
+            public static string Label => L.T("arena.prize.label");
+            public static string Hint => L.T("arena.prize.hint");
+            public static string HelpClose => L.T("common.button.close");
+        }
+
         /// <summary>Hộp lời mời tới <c>com.g.m.sqf</c>.</summary>
         public static class Incoming
         {

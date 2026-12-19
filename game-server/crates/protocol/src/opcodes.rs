@@ -138,6 +138,8 @@ pub mod c2s {
     pub const AUTO: u16 = 210;
     /// Khiêu chiến tự do ở Đấu Trường (`docs/rules/arena.md`, như `c2s/16` của game gốc): `str tên người được mời,
     /// u8 cho xem, u8 không dùng kỹ năng`. Không trong trận.
+    /// Có phần thưởng (`docs/rules/arena.md#phần-thưởng-khiêu-chiến`) thì thêm `u8 loại tiền (0 Xu, 2 Ken), u64 số mỗi bên góp`;
+    /// không có thì không thêm byte nào (như client cũ).
     pub const DUEL_INVITE: u16 = 220;
     /// Trả lời lời mời (như `c2s/17`): `u64 mã lời mời, u8 đồng ý (0 từ chối)`. Không trong trận.
     pub const DUEL_ANSWER: u16 = 221;
@@ -376,6 +378,14 @@ pub mod s2c {
     /// (spawn 0, mã quái 0, tên, cấp, hệ người được mời, hình 0; kiểu trận 9). Sau đó các gói trận của người mời (BattleTurn,
     /// BattleCast, BattleSkip, BattleEnd).
     pub const WATCH_START: u16 = 225;
+    /// Luật phần thưởng của Khiêu chiến tự do (`docs/rules/arena.md#phần-thưởng-khiêu-chiến`) [project đặt]: `u8 loại tiền được
+    /// chọn` (bit 0 Xu, bit 1 Ken; 0 là ẩn), `u8 phí %, u64 Xu ít nhất, u64 Xu nhiều nhất, u64 Ken ít nhất, u64 Ken nhiều nhất,
+    /// u16 số trận mỗi ngày (0 không giới hạn)`. Gửi lúc vào game khi đang bật (không nhận là ẩn) và cho mọi người online khi
+    /// quản trị lưu khoá `arena`. Client cũ không đăng ký nên bỏ qua.
+    pub const DUEL_PRIZE_RULES: u16 = 226;
+    /// Lời mời có phần thưởng, thay cho DuelInvited: đúng các trường của DuelInvited rồi `u8 loại tiền (0 Xu, 2 Ken), u64 số mỗi
+    /// bên góp, u64 người thắng nhận, u8 phí %`. Gói riêng để client cũ (không hiện được phần thưởng) bỏ qua, không đồng ý nhầm.
+    pub const DUEL_PRIZE_INVITED: u16 = 227;
     /// Thông tin người chơi khác (bảng "Thông tin", như `s2c/9` byte 0x6b): `u64 mã, u8 có` (0: không có trong game, hết
     /// gói); có thì nhân vật, máu, kinh nghiệm, tiềm năng gốc và phần đồ cộng, chỉ số, đuôi đồ, đồ đang mặc.
     pub const PLAYER_INFO: u16 = 230;

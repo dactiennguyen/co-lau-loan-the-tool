@@ -17360,6 +17360,19 @@ duel = "agility"
 ranked = "agility"
 cap = 80
 
+# Phần thưởng của Khiêu chiến tự do (docs/rules/arena.md#phần-thưởng-khiêu-chiến) [chủ game chọn 19/12]: mỗi bên góp bằng nhau,
+# người thắng nhận cả hai phần trừ phí. Mặc định ẩn; bật ở trang quản trị (Đấu Trường › Phần thưởng khiêu chiến).
+[arena.prize]
+enabled = false
+xu = true
+ken = true
+fee_percent = 10
+xu_min = 1000
+xu_max = 1000000
+ken_min = 10
+ken_max = 1000
+per_day = 10
+
 # Đấu Trường xếp hạng (docs/rules/arena.md#đấu-trường-xếp-hạng). Bỏ cả bảng thì dùng đúng các số dưới đây; `days = []` là
 # tắt (bốn dòng xếp hạng báo "chưa mở"). Nguồn từng số: crates/core/src/arena/ranked/config.rs.
 [arena.ranked]

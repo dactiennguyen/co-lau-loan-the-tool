@@ -35,7 +35,8 @@ pub(crate) async fn settle(
     let id = p.character.id;
     let at = (shared.clock)();
     let today = game_core::welfare::day_of(at);
-    let held = conn.held.take();
+    let mut held = conn.held.take();
+    shared.duels.recount(id, held.as_mut());
     let rules = &cat.gold_bar;
     let mut step = Outcome::default();
     let mut snap: Option<Player> = None;

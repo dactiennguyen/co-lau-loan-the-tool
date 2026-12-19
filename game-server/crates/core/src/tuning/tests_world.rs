@@ -215,6 +215,37 @@ fn an_old_arena_patch_without_titles_or_fame_takes_world_toml() {
     assert!(!next.arena.missing.any());
 }
 
+/// Bản sửa `arena` lưu trước 19/12 không có `prize` (phần thưởng khiêu chiến): lấy theo world.toml, lưu lại không thêm khoá;
+/// có thì admin bật, sửa được.
+#[test]
+fn an_old_arena_patch_without_prize_takes_world_toml_and_prize_is_editable() {
+    let mut def = cat();
+    assert!(
+        !def.arena.prize.enabled,
+        "world.toml: ẩn tới khi chủ game bật"
+    );
+    def.arena.prize.fee_percent = 7;
+    let mut v = Patch::current(ARENA, &def, &def).unwrap().to_json();
+    v.as_object_mut().unwrap().remove("prize");
+    let p = Patch::from_json(ARENA, &v).unwrap();
+    assert_eq!(p.to_json(), v, "lưu lại như bản gốc, không thêm khoá");
+    assert!(locked(&p, &def).is_empty(), "{:?}", locked(&p, &def));
+    let next = patched(&def, &def, &p).unwrap();
+    assert_eq!(next.arena.prize, def.arena.prize);
+
+    v["prize"] = json!({ "enabled": true, "xu": true, "ken": false, "fee_percent": 12 });
+    let p = Patch::from_json(ARENA, &v).unwrap();
+    assert!(locked(&p, &def).is_empty(), "{:?}", locked(&p, &def));
+    let next = patched(&def, &def, &p).unwrap().arena.prize;
+    assert_eq!(
+        (next.enabled, next.ken, next.fee_percent),
+        (true, false, 12)
+    );
+    v["prize"]["fee_percent"] = json!(60);
+    let p = Patch::from_json(ARENA, &v).unwrap();
+    assert!(patched(&def, &def, &p).is_err(), "phí trên 50% bị từ chối");
+}
+
 /// Bản sửa `arena` lưu trước 12/12 không có `first` (ai đi trước): lấy theo world.toml, lưu lại không thêm khoá; bản có
 /// `first` thì admin sửa được.
 #[test]

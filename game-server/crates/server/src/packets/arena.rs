@@ -1,8 +1,9 @@
 //! Gói Khiêu chiến ở Đấu Trường (README.md, bảng giao thức; `docs/rules/arena.md`).
 
 use game_core::arena::ranked::Status;
-use game_core::arena::Flags;
+use game_core::arena::{Flags, Prize, PrizeRules};
 use game_core::battle::Side;
+use game_core::wallet::Currency;
 
 use super::battle::{board, fighters, side_code, Kind};
 use crate::prelude::*;
@@ -31,6 +32,31 @@ pub(crate) fn invited_body(
         .u8(flags.watch as u8)
         .u8(flags.no_skills as u8)
         .u16(secs)
+        .into_bytes()
+}
+
+/// DuelPrizeInvited: `invited` (thân DuelInvited) rồi `u8 loại tiền, u64 số mỗi bên góp, u64 người thắng nhận, u8 phí %`.
+pub(crate) fn prize_invited_body(invited: Vec<u8>, prize: &Prize) -> Vec<u8> {
+    let tail = Writer::new()
+        .u8(prize.currency as u8)
+        .u64(prize.stake)
+        .u64(prize.payout())
+        .u8(prize.fee_percent)
+        .into_bytes();
+    [invited, tail].concat()
+}
+
+/// DuelPrizeRules: `u8 loại tiền được chọn (bit 0 Xu, 1 Ken), u8 phí %, u64 Xu ít nhất, nhiều nhất, u64 Ken ít nhất, nhiều nhất,
+/// u16 số trận mỗi ngày`.
+pub(crate) fn prize_rules_body(r: &PrizeRules) -> Vec<u8> {
+    Writer::new()
+        .u8(r.allows(Currency::Xu) as u8 | (r.allows(Currency::Luong) as u8) << 1)
+        .u8(r.fee_percent)
+        .u64(r.xu_min)
+        .u64(r.xu_max)
+        .u64(r.ken_min)
+        .u64(r.ken_max)
+        .u16(r.per_day)
         .into_bytes()
 }
 
@@ -208,6 +234,12 @@ pub mod client {
             .into_bytes()
     }
 
+    /// DuelInvite có phần thưởng: thêm `u8 loại tiền, u64 số mỗi bên góp`.
+    pub fn invite_prize(name: &str, flags: Flags, currency: u8, stake: u64) -> Vec<u8> {
+        let tail = Writer::new().u8(currency).u64(stake).into_bytes();
+        [invite(name, flags), tail].concat()
+    }
+
     /// DuelAnswer: `u64 mã lời mời, u8 đồng ý`.
     pub fn answer(id: u64, accept: bool) -> Vec<u8> {
         Writer::new().u64(id).u8(accept as u8).into_bytes()
@@ -376,6 +408,26 @@ pub mod client {
             },
             secs: rd.u16()?,
         };
+        rd.done().then_some(v)
+    }
+
+    /// DuelPrizeInvited: lời mời, rồi `(loại tiền, số mỗi bên góp, người thắng nhận, phí %)`.
+    pub fn prize_invited(payload: &[u8]) -> Option<(Invited, (u8, u64, u64, u8))> {
+        let (head, tail) = payload.split_at_checked(payload.len().checked_sub(18)?)?;
+        let mut rd = Reader::new(tail);
+        let prize = (rd.u8()?, rd.u64()?, rd.u64()?, rd.u8()?);
+        Some((invited(head)?, prize))
+    }
+
+    /// DuelPrizeRules: `(loại tiền được chọn, phí %, [Xu ít nhất, nhiều nhất, Ken ít nhất, nhiều nhất], số trận mỗi ngày)`.
+    pub fn prize_rules(payload: &[u8]) -> Option<(u8, u8, [u64; 4], u16)> {
+        let mut rd = Reader::new(payload);
+        let v = (
+            rd.u8()?,
+            rd.u8()?,
+            [rd.u64()?, rd.u64()?, rd.u64()?, rd.u64()?],
+            rd.u16()?,
+        );
         rd.done().then_some(v)
     }
 

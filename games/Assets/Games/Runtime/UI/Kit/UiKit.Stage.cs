@@ -190,6 +190,19 @@ namespace Games.UI
         }
 
         /// <summary>
+        /// Bề cao chữ ngắt dòng trong ô của <paramref name="t"/> (đơn vị sân khấu, làm tròn lên), đo như <see cref="TextWidth(Text)"/>:
+        /// <c>preferredHeight</c> lúc canvas chưa nhận cỡ màn đếm thiếu dòng, thứ đặt dưới đè lên chữ. Ô đo hẹp hơn ô vẽ
+        /// <see cref="UiKitSpec.TextWrapSlack"/> để dòng vừa khít không vẽ thành hai.
+        /// </summary>
+        public static float TextHeight(Text t)
+        {
+            if (t == null || string.IsNullOrEmpty(t.text)) return 0;
+            TextGenerationSettings set = t.GetGenerationSettings(new Vector2(t.rectTransform.rect.width * (1 - UiKitSpec.TextWrapSlack), 0));
+            set.scaleFactor = Mathf.Max(UiKitSpec.TextMeasureScale, set.scaleFactor);
+            return Mathf.Ceil(t.cachedTextGeneratorForLayout.GetPreferredHeight(t.text, set) / set.scaleFactor / HudStageSpec.Scale);
+        }
+
+        /// <summary>
         /// Chuyển một cú chạm ở điểm màn <paramref name="screen"/> xuống thứ nằm ngay dưới <paramref name="above"/> (bỏ qua
         /// <paramref name="above"/> và con của nó), như cú bấm thật: nút NPC, đồ rơi, lớp chạm bản đồ. Trả false khi không có
         /// EventSystem hoặc thứ nằm dưới không nhận bấm.

@@ -344,6 +344,7 @@ impl Msg for GameError {
             Self::Inventory(e) => e.nested(),
             Self::Ground(e) => e.nested(),
             Self::Market(e) => e.nested(),
+            Self::Arena(e) => e.nested(),
             _ => Vec::new(),
         }
     }

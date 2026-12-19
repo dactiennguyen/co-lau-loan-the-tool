@@ -27,6 +27,8 @@ namespace Games.Core.Arena
         public DuelFlags Flags;
         /// <summary>Giây còn lại trước khi lời mời hết hạn.</summary>
         public int Seconds;
+        /// <summary>Phần thưởng (DuelPrizeInvited); null là khiêu chiến thường.</summary>
+        public DuelPrize? Prize;
     }
 
     /// <summary>Trận khiêu chiến bắt đầu (DuelStart): đối thủ (như một người của Players), hai ô của lời mời và phần BattleStart nhìn từ
@@ -57,6 +59,11 @@ namespace Games.Core.Arena
         public static byte[] Invite(string name, DuelFlags flags) =>
             new PacketWriter().Str(name ?? "").U8(flags.Watch ? 1 : 0).U8(flags.NoSkills ? 1 : 0).ToArray();
 
+        /// <summary>DuelInvite có phần thưởng: thêm <c>u8 loại tiền, u64 số mỗi bên góp</c>. Chỉ gửi sau khi nhận DuelPrizeRules: server cũ
+        /// coi byte thừa là sai bố cục.</summary>
+        public static byte[] Invite(string name, DuelFlags flags, DuelPrize prize) =>
+            new PacketWriter().Str(name ?? "").U8(flags.Watch ? 1 : 0).U8(flags.NoSkills ? 1 : 0).U8(prize.Currency).U64(prize.Stake).ToArray();
+
         /// <summary>DuelAnswer (C2S 221): <c>u64 mã lời mời, u8 đồng ý</c>.</summary>
         public static byte[] Answer(ulong id, bool accept) => new PacketWriter().U64(id).U8(accept ? 1 : 0).ToArray();
 
@@ -65,10 +72,27 @@ namespace Games.Core.Arena
         public static DuelInvitation Invited(byte[] payload)
         {
             var r = new PacketReader(payload);
+            DuelInvitation v = ReadInvited(r);
+            r.End();
+            return v;
+        }
+
+        /// <summary>DuelPrizeInvited (S2C 227): bố cục DuelInvited rồi <c>u8 loại tiền, u64 số mỗi bên góp, u64 người thắng nhận, u8 phí
+        /// %</c>.</summary>
+        public static DuelInvitation PrizeInvited(byte[] payload)
+        {
+            var r = new PacketReader(payload);
+            DuelInvitation v = ReadInvited(r);
+            v.Prize = new DuelPrize { Currency = r.U8(), Stake = r.U64(), Payout = r.U64(), FeePercent = r.U8() };
+            r.End();
+            return v;
+        }
+
+        static DuelInvitation ReadInvited(PacketReader r)
+        {
             var v = new DuelInvitation { Id = r.U64(), From = r.U64(), Name = r.Str(), Level = r.U16(), Wins = r.U32(), Losses = r.U32() };
             v.Flags = new DuelFlags(r.U8() == 1, r.U8() == 1);
             v.Seconds = r.U16();
-            r.End();
             return v;
         }
 

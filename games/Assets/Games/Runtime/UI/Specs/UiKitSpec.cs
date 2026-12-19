@@ -14,6 +14,9 @@ namespace Games.UI.Specs
         /// </summary>
         public const float TextMeasureScale = 4;
 
+        /// <summary>Phần bề rộng bớt đi khi đếm dòng (<c>UiKit.TextHeight</c>): bù sai số dưới 1 % giữa tỉ lệ đo và tỉ lệ vẽ [project đặt].</summary>
+        public const float TextWrapSlack = 0.01f;
+
         public static class ThemeColors
         {
             public const uint Background = 0xFF14171F;

@@ -12,6 +12,8 @@
 //! có thể bỏ qua: `start` kiểm `wants` dưới `Duels::state` rồi hỏi `presence`); `Duel::live` → `presence`. Không giữ
 //! `Duels::state` hay `Ranked::state` khi khoá `live` hay ngược lại, không `.await` dưới khoá nào.
 //!
+//! Khiêu chiến có phần thưởng (`prize.rs`): giữ tiền hai bên trước khi mở trận, trả hay hoàn lúc trận hết.
+//!
 //! Đấu Trường xếp hạng (`ranked.rs`): hàng chờ, phiên, ghép; trận xếp hạng là một `Duel` có `ranked` (cả hai bên nhận trận
 //! ở `adopt`), luật lỡ lượt riêng (`timeout`) và điểm tuần sau trận (`ranked::settle`).
 
@@ -21,18 +23,20 @@ use std::sync::Mutex;
 use tokio::sync::watch;
 
 use game_core::arena::ranked as rk;
-use game_core::arena::{self, ArenaError, ArenaText, Flags, Invites, Who};
+use game_core::arena::{self, ArenaError, ArenaText, Flags, Invites, PrizeEnd, Who};
 use game_core::battle::rewards::Rewards;
 use game_core::battle::{BattleError, BattleResult, Cast, Side, SkillUse, Turn};
 use game_core::match3::Move;
 use game_core::npc_menu::{self, Action, Open};
 use game_core::rng::Rng;
+use game_core::wallet::Currency;
 
 use crate::packets::arena::{
-    battle_chat_body, battle_chat_refused_body, invited_body, match_found_body, refused_body,
-    start_body,
+    battle_chat_body, battle_chat_refused_body, invited_body, match_found_body, prize_invited_body,
+    refused_body, start_body,
 };
 
+pub(crate) mod prize;
 pub(crate) mod ranked;
 mod spectate;
 
@@ -49,6 +53,8 @@ pub(crate) struct Duels {
     next: AtomicU64,
     /// Đấu Trường xếp hạng: hàng chờ, phiên (`ranked.rs`).
     pub(crate) ranked: ranked::Ranked,
+    /// Tiền phần thưởng đã trừ, trả ngoài `act` và đã ghi lịch sử (`prize.rs`).
+    ledger: prize::Ledger,
 }
 
 #[derive(Default)]
@@ -88,6 +94,8 @@ pub(crate) struct Duel {
     flags: Flags,
     /// Trận xếp hạng (`None`: khiêu chiến tự do).
     ranked: Option<ranked::RankedMatch>,
+    /// Phần thưởng đang giữ (`None`: không có).
+    prize: Option<prize::Held>,
     live: Mutex<Live>,
     done: watch::Sender<bool>,
 }
@@ -163,10 +171,20 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             else {
                 return bad_layout(w, "DuelInvite").await;
             };
+            // Phần thưởng: có đủ cả hai trường hay không có byte nào.
+            let prize = if rd.done() {
+                None
+            } else {
+                let (Some(currency), Some(stake)) = (rd.u8(), rd.u64()) else {
+                    return bad_layout(w, "DuelInvite").await;
+                };
+                Some((Currency::from_u8(currency), stake))
+            };
             if !rd.done() {
                 return bad_layout(w, "DuelInvite").await;
             }
-            invite(w, shared, conn, peer, &name, Flags { watch, no_skills }).await
+            let flags = Flags { watch, no_skills };
+            invite(w, shared, conn, peer, &name, flags, prize).await
         }
         c2s::DUEL_ANSWER => {
             let (Some(id), Some(accept)) = (rd.u64(), rd.flag()) else {
@@ -178,6 +196,13 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             answer(w, shared, conn, peer, id, accept).await
         }
         other => unknown_opcode(w, other).await,
+    }
+}
+
+impl Duels {
+    /// Trước khi so đồ của nhân vật (`act`, `gold_bar::settle`): bỏ phần tiền phần thưởng đã ghi lịch sử riêng.
+    pub(crate) fn recount(&self, id: i64, held: Option<&mut game_core::history::Holdings>) {
+        self.ledger.recount(id, held);
     }
 }
 
@@ -199,6 +224,7 @@ async fn invite<W: AsyncWrite + Unpin>(
     peer: SocketAddr,
     name: &str,
     flags: Flags,
+    wanted: Option<(Option<Currency>, u64)>,
 ) -> SessionResult {
     let cat = shared.cat();
     let r = &cat.arena;
@@ -229,11 +255,22 @@ async fn invite<W: AsyncWrite + Unpin>(
         return notice_with(w, &ArenaError::Busy { name: target.name }).await;
     }
     let now = (shared.clock)();
+    let prize = match wanted {
+        None => None,
+        Some((currency, stake)) => match prize::offer(shared, c, currency, stake, now).await {
+            Ok(Ok(v)) => Some(v),
+            Ok(Err(e)) => return notice_with(w, &e).await,
+            Err(e) => {
+                tracing::error!("[{peer}] lỗi database: {e:?}");
+                return fail_with(w, &CommonError::ServerError).await;
+            }
+        },
+    };
     let made = shared
         .duels
         .state()
         .invites
-        .invite(r, c.id, target.id, flags, now);
+        .invite_with(r, c.id, target.id, flags, prize, now);
     let inv = match made {
         Ok(i) => i,
         Err(e) => return notice_with(w, &e).await,
@@ -249,10 +286,17 @@ async fn invite<W: AsyncWrite + Unpin>(
         flags,
         secs,
     );
-    shared
-        .presence
-        .send_to(&[target.id], s2c::DUEL_INVITED, &body);
-    tracing::info!("[{peer}] {} mời {} khiêu chiến", c.name, target.name);
+    let (op, body) = match &prize {
+        Some(v) => (s2c::DUEL_PRIZE_INVITED, prize_invited_body(body, v)),
+        None => (s2c::DUEL_INVITED, body),
+    };
+    shared.presence.send_to(&[target.id], op, &body);
+    tracing::info!(
+        "[{peer}] {} mời {} khiêu chiến{}",
+        c.name,
+        target.name,
+        prize::log(prize.as_ref())
+    );
     Ok(())
 }
 
@@ -308,7 +352,26 @@ async fn answer<W: AsyncWrite + Unpin>(
             return fail_with(w, &CommonError::ServerError).await;
         }
     };
-    let started = start(
+    // Giữ tiền trước, mở trận sau: trận không mở được thì hoàn ngay.
+    let held = match inv.prize {
+        None => None,
+        Some(v) => match prize::hold(shared, &cat, inv.from, my_id, v, now).await {
+            Ok(Ok(h)) => Some(h),
+            Ok(Err(e)) => {
+                // Người mời biết lời mời không thành; lý do chỉ người đồng ý thấy.
+                let body = refused_body(&me.character.name);
+                shared
+                    .presence
+                    .send_to(&[inv.from], s2c::DUEL_REFUSED, &body);
+                return notice_with(w, &e).await;
+            }
+            Err(e) => {
+                tracing::error!("[{peer}] lỗi database: {e:?}");
+                return fail_with(w, &CommonError::ServerError).await;
+            }
+        },
+    };
+    let started = open(
         shared,
         Some(conn),
         &cat,
@@ -316,7 +379,12 @@ async fn answer<W: AsyncWrite + Unpin>(
         (&me, &mine),
         inv.flags,
         None,
+        held,
     );
+    if let (Err(_), Some(h)) = (&started, held) {
+        prize::close(shared, &h, PrizeEnd::Refund).await;
+        shared.presence.refresh(&[inv.from, my_id]);
+    }
     match started {
         Ok(()) => {}
         Err(Clash::InviterBusy) => {
@@ -335,9 +403,10 @@ async fn answer<W: AsyncWrite + Unpin>(
         }
     }
     tracing::info!(
-        "[{peer}] {} nhận lời khiêu chiến của {}",
+        "[{peer}] {} nhận lời khiêu chiến của {}{}",
         me.character.name,
-        from.name
+        from.name,
+        prize::log(inv.prize.as_ref())
     );
     Ok(())
 }
@@ -362,7 +431,7 @@ enum Clash {
 /// trận ở `adopt`, mỗi người nhận ArenaMatchFound ngay trước DuelStart; ai đi trước theo `first.ranked` [game gốc: Đo DT5,
 /// cấp 124 đi trước cấp 147 ở trận 1 nhưng đi sau cấp 146 ở trận 4, không theo cấp].
 #[allow(clippy::too_many_arguments)]
-fn start(
+fn open(
     shared: &Shared,
     conn: Option<&mut Conn>,
     cat: &Catalog,
@@ -370,6 +439,7 @@ fn start(
     (b, b_info): (&Player, &PlayerInfo),
     flags: Flags,
     ranked: Option<ranked::RankedMatch>,
+    prize: Option<prize::Held>,
 ) -> Result<(), Clash> {
     let fa = super::fight::fighter_of(cat, a, true);
     let fb = super::fight::fighter_of(cat, b, true);
@@ -406,6 +476,7 @@ fn start(
         seats: [seat(a), seat(b)],
         flags,
         ranked,
+        prize,
         live: Mutex::new(Live {
             battle,
             seq: 0,
@@ -518,6 +589,20 @@ fn start(
     Ok(())
 }
 
+/// `open` không có phần thưởng (trận xếp hạng, khiêu chiến thường).
+#[allow(clippy::too_many_arguments)]
+fn start(
+    shared: &Shared,
+    conn: Option<&mut Conn>,
+    cat: &Catalog,
+    a: (&Player, &PlayerInfo),
+    b: (&Player, &PlayerInfo),
+    flags: Flags,
+    ranked: Option<ranked::RankedMatch>,
+) -> Result<(), Clash> {
+    open(shared, conn, cat, a, b, flags, ranked, None)
+}
+
 /// Đầu vòng của `router`: người mời nhận trận người kia vừa đồng ý. Đang đánh quái (đồng ý chen giữa) thì tính như
 /// người mời đầu hàng.
 pub(crate) async fn adopt(shared: &Shared, conn: &mut Conn) {
@@ -528,8 +613,9 @@ pub(crate) async fn adopt(shared: &Shared, conn: &mut Conn) {
         return;
     };
     if conn.fight.is_some() {
-        if link.duel.ranked.is_some() {
-            // Trận xếp hạng do server ghép: người vừa vào trận quái không bị trừ điểm; trận huỷ [Suy luận, project đặt].
+        if link.duel.ranked.is_some() || link.duel.prize.is_some() {
+            // Trận xếp hạng do server ghép: người vừa vào trận quái không bị trừ điểm; trận huỷ [Suy luận, project đặt]. Trận có
+            // phần thưởng cũng huỷ và hoàn tiền: chưa ai đánh nước nào.
             cancel(shared, &link.duel, link.side).await;
         } else {
             finish(shared, &link.duel, Some(link.side)).await;
@@ -562,15 +648,22 @@ async fn cancel(shared: &Shared, duel: &Arc<Duel>, busy: Side) {
     if !watchers.is_empty() {
         shared.presence.send_to(&watchers, s2c::BATTLE_END, &body);
     }
-    let text = crate::text::tr(&rk::RankedNotice::Cancelled);
-    shared.presence.send_to(
-        &[id],
-        s2c::NOTICE,
-        &crate::packets::quests::notice_body(&text),
-    );
+    if duel.ranked.is_some() {
+        let text = crate::text::tr(&rk::RankedNotice::Cancelled);
+        shared.presence.send_to(
+            &[id],
+            s2c::NOTICE,
+            &crate::packets::quests::notice_body(&text),
+        );
+    }
+    if let Some(h) = &duel.prize {
+        prize::close(shared, h, PrizeEnd::Refund).await;
+        shared.presence.refresh(&[id, duel.seat(busy).id]);
+    }
     release(shared, duel, &watchers);
     tracing::info!(
-        "xếp hạng {}: huỷ, {} đang đánh quái",
+        "{} {}: huỷ, {} đang đánh quái",
+        kind(duel),
         duel.id,
         duel.seat(busy).name
     );
@@ -580,6 +673,14 @@ async fn cancel(shared: &Shared, duel: &Arc<Duel>, busy: Side) {
         let busy_id = duel.seat(busy).id;
         ranked::forget(shared, busy_id);
         ranked::push_status(shared, busy_id).await;
+    }
+}
+
+fn kind(duel: &Duel) -> &'static str {
+    if duel.ranked.is_some() {
+        "xếp hạng"
+    } else {
+        "khiêu chiến"
     }
 }
 
@@ -940,7 +1041,7 @@ pub(crate) async fn timeout(shared: &Shared, conn: &Conn) {
 }
 
 /// Hết trận: người thắng nhận BattleEnd thắng, người thua thua; người đầu hàng (Flee, rớt mạng: `quitter`) nhận kết quả
-/// bỏ chạy và tính thua [Đo DT3]. Không EXP, Xu, không trừ gì, máu ngoài trận giữ nguyên [Đo DT2]; chỉ cộng bộ đếm
+/// bỏ chạy và tính thua [Đo DT3]. Không EXP, Xu, không trừ gì (trừ trận có phần thưởng), máu ngoài trận giữ nguyên [Đo DT2]; chỉ cộng bộ đếm
 /// thắng thua, rồi CharacterInfo cho cả hai.
 async fn finish(shared: &Shared, duel: &Arc<Duel>, quitter: Option<Side>) {
     let (outcome, watchers) = {
@@ -1006,6 +1107,12 @@ async fn finish(shared: &Shared, duel: &Arc<Duel>, quitter: Option<Side>) {
         let body = end_body(&cat, result, &Rewards::default(), &[]);
         shared.presence.send_to(&watchers, s2c::BATTLE_END, &body);
     }
+    // Trả phần thưởng trước khi gửi CharacterInfo, để gói đó mang số dư mới.
+    if let Some(h) = &duel.prize {
+        let end = PrizeEnd::Won(duel.seat(winner).id);
+        prize::close(shared, h, end).await;
+        prize::lost(shared, h, duel.seat(winner.other()).id);
+    }
     for side in [Side::Player, Side::Mob] {
         let id = duel.seat(side).id;
         let won = side == winner;
@@ -1040,11 +1147,7 @@ async fn finish(shared: &Shared, duel: &Arc<Duel>, quitter: Option<Side>) {
     let (w, l) = (duel.seat(winner), duel.seat(winner.other()));
     tracing::info!(
         "{} {}: {} (cấp {}) thắng {} (cấp {}){}",
-        if duel.ranked.is_some() {
-            "xếp hạng"
-        } else {
-            "khiêu chiến"
-        },
+        kind(duel),
         duel.id,
         w.name,
         w.level,
@@ -1082,6 +1185,7 @@ pub(crate) async fn abandon(shared: &Shared, conn: &mut Conn, _peer: SocketAddr)
     for l in [conn.duel.take(), joining].into_iter().flatten() {
         finish(shared, &l.duel, Some(l.side)).await;
     }
+    shared.duels.ledger.clear(id);
 }
 
 /// Sau khi phiên đã bỏ khỏi `presence` (`leave_game`): bỏ dấu `leaving` của `abandon`.

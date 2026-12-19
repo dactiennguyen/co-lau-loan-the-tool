@@ -337,3 +337,140 @@ fn watch_check_needs_the_arena_a_free_viewer_and_a_watchable_match() {
         Err(ArenaError::Closed.into())
     );
 }
+
+fn prize_rules() -> PrizeRules {
+    PrizeRules {
+        enabled: true,
+        ..Default::default()
+    }
+}
+
+#[test]
+fn a_prize_needs_an_open_currency_and_a_stake_in_range() {
+    use crate::wallet::Currency;
+    let r = prize_rules();
+    let p = r.prize(Some(Currency::Xu), 10_000).unwrap();
+    assert_eq!((p.stake, p.fee(), p.payout()), (10_000, 2_000, 18_000));
+    // Phí làm tròn xuống: tổng 22 Ken, 10% là 2.
+    let p = r.prize(Some(Currency::Luong), 11).unwrap();
+    assert_eq!((p.fee(), p.payout()), (2, 20));
+    for stake in [0, 999, 1_000_001, u64::MAX] {
+        assert_eq!(
+            r.prize(Some(Currency::Xu), stake),
+            Err(ArenaError::PrizeRange {
+                currency: Currency::Xu,
+                min: 1_000,
+                max: 1_000_000
+            })
+        );
+    }
+    // Xu khóa, mã lạ, loại tiền đang tắt, cả mục đang tắt.
+    let no_ken = PrizeRules { ken: false, ..r };
+    let off = PrizeRules::default();
+    for (r, c) in [
+        (&r, Some(Currency::XuKhoa)),
+        (&r, None),
+        (&no_ken, Some(Currency::Luong)),
+        (&off, Some(Currency::Xu)),
+    ] {
+        assert_eq!(r.prize(c, 1_000), Err(ArenaError::PrizeOff));
+    }
+}
+
+#[test]
+fn holding_takes_both_stakes_or_refuses() {
+    use super::prize::{hold, Purse};
+    use crate::action::CommonError;
+    use crate::model::Character;
+    use crate::wallet::Currency;
+    let prize = prize_rules().prize(Some(Currency::Xu), 1_000).unwrap();
+    let who = |name: &str, xu| Character {
+        name: name.into(),
+        xu,
+        xu_khoa: 9_999,
+        ..Default::default()
+    };
+    let run = |my_xu, my_today, foe_xu, foe_today| {
+        let (mut me, mut foe) = (who("An", my_xu), who("Bình", foe_xu));
+        let r = hold(
+            &prize,
+            3,
+            Purse {
+                character: &mut me,
+                today: my_today,
+            },
+            Purse {
+                character: &mut foe,
+                today: foe_today,
+            },
+        );
+        r.map(|()| (me.xu, foe.xu, me.xu_khoa))
+    };
+    assert_eq!(run(1_500, 2, 1_000, 0), Ok((500, 0, 9_999)));
+    let currency = Currency::Xu;
+    assert_eq!(
+        run(999, 0, 1_000, 0),
+        Err(CommonError::NoMoney { currency }.into())
+    );
+    let name = "Bình".to_string();
+    assert_eq!(
+        run(1_000, 0, 999, 0),
+        Err(ArenaError::PrizeFoeNoMoney {
+            name: name.clone(),
+            currency
+        }
+        .into())
+    );
+    assert_eq!(
+        run(1_000, 3, 1_000, 0),
+        Err(ArenaError::PrizePerDay { max: 3 }.into())
+    );
+    assert_eq!(
+        run(1_000, 0, 1_000, 3),
+        Err(ArenaError::PrizeFoePerDay { name, max: 3 }.into())
+    );
+}
+
+#[test]
+fn a_full_wallet_is_paid_by_mail() {
+    use super::prize::pay_out;
+    use crate::action::test_translate;
+    use crate::data::XU_MAX;
+    use crate::model::Character;
+    use crate::wallet::Currency;
+    let prize = prize_rules().prize(Some(Currency::Luong), 100).unwrap();
+    let text = test_translate();
+    let mut c = Character::default();
+    let won = PrizeEnd::Won(1);
+    let (amount, mail) = pay_out(&prize, won, &mut c, false, "k".into(), text);
+    assert_eq!((amount, mail.is_none(), c.luong), (180, true, 180));
+    c.luong = XU_MAX - 179;
+    let (amount, mail) = pay_out(&prize, won, &mut c, false, "k".into(), text);
+    let mail = mail.unwrap();
+    assert_eq!((amount, c.luong), (180, XU_MAX - 179));
+    assert_eq!(
+        (mail.xu, mail.luong, mail.key.as_deref()),
+        (0, 180, Some("k"))
+    );
+    // Hoàn: đúng phần đã góp, không phí; `by_mail` thì luôn vào thư.
+    c.luong = 0;
+    let (amount, mail) = pay_out(&prize, PrizeEnd::Refund, &mut c, true, "k".into(), text);
+    assert_eq!((amount, c.luong, mail.unwrap().luong), (100, 0, 100));
+}
+
+#[test]
+fn bad_prize_rules_are_reported() {
+    let problems = |f: fn(&mut PrizeRules)| {
+        let mut r = prize_rules();
+        f(&mut r);
+        let mut out = Vec::new();
+        super::prize::problems(&r, &mut out);
+        out.len()
+    };
+    assert_eq!(problems(|_| {}), 0);
+    assert_eq!(problems(|r| r.fee_percent = 51), 1);
+    assert_eq!(problems(|r| r.xu_min = 0), 1);
+    assert_eq!(problems(|r| r.ken_max = 1), 1);
+    assert_eq!(problems(|r| r.xu_max = u64::MAX), 1);
+    assert_eq!(problems(|r| (r.xu, r.ken) = (false, false)), 1);
+}

@@ -131,6 +131,17 @@ export const ARENA_DEFAULT: ArenaRules = {
   "leave_y": 704,
   "map": 29,
   "matches_label": "Danh sách trận đấu",
+  "prize": {
+    "enabled": false,
+    "fee_percent": 10,
+    "ken": true,
+    "ken_max": 1000,
+    "ken_min": 10,
+    "per_day": 10,
+    "xu": true,
+    "xu_max": 1000000,
+    "xu_min": 1000
+  },
   "ranked": {
     "board_label": "Bảng xếp hạng",
     "daily_fame": 10,

@@ -125,6 +125,19 @@
       "refresh": "Làm mới",
       "title": "Trận đang diễn ra"
     },
+    "prize": {
+      "help": "Mỗi bên góp đúng số đã chọn, trừ ngay khi vào trận.\nNgười thắng nhận cả hai phần, trừ phí {fee}%. Ví dụ mỗi bên góp {stake} {currency} thì người thắng nhận {payout} {currency}.\nĐầu hàng hoặc rớt mạng là thua, mất phần đã góp.\nTrận không diễn ra thì được hoàn đủ.",
+      "help_per_day": "Mỗi ngày đánh tối đa {count} trận có phần thưởng.",
+      "hint": "Số mỗi bên góp",
+      "incoming_payout": "Phần thưởng",
+      "incoming_stake": "Mỗi bên đóng góp",
+      "incoming_terms": "Phần thưởng đã trừ phí {fee}%. Thua hoặc rớt mạng là mất phần đã góp.",
+      "label": "Có phần thưởng",
+      "off": "Phần thưởng khiêu chiến đang tắt",
+      "range": "Mỗi bên góp từ {min} tới {max} {currency}",
+      "title": "Phần thưởng",
+      "win": "Đóng góp {stake} {currency}, phần thưởng {payout} {currency} (phí {fee}%)"
+    },
     "ranked": {
       "tab": {
         "bracket": "Bậc {range}",

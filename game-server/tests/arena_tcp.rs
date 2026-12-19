@@ -1,6 +1,7 @@
 //! Đấu Trường và Khiêu chiến tự do qua TCP với hai, ba nhân vật (`docs/rules/arena.md`): vào, ra bằng NPC, Luật, mời,
 //! chờ mời lại, từ chối, hết hạn, trận hai người (máu đầy, ai đi trước, gói nhìn từ hai phía, hết giờ lượt, không kỹ năng,
-//! không bình, chat trong trận, đầu hàng, rớt mạng), bộ đếm thắng thua; tự từ chối lúc hết hạn (đồng hồ giả).
+//! không bình, chat trong trận, đầu hàng, rớt mạng), bộ đếm thắng thua; tự từ chối lúc hết hạn (đồng hồ giả); khiêu chiến có
+//! phần thưởng (giữ tiền hai bên, trả người thắng trừ phí, hoàn khi server tắt giữa trận, lịch sử đồ).
 
 mod common;
 
@@ -448,4 +449,267 @@ async fn arena_auto_refusal_at_expiry_over_tcp() {
         "{:?}",
         opcodes(&got)
     );
+}
+
+/// A mời B với phần thưởng, B đồng ý, cả hai vào trận. Trả lời mời B nhận.
+async fn prize_duel(
+    a: &mut Conn,
+    b: &mut Conn,
+    bn: &str,
+    currency: u8,
+    stake: u64,
+) -> (u8, u64, u64, u8) {
+    let body = ac::invite_prize(bn, Flags::default(), currency, stake);
+    let got = ask(a, c2s::DUEL_INVITE, &body).await;
+    assert!(got.is_empty(), "{:?}", opcodes(&got));
+    let got = inbox(b).await;
+    assert!(all(&got, s2c::DUEL_INVITED).is_empty());
+    let (inv, prize) = ac::prize_invited(find(&got, s2c::DUEL_PRIZE_INVITED)).unwrap();
+    let got = ask(b, c2s::DUEL_ANSWER, &ac::answer(inv.id, true)).await;
+    duel_start(&got);
+    duel_start(&inbox(a).await);
+    prize
+}
+
+/// (Xu, Ken) đang có của nhân vật.
+async fn purse(store: &dyn Store, id: i64) -> (u64, u64) {
+    let c = store.player(id).await.unwrap().unwrap().1.character;
+    (c.xu, c.luong)
+}
+
+/// Lịch sử nguồn `duel` của nhân vật, cũ trước: (mã món, số lượng, còn lại). Ghi ở nền nên chờ đủ `n` dòng.
+async fn duel_log(store: &dyn Store, id: i64, n: usize) -> Vec<(u32, i64, i64)> {
+    for _ in 0..100 {
+        let page = store.item_log(id, Some("duel"), None, 50, 0).await.unwrap();
+        if page.rows.len() >= n {
+            let row = |r: &game_storage::ItemRow| (r.item_id, r.qty, r.balance_after);
+            return page.rows.iter().rev().map(row).collect();
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    panic!("thiếu dòng lịch sử duel của {id}");
+}
+
+async fn prize_flow(store: Arc<dyn Store>, tag: &str) {
+    let mut cat = catalog();
+    cat.battle.turn_secs = 60;
+    cat.arena.cooldown_secs = 0;
+    let off = start(store.clone(), cat.clone(), fixed_day, |s| s).await;
+    let (an, bn) = (format!("ThuongAn{tag}"), format!("ThuongBi{tag}"));
+    let (ua, ub) = (format!("thuong_a_{tag}"), format!("thuong_b_{tag}"));
+    let (mut a, ia) = fighter(store.as_ref(), off, &ua, &an, 30).await;
+    let (mut b, ib) = fighter(store.as_ref(), off, &ub, &bn, 20).await;
+    let flags = Flags::default();
+
+    // Đang tắt (mặc định): vào game không có gói luật, gói mời có phần thưởng bị từ chối, mời thường vẫn được.
+    enter_arena(&mut a).await;
+    enter_arena(&mut b).await;
+    let wanted = ac::invite_prize(&bn, flags, 0, 1_000);
+    let got = ask(&mut a, c2s::DUEL_INVITE, &wanted).await;
+    assert_eq!(notice_of(&got), "Phần thưởng khiêu chiến đang tắt");
+    assert!(inbox(&mut b).await.is_empty());
+    drop((a, b));
+    tokio::time::sleep(Duration::from_millis(100)).await;
+
+    cat.arena.prize.enabled = true;
+    cat.arena.prize.per_day = 4;
+    let addr = start(store.clone(), cat.clone(), fixed_day, |s| s).await;
+    for id in [ia, ib] {
+        store
+            .update_player(
+                id,
+                Box::new(|p| (p.character.xu, p.character.luong) = (5_000, 50)),
+            )
+            .await
+            .unwrap();
+    }
+    let mut a = login(addr, &ua).await;
+    let info = enter_frames(&mut a).await;
+    assert_eq!(
+        ac::prize_rules(find(&info, s2c::DUEL_PRIZE_RULES)),
+        Some((3, 10, [1_000, 1_000_000, 10, 1_000], 4))
+    );
+    let mut b = login(addr, &ub).await;
+    enter_frames(&mut b).await;
+
+    // Số ngoài khoảng, không đủ tiền, loại tiền lạ: người mời nhận lý do, không ai nhận lời mời.
+    for (currency, stake, why) in [
+        (0, 999, "Phần thưởng mỗi bên góp từ 1.000 tới 1.000.000 Xu"),
+        (2, 9, "Phần thưởng mỗi bên góp từ 10 tới 1.000 Ken"),
+        (1, 1_000, "Phần thưởng khiêu chiến đang tắt"),
+        (9, 1_000, "Phần thưởng khiêu chiến đang tắt"),
+        (0, 5_001, "Không đủ Xu để thực hiện"),
+    ] {
+        let body = ac::invite_prize(&bn, flags, currency, stake);
+        let got = ask(&mut a, c2s::DUEL_INVITE, &body).await;
+        assert_eq!(notice_of(&got), why, "{currency} {stake}");
+    }
+    assert!(inbox(&mut b).await.is_empty());
+
+    // Xu: trừ cả hai lúc vào trận; người đầu hàng thua, người thắng nhận tổng trừ 10%.
+    let prize = prize_duel(&mut a, &mut b, &bn, 0, 1_500).await;
+    assert_eq!(prize, (0, 1_500, 2_700, 10));
+    assert_eq!(purse(store.as_ref(), ia).await, (3_500, 50));
+    assert_eq!(purse(store.as_ref(), ib).await, (3_500, 50));
+    let got = ask(&mut b, c2s::FLEE, &[]).await;
+    assert_eq!(notice_of(&got), "Bạn thua, mất 1.500 Xu đã góp");
+    let got = inbox(&mut a).await;
+    assert_eq!(notice_of(&got), "Bạn thắng, nhận 2.700 Xu (đã trừ phí 10%)");
+    // CharacterInfo cuối mang số dư mới.
+    let info = client::character_info(all(&got, s2c::CHARACTER_INFO).last().unwrap()).unwrap();
+    assert_eq!(info.character.xu, 6_200);
+    assert_eq!(purse(store.as_ref(), ia).await, (6_200, 50));
+    assert_eq!(purse(store.as_ref(), ib).await, (3_500, 50));
+
+    // Ken: rớt mạng giữa trận là thua.
+    let prize = prize_duel(&mut a, &mut b, &bn, 2, 25).await;
+    assert_eq!(prize, (2, 25, 45, 10));
+    drop(b);
+    let mut told = Vec::new();
+    for _ in 0..100 {
+        told = inbox(&mut a).await;
+        if !all(&told, s2c::NOTICE).is_empty() {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    assert_eq!(notice_of(&told), "Bạn thắng, nhận 45 Ken (đã trừ phí 10%)");
+    assert_eq!(purse(store.as_ref(), ia).await, (6_200, 70));
+    assert_eq!(purse(store.as_ref(), ib).await, (3_500, 25));
+
+    // Người đồng ý không đủ tiền: người mời nhận DuelRefused, không ai mất gì.
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    let mut b = login(addr, &ub).await;
+    enter_frames(&mut b).await;
+    ask(
+        &mut a,
+        c2s::DUEL_INVITE,
+        &ac::invite_prize(&bn, flags, 0, 6_000),
+    )
+    .await;
+    let got = inbox(&mut b).await;
+    let (inv, _) = ac::prize_invited(find(&got, s2c::DUEL_PRIZE_INVITED)).unwrap();
+    let got = ask(&mut b, c2s::DUEL_ANSWER, &ac::answer(inv.id, true)).await;
+    assert_eq!(notice_of(&got), "Không đủ Xu để thực hiện");
+    let got = inbox(&mut a).await;
+    assert_eq!(ac::refused(find(&got, s2c::DUEL_REFUSED)), Some(bn.clone()));
+    assert_eq!(purse(store.as_ref(), ia).await, (6_200, 70));
+
+    // Ví người thắng đầy lúc trận hết: phần thưởng vào Hòm thư.
+    prize_duel(&mut a, &mut b, &bn, 0, 1_000).await;
+    store
+        .update_player(ia, Box::new(|p| p.character.xu = game_core::data::XU_MAX))
+        .await
+        .unwrap();
+    ask(&mut b, c2s::FLEE, &[]).await;
+    let got = inbox(&mut a).await;
+    assert_eq!(
+        notice_of(&got),
+        "Bạn thắng 1.800 Xu (đã trừ phí 10%), ví đầy nên phần thưởng gửi vào Hòm thư"
+    );
+    let mails = store.mails(ia, 50).await.unwrap();
+    let m = mails
+        .iter()
+        .find(|m| m.title == "Phần thưởng khiêu chiến")
+        .unwrap();
+    assert_eq!((m.xu, m.luong), (1_800, 0));
+
+    // Lịch sử: mỗi lần trừ, cộng đúng một dòng nguồn `duel`, kể cả sau các lệnh kế tiếp của hai người.
+    ask(&mut a, c2s::TALK_NPC, &client::talk(168)).await;
+    ask(&mut b, c2s::TALK_NPC, &client::talk(168)).await;
+    let (xu, ken) = (
+        game_core::wallet::Currency::Xu.item_id(),
+        game_core::wallet::Currency::Luong.item_id(),
+    );
+    assert_eq!(
+        duel_log(store.as_ref(), ia, 5).await,
+        [
+            (xu, -1_500, 3_500),
+            (xu, 2_700, 6_200),
+            (ken, -25, 25),
+            (ken, 45, 70),
+            (xu, -1_000, 5_200),
+        ]
+    );
+    assert_eq!(
+        duel_log(store.as_ref(), ib, 3).await,
+        [(xu, -1_500, 3_500), (ken, -25, 25), (xu, -1_000, 2_500)]
+    );
+
+    // Server tắt giữa trận (trận thứ 4 trong ngày): dòng còn mở, lần khởi động sau hoàn cả hai bằng thư.
+    store
+        .update_player(ia, Box::new(|p| p.character.xu = 5_000))
+        .await
+        .unwrap();
+    let prize = cat
+        .arena
+        .prize
+        .prize(Some(game_core::wallet::Currency::Xu), 2_000)
+        .unwrap();
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_millis() as u64;
+    let today = game_core::welfare::day_start(now);
+    let opened = store
+        .duel_prize_open(ia, ib, prize, 4, today, now - 1)
+        .await
+        .unwrap();
+    assert_eq!(opened.unwrap().balances, [3_000, 500]);
+    // Hết lượt trong ngày.
+    let over = store.duel_prize_open(ia, ib, prize, 4, today, now).await;
+    assert!(over.unwrap().is_err());
+    let body = ac::invite_prize(&bn, flags, 0, 1_000);
+    let got = ask(&mut a, c2s::DUEL_INVITE, &body).await;
+    assert_eq!(
+        notice_of(&got),
+        "Hôm nay bạn đã đánh đủ 4 trận có phần thưởng"
+    );
+    drop((a, b));
+    start(store.clone(), cat, fixed_day, |s| s).await;
+    for id in [ia, ib] {
+        let mut back = None;
+        for _ in 0..100 {
+            let mails = store.mails(id, 50).await.unwrap();
+            back = mails.iter().map(|m| m.xu).find(|&xu| xu == 2_000);
+            if back.is_some() {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        assert_eq!(back, Some(2_000));
+    }
+    assert!(store.duel_prizes_open(now + 1).await.unwrap().is_empty());
+    // Trận đã hoàn không tính vào lượt trong ngày.
+    assert_eq!(store.duel_prizes_since(ia, today).await.unwrap(), 3);
+}
+
+/// Vào game, giữ mọi gói lúc vào.
+async fn enter_frames(c: &mut Conn) -> Vec<Frame> {
+    exchange(&mut c.0, &mut c.1, c2s::ENTER_GAME, &[]).await
+}
+
+#[tokio::test]
+async fn arena_prize_duels_over_tcp() {
+    prize_flow(Arc::new(MemoryStore::default()), "mem").await;
+}
+
+#[tokio::test]
+async fn arena_prize_duels_on_postgres() {
+    let Ok(url) = std::env::var("TEST_DATABASE_URL") else {
+        eprintln!("bỏ qua: chưa đặt TEST_DATABASE_URL");
+        return;
+    };
+    let store = Arc::new(PgStore::connect(&url).await.unwrap());
+    let ms = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_millis();
+    let tag = format!("{}", ms % 100_000);
+    prize_flow(store.clone(), &tag).await;
+    sqlx::query("DELETE FROM accounts WHERE username = ANY($1)")
+        .bind(["a", "b"].map(|x| format!("thuong_{x}_{tag}")).to_vec())
+        .execute(store.pool())
+        .await
+        .unwrap();
 }

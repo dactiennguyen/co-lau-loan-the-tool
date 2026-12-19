@@ -362,6 +362,7 @@ namespace Games
             Services.Ranking?.Reset();
             Services.Boss?.Reset();
             Services.Donate?.Reset();
+            Services.Duel?.Reset();
             Services.Spend?.Reset();
             Services.Stash?.Reset();
             Services.Snow?.Reset();

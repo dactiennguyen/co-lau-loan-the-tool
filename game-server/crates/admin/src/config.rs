@@ -487,6 +487,10 @@ pub(crate) async fn apply(
                     a.now(),
                 ));
             }
+            if key == tuning::ARENA {
+                // Mục Phần thưởng của hộp Khiêu chiến hiện, ẩn, đổi mức ngay với mọi người online.
+                game_server::admin_support::resend_duel_prize(&a.shared);
+            }
             if key == tuning::SPEND_EVENT {
                 warnings.extend(game_core::spend::save_warnings(
                     &cat.spend_event,

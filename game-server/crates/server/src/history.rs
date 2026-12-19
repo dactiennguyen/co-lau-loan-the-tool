@@ -228,6 +228,9 @@ pub const ACTIVITY: &str = "activity";
 /// Nguồn của Ken ủng hộ cộng thẳng vào nhân vật (`donate.rs`, `[donate] via_mail = false`).
 pub const DONATE: &str = "donate";
 
+/// Nguồn của phần thưởng Khiêu chiến: góp lúc vào trận, nhận lúc thắng, hoàn (`handlers/arena/prize.rs`).
+pub const DUEL: &str = "duel";
+
 /// Nguồn của Đổi Ken ở menu Hương Lão (NpcChoose), như gói LuongExchange.
 pub const EXCHANGE: &str = "exchange";
 
@@ -305,6 +308,7 @@ pub const SOURCES: &[&str] = &[
     "gold_bar",
     "activity",
     "donate",
+    "duel",
     "admin",
     "other",
 ];

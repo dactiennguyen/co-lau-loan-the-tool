@@ -81,6 +81,37 @@ người mời (bên 0; xếp hạng: bên được ghép trước) đi trước
 Ví dụ `agility`, `cap = 80`: 300 với 100 → 75 % / 25 %; 1.000 với 10 → 80 % / 20 %. `cap` nhận 50–100 (50 là luôn 50/50,
 100 là không chặn). Bản sửa `arena` lưu trước 12/12 không có `first` thì lấy theo world.toml.
 
+### Phần thưởng khiêu chiến
+
+[project đặt, chủ game chọn 19/12; game gốc không có.] Người mời có thể thêm phần thưởng Xu hay Ken: hai bên góp bằng nhau, người
+thắng nhận cả hai phần trừ phí. Bảng `[arena.prize]`, sửa ở admin Đấu Trường › Phần thưởng khiêu chiến. **Mặc định ẩn**
+(`enabled = false`): client không hiện mục này, server từ chối "Phần thưởng khiêu chiến đang tắt". Chỉ khiêu chiến tự do; trận xếp hạng
+không có.
+
+| Luật | Server |
+|---|---|
+| Loại tiền | Xu, Ken, bật tắt riêng (`xu`, `ken`); client để Xu trước và chọn sẵn. Xu khóa không bao giờ được |
+| Số mỗi bên góp | trong `xu_min`..`xu_max` hay `ken_min`..`ken_max` (mặc định 1.000–1.000.000 Xu, 10–1.000 Ken); tối đa cấu hình được 1.000.000.000 |
+| Phí | `fee_percent` (mặc định 10, tối đa 50) của tổng hai bên, làm tròn xuống: góp 10.000 thì người thắng nhận 18.000. Phí mất đi, không ai nhận |
+| Mỗi ngày | `per_day` (mặc định 10, 0 là không giới hạn) trận có phần thưởng của mỗi nhân vật theo ngày giờ Việt Nam, tính lúc vào trận; trận được hoàn không tính |
+| Lúc mời | kiểm loại tiền, khoảng số, ví và số trận trong ngày của người mời; chưa trừ gì. Số góp và phí chốt lúc mời. Người được mời nhận DuelPrizeInvited thay cho DuelInvited |
+| Lúc đồng ý | trừ ví cả hai trong một transaction (`Store::duel_prize_open`) rồi mới mở trận. Một bên thiếu tiền, hết lượt trong ngày, hay quản trị vừa tắt loại tiền đó: không ai mất gì, người đồng ý nhận lý do, người mời nhận DuelRefused |
+| Hết trận | người thắng nhận ngay vào ví (Notice), ví đầy thì vào Hòm thư; người thua nhận Notice số đã mất. Đầu hàng, rớt mạng, thoát game, bị quản trị đá khỏi game đều là thua |
+| Hoàn đủ, không phí | trận không mở được sau khi đã trừ; người mời vừa vào trận quái lúc được đồng ý (trận huỷ); server tắt giữa trận (lần khởi động sau gửi bằng thư, `prize::refund_left`) |
+| Lịch sử đồ | nguồn `duel`: một dòng lúc trừ, một dòng lúc nhận hay hoàn vào ví; qua thư thì có dòng `mail` khi nhận thư. Cảnh báo coi `duel` là chuyển giữa người chơi, như Chợ trời |
+| Quà tri ân | Ken góp không tính vào [mốc tiêu Ken](spend.md) |
+
+Mỗi trận một dòng ở bảng `duel_prizes` (migration 0081, giữ mãi): hai người, loại tiền, số góp, phí, trạng thái (0 đang đánh, 1 đã trả,
+2 đã hoàn). `duel_prize_close` chỉ xử lý dòng còn ở trạng thái 0 nên trả hay hoàn đúng một lần. Lỗi database lúc trả thì thử lại mỗi 5 giây
+trong 5 phút; vẫn lỗi thì lần khởi động sau hoàn cả hai.
+
+Gói thêm, không tăng giao thức: client cũ không nhận ra DuelPrizeRules, DuelPrizeInvited nên không hiện mục này và **không thấy lời mời có
+phần thưởng** (tự hết hạn sau 20 giây), không thể lỡ đồng ý mà không biết. Client mới chỉ thêm phần thưởng vào DuelInvite sau khi nhận
+DuelPrizeRules, vì server cũ coi byte thừa là sai bố cục. Deploy server, admin, rồi bản game mới.
+
+Ken mua được bằng tiền thật: góp Ken rồi thắng thua Ken dễ bị cửa hàng ứng dụng và cơ quan quản lý coi là cờ bạc, dù gọi là phần thưởng.
+Tắt riêng được bằng `ken = false`.
+
 ### Sát thương
 
 Server gốc tính nên không đọc được từ client. Công thức đánh quái ([battle.md](battle.md#công-thức-sát-thương)) không khớp trận
@@ -121,6 +152,9 @@ khỏi trận đấu", OK gửi `c2s/49 (tên mình, 0)` và tải lại M29 [Đ
 | C2S 221 | DuelAnswer | `u64 mã lời mời, u8 đồng ý` |
 | S2C 220 | DuelInvited | `u64 mã lời mời, u64 mã người mời, str tên, u16 cấp, u32 thắng, u32 thua, u8 cho xem, u8 không dùng kỹ năng, u16 giây` |
 | S2C 221 | DuelRefused | `str tên người từ chối` |
+| C2S 220 | DuelInvite, có [phần thưởng](#phần-thưởng-khiêu-chiến) | như trên, thêm `u8 loại tiền (0 Xu, 2 Ken), u64 số mỗi bên góp` |
+| S2C 226 | DuelPrizeRules | `u8 loại tiền được chọn (bit 0 Xu, bit 1 Ken; 0 là ẩn), u8 phí %, u64 Xu ít nhất, u64 Xu nhiều nhất, u64 Ken ít nhất, u64 Ken nhiều nhất, u16 số trận mỗi ngày (0 không giới hạn)` |
+| S2C 227 | DuelPrizeInvited | bố cục DuelInvited, rồi `u8 loại tiền, u64 số mỗi bên góp, u64 người thắng nhận, u8 phí %` |
 | S2C 222 | DuelStart | `u64 mã trận`, đối thủ như một người của Players, `u8 không dùng kỹ năng, u8 cho xem`, rồi đúng bố cục BattleStart (spawn 0, mã quái 0, tên và cấp đối thủ, hình 0) |
 | C2S 222 | WatchList | `u8 lệnh`: 0 làm mới (trả WatchList mở = 0; chỉ ở Đấu Trường, ngoài đó trả Notice), 1 đóng cửa sổ (thôi nhận WatchMatch) |
 | C2S 223 | WatchStart | `u64 mã trận` |
@@ -595,6 +629,17 @@ reward_text = "…"
 duel = "agility"         # agility | level | coin
 ranked = "agility"
 cap = 80                 # theo Thân Pháp: một bên tối đa 80 %, bên kia ít nhất 20 %
+
+[arena.prize]            # #phần-thưởng-khiêu-chiến, sửa được ở admin
+enabled = false          # hiện trong game
+xu = true
+ken = true
+fee_percent = 10
+xu_min = 1_000
+xu_max = 1_000_000
+ken_min = 10
+ken_max = 1_000
+per_day = 10
 ```
 
 `map = 0` tắt Đấu Trường: dòng NPC báo "chưa mở", lời mời báo "Đấu Trường chưa mở".
@@ -630,7 +675,8 @@ cap = 80                 # theo Thân Pháp: một bên tối đa 80 %, bên kia
   `crates/core/src/battle/tests.rs` (`pvp_*`), `crates/server/src/handlers/arena/tests.rs` (lời mời chéo, hai người cùng đồng ý,
   người mời rời game trước khi nhận trận), `tests/arena_tcp.rs` (tự từ chối lúc hết hạn với đồng hồ giả; ba nhân vật qua TCP:
   vào/ra bằng NPC, Luật, mời ngoài Đấu Trường, tự mời, dưới cấp 10, từ chối, chờ mời lại, trả lời lời mời đã hết, đang bận, không
-  kỹ năng, không bình, hết giờ lượt, nước tới hai phía khớp CRC, đầu hàng, rớt mạng là thua, thắng thua lưu lại; bộ nhớ, và
+  kỹ năng, không bình, hết giờ lượt, nước tới hai phía khớp CRC, đầu hàng, rớt mạng là thua, thắng thua lưu lại;
+  `arena_prize_duels_*`: phần thưởng tắt, sai số, thiếu tiền, trừ và trả, rớt mạng, ví đầy, hết lượt, hoàn lúc khởi động, lịch sử đồ; bộ nhớ, và
   Postgres khi có `TEST_DATABASE_URL`), `tests/arena_watch_tcp.rs` (xem trận: cửa sổ từ Lôi Đài Quan, trận không cho xem,
   trận mới và số người xem, xem ngoài Đấu Trường, ảnh chụp lúc đầu và giữa trận khớp bàn, gói lượt giống của người mời, người xem
   bận, thôi xem, người xem rớt mạng, người đánh rớt mạng và đầu hàng, đóng cửa sổ).

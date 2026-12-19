@@ -328,6 +328,10 @@ namespace Games.Core.Net
             public const int WatchList = 223;
             public const int WatchMatch = 224;
             public const int WatchStart = 225;
+            /// <summary>Luật phần thưởng khiêu chiến; chưa nhận hay 0 loại tiền là ẩn mục Phần thưởng.</summary>
+            public const int DuelPrizeRules = 226;
+            /// <summary>Lời mời khiêu chiến có phần thưởng (DuelInvited cộng phần thưởng).</summary>
+            public const int DuelPrizeInvited = 227;
             public const int PlayerInfo = 230;
             public const int ChatBlocks = 231;
             public const int ReportResult = 232;

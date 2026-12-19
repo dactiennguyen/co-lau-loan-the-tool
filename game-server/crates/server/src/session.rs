@@ -522,7 +522,8 @@ where
     let mut refused: Option<GameError> = None;
     let mut deltas = Vec::new();
     let mut journal = Vec::new();
-    let held = conn.held.take();
+    let mut held = conn.held.take();
+    shared.duels.recount(id, held.as_mut());
     let mut now_held = None;
     let mut from_level = 0;
     // Thư quà đợt cũ mà `spend::count` vừa trả, thư của Sự kiện Noel: báo ngay, như lần quét `tasks::spend`.

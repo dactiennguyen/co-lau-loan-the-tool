@@ -764,7 +764,7 @@ fn currency_of(item: u32) -> &'static str {
 
 /// Nguồn chuyển giữa người chơi (luật Chuyển tiền); `admin` không vào luật nào.
 pub fn is_transfer(source: &str) -> bool {
-    matches!(source, "market" | "mail" | "mail_send")
+    matches!(source, "market" | "mail" | "mail_send" | "duel")
 }
 
 /// Lãi tiền (`Money`) và nhận qua Chợ trời, thư (`Transfer`).

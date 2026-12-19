@@ -143,6 +143,7 @@ export const SOURCE_LABELS: Record<string, string> = {
   gold_bar: 'Thanh vàng',
   activity: 'Điểm năng động',
   donate: 'Ủng hộ',
+  duel: 'Phần thưởng khiêu chiến',
   clan: 'Sứ quân',
   skill: 'Kỹ năng',
   equip: 'Mặc, tháo',

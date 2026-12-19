@@ -6,6 +6,7 @@
 import type { Currency, DropBand, RewardItem, WelfareGift } from '.'
 import type { CritMode } from '@/lib/crit'
 import type { MissMode } from '@/lib/miss'
+import type { PrizeRules } from '@/lib/duelPrize'
 import type { FirstRules } from '@/lib/firstTurn'
 
 /** `[battle]` (`core::data::BattleRules`). Tỉ lệ 0–1 (`*_chance`, `level_gap`, `exp_gap_*`). */
@@ -173,7 +174,7 @@ export interface RankedRules {
 
 /**
  * `[arena]` (`core::arena::ArenaRules`). Sửa được: `rules_text`, `reward_text`, `cooldown_secs`, `ranked` trừ chữ dòng menu, `titles`,
- * `first`.
+ * `first`, `prize`.
  * Còn lại chỉ sửa trong world.toml (bản đồ, NPC, chỗ đứng, chữ dòng menu; `duel_level`, `invite_secs` client cũng giữ).
  */
 export interface ArenaRules {
@@ -201,10 +202,14 @@ export interface ArenaRules {
   titles: TitleCard[]
   /** Ai đi trước trong trận hai người chơi (`[arena.first]`; bản lưu trước 12/12 không có thì server lấy theo world.toml). */
   first?: FirstRules
+  /** Phần thưởng khiêu chiến (`[arena.prize]`; bản lưu trước 19/12 không có thì server lấy theo world.toml). */
+  prize?: PrizeRules
 }
 
 /** `[arena.first]` (`core::arena::FirstRules`): kiểu và tỉ lệ ở `@/lib/firstTurn`. */
 export type { FirstBy, FirstRules } from '@/lib/firstTurn'
+/** `[arena.prize]` (`core::arena::PrizeRules`). */
+export type { PrizeRules } from '@/lib/duelPrize'
 
 export type TacticEffect = 'none' | 'mob_exp' | 'map_xu_khoa' | 'raid_power' | 'raid_turns' | 'raid_merit' | 'warlord_merit' | 'renown'
 

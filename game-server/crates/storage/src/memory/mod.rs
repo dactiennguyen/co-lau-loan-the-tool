@@ -102,6 +102,8 @@ struct Memory {
     arena: HashMap<i64, game_core::arena::ranked::Standing>,
     /// Tuần đã trả xong thư thưởng tuần Đấu Trường.
     arena_weeks_paid: std::collections::HashSet<i64>,
+    /// Phần thưởng khiêu chiến (bảng `duel_prizes`); mã dòng là vị trí + 1.
+    duel_prizes: Vec<arena::DuelPrize>,
     /// Bạn bè (`friends.rs`): mã người trong danh sách của từng nhân vật, theo thứ tự thêm.
     friends: HashMap<i64, Vec<i64>>,
     /// Chặn chat (`social.rs`): mã người bị chặn của từng nhân vật, theo thứ tự chặn.

@@ -3,6 +3,7 @@
 use strum::EnumIter;
 
 use crate::action::Msg;
+use crate::wallet::{amount_text, Currency};
 
 #[derive(Debug, Clone, PartialEq, Eq, EnumIter)]
 pub enum ArenaError {
@@ -32,6 +33,20 @@ pub enum ArenaError {
     WatchNotHere,
     /// [project đặt] trận chọn xem đã hết, không cho xem hay không còn.
     MatchGone,
+    /// [project đặt] phần thưởng đang tắt, hay loại tiền đó đang tắt.
+    PrizeOff,
+    /// [project đặt] số góp ngoài khoảng.
+    PrizeRange {
+        currency: Currency,
+        min: u64,
+        max: u64,
+    },
+    /// [project đặt] người kia không đủ tiền góp.
+    PrizeFoeNoMoney { name: String, currency: Currency },
+    /// [project đặt] mình đã đánh đủ số trận có phần thưởng hôm nay.
+    PrizePerDay { max: u16 },
+    /// [project đặt] người kia đã đánh đủ số trận có phần thưởng hôm nay.
+    PrizeFoePerDay { name: String, max: u16 },
 }
 
 impl Msg for ArenaError {
@@ -50,6 +65,11 @@ impl Msg for ArenaError {
             Self::NoSkills => "arena.no_skills",
             Self::WatchNotHere => "arena.watch_not_here",
             Self::MatchGone => "arena.match_gone",
+            Self::PrizeOff => "arena.prize_off",
+            Self::PrizeRange { .. } => "arena.prize_range",
+            Self::PrizeFoeNoMoney { .. } => "arena.prize_foe_no_money",
+            Self::PrizePerDay { .. } => "arena.prize_per_day",
+            Self::PrizeFoePerDay { .. } => "arena.prize_foe_per_day",
         }
     }
 
@@ -58,7 +78,16 @@ impl Msg for ArenaError {
             Self::LowLevel { level } | Self::TargetLowLevel { level } => {
                 vec![("level", level.to_string())]
             }
-            Self::Busy { name } => vec![("name", name.clone())],
+            Self::Busy { name } | Self::PrizeFoeNoMoney { name, .. } => {
+                vec![("name", name.clone())]
+            }
+            Self::PrizeRange { min, max, .. } => {
+                vec![("min", amount_text(*min)), ("max", amount_text(*max))]
+            }
+            Self::PrizePerDay { max } => vec![("max", max.to_string())],
+            Self::PrizeFoePerDay { name, max } => {
+                vec![("name", name.clone()), ("max", max.to_string())]
+            }
             Self::Wait { secs } => vec![("secs", secs.to_string())],
             Self::Closed
             | Self::SelfTarget
@@ -68,7 +97,17 @@ impl Msg for ArenaError {
             | Self::NoPotion
             | Self::NoSkills
             | Self::WatchNotHere
-            | Self::MatchGone => Vec::new(),
+            | Self::MatchGone
+            | Self::PrizeOff => Vec::new(),
+        }
+    }
+
+    fn nested(&self) -> Vec<(&'static str, Box<dyn Msg + '_>)> {
+        match self {
+            Self::PrizeRange { currency, .. } | Self::PrizeFoeNoMoney { currency, .. } => {
+                vec![("currency", Box::new(*currency))]
+            }
+            _ => Vec::new(),
         }
     }
 }
@@ -83,12 +122,44 @@ pub enum ArenaText {
         b: String,
         b_level: u16,
     },
+    /// Notice sau trận có phần thưởng: thắng (vào ví, hay ví đầy nên vào thư), thua, được hoàn.
+    PrizeWon {
+        amount: u64,
+        currency: Currency,
+        fee_percent: u8,
+    },
+    PrizeWonByMail {
+        amount: u64,
+        currency: Currency,
+        fee_percent: u8,
+    },
+    PrizeLost {
+        amount: u64,
+        currency: Currency,
+    },
+    PrizeRefund {
+        amount: u64,
+        currency: Currency,
+    },
+    /// Thư trả phần thưởng: tiêu đề, nội dung khi thắng mà ví đầy, nội dung khi hoàn.
+    PrizeMailTitle,
+    PrizeMailWon {
+        fee_percent: u8,
+    },
+    PrizeMailRefund,
 }
 
 impl Msg for ArenaText {
     fn key(&self) -> &'static str {
         match self {
             Self::Watch { .. } => "arena.watch",
+            Self::PrizeWon { .. } => "arena.prize_won",
+            Self::PrizeWonByMail { .. } => "arena.prize_won_by_mail",
+            Self::PrizeLost { .. } => "arena.prize_lost",
+            Self::PrizeRefund { .. } => "arena.prize_refund",
+            Self::PrizeMailTitle => "arena.prize_mail_title",
+            Self::PrizeMailWon { .. } => "arena.prize_mail_won",
+            Self::PrizeMailRefund => "arena.prize_mail_refund",
         }
     }
 
@@ -105,6 +176,34 @@ impl Msg for ArenaText {
                 ("b", b.clone()),
                 ("b_level", b_level.to_string()),
             ],
+            Self::PrizeWon {
+                amount,
+                fee_percent,
+                ..
+            }
+            | Self::PrizeWonByMail {
+                amount,
+                fee_percent,
+                ..
+            } => vec![
+                ("amount", amount_text(*amount)),
+                ("fee", fee_percent.to_string()),
+            ],
+            Self::PrizeLost { amount, .. } | Self::PrizeRefund { amount, .. } => {
+                vec![("amount", amount_text(*amount))]
+            }
+            Self::PrizeMailWon { fee_percent } => vec![("fee", fee_percent.to_string())],
+            Self::PrizeMailTitle | Self::PrizeMailRefund => Vec::new(),
+        }
+    }
+
+    fn nested(&self) -> Vec<(&'static str, Box<dyn Msg + '_>)> {
+        match self {
+            Self::PrizeWon { currency, .. }
+            | Self::PrizeWonByMail { currency, .. }
+            | Self::PrizeLost { currency, .. }
+            | Self::PrizeRefund { currency, .. } => vec![("currency", Box::new(*currency))],
+            _ => Vec::new(),
         }
     }
 }
