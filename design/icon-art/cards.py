@@ -25,7 +25,8 @@ CARDS = {
     'canh': [163, 164, 188, 189, 190, 191, 192, 193, 209],
 }
 # name: an original button with that disc
-DISCS = {'navy': 'unclassified/iconmenu', 'gold': 'ui/btn_topup', 'teal': 'ui/btn_jump', 'red': 'unclassified/a04'}
+# teal and red were cut from the first jump and attack buttons, which the game no longer has: ready-made in discs/
+DISCS = {'navy': 'unclassified/iconmenu', 'gold': 'ui/btn_topup', 'teal': None, 'red': None}
 
 
 def load(path):
@@ -77,6 +78,8 @@ def card(name):
 
 @lru_cache(None)
 def disc(name):
+    if DISCS[name] is None:
+        return load(HERE / f'discs/{name}.png')
     a = load(GA / f'{DISCS[name]}.png')
     n = a.shape[0]
     y, x = np.mgrid[:n, :n]

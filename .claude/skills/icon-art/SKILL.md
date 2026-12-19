@@ -36,13 +36,20 @@ chép vào game. Màu Codex trả về theo prompt này bị trầm trên nền 
 từng màu riêng, độ rực không vượt icon gốc. Nâng đều mọi màu thì hỏng: vàng ngả chanh, đỏ cháy thành cam neon, xanh vẫn xỉn. Đã thử kiểu màu bột nhiều bước: ở 80 px nhìn đục, không dùng. Icon mới của menu hay HUD phải qua bước này để đồng tay.
 
 **Nút tròn: học từ nút gốc rồi mới vẽ.** Đã hỏng: ký hiệu mập trên đế phẳng, vector như biển báo, 12 phong cách lạ, nhân vật và quái trong
-nút ("vẽ icon mà"), tranh kỹ năng bo tròn, kiếm nạm ngọc. Chủ game muốn "vẽ tựa assets của game". Đặt hình mới cạnh `a04`, `btn_jump`, `a10`,
+nút ("vẽ icon mà"), tranh kỹ năng bo tròn, kiếm nạm ngọc. Chủ game muốn "vẽ tựa assets của game". Đặt hình mới cạnh
 `battle_bag`, `battle_surrender`, `iconchat` ở cùng cỡ, rồi so từng điểm:
 - viền ký hiệu mảnh, màu là sắc **tối của lòng nút** (lục thẫm `0E3B3C`, chàm thẫm `10264F`, nâu đỏ `3A0F0E`), không đen;
 - ký hiệu **ngả theo màu nút** (trắng lục, trắng lam), trên sáng dưới đậm dần; không trắng tinh, độ sáng L tối đa khoảng 95;
 - dáng thon, góc sắc, đuôi vuốt nhọn; riêng kiếm: lưỡi dài gấp 4 bề ngang, mảnh hơn thành que tăm;
 - lòng nút sáng ở giữa, tối dần ra mép; bóng đổ mềm rất nhẹ dưới ký hiệu;
 - một ký hiệu, không người, không thú, không tia, không sao.
+
+**Ba nút Đánh, Nhảy, Đổi mục tiêu trên bản đồ** (`a04`, `btn_jump`, `a10` và ảnh nhấn `a09`, `btn_jump_down`, `a11`) không còn là hình gốc: chủ game chọn
+bộ vẽ mới, đừng trả về hình gốc. Ở đây Codex vẽ **nguyên cả nút** (prompt `nut_tron_prompt_{p,q}.txt`), `hud_buttons.py` cắt và đưa vào game. Rút ra:
+- bỏ hết ánh sáng, vệt năng lượng cho "đơn giản" thì bị chê "đơn giản quá, màu xấu": lòng nút phẳng một màu nhìn như đĩa nhựa;
+- được chọn: vành vàng có chỗ sáng chỗ tối, lòng nút chuyển cả sắc lẫn độ sáng (đánh `F09A48` `C2452A` `74202A`, nhảy `62CFA2` `22897A` `124650`, đổi
+  `63ABDC` `2F619E` `182E5E`), ký hiệu chiếm 62–68 % bề ngang, có vệt chém, luồng gió hay đốm sáng mềm phía sau;
+- ký hiệu thép ở cỡ thật bị xám và tối: nâng sáng trong lòng nút (gamma 0,78–0,92) tới mức của nút cũ. Ảnh nhấn = cùng hình, màu nhân 0,5.
 
 Codex chỉ vẽ ký hiệu trên nền phẳng; đế nút do `cards.py` dựng (`disc`), ghép bằng code. Món có thép hay xám thì dùng nền tách **xanh lá**: nền hồng làm mép
 lưỡi kiếm răng cưa.
