@@ -1,11 +1,11 @@
-package com.anhhung.loanthe.vn.org.ui
+package com.thapnhi.suquan.vn.org.ui
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import com.anhhung.loanthe.vn.org.data.Spot
+import com.thapnhi.suquan.vn.org.data.Spot
 import kotlin.math.max
 import kotlin.math.min
 

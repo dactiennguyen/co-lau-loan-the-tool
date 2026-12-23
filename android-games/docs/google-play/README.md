@@ -10,7 +10,7 @@ Thư mục này chứa mọi thứ cần đưa lên Play Console. Từng ô ph�
 | Ảnh bìa | `graphics/feature-graphic-1024x500.png` | 1024×500, PNG 24-bit không alpha | 1024×500, JPEG hoặc PNG 24-bit |
 | Ảnh điện thoại | `screenshots/phone/01–08*.png` | 1080×1920 (9:16) | 2 tới 8 ảnh, mỗi ảnh tối đa 8 MB |
 | Ảnh máy tính bảng | `screenshots/tablet-10/01–08*.png` | 1440×2560 (9:16) | Từ 4 ảnh, cạnh từ 1080 px. Dùng chung cho ô 7" và 10" |
-| Chữ trên store | `descriptions.txt` | Tên 26/30, mô tả ngắn 72/80, mô tả đầy đủ 1645/4000 | 30 / 80 / 4000 ký tự |
+| Chữ trên store | `descriptions.txt` | Tên 25/30, mô tả ngắn 72/80, mô tả đầy đủ 1644/4000 | 30 / 80 / 4000 ký tự |
 | Chính sách quyền riêng tư | [trang web](https://anhhungloanthe.com/chinh-sach-rieng-tu/cam-nang) | App có link ở cuối màn Hướng dẫn | Trang web công khai, và link hoặc chữ ngay trong app |
 
 Thư mục `extra/` là ảnh dự phòng để thay ảnh chính, đừng tải lên cùng 8 ảnh kia.
@@ -40,7 +40,7 @@ CAMNANG_KEY_PASSWORD="$(khoa keyPassword)" \
 ```
 
 - `buildNumber` là `versionCode`: mỗi lần nộp phải lớn hơn mọi bản đã tải lên Play.
-- Mã gói `com.anhhung.loanthe.vn.org` không đổi được nữa sau khi đăng.
+- Mã gói `com.thapnhi.suquan.vn.org` không đổi được nữa sau khi đăng.
 - App đang target API 36, đúng mức Google yêu cầu với app mới từ 31/8/2026.
 
 ## 4. Khoá ký: quyết định trước khi mở rộng

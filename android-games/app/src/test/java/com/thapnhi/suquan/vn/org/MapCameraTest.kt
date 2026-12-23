@@ -1,9 +1,9 @@
-package com.anhhung.loanthe.vn.org
+package com.thapnhi.suquan.vn.org
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import com.anhhung.loanthe.vn.org.data.Spot
-import com.anhhung.loanthe.vn.org.ui.MapCamera
+import com.thapnhi.suquan.vn.org.data.Spot
+import com.thapnhi.suquan.vn.org.ui.MapCamera
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

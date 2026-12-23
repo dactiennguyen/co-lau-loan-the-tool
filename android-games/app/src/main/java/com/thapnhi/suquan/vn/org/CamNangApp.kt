@@ -1,10 +1,10 @@
-package com.anhhung.loanthe.vn.org
+package com.thapnhi.suquan.vn.org
 
 import android.app.ActivityManager
 import android.app.Application
-import com.anhhung.loanthe.vn.org.data.Content
-import com.anhhung.loanthe.vn.org.data.ContentReader
-import com.anhhung.loanthe.vn.org.ui.AssetImages
+import com.thapnhi.suquan.vn.org.data.Content
+import com.thapnhi.suquan.vn.org.data.ContentReader
+import com.thapnhi.suquan.vn.org.ui.AssetImages
 
 /** Giữ nội dung và ảnh khi màn hình bị dựng lại. */
 class CamNangApp : Application() {

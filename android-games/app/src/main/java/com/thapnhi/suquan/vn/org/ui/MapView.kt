@@ -1,4 +1,4 @@
-package com.anhhung.loanthe.vn.org.ui
+package com.thapnhi.suquan.vn.org.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -35,13 +35,13 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toSize
-import com.anhhung.loanthe.vn.org.data.GameMap
-import com.anhhung.loanthe.vn.org.data.Icons
-import com.anhhung.loanthe.vn.org.data.Mob
-import com.anhhung.loanthe.vn.org.data.MobKind
-import com.anhhung.loanthe.vn.org.data.Npc
-import com.anhhung.loanthe.vn.org.data.Portal
-import com.anhhung.loanthe.vn.org.data.Spot
+import com.thapnhi.suquan.vn.org.data.GameMap
+import com.thapnhi.suquan.vn.org.data.Icons
+import com.thapnhi.suquan.vn.org.data.Mob
+import com.thapnhi.suquan.vn.org.data.MobKind
+import com.thapnhi.suquan.vn.org.data.Npc
+import com.thapnhi.suquan.vn.org.data.Portal
+import com.thapnhi.suquan.vn.org.data.Spot
 import kotlin.math.roundToInt
 
 /** Thứ người dùng đang chọn trên bản đồ. */

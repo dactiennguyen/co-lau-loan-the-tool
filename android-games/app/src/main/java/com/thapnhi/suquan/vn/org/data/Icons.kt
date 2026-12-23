@@ -1,4 +1,4 @@
-package com.anhhung.loanthe.vn.org.data
+package com.thapnhi.suquan.vn.org.data
 
 /**
  * Đường dẫn ảnh trong assets từ khoá của nội dung (`chess:0`, `item:12`...).

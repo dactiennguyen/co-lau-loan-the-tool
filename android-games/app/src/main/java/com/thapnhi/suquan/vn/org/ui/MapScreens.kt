@@ -1,4 +1,4 @@
-package com.anhhung.loanthe.vn.org.ui
+package com.thapnhi.suquan.vn.org.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -32,16 +32,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.anhhung.loanthe.vn.org.R
-import com.anhhung.loanthe.vn.org.data.Content
-import com.anhhung.loanthe.vn.org.data.GameMap
-import com.anhhung.loanthe.vn.org.data.Icons
-import com.anhhung.loanthe.vn.org.data.MapGroup
-import com.anhhung.loanthe.vn.org.data.MapQuest
-import com.anhhung.loanthe.vn.org.data.Mob
-import com.anhhung.loanthe.vn.org.data.MobKind
-import com.anhhung.loanthe.vn.org.data.Npc
-import com.anhhung.loanthe.vn.org.data.Portal
+import com.thapnhi.suquan.vn.org.R
+import com.thapnhi.suquan.vn.org.data.Content
+import com.thapnhi.suquan.vn.org.data.GameMap
+import com.thapnhi.suquan.vn.org.data.Icons
+import com.thapnhi.suquan.vn.org.data.MapGroup
+import com.thapnhi.suquan.vn.org.data.MapQuest
+import com.thapnhi.suquan.vn.org.data.Mob
+import com.thapnhi.suquan.vn.org.data.MobKind
+import com.thapnhi.suquan.vn.org.data.Npc
+import com.thapnhi.suquan.vn.org.data.Portal
 
 @Composable
 fun MapsScreen(content: Content, go: Navigator, tabs: @Composable () -> Unit) =

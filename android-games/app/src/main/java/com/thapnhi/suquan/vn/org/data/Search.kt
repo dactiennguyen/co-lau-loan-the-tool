@@ -1,4 +1,4 @@
-package com.anhhung.loanthe.vn.org.data
+package com.thapnhi.suquan.vn.org.data
 
 import java.text.Normalizer
 

@@ -10,11 +10,11 @@ val buildNumber = providers.gradleProperty("buildNumber").map(String::toInt).get
 val keystore = providers.environmentVariable("CAMNANG_KEYSTORE").orNull
 
 android {
-    namespace = "com.anhhung.loanthe.vn.org"
+    namespace = "com.thapnhi.suquan.vn.org"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.anhhung.loanthe.vn.org"
+        applicationId = "com.thapnhi.suquan.vn.org"
         minSdk = 24
         targetSdk = 36
         versionCode = buildNumber

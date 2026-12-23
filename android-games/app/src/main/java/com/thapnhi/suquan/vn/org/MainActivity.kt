@@ -1,4 +1,4 @@
-package com.anhhung.loanthe.vn.org
+package com.thapnhi.suquan.vn.org
 
 import android.graphics.Color
 import android.os.Bundle
@@ -9,10 +9,10 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
-import com.anhhung.loanthe.vn.org.data.Content
-import com.anhhung.loanthe.vn.org.ui.AppNavigation
-import com.anhhung.loanthe.vn.org.ui.AppTheme
-import com.anhhung.loanthe.vn.org.ui.LocalImages
+import com.thapnhi.suquan.vn.org.data.Content
+import com.thapnhi.suquan.vn.org.ui.AppNavigation
+import com.thapnhi.suquan.vn.org.ui.AppTheme
+import com.thapnhi.suquan.vn.org.ui.LocalImages
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 

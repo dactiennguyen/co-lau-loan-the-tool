@@ -1,4 +1,4 @@
-package com.anhhung.loanthe.vn.org.ui
+package com.thapnhi.suquan.vn.org.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
@@ -12,8 +12,8 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
-import com.anhhung.loanthe.vn.org.R
-import com.anhhung.loanthe.vn.org.data.Element
+import com.thapnhi.suquan.vn.org.R
+import com.thapnhi.suquan.vn.org.data.Element
 
 /** Thanh trên luôn xanh đêm viền vàng, ở cả nền sáng lẫn nền tối. */
 val Night = Color(0xFF1B2459)

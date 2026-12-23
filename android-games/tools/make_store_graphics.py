@@ -41,8 +41,8 @@ def feature(art: Image.Image) -> Image.Image:
     page.alpha_composite(hero, (788 * s - hero.width // 2, 44 * s))
     draw.text((56 * s, 74 * s), "Cẩm nang", font=ImageFont.truetype(FONT, 54 * s), fill=GOLD)
     title = ImageFont.truetype(FONT, 84 * s)
-    draw.text((54 * s, 132 * s), "Anh Hùng", font=title, fill="white")
-    draw.text((54 * s, 230 * s), "Loạn Thế", font=title, fill="white")
+    draw.text((54 * s, 132 * s), "Thập Nhị", font=title, fill="white")
+    draw.text((54 * s, 230 * s), "Sứ Quân", font=title, fill="white")
     for place, piece in enumerate(PIECES):
         image = fit(Image.open(IMG / f"ui/chess_{piece}.webp").convert("RGBA"), 50 * s)
         page.alpha_composite(image, ((83 + place * 62) * s - image.width // 2, 372 * s))

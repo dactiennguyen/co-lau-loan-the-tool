@@ -1,4 +1,4 @@
-package com.anhhung.loanthe.vn.org.data
+package com.thapnhi.suquan.vn.org.data
 
 data class Topic(
     val name: String,

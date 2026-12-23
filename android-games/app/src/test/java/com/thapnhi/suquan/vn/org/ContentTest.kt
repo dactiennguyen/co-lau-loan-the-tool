@@ -1,9 +1,9 @@
-package com.anhhung.loanthe.vn.org
+package com.thapnhi.suquan.vn.org
 
-import com.anhhung.loanthe.vn.org.data.ContentReader
-import com.anhhung.loanthe.vn.org.data.Hit
-import com.anhhung.loanthe.vn.org.data.Icons
-import com.anhhung.loanthe.vn.org.data.Search
+import com.thapnhi.suquan.vn.org.data.ContentReader
+import com.thapnhi.suquan.vn.org.data.Hit
+import com.thapnhi.suquan.vn.org.data.Icons
+import com.thapnhi.suquan.vn.org.data.Search
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

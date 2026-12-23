@@ -1,4 +1,4 @@
-package com.anhhung.loanthe.vn.org.ui
+package com.thapnhi.suquan.vn.org.ui
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -19,9 +19,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.anhhung.loanthe.vn.org.data.Content
-import com.anhhung.loanthe.vn.org.data.Icons
-import com.anhhung.loanthe.vn.org.data.Search
+import com.thapnhi.suquan.vn.org.data.Content
+import com.thapnhi.suquan.vn.org.data.Icons
+import com.thapnhi.suquan.vn.org.data.Search
 
 private enum class Tab(val route: String, val title: String, val icon: String) {
     Guide("guide", "Hướng dẫn", "art:i-tutorial"),

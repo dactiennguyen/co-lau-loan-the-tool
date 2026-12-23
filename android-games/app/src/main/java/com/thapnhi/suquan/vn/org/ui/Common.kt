@@ -1,4 +1,4 @@
-package com.anhhung.loanthe.vn.org.ui
+package com.thapnhi.suquan.vn.org.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -44,9 +44,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
-import com.anhhung.loanthe.vn.org.R
-import com.anhhung.loanthe.vn.org.data.Element
-import com.anhhung.loanthe.vn.org.data.Icons
+import com.thapnhi.suquan.vn.org.R
+import com.thapnhi.suquan.vn.org.data.Element
+import com.thapnhi.suquan.vn.org.data.Icons
 
 private val CardShape = RoundedCornerShape(14.dp)
 private val MaxContentWidth = 720.dp

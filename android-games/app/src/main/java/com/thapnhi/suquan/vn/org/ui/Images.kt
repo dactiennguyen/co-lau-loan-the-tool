@@ -1,4 +1,4 @@
-package com.anhhung.loanthe.vn.org.ui
+package com.thapnhi.suquan.vn.org.ui
 
 import android.content.res.AssetManager
 import android.graphics.BitmapFactory

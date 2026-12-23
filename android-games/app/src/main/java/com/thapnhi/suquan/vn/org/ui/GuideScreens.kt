@@ -1,4 +1,4 @@
-package com.anhhung.loanthe.vn.org.ui
+package com.thapnhi.suquan.vn.org.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -28,12 +28,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.anhhung.loanthe.vn.org.data.Content
-import com.anhhung.loanthe.vn.org.data.Icons
-import com.anhhung.loanthe.vn.org.data.Line
-import com.anhhung.loanthe.vn.org.data.Tip
-import com.anhhung.loanthe.vn.org.data.TipGroup
-import com.anhhung.loanthe.vn.org.data.Topic
+import com.thapnhi.suquan.vn.org.data.Content
+import com.thapnhi.suquan.vn.org.data.Icons
+import com.thapnhi.suquan.vn.org.data.Line
+import com.thapnhi.suquan.vn.org.data.Tip
+import com.thapnhi.suquan.vn.org.data.TipGroup
+import com.thapnhi.suquan.vn.org.data.Topic
 import kotlinx.coroutines.launch
 import java.util.Calendar
 
@@ -41,7 +41,7 @@ private const val PRIVACY_PAGE = "https://anhhungloanthe.com/chinh-sach-rieng-tu
 
 @Composable
 fun GuideScreen(content: Content, go: Navigator, tabs: @Composable () -> Unit) =
-    Screen("Anh Hùng Loạn Thế", onSearch = go::search, bottomBar = tabs) { padding ->
+    Screen("Thập Nhị Sứ Quân", onSearch = go::search, bottomBar = tabs) { padding ->
         Page(Modifier.padding(padding)) {
             item { TipOfTheDay(content.tips) }
             content.guide.forEachIndexed { g, group ->

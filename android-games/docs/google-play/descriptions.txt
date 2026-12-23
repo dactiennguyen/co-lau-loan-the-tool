@@ -1,18 +1,18 @@
-CẨM NANG ANH HÙNG LOẠN THẾ - nội dung trang Google Play (vi)
+CẨM NANG THẬP NHỊ SỨ QUÂN - nội dung trang Google Play (vi)
 ============================================================
 
 Giới hạn của Google Play: tên app 30 ký tự, mô tả ngắn 80, mô tả đầy đủ 4000,
 ghi chú phát hành 500. Số đếm ghi cạnh tiêu đề mỗi khối.
 
 
-Tên app (26/30):
-Cẩm nang Anh Hùng Loạn Thế
+Tên app (25/30):
+Cẩm nang Thập Nhị Sứ Quân
 
 Mô tả ngắn (72/80):
 Hướng dẫn, mẹo, bản đồ và tra cứu quái, đồ, kỹ năng. Xem không cần mạng.
 
-Mô tả đầy đủ (1645/4000):
-Cẩm nang cho người chơi Anh Hùng Loạn Thế: game nhập vai đi cảnh, đánh trận bằng cách xếp quân trên bàn cờ. Mở app lên là tìm được ngay thứ đang cần, kể cả khi không có mạng.
+Mô tả đầy đủ (1644/4000):
+Cẩm nang cho người chơi Thập Nhị Sứ Quân: game nhập vai đi cảnh, đánh trận bằng cách xếp quân trên bàn cờ. Mở app lên là tìm được ngay thứ đang cần, kể cả khi không có mạng.
 
 Đây là app để đọc và tra cứu, không phải game.
 

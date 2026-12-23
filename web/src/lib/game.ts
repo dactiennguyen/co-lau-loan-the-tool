@@ -55,7 +55,7 @@ export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? "";
 export const PRIVACY_PATH = "/chinh-sach-rieng-tu";
 
 /** App Android Cẩm nang (android-games/) và trang chính sách của nó: Google Play và nút trong app trỏ tới trang này. */
-export const GUIDE_APP = { name: "Cẩm nang Anh Hùng Loạn Thế", id: "com.anhhung.loanthe.vn.org" };
+export const GUIDE_APP = { name: "Cẩm nang Thập Nhị Sứ Quân", id: "com.thapnhi.suquan.vn.org" };
 export const GUIDE_PRIVACY_PATH = `${PRIVACY_PATH}/cam-nang`;
 
 /** Trang đăng ký tài khoản trên web (form gọi API công khai của game-server, game-server/docs/rules/public-api.md). */

@@ -1,4 +1,4 @@
-package com.anhhung.loanthe.vn.org.ui
+package com.thapnhi.suquan.vn.org.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -38,18 +38,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import com.anhhung.loanthe.vn.org.R
-import com.anhhung.loanthe.vn.org.data.Content
-import com.anhhung.loanthe.vn.org.data.Craft
-import com.anhhung.loanthe.vn.org.data.Element
-import com.anhhung.loanthe.vn.org.data.Gender
-import com.anhhung.loanthe.vn.org.data.Hit
-import com.anhhung.loanthe.vn.org.data.Icons
-import com.anhhung.loanthe.vn.org.data.Item
-import com.anhhung.loanthe.vn.org.data.Mob
-import com.anhhung.loanthe.vn.org.data.MobKind
-import com.anhhung.loanthe.vn.org.data.Search
-import com.anhhung.loanthe.vn.org.data.Skill
+import com.thapnhi.suquan.vn.org.R
+import com.thapnhi.suquan.vn.org.data.Content
+import com.thapnhi.suquan.vn.org.data.Craft
+import com.thapnhi.suquan.vn.org.data.Element
+import com.thapnhi.suquan.vn.org.data.Gender
+import com.thapnhi.suquan.vn.org.data.Hit
+import com.thapnhi.suquan.vn.org.data.Icons
+import com.thapnhi.suquan.vn.org.data.Item
+import com.thapnhi.suquan.vn.org.data.Mob
+import com.thapnhi.suquan.vn.org.data.MobKind
+import com.thapnhi.suquan.vn.org.data.Search
+import com.thapnhi.suquan.vn.org.data.Skill
 
 private enum class Book(val title: String) { Mobs("Quái"), Items("Vật phẩm"), Skills("Kỹ năng"), Crafts("Chế tạo") }
 
