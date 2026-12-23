@@ -118,6 +118,19 @@ export async function callApi<T>(url: string, init: RequestInit = {}): Promise<A
   };
 }
 
+let meLoad: Promise<ApiResult<Me>> | null = null;
+
+/**
+ * Đọc `/me`. Điều hướng và trang Tài khoản cùng hỏi lúc trang vừa mở: hai nơi dùng chung một lần gọi đang chạy; gọi xong thì
+ * lần sau hỏi lại từ đầu (số liệu luôn mới).
+ */
+export function loadMe(): Promise<ApiResult<Me>> {
+  meLoad ??= callApi<Me>(ME_URL).finally(() => {
+    meLoad = null;
+  });
+  return meLoad;
+}
+
 /** `Retry-After`: số giây, hay ngày giờ HTTP; không có hay sai thì `undefined`. */
 export function parseRetryAfter(v: string | null, now = Date.now()): number | undefined {
   if (!v) return undefined;

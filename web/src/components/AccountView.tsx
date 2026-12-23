@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { callApi, LOGIN_PATH, LOGOUT_URL, markLoggedIn, ME_URL, type Character, type Me } from "@/lib/session";
+import { callApi, loadMe, LOGIN_PATH, LOGOUT_URL, markLoggedIn, type Character, type Me } from "@/lib/session";
 import { ChangePasswordForm } from "./ChangePasswordForm";
 import { GmailCard } from "./GmailCard";
 import { ReferralCard } from "./ReferralCard";
@@ -61,7 +61,7 @@ export function AccountView() {
 
   useEffect(() => {
     let live = true;
-    callApi<Me>(ME_URL).then((r) => {
+    loadMe().then((r) => {
       if (!live) return;
       if (r.data) {
         markLoggedIn(true);

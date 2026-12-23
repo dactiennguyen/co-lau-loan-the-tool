@@ -10,7 +10,7 @@ import { AGE_RATING, GAME, GUIDE_PRIVACY_PATH, REGISTER_PATH } from "@/lib/game"
  * ký trên web (/dang-ky, game-server/docs/rules/public-api.md) thu như trong game. Đổi cách thu dữ liệu thì sửa trang
  * này và ngày cập nhật.
  */
-const UPDATED = "04/12/2026";
+const UPDATED = "23/12/2026";
 
 export const metadata: Metadata = {
   title: `Chính sách quyền riêng tư | ${GAME.name}`,
@@ -21,9 +21,8 @@ export default function PrivacyPage() {
   return (
     <LegalPage title="Chính sách quyền riêng tư" updated={UPDATED}>
       <p>
-        Chính sách này áp dụng cho game <strong>{GAME.name}</strong> trên Android, iOS, Windows, macOS và trang web này. {GAME.name}{" "}
-        là dự án phi thương mại: không bán vật phẩm, không quảng cáo, và không dùng dữ liệu của bạn để kiếm tiền. App Cẩm nang
-        (Android) có <Link href={GUIDE_PRIVACY_PATH}>chính sách riêng</Link>.
+        Chính sách này áp dụng cho game <strong>{GAME.name}</strong> trên Android, iOS, Windows, macOS và trang web này. Chúng tôi
+        không dùng dữ liệu của bạn để quảng cáo hay kiếm tiền. App Cẩm nang (Android) có <Link href={GUIDE_PRIVACY_PATH}>chính sách riêng</Link>.
       </p>
 
       <section aria-labelledby="thu-gi">
@@ -57,16 +56,6 @@ export default function PrivacyPage() {
             bị đóng, khi đăng ký trên web), nhật ký này tự ghi đè sau một thời gian ngắn.
           </li>
         </ul>
-        <h3>Khi bạn donate</h3>
-        <p>
-          Donate là chuyển khoản ngân hàng tự nguyện ở trang Donate (cần đăng nhập). Ngân hàng báo giao dịch về qua một dịch vụ báo
-          giao dịch; máy chủ lưu mã giao dịch, số tiền, nội dung chuyển khoản ngân hàng gửi về (có ngân hàng tự thêm tên người
-          chuyển vào đây) và thời gian, rồi gắn với tài khoản có tên trong nội dung chuyển khoản. Ảnh mã QR được tạo bởi{" "}
-          <a href="https://vietqr.io" target="_blank" rel="noopener noreferrer">
-            VietQR (img.vietqr.io)
-          </a>{" "}
-          từ số tài khoản nhận, số tiền và nội dung chuyển khoản (có tên đăng nhập của bạn).
-        </p>
         <h3>Báo lỗi (chỉ bản Android và iOS)</h3>
         <p>
           Khi game gặp lỗi hay bị thoát đột ngột, báo cáo lỗi được gửi qua{" "}
@@ -106,10 +95,6 @@ export default function PrivacyPage() {
         </p>
         <ul>
           <li>Google Firebase Crashlytics nhận báo cáo lỗi như ở mục 1.</li>
-          <li>
-            Khi donate: VietQR (img.vietqr.io) nhận số tài khoản nhận, số tiền và nội dung chuyển khoản để vẽ mã QR; dịch vụ báo giao
-            dịch ngân hàng chuyển cho máy chủ giao dịch vào tài khoản nhận (mục 1).
-          </li>
           <li>Nhà cung cấp máy chủ nơi game chạy (chỉ lưu trữ, không dùng dữ liệu).</li>
           <li>Khi pháp luật hay cơ quan có thẩm quyền yêu cầu.</li>
         </ul>

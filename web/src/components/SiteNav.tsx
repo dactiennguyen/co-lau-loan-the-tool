@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { GAME, NAV, REGISTER_PATH } from "@/lib/game";
-import { ACCOUNT_PATH, callApi, LOGIN_PATH, markLoggedIn, ME_URL, seemsLoggedIn, type Me } from "@/lib/session";
+import { ACCOUNT_PATH, loadMe, LOGIN_PATH, markLoggedIn, seemsLoggedIn } from "@/lib/session";
 import { GameIcon } from "./GameIcon";
 
 type DockIcon = "home" | "list" | "down" | "ask" | "user";
@@ -55,7 +55,7 @@ export function SiteNav({ home = false }: { home?: boolean }) {
   useEffect(() => {
     if (!seemsLoggedIn()) return;
     let live = true;
-    callApi<Me>(ME_URL).then((r) => {
+    loadMe().then((r) => {
       if (!live) return;
       if (r.data) setUser(r.data.username);
       else if (r.status === 401 || r.status === 403) markLoggedIn(false);
