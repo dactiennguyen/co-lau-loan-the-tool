@@ -1,0 +1,17 @@
+Use the image generation tool in EDIT mode on grid_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+grid_in.png is a 4 × 4 grid of equal square cells on a flat magenta #FF00FF background (no lines between cells):
+- cell 1 (top left): a reference character, leave it unchanged;
+- cell 2: ONE frame drawn by the original game artist (an old item in other colours). It shows the LINE STYLE to copy: only how the lines are drawn, never its design or colours. Leave it unchanged;
+- cells 3 onward: frames of the {layer} of the new item "{set}", one animation frame per cell. Later cells are empty.
+
+KEEP every frame cell exactly: same design, every part, same colours, same silhouette, size, pose and position in the cell, same gaps (no face, body or hands are drawn). Do not move, redesign, add or remove anything.
+
+Only RE-INK each frame cell so its lines look like cell 2, drawn by hand in Adobe Flash by the game's artist:
+- the outer contour is ONE smooth continuous stroke of even medium width, as thin as in cell 2: no bumps, wobbles, jaggies, broken bits or double lines;
+- outline COLOUR follows the shape it surrounds, never black or near-black: dark warm brown around gold, dark navy around blue, dark blue-grey around white and silver, dark wine red around red, dark teal around teal hair;
+- inner lines are few, thin and tapered, in a darker shade of the colour they sit on (not black);
+- smooth simple gradients from a darker edge to a lighter middle, one or two long clean white gloss streaks on metal;
+- crisp clean edges, no grain, no noise, no blur, no specks, no tiny sparkles.
+{extra}
+Leave cells 1 and 2 and the empty cells unchanged; flat magenta #FF00FF everywhere else; no grid lines, no text, no ground shadow.

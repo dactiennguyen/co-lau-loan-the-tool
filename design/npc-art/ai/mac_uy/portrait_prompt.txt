@@ -1,0 +1,21 @@
+Use the image generation tool in EDIT mode on portrait_in.png (in the current directory) and save the result as portrait_out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+portrait_in.png is a strip of four cells on a flat magenta #FF00FF background, from a 2D Vietnamese chibi wuxia mobile game:
+- cell 1 (left): the full-body sprite of the character "Thủ Môn Đại Tướng Mạc Uy" (the stern, imposing commander of the heavenly gate). Keep it exactly as it is.
+- cells 2 and 3: the dialogue portraits of two OTHER characters of the game, hand drawn by the game's artist: head-and-shoulders busts, cut off flat at the bottom edge. They are STYLE and FRAMING REFERENCES ONLY. Keep them exactly as they are.
+- cell 4 (right): empty.
+
+Draw in the empty cell 4 the dialogue portrait of the cell-1 character: the same face, hair, headwear, clothes, armour and colours as cell 1, as a head-and-shoulders bust facing the viewer (turned very slightly to the left), with the same framing, size, head size and flat cut at the bottom as the busts in cells 2 and 3, its bottom edge on the same line as theirs. Items held in the hands show only if they fit in the bust.
+
+Do NOT copy the faces or costumes of cells 2 and 3. Take only their ART STYLE:
+- FEW lines. Long, smooth, confident strokes, every shape closed and clean. No sketchy, feathered or jittery lines.
+- One HEAVY outline of even weight, as heavy as on cells 2-3, in a very dark saturated shade of the colour it borders (never grey, never pure black).
+- A SIMPLE face: big eyes with one white highlight, simple solid eyebrows, a short mouth line. NO wrinkles, NO crow's feet, NO lines on the forehead, cheeks or under the eyes.
+- Hair, beard, fur and feathers as a few BIG smooth shapes with at most 1-3 inner lines each. NO strands, NO hatching.
+- Cloth and armour as broad flat bands and big plates, 1-2 fold lines. NO scales, NO dense pattern, NO tiny ornament.
+- Cel shading: 2-3 flat tones per colour with soft clean edges, one soft white gloss on hair, metal and eyes. No noise, no texture, no grain, no airbrush, no painterly strokes, no sparkles.
+- Rich but not neon colours, no near-white flat areas, no glow, no shadow, flat magenta #FF00FF everywhere else, no text, no frame, no cell borders.
+
+THE CHARACTER: a broad-shouldered, stern gate commander, CLEAN-SHAVEN with a strong square jaw, thick black eyebrows and a short black moustache. A gold helmet with a tall upright gold FLAME-SHAPED crest on the front and two short jade-green tassels at the sides (no plume, no feathers). WHITE armour made of a few big smooth plates with gold edges, big round white shoulder plates each with a simple gold lion face, a jade-green cloth skirt in two big panels, gold belt. He holds a tall guandao (long gold shaft, one broad curved blade) upright beside him, the blade above his helmet. Lines in very dark olive-brown and dark jade green. The expression shows the role at a glance.
+
+Do NOT show the guandao (no blade, no shaft) in the portrait: only his head, helmet with the flame crest and his shoulders, the face as large as the faces in cells 2 and 3.

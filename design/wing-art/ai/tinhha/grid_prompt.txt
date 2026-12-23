@@ -1,0 +1,20 @@
+Use the image generation tool in EDIT mode on grid_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+grid_in.png shows the four drawings of the old "Cánh Tiên" back-wing accessory from a 2D chibi mobile RPG (white feathers turning sky blue toward the tips, a medium-blue outline), on a flat magenta #FF00FF background, in a 2 x 2 grid: top-left = one wing spread low, top-right = the wing spread high, bottom-left = the wing folded, bottom-right = one wing raised straight up. These are worn behind the character's back. Use them ONLY as placeholders for the pose, the size, the angle, the position and the root point; do NOT copy their rendering style.
+
+Redraw ALL FOUR drawings as a NEW wing, "Cánh Tinh Hà": the COSMOS wing shown in ref.png (the approved front-view design, ref.png is only a design and colour reference): feathers filled with a night-sky galaxy, deep indigo at the feather roots blending through royal blue and violet into magenta-pink nebula toward the tips, a few tiny white stars and small four-point sparkles and soft nebula swirls INSIDE each feather; feathers in THREE layers (short coverts darkest, then medium, then long primaries brightest), long and tapered with gently curled tips, the same number and layout of feathers as the original; a polished GOLD bone along the top edge of the wing that ends in a small curl at the wing tip, with two or three thin gold scrolls branching onto the coverts; one soft highlight per feather on the top-left side. No central ornament (this is a single wing worn on the back).
+
+KEEP THE LAYOUT EXACTLY:
+- each drawing keeps the same silhouette size, the same angle, the same position in its cell and the same root point (where it attaches to the back) as the drawing it replaces; the four new drawings are the same wing seen in the four poses, identical design and colours, the same amount of detail in every cell;
+- nothing crosses from one cell into another; flat magenta #FF00FF everywhere outside the wings, no drop shadow; keep the exact canvas size and the 2 x 2 layout.
+
+STYLE: bright, clean casual mobile-RPG card art. One bold, smooth, even outline around every shape (a dark shade of the
+fill colour such as deep crimson, dark violet or dark bronze — never pure black), thinner inner lines. A clean, simple
+silhouette, perfectly symmetric where the object is symmetric, with the richness INSIDE the big shapes: layered parts
+(three layers, dark inner to bright outer), gold filigree running along the main bones/edges and splitting into thin
+scrolls, and an inner pattern (stars and nebula, membrane veins, cloud swirls) contained inside each shape. One rich,
+highly saturated main colour per item plus polished gold trim and a gold ornament; smooth gradients inside every shape
+(darker at the root, brighter toward the tips), one soft highlight per big shape, light from the top-left. A few
+deliberate four-point sparkles are allowed. NO grain, NO noise, NO texture, NO blur, NO specks, NO jagged or lumpy
+lines, NO painterly strokes, NO clutter sticking out of the silhouette. Original design, themed on ancient Vietnamese
+myth (lotus, phoenix, dragon, clouds, bronze drum patterns, jade, flame, ice).

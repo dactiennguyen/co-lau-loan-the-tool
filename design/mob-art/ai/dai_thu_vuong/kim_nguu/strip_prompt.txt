@@ -1,0 +1,19 @@
+Use the image generation tool in EDIT mode on strip_in.png (in the current directory) and save the result as stand_out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+strip_in.png is a strip of three equal cells on a flat pure green #00FF00 background. Cells 1 and 2 (from the left) hold two original BOSS monsters from a 2D Vietnamese chibi wuxia mobile game, hand-drawn Flash vector art, each standing on its solid dark ellipse shadow. Cell 3 (the right third) is empty.
+
+Keep cells 1 and 2 exactly as they are. Draw ONE NEW boss monster in the empty cell 3, standing on the same ground line, EXACTLY as tall and as wide as the monster in cell 1 (same size, not bigger), in the same 3/4 view facing the viewer's LEFT, with the same kind of flat solid black ellipse shadow under its feet.
+
+ART STYLE: draw it in EXACTLY the same art style as the two reference bosses, so it looks drawn by the same artist for the same game and reads clearly at small size:
+- CHIBI proportions like the references: a BIG head (about 40 % of the height), a short stocky body, chunky paws. Fierce, powerful, a king: not cute, not a toy.
+- BOLD, clean, even dark outlines around every part (as thick as in the references), thinner inner lines.
+- Flat cel shading: each part is one clear colour with ONE darker shade and a small clean white highlight, like the references. No painterly rendering, no soft airbrush, no realistic fur texture, no tiny strokes.
+- The SAME amount of detail as the references, not more: a few big readable armour plates or cloth parts with a simple rim, a few studs, fur as a few big clumps. Every detail must still be readable when the sprite is shown at 25 % size.
+- Strong saturated colours with clear contrast between the parts, like the references.
+It is a NEW character: do not copy the face, colours, armour or pose of the references.
+
+THIS IS THE GOLDEN BOSS: polished warm GOLD is the dominant colour of the whole body (bright yellow-gold on the lit top-left, rich amber-orange gold in the shade, a clear white gloss spot on the big shapes), outlined in dark bronze-brown (not black). Exactly ONE strong accent colour, named below, used on two or three parts only, so the gold stands out. Gold must look like gold metal/fur in a cartoon, NOT lemon yellow, NOT beige, NOT mustard, NOT shiny plastic.
+
+No smoke, no aura, no particles, no glow, no sparkles, no text, no frame, no cell borders. Flat pure green #00FF00 everywhere outside the monsters and their shadows.
+
+THE NEW BOSS: "Dai Thu Vuong", the Golden Buffalo King from the Vietnamese legend of the Golden Buffalo of West Lake, a world boss, standing upright on two legs and hunched forward like the monster in cell 1, both big fists clenched and ready. A big water-buffalo head with two HUGE crescent horns sweeping out and back, a broad muzzle with a gold nose ring, fierce glowing eyes under an angry brow. GOLD hide with a few big clear muscle shapes (chest, shoulders, arms), dark bronze hooves. A big round gold BRONZE-DRUM plate on the chest (a star in the middle, rings of simple flying-bird marks, like a Dong Son drum face) held by straps, studded gold bracers. ACCENT COLOUR: CRIMSON RED, only on a crimson waist sash with hanging ends, a short crimson loincloth with a gold rim, and two small crimson tassels tied below the horn tips. No weapon.

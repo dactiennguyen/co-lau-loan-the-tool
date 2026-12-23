@@ -1,0 +1,14 @@
+Use the image generation tool in EDIT mode on in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it). Keep the exact canvas, the flat magenta #FF00FF background and the 2x2 grid layout: every figure stays inside its own cell, at the same size as in in.png, with magenta between the cells. Nothing crosses from one cell into another. Empty cells stay plain magenta.
+
+in.png is a sprite sheet of Ho Ly, the little orange fox spirit with three tails, a companion pet for a 2D chibi mobile game. The TOP-LEFT cell is THE ORIGINAL ARTWORK of the pet. Keep the top-left cell as it is.
+
+The other cells are placeholders for NEW animation frames. Some placeholders show a copy of the pet; others show a DIFFERENT placeholder animal (a little green dragon) only to give the pose. Redraw each of them as an EXACT COPY of the original artwork of the top-left cell, only posed and with the expression that its line below says. The character design must not change at all: the same silhouette proportions, the same head, face and eyes, the big head with the tall pointed ears and their cream inner ears, the cream muzzle and fluffy cream chest ruff, the small gold crescent-moon mark on the forehead, the big amber eyes, the pink blush, all THREE big fluffy orange tails with their cream tips, the orange body and the four short legs, the same number and shape of every part, the same colours, the same SMOOTH SOFT GRADIENT shading (darker below, lighter on top, softly blended, never flat cel bands), the same glossy white highlights, the same pink blush, the same thick smooth dark-brown outline. Do NOT simplify, do NOT restyle, do NOT add or remove any part, do NOT add clothes, ornaments or patterns, do NOT change any colour, NEVER draw the dragon's horns, whiskers, mane or tail. Keep the pet the same size as in the top-left cell, facing RIGHT like the original, and where the placeholder is (feet on the placeholder's ground line unless the line says it is in the air).
+Effects named in a line (hearts, tears, sparkles, stars, sweat drop, steam puffs, food, fire, light) are clean, crisp shapes with a thin outline, drawn in the same soft style.
+
+Smooth soft gradients exactly like the original; no grain, no noise, no blur, no specks. No text or letters. No shadow on the ground.
+
+THE CELLS (left to right, top to bottom):
+1. The original artwork (keep).
+2. Sitting like the placeholder, mouth closed, looking up a little as if listening.
+3. The same sitting pose as the cell before, mouth open talking, eyebrows raised.
+4. The same sitting pose as the cell before, mouth small and round as it speaks.

@@ -1,0 +1,25 @@
+Use the image generation tool in EDIT mode on strip_in.png (in the current directory) and save the result as stand_out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+strip_in.png is a strip of four equal cells on a flat magenta #FF00FF background, from a 2D Vietnamese chibi wuxia mobile game.
+- Cell 1 (left): the character "Linh Thien Mon (Heavenly Gate Guard)" as a town NPC, full body. This is WHO he is.
+- Cell 2: the same character's dialogue portrait (head and shoulders). Also WHO he is: the face, hair and colours.
+- Cell 3: a GREY POSE GUIDE: an old placeholder monster, greyed out, standing on its solid dark ellipse shadow in the game's battle stance. Use it ONLY for the pose, the size and the ground line. It is NOT the character: do not copy its face, hair, headwear, clothes or weapon.
+- Cell 4 (the right quarter): empty.
+
+Keep cells 1-3 exactly as they are. In the empty cell 4 draw the SAME person as cells 1 and 2, now as a battle monster of the game, in the battle stance of the grey pose guide:
+- the SAME face (same eyes, eyebrows, expression, marks), the SAME hair or headwear, the SAME outfit pieces and colours, the SAME weapon as in cells 1-2. A viewer must recognise him at once as the NPC of cell 1.
+- the pose of cell 3: feet apart in a low, battle-ready stance, holding his tall spear with both hands, the spear head and the jade pennant LOW across his front, pointing down-forward to the LEFT with its far end near the ground in front of his feet, the near end at his right hip, exactly where the grey guide holds its big sword
+- as tall as the grey pose guide, standing on the same ground line as cell 3, 3/4 view facing the viewer's LEFT like cell 3.
+- under his feet a flat SOLID dark ellipse shadow like the one in cell 3 (opaque, very dark, no gradient), his feet standing on it.
+
+The art style is the game's own, exactly like cell 1 (clean cartoon art):
+- FEW lines. Long, smooth, confident strokes. Every shape closed and clean. No sketchy, feathered, jittery, broken or doubled lines.
+- One HEAVY outline around the whole silhouette, in a very dark saturated shade of the colour it borders (very dark jade green around green, dark olive-brown around gold and white, dark brown around skin), never grey, never pure black; a little thinner on the top-left lit edges, heavier on the back and underside.
+- A SIMPLE face like cell 1: big anime eyes with one big white highlight, simple solid eyebrows, a short mouth line, a small nose mark. NO wrinkles, NO lines on the forehead, cheeks or under the eyes.
+- Hair as a few BIG smooth clumps with at most 1-3 inner lines each. NO strands, NO hatching. Stubble, if any, is one flat darker skin tone, no hairs.
+- Cloth: 1-2 curved fold lines per piece. Armour as a few BIG smooth plates and broad flat bands. NO scales, NO lamellar rows, NO dense pattern, NO engraving, NO tiny ornament, NO rows of rivets.
+- Soft shading: 2-3 tones per colour with smooth soft transitions, and one big soft white gloss on the hair or helmet, the metal and the eyes. No noise, no texture, no grain, no painterly strokes, no small sparkly highlights, no glow.
+- Chibi proportions like cell 3: a big head (about 40 % of the height), a short stocky body, chunky hands and feet, an oversized weapon.
+- Rich but not neon colours. No smoke, no aura, no particles, no floating bits. Flat magenta #FF00FF everywhere outside the characters and their shadows. No text, no frame, no cell borders.
+
+THE CHARACTER (as in cells 1-2): a young, disciplined heavenly gate guard with a serious round face, no beard. A simple round WHITE helmet with a gold rim and a small jade knob on top, cheek guards. A white tabard over his chest with ONE big simple gold gate emblem, a gold belt, jade-green sleeves and jade-green trousers, brown boots. He fights with a tall spear with a silver spear head and a small triangular jade-green pennant flag just under the spear head.

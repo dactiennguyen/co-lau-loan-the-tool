@@ -1,0 +1,25 @@
+{
+  "name": "colauloanthe-protocol-notes",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.6"
+  },
+  "scripts": {
+    "test": "npm run typecheck && node --experimental-strip-types --test test/*.test.ts",
+    "typecheck": "tsc --noEmit -p .",
+    "battles": "node --experimental-strip-types --no-warnings src/cli/battles.ts",
+    "test:scenario": "node --experimental-strip-types test/scenario-runner.ts",
+    "check:apk": "node --experimental-strip-types src/cli/check-apk.ts",
+    "check:capture": "node --experimental-strip-types src/cli/check-capture.ts",
+    "export:characters": "node --experimental-strip-types src/cli/export-character-sheets.ts",
+    "export:maps": "node --experimental-strip-types src/cli/export-maps.ts",
+    "export:entities": "node --experimental-strip-types src/cli/export-map-entities.ts",
+    "export:items": "node --experimental-strip-types src/cli/export-item-art.ts",
+    "mob-ai": "node --experimental-strip-types --no-warnings src/cli/mob-ai.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "typescript": "~6.0.3"
+  }
+}

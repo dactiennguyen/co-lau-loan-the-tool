@@ -1,0 +1,18 @@
+{
+ "family": "canh",
+ "key": "green",
+ "cells": [
+  {
+   "name": "Cánh Lửa",
+   "desc": "crimson feathers turning orange at the tips, three layers, gold bone along the top edge"
+  },
+  {
+   "name": "Cánh Băng",
+   "desc": "deep blue crystal feathers turning light cyan at the tips, silver bone along the top edge"
+  },
+  {
+   "name": "Cánh Dơi",
+   "desc": "dark violet bat wing with thick purple bones and a plum membrane, one gold claw at the top"
+  }
+ ]
+}

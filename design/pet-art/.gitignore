@@ -1,0 +1,18 @@
+ai/*/check/
+ai/*/run_*/
+ai/mirror*/
+__pycache__/
+# Kim Thiềm: lượt Codex trung gian của bản xu treo (bản duyệt 06/12 dựng từ ai/kim_thiem/simple/), chỉ để lại trên máy
+ai/kim_thiem/coin/
+ai/*/check_coin/
+ai/*/g*_r*/
+ai/*/v*/g*_r*/
+ai/*/v*/run_*/
+# Bốn thú 21/12 (stand7.py, newpet7.py): lượt Codex, ảnh trung gian và GIF chỉ để trên máy
+ai/*/r*/anim/run_*/
+ai/*/r*/anim/*.png
+ai/*/r*/anim/*_fix.txt
+ai/*/r*/walk/run_*/
+ai/*/r*/out/check/
+ai/*/r*/frames_x2.png
+ai/stand7/

@@ -1,0 +1,27 @@
+Use the image generation tool in EDIT mode on in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it). Keep the exact canvas, the flat magenta #FF00FF background and the grid layout: every figure stays inside its own cell, at exactly the same position, size and foot line as in in.png, with magenta between the cells. Nothing crosses from one cell into another. Empty cells stay plain magenta.
+
+in.png is a sprite sheet for a 2D Vietnamese chibi fantasy mobile game. The TOP-LEFT cell is the finished character, "Huyet Xich Ma Tuong (Chained Blood Ogre)": a big chibi ogre demon general standing like the brute in the picture (a huge broad body, big arms, short thick legs): smooth DARK RED skin (deep maroon at the bottom, a brighter brick-red gradient on top with one white gloss), a big round head with two thick curved ivory horns, a wild short black mane, big fierce glowing yellow anime eyes, a wide angry mouth with two small ivory tusks; a black iron chest strap, black cloth trousers and a plain gold belt; heavy BLACK IRON CHAINS wrapped around both forearms, the chain links glowing orange-yellow at the seams like hot lava (big simple links, not many small ones), one chain end hanging from the right fist with a spiked iron ball, raised where the creature in the picture raises its claws; plain gold bands on the wrists and ankles. No rock body, no armour plates, no emblem. Keep the colours rich and clearly saturated (not muddy, not brownish-dull). Under the feet a flat, fully opaque, very dark plum-brown ellipse shadow (#23121C), the same size and place as in the picture, never grey, never olive, never see-through. Keep the top-left cell exactly as it is.
+
+Every OTHER cell shows an old placeholder monster in a different pose. Replace each placeholder with THE SAME character from the top-left cell: same face, same big eyes, same colours, same markings, same clothes or armour, same weapon (held where the placeholder holds its weapon, at the same angle; if the placeholder has no weapon, neither does the new one). Copy the pose of the placeholder exactly: the same body lean, the same leg, wing, tail and arm positions, the same height and the same feet position, so that the frames animate smoothly. The character always faces LEFT, like the placeholder. Copy only the pose from the placeholders, never their rendering style.
+
+RENDERING: every cell exactly like the top-left cell, with the same amount of detail, in this style:
+
+STYLE: bright, clean casual mobile-RPG monster sprite, like a hand-drawn chibi mascot. One bold, smooth, even outline around the whole character (a dark shade of the fill colour such as deep crimson, dark brown or dark indigo, never pure black) and thinner clean inner lines. FEW, BIG, SIMPLE SHAPES: the body is a handful of large smooth shapes, each with ONE smooth gradient (darker at the bottom, brighter toward the top-left) and one soft white gloss highlight. One rich saturated main colour plus gold trim. Gold appears ONLY as a few plain solid bands on real edges (a bracelet, a collar, a helmet rim, a belt, a horn), each one clean band with a simple highlight: NO swirls, NO filigree, NO scrolls, NO engraved or embossed patterns, inside the gold or anywhere else. NO emblems, NO medallions, NO runes, NO patterned discs or wheels, NO tiny ornaments. NO surface pattern or texture on fur, feathers, scales, rock, armour or skin: plain smooth colour with a gradient. NO grain, NO noise, NO blur, NO specks, NO smoke, NO haze, NO glow halo, NO jagged or lumpy lines, NO painterly strokes. A big, bright, readable face. Less detail rather than more: the amount of detail of a simple mobile-game mascot.
+
+No text. A flat solid dark ellipse shadow under the feet like the placeholder has.
+
+
+COLOURING: copy the matte colouring of cell 1 exactly: each part one solid base colour, one darker shadow shape away from the top-left light, at most one small soft highlight; no plastic shine, no wet look, no rim light, no specular streaks, no glow, not pastel. WEAPON IN EVERY CELL: the black iron chain with the spiked iron ball always hangs from its right fist, the same size as in cell 1; in the attack cells it swings the spiked ball on the chain instead of clawing. Never drop the ball.
+
+THE CELLS, left to right, top to bottom:
+1. Finished character, standing (keep exactly).
+2. Walk frame 1.
+3. Walk frame 2.
+4. Walk frame 3.
+5. Walk frame 4.
+6. Walk frame 5.
+7. Walk frame 6.
+8. Walk frame 7.
+9. Walk frame 8.
+Cells 2 onward are frames of one walk cycle to the left: copy each placeholder's leg (and wing or tail) position exactly; the head, body markings, clothes and weapon look identical from frame to frame, only moving up and down slightly with the step.
+Any cell after these: plain magenta, empty.

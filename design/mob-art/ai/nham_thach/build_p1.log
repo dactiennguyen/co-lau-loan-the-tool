@@ -1,0 +1,23 @@
+cảnh báo: /Volumes/D/TEST/co-lau-loan-the/.claude/worktrees/agent-ad130bdebdf5a5c14/design/mob-art/ai/nham_thach/codex_walk.png nhỏ hơn tấm (0.92×), khung bị phóng to nên mềm hơn
+cảnh báo: /Volumes/D/TEST/co-lau-loan-the/.claude/worktrees/agent-ad130bdebdf5a5c14/design/mob-art/ai/nham_thach/codex_walk.png nhỏ hơn tấm (0.92×), khung bị phóng to nên mềm hơn
+nét trận 53.4, khuôn 97.3 -> làm nét 3 lượt
+nét đi 48.9, khuôn 81.2 -> làm nét 3 lượt
+xóa chấm tối lẻ: [0, 0, 0, 0, 12, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0]
+màu so dáng đứng: trận (0.962, 1.0, 0.986, 1) đi (0.966, 1.0, 0.967, 1)
+khung            cỡ       viền V  S   | thân V  S   | tối  | màu  | bóng a | lệch
+trận breathe2    281x256  0.39 0.78 | 0.81 0.59 | 0.07 | 1306 |   255  | ok
+trận cell0       281x258  0.40 0.77 | 0.81 0.59 | 0.07 | 1323 |   255  | ok
+trận cell1       353x248  0.30 0.82 | 0.80 0.60 | 0.09 | 1164 |   255  | ok
+trận cell2       312x207  0.31 0.85 | 0.78 0.61 | 0.10 | 1049 |   255  | ok
+trận cell3       313x256  0.45 0.77 | 0.90 0.63 | 0.07 | 1371 |   255  | fill_v
+trận cell4       326x217  0.31 0.84 | 0.81 0.60 | 0.10 | 1163 |   255  | ok
+trận cell5       227x246  0.34 0.81 | 0.82 0.59 | 0.10 | 1091 |   255  | ok
+đi 0             235x283  0.40 0.79 | 0.84 0.59 | 0.08 | 1201 |   255  | fill_v
+đi 1             224x274  0.37 0.80 | 0.78 0.60 | 0.10 | 1054 |   255  | ok
+đi 2             232x281  0.39 0.78 | 0.83 0.60 | 0.09 | 1194 |   255  | fill_v
+đi 3             311x279  0.36 0.78 | 0.80 0.61 | 0.07 | 1294 |   255  | ok
+đi 4             237x286  0.38 0.78 | 0.84 0.60 | 0.08 | 1174 |   255  | fill_v
+đi 5             225x280  0.38 0.78 | 0.78 0.59 | 0.11 | 1100 |   255  | ok
+đi 6             236x282  0.38 0.78 | 0.83 0.59 | 0.09 | 1185 |   255  | fill_v
+đi 7             313x276  0.37 0.77 | 0.81 0.60 | 0.07 | 1317 |   255  | ok
+nham_thach khung lệch: 5

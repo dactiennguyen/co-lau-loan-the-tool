@@ -1,0 +1,2318 @@
+{
+  "common": {
+    "button": {
+      "agree": "Đồng ý",
+      "cancel": "Hủy",
+      "choose": "Chọn",
+      "close": "Đóng",
+      "confirm": "Xác nhận",
+      "continue": "Tiếp tục",
+      "find": "Tìm",
+      "logout": "Đăng xuất",
+      "no": "Không",
+      "ok": "OK",
+      "place": "Đặt",
+      "quit": "Thoát",
+      "refresh": "Làm mới",
+      "retry": "Thử lại",
+      "start": "Bắt đầu",
+      "stop": "Dừng",
+      "take_out": "Bỏ ra",
+      "yes": "Có"
+    },
+    "currency": {
+      "kim": "Kim",
+      "xu": "Xu",
+      "xu_locked": "Xu khóa"
+    },
+    "element": {
+      "fire": "Hỏa",
+      "thunder": "Lôi",
+      "water": "Thủy"
+    },
+    "error": {
+      "bad_quantity": "Số lượng không chính xác!",
+      "bag_full": "Rương đã đầy. Vui lòng bỏ bớt đồ ra hoặc mua thêm ngăn chứa",
+      "lost_connection": "Mất kết nối máy chủ",
+      "not_connected": "Chưa nối máy chủ",
+      "not_enough_kim": "Không đủ Kim để thực hiện",
+      "not_enough_xu": "Không đủ Xu để thực hiện",
+      "timeout": "Máy chủ chưa phản hồi. Vui lòng thử lại!"
+    },
+    "number": {
+      "billion": "Tỷ",
+      "million": "Tr",
+      "thousand": "K"
+    },
+    "text": {
+      "loading": "Đang tải...",
+      "max": "Tối đa",
+      "please_wait": "Vui lòng chờ..."
+    },
+    "title": {
+      "notice": "Thông báo"
+    }
+  },
+  "account": {
+    "error": {
+      "birth_date_empty": "Vui lòng chọn ngày sinh!",
+      "birth_date_future": "Ngày sinh không được sau hôm nay!",
+      "birth_date_invalid": "Ngày sinh không hợp lệ!",
+      "character_name_chars": "Tên nhân vật chỉ gồm chữ không dấu (hoa, thường) và số!",
+      "character_name_empty": "Chưa nhập tên nhân vật",
+      "character_name_length": "Tên nhân vật từ {min} đến {max} ký tự!",
+      "confirm_mismatch": "Mật khẩu xác nhận chưa khớp, vui lòng nhập lại!",
+      "email_empty": "Vui lòng nhập email!",
+      "email_invalid": "Địa chỉ Gmail không hợp lệ!",
+      "email_not_gmail": "Chỉ nhận email Gmail (đuôi @gmail.com)!",
+      "full_name_empty": "Vui lòng nhập họ và tên!",
+      "full_name_length": "Họ và tên từ {min} đến {max} ký tự!",
+      "password_length": "Mật khẩu từ {min} đến {max} ký tự!",
+      "username_chars": "Tên tài khoản chỉ gồm chữ không dấu, số và dấu gạch dưới!",
+      "username_length": "Tên tài khoản từ {min} đến {max} ký tự!"
+    }
+  },
+  "app": {
+    "disconnect": {
+      "content_error": "Lỗi dữ liệu game",
+      "logout": "Đăng xuất"
+    },
+    "entering": "Đang vào game...",
+    "error": {
+      "connection_lost": "Mất kết nối máy chủ: {reason}",
+      "content_failed": "Không nạp được dữ liệu game. Hãy thoát và mở lại game."
+    },
+    "quit": {
+      "body": "Tự động đang chạy. Ẩn game để tự động đánh tiếp, hay tắt hẳn game?",
+      "exit": "Tắt hẳn",
+      "hide": "Ẩn"
+    },
+    "reconnect": {
+      "to_login": "Về đăng nhập",
+      "waiting": "Mất kết nối, đang kết nối lại..."
+    },
+    "server": {
+      "name": "Máy chủ 1"
+    },
+    "title": "Anh Hùng Loạn Thế"
+  },
+  "arena": {
+    "error": {
+      "low_level": "Cần đạt cấp {level} để khiêu chiến",
+      "self_target": "Không thể khiêu chiến chính mình.",
+      "target_low_level": "Người chơi này chưa đạt cấp {level}"
+    },
+    "incoming": {
+      "closes": "tự đóng sau {secs} giây",
+      "record": "Thắng {wins}, Thua {losses}",
+      "refuse": "Từ chối",
+      "text": "{name} (cấp {level}) mời bạn đấu"
+    },
+    "invite": {
+      "ask": "Mời {name} (cấp {level}) đấu",
+      "ask_no_level": "Mời {name} đấu",
+      "cancel": "Huỷ",
+      "no_skills": "Không dùng kỹ năng",
+      "send": "Gửi",
+      "sent": "Đã gửi lời mời khiêu chiến tới {name}.",
+      "title": "Khiêu chiến",
+      "watch": "Cho xem"
+    },
+    "matches": {
+      "empty": "Chưa có trận nào đang diễn ra.",
+      "hint": "Chạm một trận để xem",
+      "level": "cấp {level}",
+      "refresh": "Làm mới",
+      "title": "Trận đang diễn ra"
+    },
+    "prize": {
+      "help": "Mỗi bên góp đúng số đã chọn, trừ ngay khi vào trận.\nNgười thắng nhận cả hai phần, trừ phí {fee}%. Ví dụ mỗi bên góp {stake} {currency} thì người thắng nhận {payout} {currency}.\nĐầu hàng hoặc rớt mạng là thua, mất phần đã góp.\nTrận không diễn ra thì được hoàn đủ.",
+      "help_per_day": "Mỗi ngày đánh tối đa {count} trận có phần thưởng.",
+      "hint": "Số mỗi bên góp",
+      "incoming_payout": "Phần thưởng",
+      "incoming_stake": "Mỗi bên đóng góp",
+      "incoming_terms": "Phần thưởng đã trừ phí {fee}%. Thua hoặc rớt mạng là mất phần đã góp.",
+      "label": "Có phần thưởng",
+      "off": "Phần thưởng khiêu chiến đang tắt",
+      "range": "Mỗi bên góp từ {min} tới {max} {currency}",
+      "title": "Phần thưởng",
+      "win": "Đóng góp {stake} {currency}, phần thưởng {payout} {currency} (phí {fee}%)"
+    },
+    "ranked": {
+      "tab": {
+        "bracket": "Bậc {range}",
+        "bracket_rank": "Bậc {range}, hạng {rank}",
+        "bracket_unranked": "Bậc {range}, chưa xếp hạng",
+        "daily_hint": "{count} trận / ngày nhận thưởng",
+        "leave": "Rời hàng",
+        "loading_title": "Đấu Trường",
+        "next_session": "Phiên kế: {day}",
+        "no_schedule": "Chưa có lịch mở Đấu Trường",
+        "opens_at": "mở lúc {time}",
+        "points": "{points} điểm",
+        "searching": "Tìm đối thủ... {time}",
+        "signup": "Báo danh",
+        "time_left": "còn {time}",
+        "title_closed": "Đấu Trường đóng",
+        "title_closed_short": "Đã đóng",
+        "title_open": "Đấu Trường đang mở",
+        "title_open_short": "Đang mở",
+        "today": "hôm nay",
+        "today_label": "Hôm nay",
+        "tomorrow": "ngày mai",
+        "under_level": "Đạt cấp {level} để báo danh Đấu trường",
+        "week": "Tuần {week}/{need} trận",
+        "week_short": "Tuần {week}/{need}",
+        "weekday": {
+          "friday": "thứ Sáu",
+          "monday": "thứ Hai",
+          "saturday": "thứ Bảy",
+          "sunday": "Chủ nhật",
+          "thursday": "thứ Năm",
+          "tuesday": "thứ Ba",
+          "wednesday": "thứ Tư"
+        },
+        "weekday_date": "{weekday}, {date}"
+      }
+    },
+    "refused": "{name} từ chối lời mời khiêu chiến của bạn!"
+  },
+  "attribute": {
+    "add": {
+      "all": "Tất cả",
+      "many": "Cộng nhiều",
+      "many_ask": "Cộng ",
+      "no_points": "Hết điểm tiềm năng!",
+      "now_line": "Hiện tại: ",
+      "one": "Cộng +1",
+      "points_line": "Điểm tiềm năng: ",
+      "stat_line": "Chỉ số: "
+    },
+    "error": {
+      "bad_amount": "Số lượng không chính xác!"
+    },
+    "hint": {
+      "agility_attack": "Thân pháp = Tấn công, phòng thủ, chính xác, né tránh, chí mạng",
+      "agility_guard": "Thân pháp = Phòng thủ, chính xác, né tránh, chí mạng",
+      "inner": "Nội lực = Tấn công",
+      "no_inner": "Không cần tăng nội lực",
+      "no_strength": "Không cần tăng cường lực",
+      "strength": "Cường lực = Tấn công",
+      "vitality": "Thể lực = HP"
+    },
+    "name": {
+      "agility": "Thân Pháp",
+      "inner": "Nội Lực",
+      "strength": "Cường Lực",
+      "vitality": "Thể Lực"
+    }
+  },
+  "auth": {
+    "agreement": {
+      "and": " và ",
+      "privacy": "Chính sách bảo mật.",
+      "read": "Tôi đã đọc và đồng ý với ",
+      "required": "Hãy đồng ý với Điều khoản và Chính sách bảo mật",
+      "rich": "Tôi đã đọc và đồng ý với <color={link}><b>Điều khoản</b></color>\nvà <color={link}><b>Chính sách bảo mật</b></color>.",
+      "terms": "Điều khoản"
+    },
+    "chrome": {
+      "age_warning": "18+  Chơi quá 180 phút một ngày sẽ ảnh hưởng xấu đến sức khoẻ.",
+      "quit": "Thoát game",
+      "quit_ask": "Bạn có muốn thoát game không?",
+      "version": "Phiên bản: {version}"
+    },
+    "clear": {
+      "ask": "Bạn có muốn xóa dữ liệu không?",
+      "button": "Xóa dữ liệu",
+      "done": "Đã xóa dữ liệu ghi nhớ trên máy (tài khoản và mật khẩu đã ghi nhớ).",
+      "done_account": "Đã xóa tài khoản ghi nhớ trên máy."
+    },
+    "error": {
+      "character_exists": "Tài khoản đã có nhân vật ở máy chủ này",
+      "lost_relogin": "Mất kết nối máy chủ, hãy đăng nhập lại",
+      "no_element": "Chưa chọn Hệ",
+      "password_empty": "Hãy nhập mật khẩu",
+      "session_expired": "Phiên đăng nhập đã hết, hãy đăng nhập lại",
+      "unreachable": "Không thể kết nối tới máy chủ.\nVui lòng kiểm tra kết nối mạng rồi thử lại.",
+      "username_empty": "Hãy nhập tên tài khoản",
+      "username_taken": "Tên tài khoản đã có người dùng",
+      "wrong_login": "Sai tên tài khoản hoặc mật khẩu"
+    },
+    "field": {
+      "password": "Mật khẩu"
+    },
+    "trial": {
+      "character_name": "Nhân Vật Thử"
+    }
+  },
+  "auto": {
+    "bar": {
+      "assist": "Đang đánh hộ, hết trận sẽ dừng",
+      "in_battle": "Tự động",
+      "paused": "Tạm dừng",
+      "paused_prefix": "Tạm dừng - còn ",
+      "running": "Đang tự động",
+      "running_prefix": "Đang tự động - còn ",
+      "stop_after_battle": "Dừng sau trận",
+      "stopping_after_battle": "Hết trận sẽ dừng"
+    },
+    "error": {
+      "level_too_low": "Đạt cấp {level} để dùng tự động.",
+      "out_of_time": "Đã hết giờ tự động, dùng Bùa Tự Động để cộng thêm giờ.",
+      "pick_mob": "Hãy chọn ít nhất một loại quái."
+    },
+    "loss": {
+      "after": "trận thì dừng (0 là không dừng)",
+      "before": "Thua"
+    },
+    "pick": {
+      "item": "Đồ",
+      "material": "Nguyên liệu",
+      "stone": "Đá"
+    },
+    "pieces": {
+      "chosen": "Đang chọn: {name} (hạng {rank})."
+    },
+    "saver": {
+      "fights": "Đã đánh {fights} trận, thua {losses}",
+      "hint": "Vuốt ngang để mở khoá",
+      "stopped": "Đã dừng tự động",
+      "stopped_reason": "Đã dừng tự động: {reason}",
+      "title": "Đang treo máy"
+    },
+    "status": {
+      "buy": "Mua thêm giờ: Bùa Tự Động 1 giờ ở cửa hàng Kim.",
+      "free": "Miễn phí hôm nay: {used} / {max} (đặt lại lúc 0:00)",
+      "time_prefix": "Giờ tự động còn: "
+    },
+    "text": {
+      "cant_enter": "Không vào được trận, đã dừng tự động",
+      "left_map": "Đã rời bản đồ, dừng tự động",
+      "lost": "Đã thua {count} trận, dừng tự động",
+      "no_ring": "Hết nhẫn Luyện Ngục Tầng {tier} để thay, đã dừng tự động",
+      "only_unlocked_ring": "Nhẫn Luyện Ngục Tầng {tier} trong túi đều chưa khóa, đã dừng tự động",
+      "paused": "Tự động đã tạm dừng",
+      "ring_not_swapped": "Không đổi được nhẫn Luyện Ngục, đã dừng tự động",
+      "stopped_after_battle": "Xong trận, đã dừng tự động"
+    },
+    "window": {
+      "custom_order": "Đang dùng thứ tự tự đặt.",
+      "default_order": "Đang dùng thứ tự mặc định.",
+      "mobs_hint": "Quái của bản đồ đang đứng, chọn một loại để đánh.",
+      "mobs_title": "Quái đánh",
+      "no_mobs": "Bản đồ này không có quái thường.",
+      "pick_note": "Làm sau mỗi trận tự động. Nhặt rương: chỉnh trong Cài đặt.",
+      "pick_piece_first": "Chạm vào một quân trước.",
+      "potion_hp": "Dùng bình máu khi máu dưới",
+      "potion_max": "tối đa",
+      "potion_min": "Số bình mỗi trận: tối thiểu",
+      "potion_mp": "Dùng bình mana khi mana dưới",
+      "potion_title": "Bình máu, mana",
+      "repair": "Tự sửa đồ hỏng sau trận",
+      "ring": "Tự đổi nhẫn Luyện Ngục khi hỏng",
+      "ring_note": "Chỉ đổi sang nhẫn Luyện Ngục cùng cấp có trong túi.",
+      "ring_unlocked": "Dùng cả nhẫn chưa khóa (đeo vào sẽ bị khóa)",
+      "skill_hint": "Tích các chưởng cho tự đánh dùng (tích nhiều được): tự đánh tự cân giữa các chưởng đã tích. Chạm lại để bỏ tích.",
+      "skill_many": "Đã chọn {count} chưởng: tự đánh chỉ dùng các chưởng này.",
+      "skill_no_pump": "Farm nhanh cần tích ít nhất một chưởng gây sát thương.",
+      "skill_none": "Chưa chọn: tự đánh tự cân mọi chưởng đã học.",
+      "skill_title": "Chưởng tự đánh dùng",
+      "timed_fast": "Farm nhanh: bơm mana rồi tung chưởng",
+      "timed_fast_note": "Ăn kiếm, kiếm lửa trước; hết kiếm thì bơm mana cho đủ rồi tung chưởng. Nhanh nhất nhưng tốn bình: nên để tối đa 10 bình.",
+      "timed_note": "Cho Luyện Ngục, Bạch Hổ, cả Đánh hộ. Chỉ uống bình máu khi sắp chết.",
+      "timed_smart": "Thông minh: tiết kiệm bình mana",
+      "timed_smart_note": "Ăn kiếm, kiếm lửa, mana trước; hết mới bơm rồi tung chưởng.",
+      "timed_title": "Luyện Ngục",
+      "title": "Tự động",
+      "repair_title": "Sửa đồ"
+    }
+  },
+  "bachho": {
+    "tab": {
+      "tier": "Bậc {tier}"
+    },
+    "window": {
+      "title": "Kết quả Bạch Hổ"
+    },
+    "status": {
+      "open": "Đang diễn ra - HP {pct}%",
+      "killed": "Boss đã bị tiêu diệt",
+      "escaped": "Boss đã tẩu thoát - HP {pct}%",
+      "none": "Chưa có phiên nào"
+    },
+    "session": "Phiên {time}",
+    "killer": "Kết liễu: {name} (Bậc {tier})  {damage}",
+    "tier_info": {
+      "range": "Cấp {min} - {max}   Ngưỡng {threshold}   {count} người",
+      "open": "Cấp {min}+   Ngưỡng {threshold}   {count} người"
+    },
+    "mine": {
+      "none": "Bạn chưa đánh phiên này",
+      "rank": "Bạn: Bậc {tier}, hạng {rank}",
+      "unranked": "Bạn: Bậc {tier}",
+      "below": " (chưa đạt ngưỡng)"
+    },
+    "history": {
+      "title": "Lịch sử Bạch Hổ",
+      "button": "Lịch sử",
+      "back": "Quay lại",
+      "total": "Đã kết thúc {total} phiên",
+      "killed": "Bị tiêu diệt",
+      "escaped": "Tẩu thoát",
+      "players": "{count} người",
+      "page": "Trang {page}/{pages}",
+      "failed": "Không tải được, thử lại sau",
+      "column": {
+        "time": "Thời gian",
+        "result": "Kết quả",
+        "killer": "Kết liễu",
+        "players": "Số người"
+      }
+    },
+    "loading": "Đang tải..."
+  },
+  "bao_dien": {
+    "tab": {
+      "quests": "Nhiệm vụ",
+      "season": "Bảo Điển"
+    },
+    "window": {
+      "empty": "Hiện chưa có mùa Bảo Điển nào",
+      "title": "Bảo Điển"
+    }
+  },
+  "battle": {
+    "bag": {
+      "title": "Túi đồ"
+    },
+    "button": {
+      "assist": "Đánh hộ",
+      "auto": "Tự chơi",
+      "auto_stopped": "Bạn tự đánh tiếp trận này.",
+      "auto_this_battle": "Máy đánh hộ hết trận này. Muốn tự động tiếp thì chọn quái trong cửa sổ Tự động.",
+      "bag": "Túi đồ",
+      "confirm_leave": "Bạn muốn thoát khỏi trận đấu",
+      "not_your_turn": "Chưa tới lượt của bạn.",
+      "skill": "Kỹ năng",
+      "surrender": "Đầu hàng"
+    },
+    "chat": {
+      "label": "Chat"
+    },
+    "result": {
+      "collected": "Điểm Thu Thập",
+      "level": "Cấp: ",
+      "penalty": "Điểm Phạt",
+      "reward": "Thưởng"
+    },
+    "settings": {
+      "default": "Mặc định",
+      "max_mark": {
+        "board": "tối đa 120 %",
+        "character": "200 %",
+        "notice": "100 %"
+      },
+      "max_prefix": "tối đa ",
+      "row": {
+        "board": "Bảng ghép",
+        "character": "Nhân vật",
+        "notice": "Chữ thông báo"
+      },
+      "tab": {
+        "sound": "Âm thanh",
+        "view": "Hiển thị"
+      },
+      "title": "Cài đặt trận",
+      "vibrate": "Rung máy khi chí mạng"
+    },
+    "side": {
+      "level_prefix": "Lv."
+    },
+    "vs": {
+      "iq": "IQ: ",
+      "iq_fast": "Tốc chiến",
+      "iq_name": {
+        "bom": "Bờm",
+        "ma_lanh": "Ma lanh",
+        "sieu_ga": "Siêu gà"
+      },
+      "iq_top": "Tuyệt đỉnh",
+      "level": "Cấp: "
+    }
+  },
+  "character": {
+    "create": {
+      "enter": "Vào game",
+      "name_hint": "Nhập tên nhân vật",
+      "title": "Tạo Nhân Vật"
+    },
+    "error": {
+      "not_picked": "Chưa chọn {option}"
+    },
+    "option": {
+      "face": {
+        "chat_phac": "Chất Phác",
+        "da_nghi": "Đa Nghi",
+        "de_thuong": "Dễ Thương",
+        "khoi_ngo": "Khôi Ngô",
+        "kien_dinh": "Kiên Định",
+        "ngay_tho": "Ngây Thơ",
+        "vui_ve": "Vui Vẻ"
+      },
+      "gender": {
+        "female": "Nữ",
+        "male": "Nam"
+      },
+      "hair": {
+        "bui": "Búi",
+        "duoi_ga": "Đuôi Gà",
+        "ngan": "Ngắn",
+        "ngo": "Ngố",
+        "nhim": "Nhím",
+        "thu_sinh": "Thư Sinh"
+      },
+      "hair_color": {
+        "bac": "Bạc",
+        "cam": "Cam",
+        "den": "Đen",
+        "do": "Đỏ",
+        "hong": "Hồng",
+        "nau": "Nâu",
+        "tim": "Tím",
+        "vang": "Vàng",
+        "xam": "Xám",
+        "xanh_da_troi": "Xanh da trời",
+        "xanh_duong": "Xanh dương",
+        "xanh_la": "Xanh lá",
+        "xanh_neon": "Xanh neon",
+        "xanh_ngoc_lam": "Xanh ngọc lam",
+        "xanh_xam": "Xanh xám"
+      },
+      "skin_color": {
+        "den": "Đen",
+        "do": "Đỏ",
+        "tai": "Tái",
+        "trang": "Trắng",
+        "vang": "Vàng"
+      },
+      "title": {
+        "element": "Hệ",
+        "face": "Khuôn Mặt",
+        "gender": "Giới Tính",
+        "hair": "Kiểu Tóc",
+        "hair_color": "Màu Tóc",
+        "skin": "Màu Da"
+      }
+    }
+  },
+  "chat": {
+    "bar": {
+      "input_hint": "Nhập tin nhắn..."
+    },
+    "channel": {
+      "all": "Chung",
+      "clan": "Sứ quân",
+      "near": "Lân cận",
+      "private": "Riêng",
+      "system": "Hệ thống",
+      "world": "Thế giới"
+    },
+    "hint": {
+      "all": "Tab Chung chỉ để xem; chọn một kênh để chat",
+      "clan": "Nhập để chat sứ quân",
+      "near": "Nhập để chat lân cận",
+      "private": "Chọn một tin riêng để trả lời",
+      "system": "Kênh Hệ thống chỉ để xem; chọn một kênh để chat",
+      "world": "Chat thế giới mất {price} Kim / tin"
+    },
+    "window": {
+      "empty": "Chưa có tin nhắn nào.",
+      "empty_input": "Chưa nhập nội dung chat.",
+      "hide_world": "Ẩn chat thế giới trên màn chơi",
+      "send": "Gửi",
+      "title": "Trò chuyện"
+    }
+  },
+  "clan": {
+    "activity": {
+      "boss": "Phỉ tướng",
+      "enter_hint": "Vào ải qua NPC trong doanh trại",
+      "fought": "Bạn đã đánh {fought} / {max} trận",
+      "goal_done": "Đã đạt",
+      "goal_mine": "Bạn góp {mine}",
+      "goals": "Mục tiêu tuần",
+      "lair": "Sào huyệt: còn {left} / {total} Thủ lĩnh",
+      "left": "Còn {time}",
+      "raid": "Tiễu phỉ",
+      "running": "{kind} đang diễn ra",
+      "stage": "Ải {stage} / {stages}: còn {left} / {total} quân phỉ",
+      "starter": "Khởi binh: {name}",
+      "status_hint": "Gặp NPC Quân Sư Trại trong doanh trại để khởi binh (Thống lĩnh trở lên).",
+      "status_none": "Chưa có lượt nào đang diễn ra",
+      "turns": "Còn {left} / {total} lượt tuần này",
+      "view": "Xem",
+      "war": "Tranh hùng 12 châu",
+      "war_time": "Công thành {day} {from} đến {to}",
+      "warlord_locked": "Sứ quân cấp 3 mới đánh được Phỉ tướng",
+      "warlord_spirit": "Phỉ tướng: còn {left} / {total} khí lực"
+    },
+    "info": {
+      "leader": "Chủ soái: {name}",
+      "level_members": "Cấp {level}, {members} / {capacity} quân"
+    },
+    "list": {
+      "create": "Lập sứ quân",
+      "empty": "Chưa có sứ quân nào.",
+      "join": "Xin vào",
+      "page": "Trang {page} / {pages}",
+      "search_hint": "Tìm theo tên sứ quân",
+      "zones": "12 châu",
+      "cancel": "Huỷ đơn",
+      "info": "Cấp {level}, {members}/{capacity}, {admission}",
+      "loading": "Đang tải danh sách...",
+      "not_found": "Không tìm thấy sứ quân nào.",
+      "rejoin_wait": "Bạn vừa rời sứ quân, còn chờ {time}"
+    },
+    "log": {
+      "empty": "Chưa có nhật ký."
+    },
+    "members": {
+      "head_level": "Cấp",
+      "head_merit": "Quân công",
+      "head_name": "Thành viên",
+      "head_role": "Chức",
+      "invite": "Mời",
+      "set_role": "Đổi chức",
+      "transfer": "Nhường",
+      "kick": "Trục xuất"
+    },
+    "overview": {
+      "donate": "Góp",
+      "fund": "Quân lương",
+      "leave": "Rời",
+      "merit": "Quân công tuần",
+      "merit_value": "{merit}  (góp {donated} / {max})",
+      "notice": "Cáo thị: {notice}",
+      "notice_empty": "Cáo thị: (chưa có)",
+      "prestige": "Thanh thế",
+      "upkeep": "Duy trì / tuần",
+      "upgrade": "Nâng cấp",
+      "notice_button": "Cáo thị",
+      "disband": "Giải tán",
+      "cancel_disband": "Huỷ giải tán",
+      "unpaid": "Thiếu lương {weeks} tuần",
+      "disband_in": "Giải tán sau {time}",
+      "free": "Miễn phí",
+      "upkeep_value": "{xu} Xu"
+    },
+    "role": {
+      "commander": "Thống lĩnh",
+      "elite": "Tinh binh",
+      "leader": "Chủ soái",
+      "soldier": "Quân sĩ",
+      "strategist": "Quân sư"
+    },
+    "tag": {
+      "honored_leader": "{clan} · Danh tướng"
+    },
+    "tab": {
+      "activity": "Hoạt động",
+      "log": "Nhật ký",
+      "members": "Thành viên",
+      "overview": "Tổng quan",
+      "applications": "Đơn xin"
+    },
+    "window": {
+      "title": "Sứ quân",
+      "soon": "Chức năng đang được cập nhật."
+    },
+    "admission": {
+      "auto": "Tự duyệt",
+      "review": "Xét duyệt",
+      "closed": "Đóng",
+      "help": "Tự duyệt: đủ cấp là vào ngay. Xét duyệt: Thống lĩnh trở lên duyệt đơn. Đóng: chỉ vào bằng lời mời.",
+      "min_level": "Cấp tối thiểu",
+      "range": "Cấp tối thiểu từ {low} đến {high}",
+      "save": "Lưu"
+    },
+    "applications": {
+      "admission": "Cách nhận người",
+      "approve": "Duyệt",
+      "reject": "Từ chối",
+      "empty": "Chưa có đơn xin nào.",
+      "expire": "Đơn quá 48 giờ tự mất.",
+      "level_ago": "Cấp {level}, {ago}"
+    },
+    "chat": {
+      "not_joined": "Bạn chưa vào sứ quân nào"
+    },
+    "create": {
+      "title": "Lập sứ quân",
+      "name_hint": "Tên sứ quân",
+      "fee": "{cost} Kim, cần cấp {level}",
+      "ok": "Lập"
+    },
+    "dialog": {
+      "invite_title": "Mời vào sứ quân",
+      "invite_hint": "Tên nhân vật",
+      "invite_body": "Người được mời phải đang online.",
+      "role_body": "Chức mới cho {name} (đang là {role})",
+      "transfer": "Nhường chức Chủ soái cho {name}?\nNgười nhận cần ở sứ quân từ 3 ngày trở lên.",
+      "kick": "Trục xuất {name} khỏi sứ quân?",
+      "leave": "Rời Sứ quân {name}?\nPhải chờ 24 giờ mới vào được sứ quân khác. Quân lương đã góp không được hoàn.",
+      "disband_title": "Giải tán sứ quân",
+      "disband_hint": "Gõ lại tên sứ quân",
+      "disband_body": "Sứ quân giải tán sau 24 giờ, trong lúc đó Chủ soái huỷ được. Quân lương mất khi giải tán xong.",
+      "cancel_disband": "Huỷ giải tán Sứ quân {name}?",
+      "notice_title": "Cáo thị",
+      "notice_hint": "Nội dung",
+      "notice_body": "Tối đa {max} ký tự. Thành viên đang online nhận thông báo.",
+      "donate_title": "Góp quân lương",
+      "donate_hint": "Số Xu góp",
+      "donate_body": "Tối thiểu {min} Xu. Mỗi {per} Xu = 1 quân công (tối đa {max} / tuần). Góp là mất, không hoàn.",
+      "upgrade": "Nâng Sứ quân {name} lên cấp {level}?\nCần {prestige} Thanh thế, tiêu {cost} Xu quân lương."
+    },
+    "detail": {
+      "level": "Cấp {level}",
+      "level_rank": "Cấp {level}, hạng {rank}",
+      "members": "Quân số: {members} / {capacity}",
+      "prestige": "Thanh thế: {prestige}",
+      "admission": "Cách nhận người: {admission}, từ cấp {level}"
+    },
+    "error": {
+      "no_permission": "Bạn không có quyền làm việc này",
+      "no_selection": "Hãy chọn một thành viên trước",
+      "selected_self": "Không thể chọn chính mình",
+      "invalid_role": "Chức không hợp lệ",
+      "name_length": "Tên sứ quân dài từ {min} đến {max} ký tự",
+      "name_chars": "Tên sứ quân chỉ gồm chữ, số và một dấu cách giữa hai từ",
+      "donate_too_small": "Mỗi lần góp tối thiểu {min} Xu",
+      "notice_too_long": "Cáo thị tối đa {max} ký tự",
+      "min_level_range": "Cấp tối thiểu từ {low} đến {high}",
+      "max_level": "Sứ quân đã đạt cấp tối đa",
+      "disband_name": "Hãy gõ lại tên Sứ quân {name}"
+    },
+    "goal": {
+      "mob_wins": "Thắng trận đánh quái",
+      "activity": "Điểm năng động",
+      "raid": "Phá hết một lượt Tiễu phỉ"
+    },
+    "invite": {
+      "title": "Lời mời",
+      "from": "{name} mời bạn vào",
+      "info": "cấp {level}, {members}/{capacity} quân",
+      "closes": "tự đóng sau {secs} giây",
+      "refuse": "Từ chối"
+    },
+    "time": {
+      "just_now": "vừa xong",
+      "minutes_ago": "{n} phút trước",
+      "hours_ago": "{n} giờ trước",
+      "yesterday": "hôm qua",
+      "days_ago": "{n} ngày trước",
+      "hours_minutes": "{h} giờ {m} phút",
+      "minutes": "{m} phút",
+      "under_minute": "dưới 1 phút"
+    },
+    "logistics": {
+      "title": "Hậu cần",
+      "tab": {
+        "tactics": "Binh pháp",
+        "supplies": "Quân nhu"
+      }
+    },
+    "tactics": {
+      "fund": "Quân lương: {fund} Xu",
+      "unpaid": "Sứ quân đang thiếu lương: binh pháp tạm ngưng tác dụng",
+      "title": "{name}  Cấp {level} / {max}",
+      "locked": "Mở ở sứ quân cấp {level}",
+      "max": "Đã đạt cấp tối đa",
+      "next": "Lên cấp {level}: {cost} Xu quân lương",
+      "suspended": "Tạm ngưng: sứ quân thiếu lương",
+      "research": "Nghiên cứu",
+      "confirm": "Nghiên cứu {name} cấp {level}?\nTiêu {cost} Xu quân lương (đang có {fund}).",
+      "detail_level": "Cấp hiện tại: {level} / {max}",
+      "no_description": "Chưa có mô tả.",
+      "effect": "Cấp {level}: {effect}",
+      "effect_now": "Cấp {level}: {effect} (đang có)",
+      "footer": "Có tác dụng khi sứ quân không thiếu lương duy trì."
+    },
+    "supplies": {
+      "merit": "Quân công: {merit}",
+      "merit_loading": "Quân công: ...",
+      "empty": "Quân nhu chưa có mục nào.",
+      "stay": "Cần ở sứ quân từ {days} ngày trở lên.",
+      "price": "{price} quân công, tuần này {bought} / {week}",
+      "locked": "Cần sứ quân cấp {level} để mở mục này",
+      "week_limit": "Đã đủ giới hạn tuần",
+      "need_merit": "Không đủ quân công, cần {price}",
+      "buy": "Mua",
+      "confirm": "Mua 1 {name} với {price} quân công?\nMón mua về khoá giao dịch."
+    },
+    "siege": {
+      "schedule": "Khởi binh từ thứ Hai đến thứ Bảy. {war}.",
+      "failed": "Chưa tải được thông tin châu.",
+      "points": "Điểm sứ quân: {clan}, của bạn: {mine}.",
+      "day": {
+        "sun": "Chủ nhật",
+        "mon": "thứ Hai",
+        "tue": "thứ Ba",
+        "wed": "thứ Tư",
+        "thu": "thứ Năm",
+        "fri": "thứ Sáu",
+        "sat": "thứ Bảy"
+      },
+      "phase": {
+        "waiting": "Đã chốt danh sách khởi binh. {war}.",
+        "running": "Đang Công thành đến {to}.",
+        "ended": "Công thành tuần này đã kết thúc."
+      },
+      "status": {
+        "no_clan": "Bạn chưa ở sứ quân nào",
+        "none": "Chưa khởi binh châu nào",
+        "declared": "Đã khởi binh châu {name}"
+      },
+      "row": {
+        "title": "{id}. {name}",
+        "holder": "Cấp {level}, Chủ châu: {holder}",
+        "free": "Cấp {level}, Chưa có chủ",
+        "declared": "Khởi binh: {count}",
+        "holding": "Đang giữ",
+        "mine": "Đã khởi binh"
+      },
+      "detail": {
+        "title": "Quyền lợi giữ châu (một tuần): {name}",
+        "perk": "- Riêng châu: {perk}",
+        "line": "- {text}"
+      },
+      "perk": {
+        "xu": "+{n}% Xu khóa nhặt được",
+        "stone": "Đá rơi {n}% (thường {normal}%)",
+        "raid": "+{n} lượt Tiễu phỉ mỗi tuần",
+        "warlord": "+{n} lượt Phỉ tướng mỗi tuần (sứ quân cấp 3 trở lên)",
+        "raid_warlord": "+{raid} lượt Tiễu phỉ và +{warlord} lượt Phỉ tướng mỗi tuần (sứ quân cấp 3 trở lên)"
+      },
+      "benefit": {
+        "tax": "Thuế châu vào quỹ: {xu} + {per} x cấp map Xu và {prestige} Thanh thế",
+        "gift": "Chủ soái nhận {gifts}",
+        "gift_item": "{qty} {name}",
+        "stay": "Dành cho thành viên ở sứ quân từ {days} ngày, từ trước giờ chốt danh sách",
+        "points": "Công thành: thắng Lính +{soldier} điểm, thắng Tướng +{general} điểm",
+        "best": "Điểm cao nhất tuần này: {best}"
+      },
+      "button": {
+        "declare": "Khởi binh",
+        "switch": "Đổi sang châu này",
+        "cancel": "Huỷ khởi binh"
+      },
+      "reason": {
+        "no_clan": "Gia nhập một sứ quân để tranh châu",
+        "not_leader": "Chỉ Chủ soái mới khởi binh được",
+        "closed": "Đã chốt danh sách khởi binh tuần này"
+      },
+      "confirm": {
+        "declare": "Khởi binh châu {name}? {war}.",
+        "switch": "Đổi khởi binh từ châu {from} sang châu {to}?",
+        "cancel": "Huỷ khởi binh châu {name}?"
+      }
+    }
+  },
+  "clan_war": {
+    "title": "Tranh Bá Sứ Quân",
+    "phase": {
+      "closed": "Chưa mở",
+      "open": "Chuẩn bị",
+      "boss": "Săn Boss",
+      "slaughter": "Tàn Sát",
+      "over": "Đã kết thúc"
+    },
+    "hud": {
+      "clan": "Sứ quân",
+      "clan_ranked": "Sứ quân (hạng {rank})",
+      "mine": "Bạn",
+      "streak": "Liên Trảm {n}",
+      "protected": "Bảo vệ {secs} giây",
+      "ranking": "Xếp hạng"
+    },
+    "ranking": {
+      "title": "Xếp hạng Tranh Bá",
+      "tab_boss": "Sát Thương Boss",
+      "tab_pk": "Chiến PK",
+      "head_clan": "Sứ quân",
+      "head_damage": "Sát thương",
+      "head_points": "Điểm",
+      "empty": "Chưa có sứ quân nào có hạng",
+      "not_ranked": "Sứ quân của bạn chưa có hạng",
+      "no_clan": "Bạn chưa ở sứ quân nào"
+    },
+    "reason": {
+      "not_slaughter": "Chưa tới giờ Tàn Sát",
+      "same_clan": "Không thể khiêu chiến người cùng sứ quân",
+      "over": "Tranh Bá Sứ Quân đã kết thúc"
+    },
+    "zone": "Tranh Bá",
+    "zone_numbered": "Tranh Bá · Khu {zone}"
+  },
+  "community": {
+    "title": "Cộng đồng",
+    "type": {
+      "group": "Nhóm Facebook",
+      "other": "Cộng đồng"
+    }
+  },
+  "content": {
+    "ask": {
+      "need_data": "Cần tải dữ liệu game!",
+      "new_update": "Phát hiện có bản cập nhật mới!",
+      "refuse": "Từ chối",
+      "size": "\nDung lượng cần tải: {size}\nBạn có muốn tải về không?"
+    },
+    "error": {
+      "boot_failed": "Không khởi động được dữ liệu game.\nVui lòng thử lại.",
+      "check_network": "\nVui lòng kiểm tra kết nối mạng rồi thử lại.",
+      "code": "\n(Mã lỗi: M-{code})",
+      "download_failed": "Tải dữ liệu thất bại.",
+      "unfinished": "Dữ liệu game đang dở dang và không kết nối được máy chủ.",
+      "unreachable": "Không thể kết nối tới máy chủ."
+    },
+    "status": {
+      "checking": "Đang tải thông tin dữ liệu...",
+      "downloading": "Đang tải dữ liệu...",
+      "loading": "Đang nạp dữ liệu..."
+    }
+  },
+  "craft": {
+    "bench": {
+      "rate": "{name}: {rate}% thành công",
+      "rate_either": "{a} ({a_input}) hoặc {b} ({b_input}): {rate}% thành công"
+    },
+    "error": {
+      "already_picked": "Vật phẩm này đã được chọn rồi",
+      "enough": "Đã đủ nguyên liệu cần thiết",
+      "ice_lack": "Cần {need} {name} (đang có {have})",
+      "item_changed": "Vật phẩm đã thay đổi, vui lòng chọn lại.",
+      "not_enough": "Chưa đủ nguyên liệu. Vui lòng thử lại!",
+      "not_suitable": "Vật phẩm không phù hợp"
+    },
+    "fee": {
+      "locked_note": "Dùng Xu khóa thì trang bị chế ra khoá giao dịch",
+      "xu_or_locked": "Xu khóa hoặc Xu"
+    },
+    "menu": {
+      "gear_ask": "Cậu muốn chế tạo món gì?",
+      "tier_ask_prefix": "Chế tạo ",
+      "tier_ask_suffix": " cần:"
+    },
+    "note": {
+      "ice_sword": "Kim Thạch, Huyết Thạch khoá dùng trước, có dùng thì Băng Kiếm khoá giao dịch",
+      "wings_fail": "Thất bại mất 1 mảnh + 50 Kim Thạch + 50 Huyết Thạch",
+      "wings_lock": "Kim Thạch, Huyết Thạch khoá dùng trước, có dùng thì cánh khoá giao dịch"
+    },
+    "result": {
+      "again": "Chế tiếp",
+      "fail": "|1|Kết hợp thất bại",
+      "ok": "|2|Kết hợp thành công"
+    },
+    "title": {
+      "gear": "Chế tạo trang bị",
+      "ice_sword": "Chế tạo Băng Kiếm",
+      "wings": "Chế tạo cánh"
+    }
+  },
+  "donate": {
+    "bank": "Ngân hàng",
+    "closed": "Donate chưa mở, quay lại sau nhé. Cảm ơn bạn đã quan tâm và đồng hành cùng game!",
+    "copy": "Chép",
+    "custom": "Nhập số tiền khác",
+    "hint": "Quét mã bằng app ngân hàng, hoặc lưu ảnh rồi chọn ảnh trong app. Giữ nguyên nội dung để game ghi nhận.",
+    "holder": "Chủ tài khoản",
+    "loading": "Đang tải...",
+    "memo": "Nội dung",
+    "memo_copied": "Đã chép nội dung chuyển khoản",
+    "money": "{amount} đ",
+    "no_code": "Nhập số tiền hợp lệ để hiện mã QR",
+    "number": "Số tài khoản",
+    "number_copied": "Đã chép số tài khoản",
+    "pick": "Chọn số tiền donate",
+    "purpose": "Tiền donate dùng để phát triển game lâu dài.",
+    "rule": "Tối thiểu {min} đ",
+    "rule_step": "Tối thiểu {min} đ, là bội của {step} đ",
+    "save": "Lưu ảnh QR",
+    "save_failed": "Không lưu được ảnh, bạn chụp màn hình giúp nhé",
+    "saved_folder": "Đã lưu ảnh mã QR vào thư mục Pictures/AnhHungLoanThe",
+    "saved_gallery": "Đã lưu ảnh mã QR vào thư viện ảnh",
+    "thanks": "Cảm ơn bạn đã giúp game sống lâu hơn!",
+    "title": "Donate",
+    "voluntary": "Donate là tự nguyện, bao nhiêu cũng quý."
+  },
+  "events": {
+    "lucky": {
+      "title": "Lật hình may mắn"
+    }
+  },
+  "friends": {
+    "confirm": {
+      "delete": "Xóa {name} khỏi danh sách bạn bè?"
+    },
+    "error": {
+      "already_added": "{name} đã có trong danh sách bạn bè"
+    },
+    "list": {
+      "empty": "Chưa có bạn bè."
+    },
+    "popup": {
+      "chat": "Chat với {name}",
+      "delete": "Xóa"
+    },
+    "row": {
+      "offline": "Lv {level} - Đang offline",
+      "online": "Lv {level} - Đang online"
+    },
+    "window": {
+      "title": "Bạn bè"
+    }
+  },
+  "giftcode": {
+    "error": {
+      "empty": "Bạn chưa nhập mã quà tặng.",
+      "not_connected": "Chưa nối máy chủ"
+    },
+    "mock": {
+      "already_used": "Nhân vật này đã dùng mã rồi"
+    }
+  },
+  "guide": {
+    "newbie": {
+      "function_button": "Chạm vào nút \"Menu\"",
+      "guide_tile": "Chọn \"Cẩm nang\" để mở bảng cẩm nang",
+      "hud_gauge": "Chạm vào khung nhân vật để mở bảng thông tin nhân vật",
+      "intro": {
+        "controls": "Đây là khu vực điều khiển.\nDi chuyển nhân vật và tấn công.",
+        "menu": "Cuối cùng là khu vực menu.\nGồm menu chính và các phím chức năng.",
+        "quest": "Tiếp theo là khu vực hiển thị nhiệm vụ hiện tại của bạn."
+      },
+      "potential_add_one": "Bấm \"Cộng +1\" để cộng 1 điểm\nvào {stat}",
+      "potential_close": "Đóng bảng cộng điểm để tiếp tục",
+      "potential_plus": "Bấm \"+\" để cộng điểm vào\n{stat}, chỉ số chính của hệ",
+      "potential_tab": "Chọn \"Chỉ số\" để cộng\nđiểm tiềm năng",
+      "potential_wrong_stat": "Đóng bảng này để cộng vào\n{stat}, chỉ số chính của hệ",
+      "skill_first": "Chọn kỹ năng đầu tiên",
+      "skill_tab": "Chọn \"Kỹ năng\" để dùng\nđiểm kỹ năng",
+      "skill_upgrade": "Bấm \"Nâng cấp\" để cộng\n1 điểm kỹ năng",
+      "tab_skills": "Chọn \"Kỹ năng\" để xem thông tin kỹ năng",
+      "tab_stats": "Chọn \"Chỉ số\" để xem thông tin tiềm năng",
+      "welcome": "Chào mừng bạn đến với thế giới của Anh Hùng Loạn Thế!"
+    },
+    "window": {
+      "empty": "Không có nội dung Cẩm nang.",
+      "title": "Cẩm nang"
+    }
+  },
+  "hud": {
+    "cluster": {
+      "auto": "Tự động",
+      "bach_ho": "Bạch Hổ",
+      "bao_dien": "Bảo điển",
+      "events": "Sự kiện",
+      "welfare": "Phúc lợi"
+    },
+    "effect": {
+      "close": "Đóng",
+      "lock_body": "Đang khóa kinh nghiệm, còn {left}.\nGỡ bỏ thì đánh quái nhận kinh nghiệm bình thường, thời gian còn lại sẽ mất.",
+      "lock_remove": "Gỡ bỏ",
+      "time": {
+        "days": "{days} ngày",
+        "days_hours": "{days} ngày {hours} giờ",
+        "hours": "{hours} giờ",
+        "hours_minutes": "{hours} giờ {minutes} phút",
+        "minutes": "{minutes} phút",
+        "under_minute": "dưới 1 phút"
+      },
+      "x2_body": "Đang nhận gấp đôi kinh nghiệm, còn {left}."
+    },
+    "logout": {
+      "ask": "Bạn có muốn đăng xuất không?"
+    },
+    "todo": {
+      "titles": "Danh hiệu"
+    }
+  },
+  "item": {
+    "action": {
+      "bind_ask": "Sau khi sử dụng, ",
+      "bind_ask_end": " sẽ bị khóa. Bạn có muốn sử dụng không?",
+      "drop": "Vứt bỏ",
+      "drop_ask": "Bạn có chắc là muốn vứt bỏ ",
+      "drop_ask_end": " này không?",
+      "equip": "Trang bị",
+      "open": "Mở",
+      "repair": "Sửa chữa",
+      "repair_ask": "Bạn có chắc là muốn sửa chữa ",
+      "repair_ask_end": " búa.",
+      "repair_ask_mid": " này không? Cần ",
+      "repair_need": "Cần ",
+      "repair_need_end": " búa để sửa chữa",
+      "repair_never": "Không thể sửa chữa",
+      "repairing": "Đang sửa chữa...",
+      "unequip": "Cởi ra",
+      "use": "Sử dụng"
+    },
+    "choose": {
+      "ask": "Mở {box}, nhận ngẫu nhiên 1 món loại {kind}?",
+      "note": "Chọn loại đồ, món trong loại đó ra ngẫu nhiên",
+      "title": "Chọn loại đồ - {item}"
+    },
+    "info": {
+      "durability": "Độ bền: {now}/{max}",
+      "gender_female": "Đồ giành cho NỮ",
+      "gender_male": "Đồ giành cho NAM",
+      "level": "Yêu cầu cấp: {level}",
+      "quality": "Phẩm chất: ",
+      "term_days": "Hạn dùng: {days} ngày, tính từ lần mặc đầu",
+      "term_ended": "Đã hết hạn",
+      "term_forever": "Hạn dùng: vĩnh viễn",
+      "term_left": "Còn hạn: {left}",
+      "term_left_days": "Còn hạn: {d} ngày {clock}",
+      "term_soon": "Sắp hết hạn",
+      "unknown_name": "Vật phẩm {id}"
+    },
+    "open_fee": {
+      "ask": "Đập 1 ",
+      "ask_end": ". Bạn có muốn đập không?",
+      "ask_mid": " mất ",
+      "no_xu": "Bạn không đủ Xu để đập trứng, Bạn có muốn nạp không",
+      "no_xu_locked": "Bạn không đủ Xu khóa để đập trứng",
+      "no_xu_no_topup": "Bạn không đủ Xu để đập trứng"
+    },
+    "open_many": {
+      "all": "Mở hết",
+      "ask": "Mở bao nhiêu {item}? (có {have})",
+      "fee": "Tốn {fee} {currency}"
+    },
+    "quality": {
+      "common": "Thường",
+      "epic": "Sử Thi",
+      "precious": "Quý",
+      "rare": "Hiếm"
+    },
+    "set": {
+      "attack": "% tấn công",
+      "attack_and": "% tấn công, +",
+      "full": "Đủ ",
+      "full_end": " món: ",
+      "full_more": " món: thêm ",
+      "header": "Bộ cùng hệ (",
+      "hp": "% sinh lực",
+      "match": "Đúng hệ nhân vật: +",
+      "match_end": "% chỉ số trang bị",
+      "same_element_only": "Chỉ tính món đúng hệ"
+    },
+    "stat": {
+      "unknown": "{number} (chỉ số {stat})"
+    },
+    "type": {
+      "armor": "Áo",
+      "costume": "Cải trang",
+      "default": "Vật phẩm",
+      "egg": "Trứng, bảo rương",
+      "exp": "Tăng Kinh Nghiệm",
+      "hammer": "Búa",
+      "hat": "Nón",
+      "necklace": "Dây chuyền",
+      "pet": "Thú cưng",
+      "potion": "Bình",
+      "reset_points": "Tẩy điểm",
+      "ring": "Nhẫn",
+      "shoes": "Giày",
+      "stone": "Đá nâng cấp",
+      "title": "Danh hiệu",
+      "weapon": "Vũ khí",
+      "wings": "Cánh"
+    }
+  },
+  "lobby": {
+    "button": {
+      "battle_soon": "Đánh thử (sắp có)",
+      "enter_map": "Vào bản đồ"
+    },
+    "info": {
+      "account": "Tài khoản: {username}{owner}\nMáy chủ: {server}\nNhân vật: {name}, cấp {level}\n\n",
+      "intro": "Đây là sảnh chờ. Vào bản đồ để xem Làng Thanh Khê (chưa nối server); trận đấu nối vào ở bước sau."
+    },
+    "who": {
+      "element": "   ·   Hệ {element}",
+      "name_level": "{name}   ·   Cấp {level}"
+    }
+  },
+  "login": {
+    "busy": "Đang đăng nhập...",
+    "button": {
+      "login": "ĐĂNG NHẬP",
+      "register": "ĐĂNG KÝ"
+    },
+    "captcha": {
+      "relogin": "Mất kết nối, cần đăng nhập lại. {reason}",
+      "unavailable": "Chưa lấy được mã xác nhận, hãy bấm Đăng nhập lại."
+    },
+    "device": {
+      "expired": "Ghi nhớ đăng nhập trên máy này đã hết hạn, hãy nhập lại mật khẩu."
+    },
+    "field": {
+      "username": "Tên tài khoản"
+    },
+    "forgot": "Quên mật khẩu?",
+    "net_mode": {
+      "offline": "Chế độ: Offline (không cần server) ▸ bấm để đổi",
+      "online": "Chế độ: Online · {name}({host}:{port}) ▸ bấm để đổi"
+    },
+    "registered": "Đăng ký thành công, mời bạn đăng nhập",
+    "remember": "Ghi nhớ đăng nhập",
+    "title": "ĐĂNG NHẬP",
+    "verify": {
+      "busy": "Vui lòng chờ...",
+      "button": {
+        "later": "Để sau",
+        "resend": "GỬI LẠI MÃ",
+        "send": "GỬI MÃ",
+        "submit": "XÁC MINH",
+        "wait": "GỬI LẠI ({seconds})"
+      },
+      "error": {
+        "code_short": "Hãy nhập đủ {digits} số trong thư"
+      },
+      "has_code": "Mã đã gửi trước đó vẫn dùng được, hãy nhập mã trong thư.",
+      "help": "Sai Gmail? Hãy liên hệ quản trị viên để đổi.",
+      "intro": "Bấm Gửi mã để nhận mã 6 số qua Gmail đã đăng ký",
+      "intro_sent": "Nhập mã 6 số trong thư gửi tới Gmail đã đăng ký",
+      "needed": "Tài khoản cần xác minh Gmail, hãy đăng nhập lại",
+      "title": "Xác minh Gmail"
+    }
+  },
+  "lucky": {
+    "button": {
+      "flip10": "Lật x10"
+    },
+    "error": {
+      "pick": "Vui lòng chọn 1 ô để lật"
+    },
+    "event": {
+      "count": "{n}/{need}",
+      "ended": "Đợt sự kiện đã kết thúc",
+      "ends": "Kết thúc: {time}",
+      "gift": "Quà mốc {need} lượt",
+      "gift_sent": "Quà mốc {need} lượt: đã gửi vào Hòm thư",
+      "progress": "Đã lật {count} lượt · {time}",
+      "progress_wrap": "Đã lật {count} lượt\n{time}",
+      "starts": "Chưa bắt đầu, mở lúc {time}"
+    },
+    "text": {
+      "flips": "Số lượt lật còn lại của bạn là: ",
+      "milestone_mailed": "Đạt mốc {need} lượt: quà đã gửi vào Hòm thư",
+      "received": "Bạn nhận được: "
+    }
+  },
+  "mail": {
+    "ask": {
+      "delete": "Bạn có muốn xóa thư này không?",
+      "delete_all": "Bạn có muốn xóa tất cả thư đã nhận không?",
+      "send": "Gửi thư cho {to} kèm {slots} món, phí {fee} Xu?"
+    },
+    "error": {
+      "delete_gift": "Thư còn quà chưa nhận, hãy nhận quà trước khi xoá",
+      "locked_item": "Vật phẩm không thể gửi!",
+      "no_item": "Chưa chọn vật phẩm để gửi!",
+      "no_recipient": "Chưa nhập tên người nhận",
+      "no_title": "Chưa nhập chủ đề",
+      "too_many": "Chỉ đính kèm được tối đa 6 vật phẩm"
+    },
+    "notice": {
+      "new_mail": "Bạn có thư mới: {title}"
+    },
+    "offline": {
+      "claimed_n": "Đã nhận quà của {n} thư",
+      "deleted_n": "Đã xoá {n} thư",
+      "not_enough_quantity": "Không đủ số lượng để gửi",
+      "nothing_to_claim": "Không có quà nào để nhận",
+      "nothing_to_delete": "Không có thư nào để xoá (thư còn quà không bị xoá)",
+      "sent_to": "Đã gửi thư cho {to}"
+    },
+    "send": {
+      "attach": "Đính kèm:",
+      "body": "Nội dung:",
+      "body_hint": "Nội dung (không bắt buộc)",
+      "fee_prefix": "Phí gửi thư: ",
+      "fee_suffix": " Xu",
+      "no_sendable": "Không có món nào gửi được",
+      "send": "Gửi thư",
+      "subject": "Chủ đề:",
+      "subject_hint": "Chủ đề",
+      "to": "Người nhận:",
+      "to_hint": "Tên nhân vật"
+    },
+    "sender": {
+      "system": "Hệ Thống"
+    },
+    "sent": {
+      "detail_to": "Người nhận: ",
+      "none": "Chưa gửi thư nào.",
+      "to": "Gửi: ",
+      "waiting": "chưa nhận"
+    },
+    "tab": {
+      "list": "Danh sách thư",
+      "send": "Gửi thư",
+      "sent": "Thư đã gửi"
+    },
+    "time": {
+      "days_ago": "{n} ngày trước",
+      "hours_ago": "{n} giờ trước",
+      "just_now": "Vừa xong",
+      "minutes_ago": "{n} phút trước",
+      "yesterday": "Hôm qua"
+    },
+    "window": {
+      "claim": "Nhận",
+      "claim_all": "Nhận hết",
+      "claimed": "Đã nhận",
+      "delete": "Xóa",
+      "delete_all": "Xóa hết",
+      "from": "Người gửi: {sender}    {time}",
+      "gift": "quà",
+      "loading_body": "Đang tải nội dung…",
+      "no_item": "(Không có vật phẩm)",
+      "pick": "Chọn thư để xem nội dung.",
+      "title": "HÒM THƯ"
+    }
+  },
+  "map": {
+    "drop": {
+      "pick": "Nhặt",
+      "skip": "Bỏ qua"
+    },
+    "gate": {
+      "enter": "Vào"
+    }
+  },
+  "market": {
+    "ask": {
+      "buy": "Mua {name} với giá {price} {currency}?",
+      "cancel": "Thu hồi {name} về hành trang?",
+      "extend": "Gia hạn {name} thêm {hours} giờ, phí {fee} Xu?",
+      "sell": "Đăng bán {name} với giá {price} {currency}? Phí đăng bán {fee} Xu."
+    },
+    "button": {
+      "buy": "Mua",
+      "cancel": "Thu hồi",
+      "extend": "Gia hạn",
+      "withdraw": "Rút về"
+    },
+    "detail": {
+      "expired": "Hết hạn",
+      "price": "Giá bán",
+      "seller": "Người bán",
+      "time_left": "Thời gian còn"
+    },
+    "error": {
+      "bad_price": "Giá bán phải từ {min} tới {max} {currency}",
+      "kim_off": "Chợ trời đang tạm ngừng rao bán bằng Kim"
+    },
+    "filter": {
+      "any": "Xu + Kim",
+      "kim": "Chỉ Kim",
+      "xu": "Chỉ Xu"
+    },
+    "list": {
+      "empty": "Chưa có vật phẩm nào.",
+      "expired": "Hết hạn, sẽ về hộp thư",
+      "price": "Giá: {price}"
+    },
+    "notice": {
+      "bought": "Mua vật phẩm thành công!",
+      "extended": "Gia hạn vật phẩm thành công"
+    },
+    "offline": {
+      "gone": "Vật phẩm không còn trên chợ",
+      "taken_back": "Đã nhận lại vật phẩm {name}"
+    },
+    "page": {
+      "number": "Trang {page}/{pages}"
+    },
+    "search": {
+      "hint": "Tên vật phẩm",
+      "no_match": "Không có vật phẩm nào khớp."
+    },
+    "sell": {
+      "currency": "Bán bằng",
+      "fee": "Phí đăng bán ",
+      "fee_end": " giờ",
+      "fee_mid": " Xu, bán trong ",
+      "kim_fee": "Bán bằng Kim: phí chợ {percent}%, giá {min} – {max} Kim",
+      "no_sellable": "Không có món nào rao bán được",
+      "pick_prompt": "Chọn vật phẩm trong hành trang để rao bán",
+      "price": "Giá bán ({currency})",
+      "price_hint": "Nhập giá",
+      "quantity": "Số lượng",
+      "title": "Rao bán"
+    },
+    "selling": {
+      "empty": "Bạn chưa ký gửi vật phẩm nào."
+    },
+    "sort": {
+      "newest": "Mới nhất",
+      "price_down": "Giá giảm",
+      "price_up": "Giá tăng"
+    },
+    "tab": {
+      "buy": "Mua",
+      "sell": "Bán",
+      "selling": "Đang bán"
+    },
+    "time": {
+      "hours": "{h} giờ",
+      "hours_minutes": "{h} giờ {m} phút",
+      "minutes": "{m} phút",
+      "under_minute": "Dưới 1 phút"
+    },
+    "window": {
+      "title": "Chợ trời"
+    }
+  },
+  "menu": {
+    "group": {
+      "character": "Nhân vật",
+      "shop": "Thương quán",
+      "social": "Xã hội",
+      "system": "Hệ thống"
+    },
+    "item": {
+      "bao_dien": "Bảo điển",
+      "character": "Nhân vật",
+      "clan": "Sứ quân",
+      "community": "Cộng đồng",
+      "donate": "Donate",
+      "friends": "Bạn bè",
+      "guide": "Cẩm nang",
+      "logout": "Đăng xuất",
+      "look": "Ngoại hình",
+      "market": "Chợ trời",
+      "quests": "Nhiệm vụ",
+      "ranking": "BXH",
+      "rename": "Đổi tên",
+      "security": "Bảo mật",
+      "settings": "Cài đặt",
+      "titles": "Danh hiệu",
+      "topup": "Nạp Kim",
+      "world": "Thế Giới"
+    },
+    "title": "Menu",
+    "todo": {
+      "text": "Chưa làm"
+    }
+  },
+  "net": {
+    "error": {
+      "bad_packet": "Gói từ server sai: {reason}",
+      "client_closed": "Client đóng kết nối",
+      "closed": "Kết nối đã đóng",
+      "closed_in_handshake": "Kết nối đã đóng khi đang bắt tay",
+      "connect_failed": "Không kết nối được {uri}: {reason}",
+      "connect_once": "Mỗi GameConnection chỉ kết nối một lần",
+      "connect_timeout": "Không kết nối được {uri} sau {seconds:0} s",
+      "inbox_full": "Quá {count} gói chưa xử lý (game ở nền quá lâu)",
+      "keepalive_expired": "Máy chủ không trả lời gói giữ kết nối",
+      "kicked": "Bị đẩy ra khỏi máy chủ",
+      "lost": "Mất kết nối: {reason}",
+      "no_reply": "Không nhận được gói {opcode} sau {seconds:0} s",
+      "not_connected": "Chưa kết nối máy chủ",
+      "probe_expired": "Máy chủ không trả lời sau khi mở lại game",
+      "protocol_mismatch": "Server dùng giao thức {server}, client dùng {client}",
+      "request_timeout": "Máy chủ không trả lời sau {seconds:0} s",
+      "send_failed": "Gửi gói lỗi: {reason}",
+      "server_closed": "Server đã đóng kết nối",
+      "server_closed_frame": "Server đóng kết nối ({frame})",
+      "server_closed_in_handshake": "Server đóng kết nối khi bắt tay",
+      "server_error": "Máy chủ báo lỗi",
+      "unexpected_reply": "Server trả {frame} thay cho Welcome"
+    },
+    "frame": {
+      "text": "gói {opcode} ({bytes} byte)"
+    },
+    "uri": {
+      "empty": "Địa chỉ server trống",
+      "invalid": "Địa chỉ server sai: {text} (ví dụ tcp://127.0.0.1:7777)",
+      "path": "Địa chỉ server không có đường dẫn: {text}",
+      "scheme": "Chưa hỗ trợ kiểu kết nối {scheme}:// (chỉ có tcp://)"
+    }
+  },
+  "privilege": {
+    "progress": {
+      "prefix": "Đã nạp ",
+      "suffix": " Kim"
+    },
+    "row": {
+      "claim": "Nhận",
+      "claimed": "Đã nhận",
+      "not_reached": "Chưa đạt",
+      "suffix": " Kim"
+    },
+    "tab": {
+      "bao_dien": "Bảo Điển",
+      "recharge": "Nạp tích lũy"
+    },
+    "window": {
+      "claim_all": "Nhận tất cả",
+      "claimable": "Có phần thưởng đang chờ nhận",
+      "end_prefix": "Kết thúc vào lúc: ",
+      "loading": "Đang tải…",
+      "no_milestones": "Chương trình này chưa có mốc nào",
+      "no_program": "Hiện chưa có chương trình nào",
+      "nothing_claimable": "Chưa có phần thưởng nào nhận được",
+      "title": "Đặc quyền"
+    }
+  },
+  "profile": {
+    "error": {
+      "name_chars": "Tên chỉ gồm chữ không dấu (hoa, thường) và số",
+      "name_empty": "Chưa nhập tên mới",
+      "name_length": "Tên mới từ {min} đến {max} ký tự",
+      "not_enough_xu_lock": "Không đủ Xu khóa để thực hiện",
+      "off": "Tính năng đang tắt",
+      "same_name": "Tên mới trùng tên đang dùng"
+    },
+    "have_label": "Đang có:",
+    "look": {
+      "ask": "Đổi ngoại hình với giá {price} {currency}?",
+      "default": "Mặc định",
+      "row": {
+        "face": "Khuôn mặt",
+        "hair": "Kiểu tóc",
+        "hair_color": "Màu tóc",
+        "skin": "Màu da"
+      },
+      "save": "Lưu",
+      "title": "Ngoại hình"
+    },
+    "price_label": "Giá:",
+    "price_unknown": "...",
+    "rename": {
+      "ask": "Đổi tên thành {name} với giá {price} {currency}?",
+      "button": "Đổi tên",
+      "current": "Tên hiện tại: {name}",
+      "hint": "Nhập tên mới",
+      "rule": "Tên dài {min} - {max} ký tự, chỉ gồm chữ không dấu (a-z, A-Z) và số.",
+      "title": "Đổi tên"
+    }
+  },
+  "quest": {
+    "error": {
+      "level_too_low": "Chưa đủ cấp để tới bản đồ này",
+      "no_route": "Không tìm được đường tới đích",
+      "not_ready": "Chức năng đang được cập nhật.",
+      "not_routable": "Bước này không tự tìm đường được",
+      "stuck": "Bị kẹt, đã dừng tìm đường"
+    },
+    "hud": {
+      "await_reward": "Chờ nhận thưởng",
+      "hint_finding": "Đang tìm đường...",
+      "hint_idle": "Ấn để tìm đường",
+      "none": "Chưa có nhiệm vụ",
+      "tab_arena": "Đấu trường",
+      "tab_arena_short": "Đấu",
+      "tab_main": "Chính",
+      "tab_side": "Phụ"
+    },
+    "notice": {
+      "completed": "Hoàn thành {name}",
+      "completed_rewards": "Hoàn thành {name}: {rewards}"
+    },
+    "path": {
+      "no_boss": "Không thấy boss trên bản đồ"
+    },
+    "tab": {
+      "main": "Chính",
+      "side": "Phụ"
+    },
+    "window": {
+      "empty": "Chưa có thông tin nhiệm vụ.",
+      "title": "Nhiệm vụ"
+    }
+  },
+  "ranking": {
+    "column": {
+      "level": "Cấp",
+      "level_full": "Cấp độ",
+      "total_level": "Tổng cấp"
+    },
+    "head": {
+      "name": "Tên nhân vật",
+      "rank": "Hạng"
+    },
+    "row": {
+      "reached_at": "Đạt lúc {time}"
+    },
+    "tab": {
+      "clan": "Sứ quân",
+      "master": "Cao thủ",
+      "upgrade": "Cường hoá",
+      "zones": "12 châu"
+    },
+    "window": {
+      "empty": "Chưa có dữ liệu xếp hạng.",
+      "not_ranked": "Bạn chưa có tên trong bảng",
+      "title": "Bảng xếp hạng"
+    }
+  },
+  "register": {
+    "busy": "Đang đăng ký...",
+    "button": {
+      "submit": "Đăng ký ngay",
+      "captcha_refresh": "Đổi mã"
+    },
+    "error": {
+      "failed": "Chưa thể tạo tài khoản. Vui lòng thử lại.",
+      "captcha_empty": "Nhập mã xác nhận trong ảnh."
+    },
+    "field": {
+      "birth_date": "Ngày sinh",
+      "captcha": "Mã xác nhận",
+      "confirm": "Nhập lại mật khẩu",
+      "email": "Email Gmail VD: tenban@gmail.com",
+      "full_name": "Họ và tên",
+      "username": "Tên đăng nhập"
+    },
+    "note": {
+      "email": "Nhập đúng Gmail bạn đang dùng để nhận mã xác minh."
+    },
+    "title": "Đăng ký"
+  },
+  "security": {
+    "title": "Bảo mật",
+    "busy": "Vui lòng chờ...",
+    "gmail": {
+      "title": "Gmail",
+      "none": "Tài khoản chưa có Gmail",
+      "verified": "Đã xác minh",
+      "unverified": "Chưa xác minh",
+      "off": "Chưa xác minh (máy chủ chưa bật xác minh)",
+      "verify": "Xác minh",
+      "change": "Đổi Gmail",
+      "help": "Sai Gmail? Đóng hộp này rồi bấm Đổi Gmail."
+    },
+    "password": {
+      "title": "Đổi mật khẩu",
+      "current": "Mật khẩu hiện tại",
+      "new": "Mật khẩu mới",
+      "confirm": "Nhập lại mật khẩu",
+      "save": "Lưu mật khẩu"
+    }
+  },
+  "self": {
+    "bag": {
+      "sort": "Sắp xếp"
+    },
+    "hide_costume": "Ẩn Cải Trang",
+    "hide_hat": "Ẩn Nón",
+    "hide_stats": "Ẩn Chỉ Số",
+    "stat": {
+      "accuracy": "Chính Xác",
+      "agility": "Thân Pháp",
+      "attack": "Tấn Công",
+      "crit": "Chí Mạng",
+      "defense": "P.Thủ",
+      "dodge": "Né Tránh",
+      "hp": "Sinh Lực",
+      "inner": "Nội Lực",
+      "strength": "Cường Lực",
+      "vitality": "Thể Lực",
+      "fame": "Danh Vọng"
+    },
+    "stats": {
+      "potential_title": "ĐIỂM TIỀM NĂNG",
+      "title": "CHỈ SỐ"
+    },
+    "tab": {
+      "gear": "Trang bị",
+      "skills": "Kỹ năng",
+      "stats": "Chỉ số"
+    },
+    "toast": {
+      "id_copied": "Đã sao chép ID"
+    },
+    "window": {
+      "title": "Bản thân"
+    }
+  },
+  "settings": {
+    "battle": {
+      "board_mark_portrait": "tối đa 110 %"
+    },
+    "button": {
+      "block_list": "Danh sách chặn (0)",
+      "delete_account": "Xóa tài khoản"
+    },
+    "check": {
+      "weapon_fx": "Hiệu ứng vũ khí người khác"
+    },
+    "idle": {
+      "keep_awake": "Giữ màn hình sáng khi tự động",
+      "minutes": "{minutes} phút",
+      "off": "Tắt"
+    },
+    "move": {
+      "dpad": "4 nút",
+      "joystick": "Joystick"
+    },
+    "notice": {
+      "boss": "Thông báo boss, chat thế giới"
+    },
+    "orientation": {
+      "landscape": "Ngang",
+      "portrait": "Dọc"
+    },
+    "restart": {
+      "landscape": "Cần mở lại game để chuyển sang màn hình ngang.\nThoát game ngay?",
+      "portrait": "Cần mở lại game để chuyển sang màn hình dọc.\nThoát game ngay?"
+    },
+    "row": {
+      "character_id": "ID nhân vật",
+      "move": "Di chuyển",
+      "orientation": "Hướng",
+      "power_saver": "Màn treo máy",
+      "time": "Thời gian",
+      "volume": "Âm lượng"
+    },
+    "section": {
+      "account": "TÀI KHOẢN",
+      "battle": "TRẬN ĐẤU",
+      "control": "ĐIỀU KHIỂN",
+      "idle": "TREO MÁY",
+      "notice": "THÔNG BÁO",
+      "scene": "KHUNG CẢNH",
+      "screen": "MÀN HÌNH",
+      "sound": "ÂM THANH",
+      "pickup": "NHẶT ĐỒ"
+    },
+    "sound": {
+      "effects": "Hiệu ứng",
+      "music": "Nhạc nền",
+      "on": "Bật âm thanh"
+    },
+    "time": {
+      "auto": "Tự động",
+      "day": "Sáng",
+      "dusk": "Hoàng hôn",
+      "night": "Đêm"
+    },
+    "title": "Cài đặt",
+    "pickup": {
+      "chest": "Tự nhặt rương rơi trong tầm sau trận",
+      "female": "Đồ nữ",
+      "male": "Đồ nam"
+    }
+  },
+  "shop": {
+    "ask": {
+      "prefix": "Mua ",
+      "total": "Tổng: "
+    },
+    "button": {
+      "buy": "Mua"
+    },
+    "cell": {
+      "sold_out": "Hết"
+    },
+    "error": {
+      "weekly_limit": "Đã hết lượt mua tuần này"
+    },
+    "info": {
+      "durability": "Độ bền: ",
+      "element": "Hệ: ",
+      "element_random": "Hệ: Ngẫu nhiên",
+      "level": "Yêu cầu cấp: ",
+      "price": "Giá mua: ",
+      "weekly_left": "Còn mua tuần này: ",
+      "weekly_reset": "Làm mới lượt mua: sáng thứ Hai"
+    },
+    "title": {
+      "giap_nam": "Giáp Nam",
+      "giap_nu": "Giáp Nữ",
+      "non_nam": "Nón Nam",
+      "non_nu": "Nón Nữ",
+      "trang_suc": "Trang sức",
+      "vat_pham": "Vật Phẩm",
+      "vu_khi": "Vũ Khí"
+    },
+    "window": {
+      "placeholder": "Chọn vật phẩm để xem thông tin.",
+      "title": "Cửa hàng"
+    }
+  },
+  "skill": {
+    "auto": {
+      "need_head": ", cần ",
+      "need_tail": " thành nội lực.",
+      "none_learned": "Chưa học kỹ năng nào.",
+      "not_used": "Không dùng kỹ năng (chạm vào một kỹ năng để chọn).",
+      "picked": "Đã chọn: "
+    },
+    "battle": {
+      "cost_prefix": "Tiêu hao nội lực: ",
+      "cost_suffix": " thành nội lực",
+      "no_skills": "Kiểu quyết đấu: Không chơi Tuyệt Chiêu",
+      "title": "Kỹ năng"
+    },
+    "check": {
+      "level_head": "Yêu cầu nhân vật đạt cấp ",
+      "maxed": "Kỹ năng đã đạt cấp tối đa!",
+      "points_head": "Cần ",
+      "points_tail": " điểm kỹ năng!",
+      "prerequisite_head": "Cần phải học kỹ năng ",
+      "prerequisite_tail": " trước!"
+    },
+    "detail": {
+      "conditions": "Điều kiện để học",
+      "current": "Cấp hiện tại: ",
+      "hint": "Chọn kỹ năng để xem chi tiết.",
+      "mana_head": "- Tiêu hao nội lực: ",
+      "mana_tail": " thành nội lực",
+      "max_level": "Cấp tối đa: ",
+      "maxed": "Đã đạt cấp tối đa",
+      "need_level": "+ Nhân vật đạt cấp: ",
+      "need_points_head": "+ Tiêu hao: ",
+      "need_points_tail": " điểm kỹ năng",
+      "need_skill": "+ Phải học: ",
+      "next": "Cấp kế tiếp: ",
+      "not_learned": "Chưa học",
+      "points": "Điểm kỹ năng: ",
+      "upgrade": "Nâng cấp"
+    },
+    "name": {
+      "bach_bang_chi_kiem": "Bách Băng Chi Kiếm",
+      "bach_loi_uy_vu": "Bách Lôi Uy Vũ",
+      "bang_dao_kich": "Băng Đao Kích",
+      "bang_long_chuong": "Băng Long Chưởng",
+      "bang_tien_thuat": "Băng Tiễn Thuật",
+      "chan_loi_ma_cong": "Chấn Lôi Ma Công",
+      "dai_luc_cong": "Đại Lực Công",
+      "doc_thuy_am_thuat": "Độc Thủy Ám Thuật",
+      "dung_nham_dia_nguc": "Dung Nham Địa Ngục",
+      "han_luu_thanh_thuy": "Hàn Lưu Thánh Thủy",
+      "hoa_cau_thuat": "Hỏa Cầu Thuật",
+      "hoa_kiem_thuat": "Hỏa Kiếm Thuật",
+      "hoa_long_chuong": "Hỏa Long Chưởng",
+      "hoa_phung_lieu_nguyen": "Hỏa Phụng Liêu Nguyên",
+      "huyet_loi_loan_tram": "Huyết Lôi Loạn Trảm",
+      "kim_cang_ho_the": "Kim Cang Hộ Thể",
+      "lien_hoan_loi_cau": "Liên Hoàn Lôi Cầu",
+      "liet_hoa_chi_kiem": "Liệt Hỏa Chi Kiếm",
+      "loi_than_nhap_the": "Lôi Thần Nhập Thể",
+      "loi_tien_cong": "Lôi Tiễn Công",
+      "mua_sao_bang": "Mưa Sao Băng",
+      "nghich_thuy_han_kiem": "Nghịch Thủy Hàn Kiếm",
+      "phich_lich_hoa_su": "Phích Lịch Hỏa Sư",
+      "thien_hoa_kich": "Thiên Hỏa Kích",
+      "thien_loi_oanh_kich": "Thiên Lôi Oanh Kích",
+      "tuyet_son_ap_dinh": "Tuyết Sơn Áp Đỉnh",
+      "xich_loi_cong": "Xích Lôi Công"
+    }
+  },
+  "smith": {
+    "keep": {
+      "title": "Chọn dòng Khai Linh giữ lại"
+    },
+    "batch": {
+      "amount": "{n} {name}",
+      "busy": "Đang ghép nhiều, bấm Dừng để dừng",
+      "button": "Ghép nhiều",
+      "done": "|2|Ghép xong {steps} lần, phí {fee} {currency}",
+      "gets": "Nhận được: {list}",
+      "go": "Ghép",
+      "label_locked": "Ghép đá khóa lên tới",
+      "label_unlocked": "Ghép đá không khóa lên tới",
+      "none_locked": "Không đủ đá khóa để ghép (cần 4 viên cùng cấp).\nĐá không khóa ghép ở Luyện đá [Xu].",
+      "none_unlocked": "Không đủ đá không khóa để ghép (cần 4 viên cùng cấp).\nĐá khóa ghép ở Luyện đá [Xu khóa].",
+      "nothing": "Không có đá nào ghép lên tới cấp này",
+      "progress": "Đang ghép đá... {done}/{total}",
+      "stopped": "|1|Đã dừng sau {steps} lần ghép, phí {fee} {currency}",
+      "summary": "{steps} lần ghép, chắc chắn thành công, phí {fee} {currency}",
+      "used": "Đã dùng: {list}"
+    },
+    "ring_quick": {
+      "amount": "{n} Nhẫn LN{tier}",
+      "button": "Ghép nhanh",
+      "confirm": "Ghép Nhẫn LN{from} lên LN{to} (tối đa {want} nhẫn)? Mỗi lần {rate}%, thất bại mất 1 nhẫn.",
+      "confirm_all": "Ghép Nhẫn LN{from} lên LN{to} (ghép tới khi hết nhẫn)? Mỗi lần {rate}%, thất bại mất 1 nhẫn.",
+      "estimate": "Ước tính: trung bình {x} nhẫn LN{from} cho {want} nhẫn LN{to}",
+      "estimate_each": "Ước tính: mỗi nhẫn LN{to} trung bình tốn {x} nhẫn LN{from}",
+      "from": "Từ:",
+      "gets": " Nhận {list}.",
+      "go": "Ghép",
+      "grid_not_empty": "Hãy bỏ hết nhẫn trong lưới trước khi dùng Ghép nhanh",
+      "intro": "Ghép liên tiếp 2 nhẫn cùng tầng lên tầng kế. Mỗi lần ghép có tỉ lệ thành công, thất bại mất 1 nhẫn (nhẫn khóa mất trước).",
+      "keep": "Giữ lại:",
+      "keep_value": "{n} Nhẫn LN{tier}",
+      "lost": " Mất {list}.",
+      "mode_both": "Cả hai",
+      "mode_locked": "Khóa",
+      "mode_unlocked": "K.khóa",
+      "none": "Chưa có tầng nhẫn nào đủ 2 nhẫn còn nguyên độ bền để ghép.",
+      "nothing": " Không nhận được nhẫn nào.",
+      "out_of_pairs": "Hết nhẫn để ghép.",
+      "rate_line": "Mỗi lần ghép {rate}%, thất bại mất 1 nhẫn.",
+      "reached": "Đã đủ {want} nhẫn LN{to}.",
+      "refused": "Máy chủ không ghép tiếp, đã dừng.",
+      "running": "Đang ghép lần {step}...",
+      "stopped": "Đã dừng.",
+      "summary": "Ghép {steps} lần: {ok} thành công, {fail} thất bại.",
+      "tier": "Nhẫn LN{tier}",
+      "tier_short": "LN{tier}",
+      "title": "Ghép nhanh",
+      "to": "Lên:",
+      "use": "Dùng nhẫn:",
+      "want": "Số nhẫn muốn có:",
+      "want_all": "Tới khi hết"
+    },
+    "busy": {
+      "prefix": "Đang "
+    },
+    "button": {
+      "fuse": "Kết hợp",
+      "pick_many": "Chọn nhiều"
+    },
+    "detail": {
+      "next_level": "Cấp kế tiếp"
+    },
+    "error": {
+      "already_picked": "Vật phẩm này đã được chọn rồi",
+      "enough": "Đã đủ nguyên liệu cần thiết",
+      "charm_grid_full": "Tối đa {max} bùa mỗi lần ghép",
+      "charm_same_kind": "Cần các bùa cùng loại, cùng cấp",
+      "fuse_grid_full": "Cần chọn đá số lượng 2 đến 24",
+      "grid_full": "Tối đa {max} viên đá",
+      "item_changed": "Vật phẩm đã thay đổi, vui lòng chọn lại.",
+      "no_item": "Vật phẩm không tồn tại!",
+      "not_enough": "Chưa đủ nguyên liệu. Vui lòng thử lại!",
+      "not_suitable": "Vật phẩm không phù hợp",
+      "not_upgraded": "Cần chọn trang bị đã nâng cấp",
+      "transmute_need": "Cần trang bị nguồn (đã cường hoá), trang bị đích (+0) và vật phẩm Chuyển hoá"
+    },
+    "place": {
+      "prefix": "Đặt ",
+      "suffix": " vào lưới"
+    },
+    "result": {
+      "fuse_fail": "|1|Kết hợp thất bại",
+      "fuse_ok": "|2|Kết hợp thành công",
+      "transmute_fail": "|1|Chuyển hoá thất bại",
+      "transmute_ok": "|2|Chuyển hoá thành công",
+      "upgrade_fail": "|1|Nâng cấp thất bại",
+      "upgrade_ok": "|2|Nâng cấp thành công"
+    },
+    "tab": {
+      "bag": "Hành trang",
+      "fuse": "Kết hợp",
+      "transmute": "Chuyển hoá",
+      "upgrade": "Nâng cấp"
+    },
+    "window": {
+      "careful": "Nâng cấp [cẩn thận]",
+      "charm_merge": "Ghép bùa",
+      "charm_merge_prompt": "Ghép bùa: đặt từ 2 bùa cùng loại, cùng cấp\nBùa bảo vệ hoặc Chuyển hoá trang bị\nThành công nhận 1 bùa cấp kế tiếp",
+      "charm_list_empty": "Chưa đặt bùa nào.\nMở tab Hành trang để chọn bùa.",
+      "charm_locked": "Khoá giao dịch",
+      "charm_received": "Vừa nhận được",
+      "charm_count": "Đã đặt: {n}/{max} bùa",
+      "charm_drop": "Bỏ",
+      "fuse_lock": "Luyện đá [Xu khóa]",
+      "fuse_prompt": "Cần chọn đá số lượng 2 đến 24",
+      "fuse_xu": "Luyện đá [Xu]",
+      "reelement": "Đổi hệ trang bị",
+      "reelement_prompt": "Đổi hệ: 1 trang bị và Linh Châu",
+      "ring_merge": "Ghép Nhẫn Luyện Ngục",
+      "ring_merge_prompt": "Ghép Nhẫn Luyện Ngục: miễn phí\nNhẫn: 0/2\nĐặt 2 nhẫn cùng tầng còn nguyên độ bền, ghép lên tầng kế tiếp\nThất bại mất 1 nhẫn (nhẫn khoá giao dịch mất trước)",
+      "spirit_open": "Khai Linh",
+      "spirit_open_prompt": "Khai Linh: 1 thú cưng và 1 Khai Linh Đan\nMỗi lần +1 (tối đa +8), thêm 3% một chỉ số ngẫu nhiên",
+      "spirit_release": "Phóng sinh",
+      "spirit_release_prompt": "Phóng sinh: đặt 1 thú cưng\nThú cưng sẽ mất hẳn, nhận lại 1 Khai Linh Đan mỗi cấp +",
+      "gear_wash": "Tẩy cánh, cải trang",
+      "gear_wash_prompt": "Tẩy chỉ số: 1 cánh và 1 Tẩy Vũ Phù, hoặc 1 cải trang và 1 Tẩy Diện Phù\nBốc lại mọi dòng chỉ số, giữ nguyên cấp +",
+      "spirit_wash": "Tẩy Linh",
+      "spirit_wash_prompt": "Tẩy Linh: 1 thú cưng và 1 Tẩy Linh Phù\nThú về +0, xoá hết các dòng Khai Linh\nThêm 1 Định Linh Phù: giữ lại 1 dòng, thú về cấp của dòng đó, tốn 1 Định Linh Phù mỗi cấp",
+      "split": "Tách đá trang bị",
+      "split_prompt": "Cần chọn trang bị đã nâng cấp",
+      "transmute": "Chuyển hoá trang bị",
+      "transmute_prompt": "Nguồn: chưa có (trang bị đã cường hoá)\nĐích: chưa có (trang bị +0 cùng loại, bậc bằng hoặc cao hơn)\nVật phẩm: chưa có (sơ cấp tới +10, trung cấp tới +13, cao cấp tới +16, siêu cấp tới +20)",
+      "upgrade": "Nâng cấp [thường]",
+      "upgrade_prompt": "Cần chọn trang bị và đá (có thể thêm bùa bảo vệ)"
+    }
+  },
+  "snow": {
+    "button": {
+      "build_all": "Đắp hết",
+      "build_one": "Đắp 1",
+      "buy": "Mua",
+      "claim": "Nhận",
+      "claim_all": "Nhận tất cả",
+      "craft": "Chế tạo",
+      "free": "Nhận {n} bông",
+      "free_taken": "Đã nhận"
+    },
+    "ranking": {
+      "blocks": "{n} khối",
+      "column": "Đã đắp",
+      "empty": "Chưa ai đắp Người Tuyết",
+      "not_ranked": "Bạn chưa đắp khối nào nên chưa có tên trong bảng"
+    },
+    "tab": {
+      "boxes": "Quà mốc",
+      "build": "Người Tuyết",
+      "craft": "Chế tạo",
+      "ranking": "Xếp hạng"
+    },
+    "text": {
+      "all_boxes": "Mọi hộp",
+      "all_reached": "Đã đạt mọi mốc",
+      "box_head": "Mốc sử dụng {name}",
+      "box_id": "Hộp {id}",
+      "built": "Đã đắp {n} khối",
+      "buy_left": "Giá {price} {currency}/bông, hôm nay còn mua được {left}",
+      "buy_over": "Hết sự kiện, không nhận và mua thêm được nữa",
+      "buy_sold_out": "Hôm nay đã mua đủ số bông",
+      "claimed": "Đã nhận",
+      "cleanup": "Đã hết sự kiện. Dùng nốt đồ, nhận quà tới {time} (còn {left})",
+      "craftable": "Chế được {n}",
+      "crafted": "Đã chế {n}/{max}",
+      "ends": "Kết thúc: {time} (còn {left})",
+      "fee": "Phí {price} {currency}",
+      "have_need": "{have}/{need}",
+      "milestone_boxes": "{n} hộp",
+      "milestone_build": "{n} khối",
+      "no_fee": "Không mất phí",
+      "not_yet": "Chưa đủ",
+      "owned": "{name}: đang có {n}",
+      "progress": "{n} / {need}"
+    },
+    "title": {
+      "buy": "Mua {name}"
+    }
+  },
+  "social": {
+    "block": {
+      "ask": "Chặn chat của {name}?\nBạn sẽ không thấy tin nhắn của người này nữa.",
+      "done": "Đã chặn chat {name}",
+      "undone": "Đã bỏ chặn {name}",
+      "yes": "Chặn"
+    },
+    "error": {
+      "not_connected": "Chưa kết nối được tới máy chủ. Vui lòng thử lại!"
+    },
+    "info": {
+      "failed": "Chưa lấy được thông tin. Hãy thử lại sau.",
+      "hidden": "Người chơi đang ẩn chỉ số",
+      "level": "Cấp {level}",
+      "loading": "Đang tải thông tin...",
+      "title": "Thông tin"
+    },
+    "menu": {
+      "add_friend": "Kết bạn",
+      "block": "Chặn chat",
+      "challenge": "Khiêu chiến",
+      "report": "Báo cáo",
+      "unblock": "Bỏ chặn chat",
+      "view_info": "Xem thông tin"
+    },
+    "reason": {
+      "arena_only": "Chỉ khiêu chiến được trong Đấu Trường",
+      "self_level": "Cần đạt cấp {level} để khiêu chiến",
+      "target_level": "Người chơi này chưa đạt cấp {level}"
+    },
+    "report": {
+      "ask": "Báo cáo {name}. Chọn lý do:",
+      "failed": "Không gửi được báo cáo. Vui lòng thử lại!",
+      "insult": "Xúc phạm",
+      "other": "Khác",
+      "scam": "Lừa đảo",
+      "send": "Gửi",
+      "sent": "Đã gửi báo cáo, chúng tôi sẽ xem xét trong 24 giờ.",
+      "spam": "Spam",
+      "title": "Báo cáo",
+      "warning": "Người này sẽ bị chặn chat sau khi báo cáo."
+    }
+  },
+  "spend": {
+    "text": {
+      "all_reached": "Đã đạt mọi mốc",
+      "claim": "Nhận",
+      "claimed": "Đã nhận",
+      "ends": "Kết thúc: {time} (còn {left})",
+      "header": "Quà tri ân:",
+      "left_days": "{n} ngày",
+      "left_hours": "{n} giờ",
+      "left_minutes": "{n} phút",
+      "need": "{need} Kim",
+      "next": "Còn {left} Kim tới mốc {need}",
+      "not_yet": "Chưa đủ",
+      "starts": "Bắt đầu: {time}",
+      "total": "Đã tiêu {n} Kim"
+    }
+  },
+  "referral": {
+    "bonus": "Mỗi lần bạn donate được tặng thêm {percent}% Kim",
+    "bonus_days": "Trong {days} ngày tới, mỗi lần bạn donate được tặng thêm {percent}% Kim",
+    "bonus_over": "Đã hết thời hạn được tặng thêm Kim",
+    "copied": "Đã sao chép mã giới thiệu",
+    "copy": "Sao chép",
+    "earned": "+{kim} Kim",
+    "empty": "Chưa có ai nhập mã của bạn",
+    "friends": "Bạn bè đã nhập mã",
+    "gain": "Bạn bè nhập mã này thì mỗi lần họ donate, bạn được tặng {percent}% Kim",
+    "gain_days": "Bạn bè nhập mã này thì mỗi lần họ donate trong {days} ngày đầu, bạn được tặng {percent}% Kim",
+    "hint": "Nhập mã của người mời bạn",
+    "inviter": "Người mời bạn",
+    "level": "Cấp {level}",
+    "loading": "Đang tải...",
+    "mine": "Mã của bạn",
+    "once": "Chỉ nhập được một lần",
+    "total": "{n} người, bạn đã nhận {kim} Kim"
+  },
+  "splash": {
+    "status": {
+      "checking": "Đang kiểm tra phiên bản...",
+      "connecting": "Đang kết nối máy chủ..."
+    }
+  },
+  "pinlock": {
+    "title": "Khoá đồ",
+    "button": {
+      "set": "Khoá đồ",
+      "unlock": "Mở khoá",
+      "erase": "Xoá",
+      "close": "Khoá ngay",
+      "auto": "Tự động khoá",
+      "change": "Đổi mã",
+      "remove": "Bỏ mã",
+      "forgot": "Quên mã?",
+      "send": "Gửi mã",
+      "wait": "Gửi lại ({seconds}s)"
+    },
+    "status": {
+      "title": "Đồ đang mở khoá",
+      "open": "Tự khoá sau {left}",
+      "kept": "Không tự khoá"
+    },
+    "prompt": {
+      "unlock": "Nhập mã 4 số để mở khoá đồ",
+      "change": "Nhập mã đang dùng",
+      "remove": "Nhập mã đang dùng để bỏ khoá",
+      "new": "Nhập mã mới gồm 4 số",
+      "again": "Nhập lại mã mới lần nữa",
+      "mail": "Nhập mã 6 số gửi tới {email}",
+      "auto": "Tự động khoá lại sau bao lâu?",
+      "auto_set": "Nhập mã để đặt tự khoá sau {time}",
+      "auto_off": "Nhập mã để tắt tự động khoá"
+    },
+    "auto": {
+      "off": "Tắt"
+    },
+    "tries": "Còn {left} lần thử",
+    "blocked": "Nhập sai nhiều lần, thử lại sau {time}",
+    "avoid": "Tránh mã dễ đoán như 1111, 1234",
+    "weak": "Mã này dễ đoán quá, hãy chọn mã khác",
+    "mismatch": "Hai lần nhập không giống nhau, hãy nhập lại"
+  },
+  "stash": {
+    "window": {
+      "title": "Kho đồ",
+      "bag": "Hành trang"
+    },
+    "button": {
+      "deposit": "Cất vào",
+      "withdraw": "Lấy ra"
+    },
+    "text": {
+      "count": "{used} / {capacity}"
+    },
+    "notice": {
+      "changed": "Vật phẩm đã thay đổi, hãy thử lại",
+      "empty": "Kho đồ đang trống"
+    }
+  },
+  "titles": {
+    "button": {
+      "remove": "Tháo",
+      "wear": "Đeo"
+    },
+    "detail": {
+      "source": "Cách lấy: {source}"
+    },
+    "expiry": {
+      "days": "Còn {days} ngày",
+      "days_hours": "Còn {days} ngày {hours} giờ",
+      "expired": "Đã hết hạn",
+      "forever": "Vĩnh viễn",
+      "hours": "Còn {hours} giờ",
+      "hours_minutes": "Còn {hours} giờ {minutes} phút",
+      "minutes": "Còn {minutes} phút",
+      "under_minute": "Còn dưới 1 phút"
+    },
+    "group": {
+      "clan": "Sứ quân / Châu",
+      "event": "Sự kiện",
+      "general": "Chung",
+      "season": "Mùa"
+    },
+    "list": {
+      "empty": "Chưa có danh hiệu nào trong nhóm này."
+    },
+    "name": {
+      "fallback": "Danh hiệu #{id}"
+    },
+    "state": {
+      "not_owned": "Chưa có",
+      "worn": "Đang đeo · {left}"
+    },
+    "window": {
+      "title": "Sổ danh hiệu"
+    },
+    "source": {
+      "arena": "Thẻ danh hiệu Đấu Trường (Cửa hàng Lôi Đài, thưởng tuần Đấu Trường xếp hạng).",
+      "card": "Dùng thẻ danh hiệu cùng tên."
+    }
+  },
+  "topup": {
+    "balance": "Số dư:",
+    "card": {
+      "bonus": "Tặng thêm {bonus}",
+      "bought": "Đã mua",
+      "no_price": "Chưa có giá"
+    },
+    "closed": "Cửa hàng nạp tạm đóng, vui lòng quay lại sau.",
+    "have": "Kim hiện có:",
+    "loading": "Đang tải danh sách gói...",
+    "note": "Kim được gửi vào hộp thư sau khi thanh toán.",
+    "pending": "{count} giao dịch đang xử lý, Kim sẽ về hộp thư.",
+    "title": "Nạp Kim"
+  },
+  "version": {
+    "later": "Để sau",
+    "optional": "Đã có phiên bản {latest}.\nBạn có muốn cập nhật ngay không?",
+    "required": "Đã có phiên bản mới, vui lòng cập nhật để tiếp tục chơi.",
+    "update": "Cập nhật"
+  },
+  "welfare": {
+    "button": {
+      "claim": "Nhận quà",
+      "claim_all": "Nhận tất cả"
+    },
+    "checkin": {
+      "button": "Điểm danh",
+      "can_claim": "Có thể nhận được",
+      "day": "Ngày {day}",
+      "done": "Đã điểm danh",
+      "mark_days": "{days} ngày",
+      "milestone_auto": "Tự nhận khi điểm danh đủ {days} ngày trong tháng",
+      "milestone_claimed": "Đã nhận",
+      "milestone_title": "Mốc {days} ngày",
+      "month_bar": "{done} / {goal} ngày",
+      "month_goal": "Mốc tháng",
+      "month_title": "Tháng {month} / {year}",
+      "summary": "Đã điểm danh {done} / {days} ngày",
+      "today": "Quà hôm nay"
+    },
+    "error": {
+      "nothing_ready": "Chưa có mốc nào nhận được."
+    },
+    "first_charge": {
+      "button": "Nạp"
+    },
+    "giftcode": {
+      "empty": "Chưa có danh sách mã quà tặng.",
+      "input_hint": "Nhập mã tại đây",
+      "list": "Danh sách mã quà",
+      "mail_note": "Phần thưởng sẽ được gửi vào hộp thư.",
+      "prompt": "Nhập mã quà tặng của bạn:",
+      "used": "Đã nhập",
+      "warn_line1": "Lưu ý: Nếu nhập sai 10 lần liền, bạn sẽ",
+      "warn_line2": "không thể nhập tiếp trong vòng 5 phút."
+    },
+    "online": {
+      "bar": "{done} / {max} phút",
+      "level_now": "Cấp hiện tại: {level}",
+      "level_title": "Quà thăng cấp:",
+      "title": "Quà online:",
+      "today": "Hôm nay đã online {minutes} phút"
+    },
+    "tab": {
+      "checkin": "Điểm danh",
+      "first_charge": "Nạp đầu",
+      "giftcode": "Giftcode",
+      "online": "Online",
+      "referral": "Giới thiệu",
+      "spend": "Quà tri ân"
+    },
+    "title": {
+      "checkin": "Điểm Danh",
+      "first_charge": "Quà Nạp Đầu",
+      "online": "Quà Online",
+      "spend": "Quà Tri Ân"
+    },
+    "week": {
+      "fri": "T6",
+      "mon": "T2",
+      "sat": "T7",
+      "sun": "CN",
+      "thu": "T5",
+      "tue": "T3",
+      "wed": "T4"
+    }
+  },
+  "world": {
+    "map": {
+      "no_grid": "Server không gửi lưới cho bản đồ này.",
+      "none": "Không có bản đồ: server chưa gửi và thiếu Resources/OfflineMap.bytes",
+      "waiting": "Đang chờ bản đồ từ server…"
+    }
+  },
+  "worldmap": {
+    "button": {
+      "enter": "Vào thành"
+    },
+    "region": {
+      "bach_nham": "Bạch Nham",
+      "co_phong": "Cổ Phong",
+      "cuu_phong": "Cửu Phong",
+      "hoa_diem_son": "Hỏa Diệm Sơn",
+      "hong_giang": "Hồng Giang",
+      "huyen_ho": "Huyền Hồ",
+      "lac_coc": "Lạc Cốc",
+      "lam_linh": "Lam Lĩnh",
+      "luyen_nguc": "Luyện Ngục",
+      "mau_son": "Mẫu Sơn",
+      "nguyet_dam": "Nguyệt Đàm",
+      "phong_nguyen": "Phong Nguyên",
+      "tam_khe": "Tam Khê",
+      "tan_trach": "Tân Trạch",
+      "thanh_khe": "Thanh Khê",
+      "thien_mon": "Thiên Môn",
+      "tien_coc": "Tiên Cốc",
+      "tuyet_linh": "Tuyết Lĩnh",
+      "van_son": "Vân Sơn"
+    }
+  },
+  "zone": {
+    "cell": {
+      "population": "Dân số: {open}{population}/{capacity}{close}"
+    },
+    "window": {
+      "current": "Khu vực: {zone}",
+      "title": "Khu vực"
+    },
+    "label": {
+      "camp": "Doanh trại",
+      "pass": "Ải",
+      "fixed": "Không thể đổi khu ở nơi này",
+      "siege": "Công thành"
+    }
+  }
+}

@@ -1,0 +1,27 @@
+Use the image generation tool in EDIT mode on grid_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it). design.png is only a reference for the SHAPE of the whip segments; do not copy its colours or its dragon head.
+
+grid_in.png is a flat magenta #FF00FF canvas with three real level-101 weapons of a 2D chibi mobile RPG along the TOP. Use them only for SIZE and PROPORTIONS. Leave them unchanged.
+
+Draw a NEW weapon in the large EMPTY area below them (well below the three weapons, near the vertical middle of the empty area), lying perfectly horizontally and STRAIGHT, the tip on the LEFT and the handle end on the RIGHT, about as long as the longest weapon above and as chunky: the whole weapon is about one quarter as tall as it is long.
+
+The new weapon is "Nhuyễn Tiên Ngũ Hành" (Five-Element Whip), a segmented whip shown pulled straight. From left to right:
+1. TIP: a big sharp curved hook blade, polished GOLD with a white-gold edge, pointing left, slightly lower than the centre line.
+2. FIVE big chunky rounded SEGMENTS in a straight row, the same shape as in design.png (a rounded armoured block with a big curved fin-blade sweeping up and back on top, a smaller curved barb underneath, gold trim along the edges and one small gold diamond ornament in the middle). EACH SEGMENT IS A DIFFERENT ELEMENT COLOUR, left to right: (1) WATER sapphire blue, (2) METAL bright silver-white with pale blue shading, (3) EARTH warm amber-ochre, (4) FIRE vivid red-orange, (5) WOOD jade green. Each colour is rich and saturated with a smooth dark-to-bright gradient; all five share the same gold trim so they read as one weapon.
+   Between every two segments there is a round glowing pearl-white JOINT ORB with a thin gold ring (about one third of the segment height), with a thin clean MAGENTA GAP (about 4 pixels) between every segment and the next orb.
+3. GUARD: a big gold CLOUD-SCROLL guard: two symmetric chunky auspicious-cloud curls (one up, one down) joined by a round gold boss with a small white pearl in the middle, about as tall as the segments; NOT a dragon head, NOT any animal head.
+4. A short wrapped grip (deep brown-red wrap with gold bands) behind the guard, then an EMPTY gap (where the hand holds it), then the separate small handle end: a short grip piece and a round pearl cap in a gold cup.
+All pieces lie on one horizontal line.
+The silhouette must read clearly at small size. Nothing hangs from the weapon: no tassels, chains, ribbons or beads. Detail comes from smooth shading, not from lines: each shape has a darker lower side, a brighter top and one soft highlight. No hatching, no clusters of thin lines, no drawn scales.
+
+STYLE: bright, clean casual mobile-RPG card art. One bold, smooth, even outline around every shape (a dark shade of the
+fill colour such as deep crimson, dark violet or dark bronze — never pure black), thinner inner lines. A clean, simple
+silhouette, perfectly symmetric where the object is symmetric, with the richness INSIDE the big shapes: layered parts
+(three layers, dark inner to bright outer), gold filigree running along the main bones/edges and splitting into thin
+scrolls, and an inner pattern (stars and nebula, membrane veins, cloud swirls) contained inside each shape. One rich,
+highly saturated main colour per item plus polished gold trim and a gold ornament; smooth gradients inside every shape
+(darker at the root, brighter toward the tips), one soft highlight per big shape, light from the top-left. A few
+deliberate four-point sparkles are allowed. NO grain, NO noise, NO texture, NO blur, NO specks, NO jagged or lumpy
+lines, NO painterly strokes, NO clutter sticking out of the silhouette. Original design, themed on ancient Vietnamese
+myth (lotus, phoenix, dragon, clouds, bronze drum patterns, jade, flame, ice).
+
+Magenta #FF00FF everywhere else, including the gaps between the pieces; no ground shadow, no text, no frame, no sparkles outside the weapon.

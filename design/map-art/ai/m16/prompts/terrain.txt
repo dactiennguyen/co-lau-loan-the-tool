@@ -1,0 +1,9 @@
+in.png is part of an ORIGINAL terrain tileset from a 2D side-scrolling Vietnamese fantasy mobile RPG, drawn in Adobe Flash as clean VECTOR cartoon art: a 7 x 3 grid of square cells (each 192 x 192 px here) with grass-topped ground pieces, slopes, cobblestone ground body and ladders. Flat magenta #FF00FF = transparent.
+TASK: use the image generation tool in EDIT mode with in.png as the input image and re-colour/re-draw it as the terrain of the heaven-mountain map "Thiên Môn", like a re-skin drawn by the SAME artist in the same Flash file.
+KEEP EXACTLY: every silhouette, every edge, the slope angles, the position of the grass band and its dripping edge, the cobblestone layout and stone shapes, the ladder positions, rung spacing and rope bindings, and the magenta areas, so the cells still fit together in the game. Each cell's content stays inside its own cell. No grid lines, no text.
+CHANGE ONLY MATERIALS:
+- grass top: fresh jade green (a bit bluer than the input's yellow-green, same brightness and saturation as the input), same dripping edge and highlight blobs, dark green outline;
+- cobblestones: warm sandstone, light tan-beige stones with soft lilac-grey shadow shapes and dark brown-violet outlines; overall the SAME brightness as the input's grey stones (mid-tone, clearly darker than white);
+- ladders: BAMBOO ladders: the two rails and the rungs become green-yellow bamboo poles with clean node rings, tied with tan rope at the same places as the input's bindings, dark olive outlines.
+RENDERING MUST MATCH in.png: crisp clean vector outlines, smooth gradient fills and clean highlight shapes exactly like in.png. ABSOLUTELY NO texture, grain, noise, brush strokes, cracks or weathering; no glossy plastic shine, no 3D.
+Same aspect ratio as in.png. Save the result as out.png in the current directory: copy the generated file exactly, do not resize or post-process it.

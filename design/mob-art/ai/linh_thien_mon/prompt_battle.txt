@@ -1,0 +1,20 @@
+Use the image generation tool in EDIT mode on in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it). Keep the exact canvas, the flat magenta #FF00FF background and the grid layout: every figure stays inside its own cell, at exactly the same position, size and foot line as in in.png, with magenta between the cells. Nothing crosses from one cell into another. Empty cells stay plain magenta.
+
+in.png is a sprite sheet for a 2D Vietnamese chibi fantasy mobile game. The TOP-LEFT cell is the finished character, "Linh Thien Mon (Heavenly Gate Guard)": a young, disciplined heavenly gate guard with a serious round face, no beard. A simple round WHITE helmet with a gold rim and a small jade knob on top, cheek guards. A white tabard over his chest with ONE big simple gold gate emblem, a gold belt, jade-green sleeves and jade-green trousers, brown boots. He fights with a tall spear with a silver spear head and a small triangular jade-green pennant flag just under the spear head. Keep the top-left cell exactly as it is.
+
+Every OTHER cell shows an old placeholder monster in a different pose. Replace each placeholder with THE SAME character from the top-left cell: same face, same big eyes, same colours, same markings, same clothes or armour, same weapon (held where the placeholder holds its weapon, at the same angle; if the placeholder has no weapon, neither does the new one). Copy the pose of the placeholder exactly: the same body lean, the same leg, wing, tail and arm positions, the same height and the same feet position, so that the frames animate smoothly. The character always faces LEFT, like the placeholder.
+
+STYLE (same as the top-left cell): smooth coloured outline (a dark saturated shade of the nearby colour, never black) that varies in weight like hand inking: thin on the top and front (left) edges, thicker on the back and underside, thin inner lines, soft 2-3 tone shading with smooth gradients, big soft white gloss highlights, bright clean colours, few large simple shapes. No texture, no grain, no text. A flat solid dark ellipse shadow under the feet like the placeholder has.
+
+
+The spear is one long straight wooden shaft with a silver head and a small jade-green triangular pennant just under the head, the same in every cell.
+
+THE CELLS, left to right, top to bottom:
+1. Finished character, standing (keep exactly).
+2. Attack, first frame (wind-up): the spear raised high over his shoulder ready to strike, determined face. Copy the placeholder pose exactly.
+3. Attack, second frame: the strike itself, the spear swung down in a big arc; draw the same size and shape of slash trail as the placeholder in pale jade green and white with a few small gold sparkles, fading to transparent at its tail. Copy the placeholder pose exactly.
+4. Attack, third frame: follow-through, the spear low and forward, body leaning forward; draw the same small slash trail as the placeholder in pale jade green and white with a few small gold sparkles, fading to transparent. Copy the placeholder pose exactly.
+5. Attack, last frame: recovering, the spear coming back toward the standing pose. Copy the placeholder pose exactly.
+6. Dash forward to the left, body leaning forward, eyes WIDE OPEN and fierce (not closed, not "><": only the hurt pose has closed eyes), the shadow stays on the ground below. Copy the placeholder pose exactly.
+7. Hurt: flinches backward with a comic pain face, eyes squeezed shut as "><" shapes, mouth open, a small sweat drop. Copy the placeholder pose exactly.
+Any cell after these: plain magenta, empty.

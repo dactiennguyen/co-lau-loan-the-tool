@@ -1,0 +1,9 @@
+Two images are attached. in.png (the first) is a flat canvas in the mid-tone of the material. style.png (the second) is FINISHED terrain of a 2D side-scrolling Vietnamese fantasy mobile RPG (volcano map) on magenta: its rock BODY (below the light top crust) is the material to copy exactly: same red-brown and plum rock chunks, same dark maroon-brown outlines, same shading, same glowing lava veins (flat yellow core, orange band), same small obsidian crystal clusters, same rendering.
+TASK: use the image generation tool in EDIT mode with in.png as the input image and paint the WHOLE canvas, edge to edge, as a continuous wall of that rock body material, like a texture swatch cut from inside a big cliff.
+RULES:
+- No top crust, no surface, no sky, no magenta, no frame or border, no vignette, no lighting gradient across the canvas: every region of the canvas looks equally dense and equally bright, so any 96x96 square cut from it looks like a piece of the same wall.
+- Rock chunks of MANY sizes but none larger than about 110 px; medium chunks 30-70 px and small chips 10-25 px fill every gap; dark crevices between chunks.
+- Lava: thin branching veins and small pockets spread EVENLY over the canvas (roughly one small vein group per 200x200 px area), different shapes each time, never repeated, never forming a regular pattern or a row.
+- Obsidian crystal clusters: small, rare (about 6-8 over the whole canvas), scattered irregularly.
+- Bright clean casual mobile-RPG rendering like style.png: crisp outlines, smooth gradient fills, each chunk lighter top-left and darker bottom-right. No grain, noise, speckles, brush strokes, smoke, embers or blur; no 3D render.
+Same size as in.png. Save the result as out.png in the current directory: copy the generated file exactly, do not resize or post-process it.

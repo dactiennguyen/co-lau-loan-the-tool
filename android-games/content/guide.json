@@ -1,0 +1,928 @@
+[
+ {
+  "name": "Trận đấu",
+  "icon": "chess:0",
+  "topics": [
+   {
+    "name": "Biểu tượng trên bàn cờ",
+    "icon": "chess:0",
+    "intro": "Đổi chỗ hai quân kề nhau để xếp từ 3 quân giống nhau thành hàng ngang hoặc dọc. Mỗi loại có tác dụng riêng.",
+    "icons": [
+     {
+      "icon": "chess:0",
+      "label": "Thanh kiếm"
+     },
+     {
+      "icon": "chess:1",
+      "label": "Trái tim"
+     },
+     {
+      "icon": "chess:2",
+      "label": "Âm dương"
+     },
+     {
+      "icon": "chess:3",
+      "label": "Trái đào"
+     },
+     {
+      "icon": "chess:4",
+      "label": "Giọt nước"
+     },
+     {
+      "icon": "chess:5",
+      "label": "Ngôi sao"
+     },
+     {
+      "icon": "chess:6",
+      "label": "Thỏi vàng"
+     },
+     {
+      "icon": "chess:8",
+      "label": "Kiếm lửa"
+     }
+    ],
+    "lines": [
+     {
+      "head": "Thanh kiếm",
+      "text": "đánh đối phương; ăn càng nhiều càng đau."
+     },
+     {
+      "head": "Trái tim",
+      "text": "hồi sinh lực."
+     },
+     {
+      "head": "Âm dương",
+      "text": "hồi nội lực để dùng kỹ năng."
+     },
+     {
+      "head": "Trái đào",
+      "text": "nạp thanh nộ; đầy thì đòn kế tiếp mạnh gấp đôi."
+     },
+     {
+      "head": "Giọt nước",
+      "text": "cho kinh nghiệm, bằng một nửa Ngôi sao."
+     },
+     {
+      "head": "Ngôi sao",
+      "text": "cho kinh nghiệm."
+     },
+     {
+      "head": "Thỏi vàng",
+      "text": "nạp thanh Vàng ở bảng Nhân vật khi thắng trận."
+     },
+     {
+      "head": "Kiếm lửa",
+      "text": "nổ các ô quanh nó, xếp chung với kiếm thường."
+     },
+     {
+      "head": "Thêm lượt",
+      "text": "xếp 4 quân trở lên thẳng hàng, hoặc hai hàng 3 cắt nhau thành chữ L, chữ T."
+     }
+    ]
+   },
+   {
+    "name": "Kiếm lửa",
+    "icon": "chess:8",
+    "intro": "Kiếm lửa nổ cả vùng 3x3 quanh nó.",
+    "figure": "art:guide_fx_firesword",
+    "caption": "Ô khoanh là vùng nổ",
+    "lines": [
+     {
+      "head": "Quân bị nổ",
+      "text": "vẫn tính cho bạn: tim hồi máu, sao cho kinh nghiệm."
+     },
+     {
+      "head": "Nổ dây chuyền",
+      "text": "kiếm lửa khác nằm trong vùng nổ cũng nổ theo."
+     },
+     {
+      "head": "Xuất hiện",
+      "text": "thỉnh thoảng kiếm mới rơi xuống là kiếm lửa; Hỏa Kiếm Thuật cũng tạo ra kiếm lửa."
+     }
+    ]
+   },
+   {
+    "name": "Lượt đi",
+    "icon": "art:battle_skill",
+    "intro": "Đánh quái thường, boss bản đồ và người chơi theo lượt. Luyện Ngục và Bạch Hổ thì không chia lượt.",
+    "lines": [
+     {
+      "head": "Theo lượt",
+      "text": "mỗi lượt 30 giây, hết giờ là mất lượt."
+     },
+     {
+      "head": "Không chia lượt",
+      "text": "bạn đi liên tục, quái cứ khoảng 25 đến 31 giây đánh một đòn."
+     },
+     {
+      "head": "Nội lực và nộ",
+      "text": "bắt đầu từ 0 ở mỗi trận."
+     },
+     {
+      "head": "Sinh lực",
+      "text": "mang sang trận sau; thua vì hết máu thì được hồi đầy."
+     }
+    ]
+   },
+   {
+    "name": "Kỹ năng trong trận",
+    "icon": "art:battle_skill",
+    "intro": "Tới lượt bạn, bấm nút Kỹ năng cạnh bàn cờ.",
+    "lines": [
+     {
+      "head": "Nội lực",
+      "text": "mỗi kỹ năng tốn 1 đến 4 thành, mỗi thành là một phần tư thanh."
+     },
+     {
+      "head": "Dùng",
+      "text": "chạm một kỹ năng để xem, chạm lần nữa để dùng."
+     },
+     {
+      "head": "Màu xám",
+      "text": "là chưa đủ nội lực."
+     },
+     {
+      "head": "Cản đòn",
+      "text": "chỉ chặn được đòn kiếm, không chặn kỹ năng."
+     },
+     {
+      "head": "Học thêm",
+      "text": "ở Nhân vật, tab Kỹ năng."
+     }
+    ]
+   },
+   {
+    "name": "Bình trong trận",
+    "icon": "art:battle_bag",
+    "intro": "Tới lượt bạn, bấm nút Túi đồ cạnh bàn cờ.",
+    "lines": [
+     {
+      "head": "Hoàn Linh Dược",
+      "text": "hồi 25% sinh lực tối đa."
+     },
+     {
+      "head": "Kim Đan Dược",
+      "text": "hồi 1 thành nội lực."
+     },
+     {
+      "head": "Mất một lượt",
+      "text": "khi dùng bình ở trận theo lượt; Luyện Ngục và Bạch Hổ thì không mất."
+     },
+     {
+      "head": "Đấu người chơi",
+      "text": "không dùng được bình."
+     },
+     {
+      "head": "Mua",
+      "text": "ở Lái Buôn, Làng Thanh Khê."
+     }
+    ]
+   },
+   {
+    "name": "Thưởng và phạt",
+    "icon": "art:i-chest-1",
+    "intro": "Thắng quái thì nhận kinh nghiệm, Xu và có thể có rương rơi.",
+    "lines": [
+     {
+      "head": "Kinh nghiệm",
+      "text": "gồm phần của quái và phần sao, giọt nước bạn ăn được."
+     },
+     {
+      "head": "Quái quá thấp",
+      "text": "thấp hơn bạn hơn 20 cấp thì không được gì."
+     },
+     {
+      "head": "Rương rơi",
+      "text": "nằm dưới đất chỗ bạn đứng, có một lúc chỉ mình bạn nhặt được."
+     },
+     {
+      "head": "Thua hoặc đầu hàng",
+      "text": "mất một ít kinh nghiệm, không tụt cấp. Thua boss thì không mất."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Cơ bản",
+  "icon": "art:i-tutorial",
+  "topics": [
+   {
+    "name": "Các loại tiền",
+    "icon": "art:m-xu",
+    "intro": "Game có ba loại tiền.",
+    "icons": [
+     {
+      "icon": "art:m-xu",
+      "label": "Xu"
+     },
+     {
+      "icon": "art:m-xu-lock",
+      "label": "Xu khóa"
+     },
+     {
+      "icon": "art:m-kim",
+      "label": "Kim"
+     }
+    ],
+    "lines": [
+     {
+      "head": "Xu",
+      "text": "mua ở Chợ trời, chế tạo, góp quân lương."
+     },
+     {
+      "head": "Xu khóa",
+      "text": "mua ở cửa hàng NPC và trả phí Pháp sư; đồ mua bằng Xu khóa bị khóa."
+     },
+     {
+      "head": "Kim",
+      "text": "dùng cho cửa hàng Kim, Nâng cấp [Cẩn thận], đổi ra Xu ở Hương Lão Trần Bá."
+     },
+     {
+      "head": "Thanh Vàng",
+      "text": "đầy dần bằng thỏi vàng ăn trong trận; đầy thì có thưởng gửi vào Hòm thư."
+     }
+    ]
+   },
+   {
+    "name": "Lên cấp",
+    "icon": "chess:5",
+    "intro": "Đủ kinh nghiệm là lên cấp.",
+    "lines": [
+     {
+      "head": "Mỗi cấp",
+      "text": "được 4 điểm tiềm năng, 1 điểm kỹ năng và tự thêm 1 Thể Lực."
+     },
+     {
+      "head": "Quà cấp",
+      "text": "cứ 20 cấp, tới cấp 200, có quà gửi vào Hòm thư."
+     },
+     {
+      "head": "Tăng Kinh Nghiệm",
+      "text": "nhân đôi kinh nghiệm trong 24 giờ, tính cả lúc thoát game."
+     }
+    ]
+   },
+   {
+    "name": "Nhiệm vụ",
+    "icon": "art:i-task",
+    "intro": "Nhiệm vụ chính dẫn bạn qua từng bản đồ. Nhiệm vụ ngày nhận ở Hương Lão Trần Bá.",
+    "lines": [
+     {
+      "head": "Nhiệm vụ chính",
+      "text": "một số thành chỉ vào được khi làm tới đúng nhiệm vụ."
+     },
+     {
+      "head": "Nhiệm vụ ngày",
+      "text": "mỗi ngày tối đa 3, làm từng cái một."
+     },
+     {
+      "head": "Điểm năng động",
+      "text": "có khi trả nhiệm vụ ngày, thắng nhiều trận và đánh Bạch Hổ."
+     }
+    ]
+   },
+   {
+    "name": "Đi lại",
+    "icon": "art:i-map",
+    "intro": "Dùng cổng ở rìa bản đồ, hoặc nút Bản đồ để đi nhanh tới các thành.",
+    "lines": [
+     {
+      "head": "Cấp cần",
+      "text": "ghi cạnh tên thành."
+     },
+     {
+      "head": "Ổ khóa",
+      "text": "là cần làm tiếp nhiệm vụ chính."
+     },
+     {
+      "head": "Đổi khu",
+      "text": "khi chỗ đang đứng quá đông hoặc để tìm boss."
+     }
+    ]
+   },
+   {
+    "name": "Lộ trình theo cấp",
+    "icon": "art:i-map",
+    "intro": "Nên ở bản đồ nào khi đang ở cấp nào. Chi tiết từng nơi xem ở mục Bản đồ, phần Hướng dẫn.",
+    "icons": [
+     {
+      "icon": "map:1",
+      "label": "Cấp 1–10: Làng Thanh Khê"
+     },
+     {
+      "icon": "map:2",
+      "label": "Cấp 10–20: Trại Vân Sơn"
+     },
+     {
+      "icon": "map:4",
+      "label": "Cấp 20–30: Hồng Giang"
+     },
+     {
+      "icon": "map:10",
+      "label": "Cấp 30–40: Cửu Phong"
+     },
+     {
+      "icon": "map:5",
+      "label": "Cấp 40–50: Lạc Cốc"
+     },
+     {
+      "icon": "map:8",
+      "label": "Cấp 50–60: Bạch Nham"
+     },
+     {
+      "icon": "map:13",
+      "label": "Cấp 60–70: Phong Nguyên"
+     },
+     {
+      "icon": "map:11",
+      "label": "Cấp 70–80: Tiên Cốc"
+     },
+     {
+      "icon": "map:12",
+      "label": "Cấp 80–90: Tam Khê"
+     },
+     {
+      "icon": "map:14",
+      "label": "Cấp 90–100: Huyền Hồ"
+     },
+     {
+      "icon": "map:7",
+      "label": "Cấp 100–110: Nguyệt Đàm"
+     },
+     {
+      "icon": "map:6",
+      "label": "Cấp 110–120: Tân Trạch"
+     },
+     {
+      "icon": "map:9",
+      "label": "Cấp 120–130: Lam Lĩnh"
+     },
+     {
+      "icon": "map:3",
+      "label": "Cấp 130–150: Cổ Phong"
+     },
+     {
+      "icon": "map:16",
+      "label": "Cấp 150–170: Thiên Môn"
+     },
+     {
+      "icon": "map:17",
+      "label": "Cấp 170–190: Mẫu Sơn"
+     },
+     {
+      "icon": "map:30",
+      "label": "Cấp 190–210: Tuyết Lĩnh"
+     },
+     {
+      "icon": "map:31",
+      "label": "Cấp 210 trở lên: Hỏa Diệm Sơn"
+     }
+    ],
+    "lines": [
+     {
+      "head": "Cấp 1–10: Làng Thanh Khê",
+      "text": "đánh từ trái sang phải theo nhiệm vụ."
+     },
+     {
+      "head": "Cấp 10–20: Trại Vân Sơn",
+      "text": "Cóc Xanh, Cua Càng ở giữa bản đồ dễ đánh nhất."
+     },
+     {
+      "head": "Cấp 20–30: Hồng Giang",
+      "text": "gặp Tướng Quân Lê Viễn ở Rìa Hồng Giang để mở. Từ đây tới cấp 150 hầu hết nhiệm vụ trả cho người này."
+     },
+     {
+      "head": "Cấp 30–40: Cửu Phong",
+      "text": "xen kẽ Luyện Ngục 1 nếu có nhẫn, kinh nghiệm gấp đôi."
+     },
+     {
+      "head": "Cấp 40–50: Lạc Cốc",
+      "text": "đánh Voi Mập, Tiểu Yêu Dê. Cấp 51 thì đổi đồ bậc mới và mặc được cánh."
+     },
+     {
+      "head": "Cấp 50–60: Bạch Nham",
+      "text": "từ đây nhiệm vụ cần hạ hẳn boss, nên vào đánh chung với người khác."
+     },
+     {
+      "head": "Cấp 60–70: Phong Nguyên",
+      "text": "có thể thay bằng Luyện Ngục 2."
+     },
+     {
+      "head": "Cấp 70–80: Tiên Cốc",
+      "text": "đánh Mộc Linh, Thanh Xà ở nửa bên phải."
+     },
+     {
+      "head": "Cấp 80–90: Tam Khê",
+      "text": "bản đồ đông quái nhất, hợp để treo tự động."
+     },
+     {
+      "head": "Cấp 90–100: Huyền Hồ",
+      "text": "có thể thay bằng Luyện Ngục 3."
+     },
+     {
+      "head": "Cấp 100–110: Nguyệt Đàm",
+      "text": "cấp 101 thì đổi đồ bậc mới."
+     },
+     {
+      "head": "Cấp 110–120: Tân Trạch",
+      "text": "chỉ đánh quái ở nửa bên phải, bên trái đã quá thấp."
+     },
+     {
+      "head": "Cấp 120–130: Lam Lĩnh",
+      "text": "nhiều quái, hợp để treo tự động. Có thể thay bằng Luyện Ngục 4."
+     },
+     {
+      "head": "Cấp 130–150: Cổ Phong",
+      "text": "làm hết nhiệm vụ ở đây để mở Thiên Môn. Cấp 151 thì đổi đồ bậc mới."
+     },
+     {
+      "head": "Cấp 150–170: Thiên Môn",
+      "text": "có thể thay bằng Luyện Ngục 5 từ cấp 160."
+     },
+     {
+      "head": "Cấp 170–190: Mẫu Sơn",
+      "text": "Báo Gấm Mẫu Sơn cho nhiều kinh nghiệm mà ít máu."
+     },
+     {
+      "head": "Cấp 190–210: Tuyết Lĩnh",
+      "text": "có thể thay bằng Luyện Ngục 6."
+     },
+     {
+      "head": "Cấp 210 trở lên: Hỏa Diệm Sơn",
+      "text": "không cần nhiệm vụ mở."
+     }
+    ]
+   },
+   {
+    "name": "Hòm thư",
+    "icon": "art:i-mail-2",
+    "intro": "Quà cấp, quà boss, tiền bán ở Chợ trời đều gửi vào đây.",
+    "lines": [
+     {
+      "head": "Nhận",
+      "text": "lấy quà của thư; túi phải còn ô trống."
+     },
+     {
+      "head": "Hết hạn",
+      "text": "thư quá hạn không nhận quà được nữa."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Nhân vật",
+  "icon": "art:i-char",
+  "topics": [
+   {
+    "name": "Chỉ số",
+    "icon": "art:i-char",
+    "intro": "Mở Nhân vật, tab Chỉ số để cộng điểm tiềm năng.",
+    "lines": [
+     {
+      "head": "Chỉ số chính",
+      "text": "Hỏa là Cường Lực, Lôi là Thân Pháp, Thủy là Nội Lực."
+     },
+     {
+      "head": "Thân Pháp",
+      "text": "tăng Phòng Thủ, Chính Xác, Né Tránh và Chí Mạng."
+     },
+     {
+      "head": "Thể Lực",
+      "text": "tăng máu và lượng máu tim hồi."
+     },
+     {
+      "head": "Cường Lực",
+      "text": "làm đào nạp nộ nhiều hơn."
+     },
+     {
+      "head": "Nội Lực",
+      "text": "làm âm dương nạp nhiều hơn."
+     },
+     {
+      "head": "Tẩy Tủy Đan",
+      "text": "trả lại toàn bộ điểm đã cộng."
+     }
+    ]
+   },
+   {
+    "name": "Ba hệ",
+    "icon": "element:0",
+    "intro": "Hệ chọn lúc tạo nhân vật.",
+    "icons": [
+     {
+      "icon": "element:0",
+      "label": "Hỏa"
+     },
+     {
+      "icon": "element:1",
+      "label": "Lôi"
+     },
+     {
+      "icon": "element:2",
+      "label": "Thủy"
+     }
+    ],
+    "lines": [
+     {
+      "head": "Hỏa",
+      "text": "nhiều máu, đánh mạnh bằng kiếm lửa."
+     },
+     {
+      "head": "Lôi",
+      "text": "chính xác, né tốt, phá quân khắp bàn."
+     },
+     {
+      "head": "Thủy",
+      "text": "công cao, hồi máu được, ít máu nhất."
+     }
+    ]
+   },
+   {
+    "name": "Học kỹ năng",
+    "icon": "skill:1000",
+    "intro": "Mỗi hệ có 9 kỹ năng, mỗi kỹ năng tối đa 20 cấp.",
+    "lines": [
+     {
+      "head": "Kỹ năng đầu",
+      "text": "học được từ cấp 2."
+     },
+     {
+      "head": "Thứ tự",
+      "text": "muốn học kỹ năng sau phải có kỹ năng đứng trước."
+     },
+     {
+      "head": "Tẩy Kinh Đan",
+      "text": "trả lại toàn bộ điểm kỹ năng."
+     },
+     {
+      "head": "Xem cả cây",
+      "text": "ở mục Tra cứu, Kỹ năng."
+     }
+    ]
+   },
+   {
+    "name": "Thú cưng",
+    "icon": "item:241",
+    "intro": "Đeo vào ô thú cưng thì thú đi theo và cộng chỉ số cho bạn.",
+    "lines": [
+     {
+      "head": "Khai Linh",
+      "text": "ở Pháp sư: mỗi Khai Linh Đan thêm 3% một chỉ số ngẫu nhiên, tối đa +8."
+     },
+     {
+      "head": "Tẩy Linh",
+      "text": "đưa thú về +0."
+     }
+    ]
+   },
+   {
+    "name": "Cánh",
+    "icon": "item:163",
+    "intro": "Cánh mặc từ cấp 51, cho bay và có 3 dòng chỉ số ngẫu nhiên.",
+    "lines": [
+     {
+      "head": "Chế cánh",
+      "text": "ở Pháp sư, từ Lông Vũ hoặc Vuốt Quỷ, Kim Thạch và Huyết Thạch."
+     },
+     {
+      "head": "Nâng cấp",
+      "text": "tới +8 ở cấp 100 trở xuống, +12 ở cấp 101 đến 150, +16 từ cấp 151."
+     },
+     {
+      "head": "Hồi sinh",
+      "text": "dòng này cho cơ hội sống lại một lần mỗi trận."
+     }
+    ]
+   },
+   {
+    "name": "Danh hiệu",
+    "icon": "art:i-title-badge",
+    "intro": "Danh hiệu đeo trên tên nhân vật, ai cũng thấy.",
+    "lines": [
+     {
+      "head": "Đeo",
+      "text": "mở Danh hiệu trong menu để chọn."
+     },
+     {
+      "head": "Có hạn",
+      "text": "một số danh hiệu chỉ dùng trong vài ngày."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Trang bị",
+  "icon": "art:i-forge",
+  "topics": [
+   {
+    "name": "Bậc và phẩm chất",
+    "icon": "item:352",
+    "intro": "Trang bị chia bậc theo cấp mặc: 1, 21, 51, 101, 151.",
+    "lines": [
+     {
+      "head": "Phẩm chất",
+      "text": "Thường, Hiếm, Quý, Sử Thi; càng cao chỉ số càng mạnh."
+     },
+     {
+      "head": "Đúng hệ",
+      "text": "món Quý, Sử Thi cùng hệ với bạn được cộng thêm chỉ số."
+     },
+     {
+      "head": "Bộ cùng hệ",
+      "text": "đủ 2, 4, 6 món Sử Thi cùng hệ được thêm tấn công và sinh lực."
+     },
+     {
+      "head": "Độ bền",
+      "text": "giảm sau mỗi trận; về 0 thì món mất tác dụng tới khi sửa bằng Búa Sửa Chữa."
+     }
+    ]
+   },
+   {
+    "name": "Cường hoá",
+    "icon": "art:i-forge",
+    "intro": "Gặp Pháp sư ở Làng Thanh Khê, chọn Nâng cấp.",
+    "lines": [
+     {
+      "head": "Trần",
+      "text": "bậc 1 tới +4, bậc 21 tới +8, bậc 51 tới +12, từ bậc 101 tới +16; riêng vũ khí bậc 151 tới +20."
+     },
+     {
+      "head": "Đá",
+      "text": "cấp càng cao, số lượng càng nhiều thì tỉ lệ càng cao, tới mức trần của lần nâng đó."
+     },
+     {
+      "head": "Cẩn thận",
+      "text": "tốn thêm Kim, tỉ lệ cao hơn."
+     },
+     {
+      "head": "Thất bại",
+      "text": "mất đá và phí, cấp tụt về mốc gần nhất: +4, +8, +12, +14, +16."
+     },
+     {
+      "head": "Bùa bảo vệ",
+      "text": "giữ nguyên cấp khi thất bại."
+     }
+    ]
+   },
+   {
+    "name": "Đá nâng cấp",
+    "icon": "item:167",
+    "intro": "Đá có 12 cấp, 4 viên cấp dưới đổi được 1 viên cấp trên.",
+    "lines": [
+     {
+      "head": "Luyện đá",
+      "text": "đặt đủ 4 viên cùng cấp thì chắc chắn thành công."
+     },
+     {
+      "head": "Ghép nhiều",
+      "text": "tự ghép liên tục lên cấp bạn chọn."
+     },
+     {
+      "head": "Tách đá",
+      "text": "trả lại một phần đá từ món đã cường hoá."
+     }
+    ]
+   },
+   {
+    "name": "Chuyển hoá",
+    "icon": "art:i-transmute",
+    "intro": "Đưa cấp cường hoá từ món cũ sang món mới cùng loại.",
+    "lines": [
+     {
+      "head": "Điều kiện",
+      "text": "món mới đang +0, bậc bằng hoặc cao hơn món cũ."
+     },
+     {
+      "head": "Vật phẩm chuyển hoá",
+      "text": "sơ, trung, cao, siêu cấp dùng cho món tới +10, +13, +16, +20."
+     },
+     {
+      "head": "Kết quả",
+      "text": "luôn thành công, món mới bị khóa."
+     }
+    ]
+   },
+   {
+    "name": "Chế tạo",
+    "icon": "item:221",
+    "intro": "Pháp sư chế trang bị từ Da, Quặng, Gỗ và Linh Thạch.",
+    "lines": [
+     {
+      "head": "Bậc I đến IV",
+      "text": "ra đồ cấp 21, 51, 101, 151."
+     },
+     {
+      "head": "Hệ và phẩm chất",
+      "text": "ngẫu nhiên; sai hệ thì đổi bằng Linh Châu."
+     },
+     {
+      "head": "Băng Kiếm",
+      "text": "dùng để làm đầy Bình Huyết Linh khi đánh Bạch Hổ."
+     },
+     {
+      "head": "Nguyên liệu từng món",
+      "text": "xem ở mục Tra cứu, Chế tạo."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Hoạt động",
+  "icon": "art:i-event",
+  "topics": [
+   {
+    "name": "Luyện Ngục",
+    "icon": "item:157",
+    "intro": "Sáu tầng, kinh nghiệm gấp đôi quái bên ngoài, vào từ cấp 30.",
+    "lines": [
+     {
+      "head": "Nhẫn Luyện Ngục",
+      "text": "tầng nào cần nhẫn tầng đó trở lên, còn độ bền."
+     },
+     {
+      "head": "Độ bền",
+      "text": "mất 1 mỗi trận, không sửa được."
+     },
+     {
+      "head": "Ghép nhẫn",
+      "text": "hai nhẫn cùng tầng còn nguyên có cơ hội lên tầng kế; hỏng thì mất một nhẫn."
+     }
+    ]
+   },
+   {
+    "name": "Bạch Hổ",
+    "icon": "mob:101010",
+    "intro": "Boss thế giới ở Hang Bạch Hổ, mở 21:00 mỗi ngày trong 60 phút, cần cấp 30.",
+    "lines": [
+     {
+      "head": "Đánh chung",
+      "text": "mọi người cùng trừ một thanh máu."
+     },
+     {
+      "head": "Quà",
+      "text": "boss chết thì ai đủ sát thương của bậc mình có quà; hạng cao và người kết liễu có thêm."
+     },
+     {
+      "head": "Tẩu thoát",
+      "text": "hết giờ mà boss chưa chết thì không ai có quà."
+     },
+     {
+      "head": "Thua",
+      "text": "không mất kinh nghiệm, vào lại được ngay."
+     }
+    ]
+   },
+   {
+    "name": "Boss bản đồ",
+    "icon": "mob:101050",
+    "intro": "Mỗi thành có một Tướng đứng ở vài khu.",
+    "lines": [
+     {
+      "head": "Tìm",
+      "text": "xem tin báo ở kênh hệ thống rồi đổi khu."
+     },
+     {
+      "head": "Thưởng",
+      "text": "người kết liễu nhận kinh nghiệm và đồ rơi."
+     },
+     {
+      "head": "Yêu Ma Loạn Thế",
+      "text": "là Chằn Tinh và Hà Bá Tướng, chia quà cho người gây đủ sát thương."
+     }
+    ]
+   },
+   {
+    "name": "Đấu Trường",
+    "icon": "art:i-loidai",
+    "intro": "Vào qua Vệ Binh Lê Dũng ở Làng Thanh Khê.",
+    "lines": [
+     {
+      "head": "Khiêu chiến",
+      "text": "từ cấp 10, chạm vào người chơi trong Đấu Trường để mời."
+     },
+     {
+      "head": "Xếp hạng",
+      "text": "20:00 đến 20:45, thứ Hai đến thứ Bảy, từ cấp 30, báo danh ở Lôi Đài Quan."
+     },
+     {
+      "head": "Bậc",
+      "text": "ghép với người cùng bậc cấp và gần điểm."
+     },
+     {
+      "head": "Lỡ 3 lượt",
+      "text": "là thua."
+     }
+    ]
+   },
+   {
+    "name": "Sứ quân",
+    "icon": "art:i-clan",
+    "intro": "Bang hội của người chơi.",
+    "lines": [
+     {
+      "head": "Vào",
+      "text": "từ cấp 10."
+     },
+     {
+      "head": "Lập",
+      "text": "cần cấp 30 và 500 Kim."
+     },
+     {
+      "head": "Quân lương",
+      "text": "góp bằng Xu để nâng cấp sứ quân và mở Binh pháp."
+     },
+     {
+      "head": "Tiễu phỉ",
+      "text": "cả sứ quân cùng phá ải trong 1 giờ."
+     },
+     {
+      "head": "12 châu",
+      "text": "đánh tối Chủ nhật, 19:00 đến 21:00."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Mua bán, phúc lợi",
+  "icon": "art:i-market",
+  "topics": [
+   {
+    "name": "Chợ trời",
+    "icon": "art:i-market",
+    "intro": "Nơi người chơi mua bán với nhau, mở được ở mọi bản đồ.",
+    "lines": [
+     {
+      "head": "Bán",
+      "text": "chỉ món chưa khóa; đặt giá bằng Xu hoặc Kim."
+     },
+     {
+      "head": "Phí",
+      "text": "trả một khoản khi đăng và một phần khi bán được; cửa sổ bán ghi rõ."
+     },
+     {
+      "head": "Hết hạn",
+      "text": "món tự gửi về Hòm thư."
+     }
+    ]
+   },
+   {
+    "name": "Kho đồ",
+    "icon": "npc:110040",
+    "intro": "Ngọc Nga ở Làng Thanh Khê giữ giúp 30 ô.",
+    "lines": [
+     {
+      "head": "Cất và lấy",
+      "text": "phải đứng cạnh Ngọc Nga."
+     },
+     {
+      "head": "Đồ đang mặc",
+      "text": "phải tháo ra trước."
+     }
+    ]
+   },
+   {
+    "name": "Phúc lợi",
+    "icon": "art:icon10",
+    "intro": "Quà nhận hằng ngày và theo cấp.",
+    "lines": [
+     {
+      "head": "Điểm danh",
+      "text": "mỗi ngày một lần; đủ 7, 14, 21, 28 ngày trong tháng có thêm quà."
+     },
+     {
+      "head": "Online",
+      "text": "quà ở mốc 30, 60, 120, 180 phút mỗi ngày."
+     },
+     {
+      "head": "Thăng cấp",
+      "text": "quà ở từng mốc cấp."
+     },
+     {
+      "head": "Mã quà tặng",
+      "text": "nhập ở mục Phúc lợi hoặc ở Hương Lão Trần Bá."
+     }
+    ]
+   },
+   {
+    "name": "Lật hình may mắn",
+    "icon": "art:i-event",
+    "intro": "Mở bằng nút Sự kiện. Mỗi lượt lật tốn 1 Vé may mắn.",
+    "lines": [
+     {
+      "head": "Lật x10",
+      "text": "cần ít nhất 10 vé."
+     },
+     {
+      "head": "Túi đồ",
+      "text": "còn ô trống thì mới nhận được quà."
+     }
+    ]
+   }
+  ]
+ }
+]

@@ -1,0 +1,83 @@
+# Tranh Bá Sứ Quân (docs/rules/clan.md#tranh-bá-sứ-quân). Lỗi, thông báo: core::clan::war (ClanWarError, ClanWarNotice,
+# ClanWarSay, ClanWarMail, ClanWarLabel). Câu có trong thông báo Tranh Bá Sứ Quân của chủ game ghi [chủ game]; còn lại [project].
+[clan_war]
+# [project]
+off = "Tranh Bá Sứ Quân chưa mở"
+# [chủ game]
+not_time = "Chưa tới giờ Tranh Bá Sứ Quân"
+# [chủ game]
+no_clan = "Cần gia nhập sứ quân để tham gia"
+# [project]
+disbanding = "Sứ quân đang giải tán, không tham gia Tranh Bá được"
+# [chủ game]
+level = "Cần đạt cấp %{level}"
+# [project]
+old_client = "Cập nhật game để tham gia Tranh Bá"
+# [project]
+in_siege = "Đang ở khu Công thành, không vào Tranh Bá được"
+# [project]
+not_inside = "Bạn không ở chiến trường Tranh Bá"
+# [chủ game]
+not_slaughter = "Chưa tới giờ Tàn Sát"
+# [project]
+over = "Tranh Bá Sứ Quân đã kết thúc"
+# [project]
+boss_gone = "%{boss} đã rời đi, chiến trường đang Tàn Sát"
+# [chủ game]
+same_clan = "Không thể khiêu chiến người cùng sứ quân"
+# [chủ game]
+busy = "%{name} đang trong trận đấu"
+# [chủ game]
+protected = "%{name} đang được bảo vệ, còn %{secs} giây"
+# [project]
+target_gone = "Đối thủ không còn ở khu chiến trường này"
+# [project]
+entered = "Đã vào chiến trường Tranh Bá, khu %{zone}"
+# [project]
+left = "Đã rời chiến trường Tranh Bá"
+# [chủ game]
+points = "+%{points} điểm Tranh Bá (chuỗi %{streak})"
+# [project]
+no_points_foe = "Đã thắng người này %{max} trận, trận này không tính điểm"
+# [project]
+no_points_device = "Hai người cùng máy, trận này không tính điểm"
+# [project]
+no_points_early = "Đối thủ bỏ trận trước %{min} lượt, trận này không tính điểm"
+# [project]
+lost = "Bạn đã thua, được bảo vệ %{secs} giây"
+# [project]
+lost_early = "Bạn bỏ trận trước %{min} lượt nên không được bảo vệ"
+# [chủ game]
+ended = "Tranh Bá Sứ Quân đã kết thúc"
+# [project]
+join_merit = "Tham gia Tranh Bá Sứ Quân: +%{merit} quân công"
+
+[clan_war.say]
+# [chủ game]
+open = "Tranh Bá Sứ Quân mở cửa, gặp %{npc} ở %{map} để vào"
+# [chủ game]
+boss_up = "%{boss} đã xuất hiện ở chiến trường Tranh Bá"
+# [chủ game]
+slaughter = "%{boss} đã rời đi, chiến trường chuyển sang Tàn Sát"
+# [chủ game]
+soon = "Tranh Bá Sứ Quân còn %{minutes} phút"
+# [project]
+result = "Kết quả Tranh Bá Sứ Quân, bảng %{board}: %{top}"
+# [project]
+no_result = "Tranh Bá Sứ Quân, bảng %{board}: không sứ quân nào có hạng"
+# [chủ game]
+streak = "%{name} đang Liên Trảm %{streak} trận!"
+
+[clan_war.mail]
+# [chủ game]
+title = "Thưởng Tranh Bá Sứ Quân"
+# [project]
+body = "Sứ quân %{clan} đạt hạng %{rank} bảng %{board} Tranh Bá Sứ Quân. Quà của bạn gửi kèm thư này."
+
+[clan_war.label]
+# [chủ game]
+board_boss = "Sát Thương Boss"
+# [chủ game]
+board_pk = "Chiến PK"
+# [project]
+top = "%{rank}. %{clan} (%{value})"

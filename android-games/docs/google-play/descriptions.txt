@@ -1,0 +1,59 @@
+CẨM NANG ANH HÙNG LOẠN THẾ - nội dung trang Google Play (vi)
+============================================================
+
+Giới hạn của Google Play: tên app 30 ký tự, mô tả ngắn 80, mô tả đầy đủ 4000,
+ghi chú phát hành 500. Số đếm ghi cạnh tiêu đề mỗi khối.
+
+
+Tên app (26/30):
+Cẩm nang Anh Hùng Loạn Thế
+
+Mô tả ngắn (72/80):
+Hướng dẫn, mẹo, bản đồ và tra cứu quái, đồ, kỹ năng. Xem không cần mạng.
+
+Mô tả đầy đủ (1645/4000):
+Cẩm nang cho người chơi Anh Hùng Loạn Thế: game nhập vai đi cảnh, đánh trận bằng cách xếp quân trên bàn cờ. Mở app lên là tìm được ngay thứ đang cần, kể cả khi không có mạng.
+
+Đây là app để đọc và tra cứu, không phải game.
+
+HƯỚNG DẪN
+• 32 bài, từ lượt đi đầu tiên tới Luyện Ngục, Bạch Hổ, Đấu Trường và Sứ quân.
+• Từng quân trên bàn cờ làm gì, khi nào được đi thêm lượt, kiếm lửa nổ vùng nào.
+• Lộ trình theo cấp: đang cấp nào thì nên ở bản đồ nào.
+• Chỉ số, ba hệ, học kỹ năng, thú cưng, cánh, cường hoá, chuyển hoá và chế tạo.
+
+MẸO CHƠI
+• 98 mẹo ngắn, chia theo 15 chủ đề: bàn cờ, nội lực, lên cấp, boss, kiếm tiền, giữ tài khoản...
+• Mỗi ngày một mẹo mới ở màn hình đầu.
+
+BẢN ĐỒ
+• 30 bản đồ có hình đầy đủ. Kéo và chụm hai ngón để xem gần, chạm vào quái, NPC hay cổng để biết đó là gì.
+• Mỗi bản đồ ghi rõ hợp cấp nào, đi đường nào tới, có boss gì và nên nhớ điều gì.
+• Danh sách nhiệm vụ chính làm ở bản đồ đó.
+
+TRA CỨU
+• 138 quái và boss: cấp, hệ, nơi xuất hiện.
+• 377 vật phẩm: công dụng, cấp dùng, loại.
+• 27 kỹ năng của ba hệ Hỏa, Lôi, Thủy: nội lực cần, tác dụng, học sau kỹ năng nào.
+• 27 công thức chế tạo, đủ nguyên liệu và số lượng.
+
+TÌM NHANH
+• Một ô tìm chung cho bài hướng dẫn, mẹo, bản đồ, nhiệm vụ, quái, kỹ năng và vật phẩm.
+• Gõ không dấu cũng ra: "bach ho" tìm được Bạch Hổ.
+
+NHẸ VÀ RIÊNG TƯ
+• Không cần đăng nhập, không quảng cáo, không mua hàng trong app.
+• App không dùng mạng, không xin quyền nào và không thu thập dữ liệu của bạn.
+• Có nền sáng và nền tối theo cài đặt của máy.
+
+Một số con số như tỉ lệ, phần thưởng hay giờ mở sự kiện có thể được đổi trong game. Nếu thấy khác với app, hãy theo số đang hiện trong game.
+
+Ghi chú phát hành bản đầu (248/500, tính cả thẻ):
+<vi>
+Bản đầu tiên của Cẩm nang.
+• 32 bài hướng dẫn và 98 mẹo chơi
+• 30 bản đồ có hình, kèm hướng dẫn và nhiệm vụ chính ở từng nơi
+• Tra cứu quái, vật phẩm, kỹ năng và công thức chế tạo
+• Tìm kiếm không cần gõ dấu
+• Dùng được khi không có mạng
+</vi>

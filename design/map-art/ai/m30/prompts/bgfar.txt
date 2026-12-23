@@ -1,0 +1,7 @@
+in.png is an ORIGINAL hand-painted parallax background layer from a 2D side-scrolling Vietnamese fantasy mobile RPG.
+TASK: use the image generation tool in EDIT mode with in.png as the input image and paint a NEW background layer (content below) that looks painted by the SAME artist in the SAME batch.
+RENDERING MUST MATCH in.png: same soft painterly brushwork with no outlines, same low contrast and haze, same level of detail, same brightness/saturation range (soft mid-tones, no neon, no pure white), same perspective and horizon height. It must not look like AI art or vector art.
+The image is a horizontally repeating parallax layer: the left edge and the right edge must continue into each other seamlessly (same horizon line, same band heights at both edges).
+Same aspect ratio as in.png. No text, no people, no characters, no falling snow dots.
+Save the result as out.png in the current directory: copy the generated file exactly, do not resize or post-process it.
+NEW CONTENT (far sky layer of the snow-mountain map "Tuyết Lĩnh", a clear winter day): soft gradient sky from cool clear blue at the top to very pale icy blue-lavender near the horizon, a few long soft streaks of white-lilac clouds, a low band of mist at the same height as in.png, and along the horizon a range of distant snow-capped peaks in pale blue-grey with soft lilac shadows, hazy and low contrast.

@@ -1,0 +1,10 @@
+Use the image generation tool in EDIT mode on in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+in.png is an APPROVED pet of a 2D chibi mobile RPG on a flat magenta #FF00FF background. The owner likes its shape but says the colours are too plain and nothing stands out. Keep EXACTLY the same pose, body, head, face, eyes, expression, size, position and rendering (soft gradients, gloss, thick smooth outline). Only ADD these accents:
+a vivid RED scarf wrapped around the neck, knotted at the side with a short end, with ONE round gold bell; ONE small cherry-pink flower with a gold centre at the root of the LEFT ear; the bamboo brighter green.
+
+Rules:
+- the accents must be saturated, clean and easy to see when the pet is only 90 pixels wide: few BIG simple shapes, no thin chains, no tiny ornaments, no patterns;
+- every accent has the same thick smooth dark outline and soft shading as the rest, and sits naturally on the body;
+- the main colour of the pet stays about three quarters of the picture;
+- nothing else changes: no new objects, no aura, no loose sparkles, no ground, no shadow, no text; the flat magenta background stays flat magenta, and no part of the pet uses magenta itself.

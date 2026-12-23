@@ -1,0 +1,16 @@
+run_*/
+__pycache__/
+# bảng xem trước dựng trên ảnh điện thoại (có tên nhân vật thật): không commit
+final_real.png
+real.gif
+hand_*.png
+anim.gif
+strip.png
+frames.png
+# file trung gian dựng lại được (simp.py, post.py, pose.py) và bản _c cũ: ở /Volumes/D/TEST/costume-art-drafts/r3/
+ai/*_c/
+ai/*/grid_in.png
+ai/*/ref.png
+ai/*/key_*.png
+ai/*/f0_*.png
+ai/*/pose/g*/grid_in.png

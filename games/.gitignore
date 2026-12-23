@@ -1,0 +1,45 @@
+# Unity
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+# Dữ liệu tải sau (Addressables) build ra, CI đăng lên repo tải game
+/ServerData/
+/*.csproj
+/*.sln
+*.suo
+*.user
+*.pidb
+*.booproj
+*.unityproj
+.vs/
+.idea/
+.DS_Store
+# Hình, âm thanh, dữ liệu của game gốc: chỉ để trên máy, không lên repo công khai
+/Assets/Licensed/
+/Assets/Licensed.meta
+
+# Chế độ và URI server do CiBuild ghi lúc build (Editor không có file này: Offline, server Local)
+/Assets/Games/Resources/NetConfig.json
+/Assets/Games/Resources/NetConfig.json.meta
+/Assets/Games/Runtime/App/ContentKey.Build.cs
+/Assets/Games/Runtime/App/ContentKey.Build.cs.meta
+
+# Firebase (games/README.md mục "Báo crash"): file cấu hình do CI ghi từ secret, và các thư mục Firebase Editor tự sinh
+/Assets/google-services.json
+/Assets/google-services.json.meta
+/Assets/GoogleService-Info.plist
+/Assets/GoogleService-Info.plist.meta
+/Assets/StreamingAssets/google-services-desktop.json
+/Assets/StreamingAssets/google-services-desktop.json.meta
+/Assets/Plugins/Android/FirebaseApp.androidlib/
+/Assets/Plugins/Android/FirebaseApp.androidlib.meta
+/Assets/Plugins/Android/FirebaseCrashlytics.androidlib/
+/Assets/Plugins/Android/FirebaseCrashlytics.androidlib.meta
+/Assets/GeneratedLocalRepo/
+/Assets/GeneratedLocalRepo.meta
+/ProjectSettings/AndroidResolverDependencies.xml

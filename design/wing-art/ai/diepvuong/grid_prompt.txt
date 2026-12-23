@@ -1,0 +1,20 @@
+Use the image generation tool in EDIT mode on grid_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+grid_in.png shows the four drawings of the old "Cánh Tiên" back-wing accessory from a 2D chibi mobile RPG (white feathers turning sky blue toward the tips, a medium-blue outline), on a flat magenta #FF00FF background, in a 2 x 2 grid: top-left = one wing spread low, top-right = the wing spread high, bottom-left = the wing folded, bottom-right = one wing raised straight up. These are worn behind the character's back. Use them ONLY as placeholders for the pose, the size, the angle, the position and the root point; do NOT copy their rendering style.
+
+Redraw ALL FOUR drawings as a NEW wing, "Cánh Điệp Vương": ONE SIDE of the BUTTERFLY wing shown in ref.png (the approved design of this very wing, the right wing; copy its design and its colours), NOT a feathered wing: one big rounded upper lobe and below it one smaller lower lobe that ends in a short curled swallow-tail, both growing from the same root point as the original and together filling the same area as the original wing; a polished gold vein frame running from the root through both lobes; the membrane between the veins a smooth gradient from deep magenta-red at the root through orange to warm yellow toward the edge; a dark plum border band along the outer edge with a row of small cream spots; one large gold-ringed turquoise eye-spot in the upper lobe; one soft highlight on the top-left of each lobe. No body, no antennae, no central ornament (this is a single wing worn on the back). In the folded drawing the two lobes are closed together and narrow; in the raised drawing the wing stands straight up.
+
+KEEP THE LAYOUT EXACTLY:
+- each drawing keeps the same silhouette size, the same angle, the same position in its cell and the same root point (where it attaches to the back) as the drawing it replaces; the four new drawings are the same wing seen in the four poses, identical design and colours, the same amount of detail in every cell;
+- nothing crosses from one cell into another; flat magenta #FF00FF everywhere outside the wings, no drop shadow; keep the exact canvas size and the 2 x 2 layout.
+
+STYLE: bright, clean casual mobile-RPG card art. One bold, smooth, even outline around every shape (a dark shade of the
+fill colour such as deep crimson, dark violet or dark bronze — never pure black), thinner inner lines. A clean, simple
+silhouette, perfectly symmetric where the object is symmetric, with the richness INSIDE the big shapes: layered parts
+(three layers, dark inner to bright outer), gold filigree running along the main bones/edges and splitting into thin
+scrolls, and an inner pattern (stars and nebula, membrane veins, cloud swirls) contained inside each shape. One rich,
+highly saturated main colour per item plus polished gold trim and a gold ornament; smooth gradients inside every shape
+(darker at the root, brighter toward the tips), one soft highlight per big shape, light from the top-left. A few
+deliberate four-point sparkles are allowed. NO grain, NO noise, NO texture, NO blur, NO specks, NO jagged or lumpy
+lines, NO painterly strokes, NO clutter sticking out of the silhouette. Original design, themed on ancient Vietnamese
+myth (lotus, phoenix, dragon, clouds, bronze drum patterns, jade, flame, ice).

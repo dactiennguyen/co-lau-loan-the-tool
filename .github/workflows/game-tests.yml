@@ -1,0 +1,61 @@
+name: Game tests (Unity)
+
+# Bộ test EditMode đầy đủ của game Unity (games/), chạy trong Unity (GameCI unity-test-runner, Unity trong Docker).
+# Job "Net" của game.yml chỉ chạy bằng dotnet các test không dùng Unity; các test dùng UnityEngine, Runtime, Dev, Editor
+# (danh sách Compile Remove trong games/dotnet/Tests/Games.Core.Tests.csproj) chỉ biên dịch và chạy được ở đây.
+#   - Chạy mỗi đêm (02:00 giờ Việt Nam) và chạy tay; không chạy theo push và không chặn Release: một lượt import project
+#     mất hàng chục phút.
+#   - Net*Tests cần server thật nên tự bỏ qua (Ignore), như khi chạy bằng unity-tests.sh trên máy.
+#   - Test đọc game-server/tests/vectors/*.txt và game-server/data/maps/*.bin theo đường dẫn tương đối từ games/, nên phải
+#     checkout cả repo.
+# Secret: UNITY_LICENSE, UNITY_EMAIL, UNITY_PASSWORD (dùng chung với game-build.yml).
+
+on:
+  schedule:
+    - cron: "0 19 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: game-tests
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  editmode:
+    name: "EditMode"
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Library cache
+        uses: actions/cache@v4
+        with:
+          path: games/Library
+          key: Library-EditMode-${{ hashFiles('games/Assets/**', 'games/Packages/**', 'games/ProjectSettings/**') }}
+          restore-keys: Library-EditMode-
+
+      - name: Test EditMode
+        id: tests
+        uses: game-ci/unity-test-runner@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: games
+          testMode: editmode
+          artifactsPath: editmode-results
+
+      - name: Kết quả
+        # Giữ file kết quả cả khi test đỏ: tên test hỏng nằm trong results.xml.
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: editmode-results
+          path: ${{ steps.tests.outputs.artifactsPath }}
+          if-no-files-found: ignore
+          retention-days: 7

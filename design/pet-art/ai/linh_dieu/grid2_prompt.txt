@@ -1,0 +1,32 @@
+Use the image generation tool in EDIT mode on in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it). Keep the exact canvas, the flat magenta #FF00FF background and the grid layout: every figure stays inside its own cell, at exactly the same position, size and height as in in.png, with magenta between the cells. Nothing crosses from one cell into another. Empty cells stay plain magenta.
+
+in.png is a sprite sheet of a companion pet for a 2D chibi mobile game. The TOP-LEFT cell is the finished pet, "Linh Dieu, the spirit bird": Linh Dieu, a small round chibi SPIRIT bird, a tiny phoenix-like "linh" bird (not a sparrow, not an owl). Colours: warm crimson-red plumage with GOLD accents and a small TEAL accent; a cream-gold face and breast with a pattern of small scale-like feathers on the breast; a head crest of three curved plumes with gold tips; layered wings with visible covert feathers, secondaries and long primaries with gold edges; a long ornate tail of three flowing plumes curling down behind and below the body, each ending in a teal-and-gold eye spot; a small gold beak and short gold legs; pink cheeks. Keep the top-left cell exactly as it is.
+
+Every OTHER cell shows an old placeholder pet in a different pose. Replace each placeholder with THE SAME pet from the top-left cell: same face, same eyes, same colours, same shapes, same proportions and the same size. Copy the pose of the placeholder exactly: the same body lean, the same leg, wing and tail positions, the same height and the same position in the cell, so that the frames animate smoothly. Where a cell says the pose is the same as another cell, draw the head and body IDENTICAL to that cell (same pixels where nothing moves). The pet faces RIGHT, like the placeholder. Copy only the pose from the placeholders, never their rendering style.
+
+RENDERING: every cell exactly like the top-left cell, with the SAME amount of detail in every cell (do not simplify any cell), in this style:
+
+STYLE: bright, clean casual mobile-RPG card art. One bold, smooth, even outline around every shape (a dark shade of the
+fill colour such as deep crimson, dark violet or dark bronze — never pure black), thinner inner lines. A clean, simple
+silhouette, perfectly symmetric where the object is symmetric, with the richness INSIDE the big shapes: layered parts
+(three layers, dark inner to bright outer), gold filigree running along the main bones/edges and splitting into thin
+scrolls, and an inner pattern (stars and nebula, membrane veins, cloud swirls) contained inside each shape. One rich,
+highly saturated main colour per item plus polished gold trim and a gold ornament; smooth gradients inside every shape
+(darker at the root, brighter toward the tips), one soft highlight per big shape, light from the top-left. A few
+deliberate four-point sparkles are allowed. NO grain, NO noise, NO texture, NO blur, NO specks, NO jagged or lumpy
+lines, NO painterly strokes, NO clutter sticking out of the silhouette. Original design, themed on ancient Vietnamese
+myth (lotus, phoenix, dragon, clouds, bronze drum patterns, jade, flame, ice).
+
+No text other than the "z Z" letters where asked. No shadow on the ground.
+
+
+THE CELLS, left to right, top to bottom:
+1. The finished pet (keep exactly).
+2. Hovering, talking happily: beak open, bright eyes, wings in the placeholder's position.
+3. Hovering, body turned a little, talking: beak open, one wing lowered like the placeholder.
+4. Hovering, talking: beak half open, a small smile, wings in the placeholder's position.
+5. Hovering with both wings raised high, eyes closed in a happy smile, one small pink heart beside the head.
+6. Hovering, eyes closed in a happy smile, beak open, two small pink hearts floating up beside the head.
+7. Hovering, eyes closed in a happy smile, three small pink hearts floating higher beside the head.
+8. Hovering, eyes closed in a happy smile, two small pink hearts at the top fading away.
+Any cell after these: plain magenta, empty.

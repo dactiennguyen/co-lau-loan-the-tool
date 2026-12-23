@@ -1,0 +1,4 @@
+# Kiểm tra thiết bị (docs/rules/device.md). Thông báo: core::device::DeviceNotice. [project đặt] game gốc không có.
+[device]
+# Một lần mỗi phiên khi client thấy Frida, hook, debugger, công cụ gian lận; cố ý không nói thấy gì (chủ game chọn).
+tampered = "Phát hiện công cụ can thiệp vào game. Tài khoản có thể bị kiểm tra."

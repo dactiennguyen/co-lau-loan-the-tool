@@ -1,0 +1,189 @@
+using System.Collections.Generic;
+using Games.Core.Craft;
+using Games.Core.Net;
+using Games.Core.Smith;
+using NUnit.Framework;
+
+namespace Games.Tests
+{
+    /// <summary>
+    /// <see cref="RemoteSmith"/> với server có gói Refused (giao thức 19): một yêu cầu Pháp sư chờ tới SmithQuote / SmithResult, Refused đúng
+    /// opcode, hạn an toàn hay mất kết nối. Trước đây Notice của việc khác (thư thưởng boss) tới lúc kết quả về chậm hơn 0,75 s được tính
+    /// là lời từ chối: hộp bận đóng, người chơi bấm Bắt đầu lần nữa và trả đá, tiền hai lần. Cách đoán cũ còn dùng với server cũ
+    /// (SmithTests.cs, và ca cuối ở đây).
+    /// </summary>
+    public class RemoteSmithTests
+    {
+        sealed class Rig
+        {
+            public readonly PacketRouter Router = new PacketRouter();
+            public readonly List<int> Sent = new List<int>();
+            public readonly List<(string text, bool shown)> Refused = new List<(string, bool)>();
+            public readonly RemoteSmith Smith;
+            public int Finished, Quoted;
+
+            public Rig(int protocol)
+            {
+                Smith = new RemoteSmith(Router, (op, body) => { Sent.Add(op); return true; }, () => protocol);
+                Smith.Refused += text => Refused.Add((text, Smith.RefusalShown));
+                Smith.Finished += _ => Finished++;
+                Smith.Quoted += _ => Quoted++;
+            }
+
+            public void Notice(string text) => Router.Dispatch(new Frame(Opcodes.S2C.Notice, new PacketWriter().Str(text).ToArray()));
+            public void Refuse(int opcode) => Router.Dispatch(new Frame(Opcodes.S2C.Refused, SessionMessages.Refused(opcode)));
+            public void Result() => Router.Dispatch(new Frame(Opcodes.S2C.SmithResult,
+                SmithMessages.Result(new SmithResult { Job = SmithJob.Upgrade, Success = true, Text = "x" })));
+            public void Quote() => Router.Dispatch(new Frame(Opcodes.S2C.SmithQuote,
+                SmithMessages.Quote(new SmithQuote { Job = SmithJob.Upgrade, Ready = true, Text = "ok" })));
+        }
+
+        static SmithRequest Upgrade(bool start) => new SmithRequest { Job = SmithJob.Upgrade, Start = start, Item = 1 };
+
+        const string Mail = "Thưởng Boss đã gửi vào hộp thư", NoXu = "Không đủ Xu";
+
+        [Test]
+        public void An_unrelated_notice_and_a_late_result_keep_the_request_pending()
+        {
+            var rig = new Rig(Opcodes.RefusedProtocol);
+            Assert.IsTrue(rig.Smith.Send(Upgrade(true)));
+            Assert.AreEqual(Opcodes.C2S.SmithUpgrade, rig.Sent[0]);
+            rig.Notice(Mail);
+            // Kết quả về chậm hơn nhiều so với hạn đoán cũ: vẫn chờ, không có lời từ chối.
+            rig.Smith.Tick(CraftSpec.RejectWait * 4);
+            rig.Notice(Mail);
+            rig.Smith.Tick(CraftSpec.AnswerWait / 2);
+            Assert.AreEqual(1, rig.Smith.Pending);
+            CollectionAssert.IsEmpty(rig.Refused);
+
+            rig.Result();
+            Assert.AreEqual(1, rig.Finished);
+            Assert.AreEqual(0, rig.Smith.Pending);
+            rig.Smith.Tick(CraftSpec.AnswerWait * 2);
+            CollectionAssert.IsEmpty(rig.Refused, "đã có kết quả: không có lời từ chối nào về sau");
+        }
+
+        [Test]
+        public void Refused_of_the_request_reports_the_notice_once()
+        {
+            var rig = new Rig(Opcodes.RefusedProtocol);
+            rig.Smith.Send(Upgrade(true));
+            rig.Notice(Mail);
+            rig.Notice(NoXu);
+            rig.Refuse(Opcodes.C2S.SmithUpgrade);
+            // Lời là Notice ngay trước Refused, đã hiện qua RemoteWorld: cửa sổ không báo lại.
+            CollectionAssert.AreEqual(new[] { (NoXu, true) }, rig.Refused);
+            Assert.AreEqual(0, rig.Smith.Pending);
+
+            rig.Refuse(Opcodes.C2S.SmithUpgrade);
+            rig.Smith.Tick(CraftSpec.AnswerWait * 2);
+            Assert.AreEqual(1, rig.Refused.Count, "báo một lần");
+        }
+
+        [Test]
+        public void Refused_of_another_opcode_is_ignored()
+        {
+            var rig = new Rig(Opcodes.RefusedProtocol);
+            rig.Smith.Send(Upgrade(true));
+            rig.Notice("Hãy lại gần Lợn Rừng để thách đấu");
+            rig.Refuse(Opcodes.C2S.Challenge);
+            rig.Refuse(Opcodes.C2S.SmithFuse);
+            rig.Smith.Tick(1);
+            Assert.AreEqual(1, rig.Smith.Pending);
+            CollectionAssert.IsEmpty(rig.Refused);
+            rig.Result();
+            Assert.AreEqual(1, rig.Finished);
+            Assert.AreEqual(0, rig.Smith.Pending);
+        }
+
+        [Test]
+        public void A_quote_and_a_start_are_answered_in_the_order_sent()
+        {
+            var rig = new Rig(Opcodes.RefusedProtocol);
+            rig.Smith.Send(Upgrade(false));
+            rig.Smith.Send(Upgrade(true));
+            Assert.AreEqual(2, rig.Smith.Pending);
+            rig.Quote();
+            Assert.AreEqual(1, rig.Smith.Pending);
+            rig.Notice(NoXu);
+            rig.Refuse(Opcodes.C2S.SmithUpgrade);
+            Assert.AreEqual(0, rig.Smith.Pending);
+            Assert.AreEqual(1, rig.Quoted);
+            CollectionAssert.AreEqual(new[] { (NoXu, true) }, rig.Refused);
+        }
+
+        [Test]
+        public void The_safety_timeout_reports_no_answer()
+        {
+            var rig = new Rig(Opcodes.RefusedProtocol);
+            rig.Smith.Send(Upgrade(true));
+            rig.Notice(Mail);
+            rig.Smith.Tick(CraftSpec.AnswerWait - 1);
+            CollectionAssert.IsEmpty(rig.Refused);
+            rig.Smith.Tick(1);
+            // Lời của client, chưa hiện ở đâu: cửa sổ tự báo.
+            CollectionAssert.AreEqual(new[] { (CraftSpec.NoAnswer, false) }, rig.Refused);
+            Assert.AreEqual(0, rig.Smith.Pending);
+            rig.Smith.Tick(CraftSpec.AnswerWait);
+            Assert.AreEqual(1, rig.Refused.Count, "báo một lần");
+
+            // Kết quả về sau khi đã thôi chờ vẫn tới cửa sổ, không làm lệch số đang chờ.
+            rig.Result();
+            Assert.AreEqual(1, rig.Finished);
+            Assert.AreEqual(0, rig.Smith.Pending);
+        }
+
+        [Test]
+        public void A_lost_connection_releases_the_open_window_without_a_second_message()
+        {
+            var rig = new Rig(Opcodes.RefusedProtocol);
+            rig.Smith.Send(Upgrade(true));
+            rig.Smith.Reset();
+            Assert.AreEqual(0, rig.Smith.Pending);
+            CollectionAssert.IsEmpty(rig.Refused, "Reset không gọi cửa sổ");
+            rig.Smith.Tick(0.1f);
+            CollectionAssert.AreEqual(new[] { (CraftSpec.Lost, true) }, rig.Refused);
+            rig.Smith.Tick(CraftSpec.AnswerWait * 2);
+            Assert.AreEqual(1, rig.Refused.Count);
+
+            // Cửa sổ đã đóng lúc mất kết nối (không ai đếm): yêu cầu của phiên mới không bị báo thay.
+            rig.Refused.Clear();
+            rig.Smith.Send(Upgrade(true));
+            rig.Smith.Reset();
+            rig.Smith.Send(Upgrade(true));
+            rig.Smith.Tick(0.1f);
+            CollectionAssert.IsEmpty(rig.Refused);
+            Assert.AreEqual(1, rig.Smith.Pending);
+
+            // Không có gì đang chờ lúc mất kết nối: không báo gì.
+            rig.Result();
+            rig.Smith.Reset();
+            rig.Smith.Tick(0.1f);
+            CollectionAssert.IsEmpty(rig.Refused);
+        }
+
+        /// <summary>Server cũ không gửi Refused: Notice lúc đang chờ vẫn là lời từ chối sau hạn chờ cũ, như trước.</summary>
+        [Test]
+        public void An_old_server_still_refuses_by_notice_and_timing()
+        {
+            var rig = new Rig(Opcodes.MinServerProtocol);
+            rig.Smith.Send(Upgrade(true));
+            rig.Notice(NoXu);
+            rig.Smith.Tick(CraftSpec.RejectWait / 2);
+            CollectionAssert.IsEmpty(rig.Refused);
+            rig.Smith.Tick(CraftSpec.RejectWait);
+            CollectionAssert.AreEqual(new[] { (NoXu, true) }, rig.Refused);
+            Assert.AreEqual(0, rig.Smith.Pending);
+
+            // Không có hạn an toàn, mất kết nối không báo: như bản trước.
+            rig.Refused.Clear();
+            rig.Smith.Send(Upgrade(true));
+            rig.Smith.Tick(CraftSpec.AnswerWait * 2);
+            Assert.AreEqual(1, rig.Smith.Pending);
+            rig.Smith.Reset();
+            rig.Smith.Tick(1);
+            CollectionAssert.IsEmpty(rig.Refused);
+            Assert.AreEqual(0, rig.Smith.Pending);
+        }
+    }
+}

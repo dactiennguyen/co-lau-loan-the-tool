@@ -1,0 +1,14 @@
+Use the image generation tool in EDIT mode on stand_in.png (in the current directory) and save the result as stand_out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+stand_in.png is one sprite of a companion pet from a 2D chibi mobile game, hand drawn by the game's artist, on a flat magenta #FF00FF background. KEEP THE RENDERING OF THIS SPRITE EXACTLY and only replace the subject:
+- the same outline: one clean continuous outline coloured as a dark shade of the body colour (like the dark brown line of stand_in.png), THINNER on the lit top-left and thicker on the bottom-right, like hand inking; no broken, sketchy or doubled lines;
+- the same amount of INNER LINE DETAIL as stand_in.png or more: thin, tapered, hand-inked inner lines in a dark shade of each colour (look at the fur strokes, the tail rings, the cheek and whisker lines and the inner ear lines of stand_in.png and draw the same kind of lines on the new pet: rows of small scale arcs on the back, the head, the legs and the tail, the lines between the belly plates, strand lines in the mane and the tail tuft, ridge lines on the horns, claw lines on the feet);
+- the same 3-tone cel shading: each colour has a base tone, a shadow tone and a soft second, deeper shadow in the creases; crisp shapes, no airbrush, no noise, no texture, no dithering;
+- clear white gloss highlights on the eyes, the top of the head and the round belly, like stand_in.png;
+- the same eyes as the weasel in stand_in.png: big heavy-lidded half-closed eyes with white sclera, a dark iris and one small white catchlight, the upper lid a thick dark line;
+- the same silhouette size, pose, position and facing (RIGHT); 
+- no shadow, flat magenta #FF00FF everywhere outside the pet.
+
+THE NEW PET: Than Long, a chubby chibi baby Eastern dragon on four short legs, built like the weasel in stand_in.png: a BIG head (about half of the body), a small body, a thick tail. Rich jade-green scales with GOLD accents; a cream-gold belly made of segmented belly plates and a cream muzzle; two curved golden horns swept back; a flowing golden mane on the back of the head and neck; a row of small spiky golden dorsal fins along the back and the tail; one short curly whisker tendril on each side of the muzzle (short and readable); small claws on the feet; the tail ends in a golden flame-shaped tuft; pink cheeks; a calm, sleepy face like the weasel.
+
+It must look like a premium, appealing collectible pet drawn by the same artist as stand_in.png: rich but clean, every detail readable at small size.

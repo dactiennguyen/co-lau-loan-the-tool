@@ -1,0 +1,17 @@
+# Mã giới thiệu (docs/rules/referral.md). Lỗi: core::referral::ReferralError; báo và thư: ReferralText.
+[referral]
+off = "Mã giới thiệu đang tạm đóng"
+already = "Bạn đã nhập mã giới thiệu rồi"
+too_late = "Chỉ tài khoản tạo chưa quá %{days} ngày mới nhập được mã giới thiệu"
+bad_code = "Mã giới thiệu gồm 6 chữ cái, không có số"
+no_player = "Không có người chơi nào có mã này"
+own = "Không nhập được mã của chính mình"
+mutual = "Người này đã nhập mã của bạn nên bạn không nhập lại mã của họ được"
+same_device = "Hai tài khoản từng chơi trên cùng một máy nên không giới thiệu cho nhau được"
+no_character = "Hãy vào game tạo nhân vật trước"
+entered = "Đã nhập mã giới thiệu của %{name}"
+
+[referral.mail]
+title = "Quà mã giới thiệu"
+inviter = "%{name}, người đã nhập mã giới thiệu của bạn, vừa ủng hộ Anh Hùng Loạn Thế. Bạn được tặng %{kim} Kim."
+invitee = "Cảm ơn bạn đã ủng hộ! Bạn đã nhập mã giới thiệu của %{name} nên được tặng thêm %{kim} Kim."

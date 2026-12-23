@@ -1,0 +1,38 @@
+{
+ "family": "menu",
+ "key": "magenta",
+ "refs": [
+  "unclassified/i-char",
+  "unclassified/i-clan",
+  "unclassified/i-market",
+  "unclassified/i-chest-1",
+  "unclassified/i-rank",
+  "unclassified/i-tiger"
+ ],
+ "cells": [
+  {
+   "name": "Cẩm nang 1",
+   "desc": "GUIDE: the chibi head of a wise old master, seen from the front: long white beard and long white eyebrows, white hair in a topknot with a wooden pin, kind open dark eyes, a blue collar with gold edge; the whole is about as tall as it is wide and fills the square"
+  },
+  {
+   "name": "Cẩm nang 2",
+   "desc": "GUIDE: a wooden signpost on a grassy stone foot with two thick arrow-shaped boards pointing to opposite sides, the upper one pointing right, the lower one pointing left, a big gold question mark standing on top of the post; the whole is about as tall as it is wide and fills the square"
+  },
+  {
+   "name": "Cẩm nang 3",
+   "desc": "GUIDE: a thick closed green book with a brown spine and gold corners, lying three-quarter, with a big round magnifying glass with gold rim and wooden handle leaning over its cover; the whole is about as tall as it is wide and fills the square"
+  },
+  {
+   "name": "Cài đặt 1",
+   "desc": "SETTINGS: one big iron-grey gear wheel with a clear round hole and a steel wrench with a red wrapped handle lying diagonally across it; the whole is about as tall as it is wide and fills the square"
+  },
+  {
+   "name": "Cài đặt 2",
+   "desc": "SETTINGS: a blacksmith hammer with a steel head and a steel wrench, both with thick brown wooden handles, crossed like an X, a small gold gear wheel in front where they cross; the whole is about as tall as it is wide and fills the square"
+  },
+  {
+   "name": "Cài đặt 3",
+   "desc": "SETTINGS: a thick wooden panel with gold corners and three broad horizontal dark slots, on each slot one big round knob at a different place: a red one, a gold one, a green one; the whole is about as tall as it is wide and fills the square"
+  }
+ ]
+}

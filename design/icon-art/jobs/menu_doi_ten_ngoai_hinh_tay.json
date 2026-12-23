@@ -1,0 +1,38 @@
+{
+ "family": "menu",
+ "key": "magenta",
+ "refs": [
+  "unclassified/i-market",
+  "unclassified/i-rank",
+  "unclassified/i-social",
+  "unclassified/i-donate",
+  "unclassified/i-config",
+  "unclassified/i-clan"
+ ],
+ "cells": [
+  {
+   "name": "Bảng tên và bút lông",
+   "desc": "RENAME CHARACTER: one wooden name plaque hanging from a short red cord, warm wood face with a darker wood frame and NO letters on it, one calligraphy brush with a full red handle and black tip leaning diagonally across its lower right corner; the whole is about as tall as it is wide and fills the square"
+  },
+  {
+   "name": "Thẻ tên và bút chì",
+   "desc": "RENAME CHARACTER: one big clean white paper name tag with a cut corner and a round hole, a full red string through the hole, three short grey lines instead of writing, one thick warm gold pencil laid diagonally across its lower right corner; the whole is about as tall as it is wide and fills the square"
+  },
+  {
+   "name": "Cuộn giấy và bút lông",
+   "desc": "RENAME CHARACTER: one half-open paper scroll lying diagonally, warm paper face with two steel blue rollers, NO letters, one calligraphy brush with a steel blue handle writing on it, a small round red seal stamp next to the brush tip; the whole is about as tall as it is wide and fills the square"
+  },
+  {
+   "name": "Gương và lược",
+   "desc": "CHANGE APPEARANCE (hair, face, skin): one round hand mirror standing upright, clean white glass with one small soft light streak, a broad warm gold rim and a full red handle, one wooden comb leaning across its lower left side; the whole is about as tall as it is wide and fills the square"
+  },
+  {
+   "name": "Đầu chibi và kéo",
+   "desc": "CHANGE APPEARANCE (hair, face, skin): one chibi head seen from the front with big black hair with a top knot, calm face, small eyes, one pair of steel blue scissors with full red handles opened beside the hair at the upper right; the whole is about as tall as it is wide and fills the square"
+  },
+  {
+   "name": "Lược và hũ màu",
+   "desc": "CHANGE APPEARANCE (hair, face, skin): one wooden comb standing diagonally behind one small round porcelain jar with a clean white body and a full red lid, a few leaf green and warm gold paint dots on a small round palette at its foot; the whole is about as tall as it is wide and fills the square"
+  }
+ ]
+}

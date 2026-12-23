@@ -1,0 +1,19 @@
+{
+ "family": "ao",
+ "key": "green",
+ "cells": [
+  {
+   "name": "Áo Hổ",
+   "desc": "orange tiger-hide jacket with dark brown stripes, steel shoulder plates, brown trousers, dark boots"
+  },
+  {
+   "name": "Áo Ngư Phủ",
+   "desc": "short teal jacket tied with a cream sash, rolled white trousers, straw sandals"
+  },
+  {
+   "name": "Váy Sen",
+   "desc": "pink robe with a white collar, a wide dark green sash, long skirt, small pink shoes",
+   "card": "nu"
+  }
+ ]
+}

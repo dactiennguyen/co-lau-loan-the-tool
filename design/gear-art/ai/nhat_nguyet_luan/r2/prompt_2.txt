@@ -1,0 +1,20 @@
+Use the image generation tool in EDIT mode on in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+in.png shows three reference weapons along the top (leave them unchanged) and below them a throwing ring weapon "Nhật Nguyệt Luân": a gold ring with four big curved hook blades sweeping the same way like a pinwheel, a short night-blue grip on the right, a gap, and a small gold sun-disc handle end.
+
+Keep the weapon's shape, size, position, outline, gold ring, sapphire, grip and handle end EXACTLY as they are. Only RECOLOUR the four hook blades so that EACH BLADE HAS ITS OWN COLOUR:
+top-left blade: polished gold SUN blade (orange root to bright yellow edge, small sun emblem); top-right blade: ice-blue FROST blade (deep blue root to pale cyan edge, small snowflake-free crystal emblem); bottom-right blade: fiery red-orange FLAME blade (dark red root to orange edge, small flame emblem); bottom-left blade: violet THUNDER blade (deep purple root to bright lilac edge, small zigzag emblem).
+Each blade keeps its smooth gradient (darker at the root near the ring, brighter toward the sharp edge and tip), one soft highlight, and a bold outline in a dark shade of its own colour. The small emblem on each blade is a simple clean shape in a lighter tone of the blade colour or gold. The four colours must be clearly different from each other and read at small size.
+
+STYLE: bright, clean casual mobile-RPG card art. One bold, smooth, even outline around every shape (a dark shade of the
+fill colour such as deep crimson, dark violet or dark bronze — never pure black), thinner inner lines. A clean, simple
+silhouette, perfectly symmetric where the object is symmetric, with the richness INSIDE the big shapes: layered parts
+(three layers, dark inner to bright outer), gold filigree running along the main bones/edges and splitting into thin
+scrolls, and an inner pattern (stars and nebula, membrane veins, cloud swirls) contained inside each shape. One rich,
+highly saturated main colour per item plus polished gold trim and a gold ornament; smooth gradients inside every shape
+(darker at the root, brighter toward the tips), one soft highlight per big shape, light from the top-left. A few
+deliberate four-point sparkles are allowed. NO grain, NO noise, NO texture, NO blur, NO specks, NO jagged or lumpy
+lines, NO painterly strokes, NO clutter sticking out of the silhouette. Original design, themed on ancient Vietnamese
+myth (lotus, phoenix, dragon, clouds, bronze drum patterns, jade, flame, ice).
+
+Magenta #FF00FF everywhere else, including inside the ring; no ground shadow, no text, no frame, no sparkles outside the weapon.

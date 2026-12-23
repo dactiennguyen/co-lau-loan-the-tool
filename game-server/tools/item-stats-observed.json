@@ -1,0 +1,2630 @@
+{
+"48": {
+"name": "Nón Lá",
+"level": 1,
+"main": [
+6,
+4
+],
+"subs": [
+[
+9,
+54
+]
+],
+"samples": 21,
+"kind": "instance"
+},
+"50": {
+"name": "Tử Kim Quan",
+"level": 21,
+"main": [
+6,
+7
+],
+"subs": [
+[
+9,
+107
+]
+],
+"samples": 1,
+"kind": "instance"
+},
+"51": {
+"name": "Khăn rằn",
+"level": 1,
+"main": [
+6,
+4
+],
+"subs": [
+[
+1,
+4
+]
+],
+"samples": 6,
+"kind": "instance"
+},
+"54": {
+"name": "Nón Âu Lạc",
+"level": 1,
+"main": [
+6,
+4
+],
+"subs": [
+[
+9,
+63
+]
+],
+"samples": 8,
+"kind": "instance"
+},
+"59": {
+"name": "Nón Tiên Phong",
+"level": 21,
+"main": [
+6,
+10
+],
+"subs": [
+[
+3,
+12
+]
+],
+"samples": 7,
+"kind": "instance"
+},
+"60": {
+"name": "Vòng Cốt Hổ",
+"level": 51,
+"main": [
+6,
+14
+],
+"subs": [
+[
+9,
+184
+]
+],
+"samples": 14,
+"kind": "instance"
+},
+"63": {
+"name": "Nón Đại Tướng",
+"level": 51,
+"main": [
+6,
+15
+],
+"subs": [
+[
+9,
+199
+]
+],
+"samples": 21,
+"kind": "instance"
+},
+"68": {
+"name": "Nón Hào Kiệt",
+"level": 21,
+"main": [
+6,
+10
+],
+"subs": [
+[
+3,
+11
+]
+],
+"samples": 5,
+"kind": "instance"
+},
+"69": {
+"name": "Mặt Nạ Ma Cà Rồng",
+"level": 51,
+"main": [
+6,
+15
+],
+"subs": [
+[
+9,
+203
+]
+],
+"samples": 19,
+"kind": "instance"
+},
+"72": {
+"name": "Mặt Nạ Xương",
+"level": 51,
+"main": [
+6,
+14
+],
+"subs": [
+[
+9,
+191
+]
+],
+"samples": 17,
+"kind": "instance"
+},
+"75": {
+"name": "Khăn Long Quân",
+"level": 51,
+"main": [
+6,
+15
+],
+"subs": [
+[
+9,
+193
+]
+],
+"samples": 17,
+"kind": "instance"
+},
+"78": {
+"name": "Vòng Anh Hùng",
+"level": 51,
+"main": [
+6,
+14
+],
+"subs": [
+[
+9,
+182
+]
+],
+"samples": 21,
+"kind": "instance"
+},
+"84": {
+"name": "Tiên Mão",
+"level": 101,
+"main": [
+6,
+29
+],
+"subs": [
+[
+9,
+228
+],
+[
+4,
+10
+]
+],
+"samples": 6,
+"kind": "instance"
+},
+"90": {
+"name": "Mặt Nạ Tử Thần",
+"level": 101,
+"main": [
+6,
+34
+],
+"subs": [
+[
+9,
+206
+],
+[
+4,
+7
+]
+],
+"samples": 5,
+"kind": "instance"
+},
+"99": {
+"name": "Khăn Vòng",
+"level": 1,
+"main": [
+6,
+4
+],
+"subs": [
+[
+9,
+58
+]
+],
+"samples": 12,
+"kind": "instance"
+},
+"104": {
+"name": "Búi Tóc",
+"level": 21,
+"main": [
+6,
+8
+],
+"subs": [
+[
+4,
+12
+]
+],
+"samples": 1,
+"kind": "instance"
+},
+"105": {
+"name": "Nón Âu Lạc",
+"level": 1,
+"main": [
+6,
+5
+],
+"subs": [
+[
+9,
+48
+]
+],
+"samples": 5,
+"kind": "instance"
+},
+"110": {
+"name": "Nón Tiên Phong",
+"level": 21,
+"main": [
+6,
+9
+],
+"subs": [
+[
+9,
+116
+]
+],
+"samples": 4,
+"kind": "instance"
+},
+"111": {
+"name": "Vòng Cốt Hổ",
+"level": 51,
+"main": [
+6,
+17
+],
+"subs": [
+[
+4,
+12
+]
+],
+"samples": 2,
+"kind": "instance"
+},
+"114": {
+"name": "Nón Đại Tướng",
+"level": 51,
+"main": [
+6,
+18
+],
+"subs": [
+[
+9,
+164
+]
+],
+"samples": 3,
+"kind": "instance"
+},
+"119": {
+"name": "Nón Hào Kiệt",
+"level": 21,
+"main": [
+6,
+7
+],
+"subs": [
+[
+9,
+147
+]
+],
+"samples": 2,
+"kind": "instance"
+},
+"120": {
+"name": "Nón Ác Ma",
+"level": 51,
+"main": [
+6,
+15
+],
+"range": [
+11,
+19
+],
+"subs": [],
+"samples": 1,
+"kind": "shop-range"
+},
+"123": {
+"name": "Nón Phù Thủy",
+"level": 51,
+"main": [
+6,
+18
+],
+"subs": [
+[
+9,
+181
+]
+],
+"samples": 2,
+"kind": "instance"
+},
+"127": {
+"name": "Mão Âu Cơ",
+"level": 51,
+"main": [
+6,
+14
+],
+"subs": [
+[
+4,
+13
+]
+],
+"samples": 3,
+"kind": "instance"
+},
+"130": {
+"name": "Vòng Anh Hùng",
+"level": 51,
+"main": [
+6,
+19
+],
+"subs": [
+[
+3,
+13
+]
+],
+"samples": 1,
+"kind": "instance"
+},
+"147": {
+"name": "Áo Hào Kiệt",
+"level": 1,
+"main": [
+6,
+7
+],
+"subs": [
+[
+9,
+93
+]
+],
+"samples": 24,
+"kind": "instance"
+},
+"149": {
+"name": "Giáp Tiên Phong",
+"level": 21,
+"main": [
+6,
+9
+],
+"subs": [
+[
+9,
+156
+]
+],
+"samples": 6,
+"kind": "instance"
+},
+"150": {
+"name": "Áo Chiến",
+"level": 1,
+"main": [
+6,
+6
+],
+"subs": [
+[
+9,
+103
+]
+],
+"samples": 10,
+"kind": "instance"
+},
+"175": {
+"name": "Áo Long Quân",
+"level": 51,
+"main": [
+6,
+16
+],
+"subs": [
+[
+9,
+234
+]
+],
+"samples": 10,
+"kind": "instance"
+},
+"178": {
+"name": "Áo Anh Hùng",
+"level": 51,
+"main": [
+6,
+18
+],
+"subs": [
+[
+9,
+229
+]
+],
+"samples": 11,
+"kind": "instance"
+},
+"179": {
+"name": "Giáp Đại Tướng",
+"level": 51,
+"main": [
+6,
+18
+],
+"subs": [
+[
+9,
+244
+]
+],
+"samples": 11,
+"kind": "instance"
+},
+"187": {
+"name": "Áo Ma Cà Rồng",
+"level": 51,
+"main": [
+6,
+16
+],
+"subs": [
+[
+9,
+247
+]
+],
+"samples": 15,
+"kind": "instance"
+},
+"188": {
+"name": "Áo Quỷ",
+"level": 51,
+"main": [
+6,
+16
+],
+"subs": [
+[
+9,
+203
+]
+],
+"samples": 15,
+"kind": "instance"
+},
+"198": {
+"name": "Áo Lụa",
+"level": 1,
+"main": [
+6,
+6
+],
+"subs": [
+[
+2,
+6
+]
+],
+"samples": 8,
+"kind": "instance"
+},
+"200": {
+"name": "Giáp Tiên Phong",
+"level": 21,
+"main": [
+6,
+13
+],
+"subs": [
+[
+2,
+8
+]
+],
+"samples": 3,
+"kind": "instance"
+},
+"217": {
+"name": "Áo Hào Kiệt",
+"level": 1,
+"main": [
+6,
+7
+],
+"subs": [
+[
+9,
+94
+]
+],
+"samples": 10,
+"kind": "instance"
+},
+"226": {
+"name": "Áo Âu Cơ",
+"level": 51,
+"main": [
+6,
+15
+],
+"subs": [
+[
+9,
+172
+]
+],
+"samples": 2,
+"kind": "instance"
+},
+"227": {
+"name": "Giáp Đại Tướng",
+"level": 51,
+"main": [
+6,
+14
+],
+"subs": [
+[
+1,
+9
+]
+],
+"samples": 2,
+"kind": "instance"
+},
+"229": {
+"name": "Giáp Anh Hùng",
+"level": 51,
+"main": [
+6,
+13
+],
+"subs": [
+[
+4,
+11
+]
+],
+"samples": 2,
+"kind": "instance"
+},
+"238": {
+"name": "Áo Phù Thủy",
+"level": 51,
+"main": [
+6,
+13
+],
+"subs": [
+[
+9,
+224
+]
+],
+"samples": 4,
+"kind": "instance"
+},
+"239": {
+"name": "Áo Ma Cà Rồng",
+"level": 51,
+"main": [
+6,
+17
+],
+"subs": [
+[
+9,
+236
+]
+],
+"samples": 4,
+"kind": "instance"
+},
+"246": {
+"name": "Đao Đại Hiệp",
+"level": 1,
+"main": [
+5,
+7
+],
+"subs": [
+[
+1,
+7
+]
+],
+"samples": 5,
+"kind": "instance"
+},
+"247": {
+"name": "Chiến Đao",
+"level": 21,
+"main": [
+5,
+16
+],
+"subs": [
+[
+3,
+10
+]
+],
+"samples": 6,
+"kind": "instance"
+},
+"248": {
+"name": "Thiết Côn",
+"level": 21,
+"main": [
+5,
+16
+],
+"subs": [
+[
+8,
+3
+]
+],
+"samples": 9,
+"kind": "instance"
+},
+"249": {
+"name": "Chùy Gỗ",
+"level": 1,
+"main": [
+5,
+9
+],
+"subs": [
+[
+1,
+8
+]
+],
+"samples": 4,
+"kind": "instance"
+},
+"252": {
+"name": "Cành Gai",
+"level": 1,
+"main": [
+5,
+10
+],
+"subs": [
+[
+1,
+8
+]
+],
+"samples": 5,
+"kind": "instance"
+},
+"255": {
+"name": "Kiếm Hào Kiệt",
+"level": 1,
+"main": [
+5,
+11
+],
+"subs": [
+[
+1,
+7
+]
+],
+"samples": 10,
+"kind": "instance"
+},
+"257": {
+"name": "Vũ Phiến",
+"level": 21,
+"main": [
+5,
+15
+],
+"subs": [
+[
+2,
+11
+]
+],
+"samples": 5,
+"kind": "instance"
+},
+"261": {
+"name": "Rìu Âu Lạc",
+"level": 1,
+"main": [
+5,
+8
+],
+"subs": [
+[
+2,
+9
+]
+],
+"samples": 10,
+"kind": "instance"
+},
+"264": {
+"name": "Muôi Sắt",
+"level": 1,
+"main": [
+5,
+9
+],
+"subs": [
+[
+3,
+9
+]
+],
+"samples": 4,
+"kind": "instance"
+},
+"267": {
+"name": "Cự Chùy",
+"level": 21,
+"main": [
+5,
+15
+],
+"subs": [
+[
+2,
+10
+]
+],
+"samples": 12,
+"kind": "instance"
+},
+"270": {
+"name": "Lam Dù",
+"level": 21,
+"main": [
+5,
+14
+],
+"subs": [
+[
+2,
+8
+]
+],
+"samples": 10,
+"kind": "instance"
+},
+"273": {
+"name": "Ngư Tinh Kiếm",
+"level": 1,
+"main": [
+5,
+9
+],
+"subs": [
+[
+1,
+8
+]
+],
+"samples": 5,
+"kind": "instance"
+},
+"277": {
+"name": "Thanh Lam Đao",
+"level": 51,
+"main": [
+5,
+28
+],
+"subs": [
+[
+6,
+17
+],
+[
+3,
+14
+]
+],
+"samples": 14,
+"kind": "instance"
+},
+"278": {
+"name": "Kiếm Đại Tướng",
+"level": 51,
+"main": [
+5,
+25
+],
+"subs": [
+[
+1,
+12
+],
+[
+8,
+2
+]
+],
+"samples": 15,
+"kind": "instance"
+},
+"282": {
+"name": "Lôi Kiếm",
+"level": 101,
+"main": [
+5,
+26
+],
+"subs": [
+[
+2,
+24
+],
+[
+1,
+19
+],
+[
+8,
+4
+]
+],
+"samples": 9,
+"kind": "instance"
+},
+"283": {
+"name": "Xà Kiếm",
+"level": 51,
+"main": [
+5,
+30
+],
+"subs": [
+[
+2,
+14
+],
+[
+3,
+12
+]
+],
+"samples": 17,
+"kind": "instance"
+},
+"285": {
+"name": "Cổ Kiếm",
+"level": 21,
+"main": [
+5,
+12
+],
+"subs": [
+[
+1,
+11
+]
+],
+"samples": 3,
+"kind": "instance"
+},
+"286": {
+"name": "Kiếm Anh Hùng",
+"level": 51,
+"main": [
+5,
+31
+],
+"subs": [
+[
+1,
+13
+],
+[
+2,
+14
+]
+],
+"samples": 10,
+"kind": "instance"
+},
+"287": {
+"name": "Quỷ Vong Kiếm",
+"level": 51,
+"main": [
+5,
+29
+],
+"subs": [
+[
+3,
+16
+],
+[
+2,
+13
+]
+],
+"samples": 26,
+"kind": "instance"
+},
+"299": {
+"name": "Liệt Hỏa Đao",
+"level": 51,
+"main": [
+5,
+27
+],
+"subs": [
+[
+3,
+15
+],
+[
+1,
+12
+]
+],
+"samples": 13,
+"kind": "instance"
+},
+"302": {
+"name": "Hỏa Phủ",
+"level": 51,
+"main": [
+5,
+27
+],
+"subs": [
+[
+3,
+16
+],
+[
+2,
+13
+]
+],
+"samples": 12,
+"kind": "instance"
+},
+"306": {
+"name": "Nhẫn Trơn",
+"level": 1,
+"main": [
+5,
+6
+],
+"subs": [
+[
+8,
+1
+]
+],
+"samples": 21,
+"kind": "instance"
+},
+"312": {
+"name": "Nhẫn Hào Kiệt",
+"level": 1,
+"main": [
+5,
+6
+],
+"subs": [
+[
+8,
+1
+]
+],
+"samples": 16,
+"kind": "instance"
+},
+"315": {
+"name": "Nhẫn Đại Hiệp",
+"level": 21,
+"main": [
+5,
+11
+],
+"subs": [
+[
+8,
+1
+]
+],
+"samples": 13,
+"kind": "instance"
+},
+"318": {
+"name": "Nhẫn Âu Lạc",
+"level": 1,
+"main": [
+5,
+7
+],
+"subs": [
+[
+8,
+1
+]
+],
+"samples": 15,
+"kind": "instance"
+},
+"333": {
+"name": "Nhẫn Thái Cực",
+"level": 21,
+"main": [
+5,
+10
+],
+"subs": [
+[
+8,
+1
+]
+],
+"samples": 12,
+"kind": "instance"
+},
+"342": {
+"name": "Nhẫn Tiên Phong",
+"level": 21,
+"main": [
+5,
+10
+],
+"subs": [
+[
+8,
+1
+]
+],
+"samples": 8,
+"kind": "instance"
+},
+"354": {
+"name": "Nhẫn Đại Tướng",
+"level": 51,
+"main": [
+5,
+16
+],
+"subs": [
+[
+8,
+2
+]
+],
+"samples": 7,
+"kind": "instance"
+},
+"357": {
+"name": "Anh Hùng Nhẫn",
+"level": 51,
+"main": [
+5,
+14
+],
+"subs": [
+[
+8,
+2
+]
+],
+"samples": 17,
+"kind": "instance"
+},
+"363": {
+"name": "Nhẫn Long Cơ",
+"level": 51,
+"main": [
+5,
+15
+],
+"subs": [
+[
+8,
+2
+]
+],
+"samples": 23,
+"kind": "instance"
+},
+"366": {
+"name": "Nhẫn Quỷ",
+"level": 51,
+"main": [
+5,
+14
+],
+"subs": [
+[
+8,
+2
+]
+],
+"samples": 17,
+"kind": "instance"
+},
+"369": {
+"name": "Nhẫn Ma Cà Rồng",
+"level": 51,
+"main": [
+5,
+14
+],
+"subs": [
+[
+8,
+1
+]
+],
+"samples": 14,
+"kind": "instance"
+},
+"372": {
+"name": "Nhẫn Chữ Thập",
+"level": 51,
+"main": [
+5,
+13
+],
+"subs": [
+[
+8,
+1
+]
+],
+"samples": 15,
+"kind": "instance"
+},
+"375": {
+"name": "Luyện Ngục Tầng 1",
+"level": 21,
+"main": [
+9,
+50
+],
+"subs": [],
+"samples": 3,
+"kind": "instance"
+},
+"384": {
+"name": "Ma Nhẫn",
+"level": 101,
+"main": [
+5,
+23
+],
+"subs": [
+[
+8,
+3
+],
+[
+9,
+373
+]
+],
+"samples": 5,
+"kind": "instance"
+},
+"387": {
+"name": "Nhẫn Tử Thần",
+"level": 101,
+"main": [
+5,
+24
+],
+"subs": [
+[
+8,
+2
+],
+[
+9,
+413
+]
+],
+"samples": 6,
+"kind": "instance"
+},
+"502": {
+"name": "Áo Âu Lạc",
+"level": 1,
+"main": [
+6,
+6
+],
+"subs": [
+[
+9,
+106
+]
+],
+"samples": 8,
+"kind": "instance"
+},
+"509": {
+"name": "Áo Âu Lạc",
+"level": 1,
+"main": [
+6,
+7
+],
+"subs": [
+[
+9,
+109
+]
+],
+"samples": 5,
+"kind": "instance"
+},
+"519": {
+"name": "Áo Thuật Sĩ",
+"level": 21,
+"main": [
+6,
+11
+],
+"subs": [
+[
+1,
+8
+]
+],
+"samples": 5,
+"kind": "instance"
+},
+"526": {
+"name": "Áo Thiếu Nữ",
+"level": 21,
+"main": [
+6,
+12
+],
+"subs": [
+[
+4,
+9
+]
+],
+"samples": 1,
+"kind": "instance"
+},
+"536": {
+"name": "Áo Da Thú",
+"level": 21,
+"main": [
+6,
+11
+],
+"subs": [
+[
+9,
+136
+]
+],
+"samples": 5,
+"kind": "instance"
+},
+"541": {
+"name": "Áo Chiến",
+"level": 21,
+"main": [
+6,
+10
+],
+"subs": [
+[
+9,
+198
+]
+],
+"samples": 1,
+"kind": "instance"
+},
+"548": {
+"name": "Kim Đao",
+"level": 51,
+"main": [
+5,
+29
+],
+"subs": [
+[
+1,
+13
+],
+[
+3,
+12
+]
+],
+"samples": 14,
+"kind": "instance"
+},
+"555": {
+"name": "Ngũ Độc Trảo",
+"level": 51,
+"main": [
+5,
+24
+],
+"subs": [
+[
+4,
+13
+],
+[
+1,
+12
+]
+],
+"samples": 11,
+"kind": "instance"
+},
+"560": {
+"name": "Hắc Chùy",
+"level": 51,
+"main": [
+5,
+26
+],
+"subs": [
+[
+1,
+15
+],
+[
+2,
+10
+]
+],
+"samples": 11,
+"kind": "instance"
+},
+"565": {
+"name": "Chổi Chà",
+"level": 51,
+"main": [
+5,
+27
+],
+"subs": [
+[
+2,
+11
+],
+[
+3,
+16
+]
+],
+"samples": 14,
+"kind": "instance"
+},
+"574": {
+"name": "Lưỡi Hái",
+"level": 51,
+"main": [
+5,
+26
+],
+"subs": [
+[
+3,
+16
+],
+[
+1,
+13
+]
+],
+"samples": 21,
+"kind": "instance"
+},
+"581": {
+"name": "Hổ Đao",
+"level": 51,
+"main": [
+5,
+26
+],
+"subs": [
+[
+3,
+13
+],
+[
+2,
+13
+]
+],
+"samples": 19,
+"kind": "instance"
+},
+"670": {
+"name": "Giày Hào Kiệt",
+"level": 1,
+"main": [
+6,
+4
+],
+"subs": [
+[
+3,
+5
+]
+],
+"samples": 11,
+"kind": "instance"
+},
+"671": {
+"name": "Giày Chiến",
+"level": 1,
+"main": [
+6,
+5
+],
+"subs": [
+[
+4,
+7
+]
+],
+"samples": 1,
+"kind": "instance"
+},
+"672": {
+"name": "Giày Lụa",
+"level": 1,
+"main": [
+6,
+3
+],
+"subs": [
+[
+3,
+4
+]
+],
+"samples": 2,
+"kind": "instance"
+},
+"673": {
+"name": "Giày Hào Kiệt",
+"level": 1,
+"main": [
+6,
+4
+],
+"subs": [
+[
+3,
+5
+]
+],
+"samples": 2,
+"kind": "instance"
+},
+"674": {
+"name": "Giày Âu Lạc",
+"level": 1,
+"main": [
+6,
+4
+],
+"subs": [
+[
+3,
+4
+]
+],
+"samples": 4,
+"kind": "instance"
+},
+"675": {
+"name": "Giày Âu Lạc",
+"level": 1,
+"main": [
+6,
+3
+],
+"subs": [
+[
+9,
+58
+]
+],
+"samples": 2,
+"kind": "instance"
+},
+"676": {
+"name": "Giày Tiên Phong",
+"level": 21,
+"main": [
+6,
+9
+],
+"subs": [
+[
+9,
+92
+]
+],
+"samples": 5,
+"kind": "instance"
+},
+"677": {
+"name": "Giày Tiên Phong",
+"level": 21,
+"main": [
+6,
+11
+],
+"subs": [
+[
+9,
+109
+]
+],
+"samples": 1,
+"kind": "instance"
+},
+"678": {
+"name": "Giày Thuật Sĩ",
+"level": 21,
+"main": [
+6,
+8
+],
+"subs": [
+[
+9,
+112
+]
+],
+"samples": 2,
+"kind": "instance"
+},
+"679": {
+"name": "Giày Thiếu Nữ",
+"level": 21,
+"main": [
+6,
+8
+],
+"subs": [
+[
+4,
+8
+]
+],
+"samples": 3,
+"kind": "instance"
+},
+"680": {
+"name": "Giày Da Thú",
+"level": 21,
+"main": [
+6,
+11
+],
+"subs": [
+[
+3,
+8
+]
+],
+"samples": 4,
+"kind": "instance"
+},
+"682": {
+"name": "Giày Long Quân",
+"level": 51,
+"main": [
+6,
+16
+],
+"subs": [
+[
+9,
+169
+]
+],
+"samples": 1,
+"kind": "instance"
+},
+"683": {
+"name": "Giày Anh Hùng",
+"level": 51,
+"main": [
+6,
+19
+],
+"subs": [
+[
+9,
+158
+]
+],
+"samples": 1,
+"kind": "instance"
+},
+"684": {
+"name": "Giày Đại Tướng",
+"level": 51,
+"main": [
+6,
+11
+],
+"subs": [
+[
+4,
+15
+]
+],
+"samples": 2,
+"kind": "instance"
+},
+"687": {
+"name": "Giày Âu Cơ",
+"level": 51,
+"main": [
+6,
+12
+],
+"subs": [
+[
+9,
+181
+]
+],
+"samples": 2,
+"kind": "instance"
+},
+"688": {
+"name": "Giày Đại Tướng",
+"level": 51,
+"main": [
+6,
+11
+],
+"subs": [
+[
+9,
+157
+]
+],
+"samples": 2,
+"kind": "instance"
+},
+"689": {
+"name": "Giày Anh Hùng",
+"level": 51,
+"main": [
+6,
+17
+],
+"subs": [
+[
+3,
+17
+]
+],
+"samples": 1,
+"kind": "instance"
+},
+"690": {
+"name": "Giày Phù Thủy",
+"level": 51,
+"main": [
+6,
+11
+],
+"subs": [
+[
+3,
+13
+]
+],
+"samples": 3,
+"kind": "instance"
+},
+"691": {
+"name": "Giày Ma Cà Rồng",
+"level": 51,
+"main": [
+6,
+12
+],
+"subs": [
+[
+9,
+215
+]
+],
+"samples": 1,
+"kind": "instance"
+},
+"700": {
+"name": "Dây Chuyền Trơn",
+"level": 1,
+"main": [
+5,
+7
+],
+"subs": [
+[
+1,
+12
+]
+],
+"samples": 9,
+"kind": "instance"
+},
+"701": {
+"name": "Dây Chuyền Hào Kiệt",
+"level": 1,
+"main": [
+5,
+6
+],
+"subs": [
+[
+2,
+11
+]
+],
+"samples": 4,
+"kind": "instance"
+},
+"702": {
+"name": "Dây Chuyền Âu Lạc",
+"level": 1,
+"main": [
+5,
+9
+],
+"subs": [
+[
+2,
+12
+]
+],
+"samples": 5,
+"kind": "instance"
+},
+"703": {
+"name": "Dây Chuyền Đại Hiệp",
+"level": 21,
+"main": [
+5,
+9
+],
+"subs": [
+[
+8,
+1
+]
+],
+"samples": 9,
+"kind": "instance"
+},
+"704": {
+"name": "Dây Chuyền Thái Cực",
+"level": 21,
+"main": [
+5,
+13
+],
+"subs": [
+[
+8,
+1
+]
+],
+"samples": 7,
+"kind": "instance"
+},
+"705": {
+"name": "Dây Chuyền Tiên Phong",
+"level": 21,
+"main": [
+5,
+12
+],
+"subs": [
+[
+3,
+13
+]
+],
+"samples": 6,
+"kind": "instance"
+},
+"706": {
+"name": "Dây Chuyền Đại Tướng",
+"level": 51,
+"main": [
+5,
+18
+],
+"subs": [
+[
+1,
+28
+]
+],
+"samples": 3,
+"kind": "instance"
+},
+"707": {
+"name": "Dây Chuyền Anh Hùng",
+"level": 51,
+"main": [
+5,
+11
+],
+"subs": [
+[
+2,
+30
+]
+],
+"samples": 2,
+"kind": "instance"
+},
+"708": {
+"name": "Dây Chuyền Long Cơ",
+"level": 51,
+"main": [
+5,
+14
+],
+"subs": [
+[
+1,
+22
+]
+],
+"samples": 4,
+"kind": "instance"
+},
+"709": {
+"name": "Dây Chuyền Quỷ",
+"level": 51,
+"main": [
+5,
+14
+],
+"subs": [
+[
+8,
+1
+]
+],
+"samples": 3,
+"kind": "instance"
+},
+"710": {
+"name": "Dây Chuyền Ma Cà Rồng",
+"level": 51,
+"main": [
+5,
+14
+],
+"subs": [
+[
+1,
+30
+]
+],
+"samples": 1,
+"kind": "instance"
+},
+"711": {
+"name": "Dây Chuyền Chữ Thập",
+"level": 51,
+"main": [
+5,
+11
+],
+"subs": [
+[
+8,
+3
+]
+],
+"samples": 2,
+"kind": "instance"
+},
+"297": {
+"name": "Tiên Kiếm",
+"level": 101,
+"main": [
+5,
+36
+],
+"subs": [
+[
+3,
+21
+],
+[
+4,
+23
+],
+[
+2,
+23
+]
+],
+"samples": 8,
+"kind": "instance"
+},
+"686": {
+"name": "Giày Quỷ",
+"level": 51,
+"main": [
+6,
+12
+],
+"subs": [
+[
+4,
+19
+]
+],
+"samples": 1,
+"kind": "instance"
+},
+"288": {
+"name": "Hỏa Kiếm",
+"level": 101,
+"main": [
+5,
+27
+],
+"subs": [
+[
+4,
+20
+],
+[
+2,
+20
+],
+[
+1,
+22
+]
+],
+"samples": 9,
+"kind": "instance"
+},
+"300": {
+"name": "Lưỡi Hái Tử Thần",
+"level": 101,
+"main": [
+5,
+34
+],
+"subs": [
+[
+1,
+20
+],
+[
+2,
+24
+],
+[
+3,
+20
+]
+],
+"samples": 5,
+"kind": "instance"
+},
+"303": {
+"name": "Đao Thần Long",
+"level": 101,
+"main": [
+5,
+27
+],
+"subs": [
+[
+1,
+24
+],
+[
+8,
+5
+],
+[
+3,
+20
+]
+],
+"samples": 6,
+"kind": "instance"
+},
+"294": {
+"name": "Ma Kiếm",
+"level": 101,
+"main": [
+5,
+23
+],
+"subs": [
+[
+3,
+19
+],
+[
+4,
+22
+],
+[
+2,
+21
+]
+],
+"samples": 4,
+"kind": "instance"
+},
+"292": {
+"name": "Băng Kiếm",
+"level": 51,
+"main": [
+5,
+20
+],
+"subs": [
+[
+4,
+16
+],
+[
+2,
+13
+]
+],
+"samples": 1,
+"kind": "instance"
+},
+"87": {
+"name": "Ma Ấn",
+"level": 101,
+"main": [
+6,
+31
+],
+"subs": [
+[
+9,
+218
+],
+[
+1,
+10
+]
+],
+"samples": 5,
+"kind": "instance"
+},
+"93": {
+"name": "Nón Thần Long",
+"level": 101,
+"main": [
+6,
+32
+],
+"subs": [
+[
+9,
+235
+],
+[
+1,
+8
+]
+],
+"samples": 6,
+"kind": "instance"
+},
+"144": {
+"name": "Nón Thần Long",
+"level": 101,
+"main": [
+6,
+37
+],
+"subs": [
+[
+9,
+232
+],
+[
+2,
+12
+]
+],
+"samples": 1,
+"kind": "instance"
+},
+"141": {
+"name": "Mặt Nạ Tử Thần",
+"level": 101,
+"main": [
+6,
+28
+],
+"subs": [
+[
+9,
+274
+],
+[
+4,
+12
+]
+],
+"samples": 1,
+"kind": "instance"
+},
+"138": {
+"name": "Ma Ấn",
+"level": 101,
+"main": [
+6,
+30
+],
+"subs": [
+[
+9,
+187
+],
+[
+4,
+12
+]
+],
+"samples": 1,
+"kind": "instance"
+},
+"695": {
+"name": "Giày Thần Long",
+"level": 101,
+"main": [
+6,
+35
+],
+"subs": [
+[
+3,
+11
+],
+[
+9,
+240
+]
+],
+"samples": 7,
+"kind": "instance"
+},
+"694": {
+"name": "Giày Tử Thần",
+"level": 101,
+"main": [
+6,
+40
+],
+"subs": [
+[
+3,
+11
+],
+[
+4,
+9
+]
+],
+"samples": 7,
+"kind": "instance"
+},
+"192": {
+"name": "Giáp Thần Long",
+"level": 101,
+"main": [
+6,
+47
+],
+"subs": [
+[
+9,
+201
+],
+[
+4,
+6
+]
+],
+"samples": 6,
+"kind": "instance"
+},
+"183": {
+"name": "Tiên Bào",
+"level": 101,
+"main": [
+6,
+52
+],
+"subs": [
+[
+9,
+195
+],
+[
+4,
+4
+]
+],
+"samples": 7,
+"kind": "instance"
+},
+"186": {
+"name": "Ma Giáp",
+"level": 101,
+"main": [
+6,
+52
+],
+"subs": [
+[
+9,
+188
+],
+[
+1,
+4
+]
+],
+"samples": 5,
+"kind": "instance"
+},
+"189": {
+"name": "Áo Tử Thần",
+"level": 101,
+"main": [
+6,
+44
+],
+"subs": [
+[
+9,
+157
+],
+[
+1,
+7
+]
+],
+"samples": 9,
+"kind": "instance"
+},
+"692": {
+"name": "Tiên Hài",
+"level": 101,
+"main": [
+6,
+31
+],
+"subs": [
+[
+3,
+9
+],
+[
+9,
+187
+]
+],
+"samples": 4,
+"kind": "instance"
+},
+"693": {
+"name": "Ma Hài",
+"level": 101,
+"main": [
+6,
+41
+],
+"subs": [
+[
+3,
+9
+],
+[
+4,
+11
+]
+],
+"samples": 5,
+"kind": "instance"
+},
+"243": {
+"name": "Giáp Thần Long",
+"level": 101,
+"main": [
+6,
+40
+],
+"subs": [
+[
+9,
+236
+],
+[
+4,
+5
+]
+],
+"samples": 1,
+"kind": "instance"
+},
+"240": {
+"name": "Áo Tử Thần",
+"level": 101,
+"main": [
+6,
+63
+],
+"subs": [
+[
+9,
+225
+],
+[
+1,
+7
+]
+],
+"samples": 1,
+"kind": "instance"
+},
+"698": {
+"name": "Giày Tử Thần",
+"level": 101,
+"main": [
+6,
+37
+],
+"subs": [
+[
+3,
+8
+],
+[
+2,
+12
+]
+],
+"samples": 1,
+"kind": "instance"
+},
+"697": {
+"name": "Ma Hài",
+"level": 101,
+"main": [
+6,
+27
+],
+"subs": [
+[
+3,
+8
+],
+[
+4,
+10
+]
+],
+"samples": 1,
+"kind": "instance"
+},
+"713": {
+"name": "Ma Liên",
+"level": 101,
+"main": [
+5,
+22
+],
+"subs": [
+[
+8,
+2
+],
+[
+9,
+479
+]
+],
+"samples": 3,
+"kind": "instance"
+},
+"390": {
+"name": "Nhẫn Thần Long",
+"level": 101,
+"main": [
+5,
+27
+],
+"subs": [
+[
+8,
+2
+],
+[
+9,
+417
+]
+],
+"samples": 2,
+"kind": "instance"
+},
+"714": {
+"name": "Dây Chuyền Tử Thần",
+"level": 101,
+"main": [
+5,
+24
+],
+"subs": [
+[
+8,
+3
+],
+[
+1,
+19
+]
+],
+"samples": 3,
+"kind": "instance"
+},
+"712": {
+"name": "Tiên Liên",
+"level": 101,
+"main": [
+5,
+19
+],
+"subs": [
+[
+8,
+3
+],
+[
+1,
+22
+]
+],
+"samples": 5,
+"kind": "instance"
+},
+"402": {
+"name": "Luyện Ngục Tầng 2",
+"level": 51,
+"main": [
+9,
+100
+],
+"subs": [],
+"samples": 5,
+"kind": "instance"
+},
+"381": {
+"name": "Tiên Nhẫn",
+"level": 101,
+"main": [
+5,
+21
+],
+"subs": [
+[
+8,
+2
+],
+[
+9,
+397
+]
+],
+"samples": 3,
+"kind": "instance"
+},
+"715": {
+"name": "Dây Chuyền Thần Long",
+"level": 101,
+"main": [
+5,
+22
+],
+"subs": [
+[
+8,
+2
+],
+[
+1,
+19
+]
+],
+"samples": 3,
+"kind": "instance"
+},
+"405": {
+"name": "Luyện Ngục Tầng 3",
+"level": 51,
+"main": [
+9,
+200
+],
+"subs": [],
+"samples": 2,
+"kind": "instance"
+}
+}

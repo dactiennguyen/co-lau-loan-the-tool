@@ -1,0 +1,11 @@
+Use the image generation tool in EDIT mode on in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it). Keep the exact canvas, the flat magenta #FF00FF background and the 2x2 grid layout.
+
+in.png is a sprite sheet of Ky Lan, the little white unicorn foal, a companion pet for a 2D chibi mobile game. The TOP-LEFT cell is the NEW APPROVED DESIGN; keep it as it is. The other cells are animation frames of the SAME pet drawn BEFORE its colour accents were added.
+
+Give every figure in the other cells exactly the accents of the top-left design: the crown of three flowers (rose-pink, warm yellow, white) with two green leaves at the base of the horn; the ends of the mane and of the tail turning from lavender to vivid ROSE PINK; the rose-pink ribbon around the neck with ONE small gold bell.
+
+- Same colours, same size relative to the head, same shape and same place on the body as in the top-left cell, turned and foreshortened with the pose. Seen from behind, show only what is visible from behind. EVERY figure gets ALL of its accents.
+- Accents are big simple clean shapes with the same thick smooth dark outline, soft gradient and gloss as the pet.
+- NOTHING else changes: keep each pose, head, face, eyes, expression, legs, outline, position, size and every effect (hearts, tears, sparkles, stars, steam, food, light) exactly as in in.png. Do not move or resize any figure.
+
+Nothing crosses from one cell into another. Empty cells stay plain magenta. No part of the pet uses magenta itself. No grain, no blur, no specks, no text, no shadow on the ground.

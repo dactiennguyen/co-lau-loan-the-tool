@@ -1,0 +1,13 @@
+{
+ "family": "vatpham",
+ "key": "magenta",
+ "refs": [336, 338, 35, 318, 331, 7],
+ "cells": [
+  {"name": "bùa vàng viền đỏ", "desc": "one tall golden yellow paper charm tag leaning to the right, a clean red border line running all round just inside its edge, cut corners at the top, a red cord loop through the hole and one short red tassel close to its right side, one big plump leaf-green five-point star in the lower middle with a small iron-grey padlock in front of the star"},
+  {"name": "bùa giấy viền lá", "desc": "one tall clean cream paper charm leaning to the right, a thick leaf-green border band all round its edge, a small red cord knot at the top, one big plump leaf-green five-point star in the middle with a small golden yellow padlock in front of the star"},
+  {"name": "bùa đỏ viền vàng", "desc": "one tall full red paper charm leaning to the right, a thick golden yellow border band all round its edge, a golden yellow cord knot at the top, one big plump leaf-green five-point star with a pale rim in the middle and a small iron-grey padlock in front of the star"},
+  {"name": "cuộn phù khoá", "dx": 3, "dy": 2, "desc": "an unrolled cream paper scroll leaning to the right, leaf-green rolled ends at the top and the bottom with golden yellow knobs, a thin golden yellow border line on the paper, one big plump leaf-green five-point star in the middle with a small iron-grey padlock in front of the star"},
+  {"name": "lệnh bài gỗ viền vàng", "desc": "one thick brown wooden plaque with a rounded top leaning to the right, a thick golden yellow metal rim all round, a red cord through the hole at the top, one big plump leaf-green five-point star in the middle with a small iron-grey padlock in front of the star"},
+  {"name": "bùa xếp xích", "desc": "one tall golden yellow paper charm leaning to the right with a thick red border band all round its edge, one big plump leaf-green five-point star in the middle, one iron-grey chain crossing the charm diagonally over the star with a small iron-grey padlock in the middle of the chain"}
+ ]
+}

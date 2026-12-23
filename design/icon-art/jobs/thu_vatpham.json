@@ -1,0 +1,18 @@
+{
+ "family": "vatpham",
+ "key": "magenta",
+ "cells": [
+  {
+   "name": "Bình Linh Dược",
+   "desc": "a round-bellied jade-green glass medicine gourd with a gold neck ring, a red cloth stopper and a glowing lighter-green liquid inside"
+  },
+  {
+   "name": "Đèn Hoa Đăng",
+   "desc": "a paper lotus lantern: broad red-orange petals around one warm yellow candle flame, gold base"
+  },
+  {
+   "name": "Ấn Tướng",
+   "desc": "a square gold general's seal with a small crouching lion as its handle and a red tassel"
+  }
+ ]
+}

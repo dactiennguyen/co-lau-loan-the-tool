@@ -1,0 +1,423 @@
+name: Game iOS TestFlight
+
+# Bản iOS lên TestFlight (games/README.md mục "TestFlight"). Chạy tay: Actions › Game iOS TestFlight › Run workflow, nhập phiên
+# bản (CFBundleShortVersionString, ví dụ 1.0.0); số build (CFBundleVersion) là số lần chạy workflow này, App Store Connect bắt
+# mỗi bản tải lên một số lớn hơn.
+#   - project (Linux): GameCI build iOS bản thường (server Production) ra project Xcode, Unity ghi ký tay vào target app
+#     (Team ID + provisioning profile App Store, CiBuild.ConfigureIos); dữ liệu tải sau iOS lên artifact ios-content.
+#   - upload (macOS): chọn Xcode mới nhất, archive, ký bằng chứng chỉ Apple Distribution, xuất và tải lên App Store Connect.
+#     Apple xử lý vài phút tới vài chục phút rồi bản mới hiện trong tab TestFlight.
+#     Mỗi lần chạy còn có artifact `ios-unsigned` (giữ 14 ngày): IPA gỡ chữ ký, để tự ký lại (Sideloadly, ESign, zsign...).
+#     Bỏ chọn "testflight" thì chỉ ra IPA đó: archive không ký (không cần chứng chỉ, profile khớp bundle id), không tải lên
+#     App Store Connect.
+#   - assets (Linux): sau khi upload xong, đăng dữ liệu tải sau iOS vào release assets-iOS-<đời> của repo tải game
+#     (.github/scripts/upload-content.sh, như workflow Game publish cho các nền tảng khác). Chỉ khi chọn "testflight" (bản
+#     đi tới người chơi) hoặc chọn "assets" (IPA chưa ký phát cho người chơi): đổi danh mục ở đó là người chơi iOS cùng đời
+#     bị hỏi tải ngay, nên bản build thử không được đụng tới.
+# Secret: UNITY_LICENSE, UNITY_EMAIL, UNITY_PASSWORD, GAME_CONTENT_KEY, GAME_FIREBASE_IOS_PLIST_VN, GAME_PUBLIC_RELEASE_TOKEN;
+# APPLE_TEAM_ID, APPSTORE_KEY_ID, APPSTORE_ISSUER_ID, APPSTORE_KEY_P8 (App Store Connect API key, vai trò Admin);
+# IOS_DIST_P12_B64 + IOS_DIST_P12_PASSWORD (chứng chỉ Apple Distribution kèm khoá), IOS_PROFILE_B64 (profile App Store của
+# bundle id). Bundle id iOS là com.anh.hung.loan.the.org.vn từ 10/12/2026 (app cũ không đuôi .vn): TestFlight cần app mới
+# trên App Store Connect, profile App Store mới đặt vào IOS_PROFILE_B64 và GoogleService-Info.plist của app iOS mới trong Firebase
+# (app 1:671538982762:ios:cf727c28095ccb5d68ff13, đặt vào GAME_FIREBASE_IOS_PLIST_VN từ 13/12; thiếu thì dùng tạm
+# GAME_FIREBASE_IOS_PLIST của app cũ, mà job ios của game.yml vẫn cần). Chứng chỉ và profile hết hạn 12/2027: tạo lại bằng
+# API key rồi đặt lại ba secret IOS_*.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Phiên bản (x.y.z), ví dụ 1.0.0"
+        required: true
+        default: "1.0.0"
+      testflight:
+        description: "Tải lên TestFlight (bỏ chọn: chỉ ra IPA chưa ký trong artifact ios-unsigned)"
+        type: boolean
+        default: true
+      assets:
+        description: "Đăng dữ liệu tải sau iOS cho người chơi cả khi bỏ chọn TestFlight (chọn TestFlight thì luôn đăng)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: game-ios-testflight
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  VERSION: ${{ inputs.version }}
+  ARTIFACT: AnhHungLoanThe
+  BUNDLE_ID: com.anh.hung.loan.the.org.vn
+
+jobs:
+  project:
+    name: "iOS: project Xcode (ký tay)"
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    outputs:
+      profile: ${{ steps.profile.outputs.uuid }}
+    steps:
+      - name: Kiểm tra đầu vào
+        env:
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          PROFILE: ${{ secrets.IOS_PROFILE_B64 }}
+          PLIST: ${{ secrets.GAME_FIREBASE_IOS_PLIST_VN || secrets.GAME_FIREBASE_IOS_PLIST }}
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Phiên bản phải dạng x.y.z, nhận '$VERSION'"; exit 1; }
+          for v in TEAM PROFILE PLIST; do [ -n "${!v}" ] || { echo "::error::Thiếu secret cho $v"; exit 1; }; done
+
+      - name: Free disk space
+        uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          android: true
+          large-packages: false
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Library cache
+        # Cùng khoá với job ios-project của game.yml: dùng chung cache iOS.
+        uses: actions/cache@v4
+        with:
+          path: games/Library
+          key: Library-iOS-${{ hashFiles('games/Assets/**', 'games/Packages/**', 'games/ProjectSettings/**') }}
+          restore-keys: Library-iOS-
+
+      - name: Khoá dữ liệu tải sau
+        # Như game.yml: khoá AES của gói dữ liệu từ secret GAME_CONTENT_KEY, không commit. Bản phát cho người chơi phải có.
+        env:
+          KEY: ${{ secrets.GAME_CONTENT_KEY }}
+        run: |
+          set -euo pipefail
+          [[ "$KEY" =~ ^[0-9a-fA-F]{32}$ ]] || { echo "::error::GAME_CONTENT_KEY phải là đúng 32 ký tự hex"; exit 1; }
+          {
+            echo 'namespace Games { public static partial class ContentCrypto { static partial void BuildKey(byte[] key) {'
+            for i in $(seq 0 15); do echo "key[$i] = 0x${KEY:$((i*2)):2};"; done
+            echo '} } }'
+          } > games/Assets/Games/Runtime/App/ContentKey.Build.cs
+
+      - name: Firebase (Crashlytics)
+        env:
+          PLIST: ${{ secrets.GAME_FIREBASE_IOS_PLIST_VN || secrets.GAME_FIREBASE_IOS_PLIST }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$PLIST" > games/Assets/GoogleService-Info.plist
+          # Plist của app khác bundle id: game vẫn chạy (Firebase chỉ cảnh báo) nhưng Crashlytics không nhận báo lỗi. Bản
+          # TestFlight dừng; bản chỉ IPA chưa ký chỉ cảnh báo.
+          if ! grep -A1 '<key>BUNDLE_ID</key>' games/Assets/GoogleService-Info.plist | grep -q "<string>$BUNDLE_ID</string>"; then
+            if [ "${{ inputs.testflight }}" = "true" ]; then
+              echo "::error::GoogleService-Info.plist không phải của app $BUNDLE_ID: thêm app iOS này trong Firebase rồi đặt vào GAME_FIREBASE_IOS_PLIST_VN"
+              exit 1
+            fi
+            echo "::warning::GoogleService-Info.plist không phải của app $BUNDLE_ID: Crashlytics của bản này không gửi được"
+          fi
+
+      - name: Provisioning profile
+        # UUID của profile để Unity ghi vào project (PROVISIONING_PROFILE của target Unity-iPhone). Profile là plist bọc
+        # trong chữ ký CMS: đọc thẳng khoá UUID trong phần XML.
+        id: profile
+        env:
+          PROFILE: ${{ secrets.IOS_PROFILE_B64 }}
+        run: |
+          set -euo pipefail
+          uuid=$(printf '%s' "$PROFILE" | base64 -d | grep -a -A1 '<key>UUID</key>' | grep -a -o '[0-9A-Fa-f-]\{36\}' | head -1)
+          [ -n "$uuid" ] || { echo "::error::Không đọc được UUID trong IOS_PROFILE_B64"; exit 1; }
+          echo "Profile $uuid"
+          echo "uuid=$uuid" >> "$GITHUB_OUTPUT"
+
+      - name: Build
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: games
+          targetPlatform: iOS
+          buildName: ${{ env.ARTIFACT }}
+          buildMethod: Games.EditorTools.CiBuild.Build
+          customParameters: >-
+            -flavor production
+            -serverUri ${{ vars.GAME_SERVER_URI_PRODUCTION || 'tcp://game.anhhungloanthe.com:7777' }}
+            -iosBuildNumber ${{ github.run_number }}
+            -iosTeamId ${{ secrets.APPLE_TEAM_ID }}
+            -iosProfileId ${{ steps.profile.outputs.uuid }}
+          versioning: Custom
+          version: ${{ env.VERSION }}
+
+      - name: Đóng gói
+        run: |
+          set -euo pipefail
+          sudo chown -R "$(id -u):$(id -g)" build games/ServerData
+          grep -q "PROVISIONING_PROFILE_APP = \"${{ steps.profile.outputs.uuid }}\"" "build/iOS/$ARTIFACT/Unity-iPhone.xcodeproj/project.pbxproj" \
+            || echo "::warning::project.pbxproj không có UUID profile: Unity chưa ghi ký tay?"
+          tar -C build/iOS -czf ios-xcode.tar.gz "$ARTIFACT"
+          ls -la ios-xcode.tar.gz games/ServerData/iOS
+
+      - name: Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-testflight-xcode
+          path: ios-xcode.tar.gz
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: "Đóng gói: dữ liệu tải sau iOS"
+        run: |
+          set -euo pipefail
+          tar -C games/ServerData/iOS -cf content-iOS.tar .
+
+      # Job assets đăng nó lên repo tải game sau khi upload xong (bản build lỗi thì không đổi dữ liệu người chơi đang đọc).
+      - name: "Artifact: dữ liệu tải sau iOS"
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-content
+          path: content-iOS.tar
+          if-no-files-found: error
+          retention-days: 14
+
+  upload:
+    name: "iOS: archive + TestFlight"
+    needs: [project]
+    # Image xcode-27 (macOS 27, Xcode 27.x): Apple cảnh báo 90725 với bản build bằng iOS 26 SDK và từ 04/2027 chỉ nhận
+    # bản build bằng iOS 27 SDK trở lên; macos-latest (macOS 26) chỉ có Xcode tới 26.6. Chủ game chọn 22/12: chỉ build bằng
+    # xcode-27, kể cả IPA chưa ký (không còn lựa chọn macos-latest); GitHub hết máy xcode-27 thì chờ hoặc chạy lại sau.
+    runs-on: xcode-27
+    timeout-minutes: 90
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ios-testflight-xcode
+
+      - name: Chọn Xcode mới nhất
+        # Như job ios của game.yml: firebase-ios-sdk 13.2.0 cần Xcode 26.2 trở lên; App Store Connect cần Xcode 27 từ 04/2027.
+        run: |
+          set -euo pipefail
+          best=$(ls -d /Applications/Xcode_*.app | grep -v -i -E 'beta|_rc|release.candidate' \
+            | sed -E 's#^/Applications/Xcode_([0-9.]+)\.app$#\1#' | grep -E '^[0-9.]+$' \
+            | sort -t. -k1,1n -k2,2n -k3,3n | tail -1)
+          sudo xcode-select -s "/Applications/Xcode_$best.app"
+          # awk đọc hết đầu ra: `head -1` đóng ống sau dòng đầu, xcodebuild ghi dòng hai vào ống đã đóng thì sập (Broken pipe,
+          # mã 134, game.yml lần 81).
+          ver=$(xcodebuild -version | awk 'NR==1{print $2}')
+          echo "Xcode $ver"
+          major=${ver%%.*}; rest=${ver#*.}; minor=${rest%%.*}; [ "$rest" = "$ver" ] && minor=0
+          if [ "$major" -lt 26 ] || { [ "$major" -eq 26 ] && [ "$minor" -lt 2 ]; }; then
+            echo "::error::Firebase cần Xcode 26.2 trở lên, runner chỉ có $ver"
+            exit 1
+          fi
+          if [ "$major" -lt 27 ]; then
+            echo "::error::Cần Xcode 27 (Apple cảnh báo 90725 với iOS SDK cũ hơn 27), runner chỉ có $ver"
+            exit 1
+          fi
+
+      - name: Chứng chỉ, profile, API key
+        if: inputs.testflight
+        # Keychain tạm chỉ cho lần chạy này (xoá ở bước cuối). Profile chép vào cả hai chỗ Xcode tìm (Xcode 16+ đọc
+        # UserData, bản cũ đọc MobileDevice).
+        env:
+          P12: ${{ secrets.IOS_DIST_P12_B64 }}
+          P12_PASSWORD: ${{ secrets.IOS_DIST_P12_PASSWORD }}
+          PROFILE: ${{ secrets.IOS_PROFILE_B64 }}
+          KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          KEY_P8: ${{ secrets.APPSTORE_KEY_P8 }}
+        run: |
+          set -euo pipefail
+          kc="$RUNNER_TEMP/ahlt.keychain-db"
+          kcpw=$(openssl rand -hex 16)
+          printf '%s' "$P12" | base64 -d > "$RUNNER_TEMP/dist.p12"
+          security create-keychain -p "$kcpw" "$kc"
+          security set-keychain-settings -lut 21600 "$kc"
+          security unlock-keychain -p "$kcpw" "$kc"
+          security import "$RUNNER_TEMP/dist.p12" -k "$kc" -P "$P12_PASSWORD" -A -t cert -f pkcs12
+          security set-key-partition-list -S apple-tool:,apple: -k "$kcpw" "$kc" > /dev/null
+          security list-keychains -d user -s "$kc" $(security list-keychains -d user | tr -d '"')
+          rm -f "$RUNNER_TEMP/dist.p12"
+          security find-identity -v -p codesigning "$kc"
+          printf '%s' "$PROFILE" | base64 -d > "$RUNNER_TEMP/profile.mobileprovision"
+          uuid=$(security cms -D -i "$RUNNER_TEMP/profile.mobileprovision" | plutil -extract UUID raw -)
+          name=$(security cms -D -i "$RUNNER_TEMP/profile.mobileprovision" | plutil -extract Name raw -)
+          for d in "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles" "$HOME/Library/MobileDevice/Provisioning Profiles"; do
+            mkdir -p "$d"
+            cp "$RUNNER_TEMP/profile.mobileprovision" "$d/$uuid.mobileprovision"
+          done
+          echo "Profile $name ($uuid)"
+          echo "PROFILE_NAME=$name" >> "$GITHUB_ENV"
+          echo "KEYCHAIN=$kc" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/keys"
+          printf '%s\n' "$KEY_P8" > "$RUNNER_TEMP/keys/AuthKey_$KEY_ID.p8"
+
+      - name: Chuẩn bị project
+        run: |
+          set -euo pipefail
+          tar -xzf ios-xcode.tar.gz
+          cd "$ARTIFACT"
+          # Game chỉ mã hoá dữ liệu của chính nó (AES gói tải sau): thuộc diện miễn, khai sẵn để App Store Connect khỏi hỏi.
+          /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" Info.plist 2>/dev/null \
+            || /usr/libexec/PlistBuddy -c "Set :ITSAppUsesNonExemptEncryption false" Info.plist
+          # App Store từ chối icon có kênh alpha: bỏ alpha (PNG → JPEG → PNG) cho icon nào có.
+          find Unity-iPhone/Images.xcassets -path '*AppIcon*' -name '*.png' | while read -r f; do
+            if sips -g hasAlpha "$f" | grep -q 'hasAlpha: yes'; then
+              sips -s format jpeg -s formatOptions best "$f" --out "$RUNNER_TEMP/icon.jpg" > /dev/null
+              sips -s format png "$RUNNER_TEMP/icon.jpg" --out "$f" > /dev/null
+              echo "Bỏ alpha: $f"
+            fi
+          done
+          if [ -f Podfile ]; then pod install --repo-update; fi
+          xcodebuild -project Unity-iPhone.xcodeproj -target Unity-iPhone -configuration Release -showBuildSettings 2>/dev/null \
+            | grep -E '^\s*(CODE_SIGN_STYLE|CODE_SIGN_IDENTITY|DEVELOPMENT_TEAM|PROVISIONING_PROFILE|PROVISIONING_PROFILE_SPECIFIER|PRODUCT_BUNDLE_IDENTIFIER|MARKETING_VERSION|CURRENT_PROJECT_VERSION) =' || true
+          /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" -c "Print :CFBundleVersion" Info.plist
+
+      - name: Archive
+        run: |
+          set -euo pipefail
+          cd "$ARTIFACT"
+          if [ -d Unity-iPhone.xcworkspace ]; then where=(-workspace Unity-iPhone.xcworkspace); else where=(-project Unity-iPhone.xcodeproj); fi
+          log="$RUNNER_TEMP/archive.log"
+          # Bản chỉ IPA chưa ký: không ký gì cả (không có chứng chỉ trong keychain, profile có thể không khớp bundle id).
+          if [ "${{ inputs.testflight }}" = "true" ]; then
+            sign=(OTHER_CODE_SIGN_FLAGS="--keychain $KEYCHAIN")
+          else
+            sign=(CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" CODE_SIGN_ENTITLEMENTS="")
+          fi
+          if ! xcodebuild "${where[@]}" -scheme Unity-iPhone -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/AHLT.xcarchive" -derivedDataPath "$RUNNER_TEMP/dd" \
+            "${sign[@]}" archive > "$log" 2>&1; then
+            grep -E "error:|ARCHIVE FAILED|Signing|Provisioning" "$log" | head -60 || true
+            tail -60 "$log"
+            exit 1
+          fi
+          tail -3 "$log"
+          codesign -dv "$RUNNER_TEMP/AHLT.xcarchive/Products/Applications/"*.app 2>&1 | grep -E "Authority|TeamIdentifier|Identifier" | head -5 || true
+
+      - name: Xuất và tải lên TestFlight
+        if: inputs.testflight
+        env:
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          ISSUER: ${{ secrets.APPSTORE_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          opts="$RUNNER_TEMP/ExportOptions.plist"
+          cat > "$opts" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>$TEAM</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>signingCertificate</key><string>Apple Distribution</string>
+            <key>provisioningProfiles</key>
+            <dict><key>$BUNDLE_ID</key><string>$PROFILE_NAME</string></dict>
+            <key>uploadSymbols</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict>
+          </plist>
+          EOF
+          log="$RUNNER_TEMP/export.log"
+          if ! xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/AHLT.xcarchive" -exportOptionsPlist "$opts" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_$KEY_ID.p8" -authenticationKeyID "$KEY_ID" \
+            -authenticationKeyIssuerID "$ISSUER" > "$log" 2>&1; then
+            grep -E "error|Error|failed" "$log" | head -60 || true
+            tail -60 "$log"
+            exit 1
+          fi
+          tail -15 "$log"
+          plist="$RUNNER_TEMP/AHLT.xcarchive/Products/Applications/"*.app/Info.plist
+          v=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" $plist)
+          b=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" $plist)
+          {
+            echo "### Đã tải lên App Store Connect: $v ($b)"
+            echo "Apple xử lý xong (vài phút tới vài chục phút) thì bản này hiện trong App Store Connect › TestFlight."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: IPA chưa ký
+        # Sau TestFlight để bước này lỗi không chặn bản TestFlight. Lấy .app trong archive, gỡ chữ ký của mọi framework/dylib/appex rồi của app (trong ra ngoài), bỏ profile: người nhận
+        # tự ký lại bằng chứng chỉ của họ. Bundle id giữ nguyên; công cụ ký có thể đổi (Crashlytics khi đó không khớp plist).
+        run: |
+          set -euo pipefail
+          apps=("$RUNNER_TEMP/AHLT.xcarchive/Products/Applications/"*.app)
+          app=${apps[0]}
+          v=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$app/Info.plist")
+          b=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$app/Info.plist")
+          out="$RUNNER_TEMP/unsigned"
+          rm -rf "$out" && mkdir -p "$out/Payload"
+          cp -R "$app" "$out/Payload/"
+          a="$out/Payload/$(basename "$app")"
+          find "$a" -depth \( -name '*.framework' -o -name '*.appex' -o -name '*.dylib' \) -print0 \
+            | while IFS= read -r -d '' f; do
+                codesign --remove-signature "$f" 2>/dev/null || true
+                rm -rf "$f/_CodeSignature" "$f/embedded.mobileprovision"
+              done
+          codesign --remove-signature "$a" 2>/dev/null || true
+          rm -rf "$a/_CodeSignature" "$a/embedded.mobileprovision"
+          if codesign -v "$a" 2>/dev/null; then echo "::error::app vẫn còn chữ ký"; exit 1; fi
+          ipa="AHLT-$v-$b-unsigned.ipa"
+          (cd "$out" && /usr/bin/zip -qry "$ipa" Payload)
+          ls -lh "$out/$ipa"
+          echo "UNSIGNED_IPA=$out/$ipa" >> "$GITHUB_ENV"
+          {
+            echo "### IPA chưa ký: $ipa"
+            echo "Tải ở mục **Artifacts** cuối trang run này (\`ios-unsigned\`, giữ 14 ngày) hoặc \`gh run download ${{ github.run_id }} -n ios-unsigned\`."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: "Artifact: IPA chưa ký"
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-unsigned
+          path: ${{ env.UNSIGNED_IPA }}
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: "Artifact: log"
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-testflight-logs
+          path: |
+            ${{ runner.temp }}/archive.log
+            ${{ runner.temp }}/export.log
+            ${{ runner.temp }}/export/*.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Dọn keychain và khoá
+        if: always()
+        run: |
+          [ -n "${KEYCHAIN:-}" ] && security delete-keychain "$KEYCHAIN" || true
+          rm -rf "$RUNNER_TEMP/keys" "$RUNNER_TEMP/profile.mobileprovision"
+
+  # Dữ liệu tải sau iOS cho người chơi (assets-iOS-<đời>): chỉ khi bản này tới người chơi (TestFlight, hay IPA chưa ký khi
+  # chọn "assets"), sau khi archive/upload xong. Gói trước, danh mục .json rồi .hash, rồi xoá gói không còn dùng.
+  assets:
+    name: "iOS: dữ liệu tải sau cho người chơi"
+    needs: [project, upload]
+    if: inputs.testflight || inputs.assets
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: ios-content
+          path: content
+
+      - name: "Repo tải game: dữ liệu tải sau iOS"
+        env:
+          GH_TOKEN: ${{ secrets.GAME_PUBLIC_RELEASE_TOKEN }}
+          PUBLIC_REPO: anhhungloanthe/anhhungloanthe-release
+        run: |
+          set -euo pipefail
+          [ -n "$GH_TOKEN" ] || { echo "::error::Thiếu secret GAME_PUBLIC_RELEASE_TOKEN: bản iOS sẽ không tải được dữ liệu"; exit 1; }
+          mkdir -p content/iOS
+          tar -C content/iOS -xf content/content-iOS.tar
+          bash .github/scripts/upload-content.sh content/iOS iOS

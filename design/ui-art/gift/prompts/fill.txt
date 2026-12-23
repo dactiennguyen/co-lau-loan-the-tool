@@ -1,0 +1,1 @@
+A PROGRESS BAR FILL (about 400 x 20 in game, 20 times as wide as tall, taller than in.png): same colours and style as in.png: a fully rounded capsule, golden-orange with a light yellow band in the upper half and an orange-brown outline. Plain and even along its length.

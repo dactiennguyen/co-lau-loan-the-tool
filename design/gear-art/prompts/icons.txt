@@ -1,0 +1,23 @@
+Use the image generation tool in EDIT mode on grid_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+grid_in.png is a 3 x 3 grid of item icons from a 2D chibi mobile RPG, drawn by the game's own artist, each on a flat magenta #FF00FF background. Numbered left to right, top to bottom: 1 men's helmet-crown, 2 women's tiara, 3 men's armour suit, 4 women's dress, 5 weapon, 6 ring, 7 men's boots, 8 women's boots, 9 necklace.
+
+Redraw ALL NINE items as the matching items of ONE NEW equipment set, "{set}". Theme: {theme}
+
+The nine new items, one per cell:
+{items}
+
+These are TOP-TIER (level 151) items, at least as rich and bold as the level 101 items in the grid. Look closely at HOW the originals are drawn and copy that, because the user rejected a first try as "AI-looking" (clean symmetric clip-art, thin lines, airbrushed glossy gradients, the same seal block repeated on every item):
+- draw each item the way it looks on the character in the game: turned 3/4 or side views, asymmetric, chunky and heavy, CLOSE-UP and BIG so it nearly fills its cell (a long weapon may even run past the cell edges like the old one);
+- THICK dark coloured outlines like the originals (about twice as thick as a normal clean vector line), slightly uneven like a hand-inked Flash line;
+- HARD-EDGED cel shading: each colour is one flat base tone plus one flat darker shadow shape with a crisp edge (deep navy on the blue, warm grey-beige on the white, orange-brown on the gold), plus one or two short white gloss strokes; NO soft airbrush gradients, no plastic shine, no bevel effect;
+- vary the ornaments between items; the square seal appears only on the crown, the chest of the armour and the necklace pendant;
+- the weapon is a HUGE heavy great sword, as big in its cell as the old weapon.
+
+Rules for every cell:
+- keep each item in its own cell, with the same size, angle and position as the item in that cell, filling the same area;
+- a NEW design as described above: do not copy the shapes, ornaments or colours of the old item; only its composition;
+- all nine items clearly belong to the same set (same colours, same seal and cloud motifs);
+- exactly the same rendering as the original icons: Adobe Flash vector style, a clean coloured outline of even weight around every shape (dark red-brown around gold, dark navy around blue, warm grey-brown around white, never pure black), flat fills with hard-edged cel shadows, short white gloss strokes on metal and gems;
+- FEW BIG SHAPES like the originals: no fine filigree, no engraving, no tiny scales, no stitches, no fabric wrinkles, no sparkles, no glow, no grain, no texture, no painterly strokes, no text;
+- keep the flat magenta #FF00FF background everywhere outside the items; no frames, no boxes, no grid lines, no shadows on the background.

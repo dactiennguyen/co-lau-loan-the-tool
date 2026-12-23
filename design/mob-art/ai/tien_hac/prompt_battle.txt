@@ -1,0 +1,16 @@
+Use the image generation tool in EDIT mode on in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it). Keep the exact canvas, the flat magenta #FF00FF background and the grid layout: every figure stays inside its own cell, at exactly the same position, size and foot line as in in.png, with magenta between the cells. Nothing crosses from one cell into another. Empty cells stay plain magenta.
+
+in.png is a sprite sheet for a 2D Vietnamese chibi fantasy mobile game. The TOP-LEFT cell is the finished character, "Tien Hac (Celestial Crane)": a chibi red-crowned crane standing on two long thin legs, pure white feathers with soft lavender-grey shading, black tail feathers and black neck, a bright red cap on its head, a long pale yellow-green beak, big fierce anime eyes, a small gold ribbon tied around its neck with a tiny jade pendant, a wisp of pink dawn cloud curling under its tail. Keep the top-left cell exactly as it is.
+
+Every OTHER cell shows an old placeholder monster in a different pose. Replace each placeholder with THE SAME character from the top-left cell: same face, same big eyes, same colours, same markings, same clothes or armour, same weapon (held where the placeholder holds its weapon, at the same angle; if the placeholder has no weapon, neither does the new one). Copy the pose of the placeholder exactly: the same body lean, the same leg, wing, tail and arm positions, the same height and the same feet position, so that the frames animate smoothly. The character always faces LEFT, like the placeholder.
+
+STYLE (same as the top-left cell): smooth coloured outline (a dark saturated shade of the nearby colour, never black) that varies in weight like hand inking: thin on the top and front (left) edges, thicker on the back and underside, thin inner lines, soft 2-3 tone shading with smooth gradients, big soft white gloss highlights, bright clean colours, few large simple shapes. No texture, no grain, no text. A flat solid dark ellipse shadow under the feet like the placeholder has.
+
+
+THE CELLS, left to right, top to bottom:
+1. Finished character, standing (keep exactly).
+2. Attack step 1 of 2: wind-up, the weapon or claws raised ready to strike, determined face. Copy the placeholder pose exactly.
+3. Attack step 2 of 2: the strike itself; where the placeholder has a slash or effect trail, draw the same size and shape of trail in white and pale gold with a few small cloud puffs, fading to transparent at its tail. Copy the placeholder pose exactly.
+4. Dash forward to the left, body leaning forward, eyes WIDE OPEN and fierce (not closed, not "><": only the hurt pose has closed eyes), the shadow stays on the ground below. Copy the placeholder pose exactly.
+5. Hurt: flinches backward with a comic pain face, eyes squeezed shut as "><" shapes, mouth open, a small sweat drop. Copy the placeholder pose exactly.
+Any cell after these: plain magenta, empty.

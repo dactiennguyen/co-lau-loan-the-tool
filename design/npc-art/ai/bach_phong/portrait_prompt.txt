@@ -1,0 +1,25 @@
+Use the image generation tool in EDIT mode on portrait_in.png (in the current directory) and save the result as portrait_out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+portrait_in.png is a strip of four cells on a flat magenta #FF00FF background, from a 2D Vietnamese chibi wuxia mobile game:
+- cell 1 (left): the full-body sprite of the character "Đô Úy Bạch Phong" (a stern, proud young frontier officer who only lets the strong pass to the summit and is ready to duel). Keep it exactly as it is.
+- cells 2 and 3: the dialogue portraits of two OTHER characters of the game: head-and-shoulders busts, cut off flat at the bottom edge. They are FRAMING REFERENCES ONLY (bust size, head size, crop, bottom line). Keep them exactly as they are.
+- cell 4 (right): empty.
+
+Draw in the empty cell 4 the dialogue portrait of the cell-1 character: the same face, hair, headwear, clothes, armour and colours as cell 1, as a head-and-shoulders bust facing the viewer (turned very slightly to the left), with the same framing, size, head size and flat cut at the bottom as the busts in cells 2 and 3, its bottom edge on the same line as theirs. Items held in the hands show only if they fit in the bust.
+
+Do NOT copy the faces, costumes or rendering style of cells 2 and 3. The art style:
+
+STYLE: bright, clean casual mobile-RPG card art. One bold, smooth, even outline around every shape (a dark shade of the
+fill colour such as deep crimson, dark violet or dark bronze — never pure black), thinner inner lines. A clean, simple
+silhouette, perfectly symmetric where the object is symmetric, with the richness INSIDE the big shapes: layered parts
+(three layers, dark inner to bright outer), gold filigree running along the main bones/edges and splitting into thin
+scrolls, and an inner pattern (stars and nebula, membrane veins, cloud swirls) contained inside each shape. One rich,
+highly saturated main colour per item plus polished gold trim and a gold ornament; smooth gradients inside every shape
+(darker at the root, brighter toward the tips), one soft highlight per big shape, light from the top-left. A few
+deliberate four-point sparkles are allowed. NO grain, NO noise, NO texture, NO blur, NO specks, NO jagged or lumpy
+lines, NO painterly strokes, NO clutter sticking out of the silhouette. Original design, themed on ancient Vietnamese
+myth (lotus, phoenix, dragon, clouds, bronze drum patterns, jade, flame, ice).
+
+No shadow, flat magenta #FF00FF everywhere else, no text, no frame, no cell borders.
+
+THE CHARACTER: a STERN young officer with a SHORT-cropped black hair, a narrow serious face, sharp eyes under straight eyebrows, a small scar over one eyebrow, no beard, mouth set firm. A light SILVER-WHITE helmet with a tall white horsetail plume and a gold front plate, armour of a few BIG smooth silver-white plates with gold edges, a thick white fur mantle on his shoulders, a long DEEP ICE-BLUE (cobalt) cape, an ice-blue cloth skirt in two panels, silver boots. He holds a long SPEAR upright (silver shaft, a long leaf-shaped blade, a white tassel under the blade), the blade above his helmet. Keep it SIMPLE like a clean card character: a few big smooth shapes, 2-3 soft tones per shape, at most 1-2 inner lines per fold, hair and fur as a few big smooth shapes (no strands, no fur hairs, no wrinkles, no scales). The expression shows the role at a glance.

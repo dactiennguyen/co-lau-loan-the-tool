@@ -1,0 +1,7 @@
+Use the image generation tool in EDIT mode on grid_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+grid_in.png is a finished full-body chibi costume character for a 2D mobile RPG on a flat magenta #FF00FF background. The game owner likes the design but says it has too few colour accents: it reads as one dark tone. RECOLOUR it only:
+- The big armour plates of the helmet, shoulders, chest, arms and boots become warm ivory white, the joints, hands and the gaps between plates stay dark iron.
+- The horns, rims and jaw guard become warm antique gold; the exhaust pipes become crimson red; the molten core, eyes and cracks stay glowing orange.
+
+Keep EVERYTHING else exactly as it is: the same drawing, every line, shape, pose, face, expression, proportions, position and size on the canvas, the same outline and the same soft shading. Only the colours of the named parts change; each new colour keeps the original shading (darker in the shadows, lighter in the lit areas). Colours rich but not neon, warm antique gold never lemon yellow, no plastic gloss. Do not add or remove anything. NO grain, NO noise, NO blur, NO specks. Keep the flat magenta #FF00FF background everywhere outside the character and do not use magenta on the character.

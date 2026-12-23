@@ -1,0 +1,26 @@
+{
+ "family": "menu",
+ "key": "magenta",
+ "cells": [
+  {
+   "name": "i-char",
+   "desc": "young swordsman in a conical straw hat, blue scarf, sword hilt behind the shoulder"
+  },
+  {
+   "name": "i-title-badge",
+   "desc": "gold star medal on a red ribbon"
+  },
+  {
+   "name": "i-task",
+   "desc": "rolled parchment scroll with red ribbon and round seal, a writing brush crossing it"
+  },
+  {
+   "name": "i-friend",
+   "desc": "laughing boy with topknot and red headband and smiling girl with two buns, a small heart between them"
+  },
+  {
+   "name": "i-clan",
+   "desc": "round shield with a star, two crossed spears with red tassels"
+  }
+ ]
+}

@@ -1,0 +1,16 @@
+# Khung gói, Reader/Writer và opcode của giao thức. Đọc/ghi khung trên socket (tokio) sau feature "io".
+[package]
+name = "game-protocol"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[features]
+io = ["dep:tokio"]
+
+[dependencies]
+tokio = { workspace = true, optional = true }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["full"] }

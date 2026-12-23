@@ -1,0 +1,27 @@
+//! Chat của người chơi (`docs/rules/chat.md`).
+
+use crate::prelude::*;
+
+pub(crate) async fn packet<W: AsyncWrite + Unpin>(
+    w: &mut W,
+    shared: &Shared,
+    conn: &mut Conn,
+    _peer: SocketAddr,
+    opcode: u16,
+    payload: &[u8],
+) -> SessionResult {
+    let mut rd = Reader::new(payload);
+    match opcode {
+        c2s::CHAT => {
+            let (Some(channel), Some(text)) = (rd.u8(), rd.str()) else {
+                return bad_layout(w, "Chat").await;
+            };
+            if !rd.done() {
+                return bad_layout(w, "Chat").await;
+            }
+            presence::chat(w, shared, conn, channel, &text).await?;
+        }
+        other => return unknown_opcode(w, other).await,
+    }
+    Ok(())
+}

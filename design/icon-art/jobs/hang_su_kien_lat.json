@@ -1,0 +1,38 @@
+{
+ "family": "menu",
+ "key": "magenta",
+ "refs": [
+  "unclassified/i-tiger",
+  "unclassified/icon10",
+  "unclassified/i-book",
+  "unclassified/i-mail-2",
+  "unclassified/i-loidai",
+  "unclassified/i-auto"
+ ],
+ "cells": [
+  {
+   "name": "Hai thẻ",
+   "desc": "two thick playing cards fanned out: the back one lies face down, full red with a warm gold border and one big gold question mark; the front one is face up, clean white with a gold border and one big gold star"
+  },
+  {
+   "name": "Đang lật",
+   "desc": "one thick card caught in the middle of turning over: its red back with a gold question mark bends away on the left, the white face with a big gold star shows on the right, one thick gold curved arrow above it"
+  },
+  {
+   "name": "Ba thẻ úp",
+   "desc": "three thick cards fanned out like a hand of cards, all face down: left one steel blue, right one leaf green, the middle one in front full red with a warm gold border and one big gold question mark"
+  },
+  {
+   "name": "Thẻ ra quà",
+   "desc": "a thick red card with a gold border and a big gold question mark standing upright and slightly tilted, three gold coins and one blue gem popping out from behind its top edge"
+  },
+  {
+   "name": "Thẻ và vé",
+   "desc": "a thick red face-down card with a gold border and a big gold question mark, in front of its lower corner a warm gold paper ticket with notched ends and one red star on it"
+  },
+  {
+   "name": "Thẻ cỏ bốn lá",
+   "desc": "two thick cards fanned out: the back one full red with a warm gold border, the front one clean white with a gold border and one big leaf-green four-leaf clover"
+  }
+ ]
+}

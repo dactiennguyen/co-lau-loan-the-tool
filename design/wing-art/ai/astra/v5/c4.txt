@@ -1,0 +1,17 @@
+Use the image generation tool in EDIT mode on style_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it). Keep the exact canvas size.
+
+style_in.png shows, in its top row, the five back-wing accessories of our 2D chibi mobile RPG (one wing each, the right wing, worn behind the character's back; the root that attaches to the back is at the lower-left, the tip at the upper-right): a white-to-blue angel wing, a dark bat wing with a horn, a cream-to-red phoenix wing, a jade dragon fin-wing with gold ribs and cloud curls, a violet-blue galaxy wing with a gold scroll frame.
+
+These five are the quality bar. Notice what makes them look good, and do the same:
+- Each is a SOLID, FILLED, CHUNKY mass, not a thin or sparse outline. The panels are wide and overlap; the background only shows between the outer tips.
+- Each is built in LAYERS (inner dark row, middle row, bright outer row of feathers / panels / fins) with a strong FRAMEWORK along the top edge (bone arm, gold frame) that the panels hang from.
+- Rich soft shading inside every shape: smooth gradient from darker at the root to brighter at the tips, one soft highlight, light from the top-left, cast shadow where one layer overlaps the next.
+- A bold, smooth, even outline in a dark shade of the wing's own colour, as thick as theirs; thinner inner lines.
+- One clear main colour plus one accent (gold, or a contrasting tint), saturated but pleasant, like the galaxy and phoenix wings.
+- Each has its OWN TYPE and STRUCTURE: the bat wing is not an angel wing recoloured. The new wing must be a different kind of wing too, and its black silhouette must not be confused with any of the five.
+
+In the EMPTY magenta area of the bottom half, centred, draw ONE NEW right wing in exactly that drawing style, root at the lower-left, tip at the upper-right, about the same overall size and proportions as the wings in the top row (roughly as wide as it is tall; NOT bigger). It must be a real wing worn on the back, not an object.
+
+THE NEW WING: "Liên Hoa (lotus-petal wing)". A wing made entirely of LOTUS PETALS instead of feathers: three overlapping rows of broad pointed lotus petals fanning out from the root (deep rose-pink inner row, pink middle row, white-to-pale-pink outer row with pink tips), each petal with a soft centre vein; a curving jade-green stem with a gold band runs along the top edge as the arm, with one small jade lotus leaf curled at the root and a gold lotus-seed ornament at the shoulder. Colours: rose pink, white, jade green, gold; outline deep crimson-rose.
+
+No loose bits floating outside the wing, no grain, no noise, no blur, no text. Leave the top row unchanged. Flat magenta #FF00FF everywhere else, no shadow on the background.

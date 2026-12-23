@@ -1,0 +1,1004 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+using Games.Core.Art;
+using Games.Core.Character;
+using Games.Core.Common;
+using Games.Core.Items;
+using Games.Core.Smith;
+using Games.UI.Specs;
+using UnityEngine;
+using UnityEngine.UI;
+using Spec = Games.UI.Specs.HudSmithSpec;
+using SmithPortrait = Games.UI.Specs.HudSmithSpec.Portrait;
+using static Games.UI.Screens.HudChrome;
+
+namespace Games.UI.Screens
+{
+    /// <summary>
+    /// Cửa sổ Pháp sư: Nâng cấp [Thường] / [Cẩn thận], Chuyển hoá, Tách đá (<c>com.g.e.sqjf</c>) và Luyện đá (<c>com.g.e.sqad</c>)
+    /// của game gốc 1.1.2 (captures/evidence-smith-0212/README.md). Trạng thái ở <see cref="SmithBench"/>; mỗi lần đặt / bỏ
+    /// món thì hỏi giá Pháp sư (<see cref="ISmithService"/>: server hay nguồn giả Offline).
+    /// </summary>
+    sealed class SmithWindow : HudWindowBase
+    {
+        const string SmithName = "Smith";
+
+        SmithBench _smith;
+        ISmithService _smithService;
+        int _smithTab;
+        RectTransform _smithRoot;
+        UiLoading _smithBusy;
+        float _mainFlashAt = -1, _targetFlashAt = -1;
+        (int from, int to) _mainFlash, _targetFlash;
+        /// <summary>Đợt "Ghép nhiều" đang chạy (Luyện đá); null khi không chạy.</summary>
+        FuseBatch _batch;
+        int _batchTotal;
+        /// <summary>
+        /// Đợt dừng vì chờ quá hạn khi còn một lần đang chờ: kết quả (hay lời từ chối) tới trong <see cref="BatchOrphanSeconds"/> là của
+        /// lần đó, bỏ qua (như <see cref="RingQuickWindow.TakeOrphan"/>) để không hiện như người chơi tự Luyện đá.
+        /// </summary>
+        float _batchOrphanUntil = -1;
+        const float BatchOrphanSeconds = 5f;
+
+        public SmithWindow(HudWindows host) : base(host) { }
+
+        /// <summary>Cửa sổ Pháp sư đang mở (mock, test).</summary>
+        internal SmithBench Bench => Current == SmithName ? _smith : null;
+
+        /// <summary>Mở cửa sổ của một nút menu Pháp sư: cửa sổ rỗng, tab đầu (như <c>sqjf.a(S,S,I)</c> rồi <c>show</c>).</summary>
+        public void Open(SmithMode mode, ISmithService service)
+        {
+            RectTransform block = Begin(SmithName, false); // Begin đóng cửa sổ đang mở: OnHide của Pháp sư cũ đã gỡ nghe
+            _smith = new SmithBench(mode, id => Items.Get(id));
+            _washedAt = float.NegativeInfinity;
+            _smithService = service;
+            _smithTab = 0;
+            _batch = null;
+            _batchOrphanUntil = -1;
+            _mainFlashAt = _targetFlashAt = -1;
+            if (service != null)
+            {
+                service.Quoted += OnSmithQuote;
+                service.Finished += OnSmithResult;
+                service.Previewed += OnSmithPreview;
+                service.Refused += OnSmithRefused;
+            }
+            SmithWindowLife life = block.gameObject.AddComponent<SmithWindowLife>();
+            life.Service = service;
+            life.Frame = BatchAdvance;
+            Image dim = UiKit.Nine(block, "Dim", Spec.Dim, Spec.DimSlice, 0, 0, HudStageSpec.Width, HudStageSpec.Height);
+            UiKit.Stretch(dim.rectTransform);
+            UiKit.Click(dim, CloseSmith).transition = Selectable.Transition.None;
+            _smithRoot = SmithWindowNode(block);
+            TakeCharmLimits();
+            DrawSmith();
+            if (_smith.AsksWhenEmpty) service?.Send(_smith.Request(false));
+        }
+
+        /// <summary>Cửa sổ Ghép bùa lấy số bùa nhiều nhất server gửi gần nhất.</summary>
+        void TakeCharmLimits() => _smith.CharmLimits = _smithService?.CharmLimits;
+
+        /// <summary>Vẽ lại cửa sổ Pháp sư nếu đang mở.</summary>
+        public void Refresh()
+        {
+            if (Current == SmithName) DrawSmith();
+        }
+
+        /// <summary>
+        /// Dữ liệu túi / tiền vừa đổi (server, tới sau kết quả): món đang đặt ở cửa sổ Linh thú lấy lại số theo túi; món không còn ở ô túi
+        /// thì bỏ ra và hỏi giá lại (<see cref="SmithBench.SyncPlaced"/>). Rồi vẽ lại.
+        /// </summary>
+        public void ServerUpdated()
+        {
+            if (Current != SmithName) return;
+            if (_smith != null && _smith.SyncPlaced(SmithBagItem)) SmithAsk();
+            if (_smith != null && _smith.Refill(Hud.State.Items.Bag, Hud.State.Items.BagOpen) && _smithService?.Send(_smith.Request(false)) != true)
+                _smith.SkipAfterResult();
+            if (_batch != null && _batch.BagCaughtUp(Hud.State.Items.Bag, Hud.State.Items.BagOpen)) BatchNext();
+            DrawSmith();
+        }
+
+        /// <summary>Đóng (nút, chạm ngoài, mở cửa sổ khác) hay HUD bị huỷ: gỡ nghe dịch vụ, đóng hộp chờ.</summary>
+        protected internal override void OnHide() => DetachSmith();
+
+        void DetachSmith()
+        {
+            if (_smithService != null)
+            {
+                _smithService.Quoted -= OnSmithQuote;
+                _smithService.Finished -= OnSmithResult;
+                _smithService.Previewed -= OnSmithPreview;
+                _smithService.Refused -= OnSmithRefused;
+            }
+            _smithService = null;
+            _batch = null;
+            if (_smithBusy != null) _smithBusy.Close();
+            _smithBusy = null;
+        }
+
+        /// <summary>Nút đóng / chạm ngoài khung (<c>sqjf.i()</c>): đồ về túi ở client, không gửi gói nào.</summary>
+        void CloseSmith() => Close();
+
+        /// <summary>Bố cục khung Pháp sư / Luyện đá / Chế tạo theo hướng (ngang: số cũ của <see cref="Spec"/>; dọc: <see cref="SmithPortrait"/>).</summary>
+        internal struct SmithGeo
+        {
+            public bool Portrait;
+            public float W, H, ContentW;
+            public Rect Close, Tab0, Tab1, Stack, Start;
+            public float MoneyX, MoneyY, MoneyW, MoneyStep;
+        }
+
+        internal static SmithGeo SmithLayout()
+        {
+            if (!StageMode.Portrait)
+                return new SmithGeo
+                {
+                    W = Spec.Box.width, H = Spec.Box.height, ContentW = Spec.Stack.width, Close = Spec.Close, Tab0 = Spec.Tab0, Tab1 = Spec.Tab1,
+                    Stack = Spec.Stack, Start = Spec.Start, MoneyX = Spec.Money.X, MoneyY = Spec.Money.Y, MoneyW = Spec.Money.W, MoneyStep = Spec.Money.Step,
+                };
+            (int sw, _) = StageSize.Current();
+            float w = SmithPortrait.W(sw), cw = SmithPortrait.ContentW(sw), mw = SmithPortrait.MoneyW(cw);
+            return new SmithGeo
+            {
+                Portrait = true, W = w, H = SmithPortrait.H, ContentW = cw, Close = new Rect(w - Spec.Close.width, Spec.Close.y, Spec.Close.width, Spec.Close.height),
+                Tab0 = SmithPortrait.Tab(0, cw), Tab1 = SmithPortrait.Tab(1, cw), Stack = SmithPortrait.Stack(cw), Start = SmithPortrait.Start(cw),
+                MoneyX = SmithPortrait.MoneyX, MoneyY = SmithPortrait.MoneyY, MoneyW = mw, MoneyStep = mw + SmithPortrait.MoneyGap,
+            };
+        }
+
+        /// <summary>Khung trên stage dọc thật (x, đỉnh): Dialog lấp stage, tỉ lệ 1, khung giữa phần trên hàng nút rỗng (<c>sqat.a</c> 0x28f6f60).</summary>
+        internal static Rect SmithPortraitBox(int stageW, int stageH)
+        {
+            float w = SmithPortrait.W(stageW);
+            Rect box = HudPortraitDialogSpec.Box(w, SmithPortrait.H, stageW, stageH);
+            return new Rect(box.x, box.y, w, SmithPortrait.H);
+        }
+
+        internal static RectTransform SmithWindowNode(RectTransform block)
+        {
+            if (!StageMode.Portrait) return UiKit.Node(block, "Window", Spec.Box, Edge.C);
+            (int sw, int sh) = StageSize.Current();
+            return UiKit.PutPortrait(UiKit.Node("Window", block), Edge.TL, SmithPortraitBox(sw, sh));
+        }
+
+        void DrawSmith()
+        {
+            if (_smithRoot == null || _smith == null) return;
+            _smithRoot.ClearChildren(detach: true);
+            SmithBench b = _smith;
+            SmithGeo g = SmithLayout();
+            float w = g.W, h = g.H;
+            Image frame = UiKit.Nine(_smithRoot, "Frame", HudFrameSpec.Dialog.Frame, HudFrameSpec.Dialog.FrameSlice, 0, 0, w, h);
+            frame.raycastTarget = true;
+            RectTransform f = frame.rectTransform;
+            Corners(f, w, h);
+            const float plateW = HudFrameSpec.Dialog.PlateW, plateH = HudFrameSpec.Dialog.PlateH;
+            Image plate = UiKit.Nine(f, "TitlePlate", HudFrameSpec.Dialog.Plate, HudFrameSpec.Dialog.PlateSlice, (w - plateW) / 2, Spec.PlateTop, plateW, plateH);
+            UiKit.Txt(plate.transform, "Title", b.Title, TextStyle.Heading(HudFrameSpec.Dialog.TitleSize, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline), 0, 0, plateW, plateH);
+            UiKit.Click(UiKit.Img(f, "Close", HudFrameSpec.Dialog.Close, g.Close), CloseSmith);
+            Tab(f, b.TabLabel, _smithTab == 0, g.Tab0, () => SmithTab(0));
+            Tab(f, SmithSpec.TabBag, _smithTab == 1, g.Tab1, () => SmithTab(1));
+            RectTransform stack = UiKit.Node(f, "Stack", g.Stack);
+            if (_smithTab == 1) SmithBag(stack, g);
+            else if (b.IsCharmMerge) SmithCharms(stack, g);
+            else if (b.IsGrid) SmithFuse(stack, g);
+            else SmithUpgrade(stack, g);
+            if (_smithTab == 0) SmithStart(f, g);
+            HudState s = Hud.State;
+            SmithMoney(f, g, 0, HudCommonSpec.Xu, Spec.Money.XuIcon, s.Money.Xu);
+            SmithMoney(f, g, 1, HudCommonSpec.XuLock, Spec.Money.XuLockIcon, s.Money.XuLock);
+            SmithMoney(f, g, 2, HudCommonSpec.Gold, Spec.Money.GoldIcon, s.Money.Kim);
+            b.ClearFlash();
+        }
+
+        void SmithTab(int tab)
+        {
+            Host.ClosePopupNamed(ItemInfoWindow.PopupName);
+            _smithTab = tab;
+            DrawSmith();
+        }
+
+        internal static void SmithMoney(RectTransform f, SmithGeo g, int i, string icon, Vector2 iconSize, long value)
+        {
+            float x = g.MoneyX + g.MoneyStep * i, y = g.MoneyY, mw = g.MoneyW;
+            Image box = UiKit.Nine(f, "Money " + i, HudCommonSpec.MoneyBox, HudCommonSpec.MoneyBoxSlice, x, y, mw, Spec.Money.H);
+            UiKit.Img(box.transform, "Icon", icon, Spec.Money.IconX, (Spec.Money.H - iconSize.y) / 2, iconSize.x, iconSize.y);
+            float tx = Spec.Money.IconX + iconSize.x + Spec.Money.IconGap;
+            UiKit.Txt(box.transform, "Value", Dots(value), TextStyle.Body(Spec.Money.ValueSize, Color.black, TextAnchor.MiddleLeft), tx, 0, mw - tx, Spec.Money.H);
+        }
+
+        void SmithStart(RectTransform f, SmithGeo g)
+        {
+            Image bg = UiKit.Nine(f, "Start", Spec.StartUp, Spec.StartSlice, g.Start);
+            UiKit.Txt(bg.transform, "Label", _smith.StartLabel, TextStyle.Heading(Spec.StartFont, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline), 0, 0, Spec.Start.width,
+                Spec.Start.height).raycastTarget = false;
+            Button button = UiKit.Click(bg, SmithBegin);
+            button.transition = Selectable.Transition.SpriteSwap;
+            button.spriteState = new SpriteState
+            {
+                pressedSprite = UiKit.Sliced(Spec.StartDown, Spec.StartSlice), disabledSprite = UiKit.Sliced(Spec.StartDisabled, Spec.StartSlice),
+            };
+            button.interactable = _smith.StartLit && _batch == null;
+            // docs/app/hud-windows.md#phím-enter-ở-pháp-sư: Enter = Bắt đầu (sqjj.keyDown → sqjf.g()); Luyện đá (sqad) không có phím.
+            if (!_smith.IsFuse)
+            {
+                UiEnterPress enter = bg.gameObject.AddComponent<UiEnterPress>();
+                enter.Keys = GameInputSpec.SmithStart;
+                enter.When = () => !Host.PopupOpen(ItemInfoWindow.PopupName);
+            }
+        }
+
+        void SmithUpgrade(RectTransform stack, SmithGeo g)
+        {
+            SmithBench b = _smith;
+            const float size = Spec.Upgrade.Slot;
+            Vector2 left = b.HasRightSlot ? Spec.Upgrade.Left : Spec.Upgrade.LeftAlone;
+            Rect arrowRect = Spec.Upgrade.Arrow;
+            Vector2 rightPos = Spec.Upgrade.Right;
+            Rect gridRect = Spec.Upgrade.Grid, textRect = Spec.Upgrade.Text;
+            if (g.Portrait)
+            {
+                left = new Vector2(SmithPortrait.SlotLeft(g.ContentW, !b.HasRightSlot), 0);
+                arrowRect = new Rect(left.x + SmithPortrait.ArrowDx, Spec.Upgrade.Arrow.y, Spec.Upgrade.Arrow.width, Spec.Upgrade.Arrow.height);
+                rightPos = new Vector2(left.x + SmithPortrait.RightDx, 0);
+                gridRect = SmithPortrait.UpgradeGrid(g.ContentW);
+                textRect = SmithPortrait.UpgradeText(g.ContentW);
+            }
+            Image l = SmithSlot(stack, "Left", b.Main?.Item, left.x, left.y, size, b.Main != null ? () => SmithPlacedInfo(b.Main) : (Action)null);
+            if (b.Main != null) SmithFlash(l.rectTransform, true, size);
+            if (b.HasRightSlot)
+            {
+                Image arrow = UiKit.Img(stack, "Arrow", Spec.Upgrade.ArrowSheet, arrowRect);
+                if (arrow.sprite != null) arrow.gameObject.AddComponent<SmithArrow>().Frames = UiKit.Strip(arrow.sprite);
+                ItemStack right = b.RightItem;
+                Action tap = right == null ? (Action)null
+                    : b.Mode == SmithMode.Transmute ? () => SmithPlacedInfo(b.Target) : (Action)(() => SmithInfo(right, null));
+                Image r = SmithSlot(stack, "Right", right, rightPos.x, rightPos.y, size, tap);
+                if (right != null) SmithFlash(r.rectTransform, false, size);
+            }
+            SmithGrid(stack, gridRect, b.GridSize, g);
+            SmithText(stack, textRect, g);
+        }
+
+        void SmithFuse(RectTransform stack, SmithGeo g)
+        {
+            int n = Math.Max(_smith.GridSize, _smith.Grid.Count);
+            Rect gridRect = g.Portrait ? SmithPortrait.FuseGrid(n, g.ContentW) : Spec.Fuse.Grid;
+            Image grid = SmithGrid(stack, gridRect, _smith.GridSize, g);
+            Rect text = g.Portrait ? SmithPortrait.FuseText(n, g.ContentW) : Spec.Fuse.Text;
+            // Ghép nhanh khi dọc: nút ở chỗ trống bên phải lưới 2 ô, để bảng chữ thấp (130) không mất 2 dòng lời của server.
+            bool quick = _smith.Mode == SmithMode.RingMerge, quickInGrid = quick && g.Portrait;
+            Image panel = SmithText(stack, text, g, _smith.IsFuse || quick && !quickInGrid ? Spec.Batch.ButtonH + Spec.Batch.Inset : 0);
+            if (_smith.IsFuse) BatchButton(panel.rectTransform, BottomRight(text), _batch != null ? SmithSpec.Batch.Stop : SmithSpec.Batch.Button, BatchPressed);
+            else if (quickInGrid)
+                BatchButton(grid.rectTransform, new Rect(gridRect.width - Spec.Batch.ButtonW - Spec.Batch.GridInset, (gridRect.height - Spec.Batch.ButtonH) / 2,
+                    Spec.Batch.ButtonW, Spec.Batch.ButtonH), SmithSpec.RingQuick.Button, RingQuickPressed);
+            else if (quick) BatchButton(panel.rectTransform, BottomRight(text), SmithSpec.RingQuick.Button, RingQuickPressed);
+        }
+
+        /// <summary>
+        /// Ghép bùa (project đặt): danh sách bùa đã đặt, mỗi dòng một chồng của túi (ảnh, tên, khoá, số bùa, nút "Bỏ"), dưới cùng là
+        /// tổng số bùa trên số nhiều nhất. Sau khi ghép, dòng của bùa vừa nhận ghi "Vừa nhận được", không có nút.
+        /// </summary>
+        void SmithCharms(RectTransform stack, SmithGeo g)
+        {
+            Rect r = g.Portrait ? SmithPortrait.CharmList(g.ContentW) : Spec.Fuse.Grid;
+            Image panel = Panel(stack, "Charms", r);
+            float w = r.width - 2 * Spec.Charms.Inset, footY = r.height - Spec.Charms.Inset - Spec.Charms.FootH;
+            List<SmithPlaced> rows = _smith.Grid;
+            if (rows.Count == 0)
+                UiKit.Txt(panel.transform, "Empty", SmithSpec.Window.CharmListEmpty, TextStyle.Body(Spec.TextPanel.Size, HudChrome.Ink, TextAnchor.MiddleCenter).Wrapped(),
+                    Spec.Charms.Inset, Spec.Charms.Inset, w, r.height - 2 * Spec.Charms.Inset);
+            else
+            {
+                RectTransform list = Scroll(panel.transform, "List", Spec.Charms.Inset, Spec.Charms.Inset, w, footY - Spec.Charms.Inset - Spec.Charms.Gap, out _);
+                for (int i = 0; i < rows.Count; i++) CharmRow(list, rows[i], i, w);
+                ContentHeight(list, Spec.Charms.RowStep * rows.Count - Spec.Charms.Gap);
+            }
+            if (!_smith.Empty)
+                UiKit.Txt(panel.transform, "Count", SmithSpec.Window.CharmCount(_smith.GridUnits, _smith.Capacity(rows[0].Item.ItemId)),
+                    TextStyle.Body(Spec.Charms.CountFont, Color.black, TextAnchor.MiddleCenter), Spec.Charms.Inset, footY, w, Spec.Charms.FootH);
+            SmithText(stack, g.Portrait ? SmithPortrait.UpgradeText(g.ContentW) : Spec.Fuse.Text, g);
+        }
+
+        void CharmRow(RectTransform list, SmithPlaced p, int i, float w)
+        {
+            const float h = Spec.Charms.RowH;
+            bool received = p.Role == SmithRole.Received;
+            Transform row = Card(list, "Charm " + i, HudCommonSpec.RowCard, 0, Spec.Charms.RowStep * i, w, h).transform;
+            ItemStack icon = p.Item.Clone();
+            icon.Quantity = 0; // không vẽ số ở góc ảnh: số bùa ghi riêng ở bên phải
+            SmithSlot(row, "Icon", icon, Spec.Charms.IconX, (h - Spec.Charms.Icon) / 2, Spec.Charms.Icon, () => SmithPlacedInfo(p));
+            float qtyX = w - Spec.Charms.DropX - Spec.Charms.QtyW, nameW = qtyX - Spec.Charms.NameX;
+            string note = received ? SmithSpec.Window.CharmReceived : p.Item.Locked ? SmithSpec.Window.CharmLocked : null;
+            float noteH = note != null ? Spec.Charms.NoteH : 0;
+            UiKit.Txt(row, "Name", Items.Get(p.Item.ItemId)?.name ?? "", TextStyle.Body(Spec.Charms.NameFont, Color.black, TextAnchor.MiddleLeft).Wrapped(),
+                Spec.Charms.NameX, Spec.Charms.TextTop, nameW, h - 2 * Spec.Charms.TextTop - noteH);
+            if (note != null)
+                UiKit.Txt(row, "Note", note, TextStyle.Body(Spec.Charms.NoteFont, received ? Spec.Charms.ReceivedColor : Spec.Charms.LockedColor, TextAnchor.MiddleLeft),
+                    Spec.Charms.NameX, h - Spec.Charms.TextTop - noteH, nameW, noteH);
+            UiKit.Txt(row, "Quantity", "x" + p.Item.Quantity, TextStyle.Heading(Spec.Charms.QtyFont, Color.black, TextAnchor.MiddleCenter), qtyX, 0, Spec.Charms.QtyW, h);
+            if (!received)
+                Btn(row, SmithSpec.Window.CharmDrop, false, w - Spec.Charms.DropX, (h - Spec.Charms.DropH) / 2, Spec.Charms.DropW, Spec.Charms.DropH, () => SmithTakeOut(p));
+        }
+
+        /// <summary>Chỗ nút ở góc dưới phải bảng chữ <paramref name="r"/>.</summary>
+        static Rect BottomRight(Rect r) => new Rect(r.width - Spec.Batch.ButtonW - Spec.Batch.Inset, r.height - Spec.Batch.ButtonH - Spec.Batch.Inset,
+            Spec.Batch.ButtonW, Spec.Batch.ButtonH);
+
+        /// <summary>Nút "Ghép nhiều" / "Dừng" của Luyện đá, "Ghép nhanh" của Ghép Nhẫn Luyện Ngục ở ô <paramref name="b"/> của <paramref name="panel"/>.</summary>
+        void BatchButton(RectTransform panel, Rect b, string label, Action click)
+        {
+            Image bg = UiKit.Nine(panel, "Batch", Spec.StartUp, Spec.StartSlice, b);
+            UiKit.Txt(bg.transform, "Label", label,
+                TextStyle.Heading(Spec.Batch.Font, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline), 0, 0, b.width, b.height).raycastTarget = false;
+            Button button = UiKit.Click(bg, click);
+            button.transition = Selectable.Transition.SpriteSwap;
+            button.spriteState = new SpriteState { pressedSprite = UiKit.Sliced(Spec.StartDown, Spec.StartSlice) };
+        }
+
+        Image SmithGrid(RectTransform stack, Rect r, int cells, SmithGeo g)
+        {
+            Image panel = Panel(stack, "Grid", r);
+            List<SmithPlaced> grid = _smith.Grid;
+            int n = Math.Max(cells, grid.Count);
+            int cols = g.Portrait ? SmithPortrait.Columns(g.ContentW) : Spec.Cells.Columns;
+            float left0 = g.Portrait ? SmithPortrait.CellLeft(n, g.ContentW) : Spec.Cells.Left;
+            for (int i = 0; i < n; i++)
+            {
+                float x = left0 + Spec.Cells.Step * (i % cols), y = Spec.Cells.Top + Spec.Cells.Step * (i / cols);
+                SmithPlaced p = i < grid.Count ? grid[i] : null;
+                SmithSlot(panel.transform, "Cell " + i, p?.Item, x, y, Spec.Cells.Size, p != null ? () => SmithPlacedInfo(p) : (Action)null);
+            }
+            return panel;
+        }
+
+        /// <summary>Bảng chữ bên phải; <paramref name="bottom"/> chừa chỗ dưới cùng cho nút (Luyện đá: "Ghép nhiều").</summary>
+        Image SmithText(RectTransform stack, Rect r, SmithGeo g, float bottom = 0)
+        {
+            Image panel = Panel(stack, "Text", r);
+            Text t = UiKit.Txt(panel.transform, "Body", SmithRich(_smith.Text), TextStyle.Body(Spec.TextPanel.Size, Color.black, TextAnchor.UpperLeft).Wrapped(),
+                Spec.TextPanel.Inset, Spec.TextPanel.Top - Spec.TextPanel.Size, g.Portrait ? SmithPortrait.TextWidth(g.ContentW) : Spec.TextPanel.Width,
+                r.height - Spec.TextPanel.Top - bottom);
+            t.verticalOverflow = VerticalWrapMode.Truncate;
+            return panel;
+        }
+
+        /// <summary>Chữ của bảng phải: "|n|" đổi màu theo <see cref="SmithSpec.TextColors"/> (<c>com.a.sqd</c>, tách ở 0x6c5054); số ở
+        /// màu mặc định tô theo <see cref="SmithNumbers"/>.</summary>
+        internal static string SmithRich(string text)
+        {
+            text = NoTags(SmithNumbers.Mark(text));
+            var sb = new StringBuilder();
+            bool open = false;
+            int pending = -1; // màu chỉ mở khi có chữ theo sau: "|0|" cuối chuỗi không để lại thẻ rỗng
+            int i = 0;
+            while (i < text.Length)
+            {
+                int end = text[i] == '|' ? text.IndexOf('|', i + 1) : -1;
+                if (end > i + 1 && int.TryParse(text.Substring(i + 1, end - i - 1), out int c) && c >= 0 && c < SmithSpec.TextColors.Count)
+                {
+                    if (open) sb.Append("</color>");
+                    open = false;
+                    pending = c;
+                    i = end + 1;
+                    continue;
+                }
+                if (pending >= 0)
+                {
+                    sb.Append("<color=#").Append(SmithSpec.TextColors[pending].ToString("X6")).Append('>');
+                    open = true;
+                    pending = -1;
+                }
+                sb.Append(text[i]);
+                i++;
+            }
+            if (open) sb.Append("</color>");
+            return sb.ToString();
+        }
+
+        internal static Image SmithSlot(Transform parent, string name, ItemStack it, float x, float y, float size, Action click)
+        {
+            Image cell = UiKit.Img(parent, name, HudListSpec.SlotEmpty, x, y, size, size);
+            if (it != null) ItemSlot(cell.transform, "Item", it, 0, 0, size, null);
+            if (click != null) UiKit.Click(cell, click);
+            return cell;
+        }
+
+        /// <summary>
+        /// Tab Hành trang: chỉ các món cửa sổ đang mở nhận (<see cref="SmithBench.Accepts"/>, chủ game đặt 07/12; game gốc hiện cả túi
+        /// [Đo J1]), xếp liền theo thứ tự ô túi, ô trống lấp cho kín khung. Lọc theo món trong túi nên chồng đã đặt hết vẫn giữ chỗ (ô
+        /// trống), các ô khác không dời.
+        /// </summary>
+        void SmithBag(RectTransform stack, SmithGeo g)
+        {
+            HudState s = Hud.State;
+            FilteredBag(stack, g, s.Items.Bag, s.Items.BagOpen, _smith.Accepts, _smith.Shown, SmithBagInfo);
+        }
+
+        /// <summary>
+        /// Tab Hành trang đã lọc, dùng chung cho Pháp sư và Chế tạo: các ô túi mở có món <paramref name="accepts"/> nhận, xếp liền theo
+        /// thứ tự ô túi, ô trống lấp kín khung; ô hiện <paramref name="shownAt"/> (chồng đã đặt hết thành ô trống giữ chỗ), chạm gọi
+        /// <paramref name="info"/> với số ô túi thật.
+        /// </summary>
+        internal static void FilteredBag(RectTransform stack, SmithGeo g, IReadOnlyList<ItemStack> bag, int bagOpen, Func<ItemStack, bool> accepts,
+            Func<int, ItemStack, ItemStack> shownAt, Action<int> info)
+        {
+            Panel(stack, "Bag", 0, 0, g.Stack.width, g.Stack.height);
+            float inner = g.Stack.width - 2 * Spec.Bag.Inset, visible = g.Stack.height - 2 * Spec.Bag.Inset;
+            RectTransform list = SlotScroll(stack, "BagScroll", Spec.Bag.Inset, Spec.Bag.Inset, inner, visible);
+            int open = Math.Min(Math.Max(0, bagOpen), bag.Count);
+            var slots = new List<int>();
+            for (int i = 0; i < open; i++)
+                if (bag[i] != null && accepts(bag[i])) slots.Add(i);
+            int cols = g.Portrait ? SmithPortrait.BagColumns(g.ContentW) : Spec.Bag.Columns;
+            int fill = Math.Max(1, Mathf.FloorToInt((visible - Spec.Bag.Top) / Spec.Bag.Step));
+            int rows = Math.Max((slots.Count + cols - 1) / cols, fill);
+            float x0 = (inner - (cols * Spec.Bag.Step - (Spec.Bag.Step - Spec.Bag.Size))) / 2;
+            for (int i = 0; i < rows * cols; i++)
+            {
+                float x = x0 + Spec.Bag.Step * (i % cols), y = Spec.Bag.Top + Spec.Bag.Step * (i / cols);
+                if (i >= slots.Count)
+                {
+                    SmithSlot(list, "Empty " + i, null, x, y, Spec.Bag.Size, null);
+                    continue;
+                }
+                int slot = slots[i];
+                ItemStack shown = shownAt(slot, bag[slot]);
+                SmithSlot(list, "Bag " + slot, shown, x, y, Spec.Bag.Size, shown != null ? () => info(slot) : (Action)null);
+            }
+            ContentHeight(list, Mathf.Max(visible, Spec.Bag.Top + Spec.Bag.Step * rows));
+        }
+
+        ItemStack SmithBagItem(int slot)
+        {
+            HudState s = Hud.State;
+            return slot >= 0 && slot < s.Items.Bag.Count ? s.Items.Bag[slot] : null;
+        }
+
+        /// <summary>Chạm món ở Hành trang: bảng chi tiết với "Chọn" (+ "Chọn nhiều" cho đá) (<c>com.g.l.sqo</c>).</summary>
+        void SmithBagInfo(int slot)
+        {
+            ItemStack raw = SmithBagItem(slot), shown = _smith.Shown(slot, raw);
+            if (shown == null) return;
+            var buttons = new List<(string, Action)> { (SmithSpec.Pick, () => { Host.ClosePopupNamed(ItemInfoWindow.PopupName); SmithPut(slot, raw, 1); }) };
+            if (_smith.CanPickMany(slot, raw))
+                buttons.Add((SmithSpec.PickMany, () => { Host.ClosePopupNamed(ItemInfoWindow.PopupName); SmithAskQuantity(slot, raw); }));
+            SmithInfo(shown, buttons);
+        }
+
+        /// <summary>Chạm món trong cửa sổ: "Bỏ ra", thêm "Bắt đầu" khi có món ở ô trái (<c>com.g.l.sqq</c>).</summary>
+        void SmithPlacedInfo(SmithPlaced p)
+        {
+            if (p == null) return;
+            var buttons = new List<(string, Action)> { (SmithSpec.TakeOut, () => { Host.ClosePopupNamed(ItemInfoWindow.PopupName); SmithTakeOut(p); }) };
+            if (_smith.Main != null) buttons.Add((SmithSpec.Begin, () => { Host.ClosePopupNamed(ItemInfoWindow.PopupName); SmithBegin(); }));
+            SmithInfo(p.Item, buttons);
+        }
+
+        void SmithInfo(ItemStack it, List<(string label, Action act)> buttons) => Host.ItemInfo(it, -1, -1, buttons ?? new List<(string, Action)>());
+
+        void SmithPut(int slot, ItemStack raw, int qty)
+        {
+            if (_smith == null) return;
+            if (_batch != null) { HudToast(SmithSpec.Batch.Busy); return; }
+            if (!ReferenceEquals(SmithBagItem(slot), raw)) { HudToast(SmithErrorText.Of(SmithError.ItemChanged)); return; }
+            SmithError error = _smith.Put(slot, raw, qty);
+            if (error != SmithError.None) HudToast(SmithErrorText.Of(error, _smith.Capacity(raw.ItemId)));
+            else SmithAsk();
+            DrawSmith();
+        }
+
+        void SmithTakeOut(SmithPlaced p)
+        {
+            if (_batch != null) { HudToast(SmithSpec.Batch.Busy); return; }
+            _smith.TakeOut(p);
+            SmithAsk();
+            DrawSmith();
+        }
+
+        /// <summary>
+        /// Hỏi giá với đúng các món đang đặt (server không giữ cửa sổ); cửa sổ trống thì về lời nhắc, có cửa sổ hỏi thêm server
+        /// lời lúc trống theo luật đang chạy (<see cref="SmithBench.AsksWhenEmpty"/>).
+        /// </summary>
+        void SmithAsk()
+        {
+            if (_smith.Empty)
+            {
+                _smith.ShowPrompt();
+                if (_smith.AsksWhenEmpty) _smithService?.Send(_smith.Request(false)); // không được thì giữ lời đang có, không báo
+                return;
+            }
+            if (_smithService != null && _smithService.Send(_smith.Request(false))) return;
+            _smith.SkipAfterResult();
+            HudToast(RemoteWorldSource.Lost);
+        }
+
+        /// <summary>Nút Bắt đầu / Kết hợp (<c>sqjf.e(11)</c>): kiểm như game gốc, hộp bận "Đang …", gửi bắt đầu.</summary>
+        void SmithBegin()
+        {
+            if (_smith == null) return;
+            if (_batch != null) { HudToast(SmithSpec.Batch.Busy); return; }
+            if (_smith.NeedsChoice)
+            {
+                KeepAsk();
+                return;
+            }
+            SmithError check = _smith.StartCheck();
+            if (check == SmithError.NothingPlaced) return;
+            if (check != SmithError.None) { HudToast(SmithErrorText.Of(check)); return; }
+            if (_smithBusy != null) return;
+            if (_smith.Job == SmithJob.GearWash && GameClock.UnscaledTime - _washedAt < SmithSpec.GearWashRestSeconds) return;
+            if (_smithService == null) { HudToast(RemoteWorldSource.NotConnected); return; }
+            _smithBusy = UiKit.Loading(CurrentRoot, _smith.BusyText);
+            _smithBusy.CloseAfter = BenchBusySpec.Timeout;
+            _smith.NoteStart(Hud.State.Items.Bag, Hud.State.Items.BagOpen);
+            if (!_smithService.Send(_smith.Request(true)))
+            {
+                SmithIdle();
+                HudToast(RemoteWorldSource.Lost);
+            }
+        }
+
+        /// <summary>Lúc nhận kết quả Tẩy cánh / cải trang gần nhất (<see cref="SmithSpec.GearWashRestSeconds"/>).</summary>
+        float _washedAt = float.NegativeInfinity;
+
+        void SmithIdle()
+        {
+            if (_smithBusy != null) _smithBusy.Close();
+            _smithBusy = null;
+        }
+
+        void OnSmithQuote(SmithQuote q)
+        {
+            // Ghép nhiều không hỏi giá: báo giá tới lúc đang chạy là của cửa sổ trống trước đó, không đè chữ tiến độ.
+            if (_smith == null || Host.RingQuickOpen || _batch != null) return;
+            TakeCharmLimits();
+            _smith.Quote(q);
+            Refresh();
+            if (_smith.NeedsChoice && !_smith.ChoiceShown) KeepAsk();
+        }
+
+        GameObject _keepBox;
+
+        /// <summary>
+        /// Hộp chọn dòng giữ lại (Tẩy Linh có Định Linh Phù): tiêu đề, mỗi dòng server gửi một nút, "Hủy". Chọn thì hỏi giá lại kèm dòng
+        /// đã chọn; server trả báo giá sẵn sàng với thú xem trước.
+        /// </summary>
+        void KeepAsk()
+        {
+            if (_smith == null || _keepBox != null || !_smith.NeedsChoice) return;
+            _smith.ChoiceShown = true;
+            var choices = new List<string>(_smith.Choices);
+            Image block = UiKit.Image("Keep", CurrentRoot, new Color(0, 0, 0, 0));
+            UiKit.Stretch(block.rectTransform);
+            block.gameObject.AddComponent<UiModal>();
+            GameObject go = _keepBox = block.gameObject;
+            float w = Spec.Keep.W, h = Spec.Keep.H(choices.Count);
+            float x = (HudStageSpec.Width - w) / 2, y = (HudStageSpec.Height - h) / 2;
+            int border = DialogSpec.Notice.FrameBorder;
+            Image frame = UiKit.Nine(block.transform, "Box", DialogSpec.Notice.Frame, border, border, border, border, x, y, w, h, Edge.C);
+            frame.raycastTarget = true;
+            Transform fr = frame.transform;
+            UiKit.Txt(fr, "Label", SmithSpec.Keep.Title, TextStyle.Body(Spec.Keep.Font, Color.black, TextAnchor.MiddleCenter), 0, Spec.Keep.LabelTop, w,
+                Spec.Keep.LabelH);
+            void Close()
+            {
+                UnityEngine.Object.Destroy(go);
+                _keepBox = null;
+            }
+            float rx = (w - Spec.Keep.RowW) / 2;
+            for (int i = 0; i < choices.Count; i++)
+            {
+                int pick = i;
+                Btn(fr, choices[i], true, rx, Spec.Keep.RowY(i), Spec.Keep.RowW, Spec.Keep.RowH, () =>
+                {
+                    Close();
+                    if (_smith == null) return;
+                    _smith.ChooseKeep(pick);
+                    SmithAsk();
+                    DrawSmith();
+                });
+            }
+            Btn(fr, SmithSpec.Cancel, false, (w - Spec.Keep.ButtonW) / 2, Spec.Keep.RowY(choices.Count) + Spec.Keep.RowGap, Spec.Keep.ButtonW,
+                Spec.Keep.ButtonH, Close);
+        }
+
+        void OnSmithPreview(SmithPreview p)
+        {
+            if (_smith == null) return;
+            _smith.Previewed(p);
+            Refresh();
+        }
+
+        void OnSmithResult(SmithResult r)
+        {
+            if (_smith == null || Host.RingQuickOpen || Host.RingQuickWindow.TakeOrphan()) return;
+            if (_batch == null && TakeBatchOrphan()) return;
+            if (_batch != null && _batch.Pending != null)
+            {
+                _batch.Finished(r.Success);
+                Hud.Refresh(); // Offline: tiền trên HUD
+                if (_batch != null && _batch.BagCaughtUp(Hud.State.Items.Bag, Hud.State.Items.BagOpen)) BatchNext();
+                Refresh();
+                return;
+            }
+            SmithIdle();
+            _smith.Result(r, SmithStack);
+            if (r.Job == SmithJob.GearWash) _washedAt = GameClock.UnscaledTime;
+            if (_smith.MainFlash.from >= 0) (_mainFlash, _mainFlashAt) = (_smith.MainFlash, GameClock.UnscaledTime);
+            if (_smith.TargetFlash.from >= 0) (_targetFlash, _targetFlashAt) = (_smith.TargetFlash, GameClock.UnscaledTime);
+            if (_smith.WantsPreviewAfterResult && _smith.Main != null && _smithService != null)
+            {
+                _smith.QuietNextQuote();
+                _smithService.Send(_smith.Request(false));
+            }
+            // Khai Linh, Tẩy cánh / cải trang: món và vật phẩm ở lại, hỏi còn làm tiếp được không.
+            if (_smith.AsksAfterResult && _smithService?.Send(_smith.Request(false)) != true) _smith.SkipAfterResult();
+            Hud.Refresh(); // Offline: tiền trên HUD (Online: gói nhân vật của server)
+            Refresh();
+        }
+
+        void OnSmithRefused(string text)
+        {
+            if (Host.RingQuickOpen) return; // lời từ chối của Ghép nhanh: cửa sổ đó báo
+            if (Host.RingQuickWindow.TakeOrphan())
+            {
+                // lần Ghép nhanh còn chờ lúc bấm Đóng bị từ chối: chỉ báo lời, cửa sổ này không có việc gì đang chờ
+                if (_smithService?.RefusalShown != true) HudToast(text);
+                return;
+            }
+            if (_batch == null && TakeBatchOrphan())
+            {
+                if (_smithService?.RefusalShown != true) HudToast(text);
+                return;
+            }
+            if (_batch != null)
+            {
+                _batch.Abort();
+                BatchEnd();
+            }
+            SmithIdle();
+            _smith?.SkipAfterResult(); // lần hỏi giá sau kết quả bị trả bằng lời từ chối
+            // Lời của server đã hiện qua Notice (RefusalShown); lời của client (hết hạn chờ trả lời) và Offline thì báo ở đây.
+            if (_smithService?.RefusalShown != true) HudToast(text);
+        }
+
+        /// <summary>Món sau việc (<see cref="SmithResultItem.From"/>) theo món đang ở ô túi của bản ghi.</summary>
+        ItemStack SmithStack(ItemRow row) => SmithResultItem.From(row, SmithBagItem(row.Slot), Items);
+
+        void SmithFlash(RectTransform slot, bool main, float size)
+        {
+            float at = main ? _mainFlashAt : _targetFlashAt;
+            if (at < 0) return;
+            (int from, int to) = main ? _mainFlash : _targetFlash;
+            SmithFlashFx.Attach(slot, from, to, at, size);
+        }
+
+        /// <summary>Hộp "Chọn nhiều" (<c>com.g.e.sqhz</c>): "Đặt X vào lưới", − số +, "Đặt" / "Hủy".</summary>
+        void SmithAskQuantity(int slot, ItemStack raw)
+        {
+            int max = Math.Max(1, _smith.MaxMore(slot, raw));
+            ItemDef d = Items.Get(raw.ItemId);
+            Image block = UiKit.Image("Quantity", CurrentRoot, new Color(0, 0, 0, 0));
+            UiKit.Stretch(block.rectTransform);
+            block.gameObject.AddComponent<UiModal>();
+            GameObject go = block.gameObject;
+            const float w = Spec.Quantity.W, h = Spec.Quantity.H;
+            float x = (HudStageSpec.Width - w) / 2, y = (HudStageSpec.Height - h) / 2;
+            int border = DialogSpec.Notice.FrameBorder;
+            Image frame = UiKit.Nine(block.transform, "Box", DialogSpec.Notice.Frame, border, border, border, border, x, y, w, h, Edge.C);
+            frame.raycastTarget = true;
+            Transform fr = frame.transform;
+            UiKit.Txt(fr, "Label", SmithSpec.PlacePrefix + (d?.name ?? "") + SmithSpec.PlaceSuffix, TextStyle.Body(Spec.Quantity.Font, Color.black, TextAnchor.MiddleCenter).Wrapped(), 0, Spec.Quantity.LabelTop, w, Spec.Quantity.LabelH);
+            float fx = (w - Spec.Quantity.FieldW) / 2;
+            InputField field = Field(fr, "Value", "", max.ToString().Length, fx, Spec.Quantity.FieldTop, Spec.Quantity.FieldW, Spec.Quantity.FieldH);
+            field.contentType = InputField.ContentType.IntegerNumber;
+            field.text = _smith.IsCharmMerge ? max.ToString() : "1"; // Ghép bùa: đặt đủ số thì tỉ lệ cao nhất
+            Button minus = Btn(fr, "-", true, fx - Spec.Quantity.Gap - Spec.Quantity.StepW, Spec.Quantity.FieldTop, Spec.Quantity.StepW, Spec.Quantity.FieldH, null);
+            Button plus = Btn(fr, "+", true, fx + Spec.Quantity.FieldW + Spec.Quantity.Gap, Spec.Quantity.FieldTop, Spec.Quantity.StepW, Spec.Quantity.FieldH, null);
+            void Sync()
+            {
+                int v = SmithBench.ParseQuantity(field.text, max);
+                minus.interactable = v > 1;
+                plus.interactable = v < max;
+            }
+            minus.onClick.AddListener(() => { field.text = Math.Max(1, SmithBench.ParseQuantity(field.text, max) - 1).ToString(); Sync(); });
+            plus.onClick.AddListener(() => { field.text = Math.Min(max, SmithBench.ParseQuantity(field.text, max) + 1).ToString(); Sync(); });
+            field.onValueChanged.AddListener(_ => Sync());
+            Sync();
+            float bx = (w - 2 * Spec.Quantity.ButtonW - Spec.Quantity.ButtonGap) / 2;
+            Button place = Btn(fr, SmithSpec.Place, true, bx, Spec.Quantity.ButtonTop, Spec.Quantity.ButtonW, Spec.Quantity.ButtonH, () =>
+            {
+                int v = SmithBench.ParseQuantity(field.text, max);
+                if (v < 1) { HudToast(SmithSpec.BadQuantity); return; }
+                UnityEngine.Object.Destroy(go);
+                SmithPut(slot, raw, v);
+            });
+            UiKit.EnterSubmits(field, place);
+            Btn(fr, SmithSpec.Cancel, false, bx + Spec.Quantity.ButtonW + Spec.Quantity.ButtonGap, Spec.Quantity.ButtonTop, Spec.Quantity.ButtonW,
+                Spec.Quantity.ButtonH, () => UnityEngine.Object.Destroy(go));
+        }
+
+        // ---- Ghép nhanh (Ghép Nhẫn Luyện Ngục, project đặt: game-server/docs/rules/smith.md#ghép-nhanh-nhẫn-luyện-ngục-client) ----
+
+        /// <summary>
+        /// Nút "Ghép nhanh" (<c>sqz.i()</c> 0x2b2ec58 của game gốc 1.2.1): lưới còn nhẫn thì nhắc bỏ ra, không thì mở cửa sổ Ghép nhanh trên
+        /// cửa sổ này (<see cref="RingQuickWindow"/>).
+        /// </summary>
+        void RingQuickPressed()
+        {
+            if (_smith == null) return;
+            if (!_smith.Empty)
+            {
+                HudToast(SmithSpec.RingQuick.GridNotEmpty);
+                return;
+            }
+            if (_smithBusy != null) return;
+            Host.RingQuick(_smithService);
+        }
+
+        // ---- Ghép nhiều (Luyện đá, project đặt: game-server/docs/rules/smith.md#ghép-nhiều-client) ----
+
+        bool BatchUnlocked => _smith.Mode == SmithMode.FuseXu;
+        string BatchCurrency => BatchUnlocked ? SmithSpec.Batch.Xu : SmithSpec.Batch.XuLocked;
+        int[] BatchCounts() => FuseBatch.Count(Hud.State.Items.Bag, Hud.State.Items.BagOpen, BatchUnlocked);
+
+        /// <summary>Nút "Ghép nhiều": mở hộp chọn cấp. Đang chạy thì là "Dừng" (bấm lần hai khi vẫn chờ server thì thôi chờ).</summary>
+        void BatchPressed()
+        {
+            if (_smith == null) return;
+            if (_batch != null)
+            {
+                if (_batch.Stopped) _batch.Abort();
+                else _batch.Stop();
+                if (_batch.Idle) BatchEnd();
+                else DrawSmith();
+                return;
+            }
+            if (_smithBusy != null) return;
+            int[] counts = BatchCounts();
+            if (FuseBatch.Plan(counts, FuseBatch.MaxLevel).Steps == 0)
+            {
+                HudToast(BatchUnlocked ? SmithSpec.Batch.NoneUnlocked : SmithSpec.Batch.NoneLocked);
+                return;
+            }
+            BatchAsk(counts);
+        }
+
+        string StoneName(int level) => Items.Get(ItemSpec.StoneFirst + level - 1)?.name ?? level.ToString();
+
+        /// <summary>"3 Đá cấp 4, 1 Đá cấp 3": các cấp có <paramref name="sign"/> (1 nhận, −1 dùng) trong <paramref name="net"/>, cấp cao trước.</summary>
+        string StoneList(int[] net, int sign)
+        {
+            var parts = new List<string>();
+            for (int k = FuseBatch.MaxLevel; k >= 1; k--)
+                if (net[k] * sign > 0) parts.Add(SmithSpec.Batch.Amount(net[k] * sign, StoneName(k)));
+            return string.Join(", ", parts);
+        }
+
+        /// <summary>Chữ tính trước của hộp chọn: số lần, phí, đá nhận / dùng.</summary>
+        string BatchPreview(int[] counts, int target)
+        {
+            FusePlan plan = FuseBatch.Plan(counts, target);
+            if (plan.Steps == 0) return SmithSpec.Batch.Nothing;
+            var net = new int[FuseBatch.MaxLevel + 1];
+            for (int k = 1; k <= FuseBatch.MaxLevel; k++) net[k] = plan.After[k] - counts[k];
+            return SmithSpec.Batch.Summary(plan.Steps, Dots(plan.Fee), BatchCurrency) + "\n" + SmithSpec.Batch.Gets(StoneList(net, 1)) + "\n"
+                + SmithSpec.Batch.Used(StoneList(net, -1));
+        }
+
+        /// <summary>Hộp chọn cấp: "Ghép đá … lên tới", − Đá cấp N +, chữ tính trước, "Ghép" / "Hủy".</summary>
+        void BatchAsk(int[] counts)
+        {
+            int target = FuseBatch.DefaultTarget(counts);
+            Image block = UiKit.Image("Batch", CurrentRoot, new Color(0, 0, 0, 0));
+            UiKit.Stretch(block.rectTransform);
+            block.gameObject.AddComponent<UiModal>();
+            GameObject go = block.gameObject;
+            const float w = Spec.Batch.W, h = Spec.Batch.H;
+            float x = (HudStageSpec.Width - w) / 2, y = (HudStageSpec.Height - h) / 2;
+            int border = DialogSpec.Notice.FrameBorder;
+            Image frame = UiKit.Nine(block.transform, "Box", DialogSpec.Notice.Frame, border, border, border, border, x, y, w, h, Edge.C);
+            frame.raycastTarget = true;
+            Transform fr = frame.transform;
+            UiKit.Txt(fr, "Label", BatchUnlocked ? SmithSpec.Batch.LabelUnlocked : SmithSpec.Batch.LabelLocked,
+                TextStyle.Body(Spec.Batch.Font, Color.black, TextAnchor.MiddleCenter), 0, Spec.Batch.LabelTop, w, Spec.Batch.LabelH);
+            float lx = (w - Spec.Batch.LevelW) / 2;
+            Image levelBox = UiKit.Nine(fr, "Level", HudCommonSpec.MoneyBox, HudCommonSpec.MoneyBoxSlice, lx, Spec.Batch.StepTop, Spec.Batch.LevelW, Spec.Batch.StepH);
+            Text level = UiKit.Txt(levelBox.transform, "Value", "", TextStyle.Body(Spec.Batch.Font, Color.black, TextAnchor.MiddleCenter), 0, 0, Spec.Batch.LevelW,
+                Spec.Batch.StepH);
+            Text summary = UiKit.Txt(fr, "Summary", "", TextStyle.Body(Spec.Batch.Font, Color.black, TextAnchor.UpperLeft).Wrapped(), Spec.Batch.SummaryInset,
+                Spec.Batch.SummaryTop, w - 2 * Spec.Batch.SummaryInset, Spec.Batch.SummaryH);
+            summary.verticalOverflow = VerticalWrapMode.Truncate;
+            Button minus = Btn(fr, "-", true, lx - Spec.Batch.Gap - Spec.Batch.StepW, Spec.Batch.StepTop, Spec.Batch.StepW, Spec.Batch.StepH, null);
+            Button plus = Btn(fr, "+", true, lx + Spec.Batch.LevelW + Spec.Batch.Gap, Spec.Batch.StepTop, Spec.Batch.StepW, Spec.Batch.StepH, null);
+            float bx = (w - 2 * Spec.Quantity.ButtonW - Spec.Quantity.ButtonGap) / 2;
+            Button start = Btn(fr, SmithSpec.Batch.Go, true, bx, Spec.Batch.ButtonTop, Spec.Quantity.ButtonW, Spec.Quantity.ButtonH, () =>
+            {
+                UnityEngine.Object.Destroy(go);
+                BatchBegin(target);
+            });
+            Btn(fr, SmithSpec.Cancel, false, bx + Spec.Quantity.ButtonW + Spec.Quantity.ButtonGap, Spec.Batch.ButtonTop, Spec.Quantity.ButtonW,
+                Spec.Quantity.ButtonH, () => UnityEngine.Object.Destroy(go));
+            void Sync()
+            {
+                level.text = StoneName(target);
+                summary.text = SmithRich(BatchPreview(counts, target));
+                minus.interactable = target > FuseBatch.MinLevel;
+                plus.interactable = target < FuseBatch.MaxLevel;
+                start.interactable = FuseBatch.Plan(counts, target).Steps > 0;
+            }
+            minus.onClick.AddListener(() => { target = Math.Max(FuseBatch.MinLevel, target - 1); Sync(); });
+            plus.onClick.AddListener(() => { target = Math.Min(FuseBatch.MaxLevel, target + 1); Sync(); });
+            Sync();
+        }
+
+        /// <summary>Bắt đầu đợt: bỏ món đã đặt (ô túi sắp đổi), gửi lần đầu.</summary>
+        void BatchBegin(int target)
+        {
+            if (_smith == null || _batch != null) return;
+            if (_smithService == null) { HudToast(RemoteWorldSource.NotConnected); return; }
+            int[] counts = BatchCounts();
+            _batch = new FuseBatch(BatchUnlocked, target, counts);
+            _batchTotal = FuseBatch.Plan(counts, target).Steps;
+            _smith.ClearAll(SmithSpec.Batch.Progress(0, _batchTotal));
+            _smithTab = 0;
+            BatchNext();
+            DrawSmith();
+        }
+
+        /// <summary>Gửi lần kế tiếp trên túi hiện tại; hết ghép được (hay đã dừng) thì xong.</summary>
+        void BatchNext()
+        {
+            if (_batch == null) return;
+            SmithRequest q = _batch.NextRequest(Hud.State.Items.Bag, Hud.State.Items.BagOpen);
+            if (q == null)
+            {
+                BatchEnd();
+                return;
+            }
+            _smith.ShowText(SmithSpec.Batch.Progress(_batch.Done, Math.Max(_batchTotal, _batch.Done + 1)));
+            if (_smithService == null || !_smithService.Send(q))
+            {
+                _batch.Abort();
+                HudToast(RemoteWorldSource.Lost);
+                BatchEnd();
+            }
+        }
+
+        /// <summary>Mỗi khung: chờ server quá hạn (rớt mạng) thì dừng đợt, báo mất kết nối.</summary>
+        internal void BatchAdvance(float dt)
+        {
+            if (_batch == null) return;
+            _batch.Advance(dt);
+            if (!_batch.TimedOut) return;
+            _batchOrphanUntil = _batch.Pending != null ? GameClock.UnscaledTime + BatchOrphanSeconds : -1;
+            _batch.Abort();
+            HudToast(RemoteWorldSource.Lost);
+            BatchEnd();
+        }
+
+        bool TakeBatchOrphan()
+        {
+            if (_batchOrphanUntil < 0) return false;
+            bool fresh = GameClock.UnscaledTime <= _batchOrphanUntil;
+            _batchOrphanUntil = -1;
+            return fresh;
+        }
+
+        /// <summary>Hết đợt: bảng chữ ghi số lần, phí, đá nhận / dùng so với lúc bắt đầu.</summary>
+        void BatchEnd()
+        {
+            if (_batch == null) return;
+            FuseBatch b = _batch;
+            _batch = null;
+            int[] net = b.Net(BatchCounts());
+            string head = b.Stopped && b.Done < _batchTotal ? SmithSpec.Batch.Stopped(b.Done, Dots(b.Fee), BatchCurrency)
+                : SmithSpec.Batch.Done(b.Done, Dots(b.Fee), BatchCurrency);
+            string text = head;
+            if (b.Done > 0) text += "\n|0|" + SmithSpec.Batch.Gets(StoneList(net, 1)) + "\n" + SmithSpec.Batch.Used(StoneList(net, -1));
+            _smith.ShowText(text);
+            Refresh();
+        }
+    }
+
+    /// <summary>
+    /// Mỗi khung đếm hạn chờ trả lời của Pháp sư đang mở (<see cref="ISmithService.Tick"/>, như <see cref="CraftWindowLife"/>). Hộp bận chỉ
+    /// đóng khi có kết quả, khi dịch vụ báo <see cref="ISmithService.Refused"/> (server từ chối đúng yêu cầu đang chờ, quá hạn an toàn
+    /// không có trả lời, mất kết nối), khi đóng cửa sổ, hay sau <see cref="BenchBusySpec.Timeout"/> như game gốc; Notice của việc khác
+    /// tới lúc chờ không đóng hộp bận.
+    /// </summary>
+    sealed class SmithWindowLife : MonoBehaviour
+    {
+        public ISmithService Service;
+        /// <summary>Đếm hạn chờ server của đợt Ghép nhiều.</summary>
+        public Action<float> Frame;
+
+        void Update()
+        {
+            Service?.Tick(Time.unscaledDeltaTime);
+            Frame?.Invoke(Time.unscaledDeltaTime);
+        }
+    }
+
+    /// <summary>Mũi tên <c>sqbq</c>: khung (tick / 2) mod 11 của <c>pointer_arrow</c>, tick 40 ms.</summary>
+    sealed class SmithArrow : MonoBehaviour
+    {
+        public Sprite[] Frames;
+        Image _image;
+
+        void Awake() => _image = GetComponent<Image>();
+
+        void Update()
+        {
+            if (_image == null || Frames == null || Frames.Length == 0) return;
+            long i = GameTicker.LogicTick / HudSmithSpec.Upgrade.ArrowTicksPerFrame % Frames.Length;
+            if (_image.sprite != Frames[i]) _image.sprite = Frames[i];
+        }
+    }
+
+    /// <summary>
+    /// Hiệu ứng lên cấp của ô (<c>sqbl</c> + <c>sqd.a16</c>): quầng và khung bậc mới, phóng 1 + k·c, alpha 1 − c trong 0,48 s,
+    /// hai lớp khi đổi bậc; c = thời gian / 0,48.
+    /// </summary>
+    sealed class SmithFlashFx : MonoBehaviour
+    {
+        Image[] _layers;
+        float _start, _grow, _size;
+
+        public static void Attach(RectTransform slot, int from, int to, float start, float size)
+        {
+            int tier = SlotFx.Tier(to);
+            if (tier == 0 || GameClock.UnscaledTime - start >= HudSmithSpec.Flash.Seconds) return;
+            bool changed = SlotFx.ChangesLook(from, to);
+            Sprite[] blaze = SlotBlazeArt.Frames(to);
+            RectTransform root = UiKit.Node(slot, "Flash", 0, 0, size, size);
+            SmithFlashFx fx = root.gameObject.AddComponent<SmithFlashFx>();
+            fx._start = start;
+            fx._grow = changed ? HudSmithSpec.Flash.GrowTier : HudSmithSpec.Flash.Grow;
+            fx._size = (blaze != null ? HudItemInfoSpec.Fx.BlazeSize : HudItemInfoSpec.Fx.Size) * size / HudItemInfoSpec.Slot.Base;
+            var layers = new List<Image>();
+            for (int pass = 0; pass < (changed ? 2 : 1); pass++)
+            {
+                if (blaze != null)
+                {
+                    layers.Add(Centered(UiKit.SpriteImg(root, "Blaze " + pass, blaze[0], 0, 0, 0, 0)));
+                    continue;
+                }
+                layers.Add(Centered(UiKit.Img(root, "Glow " + pass, HudItemInfoSpec.Fx.Glow + tier, 0, 0, 0, 0)));
+                layers.Add(Centered(UiKit.Img(root, "Frame " + pass, HudItemInfoSpec.Fx.Frame + tier, 0, 0, 0, 0)));
+            }
+            fx._layers = layers.ToArray();
+            fx.Update();
+        }
+
+        static Image Centered(Image img)
+        {
+            RectTransform rt = img.rectTransform;
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = Vector2.zero;
+            img.raycastTarget = false;
+            return img;
+        }
+
+        void Update()
+        {
+            float c = Mathf.Min(1, (GameClock.UnscaledTime - _start) / HudSmithSpec.Flash.Seconds);
+            if (c >= 1)
+            {
+                Destroy(gameObject);
+                return;
+            }
+            float s = _size * (1 + _grow * c) * HudStageSpec.Scale;
+            foreach (Image img in _layers)
+            {
+                img.rectTransform.sizeDelta = new Vector2(s, s);
+                Color k = img.color;
+                k.a = 1 - c;
+                img.color = k;
+            }
+        }
+    }
+}

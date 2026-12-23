@@ -1,0 +1,5 @@
+Use the image generation tool in EDIT mode on in.png, with ref.png as the design reference (both in the current directory), and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+in.png shows a chibi game pet standing on four legs on a flat magenta #FF00FF background. ref.png shows THE SAME pet sitting, in its NEW APPROVED DESIGN with colour accents. Add exactly these accents to the pet of in.png: ONE big ROSE-PINK peony flower with a gold centre and two green leaves at the root of the ear on the LEFT side of the picture; the jade-green ribbon around the neck with ONE small round gold bell; the soft peach-pink tint on the lower third of both ears. Same colours, same shapes, same size relative to the head and same place as in ref.png. It holds nothing in its paws.
+
+Keep EXACTLY the same pose, body, head, face, eyes, size, position and rendering as in in.png; nothing else changes. Clean thick smooth outline, soft gradients. The flat magenta background stays flat magenta; no part of the pet uses magenta itself. No text, no shadow, no sparkles.

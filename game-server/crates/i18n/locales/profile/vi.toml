@@ -1,0 +1,8 @@
+# Đổi tên và Ngoại hình (docs/rules/profile.md). Lỗi: core::profile::ProfileError; báo: ProfileNotice.
+[profile]
+rename_off = "Chức năng đổi tên đang tạm đóng"
+look_off = "Chức năng đổi ngoại hình đang tạm đóng"
+same_name = "Tên mới phải khác tên hiện tại"
+same_look = "Ngoại hình mới giống ngoại hình hiện tại"
+renamed = "Đổi tên thành công: %{name}"
+looked = "Đổi ngoại hình thành công"

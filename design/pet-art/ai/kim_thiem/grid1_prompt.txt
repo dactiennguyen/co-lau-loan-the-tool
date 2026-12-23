@@ -1,0 +1,21 @@
+Use the image generation tool in EDIT mode on in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it). Keep the exact canvas, the flat magenta #FF00FF background and the grid layout: every figure stays inside its own cell, at exactly the same position, size and height as in in.png, with magenta between the cells. Nothing crosses from one cell into another. Empty cells stay plain magenta.
+
+in.png is a sprite sheet of a companion pet for a 2D chibi mobile game. The TOP-LEFT cell is the finished pet, "Kim Thiem, the money toad": Kim Thiem, the lucky three-legged money toad, as a small round chibi pet sitting on the ground, about the size and roundness of the slime in stand_in.png. Rich warm gold-bronze skin with a RED accent; a pale gold belly with a soft segmented belly-plate texture; round warts and spots on the back and the head, each wart with a tiny highlight; two big round bulging eyes on top of the head; a wide smiling mouth holding ONE big round gold coin with a clear square hole in the middle and small engraved characters around the hole; a red string with a few small gold coins worn around the neck like a necklace; two front legs and ONE hind leg visible (the three-legged money-toad look); pink cheeks. A cute pet, not a statue. Keep the top-left cell exactly as it is.
+
+Every OTHER cell shows an old placeholder pet in a different pose. Replace each placeholder with THE SAME pet from the top-left cell: same face, same eyes, same colours, same shapes, same proportions and the same size. Copy the pose of the placeholder exactly: the same body lean, the same leg, wing and tail positions, the same height and the same position in the cell, so that the frames animate smoothly. Where a cell says the pose is the same as another cell, draw the head and body IDENTICAL to that cell (same pixels where nothing moves). The pet faces RIGHT, like the placeholder.
+
+RENDERING: exactly like the top-left cell, with the SAME amount of detail in every cell: the same thin tapered inner lines (feathers, scales, fur strokes, warts, patterns), the same 3-tone cel shading (base, shadow, soft deeper shadow), the same white gloss highlights, the same heavy, very dark COLOURED outline (a very dark saturated shade of the colour it borders, never grey or black, thinner on the top-left, heavier on the back and underside). Do not simplify any cell. No noise, no dithering, no texture. No text other than the "z Z" letters where asked. No shadow on the ground.
+
+
+THE CELLS, left to right, top to bottom:
+1. The finished pet (keep exactly).
+2. Hopping to the RIGHT, step 1: crouched low and squashed flat, ready to jump, feet on the ground at the bottom of the cell like the placeholder.
+3. Hopping to the RIGHT, step 2: pushing off, the body stretched tall and leaning forward, the hind legs extended behind, feet still at the bottom of the cell.
+4. Hopping to the RIGHT, step 3: in the air, body stretched forward, front legs reaching forward and hind legs trailing behind; draw it at the same height as the other steps (the game lifts it).
+5. Hopping to the RIGHT, step 4: landing, squashed wide and flat, front legs down, feet on the ground.
+6. Jumping straight up, body stretched tall, legs hanging down like the placeholder.
+7. Falling down through the air, legs and arms dangling out to the sides like the placeholder.
+8. Falling down through the air, legs and arms dangling out to the sides like the placeholder, slightly different.
+9. Seen from BEHIND, clinging to a ladder: the round back of the toad with the two eye bulges on top, short arms up holding on, legs hanging down, exactly the placeholder's pose and size.
+10. Asleep: lying flat and low on the ground, eyes closed as curved lines, the coin still in its mouth, a calm smile; NO bubble and NO letters.
+Any cell after these: plain magenta, empty.

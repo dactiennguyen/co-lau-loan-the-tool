@@ -1,0 +1,24 @@
+cảnh báo: /Volumes/D/TEST/co-lau-loan-the/design/mob-art/ai/tuyet_nhan/codex_walk.png nhỏ hơn tấm (0.92×), khung bị phóng to nên mềm hơn
+cảnh báo: /Volumes/D/TEST/co-lau-loan-the/design/mob-art/ai/tuyet_nhan/codex_walk.png nhỏ hơn tấm (0.92×), khung bị phóng to nên mềm hơn
+chỉnh cả tấm trận: S ×1.0, V sáng ×0.986, V gamma 1.0, S viền ×1.0, đậm vùng tối k 0.0
+nét trận 66.1, khuôn 97.3 -> làm nét 2 lượt
+nét đi 66.6, khuôn 81.2 -> làm nét 1 lượt
+xóa chấm tối lẻ: [0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+màu so dáng đứng: trận (0.966, 1.0, 0.958, 1) đi (1.019, 1.0, 0.986, 1)
+khung            cỡ       viền V  S   | thân V  S   | tối  | màu  | bóng a | lệch
+trận breathe2    271x263  0.41 0.64 | 0.81 0.49 | 0.11 | 2687 |   255  | colours
+trận cell0       271x265  0.41 0.62 | 0.81 0.49 | 0.11 | 2659 |   255  | colours
+trận cell1       334x273  0.40 0.71 | 0.80 0.49 | 0.11 | 2732 |   255  | colours
+trận cell2       317x218  0.40 0.65 | 0.80 0.51 | 0.12 | 2474 |   255  | ok
+trận cell3       297x258  0.45 0.60 | 0.83 0.48 | 0.09 | 2418 |   255  | fill_v
+trận cell4       313x242  0.39 0.69 | 0.81 0.49 | 0.11 | 2578 |   255  | colours
+trận cell5       241x274  0.41 0.63 | 0.81 0.49 | 0.12 | 2483 |   255  | ok
+đi 0             228x301  0.39 0.64 | 0.82 0.47 | 0.10 | 2480 |   255  | ok
+đi 1             228x297  0.39 0.62 | 0.80 0.49 | 0.10 | 2363 |   255  | ok
+đi 2             233x307  0.40 0.63 | 0.82 0.47 | 0.10 | 2393 |   255  | ok
+đi 3             291x307  0.41 0.67 | 0.81 0.49 | 0.10 | 2739 |   255  | colours
+đi 4             232x313  0.40 0.64 | 0.83 0.47 | 0.10 | 2502 |   255  | colours
+đi 5             227x300  0.40 0.61 | 0.81 0.49 | 0.11 | 2337 |   255  | ok
+đi 6             228x304  0.39 0.64 | 0.82 0.47 | 0.10 | 2449 |   255  | ok
+đi 7             301x303  0.41 0.65 | 0.82 0.49 | 0.09 | 2712 |   255  | colours
+tuyet_nhan khung lệch: 8

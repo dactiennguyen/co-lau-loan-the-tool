@@ -1,0 +1,582 @@
+[
+ {
+  "name": "Bàn cờ",
+  "icon": "chess:0",
+  "tips": [
+   {
+    "icon": "chess:0",
+    "title": "Ưu tiên nước 4 quân trở lên",
+    "text": "Xếp 4 quân thẳng hàng, hoặc hai hàng 3 quân cắt nhau thành chữ L, chữ T, được đi thêm một lượt. Một nước thêm lượt thường đáng hơn nước ăn 3 kiếm."
+   },
+   {
+    "icon": "chess:2",
+    "title": "Hai hàng 4 là hai lượt thêm",
+    "text": "Lượt thêm cộng dồn. Một nước tạo hai hàng 4 quân cho bạn đi thêm hai lần liền."
+   },
+   {
+    "icon": "chess:0",
+    "title": "Ăn càng nhiều kiếm càng đau",
+    "text": "Sát thương chia theo số kiếm: 6 kiếm đánh gấp đôi 3 kiếm. Kiếm rơi nối chuỗi trong cùng nước cũng được tính."
+   },
+   {
+    "icon": "chess:5",
+    "title": "Đi ở hàng dưới để nối chuỗi",
+    "text": "Quân rơi từ trên xuống, nên ăn ở nửa dưới bàn làm nhiều cột dịch chuyển hơn và dễ ăn nối hơn. Ăn ở hàng trên cùng thì ít khi có chuỗi."
+   },
+   {
+    "icon": "chess:1",
+    "title": "Đừng để lại nước 4 cho quái",
+    "text": "Ở trận theo lượt, hết lượt là quái đi trên đúng bàn cờ đó. Thấy sẵn một hàng 4 hay cụm kiếm thì ăn trước hoặc phá đi."
+   },
+   {
+    "icon": "chess:1",
+    "title": "Ăn tim cả khi máu còn khá",
+    "text": "Nếu không có nước kiếm hay nước thêm lượt, ăn tim vừa hồi máu vừa không để quái ăn mất."
+   },
+   {
+    "icon": "chess:6",
+    "title": "Hết nước không phải lo",
+    "text": "Khi bàn không còn nước đi, game tự xếp lại bàn mới."
+   }
+  ]
+ },
+ {
+  "name": "Kiếm lửa và nộ",
+  "icon": "chess:8",
+  "tips": [
+   {
+    "icon": "chess:8",
+    "title": "Kiếm lửa nổ 3x3",
+    "text": "Kiếm lửa ăn chung với kiếm thường và làm nổ 8 ô quanh nó. Quân bị nổ vẫn tính cho bạn: tim hồi máu, âm dương cho nội lực, sao cho kinh nghiệm."
+   },
+   {
+    "icon": "chess:8",
+    "title": "Nổ dây chuyền",
+    "text": "Hai kiếm lửa đứng gần nhau thì một cái nổ kéo cái kia nổ theo. Thấy hai cái cạnh nhau thì ưu tiên ăn."
+   },
+   {
+    "icon": "chess:8",
+    "title": "Đừng bỏ kiếm lửa cho quái",
+    "text": "Quái cũng ăn được kiếm lửa. Nếu chưa ăn được, hãy làm nó lệch khỏi hai thanh kiếm đang chờ ghép."
+   },
+   {
+    "icon": "chess:3",
+    "title": "Đầy nộ thì đánh gấp đôi",
+    "text": "Ăn đào để đầy thanh nộ. Đòn kế tiếp gấp đôi phần sát thương của kiếm rồi nộ về 0."
+   },
+   {
+    "icon": "chess:3",
+    "title": "Để dành nộ cho nước nhiều kiếm",
+    "text": "Nước không ăn kiếm không làm mất nộ. Đang đầy nộ mà chỉ có 3 kiếm thì có thể ăn tim hoặc âm dương trước, đợi nước nhiều kiếm hơn."
+   },
+   {
+    "icon": "chess:3",
+    "title": "Nộ chỉ dùng trong một trận",
+    "text": "Nộ và nội lực đều về 0 khi vào trận mới. Sắp hạ được quái thì dùng hết, giữ lại cũng mất."
+   }
+  ]
+ },
+ {
+  "name": "Nội lực và kỹ năng",
+  "icon": "art:battle_skill",
+  "tips": [
+   {
+    "icon": "chess:2",
+    "title": "Một thành là một phần tư thanh",
+    "text": "Kỹ năng tốn 1 đến 4 thành nội lực. Kim Đan Dược cho đúng 1 thành, đủ cho kỹ năng rẻ nhất của hệ bạn."
+   },
+   {
+    "icon": "art:battle_skill",
+    "title": "Kỹ năng luôn kèm một đòn kiếm",
+    "text": "Kỹ năng gây sát thương cộng sẵn một đòn 3 kiếm, rồi cộng thêm kiếm bị phá. Vì vậy Tấn Công cao thì kỹ năng cũng mạnh theo."
+   },
+   {
+    "icon": "chess:0",
+    "title": "Phá quân đúng lúc bàn nhiều kiếm",
+    "text": "Kỹ năng phá vùng ăn luôn các quân bị phá. Dùng khi bàn nhiều kiếm thì sát thương cao hơn hẳn."
+   },
+   {
+    "icon": "chess:2",
+    "title": "Nhiều âm dương thì phá để lấy lại nội lực",
+    "text": "Âm dương bị kỹ năng phá vẫn cho nội lực, nên có khi dùng xong lại gần đủ cho lần sau."
+   },
+   {
+    "icon": "art:battle_skill",
+    "title": "Đừng ôm nội lực đầy",
+    "text": "Nội lực tối đa 4 thành, ăn thêm âm dương là phí. Gần đầy thì tung một kỹ năng."
+   },
+   {
+    "icon": "item:319",
+    "title": "Học sai thì tẩy được",
+    "text": "Tẩy Kinh Đan trả lại toàn bộ điểm kỹ năng, Tẩy Tủy Đan trả lại điểm tiềm năng để cộng lại."
+   }
+  ]
+ },
+ {
+  "name": "Chơi theo hệ",
+  "icon": "element:0",
+  "tips": [
+   {
+    "icon": "element:0",
+    "title": "Hỏa: dồn Cường Lực",
+    "text": "Cường Lực tăng Tấn Công và làm đào nạp nộ nhiều hơn. Hỏa có máu mỗi điểm Thể Lực cao nhất ba hệ."
+   },
+   {
+    "icon": "skill:1001",
+    "title": "Hỏa: Hỏa Kiếm Thuật trước, ăn sau",
+    "text": "Hỏa Kiếm Thuật biến nhiều quân thành kiếm lửa và có hơn một nửa cơ hội được đi tiếp để ăn ngay."
+   },
+   {
+    "icon": "skill:1002",
+    "title": "Hỏa: Đại Lực Công không mất lượt",
+    "text": "Dùng xong được đi tiếp, nên dùng trước khi tung nước nhiều kiếm."
+   },
+   {
+    "icon": "element:1",
+    "title": "Lôi: dồn Thân Pháp",
+    "text": "Thân Pháp cho Lôi cả Tấn Công, Phòng Thủ, Chính Xác, Né Tránh lẫn Chí Mạng. Lôi ít khi đánh hụt."
+   },
+   {
+    "icon": "skill:2004",
+    "title": "Lôi: Chấn Lôi Ma Công trước đòn lớn",
+    "text": "Kỹ năng này có cơ hội giảm Phòng Thủ đối phương 6 lượt. Dùng sớm thì các đòn sau đau hơn."
+   },
+   {
+    "icon": "element:2",
+    "title": "Thủy: dồn Nội Lực",
+    "text": "Nội Lực tăng Tấn Công và làm âm dương nạp nhiều hơn, nên Thủy dùng kỹ năng dày nhất."
+   },
+   {
+    "icon": "skill:4001",
+    "title": "Thủy: giữ 2 thành để hồi máu",
+    "text": "Hàn Lưu Thánh Thủy hồi theo % máu tối đa. Đánh boss nên chừa sẵn 2 thành phòng lúc nguy."
+   },
+   {
+    "icon": "skill:4002",
+    "title": "Thủy: rút nội lực đối phương",
+    "text": "Độc Thủy Ám Thuật hợp khi đấu người chơi: đối phương sắp đủ nội lực thì rút bớt."
+   },
+   {
+    "icon": "art:i-char",
+    "title": "Đừng quên Thể Lực",
+    "text": "Thể Lực cho thêm máu và làm tim hồi nhiều hơn. Hay chết thì cộng bớt sang Thể Lực thay vì dồn hết vào công."
+   }
+  ]
+ },
+ {
+  "name": "Lên cấp nhanh",
+  "icon": "chess:5",
+  "tips": [
+   {
+    "icon": "chess:5",
+    "title": "Đánh quái ngang hoặc hơn vài cấp",
+    "text": "Quái cao hơn bạn được cộng thêm kinh nghiệm, quái thấp hơn thì bị bớt dần. Thấp hơn quá 20 cấp thì không được gì."
+   },
+   {
+    "icon": "chess:5",
+    "title": "Sao bằng hai giọt nước",
+    "text": "Ngôi sao cho gấp đôi giọt nước. Sắp thắng chắc thì ăn thêm sao rồi hãy kết liễu."
+   },
+   {
+    "icon": "item:7",
+    "title": "Gom giờ rồi hãy dùng x2",
+    "text": "Tăng Kinh Nghiệm chạy 24 giờ kể cả lúc thoát game. Dùng vào ngày bạn chơi nhiều, dùng thêm thì cộng dồn giờ."
+   },
+   {
+    "icon": "item:157",
+    "title": "Vào Luyện Ngục từ cấp 30",
+    "text": "Quái trong Luyện Ngục cho kinh nghiệm gấp đôi quái bên ngoài."
+   },
+   {
+    "icon": "art:i-task",
+    "title": "Làm đủ nhiệm vụ ngày",
+    "text": "Mỗi ngày nhận tối đa 3 nhiệm vụ ở Hương Lão Trần Bá, có kinh nghiệm, Xu khóa và điểm năng động."
+   },
+   {
+    "icon": "art:i-map",
+    "title": "Nhiệm vụ chính mở bản đồ",
+    "text": "Nhiều thành chỉ vào được khi làm tới đúng nhiệm vụ. Bản đồ bị khóa thì làm tiếp nhiệm vụ chính."
+   },
+   {
+    "icon": "chess:1",
+    "title": "Máu mang sang trận sau",
+    "text": "Thắng xong máu không tự đầy. Ăn tim ở cuối trận để trận sau khỏi tốn bình."
+   }
+  ]
+ },
+ {
+  "name": "Luyện Ngục",
+  "icon": "item:157",
+  "tips": [
+   {
+    "icon": "item:157",
+    "title": "Đeo đúng nhẫn mới đánh được",
+    "text": "Tầng nào cần nhẫn tầng đó trở lên. Nhẫn tầng cao đánh được cả tầng thấp."
+   },
+   {
+    "icon": "item:157",
+    "title": "Mỗi trận mất 1 độ bền",
+    "text": "Thắng, thua hay bỏ chạy đều mất 1. Nhẫn Luyện Ngục không sửa được, nên đừng vào trận chắc thua."
+   },
+   {
+    "icon": "item:401",
+    "title": "Ghép nhẫn khi còn nguyên",
+    "text": "Hai nhẫn cùng tầng, còn đầy độ bền, ghép ở Pháp sư có cơ hội lên tầng kế. Nhẫn đã đánh rồi thì không ghép được."
+   },
+   {
+    "icon": "chess:0",
+    "title": "Đi liên tục, đừng chờ",
+    "text": "Trận Luyện Ngục không chia lượt. Quái cứ khoảng nửa phút đánh một đòn, nên đi càng nhanh càng ít bị đánh."
+   },
+   {
+    "icon": "chess:2",
+    "title": "Nước 3 quân cũng tốt",
+    "text": "Trận này không có lượt thêm, nên đừng mất thời gian tìm hàng 4. Thấy kiếm là ăn, hết kiếm thì ăn âm dương."
+   },
+   {
+    "icon": "item:1",
+    "title": "Bơm mana rồi tung chưởng",
+    "text": "Dùng bình không mất lượt ở đây. Hết kiếm để ăn thì uống Kim Đan Dược rồi dùng kỹ năng là cách đánh nhanh nhất, đổi lại tốn bình."
+   },
+   {
+    "icon": "art:i-auto",
+    "title": "Để tự động đổi nhẫn",
+    "text": "Cửa sổ Tự động có ô Tự đổi nhẫn Luyện Ngục khi hỏng. Nhớ mang sẵn nhẫn cùng tầng trong túi."
+   }
+  ]
+ },
+ {
+  "name": "Boss",
+  "icon": "mob:101010",
+  "tips": [
+   {
+    "icon": "mob:101010",
+    "title": "Bạch Hổ: 21:00 mỗi ngày",
+    "text": "Mở trong 60 phút ở Hang Bạch Hổ, cần cấp 30. Vào sớm, boss chết là hết lượt đánh."
+   },
+   {
+    "icon": "mob:101010",
+    "title": "Chết thì vào lại ngay",
+    "text": "Thua Bạch Hổ không mất kinh nghiệm, sát thương đã gây vẫn giữ. Cứ vào lại cho tới khi đủ ngưỡng nhận quà."
+   },
+   {
+    "icon": "item:16",
+    "title": "Làm đầy Bình Huyết Linh",
+    "text": "Mang Bình Huyết Linh (Rỗng) trong túi và mặc Băng Kiếm khi đánh Bạch Hổ. Đủ sát thương thì bình thành đầy, tối đa 3 bình mỗi lần."
+   },
+   {
+    "icon": "item:129",
+    "title": "Băng Kiếm để dành cho Bạch Hổ",
+    "text": "Chỉ cần mặc lúc đánh Bạch Hổ. Đánh quái thường thì đổi lại vũ khí mạnh hơn."
+   },
+   {
+    "icon": "mob:101050",
+    "title": "Không thấy boss thì đổi khu",
+    "text": "Các Tướng ở từng bản đồ chỉ đứng ở một vài khu. Kênh hệ thống báo boss đang ở khu nào."
+   },
+   {
+    "icon": "mob:101050",
+    "title": "Boss bản đồ chung một thanh máu",
+    "text": "Nhiều người cùng đánh một con, chỉ người kết liễu nhận kinh nghiệm và đồ rơi. Boss còn ít máu thì tung đòn mạnh nhất."
+   },
+   {
+    "icon": "mob:102410",
+    "title": "Yêu Ma Loạn Thế",
+    "text": "Chằn Tinh và Hà Bá Tướng hiện ở nhiều bản đồ. Gây đủ sát thương mới được chia quà, và chúng có đòn hạ gục ngay nên nhớ giữ máu đầy."
+   }
+  ]
+ },
+ {
+  "name": "Cường hoá",
+  "icon": "art:i-forge",
+  "tips": [
+   {
+    "icon": "item:167",
+    "title": "Một đá cấp trên bằng bốn đá cấp dưới",
+    "text": "Đá khác cấp đặt chung được, giá trị cộng lại. Dùng đá cấp cao thì đỡ tốn ô."
+   },
+   {
+    "icon": "item:171",
+    "title": "Đủ trần thì dừng",
+    "text": "Mỗi lần nâng có một tỉ lệ tối đa. Đá đặt vào đều mất kể cả phần thừa, nên thấy tỉ lệ không tăng nữa thì bớt đá ra."
+   },
+   {
+    "icon": "art:i-forge",
+    "title": "Nhớ các mốc an toàn",
+    "text": "Thất bại thì cấp tụt về mốc gần nhất: +4, +8, +12, +14, +16. Dưới +4 thì không tụt."
+   },
+   {
+    "icon": "item:35",
+    "title": "Đang ở mốc thì chưa cần bùa",
+    "text": "Nâng từ +8 lên +9 mà hỏng thì vẫn ở +8. Để bùa bảo vệ cho những lần sau mốc, như +9 lên +10 trở đi."
+   },
+   {
+    "icon": "item:35",
+    "title": "Bùa mất cả khi thành công",
+    "text": "Mỗi lần nâng có đặt bùa là mất một bùa. Đặt đúng loại bùa cho mốc đang nâng, đừng dùng bùa cấp cao cho lần nâng thấp."
+   },
+   {
+    "icon": "item:167",
+    "title": "Ghép đúng 4 viên cùng cấp",
+    "text": "Luyện đá bằng 4 viên cùng cấp thì chắc chắn thành công. Ghép thiếu viên có thể hỏng và chỉ được trả lại 1 viên cao nhất."
+   },
+   {
+    "icon": "art:i-transmute",
+    "title": "Đổi đồ mới thì chuyển hoá",
+    "text": "Vật phẩm Chuyển hoá đưa cấp cường hoá sang món cùng loại, luôn thành công. Đừng nâng món mới lại từ đầu."
+   },
+   {
+    "icon": "item:171",
+    "title": "Món bỏ đi thì tách đá",
+    "text": "Tách đá trả lại một phần đá của món đã cường hoá, không tốn tiền."
+   },
+   {
+    "icon": "art:aura_1",
+    "title": "Nâng đều bốn món để có hào quang",
+    "text": "Đủ 4 món từ +8, +12, +14, +16 có hào quang cấp 1 đến 4. Một món +16 lẻ loi thì không có."
+   }
+  ]
+ },
+ {
+  "name": "Trang bị và chế tạo",
+  "icon": "item:352",
+  "tips": [
+   {
+    "icon": "element:0",
+    "title": "Mặc đồ đúng hệ",
+    "text": "Món Quý và Sử Thi cùng hệ với nhân vật được cộng thêm % chỉ số của chính món đó."
+   },
+   {
+    "icon": "item:352",
+    "title": "Gom bộ Sử Thi cùng hệ",
+    "text": "Chỉ món Sử Thi cùng hệ mới tính vào bộ. Đủ 2, 4, 6 món được cộng dồn tấn công và sinh lực."
+   },
+   {
+    "icon": "item:18",
+    "title": "Sai hệ thì đổi bằng Linh Châu",
+    "text": "Pháp sư đổi hệ trang bị chắc chắn thành công, giữ nguyên cấp cường hoá và phẩm chất."
+   },
+   {
+    "icon": "item:215",
+    "title": "Để dành nguyên liệu theo bậc",
+    "text": "Da, Quặng, Gỗ, Linh Thạch cùng bậc dùng để chế đồ bậc đó. Xem mục Tra cứu, Chế tạo để biết món nào cần gì."
+   },
+   {
+    "icon": "item:218",
+    "title": "Nguyên liệu khóa có thể làm món ra bị khóa",
+    "text": "Muốn chế để bán ở Chợ trời thì dùng nguyên liệu chưa khóa."
+   },
+   {
+    "icon": "item:2",
+    "title": "Đồ hỏng không cộng chỉ số",
+    "text": "Độ bền về 0 thì món mất tác dụng tới khi sửa. Game báo khi món sắp hỏng, hãy mang sẵn Búa Sửa Chữa."
+   },
+   {
+    "icon": "item:192",
+    "title": "Mở rộng túi theo đúng thứ tự",
+    "text": "Túi vải cấp 1 đến 4 dùng lần lượt, mỗi cấp một lần. Túi vải cấp 5 dùng nhiều lần tới khi đủ 90 ô."
+   }
+  ]
+ },
+ {
+  "name": "Cánh và thú cưng",
+  "icon": "item:163",
+  "tips": [
+   {
+    "icon": "item:163",
+    "title": "Có cánh là bay được",
+    "text": "Cánh mặc từ cấp 51. Bay giúp tới quái và cổng ở trên cao nhanh hơn leo thang."
+   },
+   {
+    "icon": "item:164",
+    "title": "Mỗi đôi cánh một bộ dòng",
+    "text": "Cánh có 3 dòng ngẫu nhiên như sinh lực, tấn công, hấp thu, xuyên giáp, cản đòn, hồi sinh. Có dòng hợp rồi hãy nâng cấp."
+   },
+   {
+    "icon": "item:164",
+    "title": "Trần cánh theo cấp nhân vật",
+    "text": "Tới cấp 100 nâng được +8, cấp 101 đến 150 được +12, từ cấp 151 được +16."
+   },
+   {
+    "icon": "item:241",
+    "title": "Thú cưng cho chỉ số cả khi không thấy",
+    "text": "Đeo thú là được cộng chỉ số. Đang dùng để đánh quái thì chọn con có tấn công hoặc kinh nghiệm."
+   },
+   {
+    "icon": "item:316",
+    "title": "Khai Linh cho thú",
+    "text": "Dùng Khai Linh Đan ở Pháp sư, mục Linh thú. Mỗi lần thêm 3% một chỉ số ngẫu nhiên, tối đa +8."
+   },
+   {
+    "icon": "item:317",
+    "title": "Chưa ưng thì Tẩy Linh",
+    "text": "Tẩy Linh đưa thú về +0 để khai lại từ đầu. Chọn xong con thú dùng lâu dài rồi hãy đầu tư."
+   }
+  ]
+ },
+ {
+  "name": "Kiếm tiền",
+  "icon": "art:m-xu",
+  "tips": [
+   {
+    "icon": "chess:6",
+    "title": "Ăn vàng để đầy thanh Vàng",
+    "text": "Thắng quái thì vàng ăn được cộng vào thanh Vàng ở bảng Nhân vật. Đầy thanh thì thưởng tự gửi vào Hòm thư."
+   },
+   {
+    "icon": "art:i-market",
+    "title": "Bán đồ chưa khóa ở Chợ trời",
+    "text": "Mở Chợ trời ở bản đồ nào cũng được. Đặt giá bằng Xu hoặc Kim, món hết hạn tự về Hòm thư."
+   },
+   {
+    "icon": "art:i-market",
+    "title": "Lọc giá Xu và Kim riêng",
+    "text": "Danh sách chợ có ô lọc theo loại tiền. Xem giá các món cùng loại trước khi đăng bán."
+   },
+   {
+    "icon": "art:m-xu-lock",
+    "title": "Dùng Xu khóa cho phí Pháp sư",
+    "text": "Phí nâng cấp trừ Xu khóa trước, thiếu mới lấy tới Xu. Giữ Xu để mua ở Chợ trời."
+   },
+   {
+    "icon": "npc:110020",
+    "title": "Gom điểm năng động mỗi tuần",
+    "text": "Đủ điểm thì đổi Xu khóa ra Xu ở Hương Lão Trần Bá, mỗi tuần một lần. Điểm tính lại từ thứ Hai."
+   },
+   {
+    "icon": "art:icon10",
+    "title": "Nhận quà online mỗi ngày",
+    "text": "Online 30, 60, 120 và 180 phút trong ngày đều có quà ở mục Phúc lợi. Nhận trước nửa đêm."
+   },
+   {
+    "icon": "item:188",
+    "title": "Vé may mắn",
+    "text": "Dùng vé để lật hình ở mục Sự kiện. Điểm danh đều trong tháng cũng có vé."
+   }
+  ]
+ },
+ {
+  "name": "Đấu người chơi",
+  "icon": "art:i-loidai",
+  "tips": [
+   {
+    "icon": "art:i-loidai",
+    "title": "Đấu xếp hạng 20:00, thứ Hai đến thứ Bảy",
+    "text": "Phiên dài 45 phút. Từ cấp 30, gặp Lôi Đài Quan trong Đấu Trường để báo danh."
+   },
+   {
+    "icon": "skill:2000",
+    "title": "Thân Pháp giúp đi trước",
+    "text": "Bên Thân Pháp cao hơn có cơ hội đi trước lớn hơn, nhưng không chắc chắn."
+   },
+   {
+    "icon": "item:0",
+    "title": "Không dùng được bình",
+    "text": "Trận với người chơi không cho dùng bình. Hãy tính tim và kỹ năng hồi máu thay cho bình."
+   },
+   {
+    "icon": "chess:8",
+    "title": "Phá nước của đối thủ",
+    "text": "Đối thủ chơi trên cùng bàn cờ. Đôi khi phá một hàng 4 của họ đáng hơn ăn thêm 3 kiếm."
+   },
+   {
+    "icon": "art:i-loidai",
+    "title": "Đừng để lỡ lượt",
+    "text": "Lỡ 3 lượt trong trận xếp hạng là bị xử thua."
+   },
+   {
+    "icon": "item:331",
+    "title": "Lệnh bài Lôi Đài đổi đồ",
+    "text": "Đánh đủ số trận trong phiên có thư thưởng. Lệnh bài đổi vật phẩm ở Thương nhân Lôi Đài."
+   }
+  ]
+ },
+ {
+  "name": "Tự động và máy",
+  "icon": "art:i-auto",
+  "tips": [
+   {
+    "icon": "art:i-auto",
+    "title": "Chọn đúng loại quái",
+    "text": "Tự động chỉ đánh loại quái bạn chọn trên bản đồ đang đứng. Chọn quái cấp gần bạn để có nhiều kinh nghiệm."
+   },
+   {
+    "icon": "item:0",
+    "title": "Đặt mức dùng bình",
+    "text": "Trong cửa sổ Tự động, đặt ngưỡng máu, mana và số bình tối đa mỗi trận để không hết bình giữa chừng."
+   },
+   {
+    "icon": "item:2",
+    "title": "Bật tự sửa đồ",
+    "text": "Ô Tự sửa đồ hỏng sau trận cần có Búa Sửa Chữa trong túi."
+   },
+   {
+    "icon": "art:i-config",
+    "title": "Chọn đồ muốn nhặt",
+    "text": "Trong Cài đặt, phần Nhặt đồ, bỏ chọn loại không cần để túi lâu đầy."
+   },
+   {
+    "icon": "art:battle_assist",
+    "title": "Nhờ đánh hộ một trận",
+    "text": "Nút hình robot trong trận đánh thay bạn trận đang chơi, hết trận thì dừng."
+   },
+   {
+    "icon": "art:i-config",
+    "title": "Treo máy đỡ tốn pin",
+    "text": "Bật Màn treo máy trong Cài đặt để màn hình tối lại khi đang tự động."
+   }
+  ]
+ },
+ {
+  "name": "Sứ quân",
+  "icon": "art:i-clan",
+  "tips": [
+   {
+    "icon": "art:i-clan",
+    "title": "Vào sứ quân từ cấp 10",
+    "text": "Tìm sứ quân rồi bấm Xin vào. Lập sứ quân mới cần cấp 30 và 500 Kim."
+   },
+   {
+    "icon": "art:i-clan",
+    "title": "Binh pháp có lợi cho cả nhóm",
+    "text": "Luyện binh tăng kinh nghiệm thắng trận, Lương thảo tăng Xu khóa nhặt được. Góp quân lương để mở."
+   },
+   {
+    "icon": "mob:100070",
+    "title": "Tiễu phỉ đánh chung",
+    "text": "Mỗi lượt kéo dài 1 giờ, mỗi người tối đa 12 trận. Hẹn nhau cùng giờ để phá được nhiều ải."
+   },
+   {
+    "icon": "art:i-clan",
+    "title": "Công thành tối Chủ nhật",
+    "text": "12 châu đánh từ 19:00 đến 21:00 Chủ nhật. Chủ soái phải khởi binh trước đó trong tuần."
+   }
+  ]
+ },
+ {
+  "name": "Giữ tài khoản",
+  "icon": "art:lock",
+  "tips": [
+   {
+    "icon": "art:lock",
+    "title": "Không đưa mật khẩu cho ai",
+    "text": "Người quản trị không bao giờ hỏi mật khẩu. Ai hỏi đều là lừa đảo."
+   },
+   {
+    "icon": "art:i-mail-2",
+    "title": "Gắn Gmail và xác minh",
+    "text": "Có Gmail đã xác minh thì lấy lại được mật khẩu khi quên. Làm ở trang tài khoản trên web."
+   },
+   {
+    "icon": "art:i-mail-2",
+    "title": "Nhận quà trước khi xóa thư",
+    "text": "Mở thư lấy quà rồi mới xóa. Túi phải còn ô trống thì mới nhận được."
+   },
+   {
+    "icon": "npc:110040",
+    "title": "Cất đồ quý vào Kho đồ",
+    "text": "Ngọc Nga ở Làng Thanh Khê giữ giúp 30 ô đồ, không mất phí."
+   }
+  ]
+ }
+]

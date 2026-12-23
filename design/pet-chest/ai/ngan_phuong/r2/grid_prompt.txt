@@ -1,0 +1,16 @@
+Use the image generation tool in EDIT mode on grid_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+grid_in.png is the bag icon of the red "Xích Long" treasure chest from a 2D chibi mobile RPG, on a flat magenta #FF00FF background.
+
+Redraw it as a sibling chest of the same set, "Ngân Phượng Bảo Rương". Keep EXACTLY the same drawing: same chest shape, size, angle and
+position, the lid open the same way, the same gold frame bands and corner caps, the same simple keyhole lock plate, and
+inside the same sword hilt and round shield with its gold emblem. Same number of parts, same outline thickness, same
+simple shading as the original (each part a mid tone, a darker shadow side and one small soft highlight).
+
+Change ONLY these things: the red panels of the box and the inside of the lid become clean silver-white (white #F2F6FA, light steel #DBE7EE, shaded with steel grey #8F9AA7); the two horn crests on the back corners of the lid become two small silver-white bird wings of the same size and place; the round shield inside becomes silver-white with the same gold emblem.
+
+Do NOT add anything else: no patterns or engravings on the panels, no cloud or scroll ornaments, no gems, no extra
+plates, no sparkles, no stars, no light rays, no glow around the chest, no particles. Colours must look like the original
+icon: clean and fresh but not neon, not glossy plastic, no hard white shine lines. Keep the gold of the frame exactly the
+gold of the original. Keep the flat magenta #FF00FF background everywhere outside the chest; no frame, no box, no ground
+shadow, no text.

@@ -1,0 +1,38 @@
+{
+ "family": "menu",
+ "key": "magenta",
+ "refs": [
+  "unclassified/i-char",
+  "unclassified/i-clan",
+  "unclassified/i-market",
+  "unclassified/i-chest-1",
+  "unclassified/i-rank",
+  "unclassified/i-tiger"
+ ],
+ "cells": [
+  {
+   "name": "Nhân vật 1",
+   "desc": "CHARACTER SHEET: a warrior's helmet and body armour as one set, no person: a pointed steel helmet with a red plume and gold rim above a red lamellar breastplate with gold shoulder guards, seen from the front; the whole is about as tall as it is wide and fills the square"
+  },
+  {
+   "name": "Nhân vật 2",
+   "desc": "CHARACTER: a whole small chibi hero from head to feet, big head, black topknot, red tunic, brown boots, standing firm with legs apart, one hand on the hip, the other resting on a big steel sword planted on the ground in front; the whole is about as tall as it is wide and fills the square"
+  },
+  {
+   "name": "Nhân vật 3",
+   "desc": "CHARACTER: bust of a young swordsman turned three-quarter to the right, conical straw hat tilted up, a blue scarf around the neck, a sword hilt with gold guard rising behind his shoulder, confident smile; the whole is about as tall as it is wide and fills the square"
+  },
+  {
+   "name": "Nhiệm vụ 1",
+   "desc": "QUEST: a wooden notice board on two short posts with a small tiled roof, one cream paper pinned on it with a single big fat red exclamation mark; the whole is about as tall as it is wide and fills the square"
+  },
+  {
+   "name": "Nhiệm vụ 2",
+   "desc": "QUEST: a closed rolled parchment scroll lying diagonally, tied with a wide red ribbon and a round red wax seal with a gold star, a writing brush with a brown handle crossing behind it; the whole is about as tall as it is wide and fills the square"
+  },
+  {
+   "name": "Nhiệm vụ 3",
+   "desc": "QUEST: an open bundle of bamboo slips (an ancient book of five broad yellow-green bamboo strips tied with red cord) standing upright, with one big red round stamp mark holding a white check mark at the lower right corner; the whole is about as tall as it is wide and fills the square"
+  }
+ ]
+}

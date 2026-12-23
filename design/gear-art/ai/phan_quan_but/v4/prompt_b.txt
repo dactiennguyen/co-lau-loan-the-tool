@@ -1,0 +1,17 @@
+Use the image generation tool in EDIT mode on grid_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+grid_in.png shows a weapon on flat magenta #FF00FF: "Phán Quan Bút", the huge calligraphy brush of the underworld judge, lying with the bristle tip pointing LEFT, tip slightly lower. Redraw it as a polished game item in the STYLE below. Keep exactly: the silhouette, size, position, tilt, the parts and where they sit, the empty gap where the hand holds it, and the separate handle end with the seal block and tassel on the right.
+
+Parts: bristle head (4-5 big locks, deep indigo-black at the root turning smoothly into rich cinnabar red toward the tip, one soft highlight per lock); gold ferrule (two gold rings with a few round studs, red lacquer band with one gold cloud); gold dragon head biting the ferrule, red pearl on the forehead, short horns, one whisker; crimson mane of 3 big flame-shaped fins above and below, deep crimson at the root to orange-gold at the tips; short jade shaft with a gold ring; gap; handle end: jade stub, square gold seal block with a red gem, red tassel with a gold knot.
+
+Detail comes from smooth shading, not from lines: each shape has a darker side, a brighter side and one soft highlight; parts cast soft shadows on the parts behind them. Keep inner lines few (only where parts meet). No drawn scales, no strand lines, no hatching, no clusters of thin lines.
+
+STYLE: bright, clean casual mobile-RPG card art. One bold, smooth, even outline around every shape (a dark shade of the
+fill colour such as deep crimson, dark violet or dark bronze — never pure black), thinner inner lines. Few, big, simple
+shapes with a clear silhouette; perfectly symmetric where the object is symmetric. One rich, highly saturated main colour
+per item plus polished gold trim and a gold ornament; smooth gradients inside every shape (darker at the root, brighter
+toward the tips), one soft highlight per big shape. A few deliberate four-point sparkles are allowed. NO grain, NO noise,
+NO texture, NO blur, NO specks, NO jagged or lumpy lines, NO painterly strokes, NO tiny clutter. Original design, themed
+on ancient Vietnamese myth (lotus, phoenix, dragon, clouds, bronze drum patterns, jade, flame, ice).
+
+Magenta #FF00FF everywhere else; no ground shadow, no text, no frame.

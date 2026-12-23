@@ -1,0 +1,11 @@
+# Ngữ cảnh build của Dockerfile ở gốc repo (image ahlt-server) là cả repo (games/, app/… rất nặng): chỉ gửi game-server/.
+# Image ahlt-admin build trong admin/ (admin/.dockerignore).
+*
+!game-server/Cargo.toml
+!game-server/Cargo.lock
+!game-server/crates
+!game-server/tests
+!game-server/data
+!game-server/docs
+**/target
+**/.env

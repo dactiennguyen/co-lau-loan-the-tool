@@ -1,0 +1,38 @@
+{
+ "family": "menu",
+ "key": "magenta",
+ "refs": [
+  "unclassified/i-tiger",
+  "unclassified/icon10",
+  "unclassified/i-book",
+  "unclassified/i-mail-2",
+  "unclassified/i-loidai",
+  "unclassified/i-auto"
+ ],
+ "cells": [
+  {
+   "name": "Chìa lên cót",
+   "desc": "a big gold wind-up key standing upright, its shaft stuck into a thick blue-grey iron gear"
+  },
+  {
+   "name": "Hình nhân tập",
+   "desc": "a straw training dummy on a wooden post wearing a red cloth headband, a steel sword stuck diagonally through its chest"
+  },
+  {
+   "name": "Giày cánh",
+   "desc": "a brown leather boot with a red cuff and a gold buckle, running to the right, one white feather wing at its heel"
+  },
+  {
+   "name": "Bia tên",
+   "desc": "a round target with red and white rings and a gold centre on a small wooden stand, one thick arrow with white feathers stuck in its centre"
+  },
+  {
+   "name": "Bánh răng + kiếm",
+   "desc": "one big blue-grey iron gear, a wide steel sword with a gold guard and red grip standing diagonally in front of it"
+  },
+  {
+   "name": "Song kiếm xoay",
+   "desc": "two crossed wide steel swords with gold guards and red grips in the middle of a ring made of two thick leaf-green arrows"
+  }
+ ]
+}

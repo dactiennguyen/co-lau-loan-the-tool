@@ -1,0 +1,14 @@
+# Chống lập nick hàng loạt (docs/rules/register-guard.md). Lỗi: core::register_guard::GuardError.
+# [project đặt 22/12] game gốc không có.
+[register-guard]
+captcha_missing = "Nhập mã xác nhận trong ảnh."
+captcha_old_client = "Cần nhập mã xác nhận để đăng ký. Bản game cũ chưa có ô mã: cập nhật bản mới."
+login_old_client = "Cần nhập mã xác nhận để đăng nhập. Bản game cũ chưa có ô mã: hãy cập nhật bản mới."
+login_too_many = "Đăng nhập thiếu hay sai mã xác nhận quá nhiều lần, hãy thử lại sau."
+login_locked = "Đăng nhập sai quá nhiều lần, hãy thử lại sau %{minutes} phút."
+captcha_wrong = "Mã xác nhận không đúng."
+captcha_expired = "Mã xác nhận đã hết hạn, đã đổi mã mới."
+captcha_too_many = "Đổi mã quá nhiều lần, hãy thử lại sau ít phút."
+ip_limited = "Địa chỉ này đã đăng ký quá nhiều tài khoản, hãy thử lại sau"
+total_limited = "Máy chủ đang nhận quá nhiều tài khoản mới, hãy thử lại sau ít phút"
+out_of_range = "%{field} phải từ %{min} đến %{max}"

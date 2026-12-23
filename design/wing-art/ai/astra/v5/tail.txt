@@ -1,0 +1,2 @@
+
+No loose bits floating outside the wing, no grain, no noise, no blur, no text. Leave the top row unchanged. Flat magenta #FF00FF everywhere else, no shadow on the background.

@@ -1,0 +1,16 @@
+Use the image generation tool in EDIT mode on grid_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+grid_in.png is a 4x2 grid of cells (384x512 px each, no lines drawn; cells are numbered left to right, top row first) on a flat pure green #00FF00 background: the same chibi ninja from a 2D side-view mobile RPG in different poses. Cell 1 (top left) is the design reference: keep it exactly as it is. Cells 5 to 8 are empty and stay empty.
+
+Redraw cells 2 to 4 cleanly. Keep every pose, the position and the size of every figure, every arm, fist, leg and foot EXACTLY where they are now:
+- Cell 2: standing after a sword slash, legs apart.
+- Cell 3: getting hit: both eyes squeezed shut in pain; the grey mask with its yellow mark covers nose and mouth COMPLETELY as in cell 1: remove the red open mouth that was painted on the mask, no mouth visible; no yellow or green specks in the hair.
+- Cell 4: dashing to the left: the front leg stretched forward, the rear leg bent back. Remove the white ball on the knee: the knee is plain navy trouser cloth, and the white boot of the rear leg is complete behind it.
+
+Make these things the same in ALL cells, exactly like cell 1:
+- The head: the pointed purple hood with its white edge and yellow lightning mark, the purple hair, the ear, the grey mask with the yellow mark: same shape, same size, same angle as in cell 1 (only the eyes may differ as described above).
+- The trousers are DARK NAVY (like cell 1) in every cell, never purple. The boots are white-grey.
+- The pink scarf has exactly THREE pointed ends flowing to the RIGHT, the same shapes as in cell 1; they pass BEHIND the arms and never cover a hand.
+- Forearm guards white-grey with a yellow plate, white-grey shoulder pads, white-grey diagonal collar, yellow belt with a grey diamond buckle.
+
+Exactly two arms and two legs in every cell. Rendering EXACTLY like cell 1: big clean shapes, one thick smooth even dark outline around every big part, inner lines also thick and only where big parts meet, 2-3 soft tones. Do NOT add any detail that cell 1 does not have. NO grain, NO noise, NO texture, NO blur, NO specks, NO motion lines, NO weapon, no ground shadow, no text. Every figure stays fully inside its own cell. Keep the flat pure green #00FF00 background everywhere outside the figures, also in the small gaps between arm, body and cloth.

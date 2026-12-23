@@ -1,0 +1,25 @@
+# File chạy `game-server`: ghép cổng game (crates/server), cổng quản trị (crates/admin) và API công khai (crates/public)
+# trong một tiến trình.
+[package]
+name = "game-bin"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "game-server"
+path = "src/main.rs"
+
+[dependencies]
+game-core.workspace = true
+game-storage.workspace = true
+game-server.workspace = true
+game-admin.workspace = true
+game-public.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+libc.workspace = true

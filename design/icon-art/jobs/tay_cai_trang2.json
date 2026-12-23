@@ -1,0 +1,26 @@
+{
+ "family": "buachu",
+ "soft": true,
+ "refs": [
+  318,
+  317,
+  319
+ ],
+ "key": "green",
+ "cells": [
+  {
+   "name": "Cải trang A",
+   "desc": "the first object of in.png (blue scroll with a gold ring): keep the scroll, its curls, its paper and its gold ring exactly; the blue cloth becomes deep wine rose (#B23A5E, shadow #6E1F3C) and the padlock inside the ring is replaced by ONE white opera mask with red swirls like the first picture of row 2 (same mask, serious, narrow dark eyes), seen from the front, filling the ring and reaching a little over its edge at the top",
+   "scale": 1.05
+  },
+  {
+   "name": "Cải trang B",
+   "desc": "the second object of in.png (cream scroll): keep the scroll and its paper exactly; the small flame is replaced by ONE big opera mask painted on the paper in the same terracotta ink (#C4683A, dark #8E4322): oval outline, two narrow slanted eyes, two swirls on the forehead and cheeks, filling the paper from side to side; keep the few white sparkles beside it",
+   "scale": 1.05
+  },
+  {
+   "name": "Cải trang C",
+   "desc": "the third object of in.png (white and blue porcelain dish with a red ball): keep the dish exactly; the red ball is replaced by the white opera mask with red swirls of the first picture of row 2 (same mask, serious, narrow dark eyes), standing upright and leaning slightly in clear light-blue water that fills the dish, two or three round water drops at its foot"
+  }
+ ]
+}

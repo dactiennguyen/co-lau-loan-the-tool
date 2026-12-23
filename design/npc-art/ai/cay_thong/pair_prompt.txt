@@ -1,0 +1,14 @@
+Use the image generation tool in EDIT mode on pair_in.png (in the current directory) and save the result as pair_out.png in the current directory (copy the generated file there without resizing or cropping it). Landscape 3:2 picture.
+
+pair_in.png, on a flat magenta #FF00FF background: at the left a snowy Christmas tree with a small snowman stuck to its foot; at the far right a guard, a character of the same 2D mobile game, as reference for size and line weight only. The middle is empty.
+
+Make exactly two changes:
+1. REMOVE the small snowman at the foot of the tree. Complete the tree where he stood: the lowest green tier with its snow cap continues to the right exactly like on the left side, mirrored in shape, with one red ball on it; the white snow mound under the trunk stays, low, symmetrical and centred under the trunk. Everything else of the tree stays the same: same place, same size, same colours, same ornaments, same star.
+2. ADD in the empty middle a separate, much BIGGER version of that same snowman, standing on the same ground line as the tree and the guard, as tall as the guard from the ground to the top of his hat: two plump balls of clean white snow with soft blue-grey shadow at the lower right, black coal eyes, friendly smile, orange carrot nose, three coal buttons, two brown twig arms (his right one raised in greeting), a red Santa hat with a white fur brim and ball, a red scarf with one hanging end. He turns a little toward the viewer. A thin low patch of snow under him.
+
+There is a clear magenta gap of at least 40 px between the tree and the snowman, and between the snowman and the guard. Nothing touches.
+
+STYLE: painted by the same hand as the two characters: one smooth dark outline around every shape, thinner softer inner lines, soft painted shading in every part (a gentle change from light to a deep shadow of the same colour), light from the upper left. Colours fresh but natural, like gouache: red #D5413A with shadow #942629, warm gold #F0B93A with shadow #C98530, steel blue #3F75C2, wood brown #7B4430 and #4B2721, cool white #F2F6FA with shadow #A9BACB. Deep shadows under each tier give depth.
+AVOID the look of clip-art and stickers: flat empty areas, lemon-yellow plastic, hard white shine spots, neon green or neon red, perfect vector smoothness, everything equally bright.
+
+ALSO: one even dark outline (dark slate blue around the snow) as thick as that of the tree; few big shapes; the snow is truly white, never cream and never purple; no sparkles, no shadow on the ground, no falling snow, no text, no frame. The guard stays as he is. Flat magenta #FF00FF everywhere else, also in every gap.

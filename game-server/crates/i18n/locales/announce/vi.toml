@@ -1,0 +1,15 @@
+# Thông báo hẹn giờ của trang quản trị (docs/rules/admin.md#thông-báo-hẹn-giờ): core::announce::AnnounceError.
+[announce]
+empty_text = "Cần nội dung thông báo"
+text_too_long = "Thông báo dài quá, tối đa %{max} ký tự"
+every_range = "Lặp mỗi %{min}–%{max} phút"
+bad_time = "Giờ hằng ngày cần dạng HH:MM (00:00–23:59)"
+end_for_once = "Thông báo một lần không có giờ kết thúc"
+end_before_start = "Giờ kết thúc phải sau giờ bắt đầu"
+start_passed = "Giờ gửi đã qua"
+end_passed = "Giờ kết thúc đã qua"
+need_mail_title = "Cần tiêu đề thư"
+mail_title_too_long = "Tiêu đề thư tối đa %{max} ký tự"
+too_many = "Tối đa %{max} thông báo hẹn giờ; xoá bớt thông báo cũ"
+not_found = "Không có thông báo hẹn giờ %{id}"
+bad_repeat = "Cách lặp cần once, every (kèm everyMins) hay daily (kèm dailyAt)"

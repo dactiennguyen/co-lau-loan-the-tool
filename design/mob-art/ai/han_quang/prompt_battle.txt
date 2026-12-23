@@ -1,0 +1,18 @@
+Use the image generation tool in EDIT mode on in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it). Keep the exact canvas, the flat magenta #FF00FF background and the grid layout: every figure stays inside its own cell, at exactly the same position, size and foot line as in in.png, with magenta between the cells. Nothing crosses from one cell into another. Empty cells stay plain magenta.
+
+in.png is a sprite sheet for a 2D Vietnamese chibi fantasy mobile game. The TOP-LEFT cell is the finished character, "Thien Tuong Han Quang (Heavenly General Han Quang)": a proud, alert YOUNG heavenly general, slim, with a confident slight frown and sharp eyes, no beard. Long dark navy-black hair tied in a HIGH PONYTAIL with a small silver crown ring, the ponytail one big smooth swooping shape behind him, one bang over his forehead. Light SILVER-BLUE armour: a smooth sky-blue chest plate, silver shoulder plates shaped like simple clouds, a long sky-blue scarf flowing behind his neck, white trousers, silver boots. His weapon is a long straight silver sword with a simple silver guard. Keep the top-left cell exactly as it is.
+
+Every OTHER cell shows an old placeholder monster in a different pose. Replace each placeholder with THE SAME character from the top-left cell: same face, same big eyes, same colours, same markings, same clothes or armour, same weapon (held where the placeholder holds its weapon, at the same angle; if the placeholder has no weapon, neither does the new one). Copy the pose of the placeholder exactly: the same body lean, the same leg, wing, tail and arm positions, the same height and the same feet position, so that the frames animate smoothly. The character always faces LEFT, like the placeholder.
+
+STYLE (same as the top-left cell): smooth coloured outline (a dark saturated shade of the nearby colour, never black) that varies in weight like hand inking: thin on the top and front (left) edges, thicker on the back and underside, thin inner lines, soft 2-3 tone shading with smooth gradients, big soft white gloss highlights, bright clean colours, few large simple shapes. No texture, no grain, no text. A flat solid dark ellipse shadow under the feet like the placeholder has.
+
+
+THE CELLS, left to right, top to bottom:
+1. Finished character, standing (keep exactly).
+2. Attack, second frame: the strike itself, the sword swung in a big arc; draw the same size and shape of slash trail as the placeholder in icy sky blue and white silver with a few small white sparkles, fading to transparent at its tail. Copy the placeholder pose exactly.
+3. Attack, third frame: follow-through, the sword low and forward, body leaning forward. Copy the placeholder pose exactly.
+4. Attack, last frame: recovering, the sword coming back toward the standing pose. Copy the placeholder pose exactly.
+5. Attack, first frame (wind-up): lunging forward, the sword swept back low behind him like the placeholder, with the same small white-gold spark and short speed streaks as the placeholder. Copy the placeholder pose exactly.
+6. Dash forward to the left, body leaning forward, eyes WIDE OPEN and fierce (not closed, not "><": only the hurt pose has closed eyes), the shadow stays on the ground below. Copy the placeholder pose exactly.
+7. Hurt: flinches backward with a comic pain face, eyes squeezed shut as "><" shapes, mouth open, a small sweat drop. Copy the placeholder pose exactly.
+Any cell after these: plain magenta, empty.

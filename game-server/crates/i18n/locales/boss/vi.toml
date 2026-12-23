@@ -1,0 +1,57 @@
+# Boss thế giới và boss bản đồ (docs/rules/boss.md).
+# Lỗi: core::boss::BossError; thông báo: core::boss::BossNotice; mẩu câu trong gói và thư: core::boss::BossText.
+[boss]
+not_open = "%{boss} chưa xuất hiện (lần tới lúc %{at})"
+too_low = "Cần đạt cấp %{level} để đánh %{boss}"
+no_such_boss = "Không có boss thế giới %{spawn}"
+# Lịch sử phiên (khác game gốc, chủ game chọn 08/12).
+no_such_session = "Không tìm thấy phiên boss %{id}"
+not_here = "%{boss} chưa xuất hiện ở khu này"
+
+escaped = "%{boss} đã tẩu thoát"
+mail_sent = "%{title} đã gửi vào hộp thư"
+# Lời báo cả server của boss thế giới.
+opened = "%{boss} đã phá vỡ Phong Ấn, đang ẩn náu tại %{map}"
+killed = "%{boss} vừa bị tiêu diệt bởi @%{killer}. Xem kết quả ở mục Bạch Hổ"
+killed_leaders = "%{boss} vừa bị tiêu diệt bởi @%{killer}, công lớn thuộc về %{leaders}. Xem kết quả ở mục Bạch Hổ"
+escaped_from = "%{boss} đã tẩu thoát khỏi %{map}"
+# Lời báo cả server của boss bản đồ. Gốc s2c/45: "Hổ Tinh vẫn đang ở Bạch Nham khu 79".
+# Nhóm Yêu Ma Loạn Thế (boss lang thang): chủ game đặt tên và câu 19/12.
+map_boss_still = "%{boss} vẫn đang tác oai tác quái tại %{map} khu %{zone}"
+# Gốc s2c/45: "Hổ Tinh đã xuất hiện tại Tam Khê khu 52".
+map_boss_appeared = "Yêu Ma loạn thế! %{boss} đang tác oai tác quái tại %{map} khu %{zone}"
+# Như s2c/45 gốc: "BOSS Thủ Lĩnh Sơn Tặc đang ở Làng Thanh Khê: khu 0, 1, …".
+map_boss_zones = "BOSS %{boss} đang ở %{map}: khu %{zones}"
+# Boss lang thang chết, chia phần quà admin đặt cho người đủ sát thương (project đặt, chủ game 18/12).
+roam_killed = "%{boss} đã bị hạ tại %{map}: %{items} phần quà chia cho %{players} người gây từ %{min} sát thương"
+roam_no_item = "Bạn gây %{damage} sát thương lên %{boss} nhưng lần này không nhận được phần quà nào"
+# Bình Huyết Linh sau trận đánh boss thế giới (docs/rules/boss.md#bình-huyết-linh). vial_need_sword như s2c/1256 gốc:
+# "Cần mặc Băng Kiếm để làm đầy Bình Huyết Linh"; các câu còn lại project đặt.
+vial_need_sword = "Cần mặc %{sword} để làm đầy %{vial}"
+vial_filled = "Đã làm đầy %{count} %{vial} (%{filled}/%{max} bình lần này)"
+vial_progress = "%{vial}: đã đầy %{percent}%"
+vials_done = "Lần này đã làm đầy đủ %{max} %{vial}"
+vial_bag_full = "Hành trang đầy, chưa làm đầy được %{vial}"
+
+# Tên quà ở BossReward.
+title_join = "Quà tham gia bậc %{tier} (cấp %{min}+)"
+title_join_range = "Quà tham gia bậc %{tier} (cấp %{min}–%{max})"
+title_top = "Hạng %{rank} bậc %{tier}"
+title_killer = "Kết liễu"
+# Người đứng đầu bậc trong killed_leaders, nối bằng leader_sep.
+leader = "@%{name} (%{min}+)"
+leader_range = "@%{name} (%{min}-%{max})"
+leader_sep = " và "
+# Thư quà.
+mail_join_title = "Quà tham gia %{boss}"
+mail_join_body = "Bạn đã đánh %{boss} ngày %{day}/%{month}/%{year} đủ ngưỡng tham gia của bậc %{range}"
+mail_top_title = "Quà hạng %{rank} %{boss}"
+mail_top_body = "Bạn đứng hạng %{rank} về sát thương ở bậc %{range} khi đánh %{boss} ngày %{day}/%{month}/%{year}"
+mail_killer_title = "Quà kết liễu %{boss}"
+mail_killer_body = "Bạn đã kết liễu %{boss} ngày %{day}/%{month}/%{year}"
+mail_roam_title = "Quà chia %{boss}"
+mail_roam_body = "Bạn đứng hạng %{rank}/%{players} về sát thương (%{damage}) khi hạ %{boss} ngày %{day}/%{month}/%{year}"
+# Dòng quà ở BossReward.
+prize_xu = "%{amount} Xu"
+prize_xu_khoa = "%{amount} Xu khóa"
+prize_item = "%{qty} %{item}"

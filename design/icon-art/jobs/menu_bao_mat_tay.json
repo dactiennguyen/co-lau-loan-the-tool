@@ -1,0 +1,38 @@
+{
+ "family": "menu",
+ "key": "magenta",
+ "refs": [
+  "unclassified/i-market",
+  "unclassified/i-rank",
+  "unclassified/i-social",
+  "unclassified/i-donate",
+  "unclassified/i-config",
+  "unclassified/i-clan"
+ ],
+ "cells": [
+  {
+   "name": "Khiên có ổ khoá",
+   "desc": "ACCOUNT SECURITY: one big heater shield seen from the front, full leaf green face with a broad warm gold rim, a chunky gold padlock with a dark keyhole sitting on the middle of the shield, grey iron shackle; the whole is about as tall as it is wide and fills the square"
+  },
+  {
+   "name": "Ổ khoá và chìa",
+   "desc": "ACCOUNT SECURITY: one big chunky gold padlock standing upright, closed thick grey iron shackle, a dark keyhole in the middle, one full red key with a round bow leaning diagonally in front of its lower right corner; the whole is about as tall as it is wide and fills the square"
+  },
+  {
+   "name": "Khiên và chìa",
+   "desc": "ACCOUNT SECURITY: one big heater shield, steel blue face with a broad clean white rim, one thick gold key laid diagonally across the front of the shield, its round bow at the upper right; the whole is about as tall as it is wide and fills the square"
+  },
+  {
+   "name": "Thư có khoá",
+   "desc": "ACCOUNT SECURITY: one big clean white paper envelope, closed, a little tilted, a full red round wax seal on its flap, and one chunky gold padlock with a dark keyhole overlapping its lower right corner; the whole is about as tall as it is wide and fills the square"
+  },
+  {
+   "name": "Khiên dấu tích",
+   "desc": "ACCOUNT SECURITY: one big heater shield seen from the front, full red face with a broad warm gold rim, one very thick clean white check mark on it; the whole is about as tall as it is wide and fills the square"
+  },
+  {
+   "name": "Ổ khoá đỏ",
+   "desc": "ACCOUNT SECURITY: one big chunky padlock standing upright, full red body with two warm gold bands at its top and bottom edge, closed thick grey iron shackle, a big gold round plate with a dark keyhole in the middle; the whole is about as tall as it is wide and fills the square"
+  }
+ ]
+}

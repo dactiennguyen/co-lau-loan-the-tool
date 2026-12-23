@@ -1,0 +1,26 @@
+{
+ "family": "buachu",
+ "soft": true,
+ "refs": [
+  318,
+  317,
+  319
+ ],
+ "key": "magenta",
+ "cells": [
+  {
+   "name": "Cánh A",
+   "desc": "the first object of in.png (blue scroll with a gold ring): keep the scroll, its curls, its paper and its gold ring exactly; the blue cloth becomes deep jade teal (#2E8C84, shadow #1B4F55) and the padlock inside the ring is replaced by ONE white angel wing like the first picture of row 2, tips up to the right, filling the ring and reaching a little over its edge at the top right",
+   "scale": 1.05
+  },
+  {
+   "name": "Cánh B",
+   "desc": "the second object of in.png (cream scroll): keep the scroll and its paper exactly; the small flame is replaced by ONE big wing of three feather layers, painted on the paper in the same terracotta ink (#C4683A, dark #8E4322), filling the paper from side to side; keep the few white sparkles beside its tip",
+   "scale": 1.05
+  },
+  {
+   "name": "Cánh C",
+   "desc": "the third object of in.png (white and blue porcelain dish with a red ball): keep the dish exactly; the red ball is replaced by ONE white angel wing like the first picture of row 2 standing upright in clear light-blue water that fills the dish, two or three round water drops at its foot"
+  }
+ ]
+}

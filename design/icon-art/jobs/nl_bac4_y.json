@@ -1,0 +1,30 @@
+{
+ "family": "nguyenlieu",
+ "key": "green",
+ "refs": [
+  217,
+  219,
+  223,
+  225,
+  229,
+  237
+ ],
+ "cells": [
+  {
+   "name": "Da Bậc 4",
+   "desc": "a pelt spread flat like the hides of in.png (head at the top, four paws out, tail at the bottom), charcoal black #404151 panther fur with clear cool grey light areas so the folds read, cream-white #F5E4C3 chest patch and paws, a thick warm gold #F7C243 cord across the middle with one round violet #8A4FC0 stone as its knot"
+  },
+  {
+   "name": "Quặng Bậc 4",
+   "desc": "one rugged boulder like the ore of in.png, clean light iron-grey rock #8F9AA7 (truly grey, not purple) with three large violet #8A4FC0 amethyst crystals, the light facets almost white, and two small warm gold #F7C243 nuggets between them"
+  },
+  {
+   "name": "Gỗ Bậc 4",
+   "desc": "one thick log on the diagonal like the logs of in.png (round cut face at the lower left, a short branch stub on top), charcoal black bark #404151 with cool grey light ridges, the cut face cream #F5E4C3 with a thick violet #8A4FC0 heart and two violet rings, one warm gold #F7C243 metal band around the middle of the log"
+  },
+  {
+   "name": "Linh Thạch Bậc 4",
+   "desc": "a compact cluster of crystals standing upright, one tall violet #8A4FC0 crystal with almost white light facets, two short clean white #F2F6FA crystals leaning at its foot, all growing from a small warm gold #F7C243 base rock"
+  }
+ ]
+}

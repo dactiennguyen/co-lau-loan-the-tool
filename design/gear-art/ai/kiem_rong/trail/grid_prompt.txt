@@ -1,0 +1,20 @@
+Use the image generation tool in EDIT mode on grid_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+grid_in.png has two cells on flat magenta #FF00FF. Each shows a legendary ice dragon sword ("Băng Long Kiếm": a wide faceted ice-crystal blade with white-silver edges and a sapphire-blue frame, a gold dragon coiled around a glowing ice-blue pearl at the guard, sapphire-and-silver dragon-wing fins, dark blue grip, gold pommel with an ice gem) at the end of a swing, and a flat LIGHT GREY shape: the area of the slash trail left by the swing. Left cell = the big trail at the end of the swing; right cell = the short trail tail a moment later.
+
+Paint each grey shape as the slash trail of this sword: one huge sweeping arc of ICE DRAGON LIGHT filling exactly the grey shape (same outline, same pointed tips, nothing outside it). Inside: deep sapphire blue along the inner (concave) edge, turning smoothly into bright ice cyan and then glowing white toward the outer edge and the tips. The outer edge is shaped like 3-4 big overlapping pointed DRAGON-WING FINS / ice blades (big, clean, smooth shapes), the tips taper to sharp points. One soft white light streak runs along the arc, with a thin gold line following the inner edge. Bold dark-sapphire outline around the trail.
+
+Do NOT change the sword itself (keep every pixel of it), do not move anything, keep magenta everywhere else.
+
+STYLE: bright, clean casual mobile-RPG card art. One bold, smooth, even outline around every shape (a dark shade of the
+fill colour such as deep crimson, dark violet or dark bronze — never pure black), thinner inner lines. A clean, simple
+silhouette, perfectly symmetric where the object is symmetric, with the richness INSIDE the big shapes: layered parts
+(three layers, dark inner to bright outer), gold filigree running along the main bones/edges and splitting into thin
+scrolls, and an inner pattern (stars and nebula, membrane veins, cloud swirls) contained inside each shape. One rich,
+highly saturated main colour per item plus polished gold trim and a gold ornament; smooth gradients inside every shape
+(darker at the root, brighter toward the tips), one soft highlight per big shape, light from the top-left. A few
+deliberate four-point sparkles are allowed. NO grain, NO noise, NO texture, NO blur, NO specks, NO jagged or lumpy
+lines, NO painterly strokes, NO clutter sticking out of the silhouette. Original design, themed on ancient Vietnamese
+myth (lotus, phoenix, dragon, clouds, bronze drum patterns, jade, flame, ice).
+
+No splashes, no droplets, no smoke, no particles, no loose ice shards or snowflakes; no text, no frame.

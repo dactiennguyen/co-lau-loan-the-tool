@@ -1,0 +1,41 @@
+{
+ "items": {
+  "0": "Hồi 25% sinh lực tối đa.",
+  "1": "Hồi 25 nội lực, đúng 1 thành.",
+  "292": "Chế ở Pháp sư. Mặc khi đánh Bạch Hổ Thống Lĩnh để làm đầy Bình Huyết Linh."
+ },
+ "kinds": {
+  "0": "Nón", "1": "Áo", "2": "Vũ khí", "3": "Nhẫn", "4": "Cánh", "5": "Thú cưng", "6": "Cải trang", "7": "Danh hiệu", "8": "Giày",
+  "9": "Dây chuyền", "10": "Đá nâng cấp", "20": "Vật phẩm", "21": "Vật phẩm", "22": "Nguyên liệu", "23": "Vật phẩm", "24": "Vật phẩm",
+  "29": "Trứng, rương"
+ },
+ "skills": {
+  "1000": "Gây sát thương và phá vài vùng 2x2. Rẻ nhất, dùng được ngay khi có 1 thành nội lực.",
+  "1001": "Biến nhiều quân thường thành kiếm lửa và có hơn một nửa cơ hội được đi tiếp.",
+  "1002": "Tăng sức tấn công trong 5 lượt, dùng xong được đi tiếp.",
+  "1003": "Đánh thẳng, sát thương cao, không phá quân.",
+  "1004": "Đánh thẳng, sát thương cao nhất hệ Hỏa.",
+  "1005": "Gây sát thương, có cơ hội hút máu đối phương về cho mình.",
+  "1006": "Gây sát thương và phá các vùng 3x3.",
+  "1007": "Gây sát thương và phá 1 đến 2 vùng 4x4.",
+  "1008": "Gây sát thương và phá nhiều hàng dọc.",
+  "2000": "Gây sát thương và phá ngẫu nhiên nhiều quân. Rẻ nhất, dùng được ngay khi có 1 thành nội lực.",
+  "2001": "Tăng phòng thủ trong 6 lượt.",
+  "2002": "Tăng né tránh trong 6 lượt.",
+  "2003": "Đánh thẳng, sát thương cao, không phá quân.",
+  "2004": "Đánh thẳng, sát thương cao, có cơ hội giảm phòng thủ đối phương trong 6 lượt.",
+  "2005": "Gây sát thương, có cơ hội hút máu đối phương về cho mình.",
+  "2006": "Gây sát thương và phá nhiều hàng ngang.",
+  "2007": "Gây sát thương và phá các vùng 3x4.",
+  "2008": "Gây sát thương và phá ngẫu nhiên rất nhiều quân trên bàn.",
+  "4000": "Gây sát thương và phá vài vùng 2x2. Rẻ nhất, dùng được ngay khi có 1 thành nội lực.",
+  "4001": "Hồi sinh lực theo % máu tối đa.",
+  "4002": "Rút bớt nội lực của đối phương.",
+  "4003": "Đánh thẳng, sát thương cao, không phá quân.",
+  "4004": "Đánh thẳng, sát thương cao nhất hệ Thủy.",
+  "4005": "Gây sát thương, có cơ hội hút máu đối phương về cho mình.",
+  "4006": "Gây sát thương và phá các vùng 3x3.",
+  "4007": "Gây sát thương và phá 1 đến 2 vùng 4x4.",
+  "4008": "Gây sát thương và phá rất nhiều vùng 2x2."
+ }
+}

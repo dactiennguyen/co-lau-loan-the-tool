@@ -1,0 +1,270 @@
+using UnityEngine;
+
+namespace Games.UI.Specs
+{
+    /// <summary>
+    /// Cửa sổ Pháp sư <c>com.g.e.sqjf</c> / <c>sqad</c> (1.1.2), toạ độ stage y xuống tính từ góc trên-trái khung
+    /// (captures/evidence-smith-0212/README.md, bảng vị trí).
+    /// </summary>
+    public static class HudSmithSpec
+    {
+        /// <summary>Khung <c>c</c>: 668 × 390 = 20 + 628 + 20 × 44 + 280 + (6 + 40) + 20, giữa stage: (⌊(1068 − 668)/2⌋, 52).</summary>
+        public static readonly Rect Box = new Rect(200, 52, 668, 390);
+
+        /// <summary>Hàng tiêu đề <c>padTop(−44)</c> (không phải −58 như <c>sqba</c>): tấm 240 × 40 đỉnh ở 2.</summary>
+        public const float PlateTop = 2;
+
+        public static readonly Rect Close = new Rect(632, 0, 36, 36);
+
+        /// <summary>Tab <c>sqfj</c> 116 × 32, bảng tab giữa vùng 628: (628 − 236)/2 + 20 = 216.</summary>
+        public static readonly Rect Tab0 = new Rect(216, 44, 116, 32), Tab1 = new Rect(334, 44, 116, 32);
+
+        /// <summary>Stack chứa nội dung tab (<c>sqbm</c> / <c>sqj</c> / <c>sqbs</c>) 628 × 248.</summary>
+        public static readonly Rect Stack = new Rect(20, 76, 628, 248);
+
+        /// <summary>Nút <c>blue-bd-2-16</c> <c>size(110, 40).padTop(6).right()</c>.</summary>
+        public static readonly Rect Start = new Rect(538, 330, 110, 40);
+        public const string StartUp = "ui/x1/btn_blue", StartDown = "ui/x1/btn_blue_pressed", StartDisabled = "ui/x1/btn_blue_disabled";
+        public static readonly Vector4 StartSlice = new Vector4(14, 14, 14, 14);
+        public const float StartFont = 16;
+
+        /// <summary>Nền mờ toàn màn <c>com.d.sqk.aA</c> = <c>ui/dim_overlay</c> lề 4, vẽ trước khung (<c>sqjf.draw</c>).</summary>
+        public const string Dim = "ui/x1/dim_overlay";
+        public static readonly Vector4 DimSlice = new Vector4(4, 4, 4, 4);
+
+        /// <summary>Dải tiền <c>com.g.t.sqdn</c>: ô 160 × 32 cách 170 từ x 20, đáy ô ở y-up 77 (y xuống 339).</summary>
+        public static class Money
+        {
+            public const float X = 20, Y = 339, W = 160, H = 32, Step = 170;
+            public const float IconX = 6, IconGap = 3;
+            public static readonly Vector2 XuIcon = new Vector2(21, 20), XuLockIcon = new Vector2(24, 20), GoldIcon = new Vector2(21, 21);     // gốc m-gold 29 × 18; đồng Kim tròn, cỡ như Xu
+            /// <summary>regular16 (<c>sqey.I</c>) BLACK. Đỉnh dòng = 16 + <c>sqey.I.b()</c> (OPEN): chữ đặt giữa ô.</summary>
+            public const float ValueSize = 16;
+        }
+
+        /// <summary>Tab Nâng cấp <c>sqbm</c> (toạ độ trong Stack).</summary>
+        public static class Upgrade
+        {
+            public const float Slot = 48;
+            public static readonly Vector2 Left = new Vector2(79, 0), LeftAlone = new Vector2(141, 0), Right = new Vector2(203, 0);
+            /// <summary>Mũi tên <c>sqbq</c>: <c>pointer_arrow</c> 11 khung, khung = (sqfr.c / 2) mod 11, vẽ 28 × 28.</summary>
+            public static readonly Rect Arrow = new Rect(151, 10, 28, 28);
+            public const string ArrowSheet = "unclassified/pointer_arrow";
+            public const int ArrowFrames = 11, ArrowTicksPerFrame = 2;
+            /// <summary>ScrollPane "inventory-detail" (nền <c>panel_list</c> lề 14) của lưới đá.</summary>
+            public static readonly Rect Grid = new Rect(0, 53, 330, 195);
+            public static readonly Rect Text = new Rect(335, 0, 293, 248);
+        }
+
+        /// <summary>Tab Kết hợp <c>sqj</c> (toạ độ trong Stack): lưới style "inventory" 330 × 248, chữ như Nâng cấp.</summary>
+        public static class Fuse
+        {
+            public static readonly Rect Grid = new Rect(0, 0, 330, 248);
+            public static readonly Rect Text = new Rect(335, 0, 293, 248);
+        }
+
+        /// <summary>
+        /// Danh sách bùa của Ghép bùa (project đặt), ở chỗ lưới của tab Kết hợp: mỗi dòng một thẻ (ảnh 44, tên và ghi chú, số bùa, nút
+        /// "Bỏ"), dòng tổng ở dưới.
+        /// </summary>
+        public static class Charms
+        {
+            public const float Inset = 10, Gap = 4, RowH = 54, RowStep = RowH + Gap;
+            public const float Icon = 44, IconX = 5, NameX = 54, TextTop = 3, NameFont = 14, NoteH = 14, NoteFont = 12;
+            public const float QtyW = 44, QtyFont = 16, DropX = 62, DropW = 56, DropH = 34;
+            public const float FootH = 22, CountFont = 15;
+            public static readonly Color LockedColor = new Color32(0xA0, 0x40, 0x20, 0xFF), ReceivedColor = new Color32(0x1E, 0x7A, 0x2E, 0xFF);
+        }
+
+        /// <summary>Lưới đá <c>com.g.t.sqfs</c>: 6 cột = (330 − 2·10)/(48 + 2), ô 48 bước 50, ô (c, r) ở (16 + 50c, 17 + 50r) trong ScrollPane.</summary>
+        public static class Cells
+        {
+            public const int Columns = 6;
+            public const float Size = 48, Step = 50, Left = 16, Top = 17;
+        }
+
+        /// <summary>
+        /// Bảng chữ <c>com.g.t.sqfu(293)</c>: rộng chữ 265, regular14 (<c>sqey.y</c>) BLACK, dòng đầu cách đỉnh ScrollPane 18,
+        /// lề trái 14 (nền <c>panel_list</c> lề 14).
+        /// </summary>
+        public static class TextPanel
+        {
+            public const float Inset = 14, Top = 18, Width = 265, Size = 14;
+        }
+
+        /// <summary>
+        /// Tab Hành trang <c>sqbs(0)</c>: <c>sqck</c> trong ScrollPane 628 × 248 (<c>sqbs.k3</c> 0x316aeb0). 12 cột, ô 48 bước 50; lề trong
+        /// lấy như lưới túi của Bản thân (<c>sqck</c>, docs/app/hud-windows.md#lưới-túi-sqck): nền lề 14, lưới giữa vùng, ô cách đỉnh 2.
+        /// </summary>
+        public static class Bag
+        {
+            public const int Columns = 12;
+            public const float Inset = 14, Size = 48, Step = 50, Top = 2;
+        }
+
+        /// <summary>Hiệu ứng lên cấp <c>sqbl</c>: 0,48 s, phóng 1 + (đổi bậc ? 0,40 : 0,25)·c, alpha 1 − c, hai lớp khi đổi bậc.</summary>
+        public static class Flash
+        {
+            public const float Seconds = 0.48f, Grow = 0.25f, GrowTier = 0.40f;
+        }
+
+        /// <summary>
+        /// Khi dọc (<c>sqo.g</c>), giả lập 1.1.2 ở stage 500 × 1068 (docs/remake/portrait-mode.md#lò-rèn-chế-tạo). <c>sqjf.b()</c> 0x2d7af00 và
+        /// <c>sqad.b()</c> 0x28a4538: <c>q = sqo.g</c> (0x2d7f878), rộng nội dung min(<c>sqo.h</c>, 668) − 20 − 20 (lề <c>draw-bg-dlg-white</c>),
+        /// Stack 460 × 400 (400 hằng), ô Stack 460 × 432, thêm một hàng rỗng cao 48 trước nút Bắt đầu (size 110 × 40, padTop 6, right).
+        /// <c>sqjf.a(FF)</c> 0x2da4260 → <c>sqat.a(Window, Stage, c, q)</c> 0x28f6f60: q đúng thì Dialog lấp stage, tỉ lệ 1 (không thu như
+        /// <see cref="HudPortraitDialogSpec"/>), khung giữa phần trên hàng nút rỗng 6. Toạ độ y xuống tính từ góc trên-trái khung.
+        /// </summary>
+        public static class Portrait
+        {
+            public const float MaxW = 668, Pad = 20, StackH = 400, EmptyRow = 48;
+            /// <summary>44 + 32 (tab) + 400 + 48 + (6 + 40) + 20 = 590.</summary>
+            public const float H = 44 + 32 + StackH + EmptyRow + 46 + 20;
+
+            public static float W(int stageW) => Mathf.Min(stageW, MaxW);
+            public static float ContentW(int stageW) => W(stageW) - 2 * Pad;
+
+            /// <summary>Tab <c>sqfj</c> growX: hai nút 116 × 32 bước 118 giữa vùng nội dung (như ngang (628 − 236)/2 + 20).</summary>
+            public static Rect Tab(int i, float contentW) => new Rect(Pad + (contentW - 2 * TabStep) / 2 + TabStep * i, 44, 116, 32);
+            public const float TabStep = 118;
+
+            public static Rect Stack(float contentW) => new Rect(Pad, 76, contentW, StackH);
+
+            /// <summary>Nút Bắt đầu: hàng 44 + 432 + 48 = 524, padTop 6, căn phải trong vùng nội dung.</summary>
+            public static Rect Start(float contentW) => new Rect(Pad + contentW - 110, 44 + 32 + StackH + EmptyRow + 6, 110, 40);
+
+            /// <summary>
+            /// Dải tiền: <c>sqjf.draw</c> 0x2d8f5e4 nhánh q gọi <c>sqdn.a(Batch, c.x + n, c.y + o + 54, c.w − n − p)</c> (= 20, 74, 460);
+            /// <c>sqdn.a4</c> 0x381c0c4: ô rộng <c>sqdn.b(460)</c> = 146, x, x + 156, x + 312, cao 32. y lấy theo bảng <c>table3</c> nên thấp
+            /// hơn khung 6 (hàng nút rỗng), như Chợ trời (máy P-shop.png). Đỉnh ô = 590 − 74 − 32 + 6 = 490.
+            /// </summary>
+            public const float MoneyX = 20, MoneyY = H - 74 - 32 + HudPortraitDialogSpec.BottomRow, MoneyGap = 10;
+            public static float MoneyW(float contentW) => (int)(contentW - 2 * MoneyGap) / 3;
+
+            /// <summary>
+            /// Tab Nâng cấp <c>sqbm(18, 460, 400, true)</c> <c>k()</c> 0x314b3b4: bảng trên 460 × (400 − 130 − 8) = 262 gồm hàng ô cao 48
+            /// padBottom 5 center (hàng <c>l()</c> 0x3157a88 rộng 48 + 24 + 28 + 24 + 48 = 172, không đọc cờ dọc) và lưới 460 × 209; ô chữ
+            /// <c>sqfu(460)</c> 460 × 130 padTop 8.
+            /// </summary>
+            public const float TextH = 130, TextGap = 8, SlotRow = 48, SlotRowGap = 5, SlotRowW = 172;
+            public const float UpperH = StackH - TextH - TextGap;
+            public static float SlotLeft(float contentW, bool alone) => (contentW - (alone ? Upgrade.Slot : SlotRowW)) / 2;
+            public const float ArrowDx = 72, RightDx = 124;
+            public static Rect UpgradeGrid(float contentW) => new Rect(0, SlotRow + SlotRowGap, contentW, UpperH - SlotRow - SlotRowGap);
+            /// <summary>Danh sách bùa khi dọc: hết phần trên ô chữ (ô chữ như tab Nâng cấp).</summary>
+            public static Rect CharmList(float contentW) => new Rect(0, 0, contentW, UpperH);
+            public static Rect UpgradeText(float contentW) => new Rect(0, UpperH + TextGap, contentW, TextH);
+
+            /// <summary>
+            /// Tab Kết hợp <c>sqj(n, 460, 400, true)</c>: <c>j()</c> 0x304d17c xếp lưới (ScrollPane "inventory") rồi chữ (padTop 8) một cột;
+            /// <c>k()</c> 0x30565f4: cao lưới = min(400 − 130 − 8, ceil(14 + 14 + <c>sqfs.getPrefHeight</c>)), prefHeight = 48r + 2(r − 1) + 6
+            /// (giả lập: n 2/5 → 54, n 18/24 → 154). Bảng 460 × 400 không gọi top(): khối lưới + chữ nằm giữa theo chiều cao.
+            /// </summary>
+            public static float FuseGridH(int cells, float contentW)
+            {
+                int c = Mathf.Max(1, Columns(contentW));
+                int rows = Mathf.Max(1, (cells + c - 1) / c);
+                return Mathf.Min(UpperH, 2 * GridInset + Cells.Size * rows + Cells.Gap * (rows - 1) + 2 * Cells.Pad);
+            }
+
+            public static Rect FuseGrid(int cells, float contentW)
+            {
+                float gh = FuseGridH(cells, contentW);
+                return new Rect(0, (StackH - gh - TextGap - TextH) / 2, contentW, gh);
+            }
+
+            public static Rect FuseText(int cells, float contentW)
+            {
+                Rect g = FuseGrid(cells, contentW);
+                return new Rect(0, g.yMax + TextGap, contentW, TextH);
+            }
+
+            const float GridInset = 14;
+
+            /// <summary>
+            /// Lưới <c>sqfs(460)</c>: cột = (460 − 2·10)/50 = 8 (<c>sqfs.a(Array, n)</c> 0x394917c), ô đầu ở
+            /// (432 − (48c + 2(c − 1)))/2 với c = min(8, n) (<c>sqfs.draw</c> 0x394dba4: n ≥ 8 → 17, n 2 → 167, n 5 → 92), cộng lề 14.
+            /// </summary>
+            public static int Columns(float contentW) => (int)((contentW - 2 * 10) / Cells.Step);
+            public static float CellLeft(int cells, float contentW)
+            {
+                int c = Mathf.Clamp(cells, 1, Mathf.Max(1, Columns(contentW)));
+                return GridInset + Mathf.Floor((contentW - 2 * GridInset - (Cells.Size * c + Cells.Gap * (c - 1))) / 2);
+            }
+
+            /// <summary>Chữ <c>sqfu(w)</c>: xuống dòng ở w − 28 (<c>sqfu.a()</c> 0x395cfc8 gọi <c>sqd.a(chữ, 432)</c>).</summary>
+            public static float TextWidth(float contentW) => contentW - 2 * TextPanel.Inset;
+
+            /// <summary>Tab Hành trang <c>sqbs(460, 400, 0)</c> <c>k()</c> 0x316aeb0: <c>sqck(460)</c> trong ScrollPane 460 × 400; cột = <c>sqfe.a(432, 48, 2)</c> = 8.</summary>
+            public static int BagColumns(float contentW) => (int)((contentW - 2 * Bag.Inset + Cells.Gap) / Bag.Step);
+
+            public static class Cells
+            {
+                public const float Size = 48, Gap = 2, Step = 50, Top = 17, Pad = 3;
+            }
+        }
+
+        /// <summary>
+        /// Hộp chọn dòng giữ lại của Tẩy Linh có Định Linh Phù (project đặt 11/12): cùng khung với hộp số lượng, tiêu đề, mỗi dòng một nút
+        /// xanh xếp dọc, nút "Hủy" dưới cùng.
+        /// </summary>
+        public static class Keep
+        {
+            public const float W = 420, LabelTop = 20, LabelH = 24, RowTop = 56, RowW = 320, RowH = 40, RowGap = 8, Bottom = 18, Font = 16;
+            public const float ButtonW = 110, ButtonH = 40;
+
+            /// <summary>Cao hộp cho <paramref name="rows"/> dòng: các nút dòng, khoảng cách, nút Hủy.</summary>
+            public static float H(int rows) => RowTop + rows * (RowH + RowGap) + RowGap + ButtonH + Bottom;
+
+            public static float RowY(int i) => RowTop + i * (RowH + RowGap);
+        }
+
+        /// <summary>
+        /// "Ghép nhiều" của Luyện đá (project đặt): nút ở góc dưới phải bảng chữ (cả ngang lẫn dọc), hộp chọn cấp cùng khung với hộp số
+        /// lượng của "Chọn nhiều".
+        /// </summary>
+        public static class Batch
+        {
+            public const float ButtonW = 110, ButtonH = 36, Inset = 8, Font = 16;
+            /// <summary>Ghép nhanh khi dọc: nút cách mép phải lưới 2 ô (lề <c>panel_list</c> 14), giữa theo chiều cao.</summary>
+            public const float GridInset = 14;
+            public const float W = 460, H = 350, LabelTop = 20, LabelH = 24, StepTop = 56, StepH = 40, LevelW = 160, StepW = 40, Gap = 8;
+            public const float SummaryTop = 108, SummaryH = 170, SummaryInset = 24, ButtonTop = 288;
+        }
+
+        /// <summary>
+        /// Cửa sổ "Ghép nhanh" của Ghép Nhẫn Luyện Ngục (project đặt; game gốc 1.2.1 <c>com.g.s.sqa</c> rộng 444, cuộn; ô dải nhẫn 48, nút
+        /// Ghép / Đóng 120 × 40). Bản làm lại không cuộn: một cột vừa stage ngang cao 500 và stage dọc rộng 500, nên ngang và dọc dùng chung
+        /// số đo, khung giữa stage. Toạ độ y xuống tính từ góc trên-trái khung.
+        /// </summary>
+        public static class RingQuick
+        {
+            public const float W = 460, H = 486, Pad = 22;
+            public const float IntroTop = 40, IntroH = 36, IntroFont = 14;
+
+            /// <summary>Dải nhẫn: mỗi tầng một thẻ (ảnh 44, số nhẫn ở góc, tên tầng dưới), thẻ của tầng Từ sáng.</summary>
+            public const float StripTop = 80, CardW = 62, CardH = 68, CardStep = 68, Icon = 44, IconTop = 4, TierTop = 50, TierH = 16, TierFont = 13;
+
+            /// <summary>Bốn hàng − / + và hàng Dùng nhẫn.</summary>
+            public const float RowTop = 156, RowH = 30, RowStep = 35, LabelW = 150, LabelFont = 15;
+            public const float StepX = 176, StepW = 36, ValueW = 180, Gap = 6;
+            public const float ModeW = 82, ModeGap = 5;
+
+            public const float EstimateTop = 334, EstimateH = 52, ResultTop = 388, ResultH = 46, TextFont = 14;
+            public const float ButtonTop = 436, ButtonW = 120, ButtonH = 40, ButtonGap = 30;
+
+            public static float RowY(int i) => RowTop + i * RowStep;
+            public static float StripLeft(int cards) => (W - (CardW + CardStep * (cards - 1))) / 2;
+        }
+
+        /// <summary>
+        /// Hộp số lượng của "Chọn nhiều" (<c>com.g.e.sqhz</c>, nút OK đổi "Mua" → "Đặt"). Vị trí, cỡ chưa đọc (OPEN): khung và
+        /// nút theo hộp hỏi <c>sqam</c> của bản làm lại.
+        /// </summary>
+        public static class Quantity
+        {
+            public const float W = 420, H = 190, LabelTop = 22, LabelH = 24, FieldTop = 66, FieldW = 120, FieldH = 40, StepW = 40, Gap = 8;
+            public const float ButtonTop = 128, ButtonW = 110, ButtonH = 40, ButtonGap = 30, Font = 16;
+        }
+    }
+}

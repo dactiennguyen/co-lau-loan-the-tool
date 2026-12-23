@@ -1,0 +1,22 @@
+Use the image generation tool in EDIT mode on stand_in.png (in the current directory) and save the result as stand_out.png in the current directory (copy the generated file there without resizing or cropping it). Landscape 3:2 picture.
+
+stand_in.png shows, on a flat magenta #FF00FF background, two characters of a 2D Vietnamese chibi wuxia mobile game at the left. They are references for SIZE, line weight and ground line only. Keep them as they are. The right 60 % of the picture is empty.
+
+Draw in the empty right part ONE new object for the same game, standing on the same ground line as the two characters: a friendly snowy CHRISTMAS TREE with a small snowman beside its foot, drawn as ONE object.
+- The tree: a plump fir with exactly FOUR broad tiers of dark fir green #1F6B45 (lighter #3C9A5B on the upper left, deep #123F33 in the shade under each tier). Each tier has a pointed-leaf lower edge of 7 to 9 chunky fir sprigs hanging down like short fat leaves, and a second row of the same sprigs behind and above them in a lighter green, so the green is never an empty flat area. A thick soft cap of clean white snow lies on the top of each tier and leaves a good half of the green visible. A short thick brown trunk.
+- On the very top one big plump five-pointed star in warm old gold #F0B93A with shadow #C98530.
+- Ornaments, large and few: three gold bells with a small red bow, two small gift boxes (one red with a gold ribbon, one blue with a white ribbon), three round red balls. They hang spread out over the tiers, each on the green, not touching each other.
+- At the foot a low mound of white snow, as wide as the lowest tier at most.
+- The snowman: stands on the mound at the RIGHT side of the trunk, partly in front of the lowest tier, about one third as tall as the tree: two plump balls of clean white snow with blue-grey shadow, black coal eyes, a smiling mouth, an orange carrot nose, two coal buttons, two short twig arms (one raised in greeting), a red Santa hat with a white fur brim and ball, a red scarf.
+
+The whole object is 1.66 times as tall as the left character: from the ground line up to about 70 px below the top edge of the picture, about 720 px wide, and stays clear of the characters and of the picture edges.
+
+STYLE: painted by the same hand as the two characters: one smooth dark outline around every shape, thinner softer inner lines, soft painted shading in every part (a gentle change from light to a deep shadow of the same colour), light from the upper left. Colours fresh but natural, like gouache: red #D5413A with shadow #942629, warm gold #F0B93A with shadow #C98530, steel blue #3F75C2, wood brown #7B4430 and #4B2721, cool white #F2F6FA with shadow #A9BACB. Deep shadows under each tier give depth.
+AVOID the look of clip-art and stickers: flat empty areas, lemon-yellow plastic, hard white shine spots, neon green or neon red, perfect vector smoothness, everything equally bright.
+
+ALSO:
+- no drum pattern, no filigree, no scrolls, no sparkles, no lanterns, no feathers;
+- fresh natural colours like the two characters, not neon: the snow is truly white with soft blue-grey shadow, never cream and never purple;
+- it is shown only about 340 px tall: few big shapes, every ornament big and simple, nothing thinner than the outline, no single needles;
+- one even dark outline (very dark green on the tree, dark slate blue around the snow), as thick as that of the characters;
+- no shadow on the ground, no falling snow, no text, no frame. Flat magenta #FF00FF everywhere else, also in every gap.

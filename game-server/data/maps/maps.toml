@@ -1,0 +1,42 @@
+# Bản đồ nào của world.toml dùng lưới nào trong thư mục này (src/layout.rs).
+# Mã bản đồ = tên file .bin, xuất từ gói s2c/11 của game gốc bằng `npm run export:maps` (M1 Làng Thanh Khê, M4 Hồng Giang…).
+# Mã bản đồ của world.toml là số sau "M" của game gốc. M6 Tân Trạch, M9 Lam Lĩnh, M22, M23 bắt ngày 02/12 (captures/hb1-2026-12-02);
+# M3 Cổ Phong bắt tối 02/12 khi hoangbt làm tới nhiệm vụ 60 (captures/hb1-2026-12-02/quest/q59.jsonl).
+# Bản đồ không có ở đây thì gói Map không kèm lưới và server chỉ kiểm biên, tốc độ khi đi (src/movement.rs).
+# M22, M23 (Luyện Ngục 5, 6, không quái), M24 Hang Bạch Hổ (boss Bạch Hổ 21:00) vào world.toml tối 02/12.
+# M21, M22, M23 giống hệt nhau từng byte. M16 Thiên Môn: game gốc chưa mở, lưới vẽ mới (design/map-art/m16_ai.py).
+# M17 Mẫu Sơn: game gốc chưa mở, lưới vẽ mới (design/map-art/m17_ai.py).
+# M26 Doanh Trại: s2c/11 của DT4 (captures/arena-2026-12-04/M26.bin), 07/12.
+# M32 Chiến Trường Tranh Bá: bản chép của M29 Đấu Trường (cùng lưới, cùng hình).
+[maps]
+1 = "M1"
+2 = "M2"
+3 = "M3"
+4 = "M4"
+5 = "M5"
+6 = "M6"
+7 = "M7"
+8 = "M8"
+9 = "M9"
+10 = "M10"
+11 = "M11"
+12 = "M12"
+13 = "M13"
+14 = "M14"
+15 = "M15"
+16 = "M16"
+17 = "M17"
+18 = "M18"
+19 = "M19"
+20 = "M20"
+21 = "M21"
+22 = "M22"
+23 = "M23"
+24 = "M24"
+25 = "M25"
+26 = "M26"
+27 = "M27"
+29 = "M29"
+30 = "M30"
+31 = "M31"
+32 = "M32"

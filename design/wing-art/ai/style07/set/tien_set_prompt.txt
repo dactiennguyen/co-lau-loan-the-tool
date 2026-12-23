@@ -1,0 +1,27 @@
+Use the image generation tool to EDIT the input image master.png and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+master.png is the MASTER TEMPLATE of a set of back-wing items for a 2D chibi mobile RPG. Every wing of the set must look like it was drawn by the same artist from this template. Redraw it as the next item of the set: "Cánh Tiên (Fairy Wings)".
+
+KEEP EXACTLY FROM THE TEMPLATE (do not change these):
+- the canvas, the flat magenta #FF00FF background, the centring and the scale;
+- the overall silhouette: same wing span, same height, same wide V angle, same position of the wing roots;
+- the size and position of the central gold ornament, and the outline thickness (one bold even outline, thinner inner lines);
+- perfect mirror symmetry; light comes from the top-left for both wings.
+
+CHANGE:
+- the feathers become angelic white FEATHERS (rounded feather tips, not flames), in THREE clearly separated layers per side:
+  inner row of short covert feathers in soft sky blue (darkest), middle row of medium feathers in pale aqua, outer row of
+  long primary feathers in pure white with a faint aqua tip (brightest). Each row overlaps the next and has its own slightly
+  darker outline, so the wing has depth. Feathers in one row vary a little in length (longer toward the wing tip).
+- one soft white highlight on the upper part of each big feather, all highlights on the same (top-left) side.
+- the outline colour becomes a deep sapphire blue instead of crimson.
+- the central ornament keeps the same size and outline but becomes a gold crescent moon flanked by two gold cloud scrolls,
+  with one round sky-blue jade gem in the middle; the gold arc along the top edge of each wing stays.
+
+STYLE: bright, clean casual mobile-RPG card art. One bold, smooth, even outline around every shape (a dark shade of the
+fill colour such as deep crimson, dark violet or dark bronze — never pure black), thinner inner lines. Few, big, simple
+shapes with a clear silhouette; perfectly symmetric where the object is symmetric. One rich, highly saturated main colour
+per item plus polished gold trim and a gold ornament; smooth gradients inside every shape (darker at the root, brighter
+toward the tips), one soft highlight per big shape. A few deliberate four-point sparkles are allowed. NO grain, NO noise,
+NO texture, NO blur, NO specks, NO jagged or lumpy lines, NO painterly strokes, NO tiny clutter. Original design, themed
+on ancient Vietnamese myth (lotus, phoenix, dragon, clouds, bronze drum patterns, jade, flame, ice).

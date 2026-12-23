@@ -1,0 +1,11 @@
+Use the image generation tool in EDIT mode on grid_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+The top row of grid_in.png shows five tiles cut from a hand-drawn world map of a casual mobile RPG (beige parchment desert): a snowy grey mountain, an orange-roof pagoda town beside small snowy rocks, a green-roof pagoda town with a tree, a big grey rock mountain, a red-roof pagoda town with a bare tree. These are the style reference: bold, even dark-brown outlines, flat cel colours with one shadow tone and one light tone per shape, simple chunky shapes, a soft flat sand-coloured shadow under each object, no texture, no gradients, no tiny details.
+
+In the empty magenta space below, draw TWO NEW map landmarks in EXACTLY this style and at the same scale as the reference tiles (each about 300 x 260 pixels), side by side with a wide magenta gap between them, each standing on its own small soft oval ground shadow:
+
+1. LEFT, "Tuyết Lĩnh" (the snow ridge): a cluster of two or three white snow-capped icy blue-grey mountain peaks (like the snowy mountain reference but more snow, pale ice-blue shadows), with a small pagoda town in front of the peaks: a two-tier pagoda with a DEEP ICE-BLUE / TEAL roof covered in white snow on the eaves, wooden walls, a few small white snow mounds and one small snowy pine tree beside it.
+
+2. RIGHT, "Hỏa Diệm Sơn" (the flame mountain): a dark red-brown volcano with an orange glowing crater and two or three small bright orange-red lava streaks running down its sides, a small puff of grey smoke at the top, with a small pagoda town in front of it: a two-tier pagoda with a DEEP CRIMSON-RED roof with gold ridge ornaments, dark wooden walls, and a few small dark rocks with orange cracks beside it.
+
+Keep both landmarks simple, chunky and readable when shown small (about 110 pixels wide), like the references. Do not change the top row. Flat magenta #FF00FF everywhere else, including between and around the two landmarks; no text, no labels, no frame, no sparkles.

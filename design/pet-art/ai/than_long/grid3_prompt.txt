@@ -1,0 +1,34 @@
+Use the image generation tool in EDIT mode on in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it). Keep the exact canvas, the flat magenta #FF00FF background and the grid layout: every figure stays inside its own cell, at exactly the same position, size and height as in in.png, with magenta between the cells. Nothing crosses from one cell into another. Empty cells stay plain magenta.
+
+in.png is a sprite sheet of a companion pet for a 2D chibi mobile game. The TOP-LEFT cell is the finished pet, "Than Long, the little dragon": Than Long, a chubby chibi baby Eastern dragon on four short legs, built like the weasel in stand_in.png: a BIG head (about half of the body), a small body, a thick tail. Rich jade-green scales with GOLD accents; a cream-gold belly made of segmented belly plates and a cream muzzle; two curved golden horns swept back; a flowing golden mane on the back of the head and neck; a row of small spiky golden dorsal fins along the back and the tail; one short curly whisker tendril on each side of the muzzle (short and readable); small claws on the feet; the tail ends in a golden flame-shaped tuft; pink cheeks; a calm, sleepy face like the weasel. Keep the top-left cell exactly as it is.
+
+Every OTHER cell shows an old placeholder pet in a different pose. Replace each placeholder with THE SAME pet from the top-left cell: same face, same eyes, same colours, same shapes, same proportions and the same size. Copy the pose of the placeholder exactly: the same body lean, the same leg, wing and tail positions, the same height and the same position in the cell, so that the frames animate smoothly. Where a cell says the pose is the same as another cell, draw the head and body IDENTICAL to that cell (same pixels where nothing moves). The pet faces RIGHT, like the placeholder. Copy only the pose from the placeholders, never their rendering style.
+
+RENDERING: every cell exactly like the top-left cell, with the SAME amount of detail in every cell (do not simplify any cell), in this style:
+
+STYLE: bright, clean casual mobile-RPG card art. One bold, smooth, even outline around every shape (a dark shade of the
+fill colour such as deep crimson, dark violet or dark bronze — never pure black), thinner inner lines. A clean, simple
+silhouette, perfectly symmetric where the object is symmetric, with the richness INSIDE the big shapes: layered parts
+(three layers, dark inner to bright outer), gold filigree running along the main bones/edges and splitting into thin
+scrolls, and an inner pattern (stars and nebula, membrane veins, cloud swirls) contained inside each shape. One rich,
+highly saturated main colour per item plus polished gold trim and a gold ornament; smooth gradients inside every shape
+(darker at the root, brighter toward the tips), one soft highlight per big shape, light from the top-left. A few
+deliberate four-point sparkles are allowed. NO grain, NO noise, NO texture, NO blur, NO specks, NO jagged or lumpy
+lines, NO painterly strokes, NO clutter sticking out of the silhouette. Original design, themed on ancient Vietnamese
+myth (lotus, phoenix, dragon, clouds, bronze drum patterns, jade, flame, ice).
+
+No text other than the "z Z" letters where asked. No shadow on the ground.
+
+
+THE CELLS, left to right, top to bottom:
+1. The finished pet (keep exactly).
+2. Sitting like the placeholder, mouth closed, looking up a little as if listening.
+3. The same pose as cell 2, mouth open talking, like the placeholder.
+4. The same pose as cell 2, mouth small and round, like the placeholder.
+5. Sad and crying like the placeholder: worried brows, eyes full of big tears, small tear streams, a few small tear drops and splashes on the ground in the same places as the placeholder's.
+6. The same crying pose as cell 5; only the tears and drops change like the placeholder.
+7. The same crying pose as cell 5; only the tears and drops change like the placeholder.
+8. The same crying pose as cell 5; only the tears and drops change like the placeholder.
+9. Dazed like the placeholder: a dark bruise-grey patch over one eye, one eye shut, mouth open, a big pale-blue sweat drop above the head where the placeholder has it.
+10. Crouching low and growling like the placeholder: angry slanted eyes, mouth open showing small fangs, mane bristling.
+Any cell after these: plain magenta, empty.

@@ -1,0 +1,39 @@
+# Ủng hộ (docs/rules/donate.md). Từ chối của webhook và trang quản trị; thư cảm ơn dịch lúc tạo thư.
+[donate]
+webhook_off = "Server chưa bật nhận ủng hộ tự động"
+bad_signature = "Chữ ký không hợp lệ"
+no_donation = "Không có giao dịch %{id}"
+not_assignable = "Giao dịch đang ở trạng thái %{status}: không chọn người nhận khác được"
+not_retryable = "Giao dịch đang ở trạng thái %{status}: không gửi lại được"
+not_ignorable = "Giao dịch đang ở trạng thái %{status}: không bỏ qua được"
+maybe_sent = "Giao dịch lỗi lúc gửi quà, quà có thể đã tới: bấm Gửi lại (không cộng Kim hai lần)"
+no_account = "Không có tài khoản %{username}"
+no_character = "Tài khoản %{username} chưa tạo nhân vật"
+kim_too_much = "Kim tối đa %{max} mỗi lần"
+note_too_long = "Ghi chú tối đa %{max} ký tự"
+webhook_key_length = "Khoá webhook dài từ %{min} tới %{max} ký tự"
+webhook_key_chars = "Khoá webhook chỉ gồm chữ không dấu, số và ký hiệu, không có dấu cách"
+
+[donate.mail]
+title = "Cảm ơn bạn đã ủng hộ"
+body = "Cảm ơn bạn đã ủng hộ %{amount} đồng cho Anh Hùng Loạn Thế! Ban quản trị gửi bạn món quà nhỏ này."
+body_promo = "Cảm ơn bạn đã ủng hộ %{amount} đồng cho Anh Hùng Loạn Thế trong đợt %{promo}! Ban quản trị gửi bạn món quà nhỏ này."
+milestone_title = "Quà mốc ủng hộ"
+milestone_body = "Chúc mừng bạn đã ủng hộ đủ mốc %{amount} đồng! Ban quản trị gửi bạn phần quà của mốc này."
+
+# Notice khi Kim được cộng thẳng vào nhân vật (via_mail = false), chỉ người đang online thấy.
+[donate.notice]
+credited = "Cảm ơn bạn đã ủng hộ %{amount} đồng cho Anh Hùng Loạn Thế! Bạn nhận được %{kim} Kim."
+credited_promo = "Cảm ơn bạn đã ủng hộ %{amount} đồng cho Anh Hùng Loạn Thế trong đợt %{promo}! Bạn nhận được %{kim} Kim."
+
+# Trạng thái giao dịch (trang quản trị).
+[donate.status]
+processing = "Đang gửi quà"
+credited = "Đã gửi quà"
+no_match = "Không khớp tài khoản"
+no_character = "Chưa có nhân vật"
+below_min = "Dưới mức tối thiểu"
+disabled = "Lúc đang tắt"
+outgoing = "Tiền ra"
+failed = "Lỗi"
+ignored = "Đã bỏ qua"

@@ -1,0 +1,8 @@
+Edit in.png. It is a sprite sheet: one game character in several poses, on a flat magenta (#FF00FF) background.
+
+Do exactly this and nothing else:
+1. Delete every black/dark OVAL GROUND SHADOW under the character. Where the shadow was, put flat magenta (#FF00FF) again. The feet, boots, dark trousers, robe hem, cape and weapon that touched or overlapped the shadow must stay complete, with their own clean outline and their own lighter fill, so each dark leg can be told apart from the background.
+2. Delete dust puffs, small wind curls and smoke wisps on the ground, and the straight horizontal speed lines cut into the back of the dashing pose; finish the outline of the body, hair, ears, tail or clothes there with a clean closed line. Keep the big weapon slash / fire trail and the hit star.
+3. The background is one perfectly flat magenta (#FF00FF): no gradient, no glow, no tint on the character's edges.
+
+Keep the canvas size, the position and size of every pose, the face, the clothes, the weapon, the colours and the drawing style exactly as they are. Do not redesign, move, add or remove any character. If one pose lacks the weapon that all the other poses hold, draw that same weapon in its hand there. Save the result as out.png in this folder with the same pixel size as in.png.

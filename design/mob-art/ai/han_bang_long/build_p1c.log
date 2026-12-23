@@ -1,0 +1,27 @@
+cảnh báo: /Volumes/D/TEST/co-lau-loan-the/design/mob-art/ai/han_bang_long/codex_battle.png nhỏ hơn tấm (0.86×), khung bị phóng to nên mềm hơn
+cảnh báo: /Volumes/D/TEST/co-lau-loan-the/design/mob-art/ai/han_bang_long/codex_battle.png nhỏ hơn tấm (0.86×), khung bị phóng to nên mềm hơn
+walk_fit 0.99: hệ số từng ô [0.898, 0.906, 0.874, 0.895, 0.873, 0.904, 0.884, 0.901]
+chỉnh cả tấm trận: S ×1.0, V sáng ×1.0, V gamma 1.0, S viền ×1.0, đậm vùng tối k 0.75
+nét trận 60.2, khuôn 71.1 -> làm nét 1 lượt
+nét đi 65.3, khuôn 68.2
+xóa chấm tối lẻ: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0]
+màu so dáng đứng: trận (1.016, 1.0, 0.986, 1) đi (0.98, 1.0, 0.971, 1)
+khung            cỡ       viền V  S   | thân V  S   | tối  | màu  | bóng a | lệch
+trận breathe1    259x244  0.43 0.67 | 0.80 0.49 | 0.03 | 3958 |   255  | colours
+trận breathe2    259x243  0.43 0.67 | 0.80 0.49 | 0.03 | 3945 |   255  | colours
+trận cell0       259x245  0.43 0.67 | 0.80 0.49 | 0.03 | 3943 |   255  | colours
+trận cell1       328x257  0.45 0.60 | 0.96 0.43 | 0.03 | 4281 |   255  | fill_v colours
+trận cell2       307x243  0.42 0.66 | 0.78 0.47 | 0.05 | 3816 |    64  | colours shadow_alpha
+trận cell3       234x263  0.43 0.67 | 0.79 0.48 | 0.05 | 3874 |   225  | colours
+trận cell4       270x250  0.41 0.65 | 0.79 0.47 | 0.05 | 4022 |   255  | colours
+trận cell5       357x241  0.44 0.68 | 0.78 0.49 | 0.05 | 4102 |   255  | colours
+trận cell6       229x240  0.43 0.68 | 0.80 0.45 | 0.06 | 3829 |   255  | colours
+đi 0             220x228  0.38 0.65 | 0.76 0.47 | 0.05 | 2914 |   255  | ok
+đi 1             223x233  0.42 0.61 | 0.77 0.47 | 0.05 | 2953 |   255  | ok
+đi 2             214x224  0.43 0.61 | 0.78 0.47 | 0.05 | 3025 |   255  | ok
+đi 3             225x234  0.40 0.64 | 0.78 0.48 | 0.05 | 3009 |   255  | ok
+đi 4             217x228  0.39 0.64 | 0.78 0.48 | 0.05 | 2825 |   255  | ok
+đi 5             221x235  0.41 0.65 | 0.78 0.48 | 0.05 | 3108 |   255  | ok
+đi 6             218x229  0.43 0.61 | 0.78 0.47 | 0.05 | 3016 |   255  | ok
+đi 7             222x237  0.40 0.64 | 0.78 0.48 | 0.06 | 3061 |   255  | ok
+han_bang_long khung lệch: 9

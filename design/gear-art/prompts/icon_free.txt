@@ -1,0 +1,16 @@
+Use the image generation tool in EDIT mode on grid_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+grid_in.png has two square cells on a flat magenta #FF00FF background:
+- LEFT cell: a bag icon drawn by the game's own artist (2D chibi mobile RPG, Adobe Flash vector style). It is ONLY the reference for drawing style, line weight, shading and size. Leave it unchanged. Do NOT copy its object or its shape;
+- RIGHT cell: empty. Draw there the bag icon of a NEW legendary top-tier {kind}, "{new}": {desc}
+
+The new {kind} must NOT look like any existing {kind} of the game: {avoid}. Same scale as the left icon: big and bold, filling the right cell, the ends may run off the cell edges like the left icon.
+
+Drawing style, exactly like the left icon:
+- a THICK, DARK, even outer contour (dark cobalt navy on blue and white parts, dark brown on gold parts, never pure black, never pale);
+- BOLD, FEW, BIG clear shapes; inner lines thinner, smooth, tapered, a few long strokes only;
+- each shape shaded with a simple smooth gradient from a darker edge to a lighter middle, ONE long clean white gloss streak per part, one bright highlight per gem;
+- crisp clean vector edges, no grain, no noise, no blur, no sparkles, no glow haze, no tiny strands.
+
+{colours}
+Keep flat magenta #FF00FF everywhere outside the two icons; no frame, no box, no text, no ground shadow.

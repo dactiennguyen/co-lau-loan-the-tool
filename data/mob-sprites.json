@@ -1,0 +1,445 @@
+{
+ "source": "captures/battles, app/cllt.db, cllt.db của app máy bàn; game-server/tools/sprites-from-battles.ts",
+ "sprites": {
+  "Ác Ma Nhất Cấp": {
+   "sprite": 100750,
+   "battles": 2
+  },
+  "Ác Ma Nhị Cấp": {
+   "sprite": 100760,
+   "battles": 2
+  },
+  "Ác Ma Tam Cấp": {
+   "sprite": 100770,
+   "battles": 2
+  },
+  "Ác Ma Tứ Cấp": {
+   "sprite": 100780,
+   "battles": 2
+  },
+  "Bạch Hổ Thống Lĩnh": {
+   "sprite": 101010,
+   "battles": 273
+  },
+  "Báo Đen": {
+   "sprite": 100600,
+   "battles": 2567
+  },
+  "Báo Đốm": {
+   "sprite": 100440,
+   "battles": 2017
+  },
+  "Báo Hồng": {
+   "sprite": 100460,
+   "battles": 320
+  },
+  "Báo Xanh": {
+   "sprite": 100450,
+   "battles": 6
+  },
+  "Cá Sấu": {
+   "sprite": 100100,
+   "battles": 1473
+  },
+  "Cam Xà": {
+   "sprite": 100550,
+   "battles": 19
+  },
+  "Chỉ Huy Sơn Tặc": {
+   "sprite": 100070,
+   "battles": 948
+  },
+  "Chim Điên": {
+   "sprite": 100080,
+   "battles": 1975
+  },
+  "Cóc Tía": {
+   "sprite": 100110,
+   "battles": 3139
+  },
+  "Cóc Xanh": {
+   "sprite": 100050,
+   "battles": 327
+  },
+  "Cua Càng": {
+   "sprite": 100060,
+   "battles": 427
+  },
+  "Dơi Tím": {
+   "sprite": 100230,
+   "battles": 4312
+  },
+  "Đại Địa Cự Hùng": {
+   "sprite": 100290,
+   "battles": 2
+  },
+  "Đại Yêu Dê": {
+   "sprite": 100410,
+   "battles": 677
+  },
+  "Đàm Xuyên": {
+   "sprite": 101050,
+   "battles": 191
+  },
+  "Độc Điểu": {
+   "sprite": 100320,
+   "battles": 2082
+  },
+  "Độc Hoa": {
+   "sprite": 100330,
+   "battles": 24192
+  },
+  "Độc Xà": {
+   "sprite": 100520,
+   "battles": 1
+  },
+  "Gà Điên": {
+   "sprite": 100000,
+   "battles": 16
+  },
+  "Gà Lửa": {
+   "sprite": 100190,
+   "battles": 764
+  },
+  "Gà Tinh": {
+   "sprite": 100200,
+   "battles": 590
+  },
+  "Gà Trống Yêu Tinh": {
+   "sprite": 100210,
+   "battles": 2005
+  },
+  "Hà Văn Dực": {
+   "sprite": 101060,
+   "battles": 12
+  },
+  "Hào Trưởng phía Bắc": {
+   "sprite": 100660,
+   "battles": 38
+  },
+  "Hào Trưởng phía Nam": {
+   "sprite": 100660,
+   "battles": 38
+  },
+  "Heo Lửa": {
+   "sprite": 100140,
+   "battles": 5059
+  },
+  "Heo Mọi": {
+   "sprite": 100010,
+   "battles": 177
+  },
+  "Heo Tím": {
+   "sprite": 100160,
+   "battles": 3245
+  },
+  "Heo Tinh": {
+   "sprite": 100470,
+   "battles": 23
+  },
+  "Hỏa Điểu": {
+   "sprite": 100300,
+   "battles": 903
+  },
+  "Hỏa Hầu": {
+   "sprite": 100090,
+   "battles": 4554
+  },
+  "Hoa Hồng Gai": {
+   "sprite": 100240,
+   "battles": 410
+  },
+  "Hỏa Hồng Trư": {
+   "sprite": 100470,
+   "battles": 2
+  },
+  "Hỏa Linh Chiến Binh": {
+   "sprite": 100650,
+   "battles": 1
+  },
+  "Hổ Nanh Kiếm": {
+   "sprite": 100570,
+   "battles": 32092
+  },
+  "Hổ Vằn": {
+   "sprite": 100560,
+   "battles": 824
+  },
+  "Hồng Xà": {
+   "sprite": 100540,
+   "battles": 2484
+  },
+  "Huyết Độc Hoa": {
+   "sprite": 100340,
+   "battles": 3284
+  },
+  "Huyết Lang": {
+   "sprite": 100120,
+   "battles": 3411
+  },
+  "Kẻ Gây Rối": {
+   "sprite": 100020,
+   "battles": 172
+  },
+  "Kẻ Quấy Phá": {
+   "sprite": 100070,
+   "battles": 797
+  },
+  "Khỉ Đầu Đàn": {
+   "sprite": 100150,
+   "battles": 5
+  },
+  "Lam Linh": {
+   "sprite": 100250,
+   "battles": 2431
+  },
+  "Lão Yêu Dê": {
+   "sprite": 100420,
+   "battles": 1255
+  },
+  "Lính Bạch Nham": {
+   "sprite": 100660,
+   "battles": 18
+  },
+  "Lính Hồng Giang": {
+   "sprite": 100660,
+   "battles": 25
+  },
+  "Lính Huyền Hồ": {
+   "sprite": 100660,
+   "battles": 8
+  },
+  "Lính Lam Lĩnh": {
+   "sprite": 100660,
+   "battles": 3
+  },
+  "Lính Nguyệt Đàm": {
+   "sprite": 100660,
+   "battles": 7
+  },
+  "Lính thành Vọng Nguyệt": {
+   "sprite": 100660,
+   "battles": 9
+  },
+  "Lính Tiên Cốc": {
+   "sprite": 100660,
+   "battles": 19
+  },
+  "Ma Binh Nhất Cấp": {
+   "sprite": 100680,
+   "battles": 2
+  },
+  "Ma Binh Nhị Cấp": {
+   "sprite": 100710,
+   "battles": 2
+  },
+  "Ma Binh Tam Cấp": {
+   "sprite": 100720,
+   "battles": 2
+  },
+  "Ma Binh Tứ Cấp": {
+   "sprite": 100730,
+   "battles": 2
+  },
+  "Ma Tướng Nhất Cấp": {
+   "sprite": 100690,
+   "battles": 2
+  },
+  "Ma Tướng Nhị Cấp": {
+   "sprite": 100700,
+   "battles": 2
+  },
+  "Mãnh Hổ": {
+   "sprite": 100580,
+   "battles": 505
+  },
+  "Mầm Yêu": {
+   "sprite": 100130,
+   "battles": 1412
+  },
+  "Mộc Linh": {
+   "sprite": 100260,
+   "battles": 685
+  },
+  "Nguyễn Bá Dực": {
+   "sprite": 101050,
+   "battles": 5
+  },
+  "Ngưu Ma Thống Lĩnh": {
+   "sprite": 100220,
+   "battles": 2
+  },
+  "Phó Tướng Hồng Giang": {
+   "sprite": 101060,
+   "battles": 28
+  },
+  "Phó tướng Trác Nham": {
+   "sprite": 101060,
+   "battles": 4
+  },
+  "Phó Tướng Trịnh Mộc": {
+   "sprite": 101070,
+   "battles": 18
+  },
+  "Quái Điểu": {
+   "sprite": 100310,
+   "battles": 10835
+  },
+  "Quái Nhân": {
+   "sprite": 100630,
+   "battles": 5505
+  },
+  "Quái Nhân Đầu Trọc": {
+   "sprite": 100640,
+   "battles": 1795
+  },
+  "Sói Xám": {
+   "sprite": 100040,
+   "battles": 313
+  },
+  "Sơn Tặc": {
+   "sprite": 100030,
+   "battles": 425
+  },
+  "Tê Giác Tinh": {
+   "sprite": 100510,
+   "battles": 26
+  },
+  "Tê Giác Yêu Vương": {
+   "sprite": 100510,
+   "battles": 1
+  },
+  "Thạch Khôi": {
+   "sprite": 101050,
+   "battles": 69
+  },
+  "Thanh Xà": {
+   "sprite": 100280,
+   "battles": 1304
+  },
+  "Thỏ Hồng": {
+   "sprite": 100480,
+   "battles": 1999
+  },
+  "Thỏ Tím": {
+   "sprite": 100500,
+   "battles": 21
+  },
+  "Thỏ Xanh": {
+   "sprite": 100490,
+   "battles": 24
+  },
+  "Thủ Lĩnh Sơn Tặc": {
+   "sprite": 100070,
+   "battles": 41
+  },
+  "Thủy Linh": {
+   "sprite": 100270,
+   "battles": 23
+  },
+  "Thủy Xà": {
+   "sprite": 100530,
+   "battles": 4003
+  },
+  "Tiên phong Bạch Nham": {
+   "sprite": 101060,
+   "battles": 34
+  },
+  "Tiên phong Hồng Giang": {
+   "sprite": 101060,
+   "battles": 22
+  },
+  "Tiểu Mã Diện": {
+   "sprite": 100430,
+   "battles": 41
+  },
+  "Tiểu Yêu Dê": {
+   "sprite": 100400,
+   "battles": 885
+  },
+  "Tướng Hoàng Nghị": {
+   "sprite": 101060,
+   "battles": 16
+  },
+  "Tướng hộ vệ": {
+   "sprite": 101060,
+   "battles": 16
+  },
+  "Tướng Hùng Liệt": {
+   "sprite": 101050,
+   "battles": 55
+  },
+  "Tướng Nham Hổ": {
+   "sprite": 101050,
+   "battles": 366
+  },
+  "Tướng phe Thiết Hổ": {
+   "sprite": 101060,
+   "battles": 26
+  },
+  "Tướng quân Lạc Cốc": {
+   "sprite": 101060,
+   "battles": 18
+  },
+  "Tướng Quân Lam Lĩnh": {
+   "sprite": 101060,
+   "battles": 1
+  },
+  "Tướng Quân Nguyệt Đàm": {
+   "sprite": 101060,
+   "battles": 5
+  },
+  "Tướng Tạ Hùng": {
+   "sprite": 101060,
+   "battles": 19
+  },
+  "Tướng Thiết Hổ": {
+   "sprite": 101050,
+   "battles": 36
+  },
+  "Tướng Thiết Kích": {
+   "sprite": 101050,
+   "battles": 166
+  },
+  "Tướng thủ thành": {
+   "sprite": 101070,
+   "battles": 23
+  },
+  "Tướng Trấn Vũ": {
+   "sprite": 101050,
+   "battles": 343
+  },
+  "Tướng Vũ Kình": {
+   "sprite": 101050,
+   "battles": 474
+  },
+  "Tướng Xích Vũ": {
+   "sprite": 101050,
+   "battles": 33
+  },
+  "Vệ Xích": {
+   "sprite": 101050,
+   "battles": 1
+  },
+  "Võ Quan Đinh Mộc": {
+   "sprite": 101050,
+   "battles": 31
+  },
+  "Voi Điên": {
+   "sprite": 100610,
+   "battles": 2280
+  },
+  "Voi Mập": {
+   "sprite": 100170,
+   "battles": 1667
+  },
+  "Yêu Cáo Chiến Binh": {
+   "sprite": 100390,
+   "battles": 1084
+  },
+  "Yêu Cáo Chiến Sĩ": {
+   "sprite": 100380,
+   "battles": 422
+  }
+ }
+}

@@ -1,0 +1,30 @@
+# Đập trứng, mở rương (docs/rules/open.md).
+# Lỗi: core::open::OpenError; thông báo: core::open::OpenNotice, dòng quà gộp core::open::OpenRow.
+[open]
+not_openable = "%{item} không mở được"
+# Project đặt, theo câu Chế tạo của game gốc "Cần đạt cấp 51 mới chế tạo được Áo Bậc II".
+level_to_open = "Cần đạt cấp %{level} mới mở được %{item}"
+# Game gốc: "cần 3 ô trống" trong mô tả trứng.
+need_room = "Cần ít nhất %{slots} ô trống trong hành trang để đập trứng"
+lack_fee = "Bạn không đủ %{currency} để đập trứng"
+# Hộp chọn loại đồ (project đặt).
+choose_needs_update = "Hãy cập nhật bản game mới nhất để chọn loại đồ trong %{item}"
+not_offered = "Hộp này không có loại đồ bạn chọn, hãy mở lại"
+
+received_gear = "Bạn vừa nhận được 1 %{item}"
+received_gear_plus = "Bạn vừa nhận được 1 %{item} +%{plus}"
+received_money = "Bạn vừa nhận được %{amount} %{currency}"
+received = "Bạn vừa nhận được %{qty} %{item}"
+# Món phí 0 (project đặt: game gốc chưa đo).
+opened = "Mở %{item} thành công"
+# Như game gốc.
+smashed = "Đập %{item} thành công, trừ %{fee} %{currency}"
+
+# Mở nhiều trong một lần (project đặt, game gốc chỉ đập từng quả).
+received_many = "Nhận: %{list}"
+opened_many = "Mở %{count} %{item} thành công"
+smashed_many = "Đập %{count} %{item} thành công, trừ %{fee} %{currency}"
+stopped = "%{reason}. Đã dừng, mở được %{after}/%{asked}"
+row = "%{qty} × %{item}"
+row_plus = "%{qty} × %{item} +%{plus}"
+row_money = "%{amount} %{currency}"

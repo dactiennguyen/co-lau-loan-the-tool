@@ -1,0 +1,24 @@
+*.apk
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+!.env.*.example
+scratchpad/
+captures/
+reports/
+__pycache__/
+*.pyc
+.DS_Store
+.cache/
+/game-assets/
+
+# Trang quản trị (admin/): không commit thư viện và bản build.
+/admin/node_modules/
+/admin/dist/
+/admin/*.tsbuildinfo
+
+# REA scratch: JNI trace dumps
+jni-out/

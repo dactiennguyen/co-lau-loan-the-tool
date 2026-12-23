@@ -1,0 +1,24 @@
+Use the image generation tool in EDIT mode on grid_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it). pose.png is only a pose reference, do not edit it.
+
+grid_in.png is a 3 x 2 grid of equal square cells on a flat magenta #FF00FF background (no lines between cells):
+- cell 1 (top left): a chibi woman from a 2D mobile RPG wearing the approved level-151 outfit. It is the reference for the DESIGN and COLOURS. Leave it unchanged;
+- the next 5 cells: one animation pose per cell. The character's body is a flat pure cyan #00FFFF mannequin with slightly darker lines inside that show the limbs (round shape at the top = head, then neck, torso, two arms with hands, two legs with feet). The current armour layer is drawn over it, but it fits BADLY: the flat pure cyan #00FFFF arms, hands, legs or feet stick out beside the sleeves, gloves and boots, or an extra glove is drawn where the body has no hand. The flat pure blue #0000FF area is the face and must stay free. Any later cells are empty.
+pose.png has the same cells in the same places and shows the same body in an older outfit: look there to see where each arm, hand, leg and foot really is.
+
+In each of those 5 cells redraw the armour so it is really WORN by that mannequin:
+- exactly two arms: every sleeve, arm guard and glove lies exactly ON a flat pure cyan #00FFFF arm, with the same direction, length and width as that arm and reaching over the whole hand to the fingertips. Erase every glove, hand or sleeve of the old armour that is not on a flat pure cyan #00FFFF arm, and draw the missing ones on the arms that are bare now. Hands are always gloves in the outfit's glove colour, in the hand's own shape (closed fist or open palm), never bare skin (if cell 1 shows bare hands, draw gloves in the colour of its sleeves or bracers, the same on every cell);
+- no loose pieces: every ribbon, scarf, feather and cape is one whole piece joined to the outfit, never a separate tip floating in the air;
+- legs and feet: trousers, knee guards and boots lie exactly ON the flat pure cyan #00FFFF legs and feet, same position and width; the soles end exactly where the flat pure cyan #00FFFF feet end; no flat pure cyan #00FFFF edge shows beside a leg or boot;
+- torso: the chest piece, back, belt and skirt sit centred on the flat pure cyan #00FFFF torso and cover it completely, shoulders and waist too; the collar sits right under the head with only a short neck visible;
+- after your edit the ONLY flat pure cyan #00FFFF still visible is the head and a short neck. No flat pure cyan #00FFFF rim may be left around arms, hands, torso, legs or feet;
+- the armour must not cover the flat pure cyan #00FFFF head: no collar, shoulder guard, ribbon or feather over the cheeks, mouth, chin or eyes. Only a raised arm that the mannequin itself holds in front of the head is drawn there;
+- keep the body pose, size and position exactly: do not move, scale or turn the mannequin, the face area or the armour as a whole;
+- keep the design of cell 1: same chest emblem, shoulder guards, belt, skirt, trousers, boots, gloves, ribbons, same colours and same trim. Cape, ribbons and feathers keep flowing as they do now. In cells seen from the back the chest emblem is not visible.
+
+Outfit: Woman, armour: a black lacquered armoured dress: fitted cuirass with the same sun emblem and topaz framed by a silver crescent, smaller rounded shoulder guards with a gold sun-ray rim, a skirt of four or five big black lacquer petals with gold rims and silver crescent hems, the same two charcoal cloth tails behind, black gloves and high black boots with gold cuffs. DARK BASE: the under-dress and legs are dark charcoal grey.
+
+Do NOT draw a head, hair, face, skin or weapon. Nothing may overlap the flat pure blue #0000FF area. Keep the flat magenta #FF00FF background with no gradient and no glow; no grid lines, no text, no ground shadow. Leave cell 1 and the empty cells unchanged.
+
+STYLE (same as cell 1): bright, clean casual mobile-RPG card art. One bold, smooth, even outline around every armour shape, in a dark shade of the fill colour (near-black charcoal around black and grey, dark slate grey around silver, dark bronze around gold), never pure black. Plates are big smooth lacquered shapes with a three-tone gradient and one broad white highlight; silver is polished with one white glint; the sun and the moons are single smooth shapes (no fine rays, no engraving). NO grain, NO noise, NO texture, NO blur, NO specks, NO jagged or lumpy lines.
+
+EXTRA for this sheet: in the two bent-forward cells the soles of both boots end exactly at the bottom edge of the mannequin's feet, never lower, and the legs are as long as the mannequin's legs. No ribbon, scarf or strap may cross the head: erase the dark ribbon that hangs over the head and face in those cells.

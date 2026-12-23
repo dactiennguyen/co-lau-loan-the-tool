@@ -1,0 +1,323 @@
+//! `Store` trên PostgreSQL (sqlx); migration tự chạy trong `PgStore::connect` (`docs/rules/storage.md`).
+
+use sqlx::postgres::{PgPool, PgPoolOptions, PgRow};
+use sqlx::Row;
+
+mod activity;
+mod admin;
+mod alerts;
+mod announce;
+mod arena;
+mod boss;
+mod clan;
+mod clan_war;
+mod config;
+mod device;
+mod donate;
+mod email;
+mod friends;
+mod gift;
+mod gold_bar;
+mod history;
+mod login_tokens;
+mod mail;
+mod market;
+mod metrics;
+mod player;
+mod ranking;
+mod referral;
+mod register_guard;
+mod restore;
+mod snow;
+mod social;
+mod spend;
+mod stats;
+mod welfare;
+
+pub(crate) use player::{bag_rows, load_player, save_bag};
+
+use game_core::model::{Account, BagItem, Character, PinLock};
+
+use crate::{BoxFuture, Store, StoreError, Update};
+
+const CHARACTER_COLUMNS: &str =
+    "id, username, name, element, level, exp, hp, xu, xu_khoa, kim, map_id, x, y, appearance, \
+     points, skill_points, p_power, p_agility, p_inner, p_vitality, exp_x2_until, bag_extra, hide_hat, \
+     keep_spot, duel_wins, duel_losses, fame, title, title_until, gold_bar, hide_costume, \
+     exp_lock_until, hide_stats, pin_salt, pin_hash, pin_open_until, pin_device, \
+     pin_fails, pin_blocked_until, pin_set_at, pin_auto_minutes";
+
+pub(crate) const ACCOUNT_COLUMNS: &str =
+    "username, full_name, birth_date, email, salt, hash, iterations, locked_until, lock_reason, \
+     email_verified_at";
+
+pub(crate) fn account_row(r: &PgRow) -> Result<Account, StoreError> {
+    Ok(Account {
+        username: r.get("username"),
+        full_name: r.get("full_name"),
+        birth_date: r.get("birth_date"),
+        email: r.get("email"),
+        salt: fixed(r.get("salt"))?,
+        hash: fixed(r.get("hash"))?,
+        iterations: r.get::<i32, _>("iterations") as u32,
+        locked_until: r.get::<Option<i64>, _>("locked_until").map(|t| {
+            if t == i64::MAX {
+                u64::MAX
+            } else {
+                t.max(0) as u64
+            }
+        }),
+        lock_reason: r.get("lock_reason"),
+        email_verified_at: r
+            .get::<Option<i64>, _>("email_verified_at")
+            .map(|t| t.max(0) as u64),
+    })
+}
+
+/// Thêm tài khoản (trong pool hay trong một transaction); tên đã có thì `UsernameTaken`.
+pub(crate) async fn add_account<'c>(
+    db: impl sqlx::PgExecutor<'c>,
+    a: &Account,
+) -> Result<(), StoreError> {
+    let r = sqlx::query(
+        "INSERT INTO accounts (username, full_name, birth_date, email, salt, hash, iterations)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)",
+    )
+    .bind(&a.username)
+    .bind(&a.full_name)
+    .bind(&a.birth_date)
+    .bind(&a.email)
+    .bind(&a.salt[..])
+    .bind(&a.hash[..])
+    .bind(a.iterations as i32)
+    .execute(db)
+    .await;
+    match r {
+        Ok(_) => Ok(()),
+        Err(e) if unique_violation(&e).is_some() => Err(StoreError::UsernameTaken),
+        Err(e) => Err(backend(e)),
+    }
+}
+
+pub struct PgStore {
+    pool: PgPool,
+}
+
+impl PgStore {
+    /// Số kết nối tối đa khi không đặt `GAME_DB_CONNECTIONS`.
+    pub const DEFAULT_CONNECTIONS: u32 = 10;
+
+    pub async fn connect(url: &str) -> Result<Self, String> {
+        Self::connect_with(url, Self::DEFAULT_CONNECTIONS).await
+    }
+
+    /// `connections`: số kết nối tối đa tới PostgreSQL (mỗi thao tác của người chơi giữ một kết nối suốt transaction).
+    pub async fn connect_with(url: &str, connections: u32) -> Result<Self, String> {
+        let pool = PgPoolOptions::new()
+            .max_connections(connections.max(1))
+            .connect(url)
+            .await
+            .map_err(|e| format!("Không kết nối được PostgreSQL: {e}"))?;
+        sqlx::migrate!("./migrations")
+            .run(&pool)
+            .await
+            .map_err(|e| format!("Migration lỗi: {e}"))?;
+        Ok(Self { pool })
+    }
+
+    pub fn pool(&self) -> &PgPool {
+        &self.pool
+    }
+}
+
+/// Số ghi vào cột INTEGER, SMALLINT, BIGINT: lớn quá thì chặn ở mức tối đa thay vì quấn thành số âm.
+fn int(v: u32) -> i32 {
+    v.min(i32::MAX as u32) as i32
+}
+
+fn small(v: u16) -> i16 {
+    v.min(i16::MAX as u16) as i16
+}
+
+pub(crate) fn big(v: u64) -> i64 {
+    v.min(i64::MAX as u64) as i64
+}
+
+pub(crate) fn backend(e: sqlx::Error) -> StoreError {
+    StoreError::Backend(e.to_string())
+}
+
+fn unique_violation(e: &sqlx::Error) -> Option<String> {
+    let db = e.as_database_error()?;
+    (db.code().as_deref() == Some("23505")).then(|| db.constraint().unwrap_or("").to_string())
+}
+
+pub(crate) fn character_row(r: &PgRow) -> Result<Character, StoreError> {
+    Ok(Character {
+        id: r.get("id"),
+        username: r.get("username"),
+        name: r.get("name"),
+        element: r.get::<i16, _>("element") as u8,
+        level: r.get::<i32, _>("level") as u16,
+        exp: r.get::<i64, _>("exp") as u64,
+        hp: r.get::<i32, _>("hp") as u32,
+        xu: r.get::<i64, _>("xu") as u64,
+        xu_khoa: r.get::<i64, _>("xu_khoa") as u64,
+        kim: r.get::<i64, _>("kim") as u64,
+        map: r.get::<i32, _>("map_id") as u16,
+        x: r.get::<i32, _>("x") as u16,
+        y: r.get::<i32, _>("y") as u16,
+        appearance: fixed(r.get("appearance"))?,
+        points: r.get::<i32, _>("points") as u32,
+        skill_points: r.get::<i32, _>("skill_points") as u32,
+        alloc: ["p_power", "p_agility", "p_inner", "p_vitality"]
+            .map(|col| r.get::<i16, _>(col) as u16),
+        exp_x2_until: r.get::<i64, _>("exp_x2_until").max(0) as u64,
+        exp_lock_until: r.get::<i64, _>("exp_lock_until").max(0) as u64,
+        bag_extra: r.get::<i16, _>("bag_extra").clamp(0, u8::MAX as i16) as u8,
+        hide_hat: r.get("hide_hat"),
+        hide_costume: r.get("hide_costume"),
+        hide_stats: r.get("hide_stats"),
+        pin_lock: pin_lock(r)?,
+        keep_spot: r.get("keep_spot"),
+        duel_wins: r.get::<i32, _>("duel_wins").max(0) as u32,
+        duel_losses: r.get::<i32, _>("duel_losses").max(0) as u32,
+        fame: r.get::<i64, _>("fame").clamp(0, u32::MAX as i64) as u32,
+        title: r.get::<i32, _>("title").max(0) as u32,
+        title_until: r.get::<i64, _>("title_until").max(0) as u64,
+        gold_bar: r.get::<i64, _>("gold_bar").max(0) as u64,
+    })
+}
+
+/// Hai cột mã cùng NULL là chưa đặt mã khoá đồ (ràng buộc `pin_lock_whole`).
+fn pin_lock(r: &PgRow) -> Result<Option<PinLock>, StoreError> {
+    let (Some(salt), Some(hash)) = (
+        r.get::<Option<Vec<u8>>, _>("pin_salt"),
+        r.get::<Option<Vec<u8>>, _>("pin_hash"),
+    ) else {
+        return Ok(None);
+    };
+    Ok(Some(PinLock {
+        salt: fixed(salt)?,
+        hash: fixed(hash)?,
+        set_at: r.get::<i64, _>("pin_set_at").max(0) as u64,
+        auto_minutes: r
+            .get::<Option<i32>, _>("pin_auto_minutes")
+            .map(|m| m.max(0) as u32),
+        open_until: r.get::<i64, _>("pin_open_until").max(0) as u64,
+        device: r.get("pin_device"),
+        fails: r.get::<i32, _>("pin_fails").max(0) as u32,
+        blocked_until: r.get::<i64, _>("pin_blocked_until").max(0) as u64,
+    }))
+}
+
+fn fixed<const N: usize>(v: Vec<u8>) -> Result<[u8; N], StoreError> {
+    v.try_into()
+        .map_err(|_| StoreError::Backend(format!("cột băm/muối không đủ {N} byte")))
+}
+
+impl Store for PgStore {
+    fn find_account<'a>(
+        &'a self,
+        username: &'a str,
+    ) -> BoxFuture<'a, Result<Option<Account>, StoreError>> {
+        Box::pin(async move {
+            let row = sqlx::query(&format!(
+                "SELECT {ACCOUNT_COLUMNS} FROM accounts WHERE username = $1"
+            ))
+            .bind(username)
+            .fetch_optional(&self.pool)
+            .await
+            .map_err(backend)?;
+            row.as_ref().map(account_row).transpose()
+        })
+    }
+
+    fn insert_account(&self, a: Account) -> BoxFuture<'_, Result<(), StoreError>> {
+        Box::pin(async move { add_account(&self.pool, &a).await })
+    }
+
+    fn character<'a>(
+        &'a self,
+        username: &'a str,
+    ) -> BoxFuture<'a, Result<Option<Character>, StoreError>> {
+        Box::pin(async move {
+            let row = sqlx::query(&format!(
+                "SELECT {CHARACTER_COLUMNS} FROM characters WHERE username = $1"
+            ))
+            .bind(username)
+            .fetch_optional(&self.pool)
+            .await
+            .map_err(backend)?;
+            row.as_ref().map(character_row).transpose()
+        })
+    }
+
+    fn insert_character(
+        &self,
+        mut c: Character,
+        bag: Vec<BagItem>,
+    ) -> BoxFuture<'_, Result<Character, StoreError>> {
+        Box::pin(async move {
+            let mut tx = self.pool.begin().await.map_err(backend)?;
+            let r = sqlx::query_scalar::<_, i64>(
+                "INSERT INTO characters
+                     (username, name, element, level, exp, hp, xu, map_id, x, y, appearance, xu_khoa, kim)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING id",
+            )
+            .bind(&c.username)
+            .bind(&c.name)
+            .bind(c.element as i16)
+            .bind(c.level as i32)
+            .bind(big(c.exp))
+            .bind(int(c.hp))
+            .bind(big(c.xu))
+            .bind(c.map as i32)
+            .bind(c.x as i32)
+            .bind(c.y as i32)
+            .bind(&c.appearance[..])
+            .bind(big(c.xu_khoa))
+            .bind(big(c.kim))
+            .fetch_one(&mut *tx)
+            .await;
+            c.id = match r {
+                Ok(id) => id,
+                Err(e) => {
+                    return match unique_violation(&e).as_deref() {
+                        Some("characters_one_per_account") => Err(StoreError::HasCharacter),
+                        Some("characters_name") => Err(StoreError::NameTaken),
+                        _ => Err(backend(e)),
+                    }
+                }
+            };
+            save_bag(&mut tx, c.id, &[], &bag).await?;
+            tx.commit().await.map_err(backend)?;
+            Ok(c)
+        })
+    }
+
+    fn bag(&self, character_id: i64) -> BoxFuture<'_, Result<Vec<BagItem>, StoreError>> {
+        Box::pin(async move {
+            let mut db = self.pool.acquire().await.map_err(backend)?;
+            bag_rows(&mut db, character_id).await
+        })
+    }
+
+    fn update_player<'a>(
+        &'a self,
+        character_id: i64,
+        f: Update<'a>,
+    ) -> BoxFuture<'a, Result<(), StoreError>> {
+        Box::pin(async move {
+            let mut tx = self.pool.begin().await.map_err(backend)?;
+            // FOR UPDATE: kết nối khác cùng nhân vật phải chờ transaction này xong.
+            let before = load_player(&mut tx, character_id, true)
+                .await?
+                .ok_or_else(|| StoreError::Backend(format!("không có nhân vật {character_id}")))?;
+            let mut p = before.clone();
+            f(&mut p);
+            player::save_player(&mut tx, character_id, &before, &p).await?;
+            tx.commit().await.map_err(backend)
+        })
+    }
+}

@@ -1,0 +1,287 @@
+# Nhiệm vụ chính
+
+Thay cho mục **Nhiệm vụ** của `README.md` (trừ đoạn Kiểm tra lúc khởi động, nay ở
+[world-data.md](world-data.md#kiểm-tra-lúc-khởi-động)). Code: `crates/core/src/quests/`, `data/quests.rs`. Định dạng
+`[[quest]]`: [world-data.md](world-data.md#nhiệm-vụ). Nhiệm vụ hằng ngày: [daily.md](daily.md).
+
+Nhãn: **[Đo]** số đo trên game gốc, **[Suy luận]**, **[Đoán]**; "project đặt" là luật riêng của server này.
+
+## Dữ liệu
+
+Bộ hiện có là **Nhiệm vụ tân thủ (1)**, **nhiệm vụ chính 2–62** (Trở Về Thanh Khê … Công Thành Cổ Phong) và
+**chuỗi 63–80 Thiên Môn – Mẫu Sơn** của project ([dưới](#chuỗi-thiên-môn--mẫu-sơn-6380)), **chuỗi 81–88 Tuyết
+Lĩnh** ([dưới](#chuỗi-tuyết-lĩnh-8188)). 2–50, 59–62 của game gốc,
+51–58 có phần điền (dưới), dựng lại từ dữ liệu đã ghi:
+
+- `tools/quests-from-logs.py` đọc mọi gói `s2c/39` trong `captures/` và `test/fixtures*.ts` (tên, mô tả, các bước với
+  tham số, số cần, NPC), cùng nhật ký của app trong `cllt.db` (lời NPC từng bước, số con, mã NPC, phần thưởng), rồi ghi
+  `data/quests.json`: 45 nhiệm vụ, 204 bước, 25 bước chưa biết (phần lớn là bước 1 "Đạt cấp độ N" mà server gốc bỏ qua
+  vì bot đã đủ cấp).
+- 02/12: thêm `cllt.db` của app desktop (nhật ký tới nhiệm vụ 52) và trace của bot TS (`s2c/39` 0.0.7, lời NPC `s2c/34`,
+  thưởng `s2c/35`); `data/quests.json` có 2–52, 55, 59–62; danh sách đọc được: `docs/app/quest-list.md`.
+- `tools/world-from-data.py` nạp nhiệm vụ 2–62. Chuỗi phải liền mà 51–58 chưa bắt đủ (không nick nào đang ở đoạn đó),
+  nên người dùng cho điền (02/12 tối): `FILL` của tool, `data/quests.json` vẫn chỉ có dữ liệu thật; trong `world.toml`
+  mỗi nhiệm vụ có điền mang dòng chú thích "Có phần điền … bịa/đoán". Bắt được bản thật thì xoá mục trong `FILL`.
+  - [Đoán] 51 (bước cuối "Báo cáo với Tướng Quân Lê Viễn"), 52 (bước 1 cấp 115, mỗi loại 20 con, bước cuối báo cáo),
+    thưởng của 51, 52, 55, 62: theo khuôn các nhiệm vụ cùng vùng. Thưởng thường EXP = 7.370 + 88 × (cấp − 103), Xu khóa
+    = 3.480 + 28 × (cấp − 103); nhiệm vụ kết vùng (45, 50, 59) ≈ 2,48 lần.
+  - [Bịa] 53 "Phá Thủy Trại Tân Trạch", 54 "Lôi Tướng Tân Trạch" (kết vùng Tân Trạch như 49–50 kết Nguyệt Đàm: tỷ thí
+    Lính Tân Trạch ×3 và Đội Trưởng Hà Bá, hạ boss Lôi Tướng, gặp Thống Lĩnh Thiết Phong), 56 "Lòng Dân Lam Lĩnh", 57 "Thú
+    Dữ Núi An Viễn", 58 "Người Đứng Đầu Lam Lĩnh" (dẫn vào 59 "Sau nhiều ngày quan sát, Nguyễn Bá Dực…").
+  - Tên quái trong bước khác tên trên bản đồ: `QUEST_MOB` ("Lão Thỏ Tinh" của 61 là Thỏ Tím [Đo: tham số = loại − 1];
+    "Mầm Xanh" của 52 là Mầm Yêu [Đoán]). Từ 06/12 (chủ game) chữ bước cũng đổi theo: "Tiêu diệt Thỏ Tím", "Tiêu diệt Mầm Yêu"
+    (game gốc vẫn ghi tên cũ, server đếm theo mã quái nên giết vẫn được tính).
+- NPC tỷ thí chưa đánh (Lính Nguyệt Đàm, Phó tướng Trác Nham, Tướng Quân Nguyệt Đàm) có cấp, hệ đoán
+  trong `GUESS`. Mã quái đã có trong `world.toml` được giữ khi nhiệm vụ mới cho mã thật của game. Bước 1 "Đạt cấp độ N" chưa thấy của 23 nhiệm vụ
+  lấy cấp nội suy giữa các nhiệm vụ đã biết cấp (sau nhiệm vụ 38 thì ngoại suy) [Suy luận]; kiểm lại được với nhiệm vụ
+  15: ra cấp 24 đúng như tài liệu.
+- Lời NPC sau mỗi bước (`say`) là lời game gốc (`s2c/34`) [Đo]: lời của NPC trong bước (nói chuyện, đưa đồ, tỷ thí),
+  không thì của người giao nhiệm vụ.
+
+## Chuỗi Thiên Môn – Mẫu Sơn (63–80)
+
+Project đặt (người dùng duyệt 05/12): game gốc dừng ở nhiệm vụ 62 (Vệ Xích chưa bị hạ) và chưa mở M16, M17. Cốt truyện:
+Vệ Xích thua ở Cổ Phong, trốn lên **Thiên Môn** (M16, cấp 150), cướp **Thiên Ấn** rồi trốn vào **Mẫu Sơn** (M17, cấp 170).
+Dữ liệu ở khối "Chuỗi Thiên Môn – Mẫu Sơn" của `world.toml`, viết tay ngoài vùng sinh của `tools/world-from-data.py`.
+
+- Khuôn như 53–62: bước "Đạt cấp độ N" đầu, mỗi loại quái 20 con, bước cuối nói chuyện với người giao (trừ 67, 74: kết ở
+  NPC đầu tiên của bản đồ mới). Thưởng nối từ 62 (10.190 EXP, 4.380 Xu khóa): mỗi nhiệm vụ +180 EXP, +60 Xu khóa; nhiệm vụ
+  hạ boss 65, 73, 80 ×2,3 (như 54, 59). Không có đồ thưởng.
+- 67 và 74 là mốc nhiệm vụ của M16, M17 trên Bản đồ thế giới (`quest` của `[world_map]`, cùng luật "nhiệm vụ có bước Đến
+  đầu tiên", [movement.md](movement.md#khoá-bản-đồ)).
+- Cổng thật (project đặt 05/12, `[[portal]]` trong cùng khối): Cổ Phong ↔ Thiên Môn ↔ Mẫu Sơn. Cổng khoá theo dòng Bản đồ
+  thế giới của bản đồ đến (cấp + nhiệm vụ 67/74), chưa đủ thì server từ chối bằng câu gốc "Bạn cần hoàn thành nhiệm vụ
+  trước khi tới đây" / "cần cấp …". Các cổng kind `map` nên MapGraph (s2c/30) có cạnh M3→M16, M16→M17 và chiều về: tìm
+  đường nhiệm vụ tới đích ở M16, M17 từ mọi bản đồ (đủ cấp).
+
+| Cổng | Ở | Chỗ (x, y) | Hình | Tới | Chỗ tới | Cấp |
+|---|---|---|---|---|---|---|
+| 102503 Thiên Môn | M3 Cổ Phong | 4768, 432 (mép phải, tường thành phía đông nơi Vệ Xích bay đi) | biển | M16 | 176, 832 (cạnh Tiên Ông) | 150 |
+| 101016 Cổ Phong | M16 Thiên Môn | 96, 800 (giữa biển Bản đồ và Tiên Ông) | vòng xoáy | M3 | 4704, 448 | 130 |
+| 102616 Mẫu Sơn | M16 Thiên Môn | 4288, 160 (dưới vòm Cổng Thiên Môn, cạnh Mạc Uy) | vòng xoáy | M17 | 144, 832 (cạnh Già Làng) | 170 |
+| 102517 Thiên Môn | M17 Mẫu Sơn | 96, 800 (giữa biển Bản đồ và Già Làng) | vòng xoáy | M16 | 4336, 192 | 150 |
+
+Mã cổng = mã gốc × 100 + bản đồ (biển gốc 1010–1024; mới 1025 → Thiên Môn, 1026 → Mẫu Sơn). Test: core
+`the_new_gates_to_thien_mon_and_mau_son_are_quest_locked`, `new_portals_stand_on_ground`.
+
+| # | Cấp | Tên | Người giao | Các bước (sau bước cấp) | Thưởng EXP / Xu khóa |
+|---|---|---|---|---|---|
+| 63 | 137 | Tàn Quân Hỏa Linh | Lê Viễn (162) | Hỏa Linh Chiến Binh ×20, Độc Xà ×20 → Lê Viễn | 10.370 / 4.440 |
+| 64 | 140 | Nội Thành Cổ Phong | Lê Viễn | tỷ thí Lính Cổ Phong (NPC 140, quái 304) ×3, Tướng Vệ Khôi (159, 305) → Lê Viễn | 10.550 / 4.500 |
+| 65 | 143 | Quyết Chiến Vệ Xích | Lê Viễn | hạ Vệ Xích (276) → Vệ Xích (NPC 119, bị thương, bay lên mây) → Lê Viễn | 24.680 / 10.490 |
+| 66 | 146 | Dấu Vết Trên Mây | Lê Viễn | Tướng Quân Chống Đối (160, kể về Thiên Môn, Thiên Ấn) → Độc Xà ×20 → Lê Viễn | 10.910 / 4.620 |
+| 67 | 150 | Cổng Trời | Lê Viễn | đến Thiên Môn (M16) → Bạch Vân Tiên Ông (171) | 11.090 / 4.680 |
+| 68 | 152 | Hạc Trắng Lạc Lối | Tiên Ông (171) | Tiên Hạc ×20 → Tiên Ông | 11.270 / 4.740 |
+| 69 | 155 | Vườn Đào Bị Phá | Tiên Ông | Đào Tiên Tinh ×20, Thiên Đăng Yêu ×20 → Tiên Ông | 11.450 / 4.800 |
+| 70 | 158 | Thử Thách Thiên Binh | Tiên Ông | tỷ thí Lính Thiên Môn (174, 306) ×3, Thiên Tướng Hàn Quang (173, 307) → Tiên Ông | 11.630 / 4.860 |
+| 71 | 161 | Kho Ngọc Thiên Đình | Tiên Ông | Ngọc Thố Thiên Tướng ×20, Hồ Tiên Kiếm ×20 → Tiên Ông | 11.810 / 4.920 |
+| 72 | 164 | Lửa Kỳ Lân | Tiên Ông | Kỳ Lân Lửa ×20 → Tiên Ông (Thiên Ấn bị cướp, Vệ Xích trốn xuống Mẫu Sơn) | 11.990 / 4.980 |
+| 73 | 167 | Ngọc Sư Trấn Cổng | Tiên Ông | Ngọc Sư Gác Cổng ×3 → Thủ Môn Đại Tướng Mạc Uy (172, mở đường xuống Mẫu Sơn) → Tiên Ông | 27.990 / 11.590 |
+| 74 | 170 | Sương Mù Mẫu Sơn | Tiên Ông | đến Mẫu Sơn (M17) → Già Làng Nông Thạch (175) | 12.350 / 5.100 |
+| 75 | 172 | Tiếng Hót Lạ | Già Làng (175) | Họa Mi Đào ×20 → Già Làng | 12.530 / 5.160 |
+| 76 | 175 | Đàn Khỉ Đá | Già Làng | Khỉ Đá Mẫu Sơn ×20, Rắn Lục Sương ×20 → Thợ Săn A Sương (176) → Già Làng | 12.710 / 5.220 |
+| 77 | 178 | Lối Mòn Thợ Săn | Già Làng | Sơn Dương Mù Sương ×20, Heo Rừng Hồi ×20 → Già Làng | 12.890 / 5.280 |
+| 78 | 181 | Trại Tàn Quân | Già Làng | tỷ thí Tàn Binh Vệ Xích (178, 308) ×3, Phó Tướng Hắc Sơn (177, 309) → Già Làng | 13.070 / 5.340 |
+| 79 | 185 | Báo Gấm Canh Núi | Già Làng | Báo Gấm Mẫu Sơn ×20 → Già Làng | 13.250 / 5.400 |
+| 80 | 190 | Đỉnh Mẫu Sơn | Già Làng | Gấu Ngựa Mẫu Sơn ×20, hạ Vệ Xích Hóa Ma (310) → Già Làng → mang Thiên Ấn về Tiên Ông → Lê Viễn (lời kết) | 30.890 / 12.560 |
+
+Quái tỷ thí mới (không có `[[spawn]]`, hình lính 100660 / tướng 101060 như tỷ thí gốc): chỉ số = quái thường cùng cấp của
+`design/mob-art/wire.py` (máu 4400 + 14·(cấp − 150), đánh 850 + 6·(cấp − 150), thủ 75 + (cấp − 150)/4) nhân tỉ lệ của Lính
+Lam Lĩnh 120 (máu ×0,90, đánh ×1,45) và Tướng Quân Lam Lĩnh 121 (máu ×0,905, đánh ×1,48).
+
+| Quái | Cấp | Hệ | Máu | Tấn công | P.Thủ |
+|---|---|---|---|---|---|
+| 304 Lính Cổ Phong | 140 | Lôi | 3.834 | 1.146 | 71 |
+| 305 Tướng Vệ Khôi | 141 | Lôi | 3.868 | 1.178 | 72 |
+| 306 Lính Thiên Môn | 158 | Thủy | 4.061 | 1.302 | 76 |
+| 307 Thiên Tướng Hàn Quang | 159 | Thủy | 4.096 | 1.338 | 76 |
+| 308 Tàn Binh Vệ Xích | 181 | Lôi | 4.351 | 1.502 | 82 |
+| 309 Phó Tướng Hắc Sơn | 182 | Lôi | 4.387 | 1.542 | 82 |
+| 310 Vệ Xích Hóa Ma (boss) | 190 | Lôi | 256.000 | 2.580 | 41 |
+
+Vệ Xích Hóa Ma: đường boss gốc (Tướng Nham Hổ 95 … Vệ Xích 150) khớp thẳng theo cấp, tính từ Vệ Xích lên cấp 190; một chỗ
+(spawn 696) trên đỉnh M17 (cửa ải giữa map, x 2144, y 160, trên làn quái cột 60–68), hồi 60 s, boss bản đồ máu chung như Vệ
+Xích 620. Hình tạm 101050 (Vệ Xích gốc) tới khi art riêng (102140, `design/mob-art/ai/m17.py`) gắn vào.
+
+**Cần xem:** Hỏa Linh Chiến Binh (cấp 205) và Độc Xà (209) của 63, 66 cao hơn nhiều so với cấp nhiệm vụ (137, 146): giữ như bảng
+người dùng duyệt, chưa thử nhân vật cấp đó đánh được không.
+
+## Chuỗi Tuyết Lĩnh (81–88)
+
+Project đặt (chủ game 08/12, "vẽ 2 map"): sau nhiệm vụ 80 khí đen của Thiên Ấn trốn lên phương bắc, đánh thức **Hàn Băng
+Long** bị phong dưới Băng Môn, cả **Tuyết Lĩnh** (M30, cấp 190) đóng băng. M28 đã dành cho ải Phỉ tướng
+(`[clan_camp] fixed_maps`), nên map mới là M30. Dữ liệu ở khối "Chuỗi Tuyết Lĩnh" của `world.toml` (viết tay), quái thường ở
+khối "Quái M30 vẽ mới" do `design/mob-art/wire.py` ghi.
+
+- Khuôn như 63–80: bước "Đạt cấp độ N" đầu, mỗi loại quái 20 con (Hàn Binh 3, boss 1), bước cuối về Đồn Trưởng Tạ Băng.
+  Thưởng nối từ 79 (+180 EXP, +60 Xu khóa mỗi nhiệm vụ), 88 hạ boss ×2,3.
+- M30 vào bằng cổng xoáy ở M17 hay ô Tuyết Lĩnh trên Bản đồ thế giới (thêm 10/12, [movement.md](movement.md#bản-đồ-thế-giới)),
+  khoá cấp 190 và nhiệm vụ 81 (project đặt 11/12, như M16 với 67, M17 với 74). Biển "Bản đồ" 3030 ở mép trái M30 mở Bản đồ
+  thế giới.
+
+| Cổng | Ở | Chỗ (x, y) | Hình | Tới | Chỗ tới | Cấp |
+|---|---|---|---|---|---|---|
+| 102717 Tuyết Lĩnh | M17 Mẫu Sơn | 4736, 704 (trại tàn quân, mép phải) | vòng xoáy | M30 | 176, 832 (cạnh Tạ Băng) | 190 |
+| 102630 Mẫu Sơn | M30 Tuyết Lĩnh | 96, 800 (giữa biển Bản đồ và Tạ Băng) | vòng xoáy | M17 | 4656, 736 | 170 |
+
+Mã cổng mới 1027 → Tuyết Lĩnh. NPC: 179 Đồn Trưởng Tạ Băng (Trạm Biên), 180 Sư Cô Tịnh Tuyết (Hàn Sơn Tự), 181 Thợ Săn
+Lạc Hồ (trại thợ săn), 182 Đô Úy Bạch Phong và 183 Hộ Quân Tuyết Lĩnh (trại tỷ thí, mép phải); hình 110480–110520
+(`design/npc-art/npcs_m30.py`).
+
+| # | Cấp | Tên | Người giao | Các bước (sau bước cấp) | Thưởng EXP / Xu khóa |
+|---|---|---|---|---|---|
+| 81 | 192 | Hơi Lạnh Phương Bắc | Tiên Ông (171) | đến Tuyết Lĩnh (M30) → Đồn Trưởng Tạ Băng (179) | 13.610 / 5.520 |
+| 82 | 194 | Cáo Tuyết Trộm Lửa | Tạ Băng (179) | Tuyết Hồ ×20 → Tạ Băng | 13.790 / 5.580 |
+| 83 | 196 | Bầy Thú Hóa Băng | Tạ Băng | Băng Tước ×20, Sói Tuyết ×20 → Tạ Băng | 13.970 / 5.640 |
+| 84 | 198 | Chuông Chùa Hàn Sơn | Tạ Băng | Sư Cô Tịnh Tuyết (180) → Tuyết Nhân ×20 → Sư Cô → Tạ Băng | 14.150 / 5.700 |
+| 85 | 201 | Tinh Thể Ma Băng | Tạ Băng | Băng Tinh ×20 → Thợ Săn Lạc Hồ (181) → Tạ Băng | 14.330 / 5.760 |
+| 86 | 203 | Thử Thách Biên Ải | Tạ Băng | tỷ thí Hộ Quân Tuyết Lĩnh (183, 320) ×3, Đô Úy Bạch Phong (182, 321) → Tạ Băng | 14.510 / 5.820 |
+| 87 | 205 | Gấu Băng Giữ Động | Tạ Băng | Gấu Băng ×20 → Tạ Băng | 14.690 / 5.880 |
+| 88 | 208 | Băng Môn | Tạ Băng | Hàn Binh Băng Giáp ×3, hạ Hàn Băng Long (322) → Tạ Băng → Tiên Ông (lời kết) | 34.200 / 13.660 |
+
+Quái thường (`wire.py`, chỉ số theo công thức ở trên, "làn" = số chỗ sinh; mỗi loại 4 vì M30 nhiều đảo 4 ô, ít đất phẳng;
+Hàn Binh canh Băng Môn trên đỉnh như Ngọc Sư Gác Cổng của M16). Tỷ thí và boss viết tay như 304–310:
+
+| Quái | Cấp | Hệ | Kiểu | Làn | Máu | Tấn công | P.Thủ | Hình |
+|---|---|---|---|---|---|---|---|---|
+| 313 Tuyết Hồ | 192 | Thủy | nhanh | 4 | 4.240 | 1.378 | 86 | 102190 |
+| 314 Băng Tước | 194 | Lôi | nhanh | 4 | 4.264 | 1.392 | 86 | 102200 |
+| 315 Sói Tuyết | 196 | Thủy | vua | 4 | 5.044 | 1.126 | 86 | 102210 |
+| 316 Tuyết Nhân | 199 | Lôi | trau | 4 | 6.103 | 915 | 87 | 102220 |
+| 317 Băng Tinh | 201 | Thủy | vua | 4 | 5.114 | 1.156 | 88 | 102230 |
+| 318 Gấu Băng | 204 | Hỏa | trau | 4 | 6.187 | 939 | 88 | 102240 |
+| 319 Hàn Binh Băng Giáp | 207 | Thủy | to | 3 | 7.797 | 1.788 | 99 | 102250 |
+| 320 Hộ Quân Tuyết Lĩnh | 203 | Thủy | tỷ thí | – | 4.628 | 1.694 | 88 | 100660 |
+| 321 Đô Úy Bạch Phong | 204 | Thủy | tỷ thí | – | 4.666 | 1.738 | 88 | 101060 |
+| 322 Hàn Băng Long (boss) | 208 | Thủy | boss | 1 | 270.000 | 2.840 | 43 | 102260 |
+
+Hàn Băng Long: Vệ Xích Hóa Ma nhân theo cấp (máu × 5212/4960 = quái thường cấp 208/190), đánh ×2,37 quái thường cùng
+cấp; một chỗ (spawn 730) trước Băng Môn trên đỉnh (x 3552, y 160, trên làn Hàn Binh giữa), hồi 60 s, boss bản đồ máu chung
+như 696. Test: core `the_main_chain_runs_from_1_to_88`, server `the_tuyet_linh_chain_has_maps_for_every_goal`.
+
+**M31 Hỏa Diệm Sơn (cấp 210, chưa có chuỗi nhiệm vụ).** Khí đen cuối cùng của chuỗi Tuyết Lĩnh trốn vào lòng núi lửa. Đã
+có map, cổng (102830 ở trại luyện binh M30 ↔ 102731 cột 3 của M31) và 5 NPC (hình 110530–110570,
+`design/npc-art/npcs_m31.py`, tên tạm); chân đứng trên đất, ngoài làn quái (test core `npcs_of_the_new_maps_stand_on_ground`):
+
+| NPC | Chỗ (x, y) | Ở |
+|---|---|---|
+| 184 Đồn Trưởng Lý Viêm | 160, 768 | mặt hàng 25 cột 5, trước Tiền Đồn, cạnh vòng xoáy từ M30 (người giao nhiệm vụ) |
+| 185 Thợ Rèn Mạc Thiết | 704, 672 | mặt hàng 22 cột 22, bên trái Lò Rèn |
+| 186 Đạo Sĩ Xích Tùng | 1984, 640 | mặt hàng 21 cột 62, trước cửa Hỏa Động |
+| 187 Võ Sư Liệt Hỏa | 4512, 640 | mặt hàng 21 cột 141, trại luyện võ cuối map |
+| 188 Hỏa Vệ Thống Lĩnh | 4448, 640 | mặt hàng 21 cột 139, trại luyện võ (cặp tỷ thí với Liệt Hỏa) |
+
+### Quái M31 Hỏa Diệm Sơn (chưa có nhiệm vụ)
+
+M31 (cấp 210, tên tạm) nối sau Tuyết Lĩnh: khí đen cuối cùng của chuỗi trốn vào lòng núi lửa. Quái thường ở khối "Quái M31
+vẽ mới" của `world.toml` (`design/mob-art/wire.py`, hình `design/mob-art/ai/m31.py`), cấp như M30 dời lên 20, chỉ số cùng
+công thức. Mỗi loại một mặt đất riêng (`ZONES`, ghi theo hàng mặt đất): mặt đất chỉ 11–17 cột nên mỗi loại 2 làn (làn 5–8
+ô cách 2 ô; Hỏa Hồ, Hỏa Nha cách 1 ô), không 4 như M30. Làn tránh NPC 184–188 ± 2 cột và chỗ để trống quanh chúng (`AVOID`:
+mặt 25 cột 3–9, mặt 22 cột 19–24, mặt 21 cột 60–64, mặt 21 cột 134–143); test core
+`m31_mobs_walk_their_own_ground_and_leave_the_npc_spots_free`. Chưa có nhiệm vụ, tỷ thí, đồ rơi.
+
+| Quái | Cấp | Hệ | Kiểu | Mặt đất (hàng, cột) | Làn | Máu | Tấn công | P.Thủ | Hình |
+|---|---|---|---|---|---|---|---|---|---|
+| 323 Hỏa Hồ | 212 | Hỏa | nhanh | 22, 25–35 | 2 | 4.478 | 1.528 | 90 | 102270 |
+| 324 Nham Thạch Quái | 214 | Lôi | trau | 25, 39–55 | 2 | 6.355 | 987 | 91 | 102280 |
+| 325 Hỏa Nha | 216 | Hỏa | nhanh | 21, 65–75 | 2 | 4.525 | 1.558 | 92 | 102290 |
+| 326 Xích Diệm Xà | 219 | Hỏa | vua | 24, 79–94 | 2 | 5.366 | 1.264 | 92 | 102300 |
+| 327 Hắc Diệm Binh | 221 | Lôi | vua | 20, 99–114 | 2 | 5.394 | 1.276 | 93 | 102310 |
+| 328 Dung Nham Tê | 224 | Hỏa | trau | 23, 118–131 | 2 | 6.523 | 1.035 | 94 | 102320 |
+| 329 Hỏa Môn Vệ | 227 | Hỏa | to | đỉnh 5, 51–73 | 3 | 8.217 | 1.968 | 104 | 102330 |
+| 330 Hắc Viêm Ma (boss) | 228 | Hỏa | boss | đỉnh 5 | 1 | 280.000 | 3.120 | 45 | 102340 |
+
+Hỏa Môn Vệ canh Hỏa Môn trên đỉnh như Hàn Binh canh Băng Môn (3 làn chia đều cột 51–73: 51–56, 59–64, 67–72). Hắc Viêm
+Ma tính như Hàn Băng Long: Vệ Xích Hóa Ma nhân theo cấp (máu × 5492/4960 = quái thường cấp 228/190, làm tròn chục nghìn),
+đánh ×2,37 quái thường cùng cấp, thủ 41 × 5492/4960; một chỗ (spawn 760) trên làn boss cột 59–72, đứng ô (63, 4) trên
+làn Hỏa Môn Vệ giữa (x 2016, y 160), hồi 60 s, boss bản đồ máu chung như 730. Ô sinh thường 731–745 (còn chỗ tới 759 nếu
+thêm làn).
+
+## Nhiệm vụ tân thủ
+
+Nhiệm vụ đầu tiên của nhân vật mới trong game 1.2.0, đi kèm lớp hướng dẫn của client. "Trở Về Thanh Khê" chỉ mở khi
+xong nhiệm vụ này.
+Lớp hướng dẫn (lời chào, ba màn giới thiệu, bàn tay chỉ) chạy hoàn toàn trên client: [docs/app/newbie-guide.md](../../../docs/app/newbie-guide.md).
+
+| Bước | Chữ trên khung nhiệm vụ | Xong khi (client gửi OpenPanel) |
+|---|---|---|
+| 0 | "Mở bảng thông tin hướng dẫn" [Đo] | mở Cẩm nang (`panel = "guide"`, byte 0) |
+| 1 | "Mở bảng thông tin nhân vật" [Đo] | mở bảng Bản thân (`character`, 1) |
+| 2 | "Mở bảng t…" (ảnh chỉ thấy chừng này; đang ghi "Mở bảng thông tin nhân vật") | bảng Bản thân ở tab Chỉ số (`stats`, 2) |
+| 3 | "Mở bảng t…" (như trên) | bảng Bản thân ở tab Kỹ năng (`skills`, 3) |
+
+- **Thưởng 88 kinh nghiệm, 630 Xu khóa, không có đồ** [Đo 02/12, nick phamnguyen, `captures/pn1-2026-12-02/t10.png`:
+  "Bạn vừa hoàn thành nhiệm vụ: Nhiệm vụ tân thủ"]. Nhân vật cấp 1 lên cấp 2.
+- Bốn bước và điều kiện từng bước: REA 1.2.0 (`com.g.u.sqe` chọn bước, `sqe.c` 0x37880ac là điều kiện xong;
+  `captures/evidence-newbie-guide/report.md`). Client gốc gửi **`c2s/1194` rỗng** một lần mỗi bước (cờ bit `sqa.v`);
+  bản làm lại gửi gói riêng **OpenPanel `u8 bảng`** để server kiểm đúng bảng của bước. Bảng khác bước hiện tại, mở
+  lại bảng cũ hay nhiệm vụ đã xong: không đổi gì.
+- Project đặt: mã nhiệm vụ 1, người giao Hương Lão Trần Bá (102). Thưởng của "Trở Về Thanh Khê" vẫn là 88 kinh
+  nghiệm, 630 Xu khóa và một vũ khí, đo ở các bản trước 1.2.0 (log 14 nick: "Xong nhiệm vụ Trở Về Thanh Khê: 88 kinh
+  nghiệm, 630 Xu khóa, 1 Ngư Tinh Kiếm"); bản 1.2.0 có đổi thưởng này không thì chưa đo.
+- **Còn mở:** chữ đầy đủ của bước 2, 3; server gốc trả gì sau mỗi `c2s/1194` (chưa bắt gói nhiệm vụ 1); EXP trên máy
+  là 37,6% sau khi lên cấp 2, còn bảng EXP của server (cấp 2: 50 → 150) cho 38/100 = 38%.
+
+## Phần thưởng
+
+- EXP và Xu khoá (ở đây là Xu) như game gốc [Đo].
+- Nhiệm vụ 2 cho một vũ khí trong 7 loại (`one_of`). Món ngẫu nhiên chọn theo mã nhân vật và nhiệm vụ, để lần nhận lại
+  sau khi túi đầy ra cùng món.
+- Nhiệm vụ 3 cho bộ Hào Kiệt và Nón Lá với nhân vật nam, bộ Áo Lụa, Giày Lụa, Khăn Vòng với nhân vật nữ (`female`).
+- Nhiệm vụ 4 cho Nhẫn Trơn và Dây Chuyền Trơn.
+- Chỉ số đồ là giá trị hay gặp nhất trên đồ thật; game gốc có thêm một chỉ số phụ bốc ngẫu nhiên.
+- **Không có thưởng điểm tiềm năng hay điểm kỹ năng.** Game gốc chỉ cho điểm khi lên cấp; 620 lần trả nhiệm vụ đều chỉ
+  có EXP, Xu khoá, đồ [Đo] ([characters.md](characters.md#cấp-và-exp)).
+
+## Các bước
+
+| Loại bước | Chữ trong game | Xong khi |
+|---|---|---|
+| `level` | "Đạt cấp độ N" | nhân vật đạt cấp `level` (tự bỏ qua nếu đã đủ); giữ nhiệm vụ chờ tới khi đủ cấp, như game gốc |
+| `talk` | "Nói chuyện với X", "Báo cáo với X" | nói chuyện với NPC `npc` (đứng gần) |
+| `give` | "Đưa 5 Bình máu nhỏ cho Thợ Rèn" (bộ mẫu) | nói chuyện với NPC `npc` khi trong túi có đủ `count` món `item`; số đó bị trừ. Chưa đủ thì NPC nói "Cậu mới có a/b X. Đủ rồi hãy quay lại nhé." |
+| `kill` | "Tiêu diệt X" | thắng `count` trận với quái `mob` |
+| `reach` | "Trinh sát X", "Đến vùng đất X" | vào bản đồ `map` qua cổng (tự bỏ qua nếu đang ở đó) |
+| `stat` | "Nâng điểm tiềm năng" | cộng ít nhất 1 điểm tiềm năng |
+| `skill` | "Sử dụng điểm kỹ năng" | học hay nâng một kỹ năng; như game gốc, đã học kỹ năng nào từ trước thì xong ngay [Đo] |
+| `damage` | "Gây 500 sát thương lên Thủ Lĩnh Sơn Tặc" | gây đủ `amount` sát thương lên quái `mob`, cộng dồn qua các trận, thắng hay thua. Boss chưa dùng chung HP giữa nhiều người như game gốc |
+| `open` | "Mở bảng thông tin hướng dẫn" | client báo đã mở bảng `panel` (gói OpenPanel); chỉ Nhiệm vụ tân thủ dùng |
+| `duel` | "Tỷ thí với Võ Quan Đinh Mộc", "Đánh bại X" | nói chuyện với NPC `npc` thì vào trận với quái `mob` của NPC (BattleStart có mã spawn 0); thắng `count` lần là xong (mặc định 1; nhiệm vụ 59 "Đánh bại Lính Lam Lĩnh" 3 lần [Đo]). Game gốc hỏi "Cậu đã sẵn sàng chiến đấu chưa." trước, ở đây vào trận ngay |
+
+Quái tỷ thí không được đứng trên bản đồ: thắng quái đó ở đâu cũng tính là thắng tỷ thí (và ngược lại tính vào bước
+diệt quái).
+
+<a id="bước-đạt-cấp"></a>
+
+## Bước đạt cấp: tìm đường tới quái gợi ý
+
+Khác gốc có chủ ý (người chơi thử 08/12: cấp 5 chờ "Đạt cấp độ 6" bấm nhiệm vụ thì chỉ được "Bước này không tự tìm đường
+được", không biết đi đâu). Game gốc gửi bước `level` là loại 0 (không tự tìm đường); bản làm lại gửi như bước diệt quái
+(QuestGoals loại 2 + mã quái, QuestMaps là bản đồ của quái), nên bấm nhiệm vụ thì tự đi tới quái để đánh lên cấp.
+
+- Quái: quái thường (không boss) có ô sinh ở bản đồ nhân vật vào được (vùng Bản đồ thế giới mở, đủ cấp, đã nhận nhiệm vụ
+  mở vùng: `travel::can_enter`); lấy con cấp cao nhất không quá cấp nhân vật + 2 (`LEVEL_STEP_MOB_ABOVE`; cùng cấp lấy mã
+  nhỏ hơn), không có thì con cấp thấp nhất (`quests::level_step_mob`). Cấp 5: Heo Mọi (cấp 7) ở M1; cấp 10: Sói Xám
+  (cấp 11) ở M2.
+- Bản đồ gửi đi chỉ gồm bản đồ vào được, theo thứ tự `[[spawn]]`.
+- Lên cấp giữa bước này (chưa đủ cấp) thì server gửi lại Quests, QuestGoals, QuestMaps, MapGraph để quái gợi ý theo cấp mới.
+- Chỉ đổi server, không đổi giao thức: client đã phát hành đọc được.
+
+## Cách tính
+
+Server quyết định hết; client chỉ báo việc mình làm (TalkNpc, UsePortal, OpenPanel), không bao giờ báo "đã xong".
+
+1. Mỗi sự kiện (nói chuyện, thắng trận, vào bản đồ, lên cấp, cộng điểm, học kỹ năng) đi qua các nhiệm vụ đang làm:
+   bước hiện tại khớp thì cộng tiến độ, đủ thì sang bước sau.
+2. Bước đã thoả sẵn (`level` đủ cấp, `reach` đang ở bản đồ đó, `skill` đã học kỹ năng) được bỏ qua ngay.
+3. Hết bước thì trả thưởng: EXP (có thể lên cấp), Xu, đồ vào túi. Túi không đủ chỗ thì nhiệm vụ chờ nhận thưởng,
+   server báo "Túi đầy…"; dọn túi rồi nói chuyện với NPC giao nhiệm vụ để nhận.
+4. Sau đó tự nhận các nhiệm vụ vừa đủ điều kiện (cấp, nhiệm vụ trước), như nhiệm vụ chính trong game; lặp tới khi
+   không còn gì đổi (tối đa 64 vòng, phòng dữ liệu có chuỗi nhiệm vụ tự xong quá dài).
+5. Nói chuyện với NPC thì phải đứng gần NPC ([movement.md](movement.md#không-có-báo-cáo-từ-xa)). Nói chuyện mà không
+   khớp bước nào thì NPC trả lời và menu của mình như game gốc ([npc-menu.md](npc-menu.md)); lời nhiệm vụ có một nút OK.
+6. Nhiệm vụ đã bị xoá khỏi dữ liệu thì giữ nguyên tiến độ, không làm gì.
+
+Mỗi thao tác chạy trong `Store::update_player`: đọc nhân vật, túi, tiến độ nhiệm vụ, xử lý, rồi lưu phần đã đổi
+**trong một transaction**, có khoá dòng nhân vật (`SELECT … FOR UPDATE`). Mỗi nhân vật chỉ một kết nối trong game;
+khoá dòng vẫn giữ cho hai thao tác cùng lúc trên một nhân vật không mất cái nào (có test trên PostgreSQL).

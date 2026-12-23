@@ -1,0 +1,26 @@
+{
+ "family": "menu",
+ "key": "magenta",
+ "refs": [
+  "unclassified/i-char",
+  "unclassified/i-clan",
+  "unclassified/i-market",
+  "unclassified/i-chest-1",
+  "unclassified/i-rank",
+  "unclassified/i-tiger"
+ ],
+ "cells": [
+  {
+   "name": "Đăng xuất 1",
+   "desc": "LOG OUT: a red round wooden moon gate in a white wall with a small curved grey tiled roof, through it a path leading away, and one big fat gold arrow pointing right coming out of the gate; the whole is about as tall as it is wide and fills the square"
+  },
+  {
+   "name": "Đăng xuất 2",
+   "desc": "LOG OUT: a thick round red button with a gold rim and one bold white power sign on it (a ring open at the top with a short upright bar in the gap); the whole is about as tall as it is wide and fills the square"
+  },
+  {
+   "name": "Đăng xuất 3",
+   "desc": "LOG OUT: a traveller's red cloth bundle tied on the end of a wooden stick, a conical straw hat leaning on it, and one big fat green arrow pointing right at the lower right; the whole is about as tall as it is wide and fills the square"
+  }
+ ]
+}

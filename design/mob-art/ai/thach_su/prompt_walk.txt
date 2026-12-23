@@ -1,0 +1,21 @@
+Use the image generation tool in EDIT mode on in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it). Keep the exact canvas, the flat magenta #FF00FF background and the grid layout: every figure stays inside its own cell, at exactly the same position, size and foot line as in in.png, with magenta between the cells. Nothing crosses from one cell into another. Empty cells stay plain magenta.
+
+in.png is a sprite sheet for a 2D Vietnamese chibi fantasy mobile game. The TOP-LEFT cell is the finished character, "Ngoc Su Gac Cong (Jade Lion Gate Guardian)": a big chibi temple guardian lion standing on two legs like a brawler, its body made of glossy jade-green glazed ceramic with gold trim (not grey, not white stone), a big round curly mane of tight orange-gold spiral curls, big fierce anime eyes with gold irises, an open roaring mouth with small white fangs, a red silk sash with a gold bell around its waist, thick claws raised like the creature in the picture. Keep the top-left cell exactly as it is.
+
+Every OTHER cell shows an old placeholder monster in a different pose. Replace each placeholder with THE SAME character from the top-left cell: same face, same big eyes, same colours, same markings, same clothes or armour, same weapon (held where the placeholder holds its weapon, at the same angle; if the placeholder has no weapon, neither does the new one). Copy the pose of the placeholder exactly: the same body lean, the same leg, wing, tail and arm positions, the same height and the same feet position, so that the frames animate smoothly. The character always faces LEFT, like the placeholder.
+
+STYLE (same as the top-left cell): smooth coloured outline (a dark saturated shade of the nearby colour, never black) that varies in weight like hand inking: thin on the top and front (left) edges, thicker on the back and underside, thin inner lines, soft 2-3 tone shading with smooth gradients, big soft white gloss highlights, bright clean colours, few large simple shapes. No texture, no grain, no text. A flat solid dark ellipse shadow under the feet like the placeholder has.
+
+
+THE CELLS, left to right, top to bottom:
+1. Finished character, standing (keep exactly).
+2. Walk frame 1.
+3. Walk frame 2.
+4. Walk frame 3.
+5. Walk frame 4.
+6. Walk frame 5.
+7. Walk frame 6.
+8. Walk frame 7.
+9. Walk frame 8.
+Cells 2 onward are frames of one walk cycle to the left: copy each placeholder's leg (and wing or tail) position exactly; the head, body markings, clothes and weapon look identical from frame to frame, only moving up and down slightly with the step.
+Any cell after these: plain magenta, empty.

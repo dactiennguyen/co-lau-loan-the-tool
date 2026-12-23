@@ -1,0 +1,6 @@
+FLOOR: "Luyện Ngục 5 - Huyết Ngục" (blood hell, molten forge cave):
+- ice crystals become amber-orange fire crystals with red-orange facets;
+- mushrooms: red caps with pale yellow spots;
+- the boulder becomes a dark charcoal-black volcanic rock with clean molten orange seams and the same glowing red eye;
+- the tree becomes a charred black tree with a crown of crimson leaves and small orange glowing pods;
+- the big pink crystal becomes a big blood-red ruby crystal with orange highlight facets.

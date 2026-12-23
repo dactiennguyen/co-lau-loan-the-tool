@@ -1,0 +1,106 @@
+name: Cẩm nang Android
+
+# Build app hướng dẫn chơi (android-games/, README.md mục "Build trên CI"). Riêng với game Unity: không cần Unity, không
+# đụng workflow "Game". Ra một APK ở artifact CamNang-Android, không tự đăng đi đâu.
+# Secret (không bắt buộc): CAMNANG_ANDROID_KEYSTORE_B64, CAMNANG_ANDROID_KEYSTORE_PASSWORD, CAMNANG_ANDROID_KEY_ALIAS,
+# CAMNANG_ANDROID_KEY_PASSWORD. Thiếu thì APK ký bằng khoá debug của lần chạy đó, chỉ để cài thử.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "android-games/**"
+      - ".github/workflows/android-guide.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: android-guide-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    name: Test và build APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        # Chỉ lấy app và phần dữ liệu game mà tools/export_content.py đọc: cả repo nặng hơn 1,6 GB.
+        uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout: |
+            android-games
+            data/icons
+            game-server/data
+            games/Assets/GameAssets/maps
+            games/Assets/GameAssets/mobs
+            games/Assets/GameAssets/npcs
+            games/Assets/GameAssets/skills
+            games/Assets/GameAssets/unclassified
+            games/Assets/Games/Resources
+
+      - name: Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+          cache-dependency-path: |
+            android-games/**/*.gradle.kts
+            android-games/gradle/wrapper/gradle-wrapper.properties
+
+      - name: Dữ liệu và hình từ game
+        run: |
+          pip install --quiet pillow==12.1.1
+          python android-games/tools/export_content.py
+
+      - name: Khoá ký
+        env:
+          KEYSTORE_B64: ${{ secrets.CAMNANG_ANDROID_KEYSTORE_B64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::warning::Chưa có secret CAMNANG_ANDROID_KEYSTORE_B64: APK ký bằng khoá debug, chỉ để cài thử."
+            echo "SUFFIX=-thu" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/camnang.jks"
+          echo "CAMNANG_KEYSTORE=$RUNNER_TEMP/camnang.jks" >> "$GITHUB_ENV"
+
+      - name: Test, lint, build
+        working-directory: android-games
+        env:
+          CAMNANG_KEYSTORE_PASSWORD: ${{ secrets.CAMNANG_ANDROID_KEYSTORE_PASSWORD }}
+          CAMNANG_KEY_ALIAS: ${{ secrets.CAMNANG_ANDROID_KEY_ALIAS }}
+          CAMNANG_KEY_PASSWORD: ${{ secrets.CAMNANG_ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          ./gradlew --no-daemon :app:testDebugUnitTest :app:lintRelease :app:assembleRelease -PbuildNumber=${{ github.run_number }}
+          mkdir -p dist
+          cp app/build/outputs/apk/release/app-release.apk "dist/CamNang${SUFFIX:-}-1.0.${{ github.run_number }}.apk"
+          ls -la dist
+
+      - name: Báo cáo test và lint
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bao-cao
+          path: android-games/app/build/reports
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CamNang-Android
+          path: android-games/dist/*.apk
+          if-no-files-found: error
+          retention-days: 30

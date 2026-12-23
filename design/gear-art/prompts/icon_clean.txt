@@ -1,0 +1,11 @@
+Use the image generation tool in EDIT mode on grid_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+grid_in.png is an approved item icon on a flat magenta #FF00FF background. KEEP the item exactly: same design, every part, same size, position, angle and colours. Do not redesign and do not simplify the design away.
+
+Only re-ink and re-shade it so it looks drawn by hand in Adobe Flash by a game artist, not generated:
+- every outline is ONE smooth continuous vector stroke: no bumps, jaggies, broken bits or double lines; outer contour thick, inner lines thinner and tapered, and fewer, longer inner strokes;
+- replace the many tiny sparkles and highlight dots with ONE or TWO long, smooth white gloss streaks per metal part and one bright highlight per gem;
+- remove tiny fake script marks or tiny engraved symbols; where they were, use a plain clean shape (a simple diamond or nothing);
+- gold and white parts shaded with a smooth simple gradient from a darker edge to a lighter middle, not a striped chrome or metallic texture;
+- crisp clean edges, no grain, no noise, no blur, no specks.
+Keep the flat magenta #FF00FF background; no frame, no text, no ground shadow.

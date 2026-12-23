@@ -1,0 +1,217 @@
+name: Game publish
+
+# Đăng bản game cho người chơi tải (games/README.md mục "Build trên CI"). Chỉ chạy tay: Actions › Game publish › Run
+# workflow. Workflow "Game" (game.yml) build mỗi lần push main và tạo release nội bộ game-v<phiên bản> ở repo này để thử;
+# thử xong thì chạy workflow này: nó tải đúng các file của release đó (không build lại) và đăng các bản thường
+# (Android, bộ cài và zip Windows, macOS; không có -Dev) lên repo công khai anhhungloanthe/anhhungloanthe-release, tên file
+# cố định (AnhHungLoanThe-Android.apk…), release v<phiên bản> đánh dấu Latest, rồi xoá mọi release v* cũ ở đó. Link trên
+# web: https://github.com/anhhungloanthe/anhhungloanthe-release/releases/latest/download/<file>, không phải sửa web.
+# Dữ liệu tải sau: trước bản cài, đăng content-<nền tảng>.tar của chính bản game-v* đó vào release assets-<nền tảng>-<đời>
+# (ContentSpec.RemoteUrl; đời đọc từ tên danh mục catalog_<đời>.json): gói .bundle chưa có trước, danh mục .json rồi .hash,
+# rồi xoá gói không còn dùng (.github/scripts/upload-content.sh). Đây là chỗ DUY NHẤT ghi dữ liệu người chơi bản thường
+# đọc (push main không ghi). Người chơi bản cũ cùng đời thấy danh mục mới ngay khi bước này chạy (hỏi tải phần đã đổi);
+# muốn bản cũ không bị hỏi tải thì bản mới phải tăng đời (ContentSpec.Generation), bản cũ vẫn đọc release đời cũ.
+# Ô assets_only: chỉ đăng dữ liệu, chưa đăng bản cài (để thử bản game-v* thường trước khi đăng, khi bản đó đã sang đời mới).
+# Kèm theo là version-android.json, version-windows.json, version-macos.json (trường như JSON kiểm tra phiên bản của game gốc):
+# game bản production đọc ở link releases/latest/download/version-<nền tảng>.json lúc mở; thấp hơn minimumVersion thì phải
+# cập nhật, thấp hơn latestVersion thì được hỏi (games/README.md mục "Kiểm tra phiên bản"). iOS không kiểm.
+# Secret GAME_PUBLIC_RELEASE_TOKEN (quyền ghi repo tải game).
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Phiên bản muốn đăng, ví dụ 0.1.57 (để trống: bản game-v* mới nhất của repo này)"
+        type: string
+        default: ""
+      minimum_version:
+        description: "Bản thấp nhất còn chơi được, ví dụ 0.1.80; bản thấp hơn phải cập nhật (để trống: giữ như lần đăng trước, lần đầu là 0.0.0)"
+        type: string
+        default: ""
+      assets_only:
+        description: "Chỉ đăng dữ liệu tải sau của bản đó, chưa đăng bản cài (để thử bản thường khi nó đã sang đời mới; cùng đời với bản đang chơi thì người chơi bị hỏi tải ngay)"
+        type: boolean
+        default: false
+
+# Không đăng chồng hai bản cùng lúc.
+concurrency:
+  group: game-publish
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  ARTIFACT: AnhHungLoanThe
+  PUBLIC_REPO: anhhungloanthe/anhhungloanthe-release
+
+jobs:
+  publish:
+    name: "Đăng bản game cho người chơi"
+    runs-on: ubuntu-latest
+    environment:
+      name: game-public
+      url: https://github.com/anhhungloanthe/anhhungloanthe-release/releases/latest
+    steps:
+      - name: Tìm bản game-v*
+        id: pick
+        env:
+          GH_TOKEN: ${{ secrets.GAME_RELEASE_TOKEN || github.token }}
+          GH_REPO: ${{ github.repository }}
+          WANT: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [ -n "$WANT" ]; then
+            if ! printf '%s' "$WANT" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+              echo "::error::Phiên bản phải dạng 0.1.57, không phải: $WANT"
+              exit 1
+            fi
+            tag="game-v$WANT"
+          else
+            tag=$(gh release list -L 200 --json tagName,createdAt \
+              --jq '[.[] | select(.tagName | startswith("game-v"))] | sort_by(.createdAt) | last | .tagName // empty')
+          fi
+          if [ -z "$tag" ] || ! gh release view "$tag" >/dev/null 2>&1; then
+            echo "::error::Không có release ${tag:-game-v*} ở repo này (game.yml chỉ giữ bản mới nhất)"
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=${tag#game-v}" >> "$GITHUB_OUTPUT"
+          echo "Đăng $tag (commit $(gh release view "$tag" --json targetCommitish --jq .targetCommitish))"
+
+      - name: Checkout (script đăng dữ liệu)
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+          path: src
+
+      - name: Tải dữ liệu tải sau của bản đó
+        env:
+          GH_TOKEN: ${{ secrets.GAME_RELEASE_TOKEN || github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ steps.pick.outputs.tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p content
+          for p in Android StandaloneWindows64 StandaloneOSX; do
+            if ! gh release download "$TAG" -p "content-$p.tar" -D content; then
+              echo "::error::$TAG không có content-$p.tar (bản build trước khi game.yml đính kèm dữ liệu): build lại rồi đăng bản mới"
+              exit 1
+            fi
+            mkdir -p "content/$p"
+            tar -C "content/$p" -xf "content/content-$p.tar"
+            ls "content/$p"/catalog_*.json > /dev/null
+          done
+          {
+            echo "### Dữ liệu tải sau"
+            for p in Android StandaloneWindows64 StandaloneOSX; do
+              echo "- $p: $(cd "content/$p" && ls catalog_*.json), $(ls "content/$p"/*.bundle | wc -l | tr -d ' ') gói, $(du -sh "content/$p" | cut -f1)"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # Trước bản cài: người chơi tải bản mới mở lên là đọc ngay danh mục của nó, gói phải có sẵn.
+      - name: "Repo tải game: dữ liệu tải sau"
+        env:
+          GH_TOKEN: ${{ secrets.GAME_PUBLIC_RELEASE_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::Chưa có secret GAME_PUBLIC_RELEASE_TOKEN: không đăng được lên $PUBLIC_REPO."
+            exit 1
+          fi
+          for p in Android StandaloneWindows64 StandaloneOSX; do
+            bash src/.github/scripts/upload-content.sh "content/$p" "$p"
+          done
+
+      - name: Tải file của bản đó
+        if: ${{ !inputs.assets_only }}
+        env:
+          GH_TOKEN: ${{ secrets.GAME_RELEASE_TOKEN || github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ steps.pick.outputs.tag }}
+          VERSION: ${{ steps.pick.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist pub
+          for f in "Android-$VERSION.apk" "Windows-Setup-$VERSION.exe" "Windows-$VERSION.zip" "macOS-$VERSION.zip"; do
+            gh release download "$TAG" -p "$ARTIFACT-$f" -D dist
+          done
+          cp "dist/$ARTIFACT-Android-$VERSION.apk" "pub/$ARTIFACT-Android.apk"
+          cp "dist/$ARTIFACT-Windows-Setup-$VERSION.exe" "pub/$ARTIFACT-Windows-Setup.exe"
+          cp "dist/$ARTIFACT-Windows-$VERSION.zip" "pub/$ARTIFACT-Windows.zip"
+          cp "dist/$ARTIFACT-macOS-$VERSION.zip" "pub/$ARTIFACT-macOS.zip"
+          ls -la pub
+
+      - name: File kiểm tra phiên bản
+        if: ${{ !inputs.assets_only }}
+        env:
+          GH_TOKEN: ${{ secrets.GAME_PUBLIC_RELEASE_TOKEN }}
+          VERSION: ${{ steps.pick.outputs.version }}
+          MINIMUM: ${{ inputs.minimum_version }}
+        run: |
+          set -euo pipefail
+          valid() { printf '%s' "$1" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; }
+          if [ -z "$MINIMUM" ]; then
+            # Giữ minimumVersion của lần đăng trước (file của release Latest hiện tại); chưa có thì 0.0.0.
+            MINIMUM=$(gh release download -R "$PUBLIC_REPO" -p version-android.json -O - 2>/dev/null \
+              | jq -r '.minimumVersion // empty' 2>/dev/null || true)
+            valid "${MINIMUM:-x}" || MINIMUM=0.0.0
+          fi
+          if ! valid "$MINIMUM"; then
+            echo "::error::minimum_version phải dạng 0.1.80, không phải: $MINIMUM"
+            exit 1
+          fi
+          if [ "$(printf '%s\n%s\n' "$MINIMUM" "$VERSION" | sort -t. -k1,1n -k2,2n -k3,3n | tail -1)" != "$VERSION" ]; then
+            echo "::error::minimum_version $MINIMUM cao hơn bản đang đăng $VERSION: không ai chơi được"
+            exit 1
+          fi
+          base="https://github.com/$PUBLIC_REPO/releases/latest/download"
+          for p in android:Android.apk windows:Windows-Setup.exe macos:macOS.zip; do
+            jq -n --arg platform "${p%%:*}" --arg min "$MINIMUM" --arg latest "$VERSION" --arg url "$base/$ARTIFACT-${p#*:}" \
+              '{schema: 1, platform: $platform, minimumVersion: $min, latestVersion: $latest, updateUrl: $url, message: ""}' \
+              > "pub/version-${p%%:*}.json"
+          done
+          cat pub/version-*.json
+          echo "Bản thấp nhất còn chơi được: $MINIMUM" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: "Đăng lên anhhungloanthe/anhhungloanthe-release"
+        if: ${{ !inputs.assets_only }}
+        env:
+          GH_TOKEN: ${{ secrets.GAME_PUBLIC_RELEASE_TOKEN }}
+          VERSION: ${{ steps.pick.outputs.version }}
+        run: |
+          set -euo pipefail
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::Chưa có secret GAME_PUBLIC_RELEASE_TOKEN: không đăng được lên $PUBLIC_REPO."
+            exit 1
+          fi
+          tag="v$VERSION"
+          {
+            echo "Anh Hùng Loạn Thế $VERSION."
+            echo
+            echo "- Android: tải $ARTIFACT-Android.apk rồi cài (cho phép cài ứng dụng từ nguồn không xác định)."
+            echo "- Windows: tải $ARTIFACT-Windows-Setup.exe rồi chạy để cài (không cần quyền admin; có lối tắt ở Start Menu và"
+            echo "  Desktop, gỡ trong Settings › Apps). Windows có thể báo \"Windows protected your PC\": bấm More info › Run anyway."
+            echo "  Không muốn cài: giải nén $ARTIFACT-Windows.zip, chạy $ARTIFACT.exe."
+            echo "- macOS: giải nén $ARTIFACT-macOS.zip; lần đầu chuột phải vào $ARTIFACT.app › Open."
+            echo
+            echo "Lần đầu mở game sẽ hỏi tải thêm dữ liệu (hình ảnh, bản đồ, hiệu ứng); lần sau chỉ tải phần mới."
+          } > public-notes.md
+          # Chạy lại cùng phiên bản thì release đã có: chỉ đăng đè file.
+          if gh release view "$tag" -R "$PUBLIC_REPO" >/dev/null 2>&1; then
+            gh release upload "$tag" pub/* -R "$PUBLIC_REPO" --clobber
+            gh release edit "$tag" -R "$PUBLIC_REPO" --latest
+          else
+            gh release create "$tag" pub/* -R "$PUBLIC_REPO" --title "Anh Hùng Loạn Thế $VERSION" \
+              --notes-file public-notes.md --latest
+          fi
+          # Tạo bản mới xong mới xoá bản cũ (chỉ release v*, không đụng dữ liệu tải sau assets-*).
+          gh release list -R "$PUBLIC_REPO" -L 200 --json tagName --jq '.[].tagName' | grep '^v' | { grep -vxF "$tag" || true; } |
+            while read -r old; do
+              echo "Xoá $old"
+              gh release delete "$old" -R "$PUBLIC_REPO" --yes --cleanup-tag || echo "Không xoá được $old (có thể đã bị xoá)"
+            done
+          {
+            echo "### Đã đăng $tag"
+            echo "https://github.com/$PUBLIC_REPO/releases/tag/$tag"
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Điền Play Console cho Cẩm nang Anh Hùng Loạn Thế</title>
+<style>
+:root{--paper:#eff2f9;--card:#ffffff;--tint:#ffe5a8;--ink:#1a1f33;--ink2:#3a4258;--muted:#515a75;--coral:#2b3a8c;--line:#d3daea}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:16px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.6 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;overflow-wrap:anywhere}
+a{color:var(--coral)}
+h1,h2,h3,p,ul,ol,pre{margin:0}
+.layout{display:grid;gap:24px;width:min(1120px,100%);margin-inline:auto;padding:20px 16px 64px}
+header h1{font-size:30px;line-height:1.2;font-weight:800}
+header p{margin-top:6px;color:var(--ink2)}
+aside{background:var(--card);border:2px solid var(--ink);padding:14px 16px}
+.progress{font-weight:700}
+.bar{height:8px;margin-top:6px;background:var(--line)}
+.bar i{display:block;height:100%;width:0;background:var(--coral);transition:width .2s}
+aside ol{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:10px;padding:0;list-style:none}
+aside a{display:flex;align-items:center;gap:8px;min-height:36px;color:var(--ink);font-weight:600;font-size:15px;text-decoration:none}
+aside a:hover{color:var(--coral)}
+.tick{width:14px;height:14px;flex:none;border:2px solid var(--ink)}
+.is-done .tick{background:var(--coral);border-color:var(--coral)}
+.is-done{color:var(--muted)}
+main{min-width:0;display:grid;gap:20px}
+section,.quick{background:var(--card);border:2px solid var(--ink);padding:20px 16px}
+section h2,.quick h2{font-size:24px;line-height:1.25;font-weight:800}
+section>p,section>ul,section>ol,details>p{margin-top:10px;color:var(--ink2)}
+section ul,section ol{padding-left:22px}
+section li{padding-block:3px}
+h3{margin-top:24px;font-size:18px;font-weight:700}
+code{font:500 .92em ui-monospace,SFMono-Regular,Menlo,monospace}
+kbd{padding:1px 6px;background:var(--card);border:1px solid var(--ink);font:600 .85em ui-monospace,Menlo,monospace}
+.rows{margin-top:12px;border-top:1px solid var(--line)}
+.row{display:grid;gap:6px;padding-block:10px;border-bottom:1px solid var(--line)}
+.k{font-weight:600}
+.hint{margin-top:4px;color:var(--muted);font-size:14px;font-weight:400;line-height:1.45}
+section>.hint{margin-top:12px}
+.v{display:flex;align-items:center;gap:10px;min-width:0}
+.v img{width:52px;height:52px;object-fit:contain;background:var(--paper);border:1px solid var(--line);flex:none}
+.val{flex:1;min-width:0}
+code.val{display:block;padding:9px 11px;background:var(--paper);border:1px solid var(--line);line-height:1.4;user-select:all}
+code.val.empty{color:var(--muted);font-family:inherit;font-style:italic;user-select:none}
+.pick{font-weight:600}
+.cp{flex:none;min-height:44px;min-width:76px;padding:6px 14px;background:var(--card);border:2px solid var(--ink);color:var(--ink);font:700 14px/1.2 inherit;font-family:inherit;cursor:pointer}
+.cp:hover:not(:disabled){background:var(--ink);color:var(--card)}
+.cp.ok,.cp.ok:hover{background:var(--coral);border-color:var(--coral);color:#ffffff}
+.cp:disabled{border-color:var(--line);color:var(--muted);cursor:not-allowed}
+.cp.big{background:var(--coral);border-color:var(--coral);color:#ffffff;min-width:96px}
+.cp.big:hover{background:var(--ink);border-color:var(--ink)}
+a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.block{margin-top:14px}
+.block-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}
+.count{color:var(--muted);font-size:14px}
+pre.val{max-height:300px;overflow:auto;padding:12px;background:var(--paper);border:1px solid var(--line);font:400 14px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap}
+.tip{padding:10px 12px;background:var(--tint)}
+.email-box{display:grid;gap:8px;margin-top:12px;padding:12px;background:var(--tint)}
+.email-box label .hint{display:block}
+.email-box input{width:100%;min-height:46px;padding:8px 12px;background:var(--card);border:2px solid var(--ink);color:var(--ink);font:inherit}
+.check{display:flex;gap:10px;align-items:flex-start;margin-top:12px;color:var(--ink2);cursor:pointer}
+.check input,.done input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--coral)}
+.done{display:inline-flex;gap:10px;align-items:center;min-height:44px;margin-top:18px;padding:6px 14px 6px 10px;background:var(--paper);border:2px solid var(--ink);font-weight:700;cursor:pointer}
+.done input{margin:0}
+table{width:100%;margin-top:12px;border-collapse:collapse;font-size:15px}
+th,td{padding:8px 10px;border:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:var(--paper)}
+details{margin-top:14px;padding:10px 12px;border:1px solid var(--line)}
+summary{min-height:32px;font-weight:700;cursor:pointer}
+.shot .k{display:flex;align-items:center;gap:10px}
+.shot .k img{width:34px;height:60px;object-fit:cover;border:1px solid var(--line)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,16px);padding:10px 16px;background:var(--ink);color:#ffffff;font-weight:700;opacity:0;pointer-events:none;transition:opacity .15s,transform .15s}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media(min-width:720px){.row{grid-template-columns:230px 1fr;gap:16px;align-items:center}.shot{grid-template-columns:90px 1fr}section,.quick{padding:24px}}
+@media(min-width:1000px){.layout{grid-template-columns:230px 1fr;align-items:start}header{grid-column:1/-1}aside{position:sticky;top:16px}aside ol{display:block}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.toast,.bar i{transition:none}}
+</style>
+</head>
+<body>
+<div class="layout">
+  <header>
+    <h1>Điền Play Console cho Cẩm nang</h1>
+    <p>Mở trang này cạnh tab Play Console và điền từ trên xuống. Ô có nút Copy thì bấm rồi dán. Ô không có nút là chọn trong form.</p>
+  </header>
+  <aside>
+    <div class="progress" id="count">0 bước</div>
+    <div class="bar"><i id="fill"></i></div>
+    <nav aria-label="Các bước"><ol><li><a href="#s1" data-nav="s1"><span class="tick" aria-hidden="true"></span>Chuẩn bị</a></li><li><a href="#s2" data-nav="s2"><span class="tick" aria-hidden="true"></span>Tạo app</a></li><li><a href="#s3" data-nav="s3"><span class="tick" aria-hidden="true"></span>Main store listing</a></li><li><a href="#s4" data-nav="s4"><span class="tick" aria-hidden="true"></span>Store settings</a></li><li><a href="#s5" data-nav="s5"><span class="tick" aria-hidden="true"></span>App content</a></li><li><a href="#s6" data-nav="s6"><span class="tick" aria-hidden="true"></span>Data safety</a></li><li><a href="#s7" data-nav="s7"><span class="tick" aria-hidden="true"></span>Content rating</a></li><li><a href="#s8" data-nav="s8"><span class="tick" aria-hidden="true"></span>Bản phát hành</a></li></ol></nav>
+  </aside>
+  <main>
+    <div class="quick"><h2>Hay dùng</h2><div class="email-box"><label for="email"><strong>Email liên hệ</strong><span class="hint">Nhập một lần, mọi ô email bên dưới sẽ tự điền. Chỉ lưu trong trình duyệt này.</span></label><input id="email" type="email" inputmode="email" autocomplete="off" placeholder="ten@gmail.com" /></div><div class="rows"><div class="row"><div class="k">Tên app</div><div class="v"><code class="val">Cẩm nang Anh Hùng Loạn Thế</code><button type="button" class="cp" data-copy>Copy</button></div></div><div class="row"><div class="k">Package</div><div class="v"><code class="val">com.anhhung.loanthe.vn.org</code><button type="button" class="cp" data-copy>Copy</button></div></div><div class="row"><div class="k">Website</div><div class="v"><code class="val">https://anhhungloanthe.com</code><button type="button" class="cp" data-copy>Copy</button></div></div><div class="row"><div class="k">Chính sách quyền riêng tư<p class="hint">Cần deploy web trước, xem bước 1.</p></div><div class="v"><code class="val">https://anhhungloanthe.com/chinh-sach-rieng-tu/cam-nang</code><button type="button" class="cp" data-copy>Copy</button></div></div></div><p class="hint">Google có thể đổi tên menu. Nếu không thấy mục nào, mở Dashboard của app: ở đó có danh sách việc cần làm, bấm vào từng việc là tới đúng chỗ.</p></div>
+    <section id="s1"><h2>Bước 1. Chuẩn bị</h2>
+<p>Ba việc phải xong trước, vì các bước sau cần tới. Chi tiết ở README.md cùng thư mục.</p>
+<ul><li>Deploy web production, rồi mở <a href="https://anhhungloanthe.com/chinh-sach-rieng-tu/cam-nang">trang chính sách của app</a> để chắc là đã lên.</li>
+<li>Dùng file AAB có dòng "Chính sách quyền riêng tư" ở cuối màn Hướng dẫn. Google yêu cầu app có link này.</li>
+<li>Chọn email liên hệ và nhập vào ô ở đầu trang. Email này hiện công khai trên store.</li></ul>
+<label class="done"><input type="checkbox" data-step="s1" /><span>Xong bước này</span></label></section>
+<section id="s2"><h2>Bước 2. Tạo app</h2>
+<p>Bấm <b>Create app</b>.</p><div class="rows"><div class="row"><div class="k">App name</div><div class="v"><code class="val">Cẩm nang Anh Hùng Loạn Thế</code><button type="button" class="cp" data-copy>Copy</button></div></div><div class="row"><div class="k">Default language</div><div class="v"><span class="pick">Vietnamese – vi</span></div></div><div class="row"><div class="k">App or game<p class="hint">Đây là app đọc hướng dẫn, không phải game.</p></div><div class="v"><span class="pick">App</span></div></div><div class="row"><div class="k">Free or paid<p class="hint">Đã chọn Free thì không đổi sang Paid được.</p></div><div class="v"><span class="pick">Free</span></div></div><div class="row"><div class="k">Declarations</div><div class="v"><span class="pick">Tick các ô đồng ý</span></div></div></div>
+<label class="done"><input type="checkbox" data-step="s2" /><span>Xong bước này</span></label></section>
+<section id="s3"><h2>Bước 3. Main store listing</h2>
+<p>Vào <b>Store presence → Main store listing</b>.</p><div class="rows"><div class="row"><div class="k">App name</div><div class="v"><code class="val">Cẩm nang Anh Hùng Loạn Thế</code><button type="button" class="cp" data-copy>Copy</button></div></div></div><div class="block"><div class="block-head"><div><strong>Short description</strong> <span class="count">72/80 ký tự</span></div><button type="button" class="cp big" data-copy>Copy</button></div><pre class="val">Hướng dẫn, mẹo, bản đồ và tra cứu quái, đồ, kỹ năng. Xem không cần mạng.</pre></div><div class="block"><div class="block-head"><div><strong>Full description</strong> <span class="count">1645/4000 ký tự</span></div><button type="button" class="cp big" data-copy>Copy</button></div><pre class="val">Cẩm nang cho người chơi Anh Hùng Loạn Thế: game nhập vai đi cảnh, đánh trận bằng cách xếp quân trên bàn cờ. Mở app lên là tìm được ngay thứ đang cần, kể cả khi không có mạng.
+
+Đây là app để đọc và tra cứu, không phải game.
+
+HƯỚNG DẪN
+• 32 bài, từ lượt đi đầu tiên tới Luyện Ngục, Bạch Hổ, Đấu Trường và Sứ quân.
+• Từng quân trên bàn cờ làm gì, khi nào được đi thêm lượt, kiếm lửa nổ vùng nào.
+• Lộ trình theo cấp: đang cấp nào thì nên ở bản đồ nào.
+• Chỉ số, ba hệ, học kỹ năng, thú cưng, cánh, cường hoá, chuyển hoá và chế tạo.
+
+MẸO CHƠI
+• 98 mẹo ngắn, chia theo 15 chủ đề: bàn cờ, nội lực, lên cấp, boss, kiếm tiền, giữ tài khoản...
+• Mỗi ngày một mẹo mới ở màn hình đầu.
+
+BẢN ĐỒ
+• 30 bản đồ có hình đầy đủ. Kéo và chụm hai ngón để xem gần, chạm vào quái, NPC hay cổng để biết đó là gì.
+• Mỗi bản đồ ghi rõ hợp cấp nào, đi đường nào tới, có boss gì và nên nhớ điều gì.
+• Danh sách nhiệm vụ chính làm ở bản đồ đó.
+
+TRA CỨU
+• 138 quái và boss: cấp, hệ, nơi xuất hiện.
+• 377 vật phẩm: công dụng, cấp dùng, loại.
+• 27 kỹ năng của ba hệ Hỏa, Lôi, Thủy: nội lực cần, tác dụng, học sau kỹ năng nào.
+• 27 công thức chế tạo, đủ nguyên liệu và số lượng.
+
+TÌM NHANH
+• Một ô tìm chung cho bài hướng dẫn, mẹo, bản đồ, nhiệm vụ, quái, kỹ năng và vật phẩm.
+• Gõ không dấu cũng ra: &quot;bach ho&quot; tìm được Bạch Hổ.
+
+NHẸ VÀ RIÊNG TƯ
+• Không cần đăng nhập, không quảng cáo, không mua hàng trong app.
+• App không dùng mạng, không xin quyền nào và không thu thập dữ liệu của bạn.
+• Có nền sáng và nền tối theo cài đặt của máy.
+
+Một số con số như tỉ lệ, phần thưởng hay giờ mở sự kiện có thể được đổi trong game. Nếu thấy khác với app, hãy theo số đang hiện trong game.</pre></div><h3>Ảnh</h3>
+<p class="tip"><b>Mẹo trên Mac:</b> trong hộp chọn file, bấm <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd>, dán đường dẫn rồi Enter. Với thư mục ảnh, chọn 8 file từ 01 tới 08.</p><div class="rows"><div class="row"><div class="k">App icon</div><div class="v"><img src="graphics/app-icon-512.png" alt="" loading="lazy" /><code class="val" data-rel="graphics/app-icon-512.png">graphics/app-icon-512.png</code><button type="button" class="cp" data-copy>Copy đường dẫn</button></div></div><div class="row"><div class="k">Feature graphic</div><div class="v"><img src="graphics/feature-graphic-1024x500.png" alt="" loading="lazy" /><code class="val" data-rel="graphics/feature-graphic-1024x500.png">graphics/feature-graphic-1024x500.png</code><button type="button" class="cp" data-copy>Copy đường dẫn</button></div></div><div class="row"><div class="k">Phone screenshots<p class="hint">Tải 8 ảnh, đúng thứ tự 01 tới 08.</p></div><div class="v"><code class="val" data-rel="screenshots/phone/">screenshots/phone/</code><button type="button" class="cp" data-copy>Copy đường dẫn</button></div></div><div class="row"><div class="k">7-inch tablet<p class="hint">Tải 8 ảnh.</p></div><div class="v"><code class="val" data-rel="screenshots/tablet-10/">screenshots/tablet-10/</code><button type="button" class="cp" data-copy>Copy đường dẫn</button></div></div><div class="row"><div class="k">10-inch tablet<p class="hint">Tải 8 ảnh.</p></div><div class="v"><code class="val" data-rel="screenshots/tablet-10/">screenshots/tablet-10/</code><button type="button" class="cp" data-copy>Copy đường dẫn</button></div></div><div class="row"><div class="k">Video</div><div class="v"><span class="pick">Bỏ trống</span></div></div></div><p class="hint">Không tải thư mục <code>extra/</code>. Đó là ảnh thay thế, dùng khi muốn đổi một ảnh chính.</p><h3>Alt text, nếu Play có ô này</h3><div class="rows"><div class="row shot"><div class="k"><img src="screenshots/phone/01-cam-nang.png" alt="" loading="lazy" /><span>01</span></div><div class="v"><code class="val">Màn hình đầu với mẹo hôm nay và các bài hướng dẫn</code><button type="button" class="cp" data-copy>Copy</button></div></div><div class="row shot"><div class="k"><img src="screenshots/phone/02-ban-do.png" alt="" loading="lazy" /><span>02</span></div><div class="v"><code class="val">Bản đồ Hồng Giang với quái, cổng và hướng dẫn</code><button type="button" class="cp" data-copy>Copy</button></div></div><div class="row shot"><div class="k"><img src="screenshots/phone/03-huong-dan-ban-do.png" alt="" loading="lazy" /><span>03</span></div><div class="v"><code class="val">Nhiệm vụ chính ở bản đồ Cửu Phong</code><button type="button" class="cp" data-copy>Copy</button></div></div><div class="row shot"><div class="k"><img src="screenshots/phone/04-cac-ban-do.png" alt="" loading="lazy" /><span>04</span></div><div class="v"><code class="val">Danh sách bản đồ xếp theo cấp</code><button type="button" class="cp" data-copy>Copy</button></div></div><div class="row shot"><div class="k"><img src="screenshots/phone/05-meo.png" alt="" loading="lazy" /><span>05</span></div><div class="v"><code class="val">Các mẹo chơi chia theo chủ đề</code><button type="button" class="cp" data-copy>Copy</button></div></div><div class="row shot"><div class="k"><img src="screenshots/phone/06-ban-co.png" alt="" loading="lazy" /><span>06</span></div><div class="v"><code class="val">Tác dụng của từng quân trên bàn cờ</code><button type="button" class="cp" data-copy>Copy</button></div></div><div class="row shot"><div class="k"><img src="screenshots/phone/07-quai.png" alt="" loading="lazy" /><span>07</span></div><div class="v"><code class="val">Tra cứu quái theo cấp và hệ</code><button type="button" class="cp" data-copy>Copy</button></div></div><div class="row shot"><div class="k"><img src="screenshots/phone/08-tim-kiem.png" alt="" loading="lazy" /><span>08</span></div><div class="v"><code class="val">Tìm kiếm bằng chữ không dấu</code><button type="button" class="cp" data-copy>Copy</button></div></div></div>
+<label class="done"><input type="checkbox" data-step="s3" /><span>Xong bước này</span></label></section>
+<section id="s4"><h2>Bước 4. Store settings</h2>
+<p>Vào <b>Store presence → Store settings</b>.</p><div class="rows"><div class="row"><div class="k">App category</div><div class="v"><span class="pick">Books &amp; Reference</span></div></div><div class="row"><div class="k">Tags</div><div class="v"><span class="pick">Chọn trong danh sách của Google những tag gần với Reference, Guide</span></div></div><div class="row"><div class="k">Email</div><div class="v"><code class="val" data-email>Chưa nhập email ở trên</code><button type="button" class="cp" data-copy data-needs-email>Copy</button></div></div><div class="row"><div class="k">Phone</div><div class="v"><span class="pick">Bỏ trống</span></div></div><div class="row"><div class="k">Website</div><div class="v"><code class="val">https://anhhungloanthe.com</code><button type="button" class="cp" data-copy>Copy</button></div></div></div>
+<label class="done"><input type="checkbox" data-step="s4" /><span>Xong bước này</span></label></section>
+<section id="s5"><h2>Bước 5. App content</h2>
+<p>Vào <b>Policy and programs → App content</b>. Phải khai hết các mục ở đây mới nộp được.</p><div class="rows"><div class="row"><div class="k">Privacy policy<p class="hint">Trang lên mạng sau khi deploy web production. Mở thử link, thấy trang rồi mới dán.</p></div><div class="v"><code class="val">https://anhhungloanthe.com/chinh-sach-rieng-tu/cam-nang</code><button type="button" class="cp" data-copy>Copy</button></div></div><div class="row"><div class="k">App access</div><div class="v"><span class="pick">All functionality is available without special access</span></div></div><div class="row"><div class="k">App access: Instructions<p class="hint">Nếu có ô này. Viết tiếng Anh cho người duyệt.</p></div><div class="v"><code class="val">No login is needed. The app works fully offline. It is a guide to the game Anh Hùng Loạn Thế; all content is in Vietnamese.</code><button type="button" class="cp" data-copy>Copy</button></div></div><div class="row"><div class="k">Ads</div><div class="v"><span class="pick">No, my app does not contain ads</span></div></div><div class="row"><div class="k">Content rating</div><div class="v"><span class="pick"><a href="#s7">Xem bước 7</a></span></div></div><div class="row"><div class="k">Target audience<p class="hint">Đề xuất, bạn là người quyết định. Game đang ghi dành cho người từ 18 tuổi, chọn giống vậy cho khớp. Chọn nhóm dưới 13 thì phải theo thêm chính sách cho trẻ em.</p></div><div class="v"><span class="pick">18 and over</span></div></div><div class="row"><div class="k">Data safety</div><div class="v"><span class="pick"><a href="#s6">Xem bước 6</a></span></div></div><div class="row"><div class="k">Advertising ID<p class="hint">App không có quyền <code>AD_ID</code>.</p></div><div class="v"><span class="pick">No</span></div></div><div class="row"><div class="k">News apps</div><div class="v"><span class="pick">No</span></div></div><div class="row"><div class="k">Government apps</div><div class="v"><span class="pick">No</span></div></div><div class="row"><div class="k">Financial features</div><div class="v"><span class="pick">My app doesn't provide any financial features</span></div></div><div class="row"><div class="k">Health apps</div><div class="v"><span class="pick">My app does not have any health features</span></div></div></div>
+<label class="done"><input type="checkbox" data-step="s5" /><span>Xong bước này</span></label></section>
+<section id="s6"><h2>Bước 6. Data safety</h2>
+<p>Bản khai này là cam kết của bạn với Google, nên đọc kỹ trước khi gửi.</p>
+<ul><li>App không có quyền mạng (<code>INTERNET</code>) nên không gửi được gì ra ngoài.</li><li>Không có tài khoản, quảng cáo, thống kê hay báo lỗi.</li><li>Chữ gõ ở ô tìm kiếm chỉ xử lý trên máy. Google không tính là thu thập.</li></ul><div class="rows"><div class="row"><div class="k">Does your app collect or share any of the required user data types?<p class="hint">Chọn No thì các câu về loại dữ liệu không hiện ra nữa.</p></div><div class="v"><span class="pick">No</span></div></div><div class="row"><div class="k">Account creation, nếu được hỏi</div><div class="v"><span class="pick">My app does not allow users to create an account</span></div></div><div class="row"><div class="k">Privacy policy<p class="hint">Trang lên mạng sau khi deploy web production. Mở thử link, thấy trang rồi mới dán.</p></div><div class="v"><code class="val">https://anhhungloanthe.com/chinh-sach-rieng-tu/cam-nang</code><button type="button" class="cp" data-copy>Copy</button></div></div></div><p class="hint">App không thu gì vẫn phải gửi bản khai này. Sau này thêm mạng, quảng cáo, thống kê hay báo lỗi thì khai lại, và sửa cả chính sách. Xem <a href="https://support.google.com/googleplay/android-developer/answer/10787469?hl=en">trang Data safety của Google</a>.</p>
+<label class="done"><input type="checkbox" data-step="s6" /><span>Xong bước này</span></label></section>
+<section id="s7"><h2>Bước 7. Content rating</h2>
+<p>Bấm <b>Start questionnaire</b>, rồi đọc từng câu và trả lời theo nội dung thật của app.</p><div class="rows"><div class="row"><div class="k">Email</div><div class="v"><code class="val" data-email>Chưa nhập email ở trên</code><button type="button" class="cp" data-copy data-needs-email>Copy</button></div></div><div class="row"><div class="k">Loại app</div><div class="v"><span class="pick">All Other App Types</span></div></div><div class="row"><div class="k">Bạo lực<p class="hint">App không có cảnh đánh nhau hay máu. App có hình quái, vũ khí kiểu hoạt hình và bài viết về cách đánh quái. Câu nào hỏi đúng những thứ này thì trả lời có.</p></div><div class="v"><span class="pick">Đọc kỹ câu hỏi</span></div></div><div class="row"><div class="k">Tình dục, ngôn ngữ thô tục</div><div class="v"><span class="pick">No</span></div></div><div class="row"><div class="k">Cờ bạc<p class="hint">App có bài viết về trò lật hình và mở hộp trong game, nhưng không cho chơi hay đặt cược.</p></div><div class="v"><span class="pick">No</span></div></div><div class="row"><div class="k">Ma tuý, rượu, thuốc lá</div><div class="v"><span class="pick">No</span></div></div><div class="row"><div class="k">Người dùng tương tác, trao đổi nội dung</div><div class="v"><span class="pick">No</span></div></div><div class="row"><div class="k">Chia sẻ vị trí</div><div class="v"><span class="pick">No</span></div></div><div class="row"><div class="k">Mua hàng số</div><div class="v"><span class="pick">No</span></div></div><div class="row"><div class="k">Duyệt web không giới hạn</div><div class="v"><span class="pick">No</span></div></div></div><p class="hint">Kết quả xếp hạng do hệ thống tính, không tự chọn được. App đổi nội dung nhiều thì làm lại bảng này.</p>
+<label class="done"><input type="checkbox" data-step="s7" /><span>Xong bước này</span></label></section>
+<section id="s8"><h2>Bước 8. Bản phát hành</h2>
+<p>Tạo bản ở <b>Internal testing</b> trước để tự cài thử, rồi tới Closed testing và Production.</p>
+<p class="tip"><b>Khoá ký:</b> muốn phát cả APK ngoài Play thì đổi sang khoá của mình <b>trước</b> khi lên Open testing hoặc Production. Cách làm ở mục 4 của README.md.</p><div class="rows"><div class="row"><div class="k">File AAB<p class="hint">Lệnh build ở mục 3 của README.md. Mỗi lần nộp phải tăng <code>buildNumber</code>.</p></div><div class="v"><code class="val" data-root="app/build/outputs/bundle/release/app-release.aab">app/build/outputs/bundle/release/app-release.aab</code><button type="button" class="cp" data-copy>Copy đường dẫn</button></div></div></div><div class="block"><div class="block-head"><div><strong>Release notes, bản đầu</strong> <span class="count">248/500 ký tự</span></div><button type="button" class="cp big" data-copy>Copy</button></div><pre class="val">&lt;vi&gt;
+Bản đầu tiên của Cẩm nang.
+• 32 bài hướng dẫn và 98 mẹo chơi
+• 30 bản đồ có hình, kèm hướng dẫn và nhiệm vụ chính ở từng nơi
+• Tra cứu quái, vật phẩm, kỹ năng và công thức chế tạo
+• Tìm kiếm không cần gõ dấu
+• Dùng được khi không có mạng
+&lt;/vi&gt;</pre></div><p class="hint">Tài khoản cá nhân tạo sau 13/11/2023: Closed testing phải có ít nhất 12 người tham gia liên tục 14 ngày, rồi mới xin được quyền lên Production ở Dashboard.</p>
+<label class="done"><input type="checkbox" data-step="s8" /><span>Xong bước này</span></label></section>
+  </main>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(function(){
+var KEY='camnang-play-guide',state={};
+try{state=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+var dir=decodeURI(location.pathname).replace(/[^/]*$/,''),isFile=location.protocol==='file:';
+var root=isFile?dir.replace(/docs\/google-play\/$/,'').replace(/\/$/,''):'.';
+document.querySelectorAll('[data-rel]').forEach(function(n){if(isFile)n.dataset.full=dir+n.dataset.rel});
+document.querySelectorAll('[data-root]').forEach(function(n){if(isFile)n.dataset.full=root+'/'+n.dataset.root});
+var toast=document.getElementById('toast'),timer;
+function say(t){toast.textContent=t;toast.classList.add('on');clearTimeout(timer);timer=setTimeout(function(){toast.classList.remove('on')},1400)}
+function fallback(text){var a=document.createElement('textarea');a.value=text;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();var ok=false;try{ok=document.execCommand('copy')}catch(e){}a.remove();return ok}
+function write(text){if(navigator.clipboard&&navigator.clipboard.writeText){return navigator.clipboard.writeText(text).then(function(){return true},function(){return fallback(text)})}return Promise.resolve(fallback(text))}
+document.addEventListener('click',function(ev){
+  var b=ev.target.closest('[data-copy]');if(!b)return;
+  var v=b.parentElement.querySelector('.val')||b.closest('.block').querySelector('.val');
+  var text=v.dataset.full||v.textContent,label=b.dataset.label||(b.dataset.label=b.textContent);
+  write(text).then(function(ok){
+    if(!ok){say('Không copy được, hãy bôi đen rồi copy tay');return}
+    b.textContent='Đã copy ✓';b.classList.add('ok');say('Đã copy');
+    setTimeout(function(){b.textContent=label;b.classList.remove('ok')},1400);
+  });
+});
+var input=document.getElementById('email');
+function email(){
+  var m=input.value.trim(),ok=/^\S+@\S+\.\S+$/.test(m);
+  document.querySelectorAll('[data-email]').forEach(function(n){n.textContent=ok?m:'Chưa nhập email ở trên';n.classList.toggle('empty',!ok)});
+  document.querySelectorAll('[data-needs-email]').forEach(function(n){n.disabled=!ok});
+}
+input.value=state.email||'';email();
+input.addEventListener('input',function(){state.email=input.value.trim();save();email()});
+document.querySelectorAll('[data-save]').forEach(function(c){c.checked=!!state[c.dataset.save];c.addEventListener('change',function(){state[c.dataset.save]=c.checked;save()})});
+var steps=[].slice.call(document.querySelectorAll('[data-step]'));
+function progress(){
+  var n=steps.filter(function(c){return c.checked}).length;
+  document.getElementById('count').textContent=n+'/'+steps.length+' bước';
+  document.getElementById('fill').style.width=(n*100/steps.length)+'%';
+  steps.forEach(function(c){document.querySelector('[data-nav="'+c.dataset.step+'"]').classList.toggle('is-done',c.checked)});
+}
+steps.forEach(function(c){c.checked=!!state['step-'+c.dataset.step];c.addEventListener('change',function(){state['step-'+c.dataset.step]=c.checked;save();progress()})});
+progress();
+})();
+</script>
+</body>
+</html>

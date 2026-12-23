@@ -1,0 +1,22 @@
+Use the image generation tool in EDIT mode on grid_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+grid_in.png is the standing frame of a full-body chibi COSTUME sprite from a 2D side-view mobile RPG, drawn large on a flat magenta #FF00FF background. In the game a costume replaces the whole character: hair, face, clothes and shoes are all part of this one drawing. ref.png shows two ORIGINAL costume sprites of the same game, enlarged: copy their level of detail and their way of painting exactly.
+
+Redraw grid_in.png as the NEW costume described below. Keep EXACTLY the same pose, body proportions, head size and position, facing direction (facing LEFT), feet position and overall size, so the new drawing can replace this frame. The arms hang relaxed; nothing in the hands.
+
+NEW COSTUME:
+"Thợ Săn Rồng", a Viking dragon slayer wearing a RED dragon's head. Main colours: crimson red dragon scales, bright emerald green, cream fur and antique gold.
+- Head: a helmet made from the head of a slain RED dragon: crimson red scaly upper jaw with big white fangs over the forehead, two long swept-back antique-gold horns, a row of small orange spikes along the top; long golden-blond hair flowing back under it in big locks; sharp glowing amber eyes, a fierce frown.
+- Body: a bright emerald-green tunic, crimson red dragon-scale shoulder plates with gold rims (a few big scales), a thick cream fur collar, a long crimson tattered cape lined with gold, a wide tan belt with a round gold buckle, a necklace of three big white claws.
+- Legs and feet: tan trousers with two crossed brown straps, cream fur boots.
+
+COLOUR RULE (the owner said the first version had too few colour accents): bright and colourful like the other costumes of the game, with 3 clearly different accent colours; NO large black or dark-brown areas; the hair is NOT black; light warm skin like the other characters.
+
+How to draw it (like ref.png):
+- Big head: the head about 40-45 % of the figure height; short simple body and limbs. FIERCE, EDGY, badass look, NOT cute and NOT friendly: sharp narrow angled eyes with a cold glare, heavy frowning brows, a grim mouth, a snarl or a cocky smirk; the costume has ONE bold signature feature that makes it recognisable at a glance, sharp angular armour cuts, pointed tips, a striking silhouette; a few softly glowing accents (eyes, runes or a core) are allowed, never neon tubes; long tattered cloth parts flow back in big clean pointed shapes.
+- Big clean shapes. No tiny details: no chains, no small buttons, rivets or studs, no stitching, no thin stripes, no small jewels, no fine hair strands, no thin dangling strings. An emblem is one bold simple shape. At most 2-3 big folds per piece of cloth; fur is a few big smooth tufts, not hairs. Everything must read clearly when the image is shrunk to 1/8 of its size.
+- Outline: ONE thin, smooth dark brown-black line around the figure (a warm dark brown, never cold pure black), thinner inner lines only where big parts meet. No double outline.
+- Paint: soft airbrushed shadows inside every shape (darker on one side, gently lighter on the other), warm reddish-brown shade on skin, one small soft highlight per big shape; warm antique gold or bronze, never lemon yellow; colours rich but not neon. No flat plastic fills, no vinyl gloss, no glowing neon lines.
+NO grain, NO noise, NO texture, NO blur, NO specks, NO smoke, NO particles, NO weapon, no ground shadow, no text, no frame. Original design.
+
+Keep the flat magenta #FF00FF background everywhere outside the character and do not use that colour anywhere on the character.

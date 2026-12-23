@@ -1,0 +1,346 @@
+# Test TCP của server (client thật qua socket), dùng `game_server::client`.
+[package]
+name = "game-tests"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+autotests = false
+
+[dependencies]
+game-protocol = { workspace = true, features = ["io"] }
+game-core.workspace = true
+# `fail-points`: chặn lần ghi sứ quân của `MemoryStore` trong `clan_busy_tcp.rs`.
+game-storage = { workspace = true, features = ["fail-points"] }
+game-server.workspace = true
+game-admin.workspace = true
+game-public.workspace = true
+game-i18n.workspace = true
+base64.workspace = true
+sha2.workspace = true
+tokio = { workspace = true, features = ["full"] }
+sqlx.workspace = true
+serde_json.workspace = true
+
+[lib]
+path = "lib.rs"
+
+[[test]]
+name = "tcp"
+path = "tcp.rs"
+
+[[test]]
+name = "boss_tcp"
+path = "boss_tcp.rs"
+
+[[test]]
+name = "luyen_nguc_tcp"
+path = "luyen_nguc_tcp.rs"
+
+[[test]]
+name = "activity_tcp"
+path = "activity_tcp.rs"
+
+[[test]]
+name = "npcmenu_tcp"
+path = "npcmenu_tcp.rs"
+
+[[test]]
+name = "daily_tcp"
+path = "daily_tcp.rs"
+
+[[test]]
+name = "ground_tcp"
+path = "ground_tcp.rs"
+
+[[test]]
+name = "limits_tcp"
+path = "limits_tcp.rs"
+
+[[test]]
+name = "mail_tcp"
+path = "mail_tcp.rs"
+
+[[test]]
+name = "smith_tcp"
+path = "smith_tcp.rs"
+
+[[test]]
+name = "ranking_tcp"
+path = "ranking_tcp.rs"
+
+[[test]]
+name = "welfare_tcp"
+path = "welfare_tcp.rs"
+
+[[test]]
+name = "open_tcp"
+path = "open_tcp.rs"
+
+[[test]]
+name = "snow_tcp"
+path = "snow_tcp.rs"
+
+[[test]]
+name = "spend_tcp"
+path = "spend_tcp.rs"
+
+[[test]]
+name = "lucky_tcp"
+path = "lucky_tcp.rs"
+
+[[test]]
+name = "auto_tcp"
+path = "auto_tcp.rs"
+
+[[test]]
+name = "gear_tcp"
+path = "gear_tcp.rs"
+
+[[test]]
+name = "craft_tcp"
+path = "craft_tcp.rs"
+
+[[test]]
+name = "refused_tcp"
+path = "refused_tcp.rs"
+
+[[test]]
+name = "admin_http"
+path = "admin_http.rs"
+
+[[test]]
+name = "friends_tcp"
+path = "friends_tcp.rs"
+
+[[test]]
+name = "clan_tcp"
+path = "clan_tcp.rs"
+
+[[test]]
+name = "clan_camp_tcp"
+path = "clan_camp_tcp.rs"
+
+[[test]]
+name = "clan_raid_tcp"
+path = "clan_raid_tcp.rs"
+
+[[test]]
+name = "clan_rules_tcp"
+path = "clan_rules_tcp.rs"
+
+[[test]]
+name = "clan_siege_tcp"
+path = "clan_siege_tcp.rs"
+
+[[test]]
+name = "clan_war_tcp"
+path = "clan_war_tcp.rs"
+
+[[test]]
+name = "social_tcp"
+path = "social_tcp.rs"
+
+[[test]]
+name = "giftcode_tcp"
+path = "giftcode_tcp.rs"
+
+[[test]]
+name = "zones_tcp"
+path = "zones_tcp.rs"
+
+[[test]]
+name = "travel_tcp"
+path = "travel_tcp.rs"
+
+[[test]]
+name = "mapboss_tcp"
+path = "mapboss_tcp.rs"
+
+[[test]]
+name = "mailsend_tcp"
+path = "mailsend_tcp.rs"
+
+[[test]]
+name = "bagitems_tcp"
+path = "bagitems_tcp.rs"
+
+[[test]]
+name = "admin_config_http"
+path = "admin_config_http.rs"
+
+[[test]]
+name = "action_log_http"
+path = "action_log_http.rs"
+
+[[test]]
+name = "restore_alerts_tcp"
+path = "restore_alerts_tcp.rs"
+
+[[test]]
+name = "level_mail_tcp"
+path = "level_mail_tcp.rs"
+
+[[test]]
+name = "public_http"
+path = "public_http.rs"
+
+[[test]]
+name = "donate_http"
+path = "donate_http.rs"
+
+[[test]]
+name = "referral_http"
+path = "referral_http.rs"
+
+[[test]]
+name = "admin_jwt_http"
+path = "admin_jwt_http.rs"
+
+[[test]]
+name = "battle_replay_tcp"
+path = "battle_replay_tcp.rs"
+
+[[test]]
+name = "metrics_tcp"
+path = "metrics_tcp.rs"
+
+[[test]]
+name = "challenge_tcp"
+path = "challenge_tcp.rs"
+
+[[test]]
+name = "effects_tcp"
+path = "effects_tcp.rs"
+
+[[test]]
+name = "elder_tcp"
+path = "elder_tcp.rs"
+
+[[test]]
+name = "store_write_pg"
+path = "store_write_pg.rs"
+
+[[test]]
+name = "arena_store"
+path = "arena_store.rs"
+
+[[test]]
+name = "boss_history_store"
+path = "boss_history_store.rs"
+
+[[test]]
+name = "arena_tcp"
+path = "arena_tcp.rs"
+
+[[test]]
+name = "arena_watch_tcp"
+path = "arena_watch_tcp.rs"
+
+[[test]]
+name = "arena_ranked_tcp"
+path = "arena_ranked_tcp.rs"
+
+[[test]]
+name = "announce_tcp"
+path = "announce_tcp.rs"
+
+[[test]]
+name = "bot_signals_tcp"
+path = "bot_signals_tcp.rs"
+
+[[test]]
+name = "arena_shop_tcp"
+path = "arena_shop_tcp.rs"
+
+[[test]]
+name = "arena_title_tcp"
+path = "arena_title_tcp.rs"
+
+[[test]]
+name = "gold_bar_tcp"
+path = "gold_bar_tcp.rs"
+
+[[test]]
+name = "stash_store"
+path = "stash_store.rs"
+
+[[test]]
+name = "pin_lock_tcp"
+path = "pin_lock_tcp.rs"
+
+[[test]]
+name = "stash_tcp"
+path = "stash_tcp.rs"
+
+[[test]]
+name = "title_book_store"
+path = "title_book_store.rs"
+
+[[test]]
+name = "device_tcp"
+path = "device_tcp.rs"
+
+[[test]]
+name = "recover_http"
+path = "recover_http.rs"
+
+[[test]]
+name = "verify_http"
+path = "verify_http.rs"
+
+[[test]]
+name = "security_tcp"
+path = "security_tcp.rs"
+
+[[test]]
+name = "verify_tcp"
+path = "verify_tcp.rs"
+
+[[test]]
+name = "verify_store"
+path = "verify_store.rs"
+
+[[test]]
+name = "clan_war_store"
+path = "clan_war_store.rs"
+
+[[test]]
+name = "shutdown_tcp"
+path = "shutdown_tcp.rs"
+
+[[test]]
+name = "clan_busy_tcp"
+path = "clan_busy_tcp.rs"
+
+[[test]]
+name = "costume_tcp"
+path = "costume_tcp.rs"
+
+[[test]]
+name = "register_guard_tcp"
+path = "register_guard_tcp.rs"
+
+[[test]]
+name = "register_guard_store"
+path = "register_guard_store.rs"
+
+[[test]]
+name = "login_captcha_tcp"
+path = "login_captcha_tcp.rs"
+
+[[test]]
+name = "login_lock_tcp"
+path = "login_lock_tcp.rs"
+
+[[test]]
+name = "remember_tcp"
+path = "remember_tcp.rs"
+
+[[test]]
+name = "remember_store"
+path = "remember_store.rs"
+
+[[test]]
+name = "profile_tcp"
+path = "profile_tcp.rs"

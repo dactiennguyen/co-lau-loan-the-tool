@@ -1,0 +1,19 @@
+Use the image generation tool in EDIT mode on in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it). Landscape 3:2 picture, 1536 x 1024.
+
+in.png shows, enlarged on flat magenta, six original round buttons of a 2D mobile RPG. Match their richness, depth and finish: they look like real painted objects with thickness and their own light. Top row = attack, jump, switch target, to be REPLACED by new designs. Bottom row = neighbours that stay beside the new ones.
+
+Draw a NEW sheet of six complete round buttons, 3 columns x 2 rows, same size and position as in in.png, seen straight on, perfect circles about 420 px wide.
+
+BASE of every button: dark brown outline; a thick gold ring with real volume: cream light #FFE9A8 along the top left, honey gold #F2B544 on the body, bronze brown #9A5A22 along the bottom edge, and a little of the disc's colour reflected on its inner side; a dark groove between ring and disc; the disc is slightly hollow: rich colour steps, light glowing softly behind the symbol, deep shade under the upper rim, and one faint lighter rim line at the lower inside edge.
+DISC COLOURS (centre / middle / inner rim), the hue shifts as well as the brightness: attack #F09A48 / #C2452A / #74202A; jump #62CFA2 / #22897A / #124650; switch target #63ABDC / #2F619E / #182E5E.
+
+1. Attack: two crossed blades, a straight sword in front and a curved sabre behind, steel with gold guards, over a warm ember glow.
+2. Jump: a single broad upward arrow folded like a paper or metal plate, its left half light mint, its right half deeper jade, with one smaller chevron under it.
+3. Switch target: two interlocking arrows bent like hooks, one steel-silver pointing right and down, one gold pointing left and up, forming one compact round knot.
+4. Attack: a short broad sword striking down to the lower left, hilt at the upper right, with one thick cream-to-orange crescent of force around its tip.
+5. Jump: three upward chevrons growing in size from bottom to top and changing from deep jade to pale cream-mint, like a rising wave, bevelled.
+6. Switch target: two thick arrows, the upper curving right, the lower curving left, steel with a gold edge, around a small glowing round pearl of light.
+
+SYMBOLS: large, 62 to 68 percent of the button's width, as tall as wide, strong silhouette that reads at 44 pixels, then painted with three clear tones (light plane, middle, shadow) and a thin outline in the darkest shade of its button; steel has cool blue-grey shadows and cream lights. A soft contact shadow gives height. Hand-painted by a skilled game artist: edges a little varied, light only from the top left.
+
+AVOID: flat single-colour disc, flat white vector arrows, puffy toy shapes, plastic gloss, white reflection spots, sparkles, stars, gems, ornaments, filigree, text, numbers, people, animals, boots, shooting targets, neon outlines, violet tint. The background outside the buttons is perfectly flat magenta #FF00FF, no shadow on it; nothing in the buttons has that colour.

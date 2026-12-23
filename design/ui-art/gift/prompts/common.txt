@@ -1,0 +1,20 @@
+in.png is an ORIGINAL user-interface frame from a 2D Vietnamese fantasy mobile RPG, enlarged and placed on a flat magenta #FF00FF background. Use it ONLY for the outer size, the position, the proportions, the rim width and the corner radius; do NOT copy its rendering style.
+TASK: use the image generation tool in EDIT mode with in.png as the input image, and redraw it as the NEW frame described below. Keep the outer size, position and proportions of the shape in in.png unless the description says otherwise.
+STYLE: bright, clean casual mobile-RPG card art. One bold, smooth, even outline around every shape (a dark shade of the
+fill colour such as deep crimson, dark violet or dark bronze — never pure black), thinner inner lines. A clean, simple
+silhouette, perfectly symmetric where the object is symmetric, with the richness INSIDE the big shapes: layered parts
+(three layers, dark inner to bright outer), gold filigree running along the main bones/edges and splitting into thin
+scrolls, and an inner pattern (stars and nebula, membrane veins, cloud swirls) contained inside each shape. One rich,
+highly saturated main colour per item plus polished gold trim and a gold ornament; smooth gradients inside every shape
+(darker at the root, brighter toward the tips), one soft highlight per big shape, light from the top-left. A few
+deliberate four-point sparkles are allowed. NO grain, NO noise, NO texture, NO blur, NO specks, NO jagged or lumpy
+lines, NO painterly strokes, NO clutter sticking out of the silhouette. Original design, themed on ancient Vietnamese
+myth (lotus, phoenix, dragon, clouds, bronze drum patterns, jade, flame, ice).
+ALSO:
+- Simple, like in.png: a game UI frame, not an illustration. Any ornament is small, outlined, and only in the corners (or the ends of a horizontal plate). The long straight edges and the big middle area stay perfectly plain and even, so the frame can be stretched as a 9-slice sprite.
+- Straight front view, perfectly straight horizontal and vertical edges, left and right sides matching.
+- No drop shadow outside the frame.
+Keep the background a perfectly flat magenta #FF00FF everywhere outside the frame (no shadow, no gradient). No text, letters, numbers, icons or pictures anywhere.
+Save the result as out.png in the current directory: copy the generated file exactly, do not resize or post-process it.
+
+THE NEW FRAME:

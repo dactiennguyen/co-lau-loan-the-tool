@@ -1,0 +1,17 @@
+Use the image generation tool in EDIT mode on grid_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+grid_in.png is a {cols} grid of equal square cells on a flat magenta #FF00FF background (no lines between cells):
+- cell 1 (top left): ONE sprite frame drawn by the original game artist (an old item in other colours), enlarged. It is the reference for LINE QUALITY and for the GOLD colour only, never for design. Leave it unchanged;
+- the next {n} cells: enlarged, slightly blurry frames of the {layer} of the new item "{set}", one animation frame per cell. Later cells are empty.
+
+Redraw every frame cell CLEAN AND SHARP at this large size, exactly the same drawing: same design, every part, same colours, same silhouette, size, pose and position in the cell, same gaps (no face, body or hands). Do not move, redesign, add, remove or simplify anything.
+
+Make it look like the crisp Adobe Flash vector art of cell 1:
+- the outer contour is ONE smooth continuous stroke with an EVEN width all around (as even as in cell 1): no wobbles, bumps, thick and thin spots, jaggies, gaps or double lines;
+- outline colour follows the shape inside, never black: warm dark brown around gold, dark navy around blue, dark blue-grey around white and silver, dark wine red around red, dark teal around teal hair;
+- every edge and inner line razor sharp, vector clean: absolutely no blur, no soft halo, no smudge, no grain, no noise;
+- GOLD is a warm saturated yellow-gold like the gold in cell 1 (bright yellow light side, orange-amber shade side), not pale cream and not grey chrome; no striped metallic banding: each shape has a simple smooth light-to-shade transition and one clean long white gloss streak;
+- white and ivory parts stay clean white with one soft cool grey-blue shade, no dirty grey bands;
+- inner lines few, thin and tapered, in a darker shade of the colour they sit on.
+{extra}
+Leave cell 1 and the empty cells unchanged; flat magenta #FF00FF everywhere else; no grid lines, no text, no ground shadow.

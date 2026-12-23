@@ -1,0 +1,7 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+# Sinh ra từ dữ liệu của game: python3.13 tools/export_content.py
+/app/src/main/assets/data/
+/app/src/main/assets/img/

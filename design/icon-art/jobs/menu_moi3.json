@@ -1,0 +1,38 @@
+{
+ "family": "menu",
+ "key": "magenta",
+ "refs": [
+  "unclassified/i-char",
+  "unclassified/i-clan",
+  "unclassified/i-market",
+  "unclassified/i-chest-1",
+  "unclassified/i-rank",
+  "unclassified/i-tiger"
+ ],
+ "cells": [
+  {
+   "name": "Cộng đồng 1",
+   "desc": "COMMUNITY: two hands in a firm handshake, the left arm in a red sleeve with gold cuff, the right arm in a blue sleeve with gold cuff, one small red heart above the hands; the whole is about as tall as it is wide and fills the square"
+  },
+  {
+   "name": "Cộng đồng 2",
+   "desc": "COMMUNITY: a Vietnamese village communal house (dinh lang) seen from the front: one wide sweeping red tiled roof with upturned corners, four brown wooden pillars, wide stone steps, two small red lanterns hanging under the roof; the whole is about as tall as it is wide and fills the square"
+  },
+  {
+   "name": "Cộng đồng 3",
+   "desc": "COMMUNITY: a cosy campfire of three crossed logs with one big orange and yellow flame, and three chibi friends sitting close together behind it, heads and shoulders only: a boy with a red headband, a girl with two buns, a boy in a conical straw hat, all smiling; the whole is about as tall as it is wide and fills the square"
+  },
+  {
+   "name": "BXH 1",
+   "desc": "RANKING: one big gold crown with three broad points, a red gem in the middle point, resting on a thick red cushion with gold edge and two gold tassels; the whole is about as tall as it is wide and fills the square"
+  },
+  {
+   "name": "BXH 2",
+   "desc": "RANKING: one big gold two-handled cup with one raised star, on a square wooden base, two steel swords crossed behind the cup, hilts down; the whole is about as tall as it is wide and fills the square"
+  },
+  {
+   "name": "BXH 3",
+   "desc": "RANKING: three broad pillars side by side like steps (silver left, tall gold middle, bronze right), the gold pillar wearing a gold crown with a red gem, no marks on the pillars; the whole is about as tall as it is wide and fills the square"
+  }
+ ]
+}

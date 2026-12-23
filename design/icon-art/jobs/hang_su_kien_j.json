@@ -1,0 +1,38 @@
+{
+ "family": "menu",
+ "key": "magenta",
+ "refs": [
+  "unclassified/i-tiger",
+  "unclassified/icon10",
+  "unclassified/i-book",
+  "unclassified/i-mail-2",
+  "unclassified/i-loidai",
+  "unclassified/i-auto"
+ ],
+ "cells": [
+  {
+   "name": "Sách sao",
+   "desc": "a thick closed book at an angle, steel-blue cover, gold metal corners, one big gold star on the cover, white page edges, a red cloth bookmark"
+  },
+  {
+   "name": "Sách mở bút lông",
+   "desc": "a thick open book with white pages and a red cover, a white feather quill with a gold tip lying across it"
+  },
+  {
+   "name": "Sách chồng",
+   "desc": "two thick books stacked askew, the lower one steel blue, the upper one red with a gold clasp, white page edges"
+  },
+  {
+   "name": "Hổ gầm",
+   "desc": "the head of a real white tiger roaring, three-quarter view to the left: heavy muzzle, wrinkled nose, white fangs, dark-red mouth, pale blue eyes under a hard brow, charcoal-black stripes on clean cool-white fur with blue-grey shadows"
+  },
+  {
+   "name": "Hổ nhìn thẳng",
+   "desc": "the head of a real white tiger from the front, mouth closed, stern look: pale blue eyes, strong brow, broad muzzle, pink-brown nose, charcoal-black stripes on clean cool-white fur with blue-grey shadows, thick cheek fur"
+  },
+  {
+   "name": "Hổ nhe nanh",
+   "desc": "the head of a real white tiger from the front, head lowered, snarling: pale blue eyes staring up, wrinkled nose, upper fangs bared, charcoal-black stripes on clean cool-white fur with blue-grey shadows"
+  }
+ ]
+}

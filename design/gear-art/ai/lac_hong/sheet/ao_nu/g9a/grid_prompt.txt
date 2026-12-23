@@ -1,0 +1,15 @@
+Use the image generation tool in EDIT mode on grid_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+grid_in.png is a 3 x 2 grid of equal square cells on a flat magenta #FF00FF background (no lines between cells):
+- cell 1 (top left): a chibi woman from a 2D mobile RPG wearing the approved level-151 outfit. It is the reference for the DESIGN and COLOURS. Leave it unchanged;
+- the next 2 cells: the armour layer of that outfit in one animation pose per cell, drawn over the character's BARE BODY, which is shown as a flat pure cyan #00FFFF silhouette (the round shape at the top is the head, then the neck, torso, both arms with their hands, both legs). In the game the body is drawn first, then the head, then the armour layer on top. Any later cells are empty.
+
+Fix the FIT of the armour on that body in each of those 2 cells, so it looks worn and not shifted:
+- the collar / neck opening sits centred directly under the flat pure cyan #00FFFF head, touching it, with no gap and not shifted to one side;
+- every sleeve and arm guard lies exactly ON the flat pure cyan #00FFFF arm under it, following its direction and length; nothing of the armour sticks out away from the body except the cape, ribbons or feathers that flow behind it;
+- hands: where the armour covers a hand, draw it as a glove in the armour colours (never bare skin); where a flat pure cyan #00FFFF hand is not covered, leave it uncovered;
+- keep the pose of the flat pure cyan #00FFFF body (do not move the body, arms or legs), and keep the design, colours, size and position of the torso, shoulder guards, belt, skirt, legs, boots, cape and ornaments.
+
+Do NOT draw a head, hair, face or weapon. Keep the flat pure cyan #00FFFF silhouette exactly as it is (same shape, same flat colour, no shading) wherever the armour does not cover it, and keep the flat magenta #FF00FF background with no gradient and no glow; no grid lines, no text, no ground shadow. Leave cell 1 and the empty cells unchanged.
+
+STYLE (same as cell 1): bright, clean casual mobile-RPG card art. One bold, smooth, even outline around every armour shape, in a dark shade of the fill colour (dark forest green around green, dark red-brown around bronze and red, near-black blue-green around the hair), never pure black. Feathers and plates are single big smooth shapes with a three-tone gradient and one highlight (no barbs, no rows of small scales); bronze is polished metal with one broad highlight. NO grain, NO noise, NO texture, NO blur, NO specks, NO jagged or lumpy lines.

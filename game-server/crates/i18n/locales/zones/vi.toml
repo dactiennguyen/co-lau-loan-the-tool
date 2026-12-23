@@ -1,0 +1,18 @@
+# Khu của bản đồ (docs/rules/zones.md). Lỗi: core::zones::ZonesError.
+[zones]
+# [project]
+full = "Khu vực này đã đủ người"
+# [project]
+same = "Bạn đang ở khu vực này"
+# [project]
+too_fast = "Đổi khu quá nhanh, vui lòng chờ một lát"
+no_such_zone = "Không có khu vực này"
+not_logged_in = "Chưa đăng nhập"
+no_character = "Chưa có nhân vật"
+# [Đo code, `com.mh.ah.sqai.d`, chạm ô khu ở bản đồ trong `sqm.p`]
+fixed = "Không thể đổi khu ở nơi này"
+# [project]
+camp_full = "Doanh trại đang quá đông, hãy thử lại sau"
+# [chủ game, thông báo Tranh Bá Sứ Quân 22/12]
+war_full = "Chiến trường đã hết chỗ"
+war_clan_full = "Sứ quân của bạn đã đủ người ở mọi khu"

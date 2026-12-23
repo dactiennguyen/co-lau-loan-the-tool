@@ -1,0 +1,20 @@
+{
+  // Type-check of src/ and test/ (npm run typecheck, also run by npm test). Node runs these files as they are
+  // (--experimental-strip-types), so nothing is emitted and only syntax Node can strip is allowed.
+  "compilerOptions": {
+    "target": "ES2024",
+    "lib": ["ES2024", "DOM"],
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "types": ["node"],
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "resolveJsonModule": true,
+    "allowJs": true,
+    "strict": true,
+    "skipLibCheck": true
+  },
+  "include": ["src", "test"]
+}

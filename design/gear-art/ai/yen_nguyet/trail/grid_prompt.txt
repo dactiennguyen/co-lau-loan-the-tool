@@ -1,0 +1,19 @@
+Use the image generation tool in EDIT mode on grid_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+grid_in.png has two cells on flat magenta #FF00FF. Each shows a legendary crescent-moon great blade ("Đại Đao Yển Nguyệt", a guandao polearm: a huge curved glaive blade of deep teal-blue steel with a turquoise wave-curl pattern, its cutting edge glowing in a sunset gradient crimson to orange to gold, a gold back frame, a white crane head with a red crest and coral-peach crest feathers holding an emerald gem at the blade root, an emerald-green shaft with gold bands, a gold butt cap with a red gem) at the end of a swing, and a flat LIGHT GREY shape: the area of the slash trail left by the swing. Left cell = the big trail at the end of the swing; right cell = the short trail tail a moment later.
+
+Paint each grey shape as the slash trail of this blade: one huge sweeping crescent arc of FIRE-SUNSET LIGHT filling exactly the
+grey shape (same outline, same pointed tips, nothing outside it). It must read as moving light, NOT as a second blade: smooth
+colour bands that follow the arc, deep crimson along the inner (concave) edge turning smoothly into red-orange, orange, then glowing
+gold and warm white toward the outer edge and the tips. The outer edge splits into 2-3 long tapering flame-feather points
+(simple smooth shapes, same colours). One soft white light streak runs along the arc. Bold dark-crimson outline around the trail.
+NO teal, NO blue, NO turquoise, NO wave curls, NO gold frame or gold border, NO filigree, NO pattern panels inside the trail;
+nothing that copies the blade's own teal body or gold frame.
+
+Do NOT change the weapon itself (keep every pixel of it), do not move anything, keep magenta everywhere else.
+
+STYLE: bright, clean casual mobile-RPG art. One bold, smooth, even outline around the trail (dark crimson, never pure black).
+Smooth gradients only, one soft highlight streak, light from the top-left. NO grain, NO noise, NO texture, NO blur, NO specks,
+NO jagged or lumpy lines, NO painterly strokes, NO clutter sticking out of the silhouette, NO inner pattern of any kind.
+
+No splashes, no droplets, no smoke, no particles, no sparkles, no loose feathers or foam; no text, no frame.

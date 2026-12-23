@@ -1,0 +1,18 @@
+{
+ "family": "trung",
+ "key": "magenta",
+ "cells": [
+  {
+   "name": "Trứng Lửa",
+   "desc": "deep red shell with big orange flame shapes rising from the bottom"
+  },
+  {
+   "name": "Trứng Rêu",
+   "desc": "cream shell with large green leaf shapes"
+  },
+  {
+   "name": "Trứng Đêm",
+   "desc": "dark blue shell with three big yellow stars"
+  }
+ ]
+}

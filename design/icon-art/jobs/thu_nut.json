@@ -1,0 +1,18 @@
+{
+ "family": "nut",
+ "key": "green",
+ "cells": [
+  {
+   "name": "Vòng quay",
+   "desc": "a wheel of fortune with six big red and gold segments and a gold pointer on top"
+  },
+  {
+   "name": "Săn boss",
+   "desc": "a red horned ogre mask with gold horns and white fangs"
+  },
+  {
+   "name": "Thuyền",
+   "desc": "a small wooden sailing junk with one big red and gold sail"
+  }
+ ]
+}

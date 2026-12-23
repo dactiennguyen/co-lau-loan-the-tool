@@ -1,0 +1,50 @@
+# Chợ trời (docs/rules/market.md).
+# Lỗi: core::market::MarketError; thông báo: core::market::MarketNotice; chữ trong gói: MarketLabel, MarketCategory.
+[market]
+no_category = "Không có mục này"
+no_sort = "Không có cách xếp này"
+query_too_long = "Từ khoá tìm tối đa %{max} ký tự"
+bad_price = "Giá bán phải từ %{min} tới %{max} %{currency}"
+# Bán bằng Kim: khác game gốc, chủ game chọn 13/12.
+no_currency = "Chỉ rao bán được bằng Xu hoặc Kim"
+kim_off = "Chợ trời đang tạm ngừng rao bán bằng Kim"
+no_bag_item = "Ô túi không có vật phẩm"
+not_enough_qty = "Không đủ số lượng để rao bán"
+not_listable = "Vật phẩm không thể rao bán!"
+too_many_listings = "Chỉ được rao bán tối đa %{max} vật phẩm"
+own_listing = "Không thể mua vật phẩm của chính mình"
+gone = "Vật phẩm không còn trên chợ"
+
+listed = "Rao bán vật phẩm thành công"
+# Thu hồi mà túi đầy: món về hòm thư [Đoán].
+cancelled_to_mail = "Rương đã đầy, %{item} đã gửi về hộp thư"
+cancelled = "Đã nhận lại vật phẩm %{item}"
+extended = "Gia hạn vật phẩm thành công"
+
+# Gói MarketInfo.
+rules = "Phí đăng bán %{fee} Xu, bán trong %{hours} giờ, phí chợ %{percent}% khi bán được. Tiền bán được và vật phẩm hết hạn gửi về hộp thư."
+# Gói MarketPage, mục 255: món của chính mình.
+selling = "Đang bán"
+
+# Tên mục (mã mục 0–8).
+# Thư Chợ trời gửi (MarketMail): dịch lúc tạo thư, database lưu câu đã dịch.
+[market.mail]
+cancel_title = "Chợ trời: thu hồi vật phẩm"
+cancel_body = "Rương đã đầy, %{item} x%{qty} thu hồi từ Chợ trời được gửi về hộp thư."
+sold_title = "Chợ trời: đã bán vật phẩm"
+sold_body = "%{item} x%{qty} đã bán được %{price} %{currency}. Phí chợ %{percent}%: %{fee} %{currency}, thực nhận %{net} %{currency}."
+expired_title = "Chợ trời: vật phẩm hết hạn"
+expired_body = "%{item} x%{qty} không bán được trong 24 giờ, vật phẩm được gửi trả về hộp thư."
+removed_title = "Chợ trời: vật phẩm bị gỡ"
+removed_body = "%{item} x%{qty} đã bị quản trị viên gỡ khỏi Chợ trời, vật phẩm được gửi trả về hộp thư."
+
+[market.category]
+weapon = "Vũ Khí"
+hat = "Nón"
+shoes = "Giày"
+armor = "Giáp"
+necklace = "Dây Chuyền"
+ring = "Nhẫn"
+other = "Vật Phẩm Khác"
+gems = "Đá Quý"
+supplies = "Vật Dụng"

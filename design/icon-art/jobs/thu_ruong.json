@@ -1,0 +1,18 @@
+{
+ "family": "ruong",
+ "key": "magenta",
+ "cells": [
+  {
+   "name": "Rương Đá",
+   "desc": "a dark wood chest with silver bands, big blue and green gems rising out of it"
+  },
+  {
+   "name": "Rương Vàng",
+   "desc": "a red lacquered chest with gold bands, filled with gold ingots"
+  },
+  {
+   "name": "Rương Áo",
+   "desc": "a dark green chest with bronze bands, a folded crimson robe with gold trim rising out of it"
+  }
+ ]
+}

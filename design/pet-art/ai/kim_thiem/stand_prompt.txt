@@ -1,0 +1,14 @@
+Use the image generation tool in EDIT mode on stand_in.png (in the current directory) and save the result as stand_out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+stand_in.png is one sprite of a companion pet from a 2D chibi mobile game, hand drawn by the game's artist, on a flat magenta #FF00FF background. KEEP THE RENDERING OF THIS SPRITE EXACTLY and only replace the subject:
+- the same outline: one clean continuous outline coloured as a dark shade of the body colour (like the dark brown line of stand_in.png), THINNER on the lit top-left and thicker on the bottom-right, like hand inking; no broken, sketchy or doubled lines;
+- the same amount of INNER LINE DETAIL as stand_in.png or more: thin, tapered, hand-inked inner lines in a dark shade of each colour (look at the clean gloss highlights and the eye construction of stand_in.png and draw the same kind of lines on the new pet: outlines of the warts with tiny highlights, the spot shapes on the back, the lines of the belly plates, the coin rim and its engraved strokes, the red string and its small coins, the toe lines);
+- the same 3-tone cel shading: each colour has a base tone, a shadow tone and a soft second, deeper shadow in the creases; crisp shapes, no airbrush, no noise, no texture, no dithering;
+- clear white gloss highlights on the eyes, the top of the head and the round belly, like stand_in.png;
+- the same eye construction as the slime in stand_in.png: big round eyes with a dark purple iris and two white catchlights (one big, one small), here sitting in two round bulges on top of the head;
+- the same silhouette size, pose, position and facing (RIGHT); sitting low and round like the slime, the same width and height;
+- no shadow, flat magenta #FF00FF everywhere outside the pet.
+
+THE NEW PET: Kim Thiem, the lucky three-legged money toad, as a small round chibi pet sitting on the ground, about the size and roundness of the slime in stand_in.png. Rich warm gold-bronze skin with a RED accent; a pale gold belly with a soft segmented belly-plate texture; round warts and spots on the back and the head, each wart with a tiny highlight; two big round bulging eyes on top of the head; a wide smiling mouth holding ONE big round gold coin with a clear square hole in the middle and small engraved characters around the hole; a red string with a few small gold coins worn around the neck like a necklace; two front legs and ONE hind leg visible (the three-legged money-toad look); pink cheeks. A cute pet, not a statue.
+
+It must look like a premium, appealing collectible pet drawn by the same artist as stand_in.png: rich but clean, every detail readable at small size.

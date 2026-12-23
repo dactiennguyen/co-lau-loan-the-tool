@@ -1,0 +1,14 @@
+Use the image generation tool in EDIT mode on grid_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+grid_in.png is a 4 × 4 grid of equal square cells on a flat magenta #FF00FF background (no lines between cells):
+- cell 1 (top left): the approved {who} character of a 2D chibi mobile RPG wearing the NEW level-151 set "{set}";
+- cell 2: the approved bag icon of the same new item;
+- cells 3 to {n}+2: the {layer} of an OLD outfit of the same game, one animation frame per cell (stand, run, attack, jump, fall, climb…), drawn alone, without the body, face or hands that the game draws on other layers. Later cells are empty.
+
+Redraw EVERY frame cell (3 onward) as the same layer of the NEW item exactly as worn in cell 1 and shown in cell 2: same parts, colours and ornaments ({map}), so that all frames show ONE consistent item.
+
+In each frame cell keep exactly: the silhouette and pose of that frame, its size and its position in the cell, where the pieces bend, how the scarf or cloth flows in that frame, the empty gaps where the game draws the other layers (do NOT draw a face, a body or hands), and the outline thickness. Each old part becomes the matching new part in the same place.
+
+Style exactly like the original game frames: thick dark coloured outer contour (never pure black), thinner tapered inner lines, smooth dark-to-light gradients inside each shape, long clean white gloss on metal, crisp edges; no grain, no texture, no tiny sparkles, no tiny symbols.
+
+Leave cells 1 and 2 and the empty cells unchanged; flat magenta #FF00FF everywhere else; no grid lines, no text, no ground shadow.

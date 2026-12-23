@@ -1,0 +1,115 @@
+@import '@fontsource/fira-sans/vietnamese-400.css';
+@import '@fontsource/fira-sans/vietnamese-500.css';
+@import '@fontsource/fira-sans/vietnamese-600.css';
+@import '@fontsource/fira-sans/latin-400.css';
+@import '@fontsource/fira-sans/latin-500.css';
+@import '@fontsource/fira-sans/latin-600.css';
+@import '@fontsource/fira-code/latin-500.css';
+@import '@fontsource/fira-code/latin-ext-500.css';
+
+:root {
+  color-scheme: dark;
+  --bg: #060913;
+  --surface: #1c2644;
+  --surface-alt: #0e1529;
+  --surface-nested: #212c4d; /* BRAND.surfaceNested */
+  --border: #34416a;
+  --text: #f8fafc;
+  --text-muted: #94a3b8;
+  --accent: #f2b13b;
+}
+
+* { box-sizing: border-box; }
+html, body, #root { margin: 0; padding: 0; height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Số liệu, mã: Fira Code. */
+.num, code, kbd { font-family: 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.92em; }
+/* Con số là thứ đọc nhiều nhất ở trang cấu hình (08/12): số trong ô nhập cũng Fira Code đậm như số trong bảng, các chữ
+   số thẳng cột và nổi hơn chữ thường. Màu giữ theo ô (trắng, hay màu tỉ lệ của ô %). */
+.ant-input-number .ant-input-number-input { font-family: 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 500; }
+
+.json-block {
+  margin: 0;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-family: 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #cbd5e1;
+  max-height: 260px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* Thẻ chỉ số (KPI) dày: nhãn nhỏ, số to, viền mảnh. */
+.kpi { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.kpi-label { color: var(--text-muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+.kpi-value { font-family: 'Fira Code', ui-monospace, monospace; font-size: 22px; font-weight: 500; line-height: 1.2; }
+
+/* Dòng đang tắt (Boss bản đồ): mờ đi, trừ cột công tắc. */
+tr.row-off > td:not(:nth-child(2)) { opacity: 0.55; }
+/* Thẻ lồng trong thẻ (trang cấu hình bọc ngoài một thẻ): sáng hơn thẻ ngoài một bậc để tách nhóm. */
+.ant-card .ant-card { background: var(--surface-nested); }
+
+/* Cột tính sẵn (không sửa được) của bảng cấu hình: Pháp sư, Lật hình. */
+td.col-computed { background: rgba(148, 163, 184, 0.06); color: #CBD5E1; }
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* Cột chọn một dòng (PickList: bản đồ, nhiệm vụ). */
+.pick-list {
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.pick-row {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+.pick-row:last-child { border-bottom: 0; }
+.pick-row:hover { background: var(--surface-alt); }
+.pick-row.selected { background: rgba(242, 177, 59, 0.14); box-shadow: inset 3px 0 0 var(--accent); }
+.pick-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+/* Chấm trạng thái trong thẻ (Online, Offline, Đang đánh). */
+.tone-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+
+/* Thẻ số liệu có ô icon màu (components/StatCard.tsx). */
+.stat-card .ant-card-body { display: flex; align-items: center; gap: 14px; }
+.stat-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  font-size: 20px;
+}
+
+/* Ô nhập tỉ lệ % tô màu theo độ cao (rateTone: xanh ≥ 50%, vàng ≥ 20%, cam ≥ 5%, đỏ < 5%): chữ và vạch trái. */
+.rate-input { border-left: 3px solid var(--rate) !important; }
+.rate-input input { color: var(--rate) !important; font-weight: 600; }

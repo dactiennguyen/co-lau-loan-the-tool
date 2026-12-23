@@ -1,0 +1,23 @@
+// Hieu ung vu khi - docs/WEAPON_FX_HANDOFF.md 5.3. File shader CHI dung ASCII (GLSL ES 1.00).
+// Lop he (anh sang RGB nen den) ve bang blend GL_ONE / GL_ONE; chi giu trong tam reach quanh hinh vu khi
+// cua khung dang ve (trang "do gan", kenh a). Alpha ra 0: cong sang khong doi alpha cua dich.
+#ifdef GL_ES
+precision mediump float;
+#endif
+varying vec4 v_color;
+varying vec2 v_texCoords;
+varying vec2 v_nearUV;
+uniform sampler2D u_texture;
+uniform sampler2D u_near;
+uniform vec4 u_nearRect;
+uniform float u_edge;
+
+void main()
+{
+    vec3 c = texture2D(u_texture, v_texCoords).rgb;
+    float inside = step(u_nearRect.x, v_nearUV.x) * step(v_nearUV.x, u_nearRect.z)
+                 * step(u_nearRect.y, v_nearUV.y) * step(v_nearUV.y, u_nearRect.w);
+    float n = texture2D(u_near, v_nearUV).a * 255.0;
+    float keep = inside * clamp((n - u_edge + 15.0) / 30.0, 0.0, 1.0);
+    gl_FragColor = vec4(c * keep * v_color.a, 0.0);
+}

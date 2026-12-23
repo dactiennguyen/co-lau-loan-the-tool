@@ -1,0 +1,19 @@
+Use the image generation tool in EDIT mode on stand_in.png (it is in the current directory). stand_in.png is one sprite of an old mob from a 2D Vietnamese chibi fantasy mobile game, on a flat magenta #FF00FF background. Use it ONLY for the pose, the size, the position and the shadow; do NOT copy its rendering style. Draw a NEW monster in the same pose, the same size and the same position, and save the result as stand_out.png in the current directory (copy the generated file there without resizing or cropping it). Keep the flat magenta #FF00FF background everywhere outside the character and its shadow.
+
+STYLE: bright, clean casual mobile-RPG card art. One bold, smooth, even outline around every shape (a dark shade of the
+fill colour such as deep crimson, dark violet or dark bronze — never pure black), thinner inner lines. A clean, simple
+silhouette, perfectly symmetric where the object is symmetric, with the richness INSIDE the big shapes: layered parts
+(three layers, dark inner to bright outer), gold filigree running along the main bones/edges and splitting into thin
+scrolls, and an inner pattern (stars and nebula, membrane veins, cloud swirls) contained inside each shape. One rich,
+highly saturated main colour per item plus polished gold trim and a gold ornament; smooth gradients inside every shape
+(darker at the root, brighter toward the tips), one soft highlight per big shape, light from the top-left. A few
+deliberate four-point sparkles are allowed. NO grain, NO noise, NO texture, NO blur, NO specks, NO jagged or lumpy
+lines, NO painterly strokes, NO clutter sticking out of the silhouette. Original design, themed on ancient Vietnamese
+myth (lotus, phoenix, dragon, clouds, bronze drum patterns, jade, flame, ice).
+
+ALSO:
+- Chibi proportions: a very big head, BIG ROUND anime eyes (large irises with one big white oval catchlight and one small one each, the eyes are the most eye-catching part of the face) with an angry frowning brow, short stocky body.
+- Facing LEFT in 3/4 view toward the viewer, the same pose as stand_in.png.
+- A flat solid dark ellipse shadow under the feet, the same as stand_in.png.
+
+THE NEW MONSTER: "Bang Tuoc (Ice Crystal Sparrow)". a chubby round chibi sparrow standing on two short gold legs like the bird in the picture, bright TURQUOISE-CYAN feathers with deeper teal shading, a pale aqua belly, a crest of three glossy clear-blue ice crystal spikes on its head, wing tips and tail feathers ending in pointed blue ice crystals, a short gold beak open in an angry cry, big fierce anime eyes, a tiny gold ring on one leg. Keep the colours rich and clearly saturated (not pale, not washed-out white). No text, no extra objects, nothing else in the picture.

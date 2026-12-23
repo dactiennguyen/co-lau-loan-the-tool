@@ -1,0 +1,31 @@
+# Bảng xếp hạng (docs/rules/ranking.md). Lỗi: core::ranking::RankingError.
+[ranking]
+# Hỏi tab không có, như s2c/1256 của game gốc.
+bad_tab = "Không thể thực hiện"
+
+# Tên tab và tên cột số của gói RankingTabs (core::ranking::RankingLabel), như game gốc.
+[ranking.tab]
+masters = "Cao thủ"
+lords = "Sứ quân"
+provinces = "12 châu"
+plus = "Cường hoá"
+fire = "Hỏa"
+thunder = "Lôi"
+water = "Thủy"
+# Tab Danh vọng (mã 11, docs/rules/ranking.md) [project đặt].
+fame = "Danh vọng"
+# Tab Đấu Trường 7–10 (DT5), chỉ mở từ Lôi Đài Quan.
+arena = "Đấu %{min}+"
+# Hai tab Tranh Bá Sứ Quân (mã 12, 13; giao thức 18) [project đặt].
+war_boss = "TB: Boss"
+war_pk = "TB: PK"
+
+[ranking.column]
+level = "Cấp độ"
+level_short = "Cấp"
+plus = "Tổng cấp"
+fame = "Danh vọng"
+# Cột của tab Đấu Trường (DT5).
+points = "Điểm"
+# Cột của tab Tranh Bá: Sát Thương Boss [project đặt].
+damage = "Sát thương"

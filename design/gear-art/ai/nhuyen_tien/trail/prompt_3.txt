@@ -1,0 +1,20 @@
+Use the image generation tool in EDIT mode on grid_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+grid_in.png has two cells on flat magenta #FF00FF. Each shows a segmented chain whip ("Nhuyễn Tiên Ngũ Hành": a gold hook tip, five chunky segments coloured sapphire blue, silver-white, amber-ochre, red-orange and jade green, pearl beads between them, a gold cloud-scroll guard and a red grip) caught mid-lash, and a flat LIGHT GREY crescent shape: the motion trail swept by the whip. The crescent sits on the inner side of the curved whip, wide along the whip and tapering to a sharp point at the far end, where the whip tip came from. Left cell = first lash (whip curled up), right cell = follow-through (whip stretched out, smaller trail).
+
+Paint each grey crescent as the magic slash trail of this whip, filling exactly the grey shape (same outline, same sharp points, nothing outside it): five stacked layered crescent blades like a fan, each a little shorter than the one behind it, all sharing the same sharp far point: back layer sapphire blue, then silver-white, amber, red-orange, and front layer jade green next to the whip, each with a smooth dark-to-bright gradient and a thin gold rim line, like layered silk ribbons. Bold outline in a dark shade of each colour.
+
+Do NOT change the whip itself (keep every pixel of it), do not move anything, keep magenta everywhere else.
+
+STYLE: bright, clean casual mobile-RPG card art. One bold, smooth, even outline around every shape (a dark shade of the
+fill colour such as deep crimson, dark violet or dark bronze — never pure black), thinner inner lines. A clean, simple
+silhouette, perfectly symmetric where the object is symmetric, with the richness INSIDE the big shapes: layered parts
+(three layers, dark inner to bright outer), gold filigree running along the main bones/edges and splitting into thin
+scrolls, and an inner pattern (stars and nebula, membrane veins, cloud swirls) contained inside each shape. One rich,
+highly saturated main colour per item plus polished gold trim and a gold ornament; smooth gradients inside every shape
+(darker at the root, brighter toward the tips), one soft highlight per big shape, light from the top-left. A few
+deliberate four-point sparkles are allowed. NO grain, NO noise, NO texture, NO blur, NO specks, NO jagged or lumpy
+lines, NO painterly strokes, NO clutter sticking out of the silhouette. Original design, themed on ancient Vietnamese
+myth (lotus, phoenix, dragon, clouds, bronze drum patterns, jade, flame, ice).
+
+No splashes, no droplets, no smoke, no particles, no sparks flying loose; no text, no frame.

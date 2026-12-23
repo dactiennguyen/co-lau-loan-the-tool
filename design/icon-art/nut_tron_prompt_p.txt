@@ -1,0 +1,19 @@
+Use the image generation tool in EDIT mode on in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it). Landscape 3:2 picture, 1536 x 1024.
+
+in.png shows, enlarged on flat magenta, six original round buttons of a 2D mobile RPG. Match their richness, depth and finish: they look like real painted objects with thickness and their own light. Top row = attack, jump, switch target, to be REPLACED by new designs. Bottom row = neighbours that stay beside the new ones.
+
+Draw a NEW sheet of six complete round buttons, 3 columns x 2 rows, same size and position as in in.png, seen straight on, perfect circles about 420 px wide.
+
+BASE of every button: dark brown outline; a thick gold ring with real volume: cream light #FFE9A8 along the top left, honey gold #F2B544 on the body, bronze brown #9A5A22 along the bottom edge, and a little of the disc's colour reflected on its inner side; a dark groove between ring and disc; the disc is slightly hollow: rich colour steps, light glowing softly behind the symbol, deep shade under the upper rim, and one faint lighter rim line at the lower inside edge.
+DISC COLOURS (centre / middle / inner rim), the hue shifts as well as the brightness: attack #F09A48 / #C2452A / #74202A; jump #62CFA2 / #22897A / #124650; switch target #63ABDC / #2F619E / #182E5E.
+
+1. Attack: a broad steel sword with a bevelled three-plane blade, diagonal, tip upper right, gold guard, leather-wrapped grip; a wide amber crescent slash sweeps behind the blade and fades at its tail.
+2. Jump: two big angular upward chevrons of brushed silver with a bevelled lower edge in dark teal, the upper one larger; a soft light rises behind them.
+3. Switch target: two strong curved steel-blue arrows chasing each other in a circle, each with a folded ridge along its body, wide sharp heads, the tails slimming down; soft light in the middle.
+4. Attack: a curved Vietnamese sabre (dao) in mid-swing, blade broad and bright, with a short arc of orange fire-coloured force following its edge, painted in three big shapes.
+5. Jump: one powerful upward arrowhead like a spear tip of pale jade metal, with two curved streams of wind rising on both sides and meeting under it.
+6. Switch target: two curved streams of wind, one ice blue and one gold-cream, each ending in a sharp arrowhead, turning round each other like a whirl.
+
+SYMBOLS: large, 62 to 68 percent of the button's width, as tall as wide, strong silhouette that reads at 44 pixels, then painted with three clear tones (light plane, middle, shadow) and a thin outline in the darkest shade of its button; steel has cool blue-grey shadows and cream lights. A soft contact shadow gives height. Hand-painted by a skilled game artist: edges a little varied, light only from the top left.
+
+AVOID: flat single-colour disc, flat white vector arrows, puffy toy shapes, plastic gloss, white reflection spots, sparkles, stars, gems, ornaments, filigree, text, numbers, people, animals, boots, shooting targets, neon outlines, violet tint. The background outside the buttons is perfectly flat magenta #FF00FF, no shadow on it; nothing in the buttons has that colour.

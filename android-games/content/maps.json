@@ -1,0 +1,230 @@
+{
+ "1": {
+  "note": "Làng khởi đầu, đủ NPC mua bán, Pháp sư, chợ và nhiệm vụ.",
+  "lines": [
+   {"head": "Nên đánh", "text": "Đi từ trái sang phải là quái mạnh dần: Gà Điên, Heo Mọi, Kẻ Gây Rối, Sơn Tặc, rồi Chỉ Huy Sơn Tặc sát rìa phải."},
+   {"head": "Boss", "text": "Thủ Lĩnh Sơn Tặc có thể đứng ở bất cứ đâu trong làng. Nhiệm vụ chỉ cần gây đủ sát thương, không cần hạ, thua vẫn tính."},
+   {"head": "Nên nhớ", "text": "Trả nhiệm vụ ngày, nâng cấp đồ, mua bình, cất kho đều phải về đây."}
+  ]
+ },
+ "2": {
+  "note": "Qua cổng dưới bên phải của Làng Thanh Khê.",
+  "lines": [
+   {"head": "Nên đánh", "text": "Sói Xám, Cóc Xanh, Cua Càng ở giữa bản đồ ít máu hơn hẳn Kẻ Quấy Phá ở bên phải. Lên cấp bằng ba con này trước."},
+   {"head": "Boss", "text": "Hào Trưởng phía Bắc và phía Nam. Nhiệm vụ chỉ cần gây đủ sát thương, thua vẫn tính."},
+   {"head": "Đi tiếp", "text": "Cổng phía dưới bên phải sang Rìa Hồng Giang, nơi có người giao nhiệm vụ từ cấp 20."}
+  ]
+ },
+ "25": {
+  "note": "Bản đồ nhỏ, không có quái, nằm giữa Trại Vân Sơn và Hồng Giang.",
+  "lines": [
+   {"head": "Nên nhớ", "text": "Tướng Quân Lê Viễn giao và nhận hầu hết nhiệm vụ chính từ cấp 20 tới 150. Phải đi bộ tới đây, nút Bản đồ không có nơi này."},
+   {"head": "Đi nhanh", "text": "Đã mở Hồng Giang thì bấm nút Bản đồ, chọn Hồng Giang: bạn xuống ở bên trái, gần cổng sang Rìa Hồng Giang."}
+  ]
+ },
+ "4": {
+  "note": "Thành đầu tiên của chuỗi chiến dịch.",
+  "lines": [
+   {"head": "Nên đánh", "text": "Cá Sấu và Cóc Tía ít máu so với cấp. Hỏa Hầu và Huyết Lang cùng tầm cấp nhưng trâu hơn nhiều, để sau."},
+   {"head": "Boss", "text": "Tướng Xích Vũ. Nhiệm vụ chỉ cần gây đủ sát thương, thua vẫn tính."},
+   {"head": "Nên nhớ", "text": "Vào cách nào lúc đầu cũng đứng ở bên trái, còn Huyết Lang ở tận rìa phải. Trên đường đi đánh luôn các con khác cho đủ nhiệm vụ."}
+  ]
+ },
+ "10": {
+  "note": "Nối năm thành: Hồng Giang, Bạch Nham, Phong Nguyên, Tam Khê và Tiên Cốc.",
+  "lines": [
+   {"head": "Nên đánh", "text": "Thỏ Hồng ở bên trái rất hợp khi mới tới. Khoảng cấp 45 thì sang phải đánh Báo Đốm và Thỏ Xanh: cấp cao hơn Heo Lửa mà ít máu hơn."},
+   {"head": "Boss", "text": "Tướng Thiết Hổ. Nhiệm vụ chỉ cần gây đủ sát thương, thua vẫn tính."}
+  ]
+ },
+ "5": {
+  "note": "Có cổng thẳng từ Làng Thanh Khê.",
+  "lines": [
+   {"head": "Nên đánh", "text": "Voi Mập và Tiểu Yêu Dê ở bên phải cho nhiều kinh nghiệm mà ít máu hơn Hổ Vằn ở giữa."},
+   {"head": "Boss", "text": "Tướng Hùng Liệt. Nhiệm vụ chỉ cần gây đủ sát thương, thua vẫn tính."}
+  ]
+ },
+ "8": {
+  "note": "Từ đây boss trong nhiệm vụ phải hạ hẳn, không chỉ gây sát thương.",
+  "lines": [
+   {"head": "Nên đánh", "text": "Đại Yêu Dê và Gà Tinh ở nửa bên phải ít máu nhất so với cấp. Gà Lửa trâu nhất, chỉ đánh khi nhiệm vụ cần."},
+   {"head": "Boss", "text": "Nhiệm vụ cần hạ Tướng Thiết Kích. Đang đánh mà người khác hạ trước thì vẫn tính nhiệm vụ, nên cứ vào đánh chung."},
+   {"head": "Yêu Ma Loạn Thế", "text": "Chằn Tinh có thể hiện ở đây."}
+  ]
+ },
+ "13": {
+  "note": "Thành trong sương, nối sang Huyền Hồ và Lam Lĩnh.",
+  "lines": [
+   {"head": "Nên đánh", "text": "Yêu Cáo Chiến Sĩ, Hoa Hồng Gai rồi Lam Linh: cùng hệ Thủy và ít máu. Voi Điên, Mãnh Hổ hệ Hỏa trâu hơn khoảng một phần ba."},
+   {"head": "Boss", "text": "Nhiệm vụ cần hạ Tướng Trấn Vũ. Đang đánh mà người khác hạ trước thì vẫn tính."},
+   {"head": "Yêu Ma Loạn Thế", "text": "Chằn Tinh có thể hiện ở đây, cùng chỗ với Tướng Trấn Vũ."}
+  ]
+ },
+ "11": {
+  "note": "Qua cổng trên cao bên phải của Cửu Phong.",
+  "lines": [
+   {"head": "Nên đánh", "text": "Mộc Linh ở nửa bên phải là con ít máu nhất so với cấp. Hỏa Điểu ở giữa trâu nhất bản đồ."},
+   {"head": "Boss", "text": "Nhiệm vụ cần hạ Tướng Vũ Kình. Đang đánh mà người khác hạ trước thì vẫn tính."},
+   {"head": "Yêu Ma Loạn Thế", "text": "Chằn Tinh có thể hiện ở đây."}
+  ]
+ },
+ "12": {
+  "note": "Bản đồ đông quái nhất: mỗi loại thường có 11 con, hợp để treo tự động.",
+  "lines": [
+   {"head": "Nên đánh", "text": "Độc Điểu và Lão Yêu Dê ở giữa bản đồ ít máu so với cấp và đứng rất dày."},
+   {"head": "Boss", "text": "Nhiệm vụ cần hạ Tướng Nham Hổ. Đang đánh mà người khác hạ trước thì vẫn tính."},
+   {"head": "Yêu Ma Loạn Thế", "text": "Chằn Tinh có thể hiện ở đây, cùng chỗ với Tướng Nham Hổ."}
+  ]
+ },
+ "14": {
+  "note": "Ngõ cụt: chỉ có cổng sang Phong Nguyên.",
+  "lines": [
+   {"head": "Nên đánh", "text": "Thủy Xà và Hồng Xà ở bên phải. Huyết Độc Hoa trước mặt chúng nhiều máu hơn dù cấp thấp hơn, nên đi vòng qua."},
+   {"head": "Boss", "text": "Nhiệm vụ cần hạ Đàm Xuyên. Đang đánh mà người khác hạ trước thì vẫn tính."}
+  ]
+ },
+ "7": {
+  "note": "Nối Tân Trạch, Hồng Giang và Tiên Cốc.",
+  "lines": [
+   {"head": "Nên đánh", "text": "Thủy Xà và Hồng Xà ít máu nhất so với cấp. Mầm Yêu cấp 120 đứng ở rìa phải, cho nhiều kinh nghiệm nhất ở đây."},
+   {"head": "Boss", "text": "Nhiệm vụ cần hạ Thạch Khôi. Đang đánh mà người khác hạ trước thì vẫn tính."},
+   {"head": "Yêu Ma Loạn Thế", "text": "Hà Bá Tướng có thể hiện ở đây, cùng chỗ với Thạch Khôi."}
+  ]
+ },
+ "6": {
+  "note": "Quái trải từ cấp 61 tới 132, yếu ở bên trái, mạnh ở bên phải.",
+  "lines": [
+   {"head": "Nên đánh", "text": "Mới tới thì đánh Hồng Xà ở giữa, ít máu nhất so với cấp. Khoảng cấp 120 thì sang rìa phải đánh Báo Nâu: cấp 132 mà ít máu hơn Cam Xà và Tiểu Mã Diện."},
+   {"head": "Đừng phí công", "text": "Gà Lửa, Báo Đen, Mãnh Hổ, Quái Điểu, Thanh Xà ở nửa trái đã thấp hơn bạn quá 20 cấp, thắng cũng không được gì."},
+   {"head": "Boss", "text": "Nhiệm vụ cần hạ Lôi Tướng. Đang đánh mà người khác hạ trước thì vẫn tính."},
+   {"head": "Yêu Ma Loạn Thế", "text": "Hà Bá Tướng có thể hiện ở đây, đúng chỗ của Lôi Tướng."}
+  ]
+ },
+ "9": {
+  "note": "Không cần nhiệm vụ mở, đủ cấp 120 là vào được. Nhiều quái, hợp để treo tự động.",
+  "lines": [
+   {"head": "Nên đánh", "text": "Mới tới thì đánh Cá Sấu ở bên trái: cấp 120 mà ít máu nhất. Sau đó là Báo Nâu ở giữa và Báo Xanh ở bên phải, mỗi loại 10 con."},
+   {"head": "Boss", "text": "Nhiệm vụ cần hạ Nguyễn Bá Dực. Đang đánh mà người khác hạ trước thì vẫn tính."}
+  ]
+ },
+ "3": {
+  "note": "Thành cuối của chuỗi chiến dịch, có cổng thẳng từ Làng Thanh Khê.",
+  "lines": [
+   {"head": "Nên đánh", "text": "Heo Tinh, Tê Giác Tinh rồi Tê Giác Yêu Vương: ít máu so với cấp. Hỏa Linh Chiến Binh trâu nhất, chỉ đánh khi nhiệm vụ cần."},
+   {"head": "Boss", "text": "Nhiệm vụ cần hạ Vệ Xích, đứng ở rìa phải. Đang đánh mà người khác hạ trước thì vẫn tính."},
+   {"head": "Đi tiếp", "text": "Cổng giữa bên phải lên Thiên Môn, mở từ cấp 150."}
+  ]
+ },
+ "16": {
+  "note": "Bản đồ trên mây, lối lên Mẫu Sơn nằm trên cao bên phải.",
+  "lines": [
+   {"head": "Nên đánh", "text": "Tiên Hạc, Thiên Đăng Yêu, Hồ Tiên Kiếm ít máu hơn các con còn lại. Đổi dần sang con kế khi lên cấp."},
+   {"head": "Khó nhất", "text": "Ngọc Sư Gác Cổng chỉ có 3 con, đứng trước cổng trời trên cao. Nhiều máu nhất, để dành tới khi làm nhiệm vụ."},
+   {"head": "Nên nhớ", "text": "Nhiệm vụ ở đây do Bạch Vân Tiên Ông giao và nhận, không phải về Rìa Hồng Giang nữa."}
+  ]
+ },
+ "17": {
+  "note": "Núi sương mù, nối Thiên Môn với Tuyết Lĩnh.",
+  "lines": [
+   {"head": "Nên đánh", "text": "Họa Mi Đào, Rắn Lục Sương rồi Báo Gấm Mẫu Sơn: ba con ít máu nhất. Báo Gấm cấp 185 mà ít máu hơn cả Khỉ Đá cấp 172."},
+   {"head": "Boss", "text": "Vệ Xích Hóa Ma đứng trên đỉnh, ngay bệ có cổng đá ở giữa bản đồ. Đang đánh mà người khác hạ trước thì vẫn tính nhiệm vụ."},
+   {"head": "Nên nhớ", "text": "Nhiệm vụ ở đây do Già Làng Nông Thạch giao và nhận."}
+  ]
+ },
+ "30": {
+  "note": "Vùng tuyết phương Bắc, lối sang Hỏa Diệm Sơn ở phía dưới bên phải.",
+  "lines": [
+   {"head": "Nên đánh", "text": "Tuyết Hồ và Băng Tước ở bên trái, sau đó là Băng Tinh. Tuyết Nhân và Gấu Băng trâu hơn hẳn."},
+   {"head": "Boss", "text": "Hàn Băng Long đứng ở Băng Môn trên cao, có ba Hàn Binh Băng Giáp canh hai bên. Đang đánh mà người khác hạ trước thì vẫn tính nhiệm vụ."},
+   {"head": "Nên nhớ", "text": "Nhiệm vụ ở đây do Đồn Trưởng Tạ Băng giao và nhận."}
+  ]
+ },
+ "31": {
+  "note": "Bản đồ cấp cao nhất hiện nay. Chưa có nhiệm vụ chính, đủ cấp 210 là vào được.",
+  "lines": [
+   {"head": "Nên đánh", "text": "Hỏa Hồ và Hỏa Nha ít máu nhất. Mỗi loại chỉ có 2 con, nên cho tự động chạy ở khu vắng."},
+   {"head": "Boss", "text": "Hắc Viêm Ma đứng ở Hỏa Môn trên cao, cạnh ba Hỏa Môn Vệ."}
+  ]
+ },
+ "15": {
+  "note": "Sảnh có cổng vào các tầng Luyện Ngục và Hang Bạch Hổ.",
+  "lines": [
+   {"head": "Cổng trên", "text": "từ trái qua là Luyện Ngục 1, 2, 3. Luyện Ngục 4 nằm thấp hơn ở bên phải."},
+   {"head": "Cổng dưới", "text": "từ trái qua là Hang Bạch Hổ, Luyện Ngục 5, Luyện Ngục 6."},
+   {"head": "Nên nhớ", "text": "Đeo sẵn nhẫn đúng tầng trước khi vào. Chưa đeo thì vẫn vào được nhưng không đánh được quái."}
+  ]
+ },
+ "18": {
+  "note": "Cần đeo Nhẫn Luyện Ngục Tầng 1 trở lên để đánh quái.",
+  "lines": [
+   {"head": "Quái đứng đâu", "text": "Cấp 30 men theo vách trái ngay gần cổng, cấp 40 ở trên bên phải, cấp 50 ở dưới bên phải."},
+   {"head": "Nên đánh", "text": "Bắt đầu với Ma Binh Nhất Cấp. Hạ được trong vài nước thì chuyển dần sang con cấp cao hơn."}
+  ]
+ },
+ "19": {
+  "note": "Cần đeo Nhẫn Luyện Ngục Tầng 2 trở lên để đánh quái.",
+  "lines": [
+   {"head": "Quái đứng đâu", "text": "Cấp 60 men theo vách trái gần cổng, cấp 70 ở trên bên phải, cấp 80 ở dưới bên phải."},
+   {"head": "Nên đánh", "text": "Ma Tướng Nhị Cấp hơn Ma Binh Tứ Cấp 10 cấp mà máu gần bằng nhau, đủ sức thì đánh thẳng con này."}
+  ]
+ },
+ "20": {
+  "note": "Cần đeo Nhẫn Luyện Ngục Tầng 3 trở lên để đánh quái.",
+  "lines": [
+   {"head": "Quái đứng đâu", "text": "Cấp 90 men theo vách trái gần cổng, cấp 100 ở trên bên phải, cấp 110 ở dưới bên phải."},
+   {"head": "Nên đánh", "text": "Máu ba loại tăng đều theo cấp, nên cứ chọn con gần cấp bạn. Chưa quen thì đánh Ác Ma Nhất Cấp để đỡ phí độ bền nhẫn."}
+  ]
+ },
+ "21": {
+  "note": "Cần đeo Nhẫn Luyện Ngục Tầng 4 trở lên để đánh quái.",
+  "lines": [
+   {"head": "Quái đứng đâu", "text": "Cấp 120 men theo vách trái gần cổng, cấp 130 ở trên bên phải, cấp 140 ở dưới bên phải."},
+   {"head": "Nên đánh", "text": "Ngưu Ma Thống Lĩnh cấp 150 mà ít máu hơn Đại Địa Cự Hùng cấp 140, nhưng chỉ có một con ở đáy bên phải."}
+  ]
+ },
+ "22": {
+  "note": "Cần đeo Nhẫn Luyện Ngục Tầng 5 trở lên để đánh quái.",
+  "lines": [
+   {"head": "Quái đứng đâu", "text": "Cấp 160 ở phía trên, cấp 170 ở giữa, cấp 180 ở dưới."},
+   {"head": "Nên đánh", "text": "Huyết Xích Ma Tướng cấp 180 ít máu hơn Quỷ Mặt Tuồng cấp 170, đủ sức thì xuống đáy đánh thẳng con này."}
+  ]
+ },
+ "23": {
+  "note": "Cần đeo Nhẫn Luyện Ngục Tầng 6 để đánh quái.",
+  "lines": [
+   {"head": "Quái đứng đâu", "text": "Cấp 190 ở phía trên, cấp 200 ở giữa, cấp 210 ở dưới."},
+   {"head": "Nên đánh", "text": "Ma Trơi ít máu nhất và ở gần cổng nhất. Đây là tầng cao nhất, nhẫn khó kiếm nên đừng vào trận chắc thua."}
+  ]
+ },
+ "24": {
+  "note": "Bạch Hổ Thống Lĩnh mở lúc 21:00 mỗi ngày, cần cấp 30.",
+  "lines": [
+   {"head": "Đường vào", "text": "Bấm nút Bản đồ, chọn Luyện Ngục, rồi vào cổng dưới cùng bên trái. Nên đứng sẵn trước 21:00."},
+   {"head": "Cách đánh", "text": "Trận không chia lượt: thấy kiếm là ăn, dùng bình không mất lượt. Chết thì vào lại ngay, sát thương đã gây vẫn giữ."},
+   {"head": "Mang theo", "text": "Bình hồi máu, Băng Kiếm và Bình Huyết Linh (Rỗng) nếu muốn làm đầy bình."}
+  ]
+ },
+ "26": {
+  "note": "Doanh trại của sứ quân, vào qua Vệ Binh Lê Dũng ở Làng Thanh Khê.",
+  "lines": [
+   {"head": "Quân Sư Trại", "text": "mở lượt Tiễu phỉ và Phỉ tướng."},
+   {"head": "Tiên Phong Trại", "text": "đưa vào ải khi lượt đang mở."},
+   {"head": "Hậu Cần Trại", "text": "mở Binh pháp và Quân nhu của sứ quân."}
+  ]
+ },
+ "27": {
+  "note": "Ải Tiễu phỉ của sứ quân, vào từ Doanh Trại.",
+  "lines": [
+   {"head": "Thời gian", "text": "Mỗi lượt 1 giờ, mỗi người tối đa 12 trận. Nên hẹn cả sứ quân vào cùng lúc."},
+   {"head": "Nên nhớ", "text": "Quái ở đây không có cấp cố định và chỉ có trong lượt đang mở."}
+  ]
+ },
+ "29": {
+  "note": "Nơi khiêu chiến và đấu xếp hạng, vào qua Vệ Binh Lê Dũng ở Làng Thanh Khê.",
+  "lines": [
+   {"head": "Lôi Đài Quan", "text": "báo danh đấu xếp hạng, 20:00 đến 20:45, thứ Hai đến thứ Bảy, từ cấp 30."},
+   {"head": "Khiêu chiến", "text": "chạm vào một người chơi để mời đấu, từ cấp 10."},
+   {"head": "Thương nhân Lôi Đài", "text": "đổi Lệnh bài lấy vật phẩm."}
+  ]
+ }
+}
