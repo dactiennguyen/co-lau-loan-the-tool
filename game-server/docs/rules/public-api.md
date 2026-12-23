@@ -91,9 +91,9 @@ game cộng chung, nên dò một tài khoản qua cả hai đường vẫn ch�
 ### Phiên đăng nhập
 
 - Token JWT HS256 (`src/session.rs`, viết tay như `crates/admin/src/jwt.rs`), ký bằng `GAME_PUBLIC_SESSION_SECRET`;
-  claims `{iss: "ahlt-web", sub: <tên>, pw, iat, exp}`, sống 7 ngày. Khác `iss` với token quản trị (`cllt-admin`) và
+  claims `{iss: "tnsq-web", sub: <tên>, pw, iat, exp}`, sống 7 ngày. Khác `iss` với token quản trị (`cllt-admin`) và
   khác khoá, nên không dùng lẫn được.
-- Cookie `ahlt_session=<token>; Path=/api; Max-Age=604800; HttpOnly; SameSite=Strict; Secure`. `Path=/api`: chỉ gửi
+- Cookie `tnsq_session=<token>; Path=/api; Max-Age=604800; HttpOnly; SameSite=Strict; Secure`. `Path=/api`: chỉ gửi
   tới API, trang Next không nhận. `HttpOnly`: script trên trang không đọc được (đã thử: `document.cookie` rỗng).
   `SameSite=Strict`: trang khác không gửi được request kèm cookie (chống CSRF; API chỉ nhận JSON nên form HTML của
   trang khác cũng không gửi được). `Secure` tắt được bằng `GAME_PUBLIC_COOKIE_SECURE=0` cho http trên máy khác
@@ -107,7 +107,7 @@ game cộng chung, nên dò một tài khoản qua cả hai đường vẫn ch�
 - Chưa đặt `GAME_PUBLIC_SESSION_SECRET`: `login`, `me` trả 503, `logout` vẫn xoá cookie, đăng ký vẫn chạy. Khoá
   ≥ 32 ký tự (`openssl rand -hex 32`), sai thì server không chạy; câu báo, `Debug`, dòng khởi động không in khoá.
 
-Trang web không đọc được cookie, nên giữ một cờ không bí mật `ahlt_logged_in` trong localStorage
+Trang web không đọc được cookie, nên giữ một cờ không bí mật `tnsq_logged_in` trong localStorage
 (`web/src/lib/session.ts`): thanh trên cùng chỉ gọi `/me` khi cờ bật (khách lạ không gọi API, trang vẫn tĩnh); `/me`
 trả 401, 403 thì xoá cờ.
 

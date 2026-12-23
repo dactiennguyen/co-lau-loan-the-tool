@@ -120,6 +120,6 @@ Server dừng có trật tự khi nhận SIGINT / SIGTERM, hay khi một việc 
 - Việc mới giữ dữ liệu chỉ trong bộ nhớ thì phải có đường ghi lúc dừng (thêm vào `net::wind_down`), hoặc ghi rõ trong tài
   liệu của nó là mất khi server tắt. Danh sách hiện tại ở bảng "Lúc dừng" của README.
 
-Sao lưu: `deploy-vps.sh` chạy `pg_dump` vào `/opt/ahlt/backups/<môi trường>-<ngày>-<giờ>.sql.gz` trước mỗi lần đổi
+Sao lưu: `deploy-vps.sh` chạy `pg_dump` vào `/opt/tnsq/backups/<môi trường>-<ngày>-<giờ>.sql.gz` trước mỗi lần đổi
 container (giữ 7 bản mỗi môi trường; dump lỗi thì không deploy; README.md, mục "CI/CD"). Migration chạy tự động lúc server
 mới khởi động, nên đây là bản để quay lại khi một migration làm hỏng dữ liệu.

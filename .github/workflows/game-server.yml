@@ -8,19 +8,19 @@ name: Game Server
 #   - Môi trường: push lên main chỉ build và deploy bản development (dev.anhhungloanthe.com, admin-dev., cổng game
 #     17777). Production (anhhungloanthe.com, admin., cổng 7777) chỉ khi chạy tay: Actions › Game Server › Run workflow,
 #     chọn nhánh (thường là main) và environment = production. Chạy tay với development thì như một lần push.
-#   - Image: build ahlt-server (Dockerfile ở gốc repo) và ahlt-admin (admin/Dockerfile), mỗi image hai target, và ahlt-web
+#   - Image: build tnsq-server (Dockerfile ở gốc repo) và tnsq-admin (admin/Dockerfile), mỗi image hai target, và tnsq-web
 #     (web/Dockerfile, target production cho cả hai môi trường, khác NEXT_PUBLIC_SITE_URL). Trên main chỉ build bản của
-#     môi trường đang chạy và đẩy lên Docker Hub <DOCKERHUB_USERNAME>/ahlt-*: production tag `latest`, development tag
+#     môi trường đang chạy và đẩy lên Docker Hub <DOCKERHUB_USERNAME>/tnsq-*: production tag `latest`, development tag
 #     `dev` (mỗi lần đẩy ghi đè tag cũ). Pull request build cả hai, không đẩy; chưa có secret thì chỉ build.
 #     Link trong trang giới thiệu lấy từ biến của repo (Settings › Secrets and variables › Actions › Variables) cùng tên
 #     NEXT_PUBLIC_* (web/README.md), nhúng lúc build: đổi biến thì chạy lại workflow.
 #     Cần secret DOCKERHUB_TOKEN (Docker Hub › Account settings › Personal access tokens, quyền Read & Write) và biến
 #     (hay secret) DOCKERHUB_USERNAME trong Settings › Secrets and variables › Actions.
-#   - Dọn Docker Hub: sau khi đẩy, xoá mọi tag khác `latest`, `dev` của ahlt-server, ahlt-admin, ahlt-web (cần
+#   - Dọn Docker Hub: sau khi đẩy, xoá mọi tag khác `latest`, `dev` của tnsq-server, tnsq-admin, tnsq-web (cần
 #     DOCKERHUB_TOKEN có quyền Delete; thiếu quyền thì chỉ cảnh báo).
 #   - Deploy: sau khi đẩy image trên main, SSH vào máy chủ (secret VPS_HOST, VPS_USER, VPS_PASSWORD; VPS_KNOWN_HOSTS,
 #     GAME_ADMIN_SEED_PASSWORD nếu có), chạy .github/scripts/deploy-vps.sh <môi trường>: chép compose mới vào
-#     /opt/ahlt/<môi trường>, pull image rồi up -d --wait; chỉ lần production mới cập nhật Caddy (deploy/Caddyfile, chung
+#     /opt/tnsq/<môi trường>, pull image rồi up -d --wait; chỉ lần production mới cập nhật Caddy (deploy/Caddyfile, chung
 #     cho mọi tên miền). Chưa có secret thì bỏ qua. Chạy tay bỏ chọn `deploy` thì chỉ build và đẩy image (tag `latest`
 #     hay `dev`), không SSH: máy chủ chạy bản cũ tới lần deploy sau (lần đó pull image mới nhất của tag).
 
@@ -191,22 +191,22 @@ jobs:
       matrix:
         # production: tag latest; development (môi trường dev trên máy chủ): tag dev. Chỉ giữ hai tag này (job hub-cleanup).
         # Ngoài pull request chỉ các dòng của môi trường TARGET chạy (bước "Build không"), các dòng kia xong ngay.
-        # ahlt-web dùng target production cho cả hai (next dev quá nặng cho máy chủ), khác địa chỉ trang (site) và nút tải:
+        # tnsq-web dùng target production cho cả hai (next dev quá nặng cho máy chủ), khác địa chỉ trang (site) và nút tải:
         # web dev tải bản game -Dev (game, release game-dev do game.yml đăng đè mỗi bản), web production theo biến của repo.
         include:
-          - { name: ahlt-server, env: production, context: ., file: Dockerfile, target: production, latest: latest }
-          - { name: ahlt-admin, env: production, context: admin, file: admin/Dockerfile, target: production, latest: latest }
-          - { name: ahlt-web, env: production, context: web, file: web/Dockerfile, target: production, latest: latest, site: "https://anhhungloanthe.com" }
-          - { name: ahlt-server, env: development, context: ., file: Dockerfile, target: development, latest: dev }
-          - { name: ahlt-admin, env: development, context: admin, file: admin/Dockerfile, target: development, latest: dev }
-          - { name: ahlt-web, env: development, context: web, file: web/Dockerfile, target: production, latest: dev, site: "https://dev.anhhungloanthe.com", game: "https://github.com/${{ github.repository }}/releases/download/game-dev/AnhHungLoanThe-Dev" }
+          - { name: tnsq-server, env: production, context: ., file: Dockerfile, target: production, latest: latest }
+          - { name: tnsq-admin, env: production, context: admin, file: admin/Dockerfile, target: production, latest: latest }
+          - { name: tnsq-web, env: production, context: web, file: web/Dockerfile, target: production, latest: latest, site: "https://anhhungloanthe.com" }
+          - { name: tnsq-server, env: development, context: ., file: Dockerfile, target: development, latest: dev }
+          - { name: tnsq-admin, env: development, context: admin, file: admin/Dockerfile, target: development, latest: dev }
+          - { name: tnsq-web, env: development, context: web, file: web/Dockerfile, target: production, latest: dev, site: "https://dev.anhhungloanthe.com", game: "https://github.com/${{ github.repository }}/releases/download/game-dev/AnhHungLoanThe-Dev" }
     env:
       DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME || secrets.DOCKERHUB_USERNAME }}
       HAS_TOKEN: ${{ secrets.DOCKERHUB_TOKEN != '' }}
       ON_MAIN: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
       # Pull request build cả hai môi trường để kiểm; push và chạy tay chỉ build môi trường TARGET.
       WANTED: ${{ github.event_name == 'pull_request' || matrix.env == inputs.environment || (matrix.env == 'development' && !inputs.environment) }}
-      # Chỉ ahlt-web đọc (ARG trong web/Dockerfile); biến của repo chưa đặt thì rỗng, nút tương ứng ghi "Sắp ra mắt".
+      # Chỉ tnsq-web đọc (ARG trong web/Dockerfile); biến của repo chưa đặt thì rỗng, nút tương ứng ghi "Sắp ra mắt".
       # Link iOS của production không truyền ở đây: lấy IOS_URL trong web/src/lib/game.ts (biến repo NEXT_PUBLIC_IOS_URL còn link
       # app cũ). Web dev truyền none: chưa có bản iOS dev, TestFlight là bản nối server production.
       WEB_ARGS: |
@@ -276,9 +276,9 @@ jobs:
           context: ${{ matrix.context }}
           file: ${{ matrix.file }}
           target: ${{ matrix.target }}
-          build-args: ${{ matrix.name == 'ahlt-web' && env.WEB_ARGS || '' }}
-          # ahlt-admin: icon vật phẩm và bảng món gốc ở data/ (admin/Dockerfile, stage `data`).
-          build-contexts: ${{ matrix.name == 'ahlt-admin' && 'data=./data' || '' }}
+          build-args: ${{ matrix.name == 'tnsq-web' && env.WEB_ARGS || '' }}
+          # tnsq-admin: icon vật phẩm và bảng món gốc ở data/ (admin/Dockerfile, stage `data`).
+          build-contexts: ${{ matrix.name == 'tnsq-admin' && 'data=./data' || '' }}
           push: ${{ steps.mode.outputs.push == 'true' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
@@ -323,7 +323,7 @@ jobs:
           fi
           echo "::add-mask::$jwt"
           hub="https://hub.docker.com/v2/namespaces/$DOCKERHUB_USERNAME/repositories"
-          for repo in ahlt-server ahlt-admin ahlt-web; do
+          for repo in tnsq-server tnsq-admin tnsq-web; do
             tags=$(curl -fsS -H "Authorization: Bearer $jwt" "$hub/$repo/tags?page_size=100" | jq -r '.results[].name')
             for t in $tags; do
               case "$t" in latest | dev) continue ;; esac

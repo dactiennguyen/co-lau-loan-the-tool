@@ -1520,7 +1520,7 @@ kim_fee_percent = 5
 # tiền một lần chuyển. Số project đặt.
 [donate]
 enabled = false
-memo_template = "AHLT {username}"
+memo_template = "TNSQ {username}"
 min_amount = 10000
 step_amount = 1000
 presets = [20000, 50000, 100000, 200000, 500000, 1000000]

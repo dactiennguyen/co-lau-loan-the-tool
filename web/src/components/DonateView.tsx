@@ -33,7 +33,7 @@ const MAX_DIGITS = 10;
 /** Mở trang lúc lần donate vừa nhận chưa lâu (thẻ bị trình duyệt đóng khi đang ở app ngân hàng): vẫn cảm ơn. */
 const RECENT_MS = 15 * 60_000;
 /** Các lần đã cảm ơn trong phiên trình duyệt (sessionStorage), để mở lại trang không cảm ơn lần nữa. */
-const THANKED_KEY = "ahlt_donate_thanked";
+const THANKED_KEY = "tnsq_donate_thanked";
 
 function readThanked(): Set<number> {
   try {

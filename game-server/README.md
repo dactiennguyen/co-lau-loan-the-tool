@@ -12,16 +12,16 @@ Rust nằm ở `/Volumes/D/dev` (biến môi trường trong `~/.zshenv`). Mọi
 
 ### Docker: development và production
 
-`Dockerfile` (image `ahlt-server`), `docker-compose.yml`, `docker-compose.production.yml` nằm ở **gốc repo**,
-`admin/Dockerfile` (image `ahlt-admin`) trong `admin/`. Lệnh `docker compose` chạy ở gốc repo với file env của môi
+`Dockerfile` (image `tnsq-server`), `docker-compose.yml`, `docker-compose.production.yml` nằm ở **gốc repo**,
+`admin/Dockerfile` (image `tnsq-admin`) trong `admin/`. Lệnh `docker compose` chạy ở gốc repo với file env của môi
 trường; mẫu là `.env.development.example`, `.env.production.example` (chép bỏ đuôi `.example`, không lên git).
 
 | | development (máy mình) | production (máy chủ) |
 |---|---|---|
 | Lệnh | `docker compose --env-file .env.development up -d --build` | `docker compose --env-file .env.production pull` rồi `... up -d` |
 | File compose | `docker-compose.yml` | thêm `docker-compose.production.yml` (`COMPOSE_FILE` trong `.env.production`) |
-| `ahlt-server` | build tại chỗ, target `development`: bản debug, `RUST_BACKTRACE=1` | image Docker Hub (`SERVER_IMAGE`), target `production`: bản release |
-| `ahlt-admin` | build tại chỗ, target `development`: vite dev server (5180); `up --watch` chép `admin/src` vào nên sửa là trang tự tải lại | image Docker Hub (`ADMIN_IMAGE`), target `production`: nginx (8080) |
+| `tnsq-server` | build tại chỗ, target `development`: bản debug, `RUST_BACKTRACE=1` | image Docker Hub (`SERVER_IMAGE`), target `production`: bản release |
+| `tnsq-admin` | build tại chỗ, target `development`: vite dev server (5180); `up --watch` chép `admin/src` vào nên sửa là trang tự tải lại | image Docker Hub (`ADMIN_IMAGE`), target `production`: nginx (8080) |
 | Cổng game | `127.0.0.1:GAME_PORT` | `GAME_BIND_IP:GAME_PORT` (mặc định 127.0.0.1; 0.0.0.0 cho người chơi từ Internet, chưa có TLS) |
 | Trang quản trị | `http://127.0.0.1:GAME_ADMIN_PORT` | như vậy nhưng trên máy chủ: `ssh -L 7780:127.0.0.1:7780 <máy chủ>` |
 | API công khai (đăng ký, đăng nhập trên web) | `http://127.0.0.1:GAME_PUBLIC_PORT/api/v1` (7781) | `PUBLIC_BIND_IP:GAME_PUBLIC_PORT` (luôn 127.0.0.1), Caddy đưa `<tên miền>/api/*` vào ([public-api.md](docs/rules/public-api.md)) |
@@ -35,10 +35,10 @@ Hai môi trường trên cùng một máy chủ: mỗi môi trường một thư
 (database) và container tách hẳn:
 
 ```text
-/opt/ahlt/production/   docker-compose.yml, docker-compose.production.yml, .env (từ .env.production.example;
-                        COMPOSE_PROJECT_NAME=ahlt-prod, image :latest, cổng 7777 / 7780 / 7781)
-/opt/ahlt/development/  docker-compose.yml, .env (từ .env.development.example, bỏ # các dòng máy chủ;
-                        COMPOSE_PROJECT_NAME=ahlt-dev, image :dev, cổng 17777 / 17780 / 17781 / Postgres 15434)
+/opt/tnsq/production/   docker-compose.yml, docker-compose.production.yml, .env (từ .env.production.example;
+                        COMPOSE_PROJECT_NAME=tnsq-prod, image :latest, cổng 7777 / 7780 / 7781)
+/opt/tnsq/development/  docker-compose.yml, .env (từ .env.development.example, bỏ # các dòng máy chủ;
+                        COMPOSE_PROJECT_NAME=tnsq-dev, image :dev, cổng 17777 / 17780 / 17781 / Postgres 15434)
 ```
 
 Cập nhật một môi trường: vào thư mục đó, `docker compose pull && docker compose up -d` (development thêm `--no-build`).
@@ -67,7 +67,7 @@ thêm `down -v`. Tên project compose là `game-server` (`name:` trong file), n�
   | `GAME_BIND_IP` | — / `127.0.0.1` | địa chỉ mở cổng game; trên máy chủ `deploy-vps.sh` đặt `0.0.0.0` (production 7777, dev 17777) |
   | `GAME_ADMIN_PORT` | `7780` | trang quản trị; `/api/`, `/swagger` chuyển sang API quản trị của server |
   | `GAME_ADMIN_USER`, `GAME_ADMIN_PASSWORD` | (lần đầu) | tài khoản quản trị đầu tiên, chỉ dùng khi database chưa có tài khoản quản trị nào; mật khẩu ≥ 12 ký tự. Tạo xong thì xoá mật khẩu khỏi file env |
-  | `SERVER_IMAGE`, `ADMIN_IMAGE` | `ahlt-server:dev`, `ahlt-admin:dev` / (bắt buộc) | production: `<user Docker Hub>/ahlt-server:latest` (hay `:sha-<7 ký tự>` để ghim) |
+  | `SERVER_IMAGE`, `ADMIN_IMAGE` | `tnsq-server:dev`, `tnsq-admin:dev` / (bắt buộc) | production: `<user Docker Hub>/tnsq-server:latest` (hay `:sha-<7 ký tự>` để ghim) |
   | `POSTGRES_PORT` | `5434` / — | chỉ dev mở ra máy |
   | `POSTGRES_USER`, `POSTGRES_DB` | `game`, `game` | chỉ có tác dụng khi volume còn trống (lần đầu tạo) |
   | `POSTGRES_PASSWORD` | (bắt buộc) | production dùng mật khẩu khác dev |
@@ -80,8 +80,8 @@ thêm `down -v`. Tên project compose là `game-server` (`name:` trong file), n�
   `DATABASE_URL` trong `game-server/.env` (cho `cargo run` / `cargo test`) phải khớp bản dev:
   `postgres://POSTGRES_USER:POSTGRES_PASSWORD@127.0.0.1:POSTGRES_PORT/POSTGRES_DB`.
 - Hai image, mỗi image hai target (target cuối, `production`, là mặc định của `docker build`):
-  - `ahlt-server` (`Dockerfile`; `.dockerignore` chỉ gửi `game-server/`): `development` build debug, `production` build release; chạy trên `debian:bookworm-slim` với file chạy và `data/`, user thường. Cổng game 7777; cổng API quản trị 7780 chỉ trong mạng của compose; cổng API công khai 7781 (compose mở ra `127.0.0.1:GAME_PUBLIC_PORT`).
-  - `ahlt-admin` (`admin/Dockerfile`): `development` chạy `npm run dev` (vite, proxy theo `ADMIN_API_UPSTREAM`); `production` build `admin/dist` rồi phát bằng nginx (không root, 8080); `/api/` và `/swagger` chuyển sang `ADMIN_API_UPSTREAM` (mặc định `http://game-server:7780`, tên dò lại qua `ADMIN_DNS_RESOLVER` mỗi 10 giây nên server khởi động lại không cần khởi động lại admin), đường dẫn khác trả `index.html`; trang tĩnh có CSP, `X-Frame-Options: DENY`, `nosniff` như khi server tự phát giao diện.
+  - `tnsq-server` (`Dockerfile`; `.dockerignore` chỉ gửi `game-server/`): `development` build debug, `production` build release; chạy trên `debian:bookworm-slim` với file chạy và `data/`, user thường. Cổng game 7777; cổng API quản trị 7780 chỉ trong mạng của compose; cổng API công khai 7781 (compose mở ra `127.0.0.1:GAME_PUBLIC_PORT`).
+  - `tnsq-admin` (`admin/Dockerfile`): `development` chạy `npm run dev` (vite, proxy theo `ADMIN_API_UPSTREAM`); `production` build `admin/dist` rồi phát bằng nginx (không root, 8080); `/api/` và `/swagger` chuyển sang `ADMIN_API_UPSTREAM` (mặc định `http://game-server:7780`, tên dò lại qua `ADMIN_DNS_RESOLVER` mỗi 10 giây nên server khởi động lại không cần khởi động lại admin), đường dẫn khác trả `index.html`; trang tĩnh có CSP, `X-Frame-Options: DENY`, `nosniff` như khi server tự phát giao diện.
 - Dev dùng chung database `game` với `cargo run` / `cargo test` trên máy (cùng container Postgres). Đang chạy `cargo test` với `TEST_DATABASE_URL` trỏ vào database này thì nên dừng container server trước.
 - Trong container server nghe `0.0.0.0` nhờ `GAME_BIND_ANY=1`; compose quyết định cổng mở ra đâu (dev luôn `127.0.0.1`).
 - `docker compose stop` dừng (gửi SIGINT, server dừng có trật tự: mục [Dừng server](#dừng-server); compose đặt `stop_grace_period: 45s` để Docker chờ đủ lâu); dev sửa code Rust thì `up -d --build game-server`. Tin của server gõ qua stdin không dùng được trong container.
@@ -101,9 +101,9 @@ workflow, chọn nhánh `main`, `environment` = `production`. Thường làm: pu
 | Backend | `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test` (Rust 1.90.0; test PostgreSQL chạy với một Postgres dịch vụ của job qua `TEST_DATABASE_URL`) |
 | Admin | `npm ci`, `npm run build` (tsc + vite) |
 | Web | `npm ci`, `npm run lint`, `npm run build` (trang giới thiệu, Next.js) |
-| Image | sau ba job trên, build `ahlt-server`, `ahlt-admin` (mỗi image hai target) và `ahlt-web` (target `production` cho cả hai môi trường, khác `NEXT_PUBLIC_SITE_URL`); trên `main` chỉ build bản của môi trường đang chạy và đẩy lên Docker Hub `<DOCKERHUB_USERNAME>/ahlt-*`: production tag `latest`, development tag `dev`, ghi đè bản trước (pull request build cả hai, không đẩy; chưa có secret thì chỉ build) |
+| Image | sau ba job trên, build `tnsq-server`, `tnsq-admin` (mỗi image hai target) và `tnsq-web` (target `production` cho cả hai môi trường, khác `NEXT_PUBLIC_SITE_URL`); trên `main` chỉ build bản của môi trường đang chạy và đẩy lên Docker Hub `<DOCKERHUB_USERNAME>/tnsq-*`: production tag `latest`, development tag `dev`, ghi đè bản trước (pull request build cả hai, không đẩy; chưa có secret thì chỉ build) |
 | Docker Hub | sau Image, chỉ trên `main`: xoá mọi tag khác `latest`, `dev` của ba image (token cần quyền Delete; thiếu thì chỉ cảnh báo) |
-| Deploy | sau Image, chỉ trên `main`, một môi trường (GitHub Environment `development` hay `production`, xem ở Code › Deployments): một kết nối SSH (mật khẩu) vào máy chủ, gửi `docker-compose*.yml`, `deploy/Caddyfile` và `.github/scripts/deploy-vps.sh` rồi chạy `deploy-vps.sh <môi trường>`; script chép compose vào `/opt/ahlt/<môi trường>`, `pull`, **sao lưu database** (dưới đây) rồi `up -d --wait` (dev thêm `--no-build`); deploy xong không lỗi thì xoá mọi image không container nào dùng (`docker image prune -af`, không đụng volume), **deploy lỗi thì giữ image cũ** để quay lại bản trước bằng tay. Chỉ lần production mới cập nhật Caddy ở `/opt/ahlt/proxy` (`caddy validate`, ghi đè, `caddy reload`; lỗi thì trả bản cũ): Caddyfile chung cho mọi tên miền, kể cả tên miền dev. Thư mục chưa có `.env` thì bỏ qua |
+| Deploy | sau Image, chỉ trên `main`, một môi trường (GitHub Environment `development` hay `production`, xem ở Code › Deployments): một kết nối SSH (mật khẩu) vào máy chủ, gửi `docker-compose*.yml`, `deploy/Caddyfile` và `.github/scripts/deploy-vps.sh` rồi chạy `deploy-vps.sh <môi trường>`; script chép compose vào `/opt/tnsq/<môi trường>`, `pull`, **sao lưu database** (dưới đây) rồi `up -d --wait` (dev thêm `--no-build`); deploy xong không lỗi thì xoá mọi image không container nào dùng (`docker image prune -af`, không đụng volume), **deploy lỗi thì giữ image cũ** để quay lại bản trước bằng tay. Chỉ lần production mới cập nhật Caddy ở `/opt/tnsq/proxy` (`caddy validate`, ghi đè, `caddy reload`; lỗi thì trả bản cũ): Caddyfile chung cho mọi tên miền, kể cả tên miền dev. Thư mục chưa có `.env` thì bỏ qua |
 
 Cần trong Settings › Secrets and variables › Actions của repo GitHub: secret `DOCKERHUB_TOKEN` (Docker Hub › Account
 settings › Personal access tokens, quyền Read & Write) và biến `DOCKERHUB_USERNAME`. Link trong trang giới thiệu: biến
@@ -122,12 +122,12 @@ File `.env` của từng thư mục chỉ tạo trên máy chủ, không đi qua
 - Chưa có `GAME_PUBLIC_SESSION_SECRET`: sinh 32 byte ngẫu nhiên ngay trên máy chủ (như `GAME_ADMIN_JWT_SECRET`, không
   in ra); xoá dòng đó rồi deploy là đổi khoá, mọi phiên đăng nhập trên web hết dùng. Mỗi lần deploy đặt lại
   `GAME_PUBLIC_PORT` (7781 production, 17781 development) và `PUBLIC_BIND_IP=127.0.0.1`.
-- Chưa có `WEB_IMAGE` / `WEB_PORT`: thêm, image lấy theo `SERVER_IMAGE` (`ahlt-server` → `ahlt-web`), cổng 3000
+- Chưa có `WEB_IMAGE` / `WEB_PORT`: thêm, image lấy theo `SERVER_IMAGE` (`tnsq-server` → `tnsq-web`), cổng 3000
   (production) và 13000 (development), khớp `deploy/Caddyfile`.
 
 **Sao lưu database trước mỗi lần deploy** (`backup_db` trong `deploy-vps.sh`): sau khi `pull` được image mới và trước
 khi đổi container, script chạy `pg_dump` trong container `postgres` đang chạy của môi trường đó, ghi ra
-`/opt/ahlt/backups/<môi trường>-<ngày>-<giờ>.sql.gz` (thư mục 700, file 600; tên người dùng, mật khẩu lấy từ biến của
+`/opt/tnsq/backups/<môi trường>-<ngày>-<giờ>.sql.gz` (thư mục 700, file 600; tên người dùng, mật khẩu lấy từ biến của
 container, không in ra). Server mới tự chạy migration lúc khởi động, nên bản sao này là đường lui khi migration hay bản
 mới làm hỏng dữ liệu.
 
@@ -141,7 +141,7 @@ mới làm hỏng dữ liệu.
   không hỏi được docker (`compose ps`, `compose config`, `volume ls` lỗi), thì **deploy dừng**.
 - Bản dở `*.sql.gz.part` của lần chạy bị ngắt giữa chừng (cũ hơn một giờ) bị xoá ở lần deploy sau.
 - Khôi phục (làm tay, server phải dừng trước): `docker compose stop game-server`, tạo lại database trống rồi
-  `gunzip -c /opt/ahlt/backups/<file>.sql.gz | docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'`,
+  `gunzip -c /opt/tnsq/backups/<file>.sql.gz | docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'`,
   đặt lại image của bản trước (`SERVER_IMAGE` trong `.env`, hay tag còn trên máy vì deploy lỗi không xoá image) rồi
   `docker compose up -d`.
 
@@ -251,7 +251,7 @@ Server đọc tham số dòng lệnh, rồi biến môi trường, rồi file `.
 | `GAME_ADMIN_ADDR`, `GAME_ADMIN_USER`, `GAME_ADMIN_PASSWORD`, `GAME_ADMIN_UI`, `GAME_ADMIN_SWAGGER`, `GAME_ADMIN_JWT_SECRET` | không mở cổng quản trị | bảng trên; tên và mật khẩu đặt cùng nhau, `GAME_ADMIN_UI` phải có `index.html`, `GAME_ADMIN_SWAGGER` như `GAME_BIND_ANY`, `GAME_ADMIN_JWT_SECRET` ≥ 32 ký tự |
 | `GAME_PUBLIC_ADDR`, `GAME_PUBLIC_TRUST_PROXY`, `GAME_PUBLIC_REQUESTS_PER_MIN`, `GAME_PUBLIC_SESSION_SECRET`, `GAME_PUBLIC_COOKIE_SECURE`, `GAME_PUBLIC_LOGIN_FAILS` | không mở API công khai | [public-api.md](docs/rules/public-api.md#biến-môi-trường); `GAME_PUBLIC_ADDR` như `GAME_SERVER_ADDR`, cờ như `GAME_BIND_ANY`, số nguyên không âm, khoá ≥ 32 ký tự |
 | `GAME_CONNS_PER_IP` … `GAME_LIMIT_LOOPBACK` | [limits.md](docs/rules/limits.md) | số nguyên không âm |
-| `GAME_PORT`, `GAME_ADMIN_PORT`, `GAME_PUBLIC_PORT`, `PUBLIC_BIND_IP`, `SERVER_IMAGE`, `ADMIN_IMAGE` | `7777`, `7780`, `7781`, `127.0.0.1`, `ahlt-server`, `ahlt-admin` | chỉ `docker-compose.yml` ở gốc repo dùng (cổng mở ra máy, image) |
+| `GAME_PORT`, `GAME_ADMIN_PORT`, `GAME_PUBLIC_PORT`, `PUBLIC_BIND_IP`, `SERVER_IMAGE`, `ADMIN_IMAGE` | `7777`, `7780`, `7781`, `127.0.0.1`, `tnsq-server`, `tnsq-admin` | chỉ `docker-compose.yml` ở gốc repo dùng (cổng mở ra máy, image) |
 
 Client mẫu, trong terminal khác (đăng ký, đăng nhập, tạo nhân vật, vào game, đi bộ tới NPC, làm nhiệm vụ đầu):
 

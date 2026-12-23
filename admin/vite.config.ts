@@ -5,7 +5,7 @@ import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 
 // Khi phát triển, /api/v1/admin và /swagger chuyển sang cổng admin của game-server (GAME_ADMIN_ADDR; trong Docker là
-// ADMIN_API_UPSTREAM, ví dụ http://game-server:7780); khi chạy thật nginx của image ahlt-admin (hay game-server với
+// ADMIN_API_UPSTREAM, ví dụ http://game-server:7780); khi chạy thật nginx của image tnsq-admin (hay game-server với
 // GAME_ADMIN_UI) phát bản build này cùng gốc với API, không cần CORS. `npm run sample` (mode sample) dùng dữ liệu mẫu,
 // không cần server.
 const api = process.env.ADMIN_API_UPSTREAM || 'http://127.0.0.1:7780'
@@ -20,7 +20,7 @@ const ICON_DIR = 'game-icons'
  *   có file;
  * - `virtual:game-items`: trang bị của bảng gốc cho dữ liệu mẫu (`src/api/sample.ts`, chỉ nạp ở mode sample);
  * - `npm run dev` phát `/game-icons/*` thẳng từ thư mục, `npm run build` chép vào `dist/game-icons/`.
- * Thư mục lấy từ `ADMIN_GAME_DATA` (image ahlt-admin: `/data`, admin/Dockerfile), mặc định `../data`. Không có thì trang
+ * Thư mục lấy từ `ADMIN_GAME_DATA` (image tnsq-admin: `/data`, admin/Dockerfile), mặc định `../data`. Không có thì trang
  * vẫn build, ô chọn món hiện ô trống thay icon.
  */
 const SAMPLE_ICONS: Record<number, number> = {

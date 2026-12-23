@@ -1,5 +1,5 @@
 /**
- * Đăng nhập trên web (game-server/docs/rules/public-api.md#đăng-nhập): phiên nằm trong cookie HttpOnly `ahlt_session`
+ * Đăng nhập trên web (game-server/docs/rules/public-api.md#đăng-nhập): phiên nằm trong cookie HttpOnly `tnsq_session`
  * (Path=/api) do server đặt, trang không đọc được. Trang chỉ giữ một cờ không bí mật trong localStorage để biết có nên hỏi
  * `/me` không (thanh trên cùng của trang chủ không gọi API khi chưa từng đăng nhập).
  */
@@ -26,7 +26,7 @@ export const LOGIN_PATH = "/dang-nhap";
 export const ACCOUNT_PATH = "/tai-khoan";
 export const FORGOT_PATH = "/quen-mat-khau";
 
-const FLAG = "ahlt_logged_in";
+const FLAG = "tnsq_logged_in";
 
 /**
  * Trang về sau khi đăng nhập (`/dang-nhap?next=/donate`): chỉ nhận đường tương đối cùng trang (bắt đầu bằng một `/`),

@@ -134,7 +134,7 @@ namespace Games.EditorTools
             {
                 s.Donate = new Games.Core.Donate.DonateInfo
                 {
-                    Bank = "MB Bank", Bin = "970422", AccountNumber = "0123456789", AccountName = "NGUYEN VAN A", Memo = "AHLT tester_01",
+                    Bank = "MB Bank", Bin = "970422", AccountNumber = "0123456789", AccountName = "NGUYEN VAN A", Memo = "TNSQ tester_01",
                     Min = 10000, Step = 1000, Max = 1000000000, Presets = new long[] { 20000, 50000, 100000, 200000, 500000, 1000000 },
                 };
                 part = "donate";

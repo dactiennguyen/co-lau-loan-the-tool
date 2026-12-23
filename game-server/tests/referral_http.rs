@@ -337,7 +337,7 @@ async fn flow(store: Arc<dyn Store>, t: &str) {
     // B ủng hộ 100.000: Kim gốc 200 (thưởng bậc 10 % không tính), A nhận 20, B nhận 10. Báo lại không gửi thêm.
     let send = |id: &str, amount: u64| {
         json!({ "transactions": [{
-            "transactionID": format!("GT{t}{id}"), "description": format!("AHLT {}", users[1]),
+            "transactionID": format!("GT{t}{id}"), "description": format!("TNSQ {}", users[1]),
             "amount": amount, "type": "IN"
         }] })
     };

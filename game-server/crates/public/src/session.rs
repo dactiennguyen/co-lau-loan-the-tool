@@ -1,5 +1,5 @@
 //! Phiên đăng nhập trên web (`docs/rules/public-api.md#phiên-đăng-nhập`): token JWT HS256 ký bằng
-//! `GAME_PUBLIC_SESSION_SECRET`, nằm trong cookie HttpOnly `ahlt_session` (SameSite=Strict, Path=/api, 7 ngày). Token mang
+//! `GAME_PUBLIC_SESSION_SECRET`, nằm trong cookie HttpOnly `tnsq_session` (SameSite=Strict, Path=/api, 7 ngày). Token mang
 //! dấu của băm mật khẩu: đổi mật khẩu (quản trị viên đặt lại) là token cũ hết dùng. Mỗi request đọc lại tài khoản, nên
 //! khoá tài khoản có hiệu lực ngay.
 
@@ -14,7 +14,7 @@ use subtle::ConstantTimeEq;
 
 use game_core::model::Account;
 
-pub const COOKIE: &str = "ahlt_session";
+pub const COOKIE: &str = "tnsq_session";
 /// Đường dẫn của cookie: chỉ gửi tới API, trang web (Next) không nhận được.
 pub const COOKIE_PATH: &str = "/api";
 /// Token và cookie sống 7 ngày kể từ lúc đăng nhập.
@@ -22,7 +22,7 @@ pub const TTL_SECS: u64 = 7 * 24 * 3600;
 /// Khoá ký ít nhất chừng này byte.
 pub const SECRET_MIN: usize = 32;
 /// `iss` của token, khác token của trang quản trị (`cllt-admin`).
-pub const ISSUER: &str = "ahlt-web";
+pub const ISSUER: &str = "tnsq-web";
 const HEADER: &str = r#"{"alg":"HS256","typ":"JWT"}"#;
 
 /// Chuỗi bí mật: `Debug` không in giá trị.

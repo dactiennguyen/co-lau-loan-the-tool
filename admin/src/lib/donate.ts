@@ -96,7 +96,7 @@ export function memoProblem(template: string): string | null {
   const letters = words(parts[0])
     .join('')
     .replace(/[^a-z0-9]/g, '').length
-  if (letters < 2) return `Cần ít nhất 2 chữ hay số đứng trước ${USERNAME_SLOT} (ví dụ "AHLT ${USERNAME_SLOT}")`
+  if (letters < 2) return `Cần ít nhất 2 chữ hay số đứng trước ${USERNAME_SLOT} (ví dụ "TNSQ ${USERNAME_SLOT}")`
   if (/^[\p{L}\p{N}_]/u.test(parts[1])) return `Không để chữ dính ngay sau ${USERNAME_SLOT} (tên đọc ra sẽ sai)`
   if ([...template].length > TEXT_MAX) return `Dài tối đa ${TEXT_MAX} ký tự`
   return null

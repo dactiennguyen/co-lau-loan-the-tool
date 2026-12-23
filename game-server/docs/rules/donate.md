@@ -19,7 +19,7 @@ Cài đặt của trang Ủng hộ trong trang quản trị (nhóm quyền Kinh 
 ```toml
 [donate]
 enabled = false                  # tắt: trang web báo chưa mở, giao dịch về vẫn ghi (trạng thái disabled)
-memo_template = "AHLT {username}"  # nội dung chuyển khoản, đúng một chỗ {username}
+memo_template = "TNSQ {username}"  # nội dung chuyển khoản, đúng một chỗ {username}
 min_amount = 10000               # dưới mức này: below_min, không gửi
 step_amount = 1000               # bước nhập số tiền trên web
 presets = [20000, 50000, 100000, 200000, 500000, 1000000]
@@ -45,7 +45,7 @@ tiers = []                       # [{ amount = 500000, kim = 100, items = [[301,
 ```
 
 Kiểm khi lưu (`DonateRules::problems`): bật thì phải có đủ ngân hàng; BIN 6 chữ số; mẫu nội dung có đúng một
-`{username}`, phần trước nó có ít nhất 2 chữ/số và không có chữ dính ngay sau nó (`AHLT {username}UH` sai); số tiền 1 … 1.000.000.000; tối đa 12 mức gợi ý (mỗi mức ≥
+`{username}`, phần trước nó có ít nhất 2 chữ/số và không có chữ dính ngay sau nó (`TNSQ {username}UH` sai); số tiền 1 … 1.000.000.000; tối đa 12 mức gợi ý (mỗi mức ≥
 `min_amount`), 20 mức thưởng (0–1000 %); `kim_per_thousand` tối đa 1.000.000; chữ tối đa 100 ký tự. Đợt khuyến mại:
 tối đa 50, tên 1–60 ký tự (không chỉ dấu cách), `start` > 0 và `end` > `start`, `percent` 1–1000. Mốc: tối đa 30, số tiền
 1 … 10^12 không trùng, Kim ≤ 1.000.000.000, tối đa 20 món mỗi mốc, món phải có và số lượng > 0, không để quà rỗng (Kim 0
@@ -132,17 +132,17 @@ khuyến mại, như trang web.
 
 ## Nội dung chuyển khoản
 
-Mỗi tài khoản một nội dung: mẫu thay `{username}` bằng tên tài khoản (`AHLT tester_01`). Ngân hàng hay đổi nội dung
-(viết hoa, bỏ `_` và `@`, thêm mã giao dịch phía trước, như `MBVCB.123.AHLT TESTER01.CT tu …`), nên khi đọc
+Mỗi tài khoản một nội dung: mẫu thay `{username}` bằng tên tài khoản (`TNSQ tester_01`). Ngân hàng hay đổi nội dung
+(viết hoa, bỏ `_` và `@`, thêm mã giao dịch phía trước, như `MBVCB.123.TNSQ TESTER01.CT tu …`), nên khi đọc
 (`memo::Template::capture`):
 
 0. Chuyển từ MoMo (`momo_memo`): MoMo ghi mã giao dịch phía trước và `CHUYEN TIEN OQCH… MOMO<mã>` phía sau; từ 18/12/2026
    các phần này dính liền lời gõ (`162700000001DONATE tester01CHUYEN TIENOQCH…MOMO162700000001…`). Nhận ra đuôi đó bằng
    regex thì chỉ đọc phần nằm giữa mã đầu và đuôi; nội dung khác giữ nguyên.
 1. Tách chữ: bỏ dấu (NFD), `đ` → `d`, chữ thường, chỉ giữ `[a-z0-9_]`, còn lại là dấu cách; rồi bỏ `_` trong từng chữ
-   (cả mẫu lẫn nội dung, nên mẫu `AHLT_{username}` vẫn khớp `AHLTTESTER01`).
-2. Tìm các chữ phần trước `{username}` của mẫu (`ahlt`) liền nhau trong nội dung; chữ ngay sau là tên. Ngân hàng dính
-   tên vào chữ cuối của mẫu (`AHLTTESTER01`) thì phần dính sau là tên.
+   (cả mẫu lẫn nội dung, nên mẫu `TNSQ_{username}` vẫn khớp `TNSQTESTER01`).
+2. Tìm các chữ phần trước `{username}` của mẫu (`tnsq`) liền nhau trong nội dung; chữ ngay sau là tên. Ngân hàng dính
+   tên vào chữ cuối của mẫu (`TNSQTESTER01`) thì phần dính sau là tên.
 3. Bỏ `_` khỏi tên rồi tìm tài khoản có `replace(username, '_', '')` trùng. Đúng một tài khoản thì nhận; không có hay
    nhiều tài khoản trùng (vd `ab_c` và `abc`) thì `no_match`, quản trị viên chọn tay.
 

@@ -29,7 +29,7 @@ fn rules() -> DonateRules {
 fn tx(amount: i64) -> BankTx {
     BankTx {
         tx_id: "FT123".into(),
-        description: "AHLT tieuho".into(),
+        description: "TNSQ tieuho".into(),
         amount,
         incoming: true,
     }
@@ -46,44 +46,44 @@ fn words_drop_marks_case_and_punctuation() {
 
 #[test]
 fn the_template_needs_one_slot_and_a_prefix() {
-    assert!(Template::parse("AHLT {username}").is_some());
+    assert!(Template::parse("TNSQ {username}").is_some());
     assert!(Template::parse("Ung ho @{username} nhe").is_some());
     // Không có tên, hai chỗ tên, phần trước quá ngắn (ngân hàng bỏ `@`).
-    assert!(Template::parse("AHLT").is_none());
+    assert!(Template::parse("TNSQ").is_none());
     assert!(Template::parse("{username} {username}").is_none());
     assert!(Template::parse("@{username}").is_none());
     assert!(Template::parse("A {username}").is_none());
-    assert!(Template::parse("{username} AHLT").is_none());
+    assert!(Template::parse("{username} TNSQ").is_none());
     // Chữ dính ngay sau chỗ tên: tên đọc ra sẽ dính theo, không khớp ai.
-    assert!(Template::parse("AHLT {username}UH").is_none());
-    assert!(Template::parse("AHLT {username}_x").is_none());
-    assert!(Template::parse("AHLT {username}.").is_some());
+    assert!(Template::parse("TNSQ {username}UH").is_none());
+    assert!(Template::parse("TNSQ {username}_x").is_none());
+    assert!(Template::parse("TNSQ {username}.").is_some());
     assert!(Template::parse("_ _ {username}").is_none());
 }
 
 #[test]
 fn the_username_is_found_in_what_banks_send() {
-    let t = Template::parse("AHLT {username}").unwrap();
+    let t = Template::parse("TNSQ {username}").unwrap();
     let cases = [
         // Như người chơi gõ.
-        ("AHLT tieuho_99", Some("tieuho99")),
+        ("TNSQ tieuho_99", Some("tieuho99")),
         // Ngân hàng viết hoa, bỏ `_`.
-        ("AHLT TIEUHO99", Some("tieuho99")),
+        ("TNSQ TIEUHO99", Some("tieuho99")),
         // MB, VCB chèn mã phía trước và phía sau.
         (
-            "MBVCB.5512345678.123456.AHLT tieuho_99.CT tu 0123456789 NGUYEN VAN A toi 0987654321",
+            "MBVCB.5512345678.123456.TNSQ tieuho_99.CT tu 0123456789 NGUYEN VAN A toi 0987654321",
             Some("tieuho99"),
         ),
         // ACB thêm "Ma GD ACSP" phía sau.
         (
-            "AHLT tieuho99 GD 123456-120726 10:11:12 Ma GD ACSP/ ab123",
+            "TNSQ tieuho99 GD 123456-120726 10:11:12 Ma GD ACSP/ ab123",
             Some("tieuho99"),
         ),
         // Viết liền tiền tố với tên, có dấu.
-        ("Ủng hộ ahlttieuho99", Some("tieuho99")),
+        ("Ủng hộ tnsqtieuho99", Some("tieuho99")),
         // Không có tiền tố, hay tiền tố đứng cuối.
         ("chuyen tien tieuho99", None),
-        ("tieuho99 AHLT", None),
+        ("tieuho99 TNSQ", None),
         ("", None),
     ];
     for (memo, want) in cases {
@@ -96,11 +96,11 @@ fn the_username_is_found_in_what_banks_send() {
     );
     assert_eq!(t.capture("Ung tieuho_99").as_deref(), None);
     // Mẫu có `_`: ngân hàng bỏ `_` (dính hay tách) vẫn khớp.
-    let t = Template::parse("AHLT_{username}").unwrap();
+    let t = Template::parse("TNSQ_{username}").unwrap();
     for memo in [
-        "AHLTTIEUHO99",
-        "AHLT_tieuho_99",
-        "MBVCB.1.AHLT TIEUHO99.CT tu",
+        "TNSQTIEUHO99",
+        "TNSQ_tieuho_99",
+        "MBVCB.1.TNSQ TIEUHO99.CT tu",
     ] {
         assert_eq!(t.capture(memo).as_deref(), Some("tieuho99"), "{memo}");
     }
@@ -161,10 +161,10 @@ fn the_username_is_found_in_what_momo_glues_together() {
 
 #[test]
 fn the_memo_fills_the_username() {
-    assert_eq!(fill("AHLT {username}", "tieuho_99"), "AHLT tieuho_99");
-    let t = Template::parse("AHLT {username}").unwrap();
+    assert_eq!(fill("TNSQ {username}", "tieuho_99"), "TNSQ tieuho_99");
+    let t = Template::parse("TNSQ {username}").unwrap();
     assert_eq!(
-        t.capture(&fill("AHLT {username}", "tieuho_99")).as_deref(),
+        t.capture(&fill("TNSQ {username}", "tieuho_99")).as_deref(),
         Some("tieuho99")
     );
 }

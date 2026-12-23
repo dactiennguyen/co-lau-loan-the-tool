@@ -1,4 +1,4 @@
-package com.ahlt.game;
+package com.tnsq.game;
 
 import android.content.ContentResolver;
 import android.content.ContentValues;
@@ -19,7 +19,7 @@ import java.io.OutputStream;
  * thư mục Pictures, cần WRITE_EXTERNAL_STORAGE (C# xin trước khi gọi).
  */
 public final class PhotoSaver {
-    static final String TAG = "AhltPhoto";
+    static final String TAG = "TnsqPhoto";
 
     private PhotoSaver() { }
 

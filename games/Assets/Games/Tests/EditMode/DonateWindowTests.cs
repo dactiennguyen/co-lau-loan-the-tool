@@ -34,7 +34,7 @@ namespace Games.Tests
 
         static DonateInfo Info(params long[] presets) => new DonateInfo
         {
-            Bank = "MB Bank", Bin = "970422", AccountNumber = "0123456789", AccountName = "NGUYEN VAN A", Memo = "AHLT tester_01",
+            Bank = "MB Bank", Bin = "970422", AccountNumber = "0123456789", AccountName = "NGUYEN VAN A", Memo = "TNSQ tester_01",
             Min = 10_000, Step = 1_000, Max = 1_000_000_000, Presets = presets,
         };
 
@@ -149,7 +149,7 @@ namespace Games.Tests
                 At("Account/Row 1").GetComponentInChildren<Button>().onClick.Invoke();
                 Assert.AreEqual("0123456789", GUIUtility.systemCopyBuffer);
                 At("Account/Row 3").GetComponentInChildren<Button>().onClick.Invoke();
-                Assert.AreEqual("AHLT tester_01", GUIUtility.systemCopyBuffer);
+                Assert.AreEqual("TNSQ tester_01", GUIUtility.systemCopyBuffer);
             }
             finally
             {

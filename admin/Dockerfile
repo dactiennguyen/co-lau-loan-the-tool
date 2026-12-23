@@ -1,8 +1,8 @@
 # syntax=docker/dockerfile:1.7
-# Image ahlt-admin: trang quản trị. Build trong admin/, hai target (game-server/README.md, mục "Docker"):
-#   docker build --target development -t ahlt-admin:dev admin   vite dev server (cổng 5180), sửa src/ là trang tự tải lại
+# Image tnsq-admin: trang quản trị. Build trong admin/, hai target (game-server/README.md, mục "Docker"):
+#   docker build --target development -t tnsq-admin:dev admin   vite dev server (cổng 5180), sửa src/ là trang tự tải lại
 #                                                               khi compose gắn admin/src vào container
-#   docker build --target production  -t ahlt-admin admin       bản build phát bằng nginx (mặc định, CI đẩy bản này)
+#   docker build --target production  -t tnsq-admin admin       bản build phát bằng nginx (mặc định, CI đẩy bản này)
 # Cả hai chuyển /api và /swagger sang API quản trị của game-server (ADMIN_API_UPSTREAM, mặc định
 # http://game-server:7780 trong docker compose), nên trình duyệt chỉ thấy một địa chỉ, không cần CORS.
 

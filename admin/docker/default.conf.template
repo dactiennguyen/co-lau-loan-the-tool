@@ -1,4 +1,4 @@
-# nginx của image ahlt-admin. ${ADMIN_API_UPSTREAM} và ${ADMIN_DNS_RESOLVER} được thay lúc container chạy (envsubst
+# nginx của image tnsq-admin. ${ADMIN_API_UPSTREAM} và ${ADMIN_DNS_RESOLVER} được thay lúc container chạy (envsubst
 # của image nginx; biến nginx như $host không bị đụng vì không phải biến môi trường).
 server {
     listen 8080;

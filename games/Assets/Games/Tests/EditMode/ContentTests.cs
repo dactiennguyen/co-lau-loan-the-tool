@@ -95,7 +95,7 @@ namespace Games.Tests
         [Test]
         public void CryptoRoundTripsAndChangesEveryFile()
         {
-            string dir = Path.Combine(Path.GetTempPath(), "ahlt-crypto-" + System.Guid.NewGuid().ToString("N"));
+            string dir = Path.Combine(Path.GetTempPath(), "tnsq-crypto-" + System.Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(dir);
             try
             {

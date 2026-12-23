@@ -135,7 +135,7 @@ namespace Games
     /// </summary>
     public static class RememberVault
     {
-        const string Salt = "ahlt-remember-v1|";
+        const string Salt = "tnsq-remember-v1|";
 
         public static string Seal(string plain, string device)
         {

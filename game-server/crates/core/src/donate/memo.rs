@@ -4,7 +4,7 @@
 //! Ngân hàng hay đổi nội dung: bỏ dấu, viết hoa, bỏ ký tự lạ (`@`, `_`, `.`), chèn mã giao dịch phía trước
 //! ("MBVCB.123.456.") hay phía sau (".CT tu 0123…", "Ma GD ACSP…"). Nên cả mẫu lẫn nội dung được đưa về các từ chữ
 //! thường không dấu `[a-z0-9_]`, tìm các từ của phần trước `{username}` rồi lấy từ ngay sau (hay phần còn lại khi
-//! người chơi viết liền, "AHLTten"). Tên tài khoản so sau khi bỏ `_` (`fold`), vì nhiều ngân hàng bỏ dấu này.
+//! người chơi viết liền, "TNSQten"). Tên tài khoản so sau khi bỏ `_` (`fold`), vì nhiều ngân hàng bỏ dấu này.
 //!
 //! MoMo viết dính nội dung với mã giao dịch phía trước và "CHUYEN TIEN" phía sau: [`momo_memo`] tách ra trước.
 
@@ -53,7 +53,7 @@ pub struct Template {
 
 impl Template {
     /// `None` khi mẫu không có đúng một `{username}`, phần trước nó không có ít nhất 2 chữ hay số, hay có chữ dính
-    /// ngay sau nó (`AHLT {username}UH`: tên đọc ra sẽ dính `uh`, không khớp tài khoản nào).
+    /// ngay sau nó (`TNSQ {username}UH`: tên đọc ra sẽ dính `uh`, không khớp tài khoản nào).
     pub fn parse(template: &str) -> Option<Self> {
         let mut parts = template.split(USERNAME_SLOT);
         let before = parts.next()?;
@@ -130,7 +130,7 @@ fn momo_memo(description: &str) -> Option<&str> {
     Some(&head[at + id.len()..])
 }
 
-/// Các chữ đã bỏ `_` (ngân hàng hay bỏ `_`, nên `AHLT_{username}` vẫn khớp `AHLTTESTER01`).
+/// Các chữ đã bỏ `_` (ngân hàng hay bỏ `_`, nên `TNSQ_{username}` vẫn khớp `TNSQTESTER01`).
 fn folded_words(s: &str) -> Vec<String> {
     words(s)
         .iter()

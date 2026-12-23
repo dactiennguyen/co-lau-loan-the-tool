@@ -230,7 +230,7 @@ async fn flow(store: Arc<dyn Store>, t: &str) {
     register_only(game, &lonely).await;
 
     // Sai hay thiếu chữ ký: 401, không ghi gì.
-    let one = json!({ "transactions": [tx(&format!("SAI{t}"), "AHLT x", json!(50000), "IN")] });
+    let one = json!({ "transactions": [tx(&format!("SAI{t}"), "TNSQ x", json!(50000), "IN")] });
     for sig in [None, Some("sai")] {
         let (status, body) = hook(web, sig, &one).await;
         assert_eq!((status, &body["status"]), (401, &json!(false)), "{body}");
@@ -243,11 +243,11 @@ async fn flow(store: Arc<dyn Store>, t: &str) {
 
     let upper = user.replace('_', "").to_uppercase();
     let batch = json!({ "transactions": [
-        tx(&format!("FT{t}A"), &format!("MBVCB.5512.123456.AHLT {upper}.CT tu 0123 NGUYEN VAN B"), json!(100000), "IN"),
-        tx(&format!("FT{t}B"), &format!("AHLT {user}"), json!("5000"), "IN"),
+        tx(&format!("FT{t}A"), &format!("MBVCB.5512.123456.TNSQ {upper}.CT tu 0123 NGUYEN VAN B"), json!(100000), "IN"),
+        tx(&format!("FT{t}B"), &format!("TNSQ {user}"), json!("5000"), "IN"),
         tx(&format!("FT{t}C"), "rut tien", json!(70000), "OUT"),
         tx(&format!("FT{t}D"), "chuyen tien an trua", json!(20000), "IN"),
-        tx(&format!("FT{t}E"), &format!("Ủng hộ AHLT {lonely}"), json!(30000.0), "IN"),
+        tx(&format!("FT{t}E"), &format!("Ủng hộ TNSQ {lonely}"), json!(30000.0), "IN"),
     ] });
     let (status, body) = hook(web, Some(HOOK_SECRET), &batch).await;
     assert_eq!(
@@ -308,8 +308,8 @@ async fn flow(store: Arc<dyn Store>, t: &str) {
     // lại thành thư 0 Kim, không vào lịch sử của người chơi).
     let odd = json!({ "transactions": [
         { "transactionID": format!("ODD{t}A"), "description": null, "amount": 20000, "type": "IN" },
-        tx(&format!("ODD{t}B"), &format!("AHLT {lonely}"), json!("50.000"), "IN"),
-        tx(&format!("ODD{t}C"), &format!("AHLT {user}"), json!("100k"), "IN"),
+        tx(&format!("ODD{t}B"), &format!("TNSQ {lonely}"), json!("50.000"), "IN"),
+        tx(&format!("ODD{t}C"), &format!("TNSQ {user}"), json!("100k"), "IN"),
         { "transactionID": null, "amount": null },
     ] });
     let (status, body) = hook(web, Some(HOOK_SECRET), &odd).await;
@@ -348,7 +348,7 @@ async fn flow(store: Arc<dyn Store>, t: &str) {
     let d = &body["data"];
     assert_eq!(d["enabled"], true);
     assert_eq!(d["bank"]["bin"], "970422");
-    assert_eq!(d["memoTemplate"], "AHLT {username}");
+    assert_eq!(d["memoTemplate"], "TNSQ {username}");
     assert!(!body.to_string().to_lowercase().contains("kim"), "{body}");
 
     // Lịch sử của mình: nội dung chuyển khoản, trạng thái người chơi thấy, không có Kim.
@@ -358,7 +358,7 @@ async fn flow(store: Arc<dyn Store>, t: &str) {
     let (status, body, _) = http(web, "GET", "/api/v1/donate/mine", &cookie, "").await;
     assert_eq!(status, 200, "{body}");
     let d = &body["data"];
-    assert_eq!(d["memo"], format!("AHLT {user}"));
+    assert_eq!(d["memo"], format!("TNSQ {user}"));
     let rows = d["donations"].as_array().unwrap();
     let pick = |amount: u64| rows.iter().find(|r| r["amount"] == amount).unwrap()["status"].clone();
     assert_eq!(pick(100_000), "done");
@@ -558,7 +558,7 @@ async fn promo_flow(store: Arc<dyn Store>, t: &str) {
     let user = format!("km_{t}");
     let (_r, _w) = new_player(game, &user, &format!("Km{}", &t[2..])).await;
     let c = store.character(&user).await.unwrap().unwrap();
-    let send = |id: String, amount: u64| json!({ "transactions": [tx(&id, &format!("AHLT {user}"), json!(amount), "IN")] });
+    let send = |id: String, amount: u64| json!({ "transactions": [tx(&id, &format!("TNSQ {user}"), json!(amount), "IN")] });
 
     // Lần đầu trong đợt: đợt "Lần đầu" 100 % cao hơn bậc 10 %: 100.000 × 2 / 1000 = 200, gấp đôi 400.
     let (status, _) = hook(web, Some(HOOK_SECRET), &send(format!("KM{t}A"), 100_000)).await;
@@ -724,7 +724,7 @@ async fn promo_flow(store: Arc<dyn Store>, t: &str) {
     let (m_row, _) = store
         .donation_insert(game_storage::NewDonation {
             tx_id: format!("KM{t}M"),
-            description: format!("AHLT {user}"),
+            description: format!("TNSQ {user}"),
             amount: 50_000,
             incoming: true,
             status: DonationStatus::Failed,
@@ -763,8 +763,8 @@ async fn promo_flow(store: Arc<dyn Store>, t: &str) {
     assert_eq!(status, 200);
     tokio::time::sleep(std::time::Duration::from_millis(5)).await;
     let pair = json!({ "transactions": [
-        tx(&format!("KM{t}E"), &format!("AHLT {other}"), json!(50_000), "IN"),
-        tx(&format!("KM{t}F"), &format!("AHLT {other}"), json!(50_000), "IN"),
+        tx(&format!("KM{t}E"), &format!("TNSQ {other}"), json!(50_000), "IN"),
+        tx(&format!("KM{t}F"), &format!("TNSQ {other}"), json!(50_000), "IN"),
     ] });
     let (status, _) = hook(web, Some(HOOK_SECRET), &pair).await;
     assert_eq!(status, 200);
@@ -812,7 +812,7 @@ async fn promos_and_milestones_on_postgres() {
 async fn the_webhook_is_off_without_a_secret() {
     let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
     let (_game, web, api) = start_all(store.clone(), false, &tag()).await;
-    let body = json!({ "transactions": [tx("FT1", "AHLT abcdef", json!(50000), "IN")] });
+    let body = json!({ "transactions": [tx("FT1", "TNSQ abcdef", json!(50000), "IN")] });
     let (status, reply) = hook(web, Some("bat-ky"), &body).await;
     assert_eq!((status, &reply["status"]), (503, &json!(false)));
     assert_eq!(store.donation_last().await.unwrap(), None);
@@ -865,7 +865,7 @@ async fn admin_key(store: Arc<dyn Store>, t: &str) {
         (&json!("admin"), &json!("ab12"), &json!(user)),
         "{k}"
     );
-    let body = |id: &str| json!({ "transactions": [tx(id, "AHLT khong ai", json!(50000), "IN")] });
+    let body = |id: &str| json!({ "transactions": [tx(id, "TNSQ khong ai", json!(50000), "IN")] });
     let (status, _) = hook(web, Some(HOOK_SECRET), &body(&format!("KA{t}"))).await;
     assert_eq!(status, 401, "khoá biến môi trường không dùng nữa");
     let (status, reply) = hook(web, Some(&key), &body(&format!("KB{t}"))).await;
@@ -973,7 +973,7 @@ async fn the_game_button_follows_the_admin_switches() {
         .unwrap()
         .expect("đang mở");
     let r0 = rules();
-    assert_eq!(info.memo, format!("AHLT {user}"));
+    assert_eq!(info.memo, format!("TNSQ {user}"));
     assert_eq!(
         (info.bin, info.account_number, info.account_name),
         (

@@ -542,7 +542,7 @@ Store Connect, App ID + profile App Store mới (đặt `IOS_PROFILE_B64`), app 
   `GamesSceneDelegate` trong `Assets/Plugins/iOS/GamesScene.mm`. File này hoãn khởi động Unity tới khi scene sáng lên
   (`GamesAppController`), rồi chuyển sự kiện scene (ra/vào nền, focus, mở link) sang `UnityAppController`. Nâng Unity lên bản tự
   hỗ trợ UIScene thì bỏ hai file này.
-- IPA chưa ký: mỗi lần chạy có artifact **`ios-unsigned`** (giữ 14 ngày), `AHLT-<phiên bản>-<build>-unsigned.ipa` lấy từ
+- IPA chưa ký: mỗi lần chạy có artifact **`ios-unsigned`** (giữ 14 ngày), `TNSQ-<phiên bản>-<build>-unsigned.ipa` lấy từ
   archive rồi gỡ chữ ký (app, framework, dylib) và bỏ profile, để tự ký lại bằng Sideloadly, ESign, zsign... Tải ở mục
   Artifacts cuối trang run hoặc `gh run download <run-id> -n ios-unsigned`. Bỏ chọn `testflight` khi Run workflow thì chỉ ra
   IPA này: archive không ký (`CODE_SIGNING_ALLOWED=NO`, không nạp chứng chỉ), không tải lên App Store Connect, plist Firebase

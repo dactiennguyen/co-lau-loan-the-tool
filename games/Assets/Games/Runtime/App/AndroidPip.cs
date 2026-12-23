@@ -13,7 +13,7 @@ namespace Games
     public sealed class AndroidPip
     {
         /// <summary>Lớp Java của Activity chính.</summary>
-        public const string JavaClass = "com.ahlt.game.PipActivity";
+        public const string JavaClass = "com.tnsq.game.PipActivity";
 
         /// <summary>Mỗi bao lâu hỏi Java xem game có đang ở cửa sổ nổi không (giây).</summary>
         const float PollSeconds = 0.25f;

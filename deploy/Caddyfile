@@ -1,4 +1,4 @@
-# Caddy trên máy chủ (/opt/ahlt/proxy, network_mode host): HTTPS Let's Encrypt cho từng tên miền, chuyển vào các cổng
+# Caddy trên máy chủ (/opt/tnsq/proxy, network_mode host): HTTPS Let's Encrypt cho từng tên miền, chuyển vào các cổng
 # chỉ nghe 127.0.0.1 của hai môi trường (game-server/README.md, mục "CI/CD"). Job Deploy chép file này lên mỗi lần
 # push main (.github/scripts/deploy-vps.sh, update_proxy): kiểm tra bằng `caddy validate` rồi `caddy reload`, lỗi thì
 # giữ bản cũ. Mỗi tên miền cần bản ghi A trỏ về máy chủ (DNS only) để xin được chứng chỉ.

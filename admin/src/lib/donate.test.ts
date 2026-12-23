@@ -19,7 +19,7 @@ import {
 const RULES = {
   enabled: true,
   bank: { name: 'MB Bank', bin: '970422', account_number: '0123456789', account_name: 'NGUYEN VAN A' },
-  memo_template: 'AHLT {username}',
+  memo_template: 'TNSQ {username}',
   min_amount: 10_000,
   step_amount: 1_000,
   presets: [20_000, 50_000],
@@ -92,17 +92,17 @@ test('crossed: mọi mốc vượt qua một lần, mốc nhỏ trước', () =>
 })
 
 test('memo: đúng một {username}, ít nhất 2 chữ hay số trước nó', () => {
-  assert.equal(memoProblem('AHLT {username}'), null)
+  assert.equal(memoProblem('TNSQ {username}'), null)
   assert.equal(memoProblem('Ủng hộ {username}'), null)
-  assert.equal(memoProblem('AHLT_{username}'), null)
-  assert.notEqual(memoProblem('AHLT {username}UH'), null)
+  assert.equal(memoProblem('TNSQ_{username}'), null)
+  assert.notEqual(memoProblem('TNSQ {username}UH'), null)
   assert.ok(memoProblem('{username}'))
   assert.ok(memoProblem('A {username}'))
   assert.ok(memoProblem('_ _ {username}'))
-  assert.ok(memoProblem('AHLT {username} {username}'))
-  assert.ok(memoProblem('AHLT'))
-  assert.deepEqual(words('MBVCB.123.AHLT Đức_99'), ['mbvcb', '123', 'ahlt', 'duc_99'])
-  assert.equal(fillMemo('AHLT {username}', 'tieuho_99'), 'AHLT tieuho_99')
+  assert.ok(memoProblem('TNSQ {username} {username}'))
+  assert.ok(memoProblem('TNSQ'))
+  assert.deepEqual(words('MBVCB.123.TNSQ Đức_99'), ['mbvcb', '123', 'tnsq', 'duc_99'])
+  assert.equal(fillMemo('TNSQ {username}', 'tieuho_99'), 'TNSQ tieuho_99')
 })
 
 test('rulesProblems: như server', () => {

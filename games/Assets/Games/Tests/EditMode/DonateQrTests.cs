@@ -54,8 +54,8 @@ namespace Games.Tests
             Assert.AreEqual(0x29B1, VietQr.Crc("123456789"), "giá trị kiểm của CRC-16/CCITT-FALSE");
             // Ví dụ trong tài liệu VietQR của NAPAS.
             Assert.AreEqual(0x2E2E, VietQr.Crc("00020101021238570010A00000072701270006970403011300110123456780208QRIBFTTA530370454061800005802VN62340107NPS68690819thanh toan don hang6304"));
-            Assert.AreEqual("00020101021238540010A00000072701240006970422011001234567890208QRIBFTTA53037045405500005802VN62180814AHLT tester_016304AED8",
-                VietQr.Payload("970422", "0123456789", 50_000, "AHLT tester_01"));
+            Assert.AreEqual("00020101021238540010A00000072701240006970422011001234567890208QRIBFTTA53037045405500005802VN62180814TNSQ tester_01630451A3",
+                VietQr.Payload("970422", "0123456789", 50_000, "TNSQ tester_01"));
             Assert.AreEqual("Ung ho Dao Huu", VietQr.Plain("Ủng hộ Đạo Hữu"));
             Assert.IsNull(VietQr.Payload("970422", "0123456789", 50_000, new string('x', 100)), "trường quá 99 ký tự");
         }
@@ -75,7 +75,7 @@ namespace Games.Tests
         [Test]
         public void Qr_code_grows_with_the_text_up_to_version_10()
         {
-            Assert.AreEqual(45, QrCode.Make(VietQr.Payload("970422", "0123456789", 50_000, "AHLT tester_01")).Size);
+            Assert.AreEqual(45, QrCode.Make(VietQr.Payload("970422", "0123456789", 50_000, "TNSQ tester_01")).Size);
             Assert.AreEqual(57, QrCode.Make(new string('x', 213)).Size);
             Assert.IsNull(QrCode.Make(new string('x', 214)));
         }

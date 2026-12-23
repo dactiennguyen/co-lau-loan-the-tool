@@ -2,12 +2,12 @@
 # Chạy trên máy chủ, do job "Deploy" của .github/workflows/game-server.yml gửi lên cùng docker-compose*.yml và
 # deploy/Caddyfile (game-server/README.md, mục "CI/CD"): `deploy-vps.sh production` hay `deploy-vps.sh development`
 # (push main chỉ chạy development; production phải chạy tay workflow). Mỗi môi trường một thư mục:
-#   /opt/ahlt/production   docker-compose.yml + docker-compose.production.yml + .env (image tag latest)
-#   /opt/ahlt/development  docker-compose.yml + .env (image tag dev)
+#   /opt/tnsq/production   docker-compose.yml + docker-compose.production.yml + .env (image tag latest)
+#   /opt/tnsq/development  docker-compose.yml + .env (image tag dev)
 # Mỗi thư mục: chép compose mới, sửa .env cho khớp (fix_env, add_web, cổng game và API công khai), pull image, sao lưu
-# database (backup_db, /opt/ahlt/backups), up -d --wait. Thư mục chưa có .env thì bỏ qua: file env và mật khẩu trong đó
+# database (backup_db, /opt/tnsq/backups), up -d --wait. Thư mục chưa có .env thì bỏ qua: file env và mật khẩu trong đó
 # chỉ tạo trên máy chủ, không đi qua CI. Lần
-# production cập nhật thêm Caddy (/opt/ahlt/proxy, update_proxy): Caddyfile chung cho mọi tên miền, sửa nó có thể làm
+# production cập nhật thêm Caddy (/opt/tnsq/proxy, update_proxy): Caddyfile chung cho mọi tên miền, sửa nó có thể làm
 # hỏng production nên không để lần development đụng vào.
 # Deploy lỗi thì không xoá image cũ (để quay lại bản trước bằng tay). Không in giá trị nào trong .env.
 set -euo pipefail
@@ -22,7 +22,7 @@ case "$target" in
 esac
 
 src="$(cd "$(dirname "$0")" && pwd)"
-root="${AHLT_ROOT:-/opt/ahlt}"
+root="${TNSQ_ROOT:-/opt/tnsq}"
 failed=0
 
 # Mật khẩu tạm cho tài khoản quản trị đầu tiên: file admin-seed đi kèm (secret GAME_ADMIN_SEED_PASSWORD của CI), không
@@ -68,16 +68,16 @@ fix_env() {
 }
 
 # .env tạo trước khi có trang giới thiệu (web/) chưa có WEB_IMAGE / WEB_PORT: thêm, image cùng user và tag với
-# SERVER_IMAGE (ahlt-server → ahlt-web), cổng theo môi trường (khớp deploy/Caddyfile).
+# SERVER_IMAGE (tnsq-server → tnsq-web), cổng theo môi trường (khớp deploy/Caddyfile).
 add_web() {
   local f="$1" port="$2" img
   ensure_nl "$f"
   if ! grep -q '^WEB_IMAGE=.' "$f"; then
     img="$(sed -n 's/^SERVER_IMAGE=//p' "$f" | tail -1)"
     case "$img" in
-      *ahlt-server*)
-        printf 'WEB_IMAGE=%s\n' "${img/ahlt-server/ahlt-web}" >>"$f"
-        echo "  .env: thêm WEB_IMAGE=${img/ahlt-server/ahlt-web}"
+      *tnsq-server*)
+        printf 'WEB_IMAGE=%s\n' "${img/tnsq-server/tnsq-web}" >>"$f"
+        echo "  .env: thêm WEB_IMAGE=${img/tnsq-server/tnsq-web}"
         ;;
       *) echo "::warning::$f: không suy được WEB_IMAGE từ SERVER_IMAGE, tự thêm WEB_IMAGE" ;;
     esac
@@ -328,7 +328,7 @@ caddy_sites() {
   grep -E '^[^#[:space:]][^{]*\{|^\{' "$1" | sed -E 's/\{.*//; s/^$/(global)/' | tr -s ', ' '\n' | sed '/^$/d' | sort -u
 }
 
-# Caddy (/opt/ahlt/proxy: docker-compose.yml + Caddyfile gắn vào /etc/caddy/Caddyfile). Caddyfile mới khác bản đang
+# Caddy (/opt/tnsq/proxy: docker-compose.yml + Caddyfile gắn vào /etc/caddy/Caddyfile). Caddyfile mới khác bản đang
 # chạy thì: caddy validate, ghi đè tại chỗ (giữ inode: gắn kiểu một file thì thay file mới container sẽ không thấy), caddy
 # reload; reload lỗi thì trả bản cũ. Bản cũ lưu Caddyfile.bak-<giờ>. In diff (chỉ tên miền và cổng, không có bí mật).
 # Bản trên máy chủ có site hay khối toàn cục ({ … } đầu file) mà deploy/Caddyfile không có (ai đó thêm tay) thì dừng,
@@ -389,7 +389,7 @@ else
   deploy development 13000 17777 17781 docker-compose.yml -- --no-build
 fi
 
-# Image cũ (bản trước của ahlt-*, postgres cũ…) chiếm đĩa: xoá mọi image không container nào dùng. Không đụng volume
+# Image cũ (bản trước của tnsq-*, postgres cũ…) chiếm đĩa: xoá mọi image không container nào dùng. Không đụng volume
 # (dữ liệu Postgres) hay container đang chạy. Deploy lỗi thì giữ lại: image của bản trước còn trên máy để quay lại bằng
 # tay (đặt lại tag hay SERVER_IMAGE trong .env rồi `docker compose up -d`), lần deploy được sau đó mới dọn.
 if [ "$failed" -eq 0 ]; then

@@ -134,7 +134,7 @@ impl GameButton {
 pub struct DonateRules {
     pub enabled: bool,
     pub bank: BankInfo,
-    /// Nội dung chuyển khoản, có đúng một `{username}`, ví dụ "AHLT {username}". Phần chữ trước `{username}` cần ít
+    /// Nội dung chuyển khoản, có đúng một `{username}`, ví dụ "TNSQ {username}". Phần chữ trước `{username}` cần ít
     /// nhất 2 chữ hay số để tìm được tên trong nội dung ngân hàng gửi về (docs/rules/donate.md#nội-dung-chuyển-khoản).
     pub memo_template: String,
     /// Nhận từ số này (đồng); ít hơn thì ghi lại, không gửi quà.
@@ -163,7 +163,7 @@ impl Default for DonateRules {
         DonateRules {
             enabled: false,
             bank: BankInfo::default(),
-            memo_template: format!("AHLT {USERNAME_SLOT}"),
+            memo_template: format!("TNSQ {USERNAME_SLOT}"),
             min_amount: 10_000,
             step_amount: 1_000,
             presets: vec![20_000, 50_000, 100_000, 200_000, 500_000, 1_000_000],
@@ -226,7 +226,7 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
     match super::memo::Template::parse(&r.memo_template) {
         Some(_) => {}
         None => out.push(format!(
-            "donate: memo_template cần đúng một {USERNAME_SLOT}, ít nhất 2 chữ hay số đứng trước nó và không có chữ dính ngay sau nó (ví dụ \"AHLT {USERNAME_SLOT}\")"
+            "donate: memo_template cần đúng một {USERNAME_SLOT}, ít nhất 2 chữ hay số đứng trước nó và không có chữ dính ngay sau nó (ví dụ \"TNSQ {USERNAME_SLOT}\")"
         )),
     }
     if r.min_amount == 0 || r.min_amount > AMOUNT_MAX {

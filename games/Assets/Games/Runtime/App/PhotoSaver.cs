@@ -68,7 +68,7 @@ namespace Games
             {
                 using var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
                 using AndroidJavaObject activity = player.GetStatic<AndroidJavaObject>("currentActivity");
-                using var saver = new AndroidJavaClass("com.ahlt.game.PhotoSaver");
+                using var saver = new AndroidJavaClass("com.tnsq.game.PhotoSaver");
                 var bytes = new sbyte[png.Length]; // byte của Java có dấu
                 Buffer.BlockCopy(png, 0, bytes, 0, png.Length);
                 return saver.CallStatic<bool>("save", activity, bytes, name, Folder);

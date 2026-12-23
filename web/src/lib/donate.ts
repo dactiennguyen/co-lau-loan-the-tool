@@ -28,7 +28,7 @@ export type Donation = { id: number; amount: number; status: DonationStatus; at:
 
 export type DonateMine = {
   username: string;
-  /** Nội dung chuyển khoản đúng của tài khoản này (ví dụ "AHLT tieuho_99"). */
+  /** Nội dung chuyển khoản đúng của tài khoản này (ví dụ "TNSQ tieuho_99"). */
   memo: string;
   /** Mới nhất trước, tối đa 20; web chỉ dùng để biết lần mới đã nhận (hiện lời cảm ơn), không hiện ra. */
   donations: Donation[];

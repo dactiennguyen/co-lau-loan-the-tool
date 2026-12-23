@@ -18,7 +18,7 @@ namespace Games.Tests
         {
             Assert.AreEqual(0, V("c2s DonateInfo", Opcodes.C2S.DonateInfo).Bytes.Length);
             DonateInfo info = DonateInfo.Read(V("s2c DonateInfo", Opcodes.S2C.DonateInfo).Bytes);
-            Assert.AreEqual(("MB Bank", "970422", "0123456789", "NGUYEN VAN A", "AHLT tester_01"),
+            Assert.AreEqual(("MB Bank", "970422", "0123456789", "NGUYEN VAN A", "TNSQ tester_01"),
                 (info.Bank, info.Bin, info.AccountNumber, info.AccountName, info.Memo));
             Assert.AreEqual((10_000L, 1_000L, 1_000_000_000L), (info.Min, info.Step, info.Max));
             CollectionAssert.AreEqual(new[] { 20_000L, 50_000, 100_000, 200_000, 500_000, 1_000_000 }, info.Presets);

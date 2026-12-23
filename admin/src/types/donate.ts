@@ -188,7 +188,7 @@ export interface GameButton {
 export interface DonateRules {
   enabled: boolean
   bank: DonateBank
-  /** Có đúng một `{username}`, ví dụ "AHLT {username}". */
+  /** Có đúng một `{username}`, ví dụ "TNSQ {username}". */
   memo_template: string
   min_amount: number
   step_amount: number

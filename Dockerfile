@@ -1,8 +1,8 @@
 # syntax=docker/dockerfile:1.7
-# Image ahlt-server: game-server (cổng game TCP 7777 + API quản trị 7780 + API công khai 7781). Trang quản trị là image
-# riêng ahlt-admin (admin/Dockerfile). Build ở gốc repo, hai target (game-server/README.md, mục "Docker"):
-#   docker build --target development -t ahlt-server:dev .   bản debug, biên dịch nhanh, có RUST_BACKTRACE
-#   docker build --target production  -t ahlt-server .       bản release (mặc định, CI đẩy bản này lên Docker Hub)
+# Image tnsq-server: game-server (cổng game TCP 7777 + API quản trị 7780 + API công khai 7781). Trang quản trị là image
+# riêng tnsq-admin (admin/Dockerfile). Build ở gốc repo, hai target (game-server/README.md, mục "Docker"):
+#   docker build --target development -t tnsq-server:dev .   bản debug, biên dịch nhanh, có RUST_BACKTRACE
+#   docker build --target production  -t tnsq-server .       bản release (mặc định, CI đẩy bản này lên Docker Hub)
 # Thường dùng qua docker compose với .env.development / .env.production.
 
 FROM rust:1.90-slim-bookworm AS build-development

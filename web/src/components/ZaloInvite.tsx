@@ -6,9 +6,9 @@ import { SOCIALS } from "@/lib/game";
 import { SocialGlyph } from "./InfoIcons";
 
 /** Đã bấm "Vào nhóm Zalo" ở trình duyệt này thì thôi mời hẳn. */
-const JOINED_KEY = "ahlt.zalo.joined";
+const JOINED_KEY = "tnsq.zalo.joined";
 /** Đã thấy hộp trong lần mở trang này (tab) thì không hiện lại khi chuyển trang. */
-const SEEN_KEY = "ahlt.zalo.seen";
+const SEEN_KEY = "tnsq.zalo.seen";
 /** Ba điều được khi vào nhóm, hình lấy từ icon trong game. */
 const PERKS = [
   { icon: "/game/icons/gift_ic_ma_qua_big.png", title: "Mã quà miễn phí", text: "Đăng trong nhóm trước tiên" },

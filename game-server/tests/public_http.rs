@@ -571,7 +571,7 @@ async fn login_flow(store: Arc<dyn Store>, tag: &str) {
     assert_eq!(r.status, 200, "{}", r.body);
     assert_eq!(r.body["data"], json!({ "username": user }));
     let set = cookie_of(&r).expect("có Set-Cookie");
-    assert!(set.starts_with("ahlt_session="), "{set}");
+    assert!(set.starts_with("tnsq_session="), "{set}");
     for part in [
         "Path=/api",
         "Max-Age=604800",
@@ -586,7 +586,7 @@ async fn login_flow(store: Arc<dyn Store>, tag: &str) {
     // Chưa có, sai, hết hạn: 401.
     let r = me(web, "").await;
     assert_eq!((r.status, r.error()), (401, "Bạn chưa đăng nhập"));
-    let r = me(web, "Cookie: ahlt_session=abc.def.ghi\r\n").await;
+    let r = me(web, "Cookie: tnsq_session=abc.def.ghi\r\n").await;
     assert_eq!(
         (r.status, r.error()),
         (401, "Phiên đăng nhập đã hết, hãy đăng nhập lại")
@@ -605,13 +605,13 @@ async fn login_flow(store: Arc<dyn Store>, tag: &str) {
         iat: now - 8 * 86_400,
         exp: now - 86_400,
     });
-    let r = me(web, &format!("Cookie: ahlt_session={old}\r\n")).await;
+    let r = me(web, &format!("Cookie: tnsq_session={old}\r\n")).await;
     assert_eq!(r.status, 401);
     // Token ký bằng khoá khác.
     let other =
         game_public::Keys::new(b"mot-khoa-khac-hoan-toan-du-32-byte!!").issue(&a, now * 1000);
     assert_eq!(
-        me(web, &format!("Cookie: ahlt_session={other}\r\n"))
+        me(web, &format!("Cookie: tnsq_session={other}\r\n"))
             .await
             .status,
         401
@@ -694,7 +694,7 @@ async fn login_flow(store: Arc<dyn Store>, tag: &str) {
     assert_eq!(r.status, 200);
     let set = cookie_of(&r).unwrap();
     assert!(
-        set.starts_with("ahlt_session=;") && set.contains("Max-Age=0"),
+        set.starts_with("tnsq_session=;") && set.contains("Max-Age=0"),
         "{set}"
     );
     assert_eq!(
@@ -1107,7 +1107,7 @@ async fn change_password_needs_sessions() {
     let (_, web) = start_pair(store, Limits::none(), |p| p).await;
     let r = change_password(
         web,
-        "Cookie: ahlt_session=abc\r\n",
+        "Cookie: tnsq_session=abc\r\n",
         pw("secret1", "matkhau_moi", "matkhau_moi"),
     )
     .await;

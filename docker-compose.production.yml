@@ -19,7 +19,7 @@ services:
   game-server:
     build:
       target: production
-    image: ${SERVER_IMAGE:?Đặt SERVER_IMAGE trong .env.production, ví dụ <user Docker Hub>/ahlt-server:latest}
+    image: ${SERVER_IMAGE:?Đặt SERVER_IMAGE trong .env.production, ví dụ <user Docker Hub>/tnsq-server:latest}
     environment:
       GAME_ADMIN_SWAGGER: ${GAME_ADMIN_SWAGGER:-0}
       # Từ ngoài vào máy chủ, Docker giữ IP thật của người chơi: bật lại giới hạn theo IP (docs/rules/limits.md).
@@ -33,7 +33,7 @@ services:
   admin:
     build:
       target: production
-    image: ${ADMIN_IMAGE:?Đặt ADMIN_IMAGE trong .env.production, ví dụ <user Docker Hub>/ahlt-admin:latest}
+    image: ${ADMIN_IMAGE:?Đặt ADMIN_IMAGE trong .env.production, ví dụ <user Docker Hub>/tnsq-admin:latest}
     develop: !reset {}
     # nginx nghe 8080 (dev là vite 5180). ADMIN_BIND_IP mặc định 127.0.0.1: vào bằng đường hầm SSH
     # (ssh -L 7780:127.0.0.1:7780 <máy chủ>, rồi mở http://127.0.0.1:7780).
@@ -50,7 +50,7 @@ services:
   web:
     build:
       target: production
-    image: ${WEB_IMAGE:?Đặt WEB_IMAGE trong .env.production, ví dụ <user Docker Hub>/ahlt-web:latest}
+    image: ${WEB_IMAGE:?Đặt WEB_IMAGE trong .env.production, ví dụ <user Docker Hub>/tnsq-web:latest}
     develop: !reset {}
     restart: always
     logging: *logging

@@ -46,7 +46,7 @@ donate đang mở (`useDonateOpen.ts`: `/donate/config` gọi một lần cho c�
 đập, vệt sáng lướt qua (tắt khi giảm chuyển động). `/dang-nhap?next=…` xong thì về `next` (chỉ đường tương đối cùng trang, kiểm cả
 kết quả sau khi gộp `.`/`..`, `safeNext` trong
 `src/lib/session.ts`), không có thì về `/tai-khoan`. Trang vẫn tĩnh: chỉ khi trình duyệt có cờ
-`ahlt_logged_in` (localStorage, không bí mật, `src/lib/session.ts`) mới gọi `/me` sau khi tải.
+`tnsq_logged_in` (localStorage, không bí mật, `src/lib/session.ts`) mới gọi `/me` sau khi tải.
 
 Chạy thử trên máy: server có API công khai và khoá phiên (game-server/README.md mục "Server"), rồi `npm run dev`
 (chuyển `/api/*` vào `127.0.0.1:7781`). Server không đặt `GAME_PUBLIC_SESSION_SECRET` thì đăng ký vẫn được, đăng nhập
@@ -60,11 +60,11 @@ báo "Đăng nhập trên web chưa được bật". Mở trang bằng `http://l
 `NEXT_PUBLIC_*` ở trên truyền bằng `--build-arg`:
 
 ```bash
-docker build --build-arg NEXT_PUBLIC_SITE_URL=https://anhhungloanthe.com -t ahlt-web web
+docker build --build-arg NEXT_PUBLIC_SITE_URL=https://anhhungloanthe.com -t tnsq-web web
 docker compose --env-file .env.development up -d --build --watch web   # ở gốc repo: next dev, sửa src/ tự tải lại
 ```
 
-CI (`.github/workflows/game-server.yml`, game-server/README.md mục "CI/CD") build image `ahlt-web` mỗi lần push `main`:
+CI (`.github/workflows/game-server.yml`, game-server/README.md mục "CI/CD") build image `tnsq-web` mỗi lần push `main`:
 tag `latest` cho https://anhhungloanthe.com và `dev` cho https://dev.anhhungloanthe.com (cùng target production, khác
 `NEXT_PUBLIC_SITE_URL` và nút tải), rồi deploy lên máy chủ. Web dev tải bản game `-Dev` ở release `game-dev` của repo này
 (link cố định, [games/README.md](../games/README.md) mục "Build trên CI"), nút iOS ghi "Sắp ra mắt". Ở web production, các link nút tải và

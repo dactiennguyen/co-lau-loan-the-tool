@@ -86,7 +86,7 @@ fn the_caller_ip_comes_from_the_proxy_header_only_for_local_peers() {
         client_ip(ip(PROXY), &headers(&["1.2.3.4", "9.9.9.9, 203.0.113.9"])),
         ip("203.0.113.9")
     );
-    // Trang quản trị production: trình duyệt → Caddy → nginx của image ahlt-admin → cổng này. Caddy ghi đúng một địa
+    // Trang quản trị production: trình duyệt → Caddy → nginx của image tnsq-admin → cổng này. Caddy ghi đúng một địa
     // chỉ (IP người gọi) và nginx chuyển nguyên header (admin/docker/default.conf.template): mỗi người một IP.
     let nginx = "172.18.0.5";
     for caller in ["203.0.113.7", "198.51.100.20"] {

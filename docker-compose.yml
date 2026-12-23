@@ -5,7 +5,7 @@
 #                ADMIN_IMAGE = image tag dev trên Docker Hub, `pull` rồi `up -d --no-build`.
 #   production   docker compose --env-file .env.production pull && docker compose --env-file .env.production up -d
 #                .env.production đặt COMPOSE_FILE=docker-compose.yml:docker-compose.production.yml: dùng image Docker Hub
-#                (ahlt-server, ahlt-admin), Postgres không mở ra ngoài, Swagger tắt, giới hạn theo IP bật, restart always.
+#                (tnsq-server, tnsq-admin), Postgres không mở ra ngoài, Swagger tắt, giới hạn theo IP bật, restart always.
 # web (trang giới thiệu, web/) chạy độc lập ở 127.0.0.1:WEB_PORT (mặc định 3000); form đăng ký của nó gọi API công khai
 # của game-server ở 127.0.0.1:GAME_PUBLIC_PORT (mặc định 7781) qua Caddy (/api/*) trên máy chủ.
 # Mẫu biến: .env.development.example, .env.production.example (chép bỏ đuôi .example, không lên git).
@@ -41,7 +41,7 @@ services:
       context: .
       dockerfile: Dockerfile
       target: development
-    image: ${SERVER_IMAGE:-ahlt-server:dev}
+    image: ${SERVER_IMAGE:-tnsq-server:dev}
     container_name: ${CONTAINER_PREFIX:-game-server}
     depends_on:
       postgres:
@@ -109,7 +109,7 @@ services:
       # Icon vật phẩm, bảng món gốc cho ô chọn món (admin/Dockerfile, stage `data`).
       additional_contexts:
         data: ./data
-    image: ${ADMIN_IMAGE:-ahlt-admin:dev}
+    image: ${ADMIN_IMAGE:-tnsq-admin:dev}
     container_name: ${CONTAINER_PREFIX:-game-server}-admin
     depends_on:
       game-server:
@@ -139,7 +139,7 @@ services:
       context: web
       dockerfile: Dockerfile
       target: development
-    image: ${WEB_IMAGE:-ahlt-web:dev}
+    image: ${WEB_IMAGE:-tnsq-web:dev}
     container_name: ${CONTAINER_PREFIX:-game-server}-web
     environment:
       # Chỉ next dev (target development) dùng: chuyển /api/* (form đăng ký) vào API công khai của game-server. Bản

@@ -1,8 +1,8 @@
 # syntax=docker/dockerfile:1.7
-# Image ahlt-web: trang giới thiệu (Next.js). Build trong web/, hai target (web/README.md, mục "Docker và deploy"):
-#   docker build --target development -t ahlt-web:dev web   next dev (cổng 3000), sửa src/ là trang tự tải lại khi
+# Image tnsq-web: trang giới thiệu (Next.js). Build trong web/, hai target (web/README.md, mục "Docker và deploy"):
+#   docker build --target development -t tnsq-web:dev web   next dev (cổng 3000), sửa src/ là trang tự tải lại khi
 #                                                           compose chép web/src vào container (up --watch)
-#   docker build --target production  -t ahlt-web web       bản build chạy bằng server.js của output standalone (mặc
+#   docker build --target production  -t tnsq-web web       bản build chạy bằng server.js của output standalone (mặc
 #                                                           định, CI đẩy bản này cho cả tag latest lẫn dev)
 # NEXT_PUBLIC_* được nhúng lúc build: truyền bằng --build-arg (CI lấy từ biến của repo), đổi link phải build lại.
 

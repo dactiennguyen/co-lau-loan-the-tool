@@ -226,7 +226,7 @@ jobs:
           KEY_P8: ${{ secrets.APPSTORE_KEY_P8 }}
         run: |
           set -euo pipefail
-          kc="$RUNNER_TEMP/ahlt.keychain-db"
+          kc="$RUNNER_TEMP/tnsq.keychain-db"
           kcpw=$(openssl rand -hex 16)
           printf '%s' "$P12" | base64 -d > "$RUNNER_TEMP/dist.p12"
           security create-keychain -p "$kcpw" "$kc"
@@ -284,14 +284,14 @@ jobs:
             sign=(CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" CODE_SIGN_ENTITLEMENTS="")
           fi
           if ! xcodebuild "${where[@]}" -scheme Unity-iPhone -configuration Release -destination 'generic/platform=iOS' \
-            -archivePath "$RUNNER_TEMP/AHLT.xcarchive" -derivedDataPath "$RUNNER_TEMP/dd" \
+            -archivePath "$RUNNER_TEMP/TNSQ.xcarchive" -derivedDataPath "$RUNNER_TEMP/dd" \
             "${sign[@]}" archive > "$log" 2>&1; then
             grep -E "error:|ARCHIVE FAILED|Signing|Provisioning" "$log" | head -60 || true
             tail -60 "$log"
             exit 1
           fi
           tail -3 "$log"
-          codesign -dv "$RUNNER_TEMP/AHLT.xcarchive/Products/Applications/"*.app 2>&1 | grep -E "Authority|TeamIdentifier|Identifier" | head -5 || true
+          codesign -dv "$RUNNER_TEMP/TNSQ.xcarchive/Products/Applications/"*.app 2>&1 | grep -E "Authority|TeamIdentifier|Identifier" | head -5 || true
 
       - name: Xuất và tải lên TestFlight
         if: inputs.testflight
@@ -320,7 +320,7 @@ jobs:
           </plist>
           EOF
           log="$RUNNER_TEMP/export.log"
-          if ! xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/AHLT.xcarchive" -exportOptionsPlist "$opts" \
+          if ! xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/TNSQ.xcarchive" -exportOptionsPlist "$opts" \
             -exportPath "$RUNNER_TEMP/export" \
             -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_$KEY_ID.p8" -authenticationKeyID "$KEY_ID" \
             -authenticationKeyIssuerID "$ISSUER" > "$log" 2>&1; then
@@ -329,7 +329,7 @@ jobs:
             exit 1
           fi
           tail -15 "$log"
-          plist="$RUNNER_TEMP/AHLT.xcarchive/Products/Applications/"*.app/Info.plist
+          plist="$RUNNER_TEMP/TNSQ.xcarchive/Products/Applications/"*.app/Info.plist
           v=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" $plist)
           b=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" $plist)
           {
@@ -342,7 +342,7 @@ jobs:
         # tự ký lại bằng chứng chỉ của họ. Bundle id giữ nguyên; công cụ ký có thể đổi (Crashlytics khi đó không khớp plist).
         run: |
           set -euo pipefail
-          apps=("$RUNNER_TEMP/AHLT.xcarchive/Products/Applications/"*.app)
+          apps=("$RUNNER_TEMP/TNSQ.xcarchive/Products/Applications/"*.app)
           app=${apps[0]}
           v=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$app/Info.plist")
           b=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$app/Info.plist")
@@ -358,7 +358,7 @@ jobs:
           codesign --remove-signature "$a" 2>/dev/null || true
           rm -rf "$a/_CodeSignature" "$a/embedded.mobileprovision"
           if codesign -v "$a" 2>/dev/null; then echo "::error::app vẫn còn chữ ký"; exit 1; fi
-          ipa="AHLT-$v-$b-unsigned.ipa"
+          ipa="TNSQ-$v-$b-unsigned.ipa"
           (cd "$out" && /usr/bin/zip -qry "$ipa" Payload)
           ls -lh "$out/$ipa"
           echo "UNSIGNED_IPA=$out/$ipa" >> "$GITHUB_ENV"

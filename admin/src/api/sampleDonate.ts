@@ -26,7 +26,7 @@ const noise = (i: number) => Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1;
 export const DONATE_DEFAULT: DonateRules = {
   enabled: false,
   bank: { name: "", bin: "", account_number: "", account_name: "" },
-  memo_template: "AHLT {username}",
+  memo_template: "TNSQ {username}",
   min_amount: 10_000,
   step_amount: 1_000,
   presets: [20_000, 50_000, 100_000, 200_000, 500_000, 1_000_000],
@@ -157,7 +157,7 @@ function seed(accounts: SampleAccount[]): DonationOut[] {
         row({
           id: n,
           txId: `FT${String(25_340_000 + n * 37)}`,
-          description: `MBVCB.${9_100_000 + n}.AHLT ${acc.username.toUpperCase()}.CT tu 0${900_000_000 + n * 13} NGUYEN VAN ${["AN", "BINH", "CUONG", "DUNG"][n % 4]}`,
+          description: `MBVCB.${9_100_000 + n}.TNSQ ${acc.username.toUpperCase()}.CT tu 0${900_000_000 + n * 13} NGUYEN VAN ${["AN", "BINH", "CUONG", "DUNG"][n % 4]}`,
           amount,
           incoming: true,
           status: "credited",
@@ -177,12 +177,12 @@ function seed(accounts: SampleAccount[]): DonationOut[] {
   const t = (h: number) => now - h * H;
   const extra: Omit<DonationOut, "statusName" | "assignable" | "retryable">[] = [
     { id: 0, txId: "FT25349001", description: "MBVCB.9300001.ung ho game.CT tu 0901234567 TRAN THI B", amount: 100_000, incoming: true, status: "no_match", username: null, characterId: null, kim: 0, bonusPercent: 0, note: null, actor: null, createdAt: t(1.5), updatedAt: t(1.5) },
-    { id: 0, txId: "FT25349002", description: `AHLT ${NO_CHARACTER.replace("_", "")} chuyen tien`, amount: 50_000, incoming: true, status: "no_character", username: NO_CHARACTER, characterId: null, kim: 0, bonusPercent: 0, note: null, actor: null, createdAt: t(5), updatedAt: t(5) },
-    { id: 0, txId: "FT25349003", description: `AHLT ${accounts[1].username.toUpperCase()}`, amount: 5_000, incoming: true, status: "below_min", username: accounts[1].username, characterId: accounts[1].id, kim: 0, bonusPercent: 0, note: null, actor: null, createdAt: t(9), updatedAt: t(9) },
-    { id: 0, txId: "FT25349004", description: `IBFT AHLT ${accounts[2].username}`, amount: 200_000, incoming: true, status: "failed", username: accounts[2].username, characterId: accounts[2].id, kim: 440, bonusPercent: 10, note: "Gửi thư lỗi: hòm thư đầy", actor: null, createdAt: t(26), updatedAt: t(26) },
+    { id: 0, txId: "FT25349002", description: `TNSQ ${NO_CHARACTER.replace("_", "")} chuyen tien`, amount: 50_000, incoming: true, status: "no_character", username: NO_CHARACTER, characterId: null, kim: 0, bonusPercent: 0, note: null, actor: null, createdAt: t(5), updatedAt: t(5) },
+    { id: 0, txId: "FT25349003", description: `TNSQ ${accounts[1].username.toUpperCase()}`, amount: 5_000, incoming: true, status: "below_min", username: accounts[1].username, characterId: accounts[1].id, kim: 0, bonusPercent: 0, note: null, actor: null, createdAt: t(9), updatedAt: t(9) },
+    { id: 0, txId: "FT25349004", description: `IBFT TNSQ ${accounts[2].username}`, amount: 200_000, incoming: true, status: "failed", username: accounts[2].username, characterId: accounts[2].id, kim: 440, bonusPercent: 10, note: "Gửi thư lỗi: hòm thư đầy", actor: null, createdAt: t(26), updatedAt: t(26) },
     { id: 0, txId: "FT25349005", description: "Chuyen tien phi dich vu SieuThiCode", amount: 99_000, incoming: false, status: "outgoing", username: null, characterId: null, kim: 0, bonusPercent: 0, note: null, actor: null, createdAt: t(30), updatedAt: t(30) },
     { id: 0, txId: "FT25349006", description: "chuyen nham", amount: 300_000, incoming: true, status: "ignored", username: null, characterId: null, kim: 0, bonusPercent: 0, note: "Chuyển nhầm, đã hoàn tiền", actor: "quantri", createdAt: t(50), updatedAt: t(48) },
-    { id: 0, txId: "FT25349007", description: `AHLT ${accounts[3].username}`, amount: 100_000, incoming: true, status: "disabled", username: accounts[3].username, characterId: accounts[3].id, kim: 0, bonusPercent: 0, note: null, actor: null, createdAt: t(70), updatedAt: t(70) },
+    { id: 0, txId: "FT25349007", description: `TNSQ ${accounts[3].username}`, amount: 100_000, incoming: true, status: "disabled", username: accounts[3].username, characterId: accounts[3].id, kim: 0, bonusPercent: 0, note: null, actor: null, createdAt: t(70), updatedAt: t(70) },
   ];
   for (const e of extra) out.push(row({ ...e, id: ++n }));
   return out.sort((a, b) => b.createdAt - a.createdAt || b.id - a.id);

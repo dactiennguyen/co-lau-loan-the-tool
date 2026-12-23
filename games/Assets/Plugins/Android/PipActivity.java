@@ -1,4 +1,4 @@
-package com.ahlt.game;
+package com.tnsq.game;
 
 import android.app.PictureInPictureParams;
 import android.content.pm.PackageManager;
@@ -19,7 +19,7 @@ import com.unity3d.player.UnityPlayerActivity;
  * tắt màn). Android 8–11 vào PiP ở onUserLeaveHint; Android 12+ dùng setAutoEnterEnabled.
  */
 public class PipActivity extends UnityPlayerActivity {
-    static final String TAG = "AhltPip";
+    static final String TAG = "TnsqPip";
     /** Android giới hạn tỉ lệ cửa sổ nổi trong [1 : 2,39, 2,39 : 1]. */
     static final int RatioMax = 239, RatioBase = 100;
 

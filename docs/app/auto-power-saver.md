@@ -106,7 +106,7 @@ Tự động đang chạy (không tạm dừng) mà người chơi bấm Home ha
 - Vì sao Unity chạy tiếp: đọc `com.unity3d.player.UnityPlayer` trong APK v0.1.110 (jadx): `onPause` bỏ qua khi
   `MultiWindowSupport.isInMultiWindowMode(activity)`, chỉ `onStop` mới dừng lúc đang nhiều cửa sổ. Cửa sổ nổi là một dạng nhiều cửa sổ và
   Activity trong đó chỉ ở trạng thái `onPause`, nên vòng chính của Unity (tự động, trận, mạng) vẫn chạy.
-- Java: `games/Assets/Plugins/Android/PipActivity.java` (`com.ahlt.game.PipActivity`, kế thừa `UnityPlayerActivity`):
+- Java: `games/Assets/Plugins/Android/PipActivity.java` (`com.tnsq.game.PipActivity`, kế thừa `UnityPlayerActivity`):
   - `setWanted(bool)` (C# gọi khi tự động bật/tắt), `inPip()` (C# hỏi mỗi 0,25 s).
   - Android 8–11: vào cửa sổ nổi ở `onUserLeaveHint`; Android 12+: `setAutoEnterEnabled(wanted)`.
   - Tỉ lệ cửa sổ = tỉ lệ màn game lúc đó (ngang hay dọc), kẹp trong [1 : 2,39, 2,39 : 1] của Android; Android 12+ tính lại mỗi khi
