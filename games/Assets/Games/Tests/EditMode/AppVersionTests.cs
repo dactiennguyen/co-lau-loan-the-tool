@@ -66,7 +66,7 @@ namespace Games.Tests
             Assert.IsFalse(AppVersion.ShouldCheck("production", RuntimePlatform.OSXEditor));
             Assert.IsFalse(AppVersion.ShouldCheck("dev", RuntimePlatform.Android));
             Assert.IsFalse(AppVersion.ShouldCheck("editor", RuntimePlatform.WindowsPlayer));
-            Assert.AreEqual("https://github.com/anhhungloanthe/anhhungloanthe-release/releases/latest/download/version-android.json",
+            Assert.AreEqual("https://github.com/songlonghatho/tnsq-release/releases/latest/download/version-android.json",
                 AppVersion.Url("android"));
         }
     }

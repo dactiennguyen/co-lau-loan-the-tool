@@ -826,7 +826,7 @@
   {"id":805,"name":"Chiến Thần Bất Bại","desc":"Danh hiệu dành cho người trăm trận không thua.","type":7,"icon":417,"graphic":9401,"elementBits":0,"level":1,"gender":2,"stack":1,"e":0,"durability":0,"g":0},
   {"id":806,"name":"Diệt Quỷ Sư","desc":"Danh hiệu dành cho người diệt quỷ ở Luyện Ngục.","type":7,"icon":418,"graphic":9402,"elementBits":0,"level":1,"gender":2,"stack":1,"e":0,"durability":0,"g":0},
   {"id":807,"name":"Độc Cô Cầu Bại","desc":"Danh hiệu dành cho cao thủ một mình một kiếm, cầu một lần thua.","type":7,"icon":419,"graphic":9403,"elementBits":0,"level":1,"gender":2,"stack":1,"e":0,"durability":0,"g":0},
-  {"id":808,"name":"Đại Gia Anh Hùng","desc":"Danh hiệu dành cho bậc hào phóng của Anh Hùng Loạn Thế.","type":7,"icon":420,"graphic":9404,"elementBits":0,"level":1,"gender":2,"stack":1,"e":0,"durability":0,"g":0},
+  {"id":808,"name":"Đại Gia Anh Hùng","desc":"Danh hiệu dành cho bậc hào phóng của Thập Nhị Sứ Quân.","type":7,"icon":420,"graphic":9404,"elementBits":0,"level":1,"gender":2,"stack":1,"e":0,"durability":0,"g":0},
   {"id":809,"name":"Phú Khả Địch Quốc","desc":"Danh hiệu dành cho người giàu sánh ngang một nước.","type":7,"icon":421,"graphic":9405,"elementBits":0,"level":1,"gender":2,"stack":1,"e":0,"durability":0,"g":0},
   {"id":810,"name":"Phục Hổ Anh Hùng","desc":"Danh hiệu dành cho người hàng phục Bạch Hổ.","type":7,"icon":422,"graphic":9406,"elementBits":0,"level":1,"gender":2,"stack":1,"e":0,"durability":0,"g":0},
   {"id":811,"name":"Thợ Săn Ma Thú","desc":"Danh hiệu dành cho người săn hạ muôn loài ma thú.","type":7,"icon":423,"graphic":9407,"elementBits":0,"level":1,"gender":2,"stack":1,"e":0,"durability":0,"g":0},

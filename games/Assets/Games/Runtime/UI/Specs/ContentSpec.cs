@@ -27,7 +27,7 @@ namespace Games.UI.Specs
         /// <c>[BuildTarget]</c> được Addressables thay lúc build (Android, StandaloneWindows64, StandaloneOSX).
         /// </summary>
         public const string RemoteUrl =
-            "https://github.com/anhhungloanthe/anhhungloanthe-release/releases/download/assets-[BuildTarget]-" + Generation;
+            "https://github.com/songlonghatho/tnsq-release/releases/download/assets-[BuildTarget]-" + Generation;
 
         /// <summary>
         /// Chỗ để dữ liệu của bản dev (<c>CiBuild -flavor dev</c>): release <c>assets-&lt;nền tảng&gt;-&lt;đời&gt;-dev</c>, CI đăng

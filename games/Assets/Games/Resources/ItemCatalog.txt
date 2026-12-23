@@ -800,7 +800,7 @@ I	804	7	416	9400	0	1	2	1	0	Chúa Tể Luyện Ngục	Danh hiệu dành cho kẻ 
 I	805	7	417	9401	0	1	2	1	0	Chiến Thần Bất Bại	Danh hiệu dành cho người trăm trận không thua.	0
 I	806	7	418	9402	0	1	2	1	0	Diệt Quỷ Sư	Danh hiệu dành cho người diệt quỷ ở Luyện Ngục.	0
 I	807	7	419	9403	0	1	2	1	0	Độc Cô Cầu Bại	Danh hiệu dành cho cao thủ một mình một kiếm, cầu một lần thua.	0
-I	808	7	420	9404	0	1	2	1	0	Đại Gia Anh Hùng	Danh hiệu dành cho bậc hào phóng của Anh Hùng Loạn Thế.	0
+I	808	7	420	9404	0	1	2	1	0	Đại Gia Anh Hùng	Danh hiệu dành cho bậc hào phóng của Thập Nhị Sứ Quân.	0
 I	809	7	421	9405	0	1	2	1	0	Phú Khả Địch Quốc	Danh hiệu dành cho người giàu sánh ngang một nước.	0
 I	810	7	422	9406	0	1	2	1	0	Phục Hổ Anh Hùng	Danh hiệu dành cho người hàng phục Bạch Hổ.	0
 I	811	7	423	9407	0	1	2	1	0	Thợ Săn Ma Thú	Danh hiệu dành cho người săn hạ muôn loài ma thú.	0

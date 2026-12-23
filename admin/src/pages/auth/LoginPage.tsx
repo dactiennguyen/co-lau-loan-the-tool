@@ -81,13 +81,13 @@ export function LoginPage() {
               AH
             </div>
             <div>
-              <div style={{ color: BRAND.goldSoft, fontWeight: 600 }}>Anh Hùng Loạn Thế</div>
+              <div style={{ color: BRAND.goldSoft, fontWeight: 600 }}>Thập Nhị Sứ Quân</div>
               <div style={{ color: BRAND.textMuted, fontSize: 12 }}>Quản trị</div>
             </div>
           </div>
           <div style={{ background: BRAND.sider, padding: '20px 0' }}>
             <Typography.Title level={2} style={{ color: BRAND.text, marginBottom: 8, fontWeight: 600 }}>
-              Trang quản trị Anh Hùng Loạn Thế
+              Trang quản trị Thập Nhị Sứ Quân
             </Typography.Title>
             <Typography.Paragraph style={{ color: BRAND.textMuted, fontSize: 15, maxWidth: 420, marginBottom: 28 }}>
               Một bảng điều khiển cho người vận hành server.

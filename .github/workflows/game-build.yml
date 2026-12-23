@@ -21,7 +21,7 @@ permissions:
 
 env:
   VERSION: "0.1.${{ github.run_number }}"
-  ARTIFACT: AnhHungLoanThe
+  ARTIFACT: ThapNhiSuQuan
   # Hậu tố tên file và server theo flavor (biến GAME_SERVER_URI_PRODUCTION / GAME_SERVER_URI_DEV của repo).
   SUFFIX: ${{ inputs.flavor == 'dev' && '-Dev' || '' }}
   SERVER_URI: ${{ inputs.flavor == 'dev' && (vars.GAME_SERVER_URI_DEV || 'tcp://game-dev.anhhungloanthe.com:17777') || (vars.GAME_SERVER_URI_PRODUCTION || 'tcp://game.anhhungloanthe.com:7777') }}
@@ -207,7 +207,7 @@ jobs:
           tar -xf "$ARTIFACT${{ env.SUFFIX }}-macOS-unsigned.tar"
           app="$ARTIFACT.app"
           plist="$app/Contents/Info.plist"
-          # Unity đặt tên file chạy theo tên game có dấu ("Anh Hùng Loạn Thế"): codesign ký ra gói báo "sealed resource
+          # Unity đặt tên file chạy theo tên game có dấu ("Thập Nhị Sứ Quân"): codesign ký ra gói báo "sealed resource
           # is missing or invalid" (và có lúc Bus error). Đổi file chạy sang tên không dấu; tên hiện trên Dock và menu
           # lấy từ CFBundleName nên vẫn có dấu.
           exe=$(/usr/libexec/PlistBuddy -c "Print :CFBundleExecutable" "$plist")

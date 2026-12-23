@@ -3,9 +3,9 @@ name: Game publish
 # Đăng bản game cho người chơi tải (games/README.md mục "Build trên CI"). Chỉ chạy tay: Actions › Game publish › Run
 # workflow. Workflow "Game" (game.yml) build mỗi lần push main và tạo release nội bộ game-v<phiên bản> ở repo này để thử;
 # thử xong thì chạy workflow này: nó tải đúng các file của release đó (không build lại) và đăng các bản thường
-# (Android, bộ cài và zip Windows, macOS; không có -Dev) lên repo công khai anhhungloanthe/anhhungloanthe-release, tên file
-# cố định (AnhHungLoanThe-Android.apk…), release v<phiên bản> đánh dấu Latest, rồi xoá mọi release v* cũ ở đó. Link trên
-# web: https://github.com/anhhungloanthe/anhhungloanthe-release/releases/latest/download/<file>, không phải sửa web.
+# (Android, bộ cài và zip Windows, macOS; không có -Dev) lên repo công khai songlonghatho/tnsq-release, tên file
+# cố định (ThapNhiSuQuan-Android.apk…), release v<phiên bản> đánh dấu Latest, rồi xoá mọi release v* cũ ở đó. Link trên
+# web: https://github.com/songlonghatho/tnsq-release/releases/latest/download/<file>, không phải sửa web.
 # Dữ liệu tải sau: trước bản cài, đăng content-<nền tảng>.tar của chính bản game-v* đó vào release assets-<nền tảng>-<đời>
 # (ContentSpec.RemoteUrl; đời đọc từ tên danh mục catalog_<đời>.json): gói .bundle chưa có trước, danh mục .json rồi .hash,
 # rồi xoá gói không còn dùng (.github/scripts/upload-content.sh). Đây là chỗ DUY NHẤT ghi dữ liệu người chơi bản thường
@@ -42,8 +42,8 @@ permissions:
   contents: read
 
 env:
-  ARTIFACT: AnhHungLoanThe
-  PUBLIC_REPO: anhhungloanthe/anhhungloanthe-release
+  ARTIFACT: ThapNhiSuQuan
+  PUBLIC_REPO: songlonghatho/tnsq-release
 
 jobs:
   publish:
@@ -51,7 +51,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: game-public
-      url: https://github.com/anhhungloanthe/anhhungloanthe-release/releases/latest
+      url: https://github.com/songlonghatho/tnsq-release/releases/latest
     steps:
       - name: Tìm bản game-v*
         id: pick
@@ -174,7 +174,7 @@ jobs:
           cat pub/version-*.json
           echo "Bản thấp nhất còn chơi được: $MINIMUM" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: "Đăng lên anhhungloanthe/anhhungloanthe-release"
+      - name: "Đăng lên songlonghatho/tnsq-release"
         if: ${{ !inputs.assets_only }}
         env:
           GH_TOKEN: ${{ secrets.GAME_PUBLIC_RELEASE_TOKEN }}
@@ -187,7 +187,7 @@ jobs:
           fi
           tag="v$VERSION"
           {
-            echo "Anh Hùng Loạn Thế $VERSION."
+            echo "Thập Nhị Sứ Quân $VERSION."
             echo
             echo "- Android: tải $ARTIFACT-Android.apk rồi cài (cho phép cài ứng dụng từ nguồn không xác định)."
             echo "- Windows: tải $ARTIFACT-Windows-Setup.exe rồi chạy để cài (không cần quyền admin; có lối tắt ở Start Menu và"
@@ -202,7 +202,7 @@ jobs:
             gh release upload "$tag" pub/* -R "$PUBLIC_REPO" --clobber
             gh release edit "$tag" -R "$PUBLIC_REPO" --latest
           else
-            gh release create "$tag" pub/* -R "$PUBLIC_REPO" --title "Anh Hùng Loạn Thế $VERSION" \
+            gh release create "$tag" pub/* -R "$PUBLIC_REPO" --title "Thập Nhị Sứ Quân $VERSION" \
               --notes-file public-notes.md --latest
           fi
           # Tạo bản mới xong mới xoá bản cũ (chỉ release v*, không đụng dữ liệu tải sau assets-*).

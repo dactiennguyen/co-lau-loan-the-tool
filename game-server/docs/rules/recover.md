@@ -54,7 +54,7 @@ nhau theo tài khoản (mục [Còn hở](#còn-hở)).
    nhập sai mã 20 lần trong ngày (`WRONG_PER_DAY`, mục Đặt lại) thì không được gửi mã nữa → `DayLimit` (log). Ngày tính
    theo giờ Việt Nam (`vn_day`), sang ngày thì đếm lại. Lần gửi lỗi vẫn tính, để không gọi dồn Resend.
 7. Mã 6 số ngẫu nhiên đều (`recover::new_code`, bỏ phần đuôi lệch), mã mới thay mã cũ. Thư gửi tới Gmail của tài khoản:
-   tiêu đề "Mã đặt lại mật khẩu Anh Hùng Loạn Thế", thân có tên tài khoản, mã, hạn 15 phút, câu "bỏ qua nếu không xin".
+   tiêu đề "Mã đặt lại mật khẩu Thập Nhị Sứ Quân", thân có tên tài khoản, mã, hạn 15 phút, câu "bỏ qua nếu không xin".
    Resend lỗi hay không trả lời trong 15 giây → `SendFailed` (log).
 
 Trang web báo "Nếu tài khoản … có Gmail đã đăng ký, mã 6 số đã được gửi tới Gmail đó", tự đếm `resendAfter` giây trước khi

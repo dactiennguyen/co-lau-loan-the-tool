@@ -147,7 +147,7 @@ export function AdminLayout() {
         {(mobile || !collapsed) && (
           <div style={{ lineHeight: 1.2, minWidth: 0 }}>
             <Typography.Text strong style={{ color: BRAND.goldSoft, fontSize: 14, whiteSpace: 'nowrap' }}>
-              Anh Hùng Loạn Thế
+              Thập Nhị Sứ Quân
             </Typography.Text>
             <div style={{ color: BRAND.textMuted, fontSize: 11 }}>Quản trị{env.sample ? ' · dữ liệu mẫu' : ''}</div>
           </div>

@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "Anh Hùng Loạn Thế · API quản trị",
+    "title": "Thập Nhị Sứ Quân · API quản trị",
     "description": "API quản trị của game-server (docs/rules/admin.md). Mọi response bọc dạng `{success, status, traceId, timestamp, path, data}`, lỗi là `{success: false, …, error}`. Danh sách có trang nhận `limit`, `offset` và trả `{items, total, limit, offset}`. Thời điểm trong `data` là ms Unix.",
     "license": {
       "name": ""
@@ -17753,7 +17753,7 @@
               },
               "sender": {
                 "type": "string",
-                "example": "Anh Hùng Loạn Thế <no-reply@anhhungloanthe.com>"
+                "example": "Thập Nhị Sứ Quân <no-reply@anhhungloanthe.com>"
               },
               "sendsPerHour": {
                 "type": "integer",
@@ -27766,7 +27766,7 @@
           },
           "sender": {
             "type": "string",
-            "example": "Anh Hùng Loạn Thế <no-reply@anhhungloanthe.com>"
+            "example": "Thập Nhị Sứ Quân <no-reply@anhhungloanthe.com>"
           },
           "sendsPerHour": {
             "type": "integer",

@@ -9,7 +9,7 @@ out=$(mkdir -p "$(dirname "$2")" && cd "$(dirname "$2")" && pwd)/$(basename "$2"
 version=$3
 flavor=$4
 here=$(cd "$(dirname "$0")" && pwd)
-exe=AnhHungLoanThe
+exe=ThapNhiSuQuan
 
 [ -f "$src/$exe.exe" ] || { echo "Không thấy $src/$exe.exe"; exit 1; }
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Phiên bản phải dạng X.Y.Z: $version"; exit 1; }

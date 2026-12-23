@@ -94,7 +94,7 @@
     "server": {
       "name": "Máy chủ 1"
     },
-    "title": "Anh Hùng Loạn Thế"
+    "title": "Thập Nhị Sứ Quân"
   },
   "arena": {
     "error": {
@@ -940,7 +940,7 @@
     "rule_step": "Tối thiểu {min} đ, là bội của {step} đ",
     "save": "Lưu ảnh QR",
     "save_failed": "Không lưu được ảnh, bạn chụp màn hình giúp nhé",
-    "saved_folder": "Đã lưu ảnh mã QR vào thư mục Pictures/AnhHungLoanThe",
+    "saved_folder": "Đã lưu ảnh mã QR vào thư mục Pictures/ThapNhiSuQuan",
     "saved_gallery": "Đã lưu ảnh mã QR vào thư viện ảnh",
     "thanks": "Cảm ơn bạn đã giúp game sống lâu hơn!",
     "title": "Donate",
@@ -1002,7 +1002,7 @@
       "skill_upgrade": "Bấm \"Nâng cấp\" để cộng\n1 điểm kỹ năng",
       "tab_skills": "Chọn \"Kỹ năng\" để xem thông tin kỹ năng",
       "tab_stats": "Chọn \"Chỉ số\" để xem thông tin tiềm năng",
-      "welcome": "Chào mừng bạn đến với thế giới của Anh Hùng Loạn Thế!"
+      "welcome": "Chào mừng bạn đến với thế giới của Thập Nhị Sứ Quân!"
     },
     "window": {
       "empty": "Không có nội dung Cẩm nang.",

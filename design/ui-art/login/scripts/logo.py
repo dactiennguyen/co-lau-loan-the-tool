@@ -1,4 +1,4 @@
-"""Logo chữ "Anh Hùng Loạn Thế" (design/ui-art/login): chữ dựng từ font thật (azuki, font của game, đủ dấu tiếng Việt),
+"""Logo chữ "Thập Nhị Sứ Quân" (design/ui-art/login): chữ dựng từ font thật (azuki, font của game, đủ dấu tiếng Việt),
 hiệu ứng bằng code: tô vàng kim chuyển màu, viền nâu đỏ đậm, viền vàng ngoài, khối nổi, bóng đổ. Cả hai bản chỉ có chữ
 (chủ game 08/12: bỏ hoạ tiết trống đồng + kiếm).
 python3.13 logo.py  -> games/Assets/GameAssets/ui/x1/logo.png (dọc, hai dòng) + logo_wide.png (ngang, một dòng)"""
@@ -92,9 +92,9 @@ def word(text, size, track, face='gold'):
     return Image.fromarray(np.clip(out + 0.5, 0, 255).astype(np.uint8), 'RGBA')
 
 def logo(width=800):
-    """hai dòng, chỉ chữ (màn đăng nhập dọc; chủ game 08/12: không hoạ tiết): ANH HÙNG đỏ to trên, LOẠN THẾ vàng nhỏ hơn dưới (chủ game 08/12)."""
-    top = word('ANH HÙNG', 190, 6, 'red'); top = top.crop(top.getbbox())
-    main = word('LOẠN THẾ', 125, 10); main = main.crop(main.getbbox())
+    """hai dòng, chỉ chữ (màn đăng nhập dọc; chủ game 08/12: không hoạ tiết): THẬP NHỊ đỏ to trên, SỨ QUÂN vàng nhỏ hơn dưới (chủ game 08/12)."""
+    top = word('THẬP NHỊ', 190, 6, 'red'); top = top.crop(top.getbbox())
+    main = word('SỨ QUÂN', 125, 10); main = main.crop(main.getbbox())
     W = max(top.width, main.width) + 40
     gap = -22
     H = top.height + main.height + gap + 20
@@ -104,9 +104,9 @@ def logo(width=800):
     return fit(out.crop(out.getbbox()), width)
 
 def wide():
-    """một dòng, một màu vàng như LOẠN THẾ, cho màn đăng nhập ngang (ô 400 × 70 trên khung)"""
-    a = word('ANH HÙNG', 120, 4); a = a.crop(a.getbbox())   # bản ngang: một màu vàng, hai chữ bằng nhau (chủ game 08/12)
-    b = word('LOẠN THẾ', 120, 4); b = b.crop(b.getbbox())
+    """một dòng, một màu vàng như SỨ QUÂN, cho màn đăng nhập ngang (ô 400 × 70 trên khung)"""
+    a = word('THẬP NHỊ', 120, 4); a = a.crop(a.getbbox())   # bản ngang: một màu vàng, hai chữ bằng nhau (chủ game 08/12)
+    b = word('SỨ QUÂN', 120, 4); b = b.crop(b.getbbox())
     gap = -6
     out = Image.new('RGBA', (a.width + b.width + gap, max(a.height, b.height)), (0, 0, 0, 0))
     out.alpha_composite(a, (0, out.height - a.height)); out.alpha_composite(b, (a.width + gap, out.height - b.height))

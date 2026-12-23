@@ -35,7 +35,7 @@ namespace Games.Dev
                 new TitleState.TitleEntry { ItemId = 725, Name = "Đấu Trường Quý Quân", Icon = 430, Graphic = 9414, Group = 0, Source = "Hạng 3 Đấu Trường trong tuần.", Desc = "Danh hiệu dành cho người đạt hạng 3 Đấu Trường trong tuần. Hạn 7 ngày." },
                 new TitleState.TitleEntry { ItemId = 726, Name = "Dũng Sĩ Lôi Đài", Icon = 431, Graphic = 9415, Group = 0, Owned = true, ExpiresMs = 3L * 86400000 + 5 * 3600000, Source = "Cửa hàng Lôi Đài.", Desc = "Danh hiệu đổi ở Cửa hàng Lôi Đài. Dùng thẻ thì đeo 30 ngày." },
                 new TitleState.TitleEntry { ItemId = 804, Name = "Chúa Tể Luyện Ngục", Icon = 416, Graphic = 9400, Group = 0, Source = "Dùng thẻ danh hiệu cùng tên.", Desc = "Danh hiệu dành cho kẻ làm chủ Luyện Ngục." },
-                new TitleState.TitleEntry { ItemId = 808, Name = "Đại Gia Anh Hùng", Icon = 420, Graphic = 9404, Group = 0, Source = "Dùng thẻ danh hiệu cùng tên.", Desc = "Danh hiệu dành cho bậc hào phóng của Anh Hùng Loạn Thế." },
+                new TitleState.TitleEntry { ItemId = 808, Name = "Đại Gia Anh Hùng", Icon = 420, Graphic = 9404, Group = 0, Source = "Dùng thẻ danh hiệu cùng tên.", Desc = "Danh hiệu dành cho bậc hào phóng của Thập Nhị Sứ Quân." },
             };
             s.Quest.Id = 61;
             s.Quest.StepIndex = 1;

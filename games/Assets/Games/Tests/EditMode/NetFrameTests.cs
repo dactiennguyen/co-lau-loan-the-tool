@@ -35,10 +35,10 @@ namespace Games.Tests
         [Test]
         public void WelcomeAndReasonReadUtf8()
         {
-            byte[] welcome = new PacketWriter().U16(1).Str("Anh Hùng Loạn Thế").ToArray();
+            byte[] welcome = new PacketWriter().U16(1).Str("Thập Nhị Sứ Quân").ToArray();
             (int version, string name) = SessionMessages.Welcome(welcome);
             Assert.AreEqual(1, version);
-            Assert.AreEqual("Anh Hùng Loạn Thế", name);
+            Assert.AreEqual("Thập Nhị Sứ Quân", name);
             Assert.AreEqual("Phải gửi Hello trước", SessionMessages.Reason(new PacketWriter().Str("Phải gửi Hello trước").ToArray()));
             Assert.Throws<FormatException>(() => SessionMessages.Pong(new byte[] { 1, 2, 3, 4, 5 }));
         }

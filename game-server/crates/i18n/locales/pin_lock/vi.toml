@@ -26,7 +26,7 @@ auto_minutes = "Đồ sẽ tự khoá sau %{minutes} phút"
 auto_off = "Đã tắt tự động khoá đồ"
 
 [pin_lock.mail]
-subject = "Mã đặt lại mã khoá đồ Anh Hùng Loạn Thế"
+subject = "Mã đặt lại mã khoá đồ Thập Nhị Sứ Quân"
 heading = "Đặt lại mã khoá đồ"
 intro = "Có người vừa xin đặt lại mã khoá đồ của nhân vật %{character}. Nếu đúng là bạn, mã xác nhận là:"
 expires = "Mã dùng được trong %{minutes} phút và chỉ dùng một lần. Nhập mã này trong cửa sổ Khoá đồ của game để đặt mã mới."

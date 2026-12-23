@@ -13,7 +13,7 @@ namespace Games.UI.Specs
         /// Link cố định tới file của release Latest (project đặt 04/12): <c>version-&lt;nền tảng&gt;.json</c>. Link tải file
         /// của GitHub không tính vào giới hạn 60 lần mỗi giờ của API.
         /// </summary>
-        public const string BaseUrl = "https://github.com/anhhungloanthe/anhhungloanthe-release/releases/latest/download/version-";
+        public const string BaseUrl = "https://github.com/songlonghatho/tnsq-release/releases/latest/download/version-";
 
         /// <summary>Hằng <c>sqp.a = 1</c> của game gốc: bản bố cục JSON (trường <c>schema</c>).</summary>
         public const int Schema = 1;

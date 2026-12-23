@@ -191,7 +191,7 @@ namespace Games.UI.Screens
             Texture2D t = Texture(_code, Spec.SavePixels);
             byte[] png = t.EncodeToPNG();
             Discard(t);
-            Hud.SaveImage(png, $"donate-anh-hung-loan-the-{_amount}.png", ok =>
+            Hud.SaveImage(png, $"donate-thap-nhi-su-quan-{_amount}.png", ok =>
             {
                 _saving = false;
                 HudToast(L.T(!ok ? "donate.save_failed" : Application.isMobilePlatform ? "donate.saved_gallery" : "donate.saved_folder"));

@@ -27,7 +27,7 @@ const data = JSON.parse(readFileSync(join(root, 'data/items.json'), 'utf8')) as
   { version: number; stats: Record<string, string>; items: Item[] };
 const clean = (s: string) => (s ?? '').replace(/\t/g, ' ').replace(/\r?\n/g, '\\n');
 
-// The remake renames the game "Cờ Lau Loạn Thế" to "Anh Hùng Loạn Thế" (user's choice 02/12); data/items.json keeps the original text.
+// The remake renames the game "Cờ Lau Loạn Thế" to "Thập Nhị Sứ Quân" (owner's choice 23/12/2026); data/items.json keeps the original text.
 // Titles are the remake's own in data/items.json itself (owner's choice 16/12, docs/remake/title-art.md#8): the original ones are gone.
 // The currency Lượng is called Kim in the remake (owner's choice: Ken 09/12, Kim 23/12).
 const RENAME: Record<number, string> = { 42: 'Kim' };
@@ -35,7 +35,7 @@ const RENAME: Record<number, string> = { 42: 'Kim' };
 // original 101.
 const WINGS = [393, 394, 395, 396, 397, 398, 734, 735, 736, 841, 842];
 const LEVEL: Record<number, number> = Object.fromEntries(WINGS.map(id => [id, 51]));
-const renameGame = (s: string) => s.replace(/Cờ Lau Loạn Thế/g, 'Anh Hùng Loạn Thế').replace(/colauloanthe\.vn/g, 'anhhungloanthe.com');
+const renameGame = (s: string) => s.replace(/Cờ Lau Loạn Thế/g, 'Thập Nhị Sứ Quân').replace(/colauloanthe\.vn/g, 'anhhungloanthe.com');
 // Descriptions with the remake's own numbers (owner's choice): Băng Kiếm costs 50/50/50 in world.toml [[craft]] 25.
 const DESC: Record<number, [from: string, to: string]> = {
   292: ['20 Băng Tâm, 30 Kim Thạch, 30 Huyết Thạch', '50 Băng Tâm, 50 Kim Thạch, 50 Huyết Thạch'],

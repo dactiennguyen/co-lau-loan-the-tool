@@ -14,7 +14,7 @@ namespace Games
     public static class PhotoSaver
     {
         /// <summary>Album trong thư viện ảnh Android; thư mục con của Pictures trên máy tính.</summary>
-        const string Folder = "AnhHungLoanThe";
+        const string Folder = "ThapNhiSuQuan";
 
         public static void Save(byte[] png, string name, Action<bool> done)
         {

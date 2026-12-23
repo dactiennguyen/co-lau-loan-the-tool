@@ -13,5 +13,5 @@ entered = "Đã nhập mã giới thiệu của %{name}"
 
 [referral.mail]
 title = "Quà mã giới thiệu"
-inviter = "%{name}, người đã nhập mã giới thiệu của bạn, vừa ủng hộ Anh Hùng Loạn Thế. Bạn được tặng %{kim} Kim."
+inviter = "%{name}, người đã nhập mã giới thiệu của bạn, vừa ủng hộ Thập Nhị Sứ Quân. Bạn được tặng %{kim} Kim."
 invitee = "Cảm ơn bạn đã ủng hộ! Bạn đã nhập mã giới thiệu của %{name} nên được tặng thêm %{kim} Kim."

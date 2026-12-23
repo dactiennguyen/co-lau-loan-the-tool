@@ -28,7 +28,7 @@ TITLES = {
     9401: (805, 417, 'Chiến Thần Bất Bại', 'Danh hiệu dành cho người trăm trận không thua.'),
     9402: (806, 418, 'Diệt Quỷ Sư', 'Danh hiệu dành cho người diệt quỷ ở Luyện Ngục.'),
     9403: (807, 419, 'Độc Cô Cầu Bại', 'Danh hiệu dành cho cao thủ một mình một kiếm, cầu một lần thua.'),
-    9404: (808, 420, 'Đại Gia Anh Hùng', 'Danh hiệu dành cho bậc hào phóng của Anh Hùng Loạn Thế.'),
+    9404: (808, 420, 'Đại Gia Anh Hùng', 'Danh hiệu dành cho bậc hào phóng của Thập Nhị Sứ Quân.'),
     9405: (809, 421, 'Phú Khả Địch Quốc', 'Danh hiệu dành cho người giàu sánh ngang một nước.'),
     9406: (810, 422, 'Phục Hổ Anh Hùng', 'Danh hiệu dành cho người hàng phục Bạch Hổ.'),
     9407: (811, 423, 'Thợ Săn Ma Thú', 'Danh hiệu dành cho người săn hạ muôn loài ma thú.'),

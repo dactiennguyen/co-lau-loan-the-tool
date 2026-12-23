@@ -267,7 +267,7 @@ Theo [checklist 02](checklist/02-transition-hud.md#sửa-bước-4). Số đều
   Thương quán, chỗ của Nạp Kim, hiện cùng điều kiện với nút. Dọc: bên trái Thư là khung máu nên đứng ngay dưới Thư (262, 44); có nút Nạp thì bên phải nút Nạp (331, 4). Bấm
   (nhấc tay mới tính, khác các nút cùng cụm) thì mở cửa sổ Donate (`DonateWindow`, số đo `HudDonateSpec`): lời trên cùng (tự nguyện, cảm ơn như trang web, tiền dùng để phát triển game), các mức gợi ý, ô nhập số
   khác (dưới mức tối thiểu hay sai bước thì dòng nhắc đỏ và ẩn mã), mã VietQR dựng trên máy, ngân hàng, số tài khoản, chủ, nội dung,
-  nút Chép; nút Lưu ảnh QR (`PhotoSaver`: Android, iOS vào thư viện ảnh, máy tính vào Pictures/AnhHungLoanThe; Android 7–9 và iOS hỏi
+  nút Chép; nút Lưu ảnh QR (`PhotoSaver`: Android, iOS vào thư viện ảnh, máy tính vào Pictures/ThapNhiSuQuan; Android 7–9 và iOS hỏi
   quyền lần đầu). Ngang hai cột 650 × 464 (cao thêm khi quá 6 mức), dọc xếp chồng rộng 460. Quản trị lưu cấu hình lúc đang mở: hỏi lại server,
   giữ số tiền đang chọn; tắt nút thì đóng. Offline luôn ẩn. Mock `hud-donate`, `hud-donate-menu`, `hud-donate-window`, `hud-donate-typed`.
 - <a id="mũi-tên-ô-khu"></a>**Mũi tên ô Khu** (xác minh lần 2, 01/12): `sqfq.j()` (0x39304c0, giả lập) = `sqae.a().o() == null &&

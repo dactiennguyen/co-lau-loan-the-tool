@@ -48,7 +48,7 @@ permissions:
 
 env:
   VERSION: ${{ inputs.version }}
-  ARTIFACT: AnhHungLoanThe
+  ARTIFACT: ThapNhiSuQuan
   BUNDLE_ID: com.thapnhi.suquan.vn.org
 
 jobs:
@@ -414,7 +414,7 @@ jobs:
       - name: "Repo tải game: dữ liệu tải sau iOS"
         env:
           GH_TOKEN: ${{ secrets.GAME_PUBLIC_RELEASE_TOKEN }}
-          PUBLIC_REPO: anhhungloanthe/anhhungloanthe-release
+          PUBLIC_REPO: songlonghatho/tnsq-release
         run: |
           set -euo pipefail
           [ -n "$GH_TOKEN" ] || { echo "::error::Thiếu secret GAME_PUBLIC_RELEASE_TOKEN: bản iOS sẽ không tải được dữ liệu"; exit 1; }

@@ -10,7 +10,7 @@ const VERIFIED = "anhhungloanthe.com";
 let settings: EmailSettings = {
   enabled: false,
   active: false,
-  sender: `Anh Hùng Loạn Thế <no-reply@${VERIFIED}>`,
+  sender: `Thập Nhị Sứ Quân <no-reply@${VERIFIED}>`,
   hasKey: true,
   keyHint: "9fQx",
   updatedAt: Date.now() - 26 * 3_600_000,

@@ -174,7 +174,7 @@ async fn mail_on(shared: &Shared) {
     email::set_settings(
         shared,
         true,
-        "Anh Hùng Loạn Thế <no-reply@anhhungloanthe.com>",
+        "Thập Nhị Sứ Quân <no-reply@anhhungloanthe.com>",
         KeyChange::Set("re_test_123456789".into()),
         "admin",
     )
@@ -406,7 +406,7 @@ async fn change_gmail_with_the_password_and_a_code_sent_to_the_new_gmail() {
     );
     let mail = fake.last();
     assert_eq!(mail.to, "hommoi2026@gmail.com");
-    assert_eq!(mail.subject, "Mã đổi Gmail Anh Hùng Loạn Thế");
+    assert_eq!(mail.subject, "Mã đổi Gmail Thập Nhị Sứ Quân");
     let code = fake.last_code();
 
     let change = |email: &str, code: &str| json!({ "email": email, "code": code }).to_string();
@@ -451,7 +451,7 @@ async fn change_gmail_with_the_password_and_a_code_sent_to_the_new_gmail() {
     assert_eq!(notice.to, "nguyenvanan@gmail.com");
     assert_eq!(
         notice.subject,
-        "Gmail tài khoản Anh Hùng Loạn Thế đã được đổi"
+        "Gmail tài khoản Thập Nhị Sứ Quân đã được đổi"
     );
     assert!(notice.text.contains("ho•••@gmail.com"), "{}", notice.text);
 
@@ -533,7 +533,7 @@ async fn a_verified_gmail_must_confirm_the_change_with_its_own_code() {
     let (to_new, to_old) = (&mails[mails.len() - 2], &mails[mails.len() - 1]);
     assert_eq!(to_new.to, "hommoi2026@gmail.com");
     assert_eq!(to_old.to, "nguyenvanan@gmail.com");
-    assert_eq!(to_old.subject, "Xác nhận đổi Gmail Anh Hùng Loạn Thế");
+    assert_eq!(to_old.subject, "Xác nhận đổi Gmail Thập Nhị Sứ Quân");
     assert!(to_old.text.contains("ho•••@gmail.com"), "{}", to_old.text);
     let code_of = |m: &OutMail| {
         let at = m.text.find("là:").expect("có mã") + "là:".len();
@@ -578,6 +578,6 @@ async fn a_verified_gmail_must_confirm_the_change_with_its_own_code() {
     assert_eq!(notice.to, "nguyenvanan@gmail.com");
     assert_eq!(
         notice.subject,
-        "Gmail tài khoản Anh Hùng Loạn Thế đã được đổi"
+        "Gmail tài khoản Thập Nhị Sứ Quân đã được đổi"
     );
 }

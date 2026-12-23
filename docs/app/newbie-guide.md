@@ -41,7 +41,7 @@ Theo thứ tự kiểm tra:
 |---|---|---|---|---|
 | chưa bật, nhiệm vụ ≠ 1, bước ≥ 4, bit của bước đã có trong `v`, hoặc HUD đang ẩn | NONE | | ẩn | |
 | bước 0 Cẩm nang mở; bước 1 Bản thân mở; bước 2 Bản thân ở thẻ Chỉ số; bước 3 Bản thân ở thẻ Kỹ năng (`sqe.c` 0x37880ac) | COMPLETE | | ẩn, `v` thêm bit của bước | |
-| bước 0, chưa chào | WELCOME | "Chào mừng bạn đến với thế giới của Anh Hùng Loạn Thế!" (gốc: "… Cờ Lau Loạn Thế!"; remake đổi tên game) | hộp "Thông báo" có nút "Đóng" (`com.g.e.sqg`) | |
+| bước 0, chưa chào | WELCOME | "Chào mừng bạn đến với thế giới của Thập Nhị Sứ Quân!" (gốc: "… Cờ Lau Loạn Thế!"; remake đổi tên game) | hộp "Thông báo" có nút "Đóng" (`com.g.e.sqg`) | |
 | bước 0, `x` = 0 / 1 / 2 | INTRO_CONTROLS / INTRO_QUEST / INTRO_MENU | `sqa.b[0..2]` | vùng điều khiển / bảng nhiệm vụ (mở ra nếu đang thu) / cụm menu (mở hàng nhanh) | 1 |
 | bước 0, `x` ≥ 3, Menu đóng | FUNCTION_BUTTON | Chạm vào nút "Menu" | nút Menu | 0 |
 | bước 0, `x` ≥ 3, Menu mở | GUIDE_TILE | Chọn "Cẩm nang" để mở bảng cẩm nang | ô 9 "Cẩm nang" của lưới Menu | 0 |

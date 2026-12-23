@@ -1,4 +1,4 @@
-# Anh Hùng Loạn Thế
+# Thập Nhị Sứ Quân
 
 Kho này chứa bản làm lại của game (client Unity, server Rust, trang quản trị, trang web) và kết quả điều tra game gốc mà bản làm lại lấy làm chuẩn.
 

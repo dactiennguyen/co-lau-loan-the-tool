@@ -54,7 +54,7 @@ impl Fake {
 }
 
 const KEY: &str = "re_test_123456789";
-const FROM: &str = "Anh Hùng Loạn Thế <no-reply@anhhungloanthe.com>";
+const FROM: &str = "Thập Nhị Sứ Quân <no-reply@anhhungloanthe.com>";
 
 async fn setup(email: &str) -> (Shared, Arc<Fake>) {
     let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
@@ -158,7 +158,7 @@ async fn a_code_is_mailed_to_the_gmail_and_resets_the_password_once() {
         let (key, from, mail) = &mails[0];
         assert_eq!((key.as_str(), from.as_str()), (KEY, FROM));
         assert_eq!(mail.to, "nguyenvanan@gmail.com");
-        assert_eq!(mail.subject, "Mã đặt lại mật khẩu Anh Hùng Loạn Thế");
+        assert_eq!(mail.subject, "Mã đặt lại mật khẩu Thập Nhị Sứ Quân");
         assert!(mail.text.starts_with("Chào tester_01,"));
         assert!(mail.text.contains("trong 15 phút"));
         assert!(mail.text.contains("Mã đặt lại mật khẩu của bạn là:\n\n"));
@@ -339,7 +339,7 @@ async fn the_admin_test_mail_uses_the_saved_key_even_when_switched_off() {
     {
         let mails = fake.sent.lock().unwrap();
         assert_eq!(mails[0].2.to, "admin@gmail.com");
-        assert_eq!(mails[0].2.subject, "Thư thử của Anh Hùng Loạn Thế");
+        assert_eq!(mails[0].2.subject, "Thư thử của Thập Nhị Sứ Quân");
     }
     // Resend từ chối: quản trị viên thấy lời Resend trả.
     fake.fail.store(true, std::sync::atomic::Ordering::Relaxed);
@@ -373,11 +373,11 @@ fn letter_escapes_every_text_and_fills_the_frame() {
     assert!(m.html.contains("H &amp; &#39;x&#39;"));
     assert!(m.html.contains("&lt;x&gt; &amp; dòng 1<br>\nok"));
     assert!(m.html.contains(">12&lt;3</td>"));
-    assert!(m.html.contains("Anh Hùng Loạn Thế"));
+    assert!(m.html.contains("Thập Nhị Sứ Quân"));
     assert!(!m.html.contains("{{brand}}") && !m.html.contains("{{footer}}"));
     assert_eq!(
         m.text,
-        "<x> & dòng 1\nok\n\n12<3\n\nAnh Hùng Loạn Thế\nThư tự động, vui lòng không trả lời thư này."
+        "<x> & dòng 1\nok\n\n12<3\n\nThập Nhị Sứ Quân\nThư tự động, vui lòng không trả lời thư này."
     );
 }
 

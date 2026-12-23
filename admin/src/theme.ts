@@ -1,6 +1,6 @@
 import { theme as antdTheme, type ThemeConfig } from 'antd'
 
-// Kiểu "Data-Dense Dashboard" nền tối (ui-ux-pro-max), tông Anh Hùng Loạn Thế: nền mực xanh đêm, vàng kim cho thương
+// Kiểu "Data-Dense Dashboard" nền tối (ui-ux-pro-max), tông Thập Nhị Sứ Quân: nền mực xanh đêm, vàng kim cho thương
 // hiệu và hành động chính, ngọc bích cho trạng thái tốt, đỏ son cho lỗi; thẻ tách bằng viền mảnh. Chữ Fira Sans, số và
 // mã Fira Code. Mọi màu trong trang lấy từ đây (BRAND, GAME, MENU_TONES), không viết mã màu trong component.
 // Mọi màu chữ trên nền surface/bg đạt WCAG AA (≥ 4,5:1).

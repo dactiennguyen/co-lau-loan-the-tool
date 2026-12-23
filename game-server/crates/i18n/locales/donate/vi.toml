@@ -16,15 +16,15 @@ webhook_key_chars = "Khoá webhook chỉ gồm chữ không dấu, số và ký 
 
 [donate.mail]
 title = "Cảm ơn bạn đã ủng hộ"
-body = "Cảm ơn bạn đã ủng hộ %{amount} đồng cho Anh Hùng Loạn Thế! Ban quản trị gửi bạn món quà nhỏ này."
-body_promo = "Cảm ơn bạn đã ủng hộ %{amount} đồng cho Anh Hùng Loạn Thế trong đợt %{promo}! Ban quản trị gửi bạn món quà nhỏ này."
+body = "Cảm ơn bạn đã ủng hộ %{amount} đồng cho Thập Nhị Sứ Quân! Ban quản trị gửi bạn món quà nhỏ này."
+body_promo = "Cảm ơn bạn đã ủng hộ %{amount} đồng cho Thập Nhị Sứ Quân trong đợt %{promo}! Ban quản trị gửi bạn món quà nhỏ này."
 milestone_title = "Quà mốc ủng hộ"
 milestone_body = "Chúc mừng bạn đã ủng hộ đủ mốc %{amount} đồng! Ban quản trị gửi bạn phần quà của mốc này."
 
 # Notice khi Kim được cộng thẳng vào nhân vật (via_mail = false), chỉ người đang online thấy.
 [donate.notice]
-credited = "Cảm ơn bạn đã ủng hộ %{amount} đồng cho Anh Hùng Loạn Thế! Bạn nhận được %{kim} Kim."
-credited_promo = "Cảm ơn bạn đã ủng hộ %{amount} đồng cho Anh Hùng Loạn Thế trong đợt %{promo}! Bạn nhận được %{kim} Kim."
+credited = "Cảm ơn bạn đã ủng hộ %{amount} đồng cho Thập Nhị Sứ Quân! Bạn nhận được %{kim} Kim."
+credited_promo = "Cảm ơn bạn đã ủng hộ %{amount} đồng cho Thập Nhị Sứ Quân trong đợt %{promo}! Bạn nhận được %{kim} Kim."
 
 # Trạng thái giao dịch (trang quản trị).
 [donate.status]

@@ -129,7 +129,7 @@ namespace Games.Tests
             Answer(Info(50_000));
             string save = Games.Core.Text.L.T("donate.save");
             At(save).GetComponent<Button>().onClick.Invoke();
-            Assert.AreEqual("donate-anh-hung-loan-the-50000.png", name);
+            Assert.AreEqual("donate-thap-nhi-su-quan-50000.png", name);
             var t = new Texture2D(2, 2);
             Assert.IsTrue(t.LoadImage(png));
             Assert.AreEqual(636, t.width, "mã cỡ 7: 45 ô + 8 ô viền trắng, mỗi ô 12 điểm");

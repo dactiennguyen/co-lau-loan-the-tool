@@ -199,7 +199,7 @@ jobs:
           - { name: tnsq-web, env: production, context: web, file: web/Dockerfile, target: production, latest: latest, site: "https://anhhungloanthe.com" }
           - { name: tnsq-server, env: development, context: ., file: Dockerfile, target: development, latest: dev }
           - { name: tnsq-admin, env: development, context: admin, file: admin/Dockerfile, target: development, latest: dev }
-          - { name: tnsq-web, env: development, context: web, file: web/Dockerfile, target: production, latest: dev, site: "https://dev.anhhungloanthe.com", game: "https://github.com/${{ github.repository }}/releases/download/game-dev/AnhHungLoanThe-Dev" }
+          - { name: tnsq-web, env: development, context: web, file: web/Dockerfile, target: production, latest: dev, site: "https://dev.anhhungloanthe.com", game: "https://github.com/${{ github.repository }}/releases/download/game-dev/ThapNhiSuQuan-Dev" }
     env:
       DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME || secrets.DOCKERHUB_USERNAME }}
       HAS_TOKEN: ${{ secrets.DOCKERHUB_TOKEN != '' }}

@@ -9,15 +9,15 @@ ManifestDPIAware true
 SetCompressor /SOLID lzma
 RequestExecutionLevel user
 
-!define EXE "AnhHungLoanThe"
+!define EXE "ThapNhiSuQuan"
 !ifdef DEV
-  !define NAME "Anh Hùng Loạn Thế Dev"
-  !define ID "AnhHungLoanThe-Dev"
+  !define NAME "Thập Nhị Sứ Quân Dev"
+  !define ID "ThapNhiSuQuan-Dev"
 !else
-  !define NAME "Anh Hùng Loạn Thế"
-  !define ID "AnhHungLoanThe"
+  !define NAME "Thập Nhị Sứ Quân"
+  !define ID "ThapNhiSuQuan"
 !endif
-!define PUBLISHER "Anh Hung Loan The"
+!define PUBLISHER "Thap Nhi Su Quan"
 !define UNINST "Software\Microsoft\Windows\CurrentVersion\Uninstall\${ID}"
 
 !include "${FILES}"

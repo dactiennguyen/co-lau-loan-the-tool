@@ -11,7 +11,7 @@ name: Game
 #     tcp://game.anhhungloanthe.com:7777 và tcp://game-dev.anhhungloanthe.com:17777). Phiên bản 0.1.<số lần chạy>,
 #     versionCode Android = số lần chạy. Mỗi bản build cũng build dữ liệu tải sau (Addressables: các bộ ảnh lớn, nén
 #     LZMA, games/README.md mục "Dữ liệu tải sau") lên artifact content-<nền tảng>-<flavor>.
-#   - Windows: ngoài file .zip còn bộ cài AnhHungLoanThe-Windows-Setup (NSIS chạy ngay trên runner Linux,
+#   - Windows: ngoài file .zip còn bộ cài ThapNhiSuQuan-Windows-Setup (NSIS chạy ngay trên runner Linux,
 #     games/installer, games/README.md mục "Bộ cài Windows"): cài cho người dùng hiện tại, không cần quyền admin.
 #   - iOS: GameCI ra project Xcode trên Linux (job ios-project), job ios biên dịch bằng xcodebuild trên runner macOS, tắt
 #     ký: chỉ kiểm biên dịch. Bản lên TestFlight do workflow chạy tay "Game iOS TestFlight" (game-ios-testflight.yml).
@@ -26,7 +26,7 @@ name: Game
 #     phiên bản) vào release `game-dev`: nút tải của web dev trỏ vào đó. GITHUB_TOKEN của repo này bị từ chối tạo
 #     release (403) nên dùng secret GAME_RELEASE_TOKEN (fine-grained, Contents read and write trên repo này).
 #   - Dữ liệu tải sau: push main KHÔNG đụng chỗ người chơi đọc (release assets-<nền tảng>-<đời> của repo công khai
-#     anhhungloanthe/anhhungloanthe-release): đổi danh mục ở đó là mọi người chơi cùng đời bị hỏi tải ngay (21/12). Ở đây
+#     songlonghatho/tnsq-release): đổi danh mục ở đó là mọi người chơi cùng đời bị hỏi tải ngay (21/12). Ở đây
 #     chỉ job release-dev đăng dữ liệu của bản dev vào assets-<nền tảng>-<đời>-dev (bản dev đọc chỗ đó,
 #     ContentSpec.DevRemoteUrl). Dữ liệu của bản thường nằm trong release game-v*, workflow Game publish đăng lên khi đăng
 #     bản cài. Secret GAME_PUBLIC_RELEASE_TOKEN (quyền ghi repo đó); thiếu thì bỏ qua.
@@ -63,7 +63,7 @@ permissions:
 
 env:
   VERSION: "0.1.${{ github.run_number }}"
-  ARTIFACT: AnhHungLoanThe
+  ARTIFACT: ThapNhiSuQuan
 
 jobs:
   net:
@@ -336,7 +336,7 @@ jobs:
             echo
             echo "Bản thường chỉ chạy Online tới server Production (đăng nhập, tạo nhân vật; bản đồ, HUD, trận chưa nối server)."
             echo "Bản \`-Dev\` có dữ liệu giả: mặc định chạy không cần server (thử giao diện), nút \"Chế độ\" ở màn Đăng nhập"
-            echo "đổi sang server Dev; cài được cạnh bản thường (tên \"Anh Hùng Loạn Thế Dev\"). Các file \`-Dev\` build riêng,"
+            echo "đổi sang server Dev; cài được cạnh bản thường (tên \"Thập Nhị Sứ Quân Dev\"). Các file \`-Dev\` build riêng,"
             echo "được thêm vào release này sau các file bản thường vài phút."
             echo
             echo "Chỉ giữ bản mới nhất: bản cũ bị xoá khi có bản mới."
@@ -403,7 +403,7 @@ jobs:
       - name: "Repo tải game: dữ liệu tải sau bản dev"
         env:
           GH_TOKEN: ${{ secrets.GAME_PUBLIC_RELEASE_TOKEN }}
-          PUBLIC_REPO: anhhungloanthe/anhhungloanthe-release
+          PUBLIC_REPO: songlonghatho/tnsq-release
         run: |
           set -euo pipefail
           if [ -z "$GH_TOKEN" ]; then

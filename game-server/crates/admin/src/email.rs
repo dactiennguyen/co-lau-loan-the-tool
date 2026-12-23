@@ -26,7 +26,7 @@ pub struct EmailSettingsOut {
     pub enabled: bool,
     /// Quên mật khẩu đang chạy thật: công tắc bật và có đủ key, địa chỉ gửi.
     pub active: bool,
-    #[schema(example = "Anh Hùng Loạn Thế <no-reply@anhhungloanthe.com>")]
+    #[schema(example = "Thập Nhị Sứ Quân <no-reply@anhhungloanthe.com>")]
     pub sender: String,
     pub has_key: bool,
     /// Vài ký tự cuối của key (server không trả key).

@@ -16,7 +16,7 @@ namespace Games.UI.Specs
         public const int Quest3 = 3, PotentialStep = 2, SkillStep = 3;
 
         // Chữ: chuỗi tĩnh của com.g.u.sqa (clinit) và các nhánh của sqa.a(sqk) 0x3749284. Lời chào gốc ghi "Cờ Lau Loạn Thế";
-        // remake dùng tên "Anh Hùng Loạn Thế" (người dùng chọn 02/12).
+        // remake dùng tên "Thập Nhị Sứ Quân" (chủ game chọn 23/12/2026).
         public static string Welcome => L.T("guide.newbie.welcome");
         public static string WelcomeClose => L.T("common.button.close");
         public static readonly IReadOnlyList<string> Intro = new TextList(

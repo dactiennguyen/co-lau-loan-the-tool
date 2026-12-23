@@ -34,8 +34,8 @@ namespace Games.EditorTools
     /// </summary>
     public static class CiBuild
     {
-        public const string ProductName = "Anh Hùng Loạn Thế";
-        public const string CompanyName = "Anh Hung Loan The";
+        public const string ProductName = "Thập Nhị Sứ Quân";
+        public const string CompanyName = "Thap Nhi Su Quan";
         public const string BundleId = "com.thapnhi.suquan.vn.org";
         /// <summary>Bundle id của iOS: cùng id với Android và PC từ 23/12/2026 (chủ game đổi; trước là com.anh.hung.loan.the.org.vn).</summary>
         public const string IosBundleId = BundleId;

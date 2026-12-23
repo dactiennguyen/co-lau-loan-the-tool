@@ -266,7 +266,7 @@ impl Admin {
 #[derive(OpenApi)]
 #[openapi(
     info(
-        title = "Anh Hùng Loạn Thế · API quản trị",
+        title = "Thập Nhị Sứ Quân · API quản trị",
         version = "1.0",
         description = "API quản trị của game-server (docs/rules/admin.md). Mọi response bọc dạng \
             `{success, status, traceId, timestamp, path, data}`, lỗi là `{success: false, …, error}`. \
