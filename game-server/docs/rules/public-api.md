@@ -118,7 +118,7 @@ trả 401, 403 thì xoá cờ.
 ```json
 {"username": "tester_01", "fullName": "Nguyễn Văn An", "email": "nguyenvanan@gmail.com", "birthday": "2000-01-15",
  "emailVerified": false, "verifyOn": true, "emailChangeOn": true, "emailChangeWait": 0,
- "character": {"name": "Anh Hùng", "level": 12, "element": "Hỏa", "gender": "Nam", "xu": 1500, "xuKhoa": 200,
+ "character": {"name": "Anh Hùng", "level": 12, "element": "Hỏa", "gender": "Nam", "xu": 1500,
                "kim": 0, "map": "Làng Thanh Khê", "online": true}}
 ```
 

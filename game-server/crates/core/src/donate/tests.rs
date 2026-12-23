@@ -292,7 +292,7 @@ fn the_thank_you_mail_carries_kim_and_a_key_per_transaction() {
     assert_eq!(m.kim, 100);
     assert_eq!(m.key.as_deref(), Some("donate:FT123"));
     assert!(m.items.is_empty());
-    assert_eq!((m.xu, m.xu_khoa), (0, 0));
+    assert_eq!(m.xu, 0);
 }
 
 #[test]

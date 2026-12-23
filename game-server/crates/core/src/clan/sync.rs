@@ -3,8 +3,8 @@
 //! - **Bảng Binh pháp đọc không khoá** ([`TacticView`]): mỗi lần sổ đổi thành viên, cấp Binh pháp hay số tuần thiếu
 //!   lương (`Book::apply`, nạp, [`Book::resync`], và sang tuần ngay trong bộ nhớ ở trận thắng quái, điểm năng động, trận
 //!   Tiễu phỉ: [`Book::settle_in_place`], `raid_tick`) sổ chép cấp Binh pháp, số tuần thiếu lương của mỗi sứ quân sang
-//!   một bảng riêng mà server đọc dưới `RwLock` (không lấy khoá sổ trên đường nóng: mỗi trận thắng quái, mỗi lần nhặt Xu
-//!   khóa). `Book::bonus` chỉ đọc đúng mấy thứ đó, nên [`view_bonus`] luôn bằng nó.
+//!   một bảng riêng mà server đọc dưới `RwLock` (không lấy khoá sổ trên đường nóng: mỗi trận thắng quái, mỗi lần nhặt
+//!   Xu). `Book::bonus` chỉ đọc đúng mấy thứ đó, nên [`view_bonus`] luôn bằng nó.
 //!   Cùng bảng đó mang những thứ server cần lúc một người vào game, qua cổng (mã, tên, cờ sứ quân, chức của người đó, có
 //!   lượt Tiễu phỉ đang đánh không: [`view_clan`], [`view_tag`], [`view_raiding`]), để vào game không chờ khoá sổ trong
 //!   lúc một lệnh sứ quân đang ghi database. Chúng chỉ đổi khi sổ đổi thành viên hay tài liệu (các chỗ chép ở trên) và khi

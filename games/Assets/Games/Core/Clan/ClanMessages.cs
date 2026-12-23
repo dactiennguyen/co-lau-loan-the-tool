@@ -379,7 +379,7 @@ namespace Games.Core.Clan
 
         /// <summary>
         /// Bảng 12 châu (loại 31): <c>u8 giai đoạn, u64 bắt đầu, u64 kết thúc, u8 n, n × {u8 mã, str tên, u16 cấp map, u16 bản đồ,
-        /// u32 mã chủ châu, str tên chủ châu, u8 cờ chủ châu, u8 số khởi binh, u32 điểm cao nhất, u8 % Xu khóa, u8 % đá rơi, u8 + lượt
+        /// u32 mã chủ châu, str tên chủ châu, u8 cờ chủ châu, u8 số khởi binh, u32 điểm cao nhất, u8 % Xu, u8 % đá rơi, u8 + lượt
         /// Tiễu phỉ, u8 + lượt Phỉ tướng}, u8 châu của mình, u32 điểm sứ quân, u32 điểm của mình, u8 có sứ quân, u8 Chủ soái, u32 thuế
         /// Xu, u32 thuế Xu mỗi cấp, u32 thuế Thanh thế, u8 m, m × {u32 vật phẩm, u16 số lượng, str tên}, u8 số ngày, u16 điểm Lính,
         /// u16 điểm Tướng</c> (game-server <c>packets/clan.rs</c> <c>board_body</c>).
@@ -391,7 +391,7 @@ namespace Games.Core.Clan
                 b.Rows.Add(new SiegeChau
                 {
                     Id = r.U8(), Name = r.Str(), Level = r.U16(), Map = r.U16(), Holder = r.U32(), HolderName = r.Str(), HolderFlag = r.U8(), Declared = r.U8(),
-                    Best = r.U32(), XuKhoaPercent = r.U8(), StonePercent = r.U8(), RaidTurns = r.U8(), WarlordTurns = r.U8(),
+                    Best = r.U32(), XuPercent = r.U8(), StonePercent = r.U8(), RaidTurns = r.U8(), WarlordTurns = r.U8(),
                 });
             b.Mine = r.U8();
             b.ClanPoints = r.U32();
@@ -412,7 +412,7 @@ namespace Games.Core.Clan
         {
             w.U8((int)b.Phase).U64(b.StartAtMs).U64(b.EndAtMs).U8(b.Rows.Count);
             foreach (SiegeChau c in b.Rows)
-                w.U8(c.Id).Str(c.Name).U16(c.Level).U16(c.Map).U32(c.Holder).Str(c.HolderName).U8(c.HolderFlag).U8(c.Declared).U32(c.Best).U8(c.XuKhoaPercent)
+                w.U8(c.Id).Str(c.Name).U16(c.Level).U16(c.Map).U32(c.Holder).Str(c.HolderName).U8(c.HolderFlag).U8(c.Declared).U32(c.Best).U8(c.XuPercent)
                     .U8(c.StonePercent).U8(c.RaidTurns).U8(c.WarlordTurns);
             w.U8(b.Mine).U32(b.ClanPoints).U32(b.MyPoints).U8(b.InClan ? 1 : 0).U8(b.Leader ? 1 : 0).U32(b.TaxXu).U32(b.TaxXuPerLevel).U32(b.TaxPrestige)
                 .U8(b.LeaderGifts.Count);

@@ -46,23 +46,19 @@ impl DailyDef {
     }
 }
 
-/// Một mốc thưởng. `xu` là **Xu khóa** (tên trường giữ là `xu` cho bảng cũ); `plain_xu` là Xu thường (chủ game thêm
-/// 12/12, game gốc chỉ thưởng Xu khóa), thiếu thì 0.
+/// Một mốc thưởng: EXP và Xu.
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct DailyReward {
     pub level: u16,
     pub exp: u64,
     pub xu: u64,
-    #[serde(default)]
-    pub plain_xu: u64,
 }
 
 /// Thưởng một lần trả nhiệm vụ ở một cấp (`DailyRules::reward`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct DailyPay {
     pub exp: u64,
-    pub xu_khoa: u64,
     pub xu: u64,
 }
 
@@ -105,8 +101,7 @@ impl DailyRules {
             1 => {
                 return DailyPay {
                     exp: pts[0].exp,
-                    xu_khoa: pts[0].xu,
-                    xu: pts[0].plain_xu,
+                    xu: pts[0].xu,
                 }
             }
             n => {
@@ -124,8 +119,7 @@ impl DailyRules {
         };
         DailyPay {
             exp: lerp(a.exp, b.exp),
-            xu_khoa: lerp(a.xu, b.xu),
-            xu: lerp(a.plain_xu, b.plain_xu),
+            xu: lerp(a.xu, b.xu),
         }
     }
 }
@@ -145,7 +139,7 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
         out.push("daily: rewards phải theo level tăng dần, không trùng".into());
     }
     for r in &d.rewards {
-        if r.exp > XU_MAX || r.xu > XU_MAX || r.plain_xu > XU_MAX {
+        if r.exp > XU_MAX || r.xu > XU_MAX {
             out.push(format!(
                 "daily: phần thưởng bậc {} quá lớn (tối đa {XU_MAX})",
                 r.level

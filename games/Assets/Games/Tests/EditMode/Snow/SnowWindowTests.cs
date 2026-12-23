@@ -47,8 +47,8 @@ namespace Games.Tests
             Npc = new SnowNpc(900, "Cây Thông Noel", 1, 1056, 704), Token = new SnowToken(Flake, "Hoa Tuyết", 5, false, 1, 2, 12),
             Recipes = new[]
             {
-                new SnowRecipe(823, "Hộp Đỏ", 10000, 1, new[] { new LuckyCard(Scarf, "", 1, false), new LuckyCard(Hat, "", 1, false), new LuckyCard(Red, "", 1, false) }),
-                new SnowRecipe(824, "Hộp Xanh", 0, 1, new[] { new LuckyCard(Flake, "", 1, false) }),
+                new SnowRecipe(823, "Hộp Đỏ", 10000, 0, new[] { new LuckyCard(Scarf, "", 1, false), new LuckyCard(Hat, "", 1, false), new LuckyCard(Red, "", 1, false) }),
+                new SnowRecipe(824, "Hộp Xanh", 0, 0, new[] { new LuckyCard(Flake, "", 1, false) }),
             },
             SnowItem = Block, SnowName = "Khối Tuyết", Built = 7, BuildTop = 15, Boxes = 150,
             BoxTables = new[]
@@ -215,7 +215,7 @@ namespace Games.Tests
                 var handler = new Handler();
                 var hud = new WorldHud((RectTransform)root.transform, null) { SnowHandler = handler };
                 HudState s = hud.State;
-                (s.Money.XuLock, s.Money.Kim) = (1000000, 50);
+                (s.Money.Xu, s.Money.Kim) = (1000000, 50);
                 s.Items.Bag = new[] { (Scarf, 4), (Hat, 3), (Red, 2), (Red, 2), (Block, 6) }.Select(p => new ItemStack { ItemId = p.Item1, Quantity = p.Item2 }).ToList();
                 s.Snow = Sample();
                 Assert.IsTrue(hud.Open(open));

@@ -8,7 +8,7 @@ Luật thuần ở `crates/core/src/spend/`, gói ở `crates/server/src/packets
 
 | Luật | Server |
 |---|---|
-| Được tính | Kim bị trừ ở Cửa hàng (`shop`), Pháp sư (`smith`), mở hộp (`open`), Chế tạo (`craft`), Đổi Kim lấy Xu hay Xu khóa ở Hương Lão (`exchange`), Sự kiện Noel (`snow`: mua [Hoa Tuyết](snow.md#hoa-tuyết), phí chế hộp nếu đặt bằng Kim); mỗi việc một công tắc, bản cấu hình đã lưu chưa có `snow` thì coi là bật. Việc nhận diện theo nguồn của lịch sử đồ (`spend::Source::of_code`) |
+| Được tính | Kim bị trừ ở Cửa hàng (`shop`), Pháp sư (`smith`), mở hộp (`open`), Chế tạo (`craft`), Đổi Kim lấy Xu ở Hương Lão (`exchange`), Sự kiện Noel (`snow`: mua [Hoa Tuyết](snow.md#hoa-tuyết), phí chế hộp nếu đặt bằng Kim); mỗi việc một công tắc, bản cấu hình đã lưu chưa có `snow` thì coi là bật. Việc nhận diện theo nguồn của lịch sử đồ (`spend::Source::of_code`) |
 | Không bao giờ tính | Mua ở Chợ trời (hai nick mua qua bán lại chỉ mất phí chợ mà lên mốc), phí lập Sứ quân, mọi nguồn khác |
 | Số cộng | Kim trong ví trước trừ sau của cả thao tác, nên mở hộp tốn 10 Kim mà ra 3 Kim thì tính 7; thao tác làm ví tăng hay bị từ chối thì không cộng gì |
 | Lúc cộng | trong `session::act`, **cùng transaction** với lần tiêu (`spend::count`): không có chuyện mất Kim mà không lên mốc |
@@ -19,7 +19,7 @@ Luật thuần ở `crates/core/src/spend/`, gói ở `crates/server/src/packets
 
 - Mỗi mốc có ba trạng thái: chưa đủ, nhận được, đã nhận. Nhận một mốc hay mọi mốc nhận được trong một lần bấm.
 - Một mốc trao cả hoặc không gì: túi đầy hay ví vượt trần thì mốc đó giữ nguyên, các mốc khác vẫn nhận; lời báo dùng chung với [Phúc lợi](welfare.md).
-- Tiền (món 40 Xu, 41 Xu khóa, 42 Kim) vào ví, bỏ qua khoá; món khác khoá theo `locked`.
+- Tiền (món 40 Xu, 42 Kim) vào ví, bỏ qua khoá; món khác khoá theo `locked`.
 - Quà đọc từ cấu hình đang chạy lúc nhận, theo `id` của mốc: sửa quà giữa đợt thì ai chưa nhận sẽ nhận quà mới, ai nhận rồi không nhận lại.
 
 ## Hết đợt
@@ -63,7 +63,7 @@ Opcode 270 hai chiều, không đổi phiên bản giao thức.
 | Hướng | Tên | Dữ liệu |
 |---|---|---|
 | c2s | SpendClaim | `u32 mã mốc` (0 mọi mốc nhận được). Client chỉ gửi khi đang có đợt: server cũ ngắt kết nối khi gặp gói lạ |
-| s2c | SpendInfo | `u8 trạng thái` (0 không có đợt: hết gói; 1 sắp mở; 2 đang diễn ra), `u64 bắt đầu, u64 kết thúc` (ms Unix), `u64 đã tiêu, str ghi chú, u8 n, n × mốc` theo số Kim tăng dần; **mốc** `u32 mã, u32 số Kim cần, u8 (0 chưa đủ, 1 nhận được, 2 đã nhận), u8 m, m × {u32 mã món (tiền 40–42), str tên, u32 số lượng, u8 khoá}` |
+| s2c | SpendInfo | `u8 trạng thái` (0 không có đợt: hết gói; 1 sắp mở; 2 đang diễn ra), `u64 bắt đầu, u64 kết thúc` (ms Unix), `u64 đã tiêu, str ghi chú, u8 n, n × mốc` theo số Kim tăng dần; **mốc** `u32 mã, u32 số Kim cần, u8 (0 chưa đủ, 1 nhận được, 2 đã nhận), u8 m, m × {u32 mã món (tiền: 40, 42), str tên, u32 số lượng, u8 khoá}` |
 
 Server gửi SpendInfo lúc vào game khi có đợt, mỗi khi nội dung đổi (vừa tiêu Kim, đợt mở hay hết, quản trị sửa: lưu xong là gửi ngay, kể cả người đang đứng yên), và luôn sau một SpendClaim để client hết chờ. Client cũ bỏ qua gói này.
 

@@ -17,7 +17,6 @@ const when = (t: number | null) => (t ? dayjs(t).format('HH:mm DD/MM/YYYY') : <T
 function Money({ g }: { g: GiftMoney }) {
   const parts = [
     g.xu ? `${formatCount(g.xu)} Xu` : '',
-    g.xuKhoa ? `${formatCount(g.xuKhoa)} Xu khóa` : '',
     g.kim ? `${formatCount(g.kim)} Kim` : '',
     g.items ? `${formatCount(g.items)} món` : '',
   ].filter(Boolean)
@@ -97,11 +96,10 @@ export function GiftStatsTab() {
         <Row gutter={[16, 16]}>
           {[
             ['Xu', t?.given.xu],
-            ['Xu khóa', t?.given.xuKhoa],
             ['Kim', t?.given.kim],
             ['Vật phẩm', t?.given.items],
           ].map(([title, v]) => (
-            <Col key={title as string} xs={12} md={6}>
+            <Col key={title as string} xs={12} md={8}>
               <Statistic title={title as string} value={(v as number | undefined) ?? 0} groupSeparator="." />
             </Col>
           ))}

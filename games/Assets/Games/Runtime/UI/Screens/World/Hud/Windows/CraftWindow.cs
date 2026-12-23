@@ -62,7 +62,7 @@ namespace Games.UI.Screens
         public void Refresh()
         {
             if (Current != CraftName || _craft == null) return;
-            _craft.Sync(CraftBagItem, Hud.State.Money.Xu, Hud.State.Money.XuLock);
+            _craft.Sync(CraftBagItem, Hud.State.Money.Xu);
             DrawCraft();
             ShowMade();
         }
@@ -148,8 +148,7 @@ namespace Games.UI.Screens
             }
             HudState s = Hud.State;
             SmithMoney(f, g, 0, HudCommonSpec.Xu, Spec.Money.XuIcon, s.Money.Xu);
-            SmithMoney(f, g, 1, HudCommonSpec.XuLock, Spec.Money.XuLockIcon, s.Money.XuLock);
-            SmithMoney(f, g, 2, HudCommonSpec.Gold, Spec.Money.GoldIcon, s.Money.Kim);
+            SmithMoney(f, g, 1, HudCommonSpec.Gold, Spec.Money.GoldIcon, s.Money.Kim);
         }
 
         void CraftTab(int tab)
@@ -218,14 +217,14 @@ namespace Games.UI.Screens
         {
             if (_craft == null) return;
             if (!ReferenceEquals(CraftBagItem(slot), raw)) { HudToast(CraftErrorText.Of(CraftError.ItemChanged)); return; }
-            CraftRefusal refusal = _craft.Put(slot, raw, CraftBagItem, CraftHave, Hud.State.Money.Xu, Hud.State.Money.XuLock);
+            CraftRefusal refusal = _craft.Put(slot, raw, CraftBagItem, CraftHave, Hud.State.Money.Xu);
             if (refusal.Error != CraftError.None) HudToast(CraftErrorText.Of(refusal, _craft.Text));
             DrawCraft();
         }
 
         void CraftTakeOut(CraftPlaced p)
         {
-            _craft.TakeOut(p, CraftBagItem, CraftHave, Hud.State.Money.Xu, Hud.State.Money.XuLock);
+            _craft.TakeOut(p, CraftBagItem, CraftHave, Hud.State.Money.Xu);
             DrawCraft();
         }
 

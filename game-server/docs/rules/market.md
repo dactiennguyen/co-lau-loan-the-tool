@@ -35,7 +35,7 @@ gốc, đổi tên 09/12; code và database vẫn gọi `kim`) cho từng lần 
 
 | Luật | Server |
 |---|---|
-| Chọn tiền | byte tiền của MarketSell: 0 Xu, 2 Kim (mã `wallet::Currency`; 1 Xu khóa không bán được, `market::sellable`). Mã khác 0, 2: Notice "Chỉ rao bán được bằng Xu hoặc Kim"; thiếu byte là gói sai (đóng kết nối như mọi gói sai) |
+| Chọn tiền | byte tiền của MarketSell: 0 Xu, 2 Kim (mã `wallet::Currency`, `market::sellable`). Mã khác 0, 2: Notice "Chỉ rao bán được bằng Xu hoặc Kim"; thiếu byte là gói sai (đóng kết nối như mọi gói sai) |
 | Bật, tắt | `kim_enabled` (mặc định bật). Tắt: tin Kim mới bị từ chối bằng Notice "Chợ trời đang tạm ngừng rao bán bằng Kim", client ẩn ô chọn; tin Kim đang bán vẫn mua, thu hồi, gia hạn được tới khi hết hạn |
 | Khoảng giá | Kim có khoảng riêng `kim_price_min`–`kim_price_max` (mặc định 1–100.000, giá cả lần đăng). Ngoài khoảng: "Giá bán phải từ 1 tới 100.000 Kim" (`MarketError::BadPrice` mang tên tiền) |
 | Phí đăng bán, gia hạn | vẫn `list_fee` bằng **Xu** dù bán bằng Kim; số món tối đa (`listings_max`) tính chung Xu và Kim |

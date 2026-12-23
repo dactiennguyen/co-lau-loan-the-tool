@@ -21,7 +21,7 @@ test('goldBarErrors: mặc định và các số ở biên đều đúng', () =>
   assert.deepEqual(goldBarErrors(rules()), {})
   assert.deepEqual(goldBarErrors(rules({ points_per_gold: 0, cap: 100, first: { currency: 0, amount: 1 } })), {})
   assert.deepEqual(
-    goldBarErrors(rules({ points_per_gold: 1_000, cap: 1_000_000_000, period: 'month', next: { currency: 1, amount: 1_000_000_000 } })),
+    goldBarErrors(rules({ points_per_gold: 1_000, cap: 1_000_000_000, period: 'month', next: { currency: 2, amount: 1_000_000_000 } })),
     {},
   )
 })
@@ -81,6 +81,6 @@ test('tierTag, moneyKind: giá trị lạ không làm vỡ bảng', () => {
   assert.deepEqual(tierTag('first'), { label: 'Lần đầu', color: 'gold' })
   assert.deepEqual(tierTag('next'), { label: 'Lần sau', color: 'default' })
   assert.deepEqual(tierTag('bonus'), { label: 'bonus', color: 'default' })
-  assert.deepEqual([0, 1, 2].map(moneyKind), ['xu', 'xuKhoa', 'kim'])
+  assert.deepEqual([0, 1, 2].map(moneyKind), ['xu', undefined, 'kim'])
   assert.equal(moneyKind(7), undefined)
 })

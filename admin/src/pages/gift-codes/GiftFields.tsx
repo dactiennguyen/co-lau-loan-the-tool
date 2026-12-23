@@ -15,7 +15,6 @@ const LEVEL_MAX = 1000
 export function GiftSummary({ g, names }: { g: GiftTemplate; names: Map<number, { name: string }> }) {
   const parts = [
     g.xu ? `${formatCount(g.xu)} Xu` : '',
-    g.xu_khoa ? `${formatCount(g.xu_khoa)} Xu khóa` : '',
     g.kim ? `${formatCount(g.kim)} Kim` : '',
     ...g.items.map((it) => `${itemName(it[0], names.get(it[0])?.name)} ×${it[1]}${isLocked(it) ? '' : ' (không khoá)'}`),
   ].filter(Boolean)
@@ -24,7 +23,7 @@ export function GiftSummary({ g, names }: { g: GiftTemplate; names: Map<number, 
 
 /** Lỗi của phần quà dùng chung cho mã và lô (tiêu đề, quà, thời gian); rỗng là được. */
 export function templateErrors(g: GiftTemplate) {
-  const noGift = !g.xu && !g.xu_khoa && !g.kim && g.items.length === 0
+  const noGift = !g.xu && !g.kim && g.items.length === 0
   const bad = !g.title.trim() || noGift || giftTimeBad(g) || g.items.some((it) => it[1] <= 0)
   return { noGift, bad }
 }
@@ -32,7 +31,7 @@ export function templateErrors(g: GiftTemplate) {
 /** Thời gian, cấp, thư, tiền, vật phẩm, người được dùng: phần chung của mã dùng chung và lô mã. */
 export function GiftFields<T extends GiftTemplate>({ g, setG }: { g: T; setG: (g: T) => void }) {
   const { noGift } = templateErrors(g)
-  const money = (key: 'xu' | 'xu_khoa' | 'kim', label: string) => (
+  const money = (key: 'xu' | 'kim', label: string) => (
     <Form.Item label={label} style={{ marginBottom: 0 }}>
       <InputNumber
         min={0}
@@ -64,7 +63,6 @@ export function GiftFields<T extends GiftTemplate>({ g, setG }: { g: T; setG: (g
       </Form.Item>
       <Space wrap style={{ marginBottom: 16 }}>
         {money('xu', 'Xu')}
-        {money('xu_khoa', 'Xu khóa')}
         {money('kim', 'Kim')}
       </Space>
       <Form.Item label="Vật phẩm, trang bị, đá (tối đa 20)" style={{ marginBottom: 8 }}>

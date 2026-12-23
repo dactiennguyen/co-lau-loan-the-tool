@@ -52,7 +52,8 @@ namespace Games.Core.Shop
 
         /// <summary>
         /// Tên bảng của game gốc theo mã cửa hàng 0–13 (tên trong <c>s2c/1190</c>, J1; docs/app/events/15-shops.md): bảng tên
-        /// của cửa sổ là tên này, không phải dòng menu. Mã 5, 13: "Nhẫn" ở bản alpha, "Trang sức" từ open beta (đo 03/12).
+        /// của cửa sổ là tên này, không phải dòng menu. Mã 5, 13: "Nhẫn" ở bản alpha, "Trang sức" từ open beta (đo 03/12). Bản làm lại
+        /// không còn cửa hàng 7, 9–13 (game gốc bán bằng một loại tiền khoá đã bỏ); các ô đó giữ chỗ để chỉ số vẫn là mã cửa hàng.
         /// </summary>
         public static readonly IReadOnlyList<string> Titles =
         new TextList(

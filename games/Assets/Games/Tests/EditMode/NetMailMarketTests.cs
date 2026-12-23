@@ -78,7 +78,7 @@ namespace Games.Tests
             Assert.AreEqual(2, mail.Mails.Count);
             Assert.IsNull(mail.Content(7));
 
-            var content = new MailContent { Id = 7, Title = "Thư 7", Body = "Quà", Sender = "Hệ Thống", XuLock = 500 };
+            var content = new MailContent { Id = 7, Title = "Thư 7", Body = "Quà", Sender = "Hệ Thống", Xu = 500 };
             content.Items.Add(new MailItem { ItemId = 415, Name = "Đá cấp 5", Quantity = 1, Locked = true });
             rig.Push(Opcodes.S2C.MailContent, MailMessages.MailContent(content));
             Assert.AreEqual("Quà", mail.Content(7).Body);

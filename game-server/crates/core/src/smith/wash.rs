@@ -207,7 +207,7 @@ pub fn quote_gear_wash(cat: &Catalog, p: &Player, slots: &[u8]) -> Quote {
         text,
         rate: 100,
         fee: 0,
-        fee_currency: Currency::XuKhoa,
+        fee_currency: Currency::Xu,
         kim: 0,
         // Mã 0: món sẽ ra chưa có dòng nào, vì dòng mới chỉ biết sau khi tẩy.
         preview: vec![Grant {

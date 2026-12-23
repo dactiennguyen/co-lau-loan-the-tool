@@ -282,7 +282,7 @@ namespace Games.Tests
         static SiegeBoard Board(bool inClan = true, bool leader = true, int mine = 0)
         {
             var b = new SiegeBoard { StartAtMs = SundayEvening, EndAtMs = SundayEvening + 2 * 3_600_000UL, InClan = inClan, Leader = leader, Mine = mine };
-            b.Rows.Add(new SiegeChau { Id = 1, Name = "Hồng Giang", Level = 20, XuKhoaPercent = 4 });
+            b.Rows.Add(new SiegeChau { Id = 1, Name = "Hồng Giang", Level = 20, XuPercent = 4 });
             b.Rows.Add(new SiegeChau { Id = 4, Name = "Bạch Nham", Level = 50, Holder = 1002, HolderName = "SuQuanB", Declared = 2, StonePercent = 25 });
             b.Rows.Add(new SiegeChau { Id = 8, Name = "Huyền Hồ", Level = 90, Holder = 1001, HolderName = "SuQuanA", StonePercent = 30, Declared = mine == 8 ? 1 : 0 });
             b.Rows.Add(new SiegeChau { Id = 11, Name = "Lam Lĩnh", Level = 120, RaidTurns = 1, WarlordTurns = 1 });
@@ -386,7 +386,7 @@ namespace Games.Tests
         public void Siege_perks_and_benefits_follow_the_server_numbers()
         {
             SiegeBoard b = Board();
-            Assert.AreEqual("+4% Xu khóa nhặt được", ClanSiege.Perk(b.Find(1)));
+            Assert.AreEqual("+4% Xu nhặt được", ClanSiege.Perk(b.Find(1)));
             Assert.AreEqual("Đá rơi 25% (thường 20%)", ClanSiege.Perk(b.Find(4)));
             Assert.AreEqual("+1 lượt Tiễu phỉ và +1 lượt Phỉ tướng mỗi tuần (sứ quân cấp 3 trở lên)", ClanSiege.Perk(b.Find(11)));
             Assert.AreEqual("+1 lượt Tiễu phỉ mỗi tuần", ClanSiege.Perk(new SiegeChau { RaidTurns = 1 }));

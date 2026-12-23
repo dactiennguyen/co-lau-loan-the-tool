@@ -1,6 +1,6 @@
 //! Ghi nhớ máy qua TCP (docs/rules/remember.md, giao thức 19): đổi một lần mật khẩu đúng lấy mã, đăng nhập bằng mã không
-//! gửi mật khẩu, mã sai bị từ chối và bị đếm, đổi mật khẩu hay khoá là thu hồi, hết hạn, tối đa 5 máy, bản game giao
-//! thức 18 không thấy gì mới.
+//! gửi mật khẩu, mã sai bị từ chối và bị đếm, đổi mật khẩu hay khoá là thu hồi, hết hạn, tối đa 5 máy. Bản game dưới giao
+//! thức 20 bị từ chối ở Hello (tests/refused_tcp.rs).
 
 mod common;
 
@@ -446,39 +446,6 @@ async fn forgetting_a_device_removes_only_that_token() {
         .await
         .is_empty());
     token_login(addr, "bo_nho_001", &kept).await.unwrap();
-}
-
-#[tokio::test]
-async fn a_protocol_18_client_logs_in_with_a_password_and_never_sees_the_new_packets() {
-    let (addr, _) = server().await;
-    register(&mut newest(addr).await, "ban_cu_001").await;
-    let token = token_of(addr, "ban_cu_001", "secret1", "").await;
-
-    for version in [17u16, 18] {
-        // Đăng ký và đăng nhập: đúng các gói cũ (vé đăng nhập LoginTicket có từ trước giao thức 19, đi trước gói kết quả).
-        let mut c = hello(addr, version).await;
-        let got = register(&mut c, &format!("ban_cu_1{version}")).await;
-        assert_eq!(opcodes(&got), vec![s2c::LOGIN_TICKET, s2c::REGISTER_RESULT]);
-        let got = password_login(&mut c, "ban_cu_001", "secret1").await;
-        assert_eq!(opcodes(&got), vec![s2c::LOGIN_TICKET, s2c::LOGIN_RESULT]);
-        // Ba gói mới là gói lạ với phiên này (đóng kết nối), như trên server chưa có ghi nhớ máy.
-        for (opcode, body) in [
-            (c2s::REMEMBER_DEVICE, client::remember_device("")),
-            (c2s::LOGIN_TOKEN, client::login_token("ban_cu_001", &token)),
-            (
-                c2s::FORGET_DEVICE,
-                client::forget_device("ban_cu_001", &token),
-            ),
-        ] {
-            let mut c = hello(addr, version).await;
-            password_login(&mut c, "ban_cu_001", "secret1").await;
-            let f = call(&mut c.0, &mut c.1, opcode, &body).await;
-            assert_eq!(f.opcode, s2c::ERROR, "{version} {opcode}");
-            assert!(read_frame(&mut c.0).await.is_err(), "đã đóng kết nối");
-        }
-    }
-    // Gói ForgetDevice của bản cũ không xoá được mã.
-    token_login(addr, "ban_cu_001", &token).await.unwrap();
 }
 
 struct NoMail;

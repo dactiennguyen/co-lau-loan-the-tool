@@ -35,7 +35,7 @@ export function activityItemErrors(
     if (items.slice(0, i).some((x) => x.item === r.item)) out.item = 'Trùng món với dòng trên'
     const max = Math.max(stack, 1)
     if (!between(r.qty, 1, max)) out.qty = `1–${max}`
-    if (!between(r.points, 1, need)) out.points = `1–${need} (điểm cần)`
+    if (!between(r.points, 1, need)) out.points = `1–${need} (trần điểm tuần)`
     if (!between(r.xu ?? 0, 0, L.xuMax)) out.xu = `0–${L.xuMax.toLocaleString('vi-VN')}`
     if (!between(r.weekly, 1, L.weeklyMax)) out.weekly = `1–${L.weeklyMax}`
     if (!between(r.slots, 1, L.slotsMax)) out.slots = `1–${L.slotsMax.toLocaleString('vi-VN')}`

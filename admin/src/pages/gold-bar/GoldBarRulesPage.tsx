@@ -6,11 +6,10 @@ import { useConfigDraft } from '@/hooks/useConfigDraft'
 import { formatDay } from '@/lib/format'
 import { GOLD_BAR_LIMITS, GOLD_BAR_PERIODS, goldBarErrors, goldToFill, periodStart, type GoldBarPeriod } from '@/lib/goldBar'
 import { mutate } from '@/pages/drops/BandsEditor'
-import { CURRENCIES } from '@/pages/open/openMath'
+import { CURRENCIES, CURRENCY_OPTIONS } from '@/pages/open/openMath'
 import { RulesShell } from '@/pages/rules/parts'
 import type { GoldBarReward, GoldBarRules } from '@/types/rules'
 
-const CURRENCY_OPTIONS = CURRENCIES.map((label, value) => ({ value, label }))
 const PERIOD_OPTIONS = (Object.keys(GOLD_BAR_PERIODS) as GoldBarPeriod[]).map((value) => ({
   value,
   label: `${GOLD_BAR_PERIODS[value].label}: từ ${GOLD_BAR_PERIODS[value].starts}`,

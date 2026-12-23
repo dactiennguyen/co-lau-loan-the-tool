@@ -57,7 +57,7 @@ namespace Games.UI.Specs
             public static float ContentW(float stageW) => FrameW(stageW) - 2 * PadX;
             public const float FrameH = PadTop + PaneH + InfoTop + PaneH + BottomRow + PadBottom;
             public static float InfoY => PadTop + PaneH + InfoTop;
-            public static int MoneyW(float contentW) => (int)(contentW - 2 * MoneyGap) / 3;
+            public static int MoneyW(float contentW) => (int)(contentW - MoneyGap) / 2;
             public static float MoneyTop => FrameH - PadBottom - MoneyLift - MoneyH;
             public static int Columns(float contentW) => Mathf.Max(1, (int)((contentW - 2 * PaneInset - 2 * GridPadX + CellGap) / Step));
 
@@ -98,17 +98,19 @@ namespace Games.UI.Specs
         public const float BuyW = 140, BuyH = 42, BuyRight = 20, BuyBottom = 14;
 
         /// <summary>
-        /// Hàng tiền <c>com.g.t.sqdn.a(Batch, x, y)</c>: ô ui/box_money (lề 12) 160 × 32, x = khung + 20 + 170·i, đỉnh 403 (= đáy khung
-        /// − 46: <c>sqhr.draw</c> vẽ ở y + 20 của bảng <c>o</c>, không cộng 6 của contentTable; ảnh máy 402,8). Ô Kim chỉ vẽ khi
-        /// <c>iap.sqa.b()</c> sai.
+        /// Hàng tiền <c>com.g.t.sqdn.a(Batch, x, y)</c>: ô ui/box_money (lề 12) cao 32, từ x = khung + 20, đỉnh 403 (= đáy khung
+        /// − 46: <c>sqhr.draw</c> vẽ ở y + 20 của bảng <c>o</c>, không cộng 6 của contentTable; ảnh máy 402,8). Game gốc có ba ô
+        /// 160 cách 10 (dải rộng 500); bản làm lại chỉ có Xu và Kim nên hai ô chia đều dải đó. Cửa hàng trả bằng vật phẩm: một ô
+        /// <see cref="MoneyTokenW"/> như gốc.
         /// </summary>
-        public const float MoneyX = 20, MoneyStep = 170, MoneyBottom = 46, MoneyW = 160, MoneyH = 32;
+        public const float MoneyX = 20, MoneyGap = 10, MoneyBottom = 46, MoneyTokenW = 160, MoneyH = 32;
+        public const float MoneyW = (3 * MoneyTokenW + MoneyGap) / 2, MoneyStep = MoneyW + MoneyGap;
 
         /// <summary>Icon ở x + 6, giữa ô theo chiều cao; chữ ở x + 6 + rộng icon + 3, regular16 đen.</summary>
         public const float MoneyIconX = 6, MoneyTextGap = 3, MoneySize = 16;
 
-        /// <summary>Icon tiền <c>sqh.E</c> m-xu 21 × 20, <c>sqh.F</c> m-xu-lock 24 × 20, <c>sqh.D</c> m-gold 29 × 18.</summary>
-        public static readonly Vector2 XuIcon = new Vector2(21, 20), XuLockIcon = new Vector2(24, 20), GoldIcon = new Vector2(21, 21);     // gốc m-gold 29 × 18; đồng Kim tròn, cỡ như Xu
+        /// <summary>Icon tiền <c>sqh.E</c> m-xu 21 × 20, <c>sqh.D</c> m-gold 29 × 18.</summary>
+        public static readonly Vector2 XuIcon = new Vector2(21, 20), GoldIcon = new Vector2(21, 21);     // gốc m-gold 29 × 18; đồng Kim tròn, cỡ như Xu
 
         /// <summary>
         /// Icon sau chữ "Giá mua: N" ở x + rộng chữ + 2 (1.2.0 <c>com.g.a.sqm.a2</c> 0x28455bc: <c>sqdr.b(Batch, loại, x + w + 2, y)</c>,

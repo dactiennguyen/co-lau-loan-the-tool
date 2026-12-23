@@ -53,9 +53,9 @@ export type ItemGroupLike = {
   items: readonly number[]
 }
 
-/** 40 Xu, 41 Xu khóa, 42 Kim. */
-const MONEY = new Set([40, 41, 42])
-const XU_KHOA = 41
+/** 40 Xu, 42 Kim. */
+const MONEY = new Set([40, 42])
+const XU = 40
 
 const round = (v: number, digits: number) => Math.round(v * 10 ** digits) / 10 ** digits
 
@@ -182,24 +182,24 @@ export function groupPool(g: GroupLike, groups: readonly ItemGroupLike[], gearOf
 
 /**
  * Tỉ lệ ra của rương và phần (cộng thành 1) của từng nhóm sau % sự kiện (`dropPercent`, chặn 100%) và % Luyện Ngục
- * (`floorPercent`), như `ground::chest_odds` (không tính quyền lợi "Đá rơi 25%"). Rương chỉ có Xu khóa không nhân % sự
- * kiện; rương có cả nhóm chỉ Xu khóa và nhóm khác thì % sự kiện chỉ nhân phần trận ra các nhóm khác (nhóm Xu khóa giữ
+ * (`floorPercent`), như `ground::chest_odds` (không tính quyền lợi "Đá rơi 25%"). Rương chỉ có Xu không nhân % sự
+ * kiện; rương có cả nhóm chỉ Xu và nhóm khác thì % sự kiện chỉ nhân phần trận ra các nhóm khác (nhóm Xu giữ
  * xác suất mỗi trận, chạm 100% thì các nhóm khác nhường). `pools`: món của từng nhóm (`groupPool`).
  */
 export function chestOdds(c: ChestLike, pools: number[][], dropPercent = 100, floorPercent = 100): { chance: number; shares: number[] } {
   const shares = groupShares(c)
   if (!shares.length) return { chance: 0, shares }
-  // Nhóm chỉ Xu khóa: có món và mọi món là Xu khóa (nhóm vật phẩm chưa tải món thì không tính).
-  const xk = pools.map((p) => (p ?? []).length > 0 && p.every((id) => id === XU_KHOA))
-  const xkOnly = shares.every((s, i) => !(s > 0) || xk[i])
-  const xkShare = shares.reduce((a, s, i) => (xk[i] ? a + s : a), 0)
+  // Nhóm chỉ Xu: có món và mọi món là Xu (nhóm vật phẩm chưa tải món thì không tính).
+  const xuGroup = pools.map((p) => (p ?? []).length > 0 && p.every((id) => id === XU))
+  const xuOnly = shares.every((s, i) => !(s > 0) || xuGroup[i])
+  const xuShare = shares.reduce((a, s, i) => (xuGroup[i] ? a + s : a), 0)
   let v = c.chance
-  if (dropPercent !== 100 && !xkOnly && xkShare > 0 && c.chance > 0) {
-    const pXk = c.chance * xkShare
-    v = Math.min(1, pXk + Math.min(1, (c.chance * (1 - xkShare) * dropPercent) / 100))
-    const other = (v - pXk) / (1 - xkShare)
-    shares.forEach((s, i) => (shares[i] = (s * (xk[i] ? c.chance : other)) / v))
-  } else if (dropPercent !== 100 && !xkOnly) v = Math.min(1, (v * dropPercent) / 100)
+  if (dropPercent !== 100 && !xuOnly && xuShare > 0 && c.chance > 0) {
+    const pXu = c.chance * xuShare
+    v = Math.min(1, pXu + Math.min(1, (c.chance * (1 - xuShare) * dropPercent) / 100))
+    const other = (v - pXu) / (1 - xuShare)
+    shares.forEach((s, i) => (shares[i] = (s * (xuGroup[i] ? c.chance : other)) / v))
+  } else if (dropPercent !== 100 && !xuOnly) v = Math.min(1, (v * dropPercent) / 100)
   if (floorPercent !== 100) v = Math.min(1, (v * floorPercent) / 100)
   return { chance: v, shares }
 }
@@ -228,7 +228,7 @@ export function chestSummary(chests: { chance: number; shares: number[]; money: 
   return { perFight, noItem, nothing }
 }
 
-/** Dòng chỉ ra tiền (Xu, Xu khóa, Kim). */
+/** Dòng chỉ ra tiền (Xu, Kim). */
 export const moneyOnly = (items: readonly number[]) => items.length > 0 && items.every((id) => MONEY.has(id))
 
 /** Nhóm vật phẩm có đúng các mã này (cùng thứ tự, cùng số lần lặp), hay `null`. */

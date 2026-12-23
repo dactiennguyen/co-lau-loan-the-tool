@@ -607,7 +607,7 @@ fn spirit_quote_if(
         text,
         rate: 100,
         fee: 0,
-        fee_currency: Currency::XuKhoa,
+        fee_currency: Currency::Xu,
         kim: 0,
         preview,
         choices: Vec::new(),

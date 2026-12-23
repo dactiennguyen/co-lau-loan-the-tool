@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Button, Card, Popover, Space, Switch, Table, Tag, Tooltip, Typography, type TableColumnsType } from 'antd'
+import { Button, Card, Popover, Space, Table, Tag, Tooltip, Typography, type TableColumnsType } from 'antd'
 import { EditOutlined, UndoOutlined } from '@ant-design/icons'
 import { IntInput, XU_MAX, fmt } from '@/components/config/fields'
 import { rateInput } from '@/components/config/Explain'
@@ -123,7 +123,6 @@ function Tier({
   const items = useAllItems().data ?? []
   const all = (fn: (c: CraftDef) => void) => crafts.forEach((g) => onSet(g.key, fn))
   const need = common(crafts, (c) => c.level)
-  const xuKhoa = common(crafts, (c) => c.xu_khoa)
   const base = Object.fromEntries(PARTS.map((p) => [p, tierBase(crafts, p)])) as Record<Part, CraftDef>
   const own = (c: CraftDef, part: Part) => partKey[part](c) !== partKey[part](base[part])
   const owners = (part: Part) => crafts.filter((g) => own(g.craft, part)).length
@@ -242,7 +241,7 @@ function Tier({
             <Space size={6} align="center" style={{ whiteSpace: 'nowrap' }}>
               <IntInput size="small" aria-label={`Phí ${c.name}`} max={XU_MAX} width={96} value={c.xu} onChange={(v) => onSet(key, (x) => void (x.xu = v))} />
               <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                {c.xu_khoa ? 'Xu khóa/Xu' : 'Xu'}
+                Xu
               </Typography.Text>
             </Space>
             {per && c.rate < 100 && (
@@ -357,24 +356,8 @@ function Tier({
               onChange={(v) => all((x) => void (x.level = v))}
             />
           </Space>
-          <Space size={8} align="center">
-            <Typography.Text style={{ width: 128, display: 'inline-block' }}>Trả bằng Xu khóa</Typography.Text>
-            <Switch
-              size="small"
-              aria-label={`Bậc ${roman} trả Xu khóa hoặc Xu`}
-              checked={xuKhoa ?? false}
-              disabled={crafts.some((g) => g.craft.xu === 0)}
-              onChange={(v) => all((x) => void (x.xu_khoa = v))}
-            />
-            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-              {xuKhoa == null ? 'các món đang khác nhau' : xuKhoa ? 'được trả Xu khóa (trả Xu khóa thì món ra luôn khóa)' : 'chỉ trả Xu'}
-            </Typography.Text>
-          </Space>
           <Typography.Text style={{ marginTop: 4 }}>Khóa giao dịch món ra</Typography.Text>
           <LockOddsEditor craft={base.lock} pins={pins} pinKey={`tier-lock-${level}`} onChange={(r) => setTier('lock', (x) => setLock(x, r))} />
-          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-            Tỉ lệ khi trả Xu{xuKhoa !== false ? '; trả Xu khóa thì luôn khóa' : ''}
-          </Typography.Text>
           {ownNote('lock')}
         </Space>
         <Space orientation="vertical" size={6}>

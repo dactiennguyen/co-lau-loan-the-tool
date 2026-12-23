@@ -41,7 +41,7 @@ namespace Games.EditorTools
             HudState s = hud.State;
             s.Character.Hp = 1003; s.Character.MaxHp = 1003; s.Character.ExpPercent = 56.5f; s.Zone.Current = 0; s.Mail.Dot = true; s.Welfare.Dots = WelfareMessages.DotCheckIn;
             s.Quest.Title = "Chúa Tể Nguyệt Đàm"; s.Quest.Goal = "Tiêu diệt Mầm Yêu (0/10)";
-            s.Character.Id = 100005016; s.Money.Xu = 5943; s.Money.XuLock = 9392274; s.Money.Kim = 0; s.Character.GoldBar = 9842; s.Character.GoldBarCap = 10000;
+            s.Character.Id = 100005016; s.Money.Xu = 9398217; s.Money.Kim = 0; s.Character.GoldBar = 9842; s.Character.GoldBarCap = 10000;
             s.Character.Potential = 0; s.Character.Attributes = new[] { 10, 20, 490, 130 }; s.Items.BagOpen = 42; s.Frame.Ping = 28; s.Character.SkillPoints = 0;
             s.Character.Stats.Clear();
             foreach ((string, string) kv in new[] { ("Cường Lực", "10"), ("Thân Pháp", "615"), ("Tấn Công", "655"), ("Chính Xác", "1845"), ("Sinh Lực", "1003"),
@@ -367,7 +367,7 @@ namespace Games.EditorTools
             s.Market.Selling.Clear();
             s.Welfare.OnlineMinutes = 1;
             s.Welfare.LevelUpMilestones.Clear();
-            s.Welfare.LevelUpMilestones.Add(M(303, 10, 2, R(41, 190, "Xu khóa", 25000)));
+            s.Welfare.LevelUpMilestones.Add(M(303, 10, 2, R(40, 189, "Xu", 25000)));
             s.Welfare.LevelUpMilestones.Add(M(304, 21, 2, R(7, 7, "Tăng Kinh Nghiệm", 1)));
             s.Welfare.LevelUpMilestones.Add(M(305, 30, 2, R(0, 0, "Hoàn Linh Dược", 10), R(1, 1, "Kim Đan Dược", 10)));
             s.Welfare.LevelUpMilestones.Add(M(306, 40, 2, R(7, 7, "Tăng Kinh Nghiệm", 1)));
@@ -375,9 +375,9 @@ namespace Games.EditorTools
             s.Welfare.LevelUpMilestones.Add(M(308, 75, 2, R(419, 175, "Đá cấp 9", 3)));
             s.Welfare.LevelUpMilestones.Add(M(309, 101, 2, R(36, 36, "Bùa bảo vệ trung cấp", 1)));
             s.Welfare.OnlineMilestones.Clear();
-            s.Welfare.OnlineMilestones.Add(M(47, 30, 0, R(41, 190, "Xu khóa", 5000, false)));
+            s.Welfare.OnlineMilestones.Add(M(47, 30, 0, R(40, 189, "Xu", 5000, false)));
             s.Welfare.OnlineMilestones.Add(M(48, 60, 0, R(415, 171, "Đá cấp 5", 1)));
-            s.Welfare.OnlineMilestones.Add(M(49, 120, 0, R(41, 190, "Xu khóa", 10000, false)));
+            s.Welfare.OnlineMilestones.Add(M(49, 120, 0, R(40, 189, "Xu", 10000, false)));
             s.Welfare.OnlineMilestones.Add(M(50, 180, 0, R(416, 172, "Đá cấp 6", 1)));
             s.Welfare.GiftCodes.Clear();
             s.Welfare.GiftCodes.Add(new WelfareState.GiftCode { Code = "MAQUAMAU1", Note = "Giftcode mẫu", Used = true });
@@ -385,14 +385,14 @@ namespace Games.EditorTools
             s.Welfare.CheckinYear = 2026; s.Welfare.CheckinMonth = 11; s.Welfare.CheckinDaysInMonth = 30; s.Welfare.CheckinMask = 0;
             for (int d = 21; d <= 29; d++) s.Welfare.CheckinMask |= 1 << (d - 1);
             s.Welfare.CheckinRewards.Clear();
-            foreach ((int, int, string, int) r in new[] { (41, 190, "Xu khóa", 1500), (41, 190, "Xu khóa", 3000), (0, 0, "Hoàn Linh Dược", 5), (1, 1, "Kim Đan Dược", 5),
+            foreach ((int, int, string, int) r in new[] { (40, 189, "Xu", 1500), (40, 189, "Xu", 3000), (0, 0, "Hoàn Linh Dược", 5), (1, 1, "Kim Đan Dược", 5),
                 (2, 2, "Búa Sửa Chữa", 5), (415, 171, "Đá cấp 5", 2), (416, 172, "Đá cấp 6", 1), (417, 173, "Đá cấp 7", 1), (39, 188, "Vé may mắn", 1),
                 (7, 7, "Tăng Kinh Nghiệm", 1) })
                 s.Welfare.CheckinRewards.Add(R(r.Item1, r.Item2, r.Item3, r.Item4));
             s.Welfare.FirstChargeMilestones.Clear();
-            s.Welfare.FirstChargeMilestones.Add(M(1, 20000, 0, R(41, 190, "Xu khóa", 50000), R(415, 171, "Đá cấp 5", 2)));
-            s.Welfare.FirstChargeMilestones.Add(M(2, 50000, 0, R(41, 190, "Xu khóa", 150000), R(417, 173, "Đá cấp 7", 3)));
-            s.Welfare.FirstChargeMilestones.Add(M(3, 100000, 0, R(41, 190, "Xu khóa", 250000), R(417, 173, "Đá cấp 7", 3), R(7, 7, "Tăng Kinh Nghiệm", 1)));
+            s.Welfare.FirstChargeMilestones.Add(M(1, 20000, 0, R(40, 189, "Xu", 50000), R(415, 171, "Đá cấp 5", 2)));
+            s.Welfare.FirstChargeMilestones.Add(M(2, 50000, 0, R(40, 189, "Xu", 150000), R(417, 173, "Đá cấp 7", 3)));
+            s.Welfare.FirstChargeMilestones.Add(M(3, 100000, 0, R(40, 189, "Xu", 250000), R(417, 173, "Đá cấp 7", 3), R(7, 7, "Tăng Kinh Nghiệm", 1)));
         }
         /// <summary>Kết quả server vẽ lên mock (toast) sau khi cửa sổ đã mở.</summary>
         static string _welfareToast;
@@ -427,7 +427,7 @@ namespace Games.EditorTools
         {
             WelfareGift G(ulong xu, params (uint id, string name, int qty)[] items)
             {
-                var g = new WelfareGift { XuLock = xu };
+                var g = new WelfareGift { Xu = xu };
                 foreach ((uint id, string name, int qty) in items) g.Items.Add(new WelfareGiftItem(id, name, qty));
                 return g;
             }
@@ -475,12 +475,12 @@ namespace Games.EditorTools
             var p = new PrivilegeState.PrivilegeProgram { Open = true, ProgressLoaded = true, Name = "Nạp tích lũy tháng 12", EndsAt = 1798736399000, Progress = 350 };
             (int need, int state, WelfareState.Reward[] rewards)[] rows =
             {
-                (100, 2, new[] { R(41, 190, "Xu khóa", 50000), R(415, 171, "Đá cấp 5", 2) }),
-                (300, 1, new[] { R(41, 190, "Xu khóa", 150000), R(417, 173, "Đá cấp 7", 3) }),
-                (500, 0, new[] { R(41, 190, "Xu khóa", 250000), R(417, 173, "Đá cấp 7", 3), R(7, 7, "Tăng Kinh Nghiệm", 1) }),
+                (100, 2, new[] { R(40, 189, "Xu", 50000), R(415, 171, "Đá cấp 5", 2) }),
+                (300, 1, new[] { R(40, 189, "Xu", 150000), R(417, 173, "Đá cấp 7", 3) }),
+                (500, 0, new[] { R(40, 189, "Xu", 250000), R(417, 173, "Đá cấp 7", 3), R(7, 7, "Tăng Kinh Nghiệm", 1) }),
                 (1000, 0, new[] { R(419, 175, "Đá cấp 9", 2), R(39, 188, "Vé may mắn", 5) }),
                 (2000, 0, new[] { R(419, 175, "Đá cấp 9", 5), R(7, 7, "Tăng Kinh Nghiệm", 2), R(39, 188, "Vé may mắn", 10) }),
-                (5000, 0, new[] { R(41, 190, "Xu khóa", 2000000), R(419, 175, "Đá cấp 9", 10) }),
+                (5000, 0, new[] { R(40, 189, "Xu", 2000000), R(419, 175, "Đá cấp 9", 10) }),
             };
             for (int i = 0; i < rows.Length; i++)
             {

@@ -14,7 +14,7 @@ const RENOWN: u8 = 7;
 const EFFECTS: [TacticEffect; 8] = [
     TacticEffect::None,
     TacticEffect::MobExp,
-    TacticEffect::MapXuKhoa,
+    TacticEffect::MapXu,
     TacticEffect::RaidPower,
     TacticEffect::RaidTurns,
     TacticEffect::RaidMerit,

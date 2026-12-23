@@ -15,7 +15,7 @@ use game_server::client::spend as sc;
 use game_server::Shared;
 use game_storage::{MemoryStore, PgStore, SpendStats, Store};
 
-/// Đợt quanh giờ thật: mốc 50 Kim (Xu khóa 700), mốc 100 Kim (Bình máu nhỏ ×2 không khoá), mốc 500 Kim.
+/// Đợt quanh giờ thật: mốc 50 Kim (Xu 700), mốc 100 Kim (Bình máu nhỏ ×2 không khoá), mốc 500 Kim.
 fn world() -> Catalog {
     let mut cat = Catalog::builtin();
     cat.welfare = Default::default();
@@ -37,7 +37,7 @@ fn world() -> Catalog {
         event_start: now - 3_600_000,
         event_end: now + 86_400_000,
         milestones: vec![
-            mile(1, 50, vec![item(41, 700, true)]),
+            mile(1, 50, vec![item(40, 700, true)]),
             mile(2, 100, vec![item(1, 2, false)]),
             mile(3, 500, vec![item(40, 9, true)]),
         ],
@@ -85,7 +85,7 @@ async fn flow(store: Arc<dyn Store>, user: &str, name: &str) {
             id,
             Box::new(|p| {
                 p.character.kim = 200;
-                p.character.xu_khoa = 0;
+                p.character.xu = 0;
             }),
         )
         .await
@@ -98,10 +98,10 @@ async fn flow(store: Arc<dyn Store>, user: &str, name: &str) {
     assert_eq!((i.state, i.start, i.end, i.total), (2, event, end, 0));
     assert!(i.note.contains("Mua ở Chợ trời không tính"), "{}", i.note);
     assert_eq!(statuses(&i), [(1, 0), (2, 0), (3, 0)]);
-    assert_eq!(i.rows[0].items, [(41, "Xu khóa".to_string(), 700, false)]);
+    assert_eq!(i.rows[0].items, [(40, "Xu".to_string(), 700, false)]);
 
     // Đổi Kim bằng gói KimExchange: cộng 50, mốc 1 nhận được.
-    let body = client::kim_exchange(102, 1);
+    let body = client::kim_exchange(102, 0);
     let got = exchange(&mut r, &mut w, c2s::KIM_EXCHANGE, &body).await;
     // SpendInfo gửi ở đầu vòng chờ kế tiếp: có thể nằm trong lần đọc sau.
     let more = exchange(&mut r, &mut w, c2s::KIM_MENU, &client::kim_menu(102)).await;
@@ -123,8 +123,8 @@ async fn flow(store: Arc<dyn Store>, user: &str, name: &str) {
     let i = info(&more);
     assert_eq!((i.total, i.rows[1].status), (100, 1));
 
-    // Nhận mốc 1: Xu khóa vào ví; bấm lại thì báo đã nhận, vẫn có SpendInfo.
-    let before = store.character(user).await.unwrap().unwrap().xu_khoa;
+    // Nhận mốc 1: Xu vào ví; bấm lại thì báo đã nhận, vẫn có SpendInfo.
+    let before = store.character(user).await.unwrap().unwrap().xu;
     let got = exchange(&mut r, &mut w, c2s::SPEND_CLAIM, &sc::spend_claim(1)).await;
     assert_eq!(notices(&got), ["Đã nhận 1 phần thưởng"]);
     assert_eq!(statuses(&info(&got)), [(1, 2), (2, 1), (3, 0)]);
@@ -132,7 +132,7 @@ async fn flow(store: Arc<dyn Store>, user: &str, name: &str) {
     assert_eq!(notices(&got), ["Phần thưởng này đã nhận rồi"]);
     assert_eq!(statuses(&info(&got)), [(1, 2), (2, 1), (3, 0)]);
     let c = store.character(user).await.unwrap().unwrap();
-    assert_eq!((c.xu_khoa, c.kim), (before + 700, 100));
+    assert_eq!((c.xu, c.kim), (before + 700, 100));
 
     // Thống kê và người còn quà.
     let needs = [(1, 50), (2, 100), (3, 500)];
@@ -233,7 +233,7 @@ async fn gifts_of_the_old_event_are_announced_at_once() {
         )
         .await
         .unwrap();
-    let body = client::kim_exchange(102, 1);
+    let body = client::kim_exchange(102, 0);
     let mut got = exchange(&mut r, &mut w, c2s::KIM_EXCHANGE, &body).await;
     got.extend(exchange(&mut r, &mut w, c2s::KIM_MENU, &client::kim_menu(102)).await);
     let new = client::mail_new(find(&got, s2c::MAIL_NEW)).unwrap();

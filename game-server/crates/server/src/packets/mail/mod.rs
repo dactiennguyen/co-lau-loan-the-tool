@@ -40,7 +40,6 @@ pub(crate) fn content_body(cat: &Catalog, m: &Mail, now: u64) -> Vec<u8> {
         .u8(m.claimed as u8)
         .u8(m.expired(now) as u8)
         .u64(m.xu)
-        .u64(m.xu_khoa)
         .u64(m.kim)
         .u8(m.items.len() as u8);
     m.items
@@ -154,7 +153,6 @@ pub mod client {
         pub claimed: bool,
         pub expired: bool,
         pub xu: u64,
-        pub xu_khoa: u64,
         pub kim: u64,
         pub items: Vec<MailItemRow>,
     }
@@ -169,7 +167,6 @@ pub mod client {
             claimed: rd.u8()? != 0,
             expired: rd.u8()? != 0,
             xu: rd.u64()?,
-            xu_khoa: rd.u64()?,
             kim: rd.u64()?,
             items: Vec::new(),
         };

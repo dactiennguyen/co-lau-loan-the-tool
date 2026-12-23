@@ -563,7 +563,7 @@ pub mod s2c {
     /// được. Mã chỉ gửi một lần này; server chỉ giữ SHA-256 của nó. Chỉ gửi cho phiên chào bằng giao thức 19.
     pub const LOGIN_TOKEN: u16 = 330;
     /// Giá Đổi tên, Ngoại hình (`docs/rules/profile.md#gói`) [project đặt], trả việc 0 của Profile: `u8 đổi tên bật, u8 tiền, u32
-    /// giá đổi tên, u8 ngoại hình bật, u8 tiền, u32 giá ngoại hình` (tiền: 0 Xu, 1 Xu khóa, 2 Kim). Chỉ gửi khi client hỏi.
+    /// giá đổi tên, u8 ngoại hình bật, u8 tiền, u32 giá ngoại hình` (tiền: 0 Xu, 2 Kim). Chỉ gửi khi client hỏi.
     pub const PROFILE_INFO: u16 = 340;
     /// Đổi tên hay ngoại hình xong (`docs/rules/profile.md#gói`) [project đặt]: `u8 việc (1 tên, 2 ngoại hình), str tên, u8×6
     /// lựa chọn` (tên và khối lựa chọn mới của nhân vật, như khối nhân vật). Chỉ gửi sau Profile việc 1, 2 làm được.

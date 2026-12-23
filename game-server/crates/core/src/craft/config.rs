@@ -226,13 +226,9 @@ pub struct CraftDef {
     pub name: String,
     /// `[mã, số lượng]` mỗi lần làm.
     pub inputs: Vec<(u32, u16)>,
-    /// Phí mỗi lần, trả bằng Xu (hay Xu khóa khi `xu_khoa`).
+    /// Phí mỗi lần, trả bằng Xu.
     #[serde(default)]
     pub xu: u64,
-    /// Phí trả bằng "Xu khóa hoặc Xu" (Bậc I [Đo CR1]): Xu khóa nếu đủ, không thì Xu (thứ tự là project đặt); trả bằng
-    /// Xu khóa thì món ra khoá giao dịch [Đo CR1: "Dùng Xu khóa thì trang bị chế ra khoá giao dịch"].
-    #[serde(default)]
-    pub xu_khoa: bool,
     /// Cấp nhân vật cần.
     #[serde(default)]
     pub level: u16,
@@ -258,8 +254,8 @@ pub struct CraftDef {
     #[serde(default)]
     pub locked: bool,
     /// Tỉ lệ món ra khoá giao dịch, phần vạn (10 000 = luôn khoá, 0 = không khoá; project đặt 10/12 theo yêu cầu người
-    /// dùng, như % không khoá của rương rơi). Trống: theo `locked` ([`Self::lock_odds`]). Trả phí bằng Xu khóa hay lấy phải
-    /// bản khoá của `lock_from` thì vẫn luôn khoá.
+    /// dùng, như % không khoá của rương rơi). Trống: theo `locked` ([`Self::lock_odds`]). Lấy phải bản khoá của
+    /// `lock_from` thì vẫn luôn khoá.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lock_rate: Option<u16>,
     /// Lấy phải bản khoá giao dịch của một trong các nguyên liệu này (bản khoá lấy trước) thì món ra khoá [Đo CR1 lời cửa
@@ -334,9 +330,6 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
             if cat.item(id).is_none() || q == 0 || q > QTY_MAX {
                 out.push(format!("{at}: nguyên liệu {id} ×{q} không hợp lệ"));
             }
-        }
-        if c.xu_khoa && c.xu == 0 {
-            out.push(format!("{at}: xu_khoa cần phí xu > 0"));
         }
         if c.lock_rate.is_some_and(|r| r > LOCK_SCALE) {
             out.push(format!("{at}: lock_rate 0–{LOCK_SCALE}"));

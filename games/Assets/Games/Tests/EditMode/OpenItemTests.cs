@@ -43,7 +43,7 @@ namespace Games.Tests
         {
             var rig = new Rig();
             var s = new HudState();
-            s.Items.OpenFees[3] = new ItemState.OpenFee { Fee = 1, Currency = 1 }; // bảng của nguồn giả
+            s.Items.OpenFees[3] = new ItemState.OpenFee { Fee = 1, Currency = ItemActionSpec.OpenFee.CurrencyXu }; // bảng của nguồn giả
             rig.Source.Fill(s, null);
             Assert.IsEmpty(s.Items.OpenFees, "Online không dùng bảng giả");
             Assert.AreEqual(1, rig.Sent.Count);
@@ -53,14 +53,14 @@ namespace Games.Tests
 
             rig.Push(Opcodes.S2C.OpenFees, OpenMessages.OpenFees(new[]
             {
-                new OpenFeeRow(10003, 500, OpenFeeRow.XuLock),
+                new OpenFeeRow(10003, 500, OpenFeeRow.Xu),
                 new OpenFeeRow(5, 5000, OpenFeeRow.Xu),
                 new OpenFeeRow(642, 10, OpenFeeRow.Kim),
             }));
             Assert.AreEqual(3, s.Items.OpenFees.Count, "bảng tới sau Fill vẫn vào HudState");
-            Assert.AreEqual((500, ItemActionSpec.OpenFee.CurrencyXuLock), (s.Items.OpenFees[3].Fee, s.Items.OpenFees[3].Currency), "10003 của server = Trứng Gà 3");
+            Assert.AreEqual((500, ItemActionSpec.OpenFee.CurrencyXu), (s.Items.OpenFees[3].Fee, s.Items.OpenFees[3].Currency), "10003 của server = Trứng Gà 3");
             Assert.AreEqual((5000, ItemActionSpec.OpenFee.CurrencyXu), (s.Items.OpenFees[5].Fee, s.Items.OpenFees[5].Currency));
-            Assert.AreEqual(ItemActionSpec.OpenFee.Free, Games.Core.Items.ItemSlotRules.OpenCheck(s.Items.OpenFees[642].Fee, s.Items.OpenFees[642].Currency, 0, 0),
+            Assert.AreEqual(ItemActionSpec.OpenFee.Free, Games.Core.Items.ItemSlotRules.OpenCheck(s.Items.OpenFees[642].Fee, s.Items.OpenFees[642].Currency, 0),
                 "Kim: game gốc không có, không hỏi (server tự kiểm)");
 
             var fresh = new HudState();

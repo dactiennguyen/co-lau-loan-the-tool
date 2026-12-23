@@ -21,15 +21,13 @@ namespace Games.Tests
         [Test]
         public void Menu_labels_pick_the_server_shops()
         {
-            Assert.AreEqual("Vũ khí [Xu khóa]", ShopRules.Normalize("Vũ khí\n[Xu khóa]"));
+            Assert.AreEqual("Vũ khí [Xu]", ShopRules.Normalize("Vũ khí\n[Xu]"));
             Assert.AreEqual(0, ShopRules.ShopId("Vũ khí\n[Xu]"));
-            Assert.AreEqual(7, ShopRules.ShopId("Vũ khí\n[Xu khóa]"));
             Assert.AreEqual(6, ShopRules.ShopId("Dược phẩm"));
             Assert.AreEqual(8, ShopRules.ShopId("Cửa hàng [Kim]"));
             Assert.AreEqual(2, ShopRules.ShopId("Nón Nữ\r\n[Xu]"));
-            Assert.AreEqual(13, ShopRules.ShopId("Nhẫn\n[Xu khóa]"));
+            Assert.AreEqual(5, ShopRules.ShopId("Nhẫn\n[Xu]"));
             Assert.AreEqual(5, ShopRules.ShopId("Trang sức\n[Xu]"), "open beta: Nhẫn đổi tên Trang sức");
-            Assert.AreEqual(13, ShopRules.ShopId("Trang sức\n[Xu khóa]"));
             Assert.AreEqual(-1, ShopRules.ShopId("Vũ khí"), "menu cha không phải cửa hàng");
             Assert.AreEqual(-1, ShopRules.ShopId("Nâng cấp [Thường]"));
             Assert.AreEqual(-1, ShopRules.ShopId(""));
@@ -48,14 +46,14 @@ namespace Games.Tests
         public void Titles_are_the_original_table_names()
         {
             Assert.AreEqual("Vật Phẩm", ShopRules.Title(new ShopTab { Id = 6, Name = "Dược phẩm" }));
-            Assert.AreEqual("Nón Nam", ShopRules.Title(new ShopTab { Id = 9, Name = "Nón Nam [Xu khóa]" }));
-            Assert.AreEqual("Vũ Khí", ShopRules.Title(new ShopTab { Id = 7 }));
+            Assert.AreEqual("Nón Nam", ShopRules.Title(new ShopTab { Id = 1, Name = "Nón Nam [Xu]" }));
+            Assert.AreEqual("Vũ Khí", ShopRules.Title(new ShopTab { Id = 0 }));
             Assert.AreEqual("Trang sức", ShopRules.Title(new ShopTab { Id = 5, Name = "Trang sức [Xu]" }));
             Assert.AreEqual("Cửa hàng", ShopRules.Title(new ShopTab { Id = 65535, Name = "Cửa hàng" }));
             Assert.AreEqual(ShopSpec.DefaultTitle, ShopRules.Title(null));
         }
 
-        /// <summary>Số lượng tối đa như <c>sqhy.a(IIIIJ)</c> giả lập (Xu khóa 2000, giá 120, chồng 99 → 16).</summary>
+        /// <summary>Số lượng tối đa như <c>sqhy.a(IIIIJ)</c> giả lập (tiền 2000, giá 120, chồng 99 → 16).</summary>
         [Test]
         public void Quantity_follows_sqhy()
         {
@@ -64,9 +62,9 @@ namespace Games.Tests
             Assert.AreEqual(16, ShopRules.MaxQuantity(99, 120, 2000));
             Assert.AreEqual(1, ShopRules.MaxQuantity(99, 120, 0), "không đủ tiền vẫn là 1");
             Assert.AreEqual(99, ShopRules.MaxQuantity(99, 120, 300000), "chặn ở chồng");
-            Assert.AreEqual(2000L, ShopRules.Money(ShopCurrency.XuLock, 5, 2000, 7));
-            Assert.AreEqual(7L, ShopRules.Money(ShopCurrency.Kim, 5, 2000, 7));
-            Assert.AreEqual(12L, ShopRules.Money(ShopCurrency.Item, 5, 2000, 7, 12), "trả vật phẩm: số trong túi");
+            Assert.AreEqual(2000L, ShopRules.Money(ShopCurrency.Xu, 2000, 7));
+            Assert.AreEqual(7L, ShopRules.Money(ShopCurrency.Kim, 2000, 7));
+            Assert.AreEqual(12L, ShopRules.Money(ShopCurrency.Item, 2000, 7, 12), "trả vật phẩm: số trong túi");
             Assert.AreEqual(3, ShopRules.ParseQuantity(" 3 ", 16));
             Assert.IsNull(ShopRules.ParseQuantity("0", 16));
             Assert.IsNull(ShopRules.ParseQuantity("17", 16));
@@ -114,8 +112,8 @@ namespace Games.Tests
             Assert.AreEqual((2, 1, 99), (ShopRules.CapWeekly(99, two), ShopRules.CapWeekly(99, none), ShopRules.CapWeekly(99, free)));
             Assert.AreEqual(2, ShopRules.MaxQuantity(two, 999, 0), "trả vật phẩm: không xét số trong túi, chỉ cắt theo lượt");
             Assert.AreEqual(16, ShopRules.MaxQuantity(free, 99, 2000));
-            Assert.AreEqual((true, true, false), (ShopRules.BuysLocked(two), ShopRules.BuysLocked(new ShopRow { Currency = ShopCurrency.XuLock }),
-                ShopRules.BuysLocked(free)));
+            Assert.AreEqual((true, false, false), (ShopRules.BuysLocked(two), ShopRules.BuysLocked(new ShopRow { Currency = ShopCurrency.Kim }),
+                ShopRules.BuysLocked(free)), "chỉ dòng trả bằng vật phẩm ra đồ khoá");
 
             var bag = new List<ItemStack>
             {
@@ -144,7 +142,7 @@ namespace Games.Tests
 
             var list = new ShopList { Npc = 106, NpcName = "Lái Buôn" };
             list.Shops.Add(new ShopTab { Id = 6, Name = "Dược phẩm" });
-            list.Shops[0].Rows.Add(new ShopRow { Slot = 4, ItemId = 0, Name = "Hoàn Linh Dược", Currency = ShopCurrency.XuLock, Price = 1000 });
+            list.Shops[0].Rows.Add(new ShopRow { Slot = 4, ItemId = 0, Name = "Hoàn Linh Dược", Currency = ShopCurrency.Xu, Price = 1000 });
             router.Dispatch(new Frame(Opcodes.S2C.Shop, ShopMessages.Shop(list)));
             ShopList kept = shop.TakeShop();
             Assert.AreEqual(("Lái Buôn", 6, 1000ul), (kept.NpcName, kept.Shops[0].Id, kept.Shops[0].Rows[0].Price));

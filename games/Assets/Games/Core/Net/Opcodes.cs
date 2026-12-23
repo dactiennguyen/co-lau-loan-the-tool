@@ -48,21 +48,26 @@ namespace Games.Core.Net
         /// 18 (Tranh Bá Sứ Quân, docs/remake/clan-war-plan.md mục 14): C2S ClanWar 310, S2C ClanWarState 310, ClanWarBoard 311; BXH thêm tab
         /// 12, 13 (dòng là sứ quân). Ở chiến trường M32 giai đoạn Tàn Sát, DuelInvite mở trận ngay: người bị đánh nhận DuelStart không qua
         /// DuelInvited. Không gói cũ nào đổi byte; server nhận cả client 17 (không vào được Tranh Bá).
-        /// 19, hai việc, không gói cũ nào đổi byte. Server cũ (18) từ chối Hello 19: client chào lại bằng <see cref="MinServerProtocol"/>.
+        /// 19, hai việc, không gói cũ nào đổi byte.
         /// Từ chối có gói riêng (game-server/docs/rules/protocol.md#từ-chối-một-yêu-cầu): S2C Refused 254 (<c>u16 opcode c2s bị từ
         /// chối</c>) ngay sau Notice mang lời từ chối, chỉ gửi cho client 19; với server 18 client đoán lời từ chối theo Notice như trước
         /// (<see cref="PendingRequests"/>). Ghi nhớ máy (game-server/docs/rules/remember.md): C2S LoginToken 330, RememberDevice 331,
         /// ForgetDevice 332, S2C LoginToken 330; sau lần đăng nhập đúng mật khẩu, bản này xin một mã ghi nhớ riêng của máy rồi tự nối
         /// lại và "Ghi nhớ đăng nhập" bằng mã đó, không giữ và không gửi lại mật khẩu.
+        /// 20 (chỉ còn Xu và Kim, bỏ loại tiền khoá của game gốc: mã tiền 1, món #41; game-server/docs/rules/protocol.md). Gói cũ đổi
+        /// byte nên server và bản Game phải lên cùng lúc, server cũ hơn không chơi được (<see cref="MinServerProtocol"/>): CharacterInfo
+        /// bỏ <c>u64</c> trước <c>u64 Kim</c>; MailContent bỏ <c>u64</c> giữa <c>u64 Xu</c> và <c>u64 Kim</c>; mỗi công thức CraftList bỏ
+        /// <c>u8</c> sau <c>u64 Xu</c>; C2S SmithFuse bỏ <c>u8 cửa sổ</c> sau <c>u8 việc</c>. Giữ byte, đổi nghĩa: <c>u64</c> tiền của mỗi
+        /// quà WelfareInfo là Xu; <c>u8 %</c> thứ nhất của mỗi châu (Clan loại 31) là % Xu nhặt được.
         /// </summary>
-        public const int ProtocolVersion = 19;
+        public const int ProtocolVersion = 20;
 
         /// <summary>
-        /// Số giao thức cũ nhất của server mà bản game này còn chơi được: server chưa lên <see cref="ProtocolVersion"/> trả Error cho Hello
-        /// số mới, client chào lại bằng số này (<see cref="GameConnection.ConnectAsync"/>), rồi mọi tính năng của số mới hơn tự tắt theo
-        /// số đã bắt tay ở <see cref="NetClient.ServerVersion"/>.
+        /// Số giao thức cũ nhất của server mà bản game này còn chơi được. Bằng <see cref="ProtocolVersion"/>: giao thức 20 đổi byte của
+        /// gói cũ nên không chào lại bằng số cũ hơn. Các nhánh hỏi <see cref="RefusedProtocol"/>, <see cref="LoginTokenProtocol"/> theo số
+        /// đã bắt tay (<see cref="NetClient.ServerVersion"/>) vì thế luôn đi nhánh mới.
         /// </summary>
-        public const int MinServerProtocol = 18;
+        public const int MinServerProtocol = ProtocolVersion;
 
         /// <summary>Từ số này server báo từ chối bằng gói Refused; số cũ hơn chỉ có Notice (đoán theo hạn chờ như trước).</summary>
         public const int RefusedProtocol = 19;

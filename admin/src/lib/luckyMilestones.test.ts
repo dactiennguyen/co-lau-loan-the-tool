@@ -20,7 +20,7 @@ import {
 /** Giờ Việt Nam thành ms Unix. */
 const vn = (iso: string) => Date.parse(`${iso}+07:00`)
 
-const ms = (id: number, need: number, items = [{ item: 41, qty: 1_000, locked: true }]): LuckyMilestone => ({ id, need, items })
+const ms = (id: number, need: number, items = [{ item: 40, qty: 1_000, locked: true }]): LuckyMilestone => ({ id, need, items })
 
 const rules = (patch: Partial<{ event_start: number; event_end: number; milestones: LuckyMilestone[]; daily_max: number }> = {}) => ({
   event_start: vn('2026-12-10T00:00:00'),
@@ -65,12 +65,12 @@ test('needError, itemError: biên và trùng', () => {
   assert.equal(needError(list, 3), null)
   assert.ok(needError(list, 4))
   const items = [
-    { item: 41, qty: 1_000_000, locked: true },
-    { item: 41, qty: 5, locked: false },
-    { item: 415, qty: 999, locked: true },
-    { item: 415, qty: 1, locked: false },
-    { item: 415, qty: 2, locked: true },
-    { item: 416, qty: 1_000, locked: true },
+    { item: 40, qty: 1_000_000, locked: true },
+    { item: 40, qty: 5, locked: false },
+    { item: 405, qty: 999, locked: true },
+    { item: 405, qty: 1, locked: false },
+    { item: 405, qty: 2, locked: true },
+    { item: 406, qty: 1_000, locked: true },
     { item: 40, qty: 0, locked: true },
     { item: 99_999, qty: 1, locked: true },
   ]
@@ -118,7 +118,7 @@ test('nextId, newMilestone, sortByNeed', () => {
   assert.equal(nextId([ms(1, 5)], 3), 4, 'mốc 2, 3 đã xoá: không lấy lại id 2 hay 3')
   assert.equal(nextId([ms(9, 5)], 3), 10)
   assert.equal(newMilestone([ms(1, 5)], 3).id, 4)
-  assert.deepEqual(newMilestone([]), { id: 1, need: 10, items: [{ item: 41, qty: 1_000, locked: true }] })
+  assert.deepEqual(newMilestone([]), { id: 1, need: 10, items: [{ item: 40, qty: 1_000, locked: true }] })
   assert.deepEqual(newMilestone([ms(2, 40), ms(5, 25)]).need, 50)
   const list = [ms(3, 50), ms(1, 20), ms(2, 20)]
   assert.deepEqual(sortByNeed(list).map((m) => m.id), [1, 2, 3])
@@ -126,18 +126,18 @@ test('nextId, newMilestone, sortByNeed', () => {
 })
 
 test('milestonesValue: cộng mốc đạt được, món chưa có giá tính 0 và đánh dấu ước', () => {
-  const list = [ms(1, 20, [{ item: 41, qty: 1_000, locked: true }, { item: 415, qty: 2, locked: true }]), ms(2, 50, [{ item: 999, qty: 1, locked: true }])]
-  const price = (id: number) => (id === 41 ? 1 : id === 415 ? 300 : null)
+  const list = [ms(1, 20, [{ item: 40, qty: 1_000, locked: true }, { item: 405, qty: 2, locked: true }]), ms(2, 50, [{ item: 999, qty: 1, locked: true }])]
+  const price = (id: number) => (id === 40 ? 1 : id === 405 ? 300 : null)
   assert.deepEqual(milestonesValue(list, 19, price), { xu: 0, rough: false, count: 0 })
   assert.deepEqual(milestonesValue(list, 20, price), { xu: 1_600, rough: false, count: 1 })
   assert.deepEqual(milestonesValue(list, 50, price), { xu: 1_600, rough: true, count: 2 })
 })
 
 test('SPEND_KIND: Mốc tiêu Kim báo lỗi theo Kim, tiền tới 100 triệu, mốc mới cách 100 Kim', () => {
-  const big = [{ item: 41, qty: 5_000_000, locked: true }]
+  const big = [{ item: 40, qty: 5_000_000, locked: true }]
   assert.ok(itemError(big, 0))
   assert.equal(itemError(big, 0, undefined, SPEND_KIND), null)
-  assert.ok(itemError([{ item: 41, qty: 100_000_001, locked: true }], 0, undefined, SPEND_KIND))
+  assert.ok(itemError([{ item: 40, qty: 100_000_001, locked: true }], 0, undefined, SPEND_KIND))
   assert.match(needError([ms(1, 0)], 0, SPEND_KIND) ?? '', /Kim$/)
   assert.match(milestoneProblems(rules({ milestones: [ms(1, 40, [])] }), undefined, SPEND_KIND).join(), /Mốc 40 Kim: chưa có quà/)
   assert.deepEqual([newMilestone([ms(3, 400)], 8, SPEND_KIND)].map((m) => [m.id, m.need]), [[9, 500]])

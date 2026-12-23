@@ -48,7 +48,6 @@ const HELD_AT = { bag: 'trong túi', stash: 'trong Kho đồ', worn: 'đang mặ
 function Preview({ p }: { p: RestoreResult }) {
   const money = [
     p.xu ? `${formatCount(p.xu)} Xu` : '',
-    p.xuKhoa ? `${formatCount(p.xuKhoa)} Xu khóa` : '',
     p.kim ? `${formatCount(p.kim)} Kim` : '',
   ].filter(Boolean)
   return (
@@ -125,7 +124,7 @@ export function RestoreModal({ playerId, target, onClose }: { playerId: number; 
     onClose()
   }
   const p = preview.data
-  const empty = !p || (!p.items.length && !p.xu && !p.xuKhoa && !p.kim)
+  const empty = !p || (!p.items.length && !p.xu && !p.kim)
   const reasonOk = reason.trim().length > 0 && reason.trim().length <= LIMITS.reasonMax
   return (
     <Modal
@@ -146,7 +145,7 @@ export function RestoreModal({ playerId, target, onClose }: { playerId: number; 
           </Typography.Text>
           {action && (
             <Checkbox checked={refundCost} onChange={(e) => setRefundCost(e.target.checked)}>
-              Hoàn cả tiền đã trả (Xu, Xu khóa, Kim của lần này)
+              Hoàn cả tiền đã trả (Xu, Kim của lần này)
             </Checkbox>
           )}
           {preview.isFetching && !p && <Spin />}

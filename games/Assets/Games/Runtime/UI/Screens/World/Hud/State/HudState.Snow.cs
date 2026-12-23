@@ -26,7 +26,7 @@ namespace Games.UI.Screens
             return n;
         }
 
-        /// <summary>Tiền theo mã của gói tin: 0 Xu, 1 Xu khóa, 2 Kim.</summary>
-        public long Purse(int currency) => currency == 2 ? Money.Kim : currency == 1 ? Money.XuLock : Money.Xu;
+        /// <summary>Tiền theo mã của gói tin: 0 Xu, 2 Kim.</summary>
+        public long Purse(int currency) => currency == 2 ? Money.Kim : Money.Xu;
     }
 }

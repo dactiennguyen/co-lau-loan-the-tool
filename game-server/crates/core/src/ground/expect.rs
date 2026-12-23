@@ -5,13 +5,13 @@ use serde::Serialize;
 
 use super::band_of;
 use crate::data::{Catalog, MobDef};
-use crate::wallet::{Currency, MONEY_XU_KHOA};
+use crate::wallet::{Currency, MONEY_XU};
 
-/// Hệ số của sự kiện đang chạy: `xu_khoa_percent` nhân số Xu khóa mỗi đống của bảng nhóm cấp quái, `drop_percent`
-/// nhân tỉ lệ ra của mỗi dòng rơi (chặn ở 100%), trừ dòng chỉ có Xu khóa.
+/// Hệ số của sự kiện đang chạy: `xu_percent` nhân số Xu mỗi đống của bảng nhóm cấp quái, `drop_percent`
+/// nhân tỉ lệ ra của mỗi dòng rơi (chặn ở 100%), trừ dòng chỉ có Xu.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Rates {
-    pub xu_khoa_percent: u32,
+    pub xu_percent: u32,
     pub drop_percent: u32,
 }
 
@@ -19,22 +19,22 @@ impl Rates {
     /// Như `world.toml`, không có sự kiện.
     pub fn of(cat: &Catalog) -> Self {
         Self {
-            xu_khoa_percent: cat.ground.xu_khoa_percent,
+            xu_percent: cat.ground.xu_percent,
             drop_percent: 100,
         }
     }
 
-    /// Tỉ lệ ra của một dòng. `xu_khoa_only`: dòng chỉ có Xu khóa (đã có `xu_khoa_percent` riêng).
-    pub fn chance(&self, base: f64, xu_khoa_only: bool) -> f64 {
-        if self.drop_percent == 100 || xu_khoa_only {
+    /// Tỉ lệ ra của một dòng. `xu_only`: dòng chỉ có Xu (đã có `xu_percent` riêng).
+    pub fn chance(&self, base: f64, xu_only: bool) -> f64 {
+        if self.drop_percent == 100 || xu_only {
             base
         } else {
             (base * self.drop_percent as f64 / 100.0).min(1.0)
         }
     }
 
-    pub(crate) fn xu_khoa(&self, qty: u32) -> u32 {
-        (qty as u64 * self.xu_khoa_percent as u64 / 100).clamp(1, u32::MAX as u64) as u32
+    pub(crate) fn xu(&self, qty: u32) -> u32 {
+        (qty as u64 * self.xu_percent as u64 / 100).clamp(1, u32::MAX as u64) as u32
     }
 }
 
@@ -52,7 +52,7 @@ pub struct ExpectRow {
     pub gear_level: Option<u16>,
     pub min: u32,
     pub max: u32,
-    /// Số lượng trung bình khi ra (Xu khóa đã nhân `xu_khoa_percent`).
+    /// Số lượng trung bình khi ra (Xu đã nhân `xu_percent`).
     pub avg_qty: f64,
     /// Phẩm chất của dòng (trang bị, khi không có bảng phẩm chất theo cấp).
     pub quality: u8,
@@ -76,8 +76,6 @@ pub struct Expect {
     /// Nhóm cấp quái dùng (`None` khi không có nhóm nào chứa cấp này).
     pub band: Option<(u16, u16)>,
     pub rows: Vec<ExpectRow>,
-    /// Xu khóa trung bình mỗi trận thắng.
-    pub xu_khoa: f64,
     /// Xu trung bình mỗi trận thắng.
     pub xu: f64,
     /// Số món (không tính tiền) trung bình mỗi trận thắng.
@@ -123,13 +121,13 @@ pub fn quality_odds(
     out
 }
 
-/// Trung bình của `clamp(q × xu_khoa_percent / 100, 1)` với `q` đều trong `min..=max` (đoạn lớn: xấp xỉ trung điểm).
-fn xu_khoa_avg(rates: Rates, min: u32, max: u32) -> f64 {
+/// Trung bình của `clamp(q × xu_percent / 100, 1)` với `q` đều trong `min..=max` (đoạn lớn: xấp xỉ trung điểm).
+fn xu_avg(rates: Rates, min: u32, max: u32) -> f64 {
     let span = max.saturating_sub(min) as u64 + 1;
     if span <= 10_000 {
-        (min..=max).map(|q| rates.xu_khoa(q) as f64).sum::<f64>() / span as f64
+        (min..=max).map(|q| rates.xu(q) as f64).sum::<f64>() / span as f64
     } else {
-        rates.xu_khoa((min / 2).saturating_add(max / 2)) as f64
+        rates.xu((min / 2).saturating_add(max / 2)) as f64
     }
 }
 
@@ -145,11 +143,11 @@ pub fn expect(cat: &Catalog, mob: &MobDef, rates: Rates) -> Expect {
     };
     let total: f64 = mob.drops.iter().map(|d| d.chance.max(0.0)).sum::<f64>() + none_weight;
     for d in &mob.drops {
-        let only_xk = d.item == MONEY_XU_KHOA;
+        let only_xu = d.item == MONEY_XU;
         rows.push(ExpectRow {
             source: "mob",
             chance: if !mob.drop_one {
-                rates.chance(d.chance, only_xk)
+                rates.chance(d.chance, only_xu)
             } else if total > 0.0 {
                 d.chance.max(0.0) / total
             } else {
@@ -176,16 +174,16 @@ pub fn expect(cat: &Catalog, mob: &MobDef, rates: Rates) -> Expect {
             if pool.is_empty() {
                 continue;
             }
-            let only_xk = pool.iter().all(|&i| i == MONEY_XU_KHOA);
+            let only_xu = pool.iter().all(|&i| i == MONEY_XU);
             rows.push(ExpectRow {
                 source: "band",
-                chance: crate::luyen_nguc::scale_chance(rates.chance(r.chance, only_xk), band_pct),
+                chance: crate::luyen_nguc::scale_chance(rates.chance(r.chance, only_xu), band_pct),
                 items: pool.into_owned(),
                 gear_level: r.gear_level,
                 min: r.min,
                 max: r.max,
-                avg_qty: if only_xk {
-                    xu_khoa_avg(rates, r.min, r.max)
+                avg_qty: if only_xu {
+                    xu_avg(rates, r.min, r.max)
                 } else {
                     (r.min as f64 + r.max as f64) / 2.0
                 },
@@ -212,8 +210,8 @@ pub fn expect(cat: &Catalog, mob: &MobDef, rates: Rates) -> Expect {
                             gear_level: None,
                             min: o.min,
                             max: o.max,
-                            avg_qty: if o.item == MONEY_XU_KHOA {
-                                xu_khoa_avg(rates, o.min, o.max)
+                            avg_qty: if o.item == MONEY_XU {
+                                xu_avg(rates, o.min, o.max)
                             } else {
                                 (o.min as f64 + o.max as f64) / 2.0
                             },
@@ -229,7 +227,7 @@ pub fn expect(cat: &Catalog, mob: &MobDef, rates: Rates) -> Expect {
                 if pool.is_empty() {
                     continue;
                 }
-                let only_xk = pool.iter().all(|&i| i == MONEY_XU_KHOA);
+                let only_xu = pool.iter().all(|&i| i == MONEY_XU);
                 rows.push(ExpectRow {
                     source: "band",
                     chance: odds.chance * share,
@@ -237,8 +235,8 @@ pub fn expect(cat: &Catalog, mob: &MobDef, rates: Rates) -> Expect {
                     gear_level: g.gear_level,
                     min: g.min,
                     max: g.max,
-                    avg_qty: if only_xk {
-                        xu_khoa_avg(rates, g.min, g.max)
+                    avg_qty: if only_xu {
+                        xu_avg(rates, g.min, g.max)
                     } else {
                         (g.min as f64 + g.max as f64) / 2.0
                     },
@@ -255,7 +253,6 @@ pub fn expect(cat: &Catalog, mob: &MobDef, rates: Rates) -> Expect {
         mob_level: mob.level,
         band: b.map(|b| (b.min_level, b.max_level)),
         rows: Vec::new(),
-        xu_khoa: 0.0,
         xu: 0.0,
         items: 0.0,
         any_item: 0.0,
@@ -278,17 +275,16 @@ pub fn expect(cat: &Catalog, mob: &MobDef, rates: Rates) -> Expect {
             let share = row.chance / n;
             let plain = (row.min as f64 + row.max as f64) / 2.0;
             match Currency::of_item(id) {
-                Some(Currency::XuKhoa) => {
+                Some(Currency::Xu) => {
                     // Bảng nhóm cấp nhân % sự kiện; rơi riêng của quái thì không (như `roll_with`).
-                    out.xu_khoa += share
+                    out.xu += share
                         * if row.source == "band" {
-                            xu_khoa_avg(rates, row.min, row.max)
+                            xu_avg(rates, row.min, row.max)
                         } else {
                             plain
                         };
                 }
-                Some(Currency::Xu) => out.xu += share * plain,
-                Some(_) => {}
+                Some(Currency::Kim) => {}
                 None => {
                     p_item += share;
                     out.items += share * plain;
@@ -343,8 +339,8 @@ pub fn per_item(e: &Expect, rates: Rates) -> std::collections::BTreeMap<u32, f64
     for row in &e.rows {
         let share = row.chance / row.items.len().max(1) as f64;
         for &id in &row.items {
-            let qty = if id == MONEY_XU_KHOA && row.source == "band" {
-                xu_khoa_avg(rates, row.min, row.max)
+            let qty = if id == MONEY_XU && row.source == "band" {
+                xu_avg(rates, row.min, row.max)
             } else {
                 (row.min as f64 + row.max as f64) / 2.0
             };

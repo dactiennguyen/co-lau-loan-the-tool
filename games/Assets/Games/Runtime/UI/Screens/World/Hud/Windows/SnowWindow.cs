@@ -378,11 +378,11 @@ namespace Games.UI.Screens
             var counts = new System.Text.StringBuilder();
             foreach (SnowRecipe r in Info.Recipes)
                 foreach (LuckyCard m in r.Materials) counts.Append(S.Carried(m.ItemId)).Append(' ');
-            return (Info, counts.ToString(), S.Carried(Info.Token.ItemId), S.Carried(Info.SnowItem), S.Money.Xu, S.Money.XuLock, S.Money.Kim, S.SnowRanking, S.SnowLimits);
+            return (Info, counts.ToString(), S.Carried(Info.Token.ItemId), S.Carried(Info.SnowItem), S.Money.Xu, S.Money.Kim, S.SnowRanking, S.SnowLimits);
         }
 
         static string Currency(int currency) =>
-            L.T(currency == 2 ? "common.currency.kim" : currency == 1 ? "common.currency.xu_locked" : "common.currency.xu");
+            L.T(currency == 2 ? "common.currency.kim" : "common.currency.xu");
 
         static long Long(ulong v) => (long)Math.Min(v, long.MaxValue);
     }

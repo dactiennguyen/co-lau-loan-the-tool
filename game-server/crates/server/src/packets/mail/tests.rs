@@ -14,7 +14,7 @@ fn packets_read_back() {
         sender: SYSTEM.into(),
         sent_at: 1_000,
         expires_at: Some(2_000),
-        xu_khoa: 1_000_000,
+        xu: 1_000_000,
         items: vec![MailItem::grant(&cat, Grant::locked(7, 1))],
         ..Default::default()
     };
@@ -28,10 +28,7 @@ fn packets_read_back() {
         6273
     );
     let c = client::mail_content(&content_body(&cat, &m, 0)).unwrap();
-    assert_eq!(
-        (c.xu_khoa, c.body.as_str()),
-        (1_000_000, "Chào mừng Sứ Quân")
-    );
+    assert_eq!((c.xu, c.body.as_str()), (1_000_000, "Chào mừng Sứ Quân"));
     assert_eq!(
         (c.items[0].name.as_str(), c.items[0].qty, c.items[0].locked),
         ("Tăng Kinh Nghiệm", 1, true)

@@ -11,7 +11,7 @@ use crate::wallet::Currency;
 
 /// Số đợt đã đóng luôn giữ lại (`SpendRules::closed`); đợt cũ hơn chỉ bỏ khi không còn ai chờ quà (`SpendRules::spare_closed`).
 const CLOSED_KEPT: usize = 5;
-/// Tiền nhiều nhất của một món quà (game gốc có mốc 5.000.000 Xu khóa).
+/// Tiền nhiều nhất của một món quà (game gốc có mốc 5.000.000).
 pub const MONEY_MAX: u32 = 100_000_000;
 /// Id mốc lớn nhất: `character_welfare.spend_claimed` là INTEGER. Id 0 là "mọi mốc" trong gói SpendClaim (`super::ALL`).
 const ID_MAX: u32 = i32::MAX as u32;
@@ -76,7 +76,7 @@ pub struct SpendRules {
     pub open: bool,
     #[serde(default = "yes")]
     pub craft: bool,
-    /// Đổi Kim lấy Xu, Xu khóa ở Hương Lão.
+    /// Đổi Kim lấy Xu ở Hương Lão.
     #[serde(default = "yes")]
     pub exchange: bool,
     /// Sự kiện Noel; bản đã lưu trước khi có ô này thì tính.

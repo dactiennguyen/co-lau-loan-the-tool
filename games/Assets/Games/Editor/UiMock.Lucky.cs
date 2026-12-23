@@ -53,13 +53,13 @@ namespace Games.EditorTools
         /// <summary>20 mốc, mỗi mốc 10 món (tên dài), đã lật 1.234 lượt: các mốc tới 1.200 đã gửi.</summary>
         static LuckyBoard.MilestoneEvent ManyMilestones(long startMs, long endMs)
         {
-            int[] ids = { 41, 415, 416, 417, 0, 1, 2, 7, 35, LuckyBoard.Ticket };
+            int[] ids = { 40, 415, 416, 417, 0, 1, 2, 7, 35, LuckyBoard.Ticket };
             var list = new System.Collections.Generic.List<LuckyBoard.Milestone>();
             for (int i = 0; i < 20; i++)
             {
                 var items = new System.Collections.Generic.List<LuckyBoard.Card>();
                 for (int k = 0; k < ids.Length; k++)
-                    items.Add(new LuckyBoard.Card(ids[k], ItemArt.Catalog?.Get(ids[k])?.name ?? ids[k].ToString(), k == 0 ? 20000 : k + 1, ids[k] != 41));
+                    items.Add(new LuckyBoard.Card(ids[k], ItemArt.Catalog?.Get(ids[k])?.name ?? ids[k].ToString(), k == 0 ? 20000 : k + 1, ids[k] != 40));
                 int need = 100 * (i + 1);
                 list.Add(new LuckyBoard.Milestone(i + 1, need, need <= 1234, items));
             }

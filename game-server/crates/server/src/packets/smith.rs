@@ -212,9 +212,9 @@ pub mod client {
         stones(w, stone_slots).into_bytes()
     }
 
-    /// SmithFuse: `xu_mode` là cửa sổ [Xu] (false là [Xu khóa]).
-    pub fn smith_fuse(start: bool, xu_mode: bool, stone_slots: &[(u8, u16)]) -> Vec<u8> {
-        stones(Writer::new().u8(start as u8).u8(xu_mode as u8), stone_slots).into_bytes()
+    /// SmithFuse.
+    pub fn smith_fuse(start: bool, stone_slots: &[(u8, u16)]) -> Vec<u8> {
+        stones(Writer::new().u8(start as u8), stone_slots).into_bytes()
     }
 
     /// Ghép bùa: `(ô, số bùa)`.

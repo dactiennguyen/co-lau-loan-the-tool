@@ -53,5 +53,4 @@ mail_roam_title = "Quà chia %{boss}"
 mail_roam_body = "Bạn đứng hạng %{rank}/%{players} về sát thương (%{damage}) khi hạ %{boss} ngày %{day}/%{month}/%{year}"
 # Dòng quà ở BossReward.
 prize_xu = "%{amount} Xu"
-prize_xu_khoa = "%{amount} Xu khóa"
 prize_item = "%{qty} %{item}"

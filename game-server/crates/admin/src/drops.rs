@@ -114,7 +114,7 @@ pub struct ExpectRowOut {
     pub gear_level: Option<u16>,
     pub min: u32,
     pub max: u32,
-    /// Số lượng trung bình khi ra (Xu khóa đã nhân % sự kiện).
+    /// Số lượng trung bình khi ra (Xu đã nhân % sự kiện).
     pub avg_qty: f64,
     pub quality: u8,
     /// Phần món (không tính tiền) của dòng ra không khóa giao dịch.
@@ -130,8 +130,6 @@ pub struct ExpectOut {
     /// Nhóm cấp quái dùng, `[từ, tới]`.
     pub band: Option<[u16; 2]>,
     pub rows: Vec<ExpectRowOut>,
-    /// Xu khóa trung bình mỗi trận thắng.
-    pub xu_khoa: f64,
     pub xu: f64,
     /// Số món (không tính tiền) trung bình mỗi trận.
     pub items: f64,
@@ -173,7 +171,6 @@ fn expect_out(cat: &Catalog, e: Expect) -> ExpectOut {
                 chest: r.chest,
             })
             .collect(),
-        xu_khoa: e.xu_khoa,
         xu: e.xu,
         items: e.items,
         any_item: e.any_item,
@@ -187,7 +184,7 @@ fn expect_out(cat: &Catalog, e: Expect) -> ExpectOut {
 #[derive(Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RatesOut {
-    pub xu_khoa_percent: u32,
+    pub xu_percent: u32,
     pub drop_percent: u32,
 }
 
@@ -288,7 +285,7 @@ fn preview_of(a: &Admin, mob: u32, draft: Option<&DropsDraft>) -> Result<Preview
         name: m.name.clone(),
         level: m.level,
         rates: RatesOut {
-            xu_khoa_percent: rates.xu_khoa_percent,
+            xu_percent: rates.xu_percent,
             drop_percent: rates.drop_percent,
         },
         reward_max_gap: cat.battle.reward_max_gap,
@@ -327,8 +324,8 @@ pub(crate) async fn preview_draft(
 #[derive(Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct CurvePoint {
-    /// Xu khóa trung bình mỗi trận thắng.
-    pub xu_khoa: f64,
+    /// Xu trung bình mỗi trận thắng.
+    pub xu: f64,
     /// Số món (không tính tiền) trung bình mỗi trận thắng.
     pub items: f64,
 }
@@ -371,7 +368,7 @@ pub(crate) async fn curve(
     let point = |c: &Catalog, m: &game_core::data::MobDef| {
         let e = ground::expect(c, m, rates);
         CurvePoint {
-            xu_khoa: e.xu_khoa,
+            xu: e.xu,
             items: e.items,
         }
     };

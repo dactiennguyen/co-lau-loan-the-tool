@@ -74,32 +74,19 @@ export function IntInput({
   )
 }
 
-/** Quà gồm Xu (tuỳ chọn), Xu khóa và danh sách vật phẩm: quà Phúc lợi, Boss thế giới, thư thăng cấp, Đấu Trường; mỗi món chọn Khóa / Không khóa. */
-export function PrizeFields<T extends { xu_khoa: number; items: RewardItem[]; xu?: number }>({
+/** Quà gồm Xu và danh sách vật phẩm: quà Phúc lợi, Boss thế giới, thư thăng cấp, Đấu Trường; mỗi món chọn Khóa / Không khóa. */
+export function PrizeFields<T extends { xu: number; items: RewardItem[] }>({
   value,
   onChange,
-  withXu,
   itemsMax = 20,
 }: {
   value: T
   onChange: (v: T) => void
-  withXu?: boolean
   itemsMax?: number
 }) {
   return (
     <Space wrap align="start" size={[16, 6]}>
-      <Space orientation="vertical" size={6}>
-        {withXu && (
-          <IntInput value={value.xu ?? 0} max={XU_MAX} prefix="Xu" width={140} onChange={(v) => onChange({ ...value, xu: v })} />
-        )}
-        <IntInput
-          value={value.xu_khoa}
-          max={XU_MAX}
-          prefix="Xu khóa"
-          width={150}
-          onChange={(v) => onChange({ ...value, xu_khoa: v })}
-        />
-      </Space>
+      <IntInput value={value.xu} max={XU_MAX} prefix="Xu" width={150} onChange={(v) => onChange({ ...value, xu: v })} />
       <ItemQtyList value={value.items} max={itemsMax} qtyMax={65535} selectWidth={240} lockable onChange={(items) => onChange({ ...value, items })} />
     </Space>
   )

@@ -163,7 +163,7 @@ async fn elder_opens_the_gift_code_tab_and_the_daily_menu() {
     assert_eq!(name, "Sử dụng vật phẩm");
     assert_eq!(rewards.len(), 2, "{rewards:?}");
     let c1 = store.character("elder_gift").await.unwrap().unwrap();
-    assert!(c1.xu_khoa > 0, "Xu khóa thưởng");
+    assert!(c1.xu > 0, "Xu thưởng");
 
     // Nhận lượt hai rồi Hủy: DailyQuest không giữ, lời báo; hủy vẫn tính lượt.
     assert_eq!(daily_menu(&mut c, 1).await, rows(&["Nhận nhiệm vụ"]));

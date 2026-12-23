@@ -111,7 +111,6 @@ fn bad_schedules_and_tables_are_problems() {
         from,
         to,
         xu: 1,
-        xu_khoa: 0,
         items: Vec::new(),
     };
     assert!(check(&|r| r.pk_prizes = vec![prize(1, 1), prize(2, 3)]).is_empty());
@@ -503,8 +502,7 @@ fn prizes_go_to_members_of_three_days_with_merit() {
         boss_prizes: vec![RankPrize {
             from: 1,
             to: 3,
-            xu: 1000,
-            xu_khoa: 0,
+            xu: 1_000,
             items: Vec::new(),
         }],
         ..rules()
@@ -639,8 +637,7 @@ fn reward_mail_has_the_prize_and_a_stable_key() {
     cat.clan_war.pk_prizes = vec![RankPrize {
         from: 2,
         to: 2,
-        xu: 5,
-        xu_khoa: 7,
+        xu: 12,
         items: vec![crate::items::RewardItem::locked(6, 1)],
     }];
     let m = WarMail {
@@ -655,7 +652,7 @@ fn reward_mail_has_the_prize_and_a_stable_key() {
     let text = |msg: &dyn Msg| msg.key().to_string();
     let mail = reward_mail(&cat, &m, &text).unwrap();
     assert_eq!(mail.key.as_deref(), Some("clan-war:3:1:44"));
-    assert_eq!((mail.xu, mail.xu_khoa, mail.items.len()), (5, 7, 1));
+    assert_eq!((mail.xu, mail.items.len()), (12, 1));
     assert_eq!(mail.title, "clan_war.mail.title");
     // Hạng không còn quà (admin vừa sửa): không thư.
     let gone = WarMail { rank: 3, ..m };

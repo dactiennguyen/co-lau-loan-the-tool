@@ -57,17 +57,14 @@ async fn npc_menu_over_tcp() {
     assert_eq!(opcodes(&got), [s2c::NPC_SAY]);
     let (npc, _, text, buttons) = client::npc_say(&got[0].payload).unwrap();
     assert_eq!((npc, text.as_str()), (102, "Con muốn đổi gì."));
-    assert_eq!(
-        buttons,
-        rows(&["50 Kim nhận 50.000 Xu", "50 Kim nhận 55.000 Xu khóa"])
-    );
+    assert_eq!(buttons, rows(&["50 Kim nhận 50.000 Xu"]));
 
     // Việc chưa có: báo, đóng menu; bấm lại chỉ còn NpcClose.
-    let got = exchange(&mut r, &mut w, c2s::NPC_CHOOSE, &client::choose(102, 1)).await;
+    let got = exchange(&mut r, &mut w, c2s::NPC_CHOOSE, &client::choose(102, 0)).await;
     assert_eq!(opcodes(&got), [s2c::NOTICE]);
     assert_eq!(
         client::notice(&got[0].payload).as_deref(),
-        Some("50 Kim nhận 55.000 Xu khóa: chức năng này chưa mở.")
+        Some("50 Kim nhận 50.000 Xu: chức năng này chưa mở.")
     );
     let got = exchange(&mut r, &mut w, c2s::NPC_CHOOSE, &client::choose(102, 1)).await;
     assert_eq!(opcodes(&got), [s2c::NPC_CLOSE]);

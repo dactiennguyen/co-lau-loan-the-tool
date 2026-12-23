@@ -35,8 +35,6 @@ pub(crate) struct TemplateIn {
     #[serde(default)]
     xu: u64,
     #[serde(default)]
-    xu_khoa: u64,
-    #[serde(default)]
     kim: u64,
     /// `[mã vật phẩm, số lượng]` là món khoá, `[mã, số lượng, false]` là món không khoá.
     #[serde(default)]
@@ -112,7 +110,6 @@ fn batch_out(b: GiftBatch) -> BatchOut {
             title: t.title,
             body: t.body,
             xu: t.xu,
-            xu_khoa: t.xu_khoa,
             kim: t.kim,
             items: t.items,
             from: t.from,
@@ -173,7 +170,6 @@ pub(crate) fn check_create(
         title: t.title.trim().to_string(),
         body: t.body.trim().to_string(),
         xu: t.xu,
-        xu_khoa: t.xu_khoa,
         kim: t.kim,
         items: t.items,
         until: blank(t.until),

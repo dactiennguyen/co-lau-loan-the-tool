@@ -117,7 +117,6 @@ pub struct ActionOut {
     /// Số đã bốc 0..100 (thành công khi nhỏ hơn `rate`).
     pub roll: Option<u32>,
     pub xu: u64,
-    pub xu_khoa: u64,
     pub kim: u64,
     pub materials: Vec<ActionItemOut>,
     pub received: Vec<ActionItemOut>,
@@ -166,7 +165,6 @@ fn action_out(cat: &Catalog, r: ActionRow) -> ActionOut {
         rate: a.rate,
         roll: a.roll,
         xu: a.spent.xu,
-        xu_khoa: a.spent.xu_khoa,
         kim: a.spent.kim,
         materials: items_out(cat, &a.materials),
         received: items_out(cat, &a.received),
@@ -362,7 +360,6 @@ pub struct ActionGroupOut {
     /// % thật nằm trong khoảng, hay chưa đủ `MIN_BATTLES` dòng để kết luận.
     pub ok: bool,
     pub xu: u64,
-    pub xu_khoa: u64,
     pub kim: u64,
 }
 
@@ -406,7 +403,6 @@ fn group_out(s: &ActionStat) -> ActionGroupOut {
         high,
         ok,
         xu: s.xu,
-        xu_khoa: s.xu_khoa,
         kim: s.kim,
     }
 }

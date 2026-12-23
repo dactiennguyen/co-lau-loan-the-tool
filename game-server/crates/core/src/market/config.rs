@@ -66,7 +66,7 @@ impl MarketRules {
     pub fn price_range(&self, cur: Currency) -> (u64, u64) {
         match cur {
             Currency::Kim => (self.kim_price_min, self.kim_price_max),
-            Currency::Xu | Currency::XuKhoa => (self.price_min, self.price_max),
+            Currency::Xu => (self.price_min, self.price_max),
         }
     }
 
@@ -74,7 +74,7 @@ impl MarketRules {
     pub fn fee_percent_of(&self, cur: Currency) -> u8 {
         match cur {
             Currency::Kim => self.kim_fee_percent,
-            Currency::Xu | Currency::XuKhoa => self.fee_percent,
+            Currency::Xu => self.fee_percent,
         }
     }
 

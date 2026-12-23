@@ -18,7 +18,6 @@ export const PROFILE_DEFAULT: ProfileRules = {
 /** Loại tiền trả, như `wallet::Currency`. */
 export const PROFILE_CURRENCIES: { value: Currency; label: string }[] = [
   { value: 0, label: 'Xu' },
-  { value: 1, label: 'Xu khóa' },
   { value: 2, label: 'Kim' },
 ]
 
@@ -41,7 +40,7 @@ export function profileProblems(r: ProfileRules): string[] {
     if (priceError(r[k])) out.push(`profile: ${k} tối đa ${PROFILE_PRICE_MAX}`)
   }
   for (const k of ['rename_currency', 'look_currency'] as const) {
-    if (!PROFILE_CURRENCIES.some((c) => c.value === r[k])) out.push(`profile: ${k} phải là 0 (Xu), 1 (Xu khóa) hay 2 (Kim)`)
+    if (!PROFILE_CURRENCIES.some((c) => c.value === r[k])) out.push(`profile: ${k} phải là 0 (Xu) hay 2 (Kim)`)
   }
   return out
 }

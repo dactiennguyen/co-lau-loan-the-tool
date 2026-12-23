@@ -21,7 +21,7 @@ fn items_of_one_battle_lie_32_apart_and_only_the_owner_picks_them_first() {
         7,
         (320, 576),
         2000,
-        &[drop_of(41, 137), drop_of(4, 1)],
+        &[drop_of(40, 137), drop_of(4, 1)],
     );
     assert!(p.removed.is_empty());
     let xs: Vec<_> = p.added.iter().map(|it| (it.x, it.y)).collect();
@@ -60,11 +60,11 @@ fn items_of_one_battle_lie_32_apart_and_only_the_owner_picks_them_first() {
 fn items_expire_after_600_s_and_the_sweep_reports_them() {
     let g = Ground::new(GroundRules::default());
     let a = g
-        .place((2, 0), 7, (100, 100), 2000, &[drop_of(41, 5)])
+        .place((2, 0), 7, (100, 100), 2000, &[drop_of(40, 5)])
         .added[0];
     g.advance(300_000);
     let b = g
-        .place((2, 0), 7, (100, 100), 2000, &[drop_of(41, 6)])
+        .place((2, 0), 7, (100, 100), 2000, &[drop_of(40, 6)])
         .added[0];
     assert!(g.sweep().is_empty());
     g.advance(300_000);
@@ -89,10 +89,10 @@ fn a_full_map_drops_its_oldest_items_and_items_stay_inside_the_map() {
         ..Default::default()
     };
     let g = Ground::new(rules);
-    let first = g.place((5, 0), 1, (90, 10), 120, &[drop_of(41, 1), drop_of(41, 2)]);
+    let first = g.place((5, 0), 1, (90, 10), 120, &[drop_of(40, 1), drop_of(40, 2)]);
     let xs: Vec<_> = first.added.iter().map(|it| it.x).collect();
     assert_eq!(xs, [90, 120], "không quá mép bản đồ");
-    let next = g.place((5, 0), 1, (10, 10), 120, &[drop_of(41, 3), drop_of(41, 4)]);
+    let next = g.place((5, 0), 1, (10, 10), 120, &[drop_of(40, 3), drop_of(40, 4)]);
     assert_eq!(next.removed, [(first.added[0].id, EVICTED)]);
     assert_eq!(g.list((5, 0)).len(), 3);
 }
@@ -100,9 +100,9 @@ fn a_full_map_drops_its_oldest_items_and_items_stay_inside_the_map() {
 #[test]
 fn a_taken_item_goes_back_in_its_place() {
     let g = Ground::new(GroundRules::default());
-    let a = g.place((2, 0), 7, (0, 0), 2000, &[drop_of(41, 1)]).added[0];
+    let a = g.place((2, 0), 7, (0, 0), 2000, &[drop_of(40, 1)]).added[0];
     g.advance(10);
-    let b = g.place((2, 0), 7, (0, 0), 2000, &[drop_of(41, 2)]).added[0];
+    let b = g.place((2, 0), 7, (0, 0), 2000, &[drop_of(40, 2)]).added[0];
     let it = g.take((2, 0), a.id, 7).unwrap();
     assert!(g.put_back((2, 0), it));
     assert_eq!(g.list((2, 0)), [a, b]);
@@ -117,7 +117,7 @@ fn band_catalog() -> Catalog {
         rolls: vec![
             DropRoll {
                 chance: 1.0,
-                items: vec![41],
+                items: vec![40],
                 gear_level: None,
                 min: 121,
                 max: 148,
@@ -157,7 +157,7 @@ fn rolls_follow_the_band_and_gear_gets_an_element_and_rare_quality() {
     for _ in 0..200 {
         let d = roll(&cat, &mob, &mut rng);
         assert_eq!(d.len(), 2, "chance 1 luôn rơi, chance 0 không bao giờ");
-        assert_eq!((d[0].item_id, d[0].element, d[0].quality), (41, 0, 0));
+        assert_eq!((d[0].item_id, d[0].element, d[0].quality), (40, 0, 0));
         assert!((121..=148).contains(&d[0].qty));
         assert_eq!((d[1].item_id, d[1].qty, d[1].quality), (4, 1, 1));
         elements.insert(d[1].element);
@@ -168,9 +168,9 @@ fn rolls_follow_the_band_and_gear_gets_an_element_and_rare_quality() {
 }
 
 #[test]
-fn the_xu_khoa_event_multiplies_every_pile() {
+fn the_xu_event_multiplies_every_pile() {
     let mut cat = band_catalog();
-    cat.ground.xu_khoa_percent = 200;
+    cat.ground.xu_percent = 200;
     let mut mob = cat.mob(1).unwrap().clone();
     mob.drops.clear();
     let mut rng = Rng::new(5);
@@ -182,7 +182,7 @@ fn the_xu_khoa_event_multiplies_every_pile() {
 }
 
 // Bảng rơi trong world.toml là số chủ game chọn (admin production 12/12): nhóm cấp 1–20 luôn có một món Rương đồ, Rương
-// tiền 50% (Xu khóa 200–400 hay Xu 100–200). Game gốc [Đo G1]: 59/93 trận thắng có đồ, 71 món, Xu khóa 121–148.
+// tiền 50% (đống Xu 200–400 hay 100–200, ngang phần). Game gốc [Đo G1]: 59/93 trận thắng có đồ, 71 món.
 #[test]
 fn the_builtin_table_drops_like_the_measured_battles() {
     let cat = Catalog::builtin();
@@ -200,8 +200,8 @@ fn the_builtin_table_drops_like_the_measured_battles() {
         let d = roll(&cat, &mob, &mut rng);
         any += !d.is_empty() as u32;
         items += d.len();
-        for x in d.iter().filter(|d| d.item_id == 41) {
-            assert!((200..=400).contains(&x.qty), "{x:?}");
+        for x in d.iter().filter(|d| d.item_id == 40) {
+            assert!((100..=400).contains(&x.qty), "{x:?}");
             xu += x.qty as u64;
         }
     }
@@ -210,12 +210,9 @@ fn the_builtin_table_drops_like_the_measured_battles() {
     // Chủ game chọn: trận thắng nào cũng có đồ, trung bình 1,5 món; game gốc [Đo G1] 55–68% trận có đồ, 0,72–0,80 món.
     assert_eq!(any, 1.0, "có đồ {any}");
     assert!((1.45..=1.55).contains(&mean), "trung bình {mean}");
-    // Chủ game chọn: ¼ trận có Xu khóa, trung bình 300 = 75 mỗi trận thắng; game gốc [Đo G1] 63 ở M1.
+    // Chủ game chọn: ½ trận có Xu, nửa đống 200–400, nửa đống 100–200: trung bình 225 = 112,5 mỗi trận thắng.
     let per_win = xu as f64 / n as f64;
-    assert!(
-        (70.0..=80.0).contains(&per_win),
-        "Xu khóa mỗi trận {per_win}"
-    );
+    assert!((107.0..=118.0).contains(&per_win), "Xu mỗi trận {per_win}");
     for m in &cat.mobs {
         assert!(
             band(&cat, m.level).is_some(),
@@ -272,13 +269,13 @@ fn picking_up_money_fills_the_wallet_and_items_go_in_locked() {
     let cat = Catalog::sample();
     let mut p = player();
     let mut out = Outcome::default();
-    grant(&cat, &mut p, &lying(41, 1639), &mut out).unwrap();
-    assert_eq!(p.character.xu_khoa, 1639);
+    grant(&cat, &mut p, &lying(40, 1639), &mut out).unwrap();
+    assert_eq!(p.character.xu, 1639);
     assert_eq!(
         out.notices,
         [Notice::from(GroundNotice::ReceivedMoney {
             amount: "1.639".into(),
-            currency: Currency::XuKhoa,
+            currency: Currency::Xu,
         })]
     );
     assert!(out.character_changed && !out.bag_changed);
@@ -322,8 +319,8 @@ fn a_full_bag_refuses_items_but_not_money() {
         grant(&cat, &mut p, &lying(4, 1), &mut out),
         Err(GroundError::BagFull.into())
     );
-    grant(&cat, &mut p, &lying(41, 5), &mut out).unwrap();
-    assert_eq!(p.character.xu_khoa, 5);
+    grant(&cat, &mut p, &lying(40, 5), &mut out).unwrap();
+    assert_eq!(p.character.xu, 5);
 }
 
 #[test]
@@ -335,7 +332,7 @@ fn bad_tables_are_reported() {
         chests: Vec::new(),
         rolls: vec![DropRoll {
             chance: 1.5,
-            items: vec![77, 41],
+            items: vec![77, 40],
             gear_level: None,
             min: 0,
             max: 1,
@@ -350,7 +347,7 @@ fn bad_tables_are_reported() {
         "chồng lên",
         "chance 1.5",
         "vật phẩm 77 không có",
-        "vật phẩm 41 cần 1 ≤ min",
+        "vật phẩm 40 cần 1 ≤ min",
     ] {
         assert!(all.contains(want), "thiếu {want:?} trong:\n{all}");
     }
@@ -359,7 +356,7 @@ fn bad_tables_are_reported() {
 #[test]
 fn each_zone_has_its_own_ground() {
     let g = Ground::new(GroundRules::default());
-    let a = g.place((2, 0), 7, (0, 0), 2000, &[drop_of(41, 1)]).added[0];
+    let a = g.place((2, 0), 7, (0, 0), 2000, &[drop_of(40, 1)]).added[0];
     assert!(g.list((2, 1)).is_empty());
     assert_eq!(
         g.take((2, 1), a.id, 7),
@@ -387,7 +384,7 @@ fn expect_matches_a_small_table_worked_out_by_hand() {
         rolls: vec![
             DropRoll {
                 chance: 0.5,
-                items: vec![crate::wallet::MONEY_XU_KHOA],
+                items: vec![crate::wallet::MONEY_XU],
                 gear_level: None,
                 min: 10,
                 max: 20,
@@ -413,18 +410,18 @@ fn expect_matches_a_small_table_worked_out_by_hand() {
         unlocked: 0.0,
     }];
     let rates = Rates {
-        xu_khoa_percent: 200,
+        xu_percent: 200,
         drop_percent: 100,
     };
     let e = expect(&cat, &mob, rates);
     let close = |a: f64, b: f64| assert!((a - b).abs() < 1e-9, "{a} ≠ {b}");
-    close(e.xu_khoa, 0.5 * 30.0); // (10..=20) × 2, trung bình 30
+    close(e.xu, 0.5 * 30.0); // (10..=20) × 2, trung bình 30
     close(e.items, 0.1 * 2.0 + 0.25);
     close(e.any_item, 1.0 - 0.9 * 0.75);
     assert_eq!(e.rows.len(), 3);
     assert_eq!(e.band, Some((1, 500)));
 
-    // Tỉ lệ rơi gấp đôi: dòng món gấp đôi, dòng chỉ có Xu khóa giữ nguyên.
+    // Tỉ lệ rơi gấp đôi: dòng món gấp đôi, dòng chỉ có Xu giữ nguyên.
     let e2 = expect(
         &cat,
         &mob,
@@ -433,21 +430,21 @@ fn expect_matches_a_small_table_worked_out_by_hand() {
             ..rates
         },
     );
-    close(e2.xu_khoa, e.xu_khoa);
+    close(e2.xu, e.xu);
     close(e2.items, 0.2 * 2.0 + 0.5);
 }
 
 #[test]
-fn drop_percent_caps_at_one_and_skips_xu_khoa_rows() {
+fn drop_percent_caps_at_one_and_skips_xu_rows() {
     let r = Rates {
-        xu_khoa_percent: 100,
+        xu_percent: 100,
         drop_percent: 1000,
     };
     assert_eq!(r.chance(0.5, false), 1.0);
     assert_eq!(r.chance(0.05, false), 0.5);
     assert_eq!(r.chance(0.5, true), 0.5);
     let same = Rates {
-        xu_khoa_percent: 100,
+        xu_percent: 100,
         drop_percent: 100,
     };
     assert_eq!(same.chance(0.123, false), 0.123);
@@ -472,7 +469,7 @@ fn drop_one_gives_exactly_one_item_weighted_by_chance_and_skips_the_bands() {
             unlocked: 0.0,
         },
         crate::data::Drop {
-            item: 41,
+            item: 40,
             qty: 9,
             chance: 0.0,
             unlocked: 0.0,
@@ -485,12 +482,12 @@ fn drop_one_gives_exactly_one_item_weighted_by_chance_and_skips_the_bands() {
         assert_eq!(d.len(), 1, "đúng một món, không bốc theo bậc");
         *seen.entry(d[0].item_id).or_insert(0u32) += 1;
     }
-    assert!(!seen.contains_key(&41), "trọng số 0 không bao giờ rơi");
+    assert!(!seen.contains_key(&40), "trọng số 0 không bao giờ rơi");
     let share = seen[&2] as f64 / 4000.0;
     assert!((0.72..0.78).contains(&share), "3/4 là món 2: {share}");
     // Màn admin tính cùng luật: trọng số chia tổng, không dòng bảng nhóm cấp, không nhân tỉ lệ sự kiện.
     let rates = Rates {
-        xu_khoa_percent: 200,
+        xu_percent: 200,
         drop_percent: 300,
     };
     let e = expect(&cat, &mob, rates);
@@ -514,7 +511,7 @@ fn mob_drop(item: u32, chance: f64, unlocked: f64) -> crate::data::Drop {
     }
 }
 
-/// Món ra rồi nhặt lên hết: `(mã món, khoá)` trong túi, Xu khóa vào ví.
+/// Món ra rồi nhặt lên hết: `(mã món, khoá)` trong túi, Xu vào ví.
 fn pick_all(cat: &Catalog, drops: &[Drop]) -> (Vec<(u32, bool)>, u64) {
     let g = Ground::new(GroundRules::default());
     let mut p = player();
@@ -522,13 +519,13 @@ fn pick_all(cat: &Catalog, drops: &[Drop]) -> (Vec<(u32, bool)>, u64) {
         grant(cat, &mut p, &it, &mut Outcome::default()).unwrap();
     }
     let bag = p.bag.iter().map(|b| (b.item_id, b.locked)).collect();
-    (bag, p.character.xu_khoa)
+    (bag, p.character.xu)
 }
 
 #[test]
 fn unlocked_share_zero_always_locks_one_always_unlocks_and_money_ignores_it() {
     let mut cat = band_catalog();
-    // Dòng Xu khóa có `unlocked` 1 (bảng sai, server từ chối khi kiểm): tiền vẫn là tiền, không bốc thêm.
+    // Dòng Xu có `unlocked` 1 (bảng sai, server từ chối khi kiểm): tiền vẫn là tiền, không bốc thêm.
     cat.drop_bands[0].rolls[0].unlocked = 1.0;
     let mut mob = cat.mob(1).unwrap().clone();
     mob.drops = vec![mob_drop(1, 1.0, 1.0)];
@@ -536,23 +533,23 @@ fn unlocked_share_zero_always_locks_one_always_unlocks_and_money_ignores_it() {
     for _ in 0..200 {
         let d = roll(&cat, &mob, &mut rng);
         let got: Vec<_> = d.iter().map(|x| (x.item_id, x.unlocked)).collect();
-        assert_eq!(got, [(1, true), (41, false), (4, false)]);
+        assert_eq!(got, [(1, true), (40, false), (4, false)]);
     }
     let d = roll(&cat, &mob, &mut rng);
-    let (bag, xu_khoa) = pick_all(&cat, &d);
+    let (bag, xu) = pick_all(&cat, &d);
     assert_eq!(
         bag,
         [(1, false), (4, true)],
         "1 không khóa, 0 khóa như trước"
     );
-    assert_eq!(xu_khoa, d[1].qty as u64);
+    assert_eq!(xu, d[1].qty as u64);
 
     cat.drop_bands[0].rolls[1].unlocked = 1.0;
     mob.drops[0].unlocked = 0.0;
     for _ in 0..200 {
         let d = roll(&cat, &mob, &mut rng);
         let got: Vec<_> = d.iter().map(|x| (x.item_id, x.unlocked)).collect();
-        assert_eq!(got, [(1, false), (41, false), (4, true)]);
+        assert_eq!(got, [(1, false), (40, false), (4, true)]);
     }
 
     // Phần giữa: khoảng đúng tỉ lệ.
@@ -631,7 +628,7 @@ fn drop_one_with_a_none_weight_sometimes_drops_nothing() {
 #[test]
 fn expect_counts_unlocked_items_and_fights_with_nothing_at_all() {
     let mut cat = band_catalog();
-    // Dòng Xu khóa luôn ra: trận nào cũng có gì đó.
+    // Dòng Xu luôn ra: trận nào cũng có gì đó.
     let mut mob = cat.mob(1).unwrap().clone();
     mob.drops = vec![mob_drop(1, 0.4, 0.25)];
     cat.drop_bands[0].rolls[1].unlocked = 0.5;
@@ -651,9 +648,9 @@ fn expect_counts_unlocked_items_and_fights_with_nothing_at_all() {
 #[test]
 fn bad_unlocked_shares_and_none_weights_are_reported() {
     let mut cat = band_catalog();
-    cat.drop_bands[0].rolls[0].unlocked = 0.5; // chỉ Xu khóa
+    cat.drop_bands[0].rolls[0].unlocked = 0.5; // chỉ Xu
     cat.drop_bands[0].rolls[1].unlocked = 1.5;
-    cat.drop_bands[0].rolls[2].items = vec![41, 1];
+    cat.drop_bands[0].rolls[2].items = vec![40, 1];
     cat.drop_bands[0].rolls[2].unlocked = 1.0; // có món thường: được
     let mob = cat.mobs.iter_mut().find(|m| m.id == 1).unwrap();
     mob.drops = vec![mob_drop(42, 0.5, 0.1)];
@@ -682,7 +679,7 @@ fn bad_unlocked_shares_and_none_weights_are_reported() {
 }
 
 #[test]
-fn ration_bonus_adds_xu_khoa_but_the_daily_quest_counts_only_the_pile() {
+fn ration_bonus_adds_xu_but_the_daily_quest_counts_only_the_pile() {
     let cat = Catalog::sample();
     let mut p = player();
     let def = cat
@@ -698,10 +695,10 @@ fn ration_bonus_adds_xu_khoa_but_the_daily_quest_counts_only_the_pile() {
         target: def.target(p.character.level),
     });
     let mut out = Outcome::default();
-    // Lương thảo 10%: đống 20 Xu khóa thành 22.
+    // Lương thảo 10%: đống 20 Xu thành 22.
     let extra = crate::clan::camp::ration_extra(20, 10);
-    grant_with(&cat, &mut p, &lying(41, 20), extra, &mut out).unwrap();
-    assert_eq!(p.character.xu_khoa, 22);
+    grant_with(&cat, &mut p, &lying(40, 20), extra, &mut out).unwrap();
+    assert_eq!(p.character.xu, 22);
     assert_eq!(
         p.daily.quest.unwrap().progress,
         20,
@@ -711,7 +708,26 @@ fn ration_bonus_adds_xu_khoa_but_the_daily_quest_counts_only_the_pile() {
         out.notices.iter().last(),
         Some(&Notice::from(GroundNotice::ReceivedMoney {
             amount: "22".into(),
-            currency: Currency::XuKhoa,
+            currency: Currency::Xu,
         }))
     );
+}
+
+/// Mã 41 (loại tiền thứ ba của game gốc, đã bỏ) không còn là tiền: bảng rơi dùng nó bị từ chối như một món không có, và
+/// không khai được vật phẩm mang mã đó.
+#[test]
+fn the_retired_money_item_is_neither_money_nor_an_item() {
+    let mut cat = band_catalog();
+    cat.drop_bands[0].rolls[0].items = vec![crate::wallet::MONEY_RETIRED];
+    let p = cat.problems();
+    assert!(
+        p.iter().any(|e| e.contains("vật phẩm 41 không có")),
+        "{p:?}"
+    );
+    let text = format!(
+        "{}\n[[item]]\nid = 41\nname = \"Tiền cũ\"\n",
+        crate::data::SAMPLE
+    );
+    let e = Catalog::parse(&text).unwrap_err();
+    assert!(e.contains("mã 41 từng là một loại tiền đã bỏ"), "{e}");
 }

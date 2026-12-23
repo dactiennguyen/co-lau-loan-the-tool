@@ -147,7 +147,7 @@ namespace Games.UI.Screens
 
             string[] kindNames =
             {
-                HudAutoSpec.PickKinds.Item, HudAutoSpec.PickKinds.Material, HudAutoSpec.PickKinds.Stone, HudAutoSpec.PickKinds.Xu, HudAutoSpec.PickKinds.XuKhoa,
+                HudAutoSpec.PickKinds.Item, HudAutoSpec.PickKinds.Material, HudAutoSpec.PickKinds.Stone, HudAutoSpec.PickKinds.Xu,
             };
             for (int i = 1; i < AutoPickKinds.Order.Count; i++)
                 Kind(kindNames[i], AutoPickKinds.Order[i],

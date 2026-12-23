@@ -19,7 +19,7 @@ fn cards(w: Writer, cat: &Catalog, list: &[Card]) -> Writer {
 
 /// LuckyResult được: `u8 1, u8 chế độ, u8 ô, u8 n (9), n × thẻ` (lưới của lượt cuối), `u8 m, m × thẻ` (món đã nhận,
 /// mỗi lượt một), `str chữ` ("Bạn nhận được: …", rồi mỗi mốc vừa gửi thư một dòng "Đạt mốc N lượt: …" sau `\n`).
-/// **Thẻ**: `u32 mã vật phẩm (tiền 40–42), str tên, u32 số lượng, u8 khoá`.
+/// **Thẻ**: `u32 mã vật phẩm (tiền 40, 42), str tên, u32 số lượng, u8 khoá`.
 pub(crate) fn result_body(cat: &Catalog, f: &Flipped) -> Vec<u8> {
     let w = Writer::new().u8(1).u8(f.mode).u8(f.cell);
     let w = cards(w, cat, &f.board);

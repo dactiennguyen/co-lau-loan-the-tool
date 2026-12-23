@@ -66,7 +66,7 @@
               "text": "- **Ngôi sao:** có tác dụng tăng điểm kinh nghiệm để lên cấp."
             },
             {
-              "text": "- **Thỏi vàng:** để đổi Xu khóa, khi thanh vàng đủ 10.000 điểm hệ thống sẽ tự động đổi thành 10.000 Xu khóa."
+              "text": "- **Thỏi vàng:** làm đầy thanh vàng. Thanh đủ 10.000 điểm thì hệ thống tự đổi thưởng và gửi vào Hòm thư."
             },
             {
               "text": "- **Kiếm lửa:** có lực tấn công mạnh hơn và làm nổ các biểu tượng bao quanh nó. Kiếm lửa có thể xếp cùng với kiếm thường."
@@ -255,11 +255,11 @@
       "topics": [
         {
           "name": "Tiền tệ",
-          "title": "Tiền tệ: Xu, Xu khóa, Kim, Vàng",
+          "title": "Tiền tệ: Xu, Kim, Vàng",
           "icon": "art:m-xu",
           "blocks": [
             {
-              "text": "Ba loại tiền, cùng Vàng thu được trong trận:"
+              "text": "Hai loại tiền, cùng Vàng thu được trong trận:"
             },
             {
               "icons": [
@@ -268,38 +268,25 @@
                   "label": "Xu"
                 },
                 {
-                  "icon": "art:m-xu-lock",
-                  "label": "Xu khóa"
-                },
-                {
                   "icon": "art:m-kim",
                   "label": "Kim"
                 }
               ]
             },
             {
-              "text": "- **Xu:** dùng ở Chợ trời, góp quân lương, chế tạo trang bị,..."
-            },
-            {
-              "text": "- **Xu khóa:** dùng mua đồ ở cửa hàng NPC, trả phí cường hoá,..."
+              "text": "- **Xu:** mua đồ ở cửa hàng NPC, trả phí cường hoá và chế tạo, mua bán ở Chợ trời, góp quân lương,..."
             },
             {
               "text": "- **Kim:** tiền nạp; dùng cho Nâng cấp [Cẩn thận], bùa bảo vệ, Bảo Điển, chat kênh Thế giới,..."
             },
             {
-              "text": "- **Vàng:** ăn Thỏi vàng trong trận; đủ 10.000 tự đổi thành 10.000 Xu khóa, phần dư giữ lại."
+              "text": "- **Vàng:** ăn Thỏi vàng trong trận; thanh đủ 10.000 thì tự đổi thưởng, phần dư giữ lại. Lần đầu mỗi tuần được 10 Kim, các lần sau 10.000 Xu, nhận ở Hòm thư."
             },
             {
-              "text": "- **Kiếm Xu khóa:** nhặt Xu khóa quái rơi, làm nhiệm vụ hàng ngày, đầy thanh Vàng."
+              "text": "- **Kiếm Xu:** nhặt Xu quái rơi, làm nhiệm vụ hàng ngày, đầy thanh Vàng, bán đồ ở Chợ trời."
             },
             {
-              "text": "- **Kiếm Xu:** bán đồ ở Chợ trời, đổi điểm năng động ở **Hương Lão Trần Bá**."
-            },
-            {
-              "text": "- **Đổi Kim:** **Hương Lão Trần Bá** đổi 50 Kim lấy 50.000 Xu hoặc 55.000 Xu khóa."
-            },
-            {
-              "text": "- **Trang bị khóa:** đồ mua bằng Xu khóa sẽ bị khóa."
+              "text": "- **Đổi Kim:** **Hương Lão Trần Bá** đổi Kim lấy Xu; số Xu nhận ghi ngay trên nút đổi."
             }
           ]
         },
@@ -368,7 +355,7 @@
               "text": "- **Hủy:** chọn **Hủy nhiệm vụ hiện tại** để bỏ nhiệm vụ ngày đang làm."
             },
             {
-              "text": "- **Thưởng:** nhiệm vụ ngày cho kinh nghiệm, Xu khóa hoặc vật phẩm; quà nhiệm vụ chính gửi thư khi túi đầy."
+              "text": "- **Thưởng:** nhiệm vụ ngày cho kinh nghiệm, Xu hoặc vật phẩm; quà nhiệm vụ chính gửi thư khi túi đầy."
             }
           ]
         },

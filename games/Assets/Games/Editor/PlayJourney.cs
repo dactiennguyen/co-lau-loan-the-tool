@@ -246,7 +246,7 @@ namespace Games.EditorTools
         static string Status(GameApp app, WorldScreen world)
         {
             HudState s = world.Hud.State;
-            return $"cấp {app.Character?.level}, EXP {s.Character.ExpPercent:0.0}%, HP {s.Character.Hp}/{s.Character.MaxHp}, Xu {s.Money.Xu}, Xu khóa {s.Money.XuLock}, tiềm năng {s.Character.Potential}, điểm kỹ năng {s.Character.SkillPoints}, " +
+            return $"cấp {app.Character?.level}, EXP {s.Character.ExpPercent:0.0}%, HP {s.Character.Hp}/{s.Character.MaxHp}, Xu {s.Money.Xu}, tiềm năng {s.Character.Potential}, điểm kỹ năng {s.Character.SkillPoints}, " +
                 $"chỉ số [{string.Join(",", s.Character.Attributes)}]";
         }
 

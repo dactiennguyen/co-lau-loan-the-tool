@@ -27,7 +27,7 @@ pub enum Pay {
 }
 
 impl Pay {
-    /// Mã loại tiền trong gói Shop: 0 Xu, 1 Xu khóa, 2 Kim, 3 vật phẩm làm tiền của cửa hàng.
+    /// Mã loại tiền trong gói Shop: 0 Xu, 2 Kim, 3 vật phẩm làm tiền của cửa hàng.
     pub fn wire_id(self) -> u8 {
         match self {
             Pay::Wallet(c) => c as u8,
@@ -43,11 +43,11 @@ pub const PAY_ITEM_WIRE: u8 = 3;
 pub use crate::items::LOCK_SCALE;
 
 impl Pay {
-    /// Phần vạn món mua về khoá khi dòng không đặt `lock_rate`: Xu khóa hay vật phẩm thì khoá [Đo, Cẩm nang; DS1: cờ khoá
+    /// Phần vạn món mua về khoá khi dòng không đặt `lock_rate`: trả bằng vật phẩm thì khoá [Đo, Cẩm nang; DS1: cờ khoá
     /// 0], Xu hay Kim thì không.
     pub fn default_lock(self) -> u16 {
         match self {
-            Pay::Wallet(Currency::XuKhoa) | Pay::Item(_) => LOCK_SCALE,
+            Pay::Item(_) => LOCK_SCALE,
             Pay::Wallet(_) => 0,
         }
     }
@@ -352,7 +352,7 @@ pub fn buy(
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Exchange {
-    /// 0 lấy Xu, 1 lấy Xu khóa.
+    /// 0 lấy Xu (chỉ còn một lựa chọn).
     pub option: u8,
     /// Chữ trên nút.
     pub label: ShopsNotice,
@@ -379,7 +379,7 @@ pub fn exchange_menu(cat: &Catalog, p: &Player, npc_id: u32) -> Result<Vec<Excha
         }
         .into());
     }
-    Ok([(0, Currency::Xu, r.xu), (1, Currency::XuKhoa, r.xu_khoa)]
+    Ok([(0, Currency::Xu, r.xu)]
         .into_iter()
         .filter(|&(_, _, amount)| amount > 0)
         .map(|(option, currency, amount)| Exchange {

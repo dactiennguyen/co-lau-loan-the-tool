@@ -72,7 +72,6 @@ pub struct MailOut {
     pub read: bool,
     pub claimed: bool,
     pub xu: u64,
-    pub xu_khoa: u64,
     pub kim: u64,
     pub items: Vec<ItemOut>,
 }
@@ -149,7 +148,6 @@ pub(crate) async fn mails(
                 read: m.read,
                 claimed: m.claimed,
                 xu: m.xu,
-                xu_khoa: m.xu_khoa,
                 kim: m.kim,
             })
             .collect(),

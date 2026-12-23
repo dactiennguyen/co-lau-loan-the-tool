@@ -76,16 +76,11 @@ pub enum RankedNotice {
     MailBody {
         matches: u16,
     },
-    /// Thư thưởng tuần: tiêu đề, nội dung; bậc chưa đủ `need` người được xếp hạng thì Xu đổi thành Xu khóa [project đặt câu chữ].
+    /// Thư thưởng tuần: tiêu đề, nội dung [project đặt câu chữ].
     WeeklyTitle,
     WeeklyBody {
         rank: u32,
         range: String,
-    },
-    WeeklyBodyLocked {
-        rank: u32,
-        range: String,
-        need: u32,
     },
     /// Dòng thêm vào thư thưởng ngày, tuần: danh vọng đã cộng thẳng vào nhân vật lúc gửi thư [project đặt câu chữ;
     /// docs/rules/arena.md#danh-vọng].
@@ -108,7 +103,6 @@ impl Msg for RankedNotice {
             Self::MailBody { .. } => "arena.ranked_mail_body",
             Self::WeeklyTitle => "arena.ranked_weekly_title",
             Self::WeeklyBody { .. } => "arena.ranked_weekly_body",
-            Self::WeeklyBodyLocked { .. } => "arena.ranked_weekly_body_locked",
             Self::FameAdded { .. } => "arena.ranked_fame_added",
         }
     }
@@ -160,11 +154,6 @@ impl Msg for RankedNotice {
             Self::WeeklyBody { rank, range } => {
                 vec![("rank", rank.to_string()), ("range", range.clone())]
             }
-            Self::WeeklyBodyLocked { rank, range, need } => vec![
-                ("rank", rank.to_string()),
-                ("range", range.clone()),
-                ("need", need.to_string()),
-            ],
             Self::SignedUp
             | Self::LeftQueue
             | Self::Closed

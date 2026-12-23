@@ -121,7 +121,7 @@ export function OpenPage() {
           <Button
             icon={<PlusOutlined />}
             onClick={() => {
-              mutate(cfg, (d) => void d.push({ item: 1, fee: 0, currency: 0, level: 0, gifts: [{ weight: 1, item: 41, min: 100, max: 100 }] }))
+              mutate(cfg, (d) => void d.push({ item: 1, fee: 0, currency: 0, level: 0, gifts: [{ weight: 1, item: 40, min: 100, max: 100 }] }))
               setPicked(rows.length)
             }}
           >

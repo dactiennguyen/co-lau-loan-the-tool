@@ -271,7 +271,7 @@ export function MobDropsEditor({
           />
           {!one && rows.length > 0 && (
             <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
-              Riêng quái này: <b>{formatPercent(noneChance(rows.map((r) => ({ chance: eventChance(r.chance, pct, r.item === 41) }))))}</b>{' '}
+              Riêng quái này: <b>{formatPercent(noneChance(rows.map((r) => ({ chance: eventChance(r.chance, pct, r.item === 40) }))))}</b>{' '}
               trận thắng không ra dòng nào (tích của 1 − tỉ lệ từng dòng{pct !== 100 ? `, tỉ lệ rơi sự kiện ${pct}%` : ''}), rồi vẫn
               bốc bảng nhóm cấp. Cộng cả hai nguồn xem ở ô Xem trước.
             </Typography.Text>

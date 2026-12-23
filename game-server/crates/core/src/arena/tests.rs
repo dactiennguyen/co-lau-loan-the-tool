@@ -364,11 +364,10 @@ fn a_prize_needs_an_open_currency_and_a_stake_in_range() {
             })
         );
     }
-    // Xu khóa, mã lạ, loại tiền đang tắt, cả mục đang tắt.
+    // Mã lạ, loại tiền đang tắt, cả mục đang tắt.
     let no_kim = PrizeRules { kim: false, ..r };
     let off = PrizeRules::default();
     for (r, c) in [
-        (&r, Some(Currency::XuKhoa)),
         (&r, None),
         (&no_kim, Some(Currency::Kim)),
         (&off, Some(Currency::Xu)),
@@ -389,7 +388,7 @@ fn holding_takes_both_stakes_or_refuses() {
     let who = |name: &str, xu| Character {
         name: name.into(),
         xu,
-        xu_khoa: 9_999,
+        kim: 9_999,
         ..Default::default()
     };
     let hold_both = |mut me: Character, my_today, mut foe: Character, foe_today| {
@@ -406,7 +405,7 @@ fn holding_takes_both_stakes_or_refuses() {
             },
             NOW,
         );
-        r.map(|()| (me.xu, foe.xu, me.xu_khoa))
+        r.map(|()| (me.xu, foe.xu, me.kim))
     };
     let run = |my_xu, my_today, foe_xu, foe_today| {
         hold_both(who("An", my_xu), my_today, who("Bình", foe_xu), foe_today)

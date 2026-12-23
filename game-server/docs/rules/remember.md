@@ -93,8 +93,8 @@ Xoá mã không đẩy phiên đang chơi ra (đặt lại mật khẩu ở tran
 | c2s | 332 | ForgetDevice | `str tên, str mã`. Xoá đúng mã đó; dùng được trước khi đăng nhập. Không trả lời |
 | s2c | 330 | LoginToken | `str mã` (64 chữ số hex; rỗng: máy này không còn mã, xoá mã đang giữ). Trả RememberDevice; và ngay trước LoginResult lỗi khi mã trong LoginToken (c2s) không còn dùng được |
 
-- Không gói cũ nào đổi byte. `MIN_PROTOCOL_VERSION` vẫn 17: bản game 17, 18 đăng nhập bằng mật khẩu như trước và không
-  bao giờ nhận gói 330.
+- Không gói cũ nào đổi byte. Lúc ra giao thức 19, bản game 17, 18 vẫn đăng nhập bằng mật khẩu như trước và không
+  bao giờ nhận gói 330; từ giao thức 20 `MIN_PROTOCOL_VERSION` là 20 nên các bản đó không còn vào được.
 - Ba gói c2s chỉ nhận trên phiên chào bằng giao thức 19; phiên 17, 18 gửi thì là gói lạ (Error, đóng kết nối), như trên
   server chưa có tính năng này.
 - Gói sai bố cục: Error, đóng kết nối.

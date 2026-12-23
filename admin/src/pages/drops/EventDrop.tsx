@@ -11,8 +11,8 @@ import { BRAND, tint } from '@/theme'
  */
 export type EventDrop = { value: number; running: number | null; onChange: (v: number | null) => void }
 
-/** Dòng chỉ ra Xu khóa: sự kiện tỉ lệ rơi không nhân (Xu khóa có % riêng), như `ground::Rates::chance`. */
-export const onlyXuKhoa = (items: number[]) => items.length > 0 && items.every((id) => id === 41)
+/** Dòng chỉ ra Xu: sự kiện tỉ lệ rơi không nhân (Xu có % riêng), như `ground::Rates::chance`. */
+export const onlyXu = (items: number[]) => items.length > 0 && items.every((id) => id === 40)
 
 /** Ô "Tính theo tỉ lệ rơi sự kiện": mặc định là mức đang chạy, sửa để thử x2, x3 mà không đổi sự kiện thật. */
 export function EventDropControl({ event }: { event: EventDrop }) {
@@ -60,7 +60,7 @@ export function EventDropControl({ event }: { event: EventDrop }) {
           </Button>
         )}
         <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-          Chỉ để xem số, không đổi sự kiện. Dòng chỉ ra Xu khóa không nhân; quá 100% thì chặn ở 100%.
+          Chỉ để xem số, không đổi sự kiện. Dòng chỉ ra Xu không nhân; quá 100% thì chặn ở 100%.
         </Typography.Text>
       </Space>
     </div>
@@ -69,12 +69,12 @@ export function EventDropControl({ event }: { event: EventDrop }) {
 
 /** Dưới ô tỉ lệ: tỉ lệ khi có sự kiện (hay "chặn 100%") và "≈ 1 trong N trận". */
 export function EventChance({ base, items, pct, unit = 'trận' }: { base: number; items: number[]; pct: number; unit?: string }) {
-  const xk = onlyXuKhoa(items)
-  const eff = eventChance(base, pct, xk)
-  const capped = !xk && pct > 100 && base < 1 && (base * pct) / 100 >= 1
+  const xuOnly = onlyXu(items)
+  const eff = eventChance(base, pct, xuOnly)
+  const capped = !xuOnly && pct > 100 && base < 1 && (base * pct) / 100 >= 1
   return (
     <Space orientation="vertical" size={0}>
-      {pct !== 100 && !xk && eff !== base && (
+      {pct !== 100 && !xuOnly && eff !== base && (
         <Typography.Text className="num" style={{ fontSize: 12, color: BRAND.warning }}>
           sự kiện → {formatPercent(eff)}
         </Typography.Text>

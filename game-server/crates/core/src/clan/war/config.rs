@@ -56,8 +56,6 @@ pub struct RankPrize {
     pub to: u16,
     #[serde(default)]
     pub xu: u64,
-    #[serde(default)]
-    pub xu_khoa: u64,
     /// `[mã, số lượng]` khoá giao dịch, thêm `false` thì không khoá (`items::RewardItem`).
     #[serde(default)]
     pub items: Vec<RewardItem>,
@@ -65,7 +63,7 @@ pub struct RankPrize {
 
 impl RankPrize {
     pub fn is_empty(&self) -> bool {
-        self.xu == 0 && self.xu_khoa == 0 && self.items.is_empty()
+        self.xu == 0 && self.items.is_empty()
     }
 
     pub fn covers(&self, rank: u16) -> bool {
@@ -470,8 +468,8 @@ fn prize_problems(cat: &Catalog, what: &str, list: &[RankPrize], out: &mut Vec<S
         if list[..i].iter().any(|b| a.from <= b.to && b.from <= a.to) {
             out.push(format!("{at}: chồng lên dòng khác"));
         }
-        if a.xu > XU_MAX || a.xu_khoa > XU_MAX {
-            out.push(format!("{at}: xu, xu_khoa tối đa {XU_MAX}"));
+        if a.xu > XU_MAX {
+            out.push(format!("{at}: xu tối đa {XU_MAX}"));
         }
         if a.items.len() > REWARD_ITEMS_MAX {
             out.push(format!("{at}: quà tối đa {REWARD_ITEMS_MAX} món"));

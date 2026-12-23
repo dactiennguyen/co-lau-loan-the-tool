@@ -109,7 +109,9 @@ async fn flow(store: Arc<dyn Store>, tag: &str) {
         admin,
         "POST",
         "/api/v1/admin/mails",
-        Some(json!({ "to": [id], "title": "Quà quản trị", "xuKhoa": 77, "dedupKey": format!("t{tag}") })),
+        Some(
+            json!({ "to": [id], "title": "Quà quản trị", "xu": 77, "dedupKey": format!("t{tag}") }),
+        ),
     )
     .await;
     assert_eq!(st, 200, "{m}");

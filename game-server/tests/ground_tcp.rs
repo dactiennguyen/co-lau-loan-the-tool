@@ -19,7 +19,7 @@ const BAG_FULL: &str = "Rương đồ không đủ ô trống";
 const GONE: &str = "Không thể thực hiện";
 const NOT_YOURS: &str = "Không thể nhặt vật phẩm của người khác";
 
-/// Mỗi trận thắng Lợn Rừng rơi đúng hai món: 137 Xu khóa và một Áo vải.
+/// Mỗi trận thắng Lợn Rừng rơi đúng hai món: 137 Xu và một Áo vải.
 fn arena() -> Catalog {
     let mut cat = Catalog::sample();
     cat.start = Start {
@@ -48,7 +48,7 @@ fn arena() -> Catalog {
         min_level: 1,
         max_level: 30,
         chests: Vec::new(),
-        rolls: vec![roll(41, 137), roll(4, 1)],
+        rolls: vec![roll(40, 137), roll(4, 1)],
     }];
     cat
 }
@@ -156,7 +156,7 @@ async fn two_players(store: Arc<dyn Store>, tag: &str) {
             xu.element,
             xu.quality
         ),
-        (41, "Xu khóa", 137, 780, 400, 0, 0)
+        (40, "Xu", 137, 780, 400, 0, 0)
     );
     assert_eq!(
         (
@@ -186,9 +186,9 @@ async fn two_players(store: Arc<dyn Store>, tag: &str) {
     let got = exchange(&mut ra, &mut wa, c2s::MOVE, &client::move_to(300, 400)).await;
     assert!(got.is_empty(), "{:?}", opcodes(&got));
     let got = pick(&mut ra, &mut wa, xu.id).await;
-    assert_eq!(notices(&got), ["Bạn vừa nhận được 137 Xu khóa"]);
+    assert_eq!(notices(&got), ["Bạn vừa nhận được 137 Xu"]);
     let info = client::character_info(find(&got, s2c::CHARACTER_INFO)).unwrap();
-    assert_eq!(info.character.xu_khoa, 137);
+    assert_eq!(info.character.xu, 137);
     assert_eq!(removed(&got), [(2, xu.id, PICKED)]);
     assert_eq!(
         removed(&drain(&mut rb, &mut wb).await),
@@ -315,11 +315,7 @@ async fn items_expire_after_600_seconds() {
     drain(&mut rb, &mut wb).await;
     ground.advance(599_000);
     let got = pick(&mut rb, &mut wb, rows[0].id).await;
-    assert_eq!(
-        notices(&got),
-        ["Bạn vừa nhận được 137 Xu khóa"],
-        "599 s: còn"
-    );
+    assert_eq!(notices(&got), ["Bạn vừa nhận được 137 Xu"], "599 s: còn");
     drain(&mut ra, &mut wa).await;
     ground.advance(1_000);
     for r in [&mut ra, &mut rb] {
@@ -343,7 +339,7 @@ async fn a_full_bag_leaves_the_item_on_the_ground() {
     assert_eq!(notices(&got), [BAG_FULL]);
     assert!(removed(&got).is_empty(), "món nằm lại");
     let got = pick(&mut r, &mut w, rows[0].id).await;
-    assert_eq!(notices(&got), ["Bạn vừa nhận được 137 Xu khóa"]);
+    assert_eq!(notices(&got), ["Bạn vừa nhận được 137 Xu"]);
     exchange(&mut r, &mut w, c2s::DROP_ITEM, &client::drop_item(0)).await;
     let got = pick(&mut r, &mut w, rows[1].id).await;
     assert_eq!(notices(&got), ["Bạn vừa nhận được Áo vải"]);

@@ -31,7 +31,7 @@ namespace Games.Tests
             });
             SameRequest("c2s SmithFuse", Opcodes.C2S.SmithFuse, new SmithRequest
             {
-                Job = SmithJob.Fuse, Start = true, XuMode = true, Stones = new List<(int, int)> { (20, 4), (21, 1) },
+                Job = SmithJob.Fuse, Start = true, Stones = new List<(int, int)> { (20, 4), (21, 1) },
             });
             SameRequest("c2s SmithSplit", Opcodes.C2S.SmithSplit, new SmithRequest { Job = SmithJob.Split, Item = 7 });
             SameRequest("c2s SmithTransmute", Opcodes.C2S.SmithTransmute, new SmithRequest
@@ -91,10 +91,10 @@ namespace Games.Tests
             SmithQuote q = SmithMessages.Quote(bytes);
             Assert.AreEqual(SmithJob.Upgrade, q.Job);
             Assert.IsTrue(q.Ready);
-            Assert.AreEqual("Cần: 83 Xu khóa (không đủ sẽ sử dụng cả Xu)\nCần: 5 Kim\nTỉ lệ thành công: 96%", q.Text);
+            Assert.AreEqual("Cần: 83 Xu\nCần: 5 Kim\nTỉ lệ thành công: 96%", q.Text);
             Assert.AreEqual(96, q.Rate);
             Assert.AreEqual(83UL, q.Fee);
-            Assert.AreEqual(1, q.FeeCurrency);
+            Assert.AreEqual(0, q.FeeCurrency, "phí trả Xu");
             Assert.AreEqual(5UL, q.Kim);
             Assert.AreEqual(0, q.Preview.Count);
             Same(bytes, SmithMessages.Quote(q), "SmithQuote");

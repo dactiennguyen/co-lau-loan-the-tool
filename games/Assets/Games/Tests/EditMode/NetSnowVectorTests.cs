@@ -36,7 +36,7 @@ namespace Games.Tests
             Assert.AreEqual(3, i.Npc.MobGap);
             Assert.AreEqual((821u, 5u, true, 1ul, 2, 8u), (i.Token.ItemId, i.Token.Free, i.Token.FreeTaken, i.Token.Price, i.Token.Currency, i.Token.BuyLeft));
             Assert.AreEqual("Hoa Tuyết", i.Token.Name);
-            CollectionAssert.AreEqual(new[] { (823u, 10000ul, 1, 3), (824u, 0ul, 1, 2) }, i.Recipes.Select(r => (r.ItemId, r.Fee, r.Currency, r.Materials.Count)));
+            CollectionAssert.AreEqual(new[] { (823u, 10000ul, 0, 3), (824u, 0ul, 0, 2) }, i.Recipes.Select(r => (r.ItemId, r.Fee, r.Currency, r.Materials.Count)), "phí hộp trả Xu (0)");
             CollectionAssert.AreEqual(new[] { (820u, 2u), (821u, 1u) }, i.Recipes[1].Materials.Select(m => (m.ItemId, m.Quantity)));
             Assert.AreEqual((822u, "Khối Tuyết", 7u, 15u, 120u), (i.SnowItem, i.SnowName, i.Built, i.BuildTop, i.Boxes));
             CollectionAssert.AreEqual(new[] { (823u, 100u, 2), (824u, 20u, 1) }, i.BoxTables.Select(t => (t.ItemId, t.Opened, t.Rows.Count)));

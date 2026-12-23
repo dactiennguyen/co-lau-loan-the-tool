@@ -34,12 +34,12 @@ const GROUPS = [
 ]
 
 test('dropChests: đổi bảng 1–10 của production sang hai rương', () => {
-  // Ảnh admin 09/12: Xu khóa 60%, Đá 50%, Trang bị cấp 1 20%, Xu 60%, Kim Đan / Hoàn Linh 50%.
+  // Bảng cũ có hai dòng tiền: Xu 60%, Đá 50%, Trang bị cấp 1 20%, Kim 60%, Kim Đan / Hoàn Linh 50%.
   const rows = [
-    roll(0.6, [41], { min: 121, max: 148 }),
+    roll(0.6, [40], { min: 121, max: 148 }),
     roll(0.5, [411, 411, 411, 412]),
     roll(0.2, [], { gear_level: 1 }),
-    roll(0.6, [40], { min: 5, max: 10 }),
+    roll(0.6, [42], { min: 5, max: 10 }),
     roll(0.5, [10001, 10001, 10001, 0], { unlocked: 0.1 }),
   ]
   const [things, money] = toChests(rows, (r) => `#${r.items[0] ?? 'gear'}`)
@@ -57,8 +57,8 @@ test('dropChests: đổi bảng 1–10 của production sang hai rương', () =>
   assert.deepEqual(
     money.groups.map((g) => [g.items, g.min, g.max]),
     [
-      [[41], 121, 148],
-      [[40], 5, 10],
+      [[40], 121, 148],
+      [[42], 5, 10],
     ],
   )
   // Phần trận không ra gì giữ y như cũ (3,2%); mỗi trận tối đa 2 đống (0,8 món + 0,84 đống tiền) thay vì tới 5.
@@ -66,7 +66,7 @@ test('dropChests: đổi bảng 1–10 của production sang hai rương', () =>
     [things, money].map((c) => ({
       chance: c.chance,
       shares: groupShares(c),
-      money: c.groups.map((g) => g.items.length > 0 && g.items.every((id) => id === 40 || id === 41)),
+      money: c.groups.map((g) => g.items.length > 0 && g.items.every((id) => id === 40 || id === 42)),
     })),
   )
   near(s.nothing, 0.2 * 0.16)
@@ -88,9 +88,9 @@ test('dropChests: dòng tỉ lệ 0 hay rỗng bị bỏ, nhóm vật phẩm đ�
   )
 })
 
-test('dropChests: rương có Xu khóa và Xu, sự kiện chỉ nhân phần Xu (như server)', () => {
-  const c = { chance: 0.5, groups: [g(80, [41]), g(20, [40])] }
-  const pools = [[41], [40]]
+test('dropChests: rương có Xu và Đá, sự kiện chỉ nhân phần Đá (như server)', () => {
+  const c = { chance: 0.5, groups: [g(80, [40]), g(20, [411])] }
+  const pools = [[40], [411]]
   const o = chestOdds(c, pools, 200)
   near(o.chance, 0.6)
   near(o.chance * o.shares[0], 0.4)
@@ -100,7 +100,7 @@ test('dropChests: rương có Xu khóa và Xu, sự kiện chỉ nhân phần Xu
   near(cap.shares[0], 0.4)
   near(cap.shares[1], 0.6)
   assert.deepEqual(chestOdds(c, pools, 100), { chance: 0.5, shares: [0.8, 0.2] })
-  // Nhóm vật phẩm chưa tải món (pool rỗng) không bị coi là nhóm Xu khóa: sự kiện vẫn nhân.
+  // Nhóm vật phẩm chưa tải món (pool rỗng) không bị coi là nhóm Xu: sự kiện vẫn nhân.
   near(chestOdds({ chance: 0.4, groups: [g(1, [])] }, [[]], 200).chance, 0.8)
 })
 
@@ -151,9 +151,9 @@ test('dropChests: phần nhóm, món của nhóm, tỉ lệ rương sau sự ki�
   near(chestChance(c, [[411]], 150), 0.9)
   near(chestChance(c, [[411]], 300), 1)
   near(chestChance(c, [[411]], 100, 50), 0.3)
-  // Rương chỉ Xu khóa: sự kiện không nhân, Luyện Ngục vẫn nhân.
-  near(chestChance(c, [[41]], 200), 0.6)
-  near(chestChance(c, [[41]], 200, 50), 0.3)
+  // Rương chỉ Xu: sự kiện không nhân, Luyện Ngục vẫn nhân.
+  near(chestChance(c, [[40]], 200), 0.6)
+  near(chestChance(c, [[40]], 200, 50), 0.3)
   assert.equal(chestChance({ chance: 1, groups: [] }, []), 0)
 })
 
@@ -230,8 +230,8 @@ test('dropChests: món riêng của nhóm (entries)', () => {
     { item: 412, weight: 1, min: 1, max: 3, unlocked: 0.1 },
   ])
   // Nhóm cũ có cả tiền và đồ: tiền không nhận % không khóa (server từ chối).
-  assert.deepEqual(entriesOf({ weight: 1, items: [41, 411], min: 1, max: 1, quality: 1, unlocked: 0.5 }), [
-    { item: 41, weight: 1, min: 1, max: 1 },
+  assert.deepEqual(entriesOf({ weight: 1, items: [40, 411], min: 1, max: 1, quality: 1, unlocked: 0.5 }), [
+    { item: 40, weight: 1, min: 1, max: 1 },
     { item: 411, weight: 1, min: 1, max: 1, unlocked: 0.5 },
   ])
   setEntries(g, [
@@ -256,7 +256,7 @@ test('dropChests: món riêng của nhóm (entries)', () => {
 test('dropChests: % không khóa chung của cả nhóm, bỏ qua tiền', () => {
   const list = [
     { item: 411, weight: 1, min: 1, max: 1 },
-    { item: 41, weight: 1, min: 100, max: 200 },
+    { item: 40, weight: 1, min: 100, max: 200 },
     { item: 412, weight: 1, min: 1, max: 1, unlocked: 0.3 },
   ]
   assert.equal(sharedUnlocked(list), null)

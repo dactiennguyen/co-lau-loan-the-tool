@@ -34,17 +34,14 @@ namespace Games.Tests
         }
 
         [Test]
-        public void Money_values_land_on_the_three_frida_text_draws()
+        public void Money_boxes_fill_the_strip_of_the_original_three()
         {
-            float[] frida = { 155, 327, 504 };
-            Vector2[] icons = { Self.Money.XuIcon, Self.Money.XuLockIcon, Self.Money.GoldIcon };
-            for (int i = 0; i < 3; i++)
-            {
-                float box = Self.Money.X + Self.Money.Step * i;
-                Near(ContentX(frida[i]), box + (Self.Money.IconDx + icons[i].x + Self.Money.ValueGap) * K, "chữ tiền " + i);
-            }
+            // Game gốc: ba ô (w − 20) / 3 = 160 cách 170 với w = 500 (sqdn.a4), chữ ô đầu ở Frida x 155. Bản làm lại có hai ô (Xu, Kim)
+            // chia đều dải 500 đó, khe giữa vẫn 10.
+            Near(ContentX(155), Self.Money.X + (Self.Money.IconDx + Self.Money.XuIcon.x + Self.Money.ValueGap) * K, "chữ Xu");
             Near(ContentTop(56), Self.Money.Y + Self.Money.ValueDy * K, "đỉnh chữ tiền (Frida y 56)");
-            Near((500 - 20) / 3, Self.Money.BoxBatchW, "rộng ô = (w − 20) / 3 với w = 500 (sqdn.a4)");
+            Near(500, Self.Money.BatchStep + Self.Money.BoxBatchW, "hai ô và khe giữa lấp đúng dải của ba ô gốc");
+            Near(10, Self.Money.BatchStep - Self.Money.BoxBatchW, "khe giữa hai ô");
         }
 
         [Test]

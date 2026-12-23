@@ -18,12 +18,10 @@ const noise = (i: number) => Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1;
 
 const CURRENCY: Record<CurrencyKey, { item: number; name: string; scale: number }> = {
   xu: { item: 40, name: "Xu", scale: 400_000 },
-  xuKhoa: { item: 41, name: "Xu khóa", scale: 250_000 },
   kim: { item: 42, name: "Kim", scale: 3_000 },
 };
 const FLOW_SOURCES: Record<CurrencyKey, [string, number][]> = {
-  xu: [["battle", 1], ["sell", 0.4], ["market", -0.3], ["smith", -0.6], ["shop", -0.35], ["quest", 0.2], ["admin", 0.05]],
-  xuKhoa: [["battle", 0.8], ["welfare", 0.3], ["smith", -0.7], ["daily", 0.25], ["mail", 0.1]],
+  xu: [["battle", 1], ["sell", 0.4], ["market", -0.3], ["smith", -0.6], ["shop", -0.35], ["quest", 0.2], ["welfare", 0.15], ["daily", 0.12], ["admin", 0.05]],
   kim: [["admin", 0.6], ["giftcode", 0.3], ["shop", -0.5], ["smith", -0.2]],
 };
 const PEOPLE = ["Thử Một", "Thử Hai", "Kiếm Khách", "Lam Vũ", "Bạch Vân", "Hắc Long", "Mộc Lan", "Tiểu Hổ", "Thanh Y", "Hoàng Sa"];
@@ -320,14 +318,14 @@ function upsert(body: AnnouncementInput, old?: ScheduledAnnouncement): Scheduled
   return a;
 }
 
-/** Nguồn mẫu của thu nhập: [nguồn, Xu, Xu khóa, Kim, món nhận, món mất] mỗi giờ (âm là mất). */
-const EARN_SOURCES: [string, number, number, number, number, number][] = [
-  ["battle", 4_000, 1_500, 0, 3, 0],
-  ["pickup", 0, 600, 0, 2, 0],
-  ["shop", -2_500, 0, -2, 1, 0],
-  ["smith", -3_000, -800, 0, 1, 2],
-  ["quest", 1_200, 0, 0, 0, 0],
-  ["market", 900, 0, 0, 0, 1],
+/** Nguồn mẫu của thu nhập: [nguồn, Xu, Kim, món nhận, món mất] mỗi giờ (âm là mất). */
+const EARN_SOURCES: [string, number, number, number, number][] = [
+  ["battle", 5_500, 0, 3, 0],
+  ["pickup", 600, 0, 2, 0],
+  ["shop", -2_500, -2, 1, 0],
+  ["smith", -3_800, 0, 1, 2],
+  ["quest", 1_200, 0, 0, 0],
+  ["market", 900, 0, 0, 1],
 ];
 const EARN_ITEMS = ["Bình máu nhỏ", "Đá cường hoá cấp 1", "Da thú", "Bình năng lượng", "Lông vũ", "Kiếm sắt"];
 
@@ -343,9 +341,9 @@ function earnings(id: number, q: URLSearchParams): PlayerEarnings {
   const to = Number(q.get("to")) || from + DAY;
   if (from >= to) throw new Error("from phải trước to");
   const bucketMs = to - from <= 2 * DAY ? H : DAY;
-  const zero = () => ({ xu: flow(0), xuKhoa: flow(0), kim: flow(0), itemsIn: 0, itemsOut: 0, battles: 0, won: 0, expGained: 0, expLost: 0 });
+  const zero = () => ({ xu: flow(0), kim: flow(0), itemsIn: 0, itemsOut: 0, battles: 0, won: 0, expGained: 0, expLost: 0 });
   type Sum = ReturnType<typeof zero>;
-  const add = (s: Sum, k: "xu" | "xuKhoa" | "kim", v: number) => {
+  const add = (s: Sum, k: "xu" | "kim", v: number) => {
     const c = s[k].created + Math.max(v, 0);
     const d = s[k].destroyed + Math.max(-v, 0);
     s[k] = { created: c, destroyed: d, net: c - d };
@@ -360,7 +358,7 @@ function earnings(id: number, q: URLSearchParams): PlayerEarnings {
     for (let h = Math.max(start, from - (from % H)); h < Math.min(start + bucketMs, to, t); h += H) {
       const hour = new Date(h + VN).getUTCHours();
       const awake = hour >= 8 && hour <= 23 ? 1 : 0.1;
-      EARN_SOURCES.forEach(([source, xu, xk, kim, inn, out], k) => {
+      EARN_SOURCES.forEach(([source, xu, kim, inn, out], k) => {
         const n = noise((h / H) * 7 + k + id);
         if (n > awake) return;
         const f = 0.5 + n;
@@ -368,7 +366,6 @@ function earnings(id: number, q: URLSearchParams): PlayerEarnings {
         bySource.set(source, src);
         for (const s of [row, src, totals]) {
           add(s, "xu", Math.round(xu * f));
-          add(s, "xuKhoa", Math.round(xk * f));
           add(s, "kim", Math.round(kim * f));
           s.itemsIn += Math.round(inn * f);
           s.itemsOut += Math.round(out * f);
@@ -390,7 +387,7 @@ function earnings(id: number, q: URLSearchParams): PlayerEarnings {
     const label = bucketMs === H ? `${day} ${String(new Date(start + VN).getUTCHours()).padStart(2, "0")}:00` : day;
     rows.push({ start: Math.max(start, 0), label, ...row });
   }
-  const vol = (s: Sum) => s.xu.created + s.xu.destroyed + s.xuKhoa.created + s.xuKhoa.destroyed;
+  const vol = (s: Sum) => s.xu.created + s.xu.destroyed;
   return {
     characterId: id,
     from,
@@ -401,7 +398,7 @@ function earnings(id: number, q: URLSearchParams): PlayerEarnings {
     rows,
     bySource: [...bySource.entries()]
       .sort((a, b) => vol(b[1]) - vol(a[1]))
-      .map(([source, s]) => ({ source, xu: s.xu, xuKhoa: s.xuKhoa, kim: s.kim, itemsIn: s.itemsIn, itemsOut: s.itemsOut })),
+      .map(([source, s]) => ({ source, xu: s.xu, kim: s.kim, itemsIn: s.itemsIn, itemsOut: s.itemsOut })),
     topItems: [...received.entries()]
       .sort((a, b) => b[1] - a[1])
       .map(([k, qty]) => ({ item: 100 + k, name: EARN_ITEMS[k], qty })),

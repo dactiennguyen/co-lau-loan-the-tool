@@ -87,22 +87,23 @@ namespace Games.Tests
             Assert.AreEqual("Bạn có chắc là muốn sửa chữa Nhẫn Trơn này không? Cần 1 búa.", ItemSlotRules.RepairAsk("Nhẫn Trơn", 1));
             Assert.AreEqual("Sau khi sử dụng, Áo Hào Kiệt sẽ bị khóa. Bạn có muốn sử dụng không?", ItemSlotRules.BindAsk("Áo Hào Kiệt", true));
             Assert.IsNull(ItemSlotRules.BindAsk("Áo Hào Kiệt", false));
-            Assert.AreEqual("Đập 1 Trứng Gà mất 500 Xu khóa. Bạn có muốn đập không?", ItemSlotRules.OpenAsk("Trứng Gà", 500, 0));
-            Assert.AreEqual("Đập 1 Trứng Thần Ưng mất 5000 Xu. Bạn có muốn đập không?", ItemSlotRules.OpenAsk("Trứng Thần Ưng", 5000, 1));
+            Assert.AreEqual("Đập 1 Trứng Gà mất 500 Xu. Bạn có muốn đập không?", ItemSlotRules.OpenAsk("Trứng Gà", 500));
+            Assert.AreEqual("Đập 1 Trứng Thần Ưng mất 5000 Xu. Bạn có muốn đập không?", ItemSlotRules.OpenAsk("Trứng Thần Ưng", 5000));
         }
 
         [Test]
-        public void Open_check_follows_com_mh_i_sqa_a()
+        public void Open_check_asks_only_for_xu_fees()
         {
             var f = ItemActionSpec.OpenFee.Free;
-            Assert.AreEqual(f, ItemSlotRules.OpenCheck(-1, -1, 0, 0));
-            Assert.AreEqual(f, ItemSlotRules.OpenCheck(0, 0, 0, 0));
-            Assert.AreEqual(f, ItemSlotRules.OpenCheck(500, 2, 0, 0));
-            Assert.AreEqual(ItemActionSpec.OpenFee.Enough, ItemSlotRules.OpenCheck(500, 0, 0, 500));
-            Assert.AreEqual(ItemActionSpec.OpenFee.NoXuLock, ItemSlotRules.OpenCheck(500, 0, 99999, 499));
-            Assert.AreEqual(ItemActionSpec.OpenFee.Enough, ItemSlotRules.OpenCheck(5000, 1, 5000, 0));
-            Assert.AreEqual(ItemActionSpec.OpenFee.NoXu, ItemSlotRules.OpenCheck(5000, 1, 4999, 99999));
-            Assert.AreEqual(ItemActionSpec.OpenFee.Enough, ItemSlotRules.OpenCheck(5000, 1, -1, 0));
+            const int xu = ItemActionSpec.OpenFee.CurrencyXu, kim = 2;
+            Assert.AreEqual(f, ItemSlotRules.OpenCheck(-1, -1, 0), "món ngoài bảng phí");
+            Assert.AreEqual(f, ItemSlotRules.OpenCheck(0, xu, 0), "phí 0");
+            Assert.AreEqual(f, ItemSlotRules.OpenCheck(500, kim, 0), "phí Kim: không hỏi, server kiểm");
+            Assert.AreEqual(ItemActionSpec.OpenFee.Enough, ItemSlotRules.OpenCheck(500, xu, 500));
+            Assert.AreEqual(ItemActionSpec.OpenFee.NoXu, ItemSlotRules.OpenCheck(500, xu, 499));
+            Assert.AreEqual(ItemActionSpec.OpenFee.Enough, ItemSlotRules.OpenCheck(5000, xu, 5000));
+            Assert.AreEqual(ItemActionSpec.OpenFee.NoXu, ItemSlotRules.OpenCheck(5000, xu, 4999));
+            Assert.AreEqual(ItemActionSpec.OpenFee.Enough, ItemSlotRules.OpenCheck(5000, xu, -1), "chưa biết số dư: server kiểm");
         }
 
         [Test]

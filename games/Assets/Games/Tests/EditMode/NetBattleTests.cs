@@ -48,7 +48,7 @@ namespace Games.Tests
         }
 
         /// <summary>Server cũ, chưa có gói Refused: lời từ chối đoán theo Notice và hạn chờ.</summary>
-        const int OldServer = Opcodes.MinServerProtocol;
+        const int OldServer = Opcodes.RefusedProtocol - 1;
 
         /// <param name="protocol">Số giao thức đã bắt tay; mặc định là bản mới nhất (server báo từ chối bằng Refused).</param>
         static (RemoteBattleSession battle, PacketRouter router, List<(int op, byte[] payload)> sent) Fake(int protocol = Opcodes.ProtocolVersion)

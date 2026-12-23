@@ -86,10 +86,10 @@ function ChauTable({ cfg, r }: { cfg: ConfigDraft<SiegeRules>; r: SiegeRules }) 
       ),
     },
     {
-      title: '+ Xu khóa nhặt',
+      title: '+ Xu nhặt',
       key: 'xu',
       render: (_, c, i) => (
-        <IntInput size="small" aria-label={`Xu khóa ${c.name}`} max={PERCENT_MAX} width={84} prefix="+" suffix="%" value={c.xu_khoa_percent} onChange={(v) => set(i, (x) => void (x.xu_khoa_percent = v))} />
+        <IntInput size="small" aria-label={`Xu ${c.name}`} max={PERCENT_MAX} width={84} prefix="+" suffix="%" value={c.xu_percent} onChange={(v) => set(i, (x) => void (x.xu_percent = v))} />
       ),
     },
     {
@@ -160,7 +160,7 @@ export function ClanSiegePage() {
               điểm (quái mang cấp map của châu). {hhmm(r.end_minute)} chốt: sứ quân nhiều điểm nhất (ít nhất {r.min_points}; bằng điểm thì ai
               đạt trước) giữ châu một tuần, mỗi người có điểm +{r.win_merit} quân công; không ai đủ điểm thì chủ cũ giữ. Mỗi tuần giữ châu:
               quỹ nhận {fmt(r.tax_xu)} + {fmt(r.tax_xu_per_level)} × cấp map quân lương và +{fmt(r.tax_prestige)} Thanh thế, Chủ soái nhận
-              thư quà. Thành viên ở sứ quân từ {r.stay_days} ngày (vào trước giờ chốt) có quyền lợi của châu: Xu khóa cộng các châu, tỉ lệ
+              thư quà. Thành viên ở sứ quân từ {r.stay_days} ngày (vào trước giờ chốt) có quyền lợi của châu: Xu cộng các châu, tỉ lệ
               Đá lấy châu cao nhất, lượt Tiễu phỉ / Phỉ tướng thêm mỗi tuần.
             </Explain>
             {clash && (
@@ -289,7 +289,7 @@ export function ClanSiegePage() {
               <Descriptions size="small" bordered column={1} title="Sứ quân giữ châu được (mỗi tuần)">
                 {r.chau.map((c) => {
                   const perks = [
-                    c.xu_khoa_percent > 0 && `+${c.xu_khoa_percent}% Xu khóa nhặt`,
+                    c.xu_percent > 0 && `+${c.xu_percent}% Xu nhặt`,
                     c.stone_percent > 0 && `dòng Đá ${c.stone_percent}%`,
                     c.raid_turns > 0 && `+${c.raid_turns} lượt Tiễu phỉ`,
                     c.warlord_turns > 0 && `+${c.warlord_turns} lượt Phỉ tướng`,

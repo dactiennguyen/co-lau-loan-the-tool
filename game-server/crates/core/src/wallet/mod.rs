@@ -1,4 +1,4 @@
-//! Ba loại tiền: Xu, Xu khóa, Kim (vật phẩm `#40`–`#42` trong thư và đồ trên đất). Luật: docs/rules/items.md#tiền
+//! Hai loại tiền: Xu, Kim (vật phẩm `#40`, `#42` trong thư và đồ trên đất). Luật: docs/rules/items.md#tiền
 
 use strum::EnumIter;
 
@@ -7,29 +7,33 @@ use crate::data::XU_MAX;
 use crate::model::Character;
 
 pub const MONEY_XU: u32 = 40;
-pub const MONEY_XU_KHOA: u32 = 41;
 pub const MONEY_KIM: u32 = 42;
 
-/// Số trong gói tin là `as u8`. Tên hiển thị: khoá `names.currency.*` ([`Msg`]).
+/// Mã món `#41` từng là loại tiền thứ ba (đã bỏ): không còn là tiền, không là vật phẩm, world.toml không được dùng.
+pub const MONEY_RETIRED: u32 = 41;
+
+/// Số trong gói tin là `as u8`. Số 1 từng là loại tiền thứ ba (đã bỏ), không còn nghĩa. Tên hiển thị: khoá
+/// `names.currency.*` ([`Msg`]).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, EnumIter)]
 pub enum Currency {
     #[default]
     Xu = 0,
-    XuKhoa = 1,
     Kim = 2,
 }
 
 impl Currency {
-    pub const ALL: [Currency; 3] = [Currency::Xu, Currency::XuKhoa, Currency::Kim];
+    pub const ALL: [Currency; 2] = [Currency::Xu, Currency::Kim];
+
+    /// Chữ cho lỗi kiểm cấu hình: các số hợp lệ của một trường `currency`.
+    pub const CODES: &'static str = "0 (Xu) hay 2 (Kim)";
 
     pub fn from_u8(v: u8) -> Option<Currency> {
-        Currency::ALL.get(v as usize).copied()
+        Currency::ALL.into_iter().find(|c| *c as u8 == v)
     }
 
     pub fn item_id(self) -> u32 {
         match self {
             Currency::Xu => MONEY_XU,
-            Currency::XuKhoa => MONEY_XU_KHOA,
             Currency::Kim => MONEY_KIM,
         }
     }
@@ -43,7 +47,6 @@ impl Msg for Currency {
     fn key(&self) -> &'static str {
         match self {
             Currency::Xu => "names.currency.xu",
-            Currency::XuKhoa => "names.currency.xu_khoa",
             Currency::Kim => "names.currency.kim",
         }
     }
@@ -52,7 +55,6 @@ impl Msg for Currency {
 fn purse(c: &mut Character, cur: Currency) -> &mut u64 {
     match cur {
         Currency::Xu => &mut c.xu,
-        Currency::XuKhoa => &mut c.xu_khoa,
         Currency::Kim => &mut c.kim,
     }
 }
@@ -60,7 +62,6 @@ fn purse(c: &mut Character, cur: Currency) -> &mut u64 {
 pub fn balance(c: &Character, cur: Currency) -> u64 {
     match cur {
         Currency::Xu => c.xu,
-        Currency::XuKhoa => c.xu_khoa,
         Currency::Kim => c.kim,
     }
 }
@@ -87,17 +88,6 @@ pub fn pay(c: &mut Character, cur: Currency, amount: u64) -> Result<(), CommonEr
     }
     *p -= amount;
     Ok(())
-}
-
-/// Xu khóa trước, thiếu thì lấy cả Xu; không đủ thì không trừ gì. Trả `(Xu khóa, Xu)` đã trừ.
-pub fn pay_fee(c: &mut Character, amount: u64) -> Result<(u64, u64), CommonError> {
-    if c.xu_khoa.saturating_add(c.xu) < amount {
-        return Err(CommonError::NoFee);
-    }
-    let locked = c.xu_khoa.min(amount);
-    c.xu_khoa -= locked;
-    c.xu -= amount - locked;
-    Ok((locked, amount - locked))
 }
 
 /// Số viết như game gốc, dấu chấm ngăn nghìn ("15.003.600"): chỉ là số, không có chữ.

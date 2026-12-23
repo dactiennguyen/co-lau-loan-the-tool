@@ -969,7 +969,7 @@ async fn players_can_be_searched_read_mailed_edited_and_locked() {
     // Thư: gửi lại cùng dedup_key không thành hai thư.
     let item = cat.items[0].id;
     let mail = json!({
-        "to": [id], "title": "Quà bảo trì", "body": "Cảm ơn", "xuKhoa": 500,
+        "to": [id], "title": "Quà bảo trì", "body": "Cảm ơn", "xu": 500,
         "items": [{ "item": item, "qty": 1 }], "dedupKey": "bao-tri-30-11",
     });
     let r = post(&app, "/api/v1/admin/mails", mail.clone()).await;
@@ -980,7 +980,7 @@ async fn players_can_be_searched_read_mailed_edited_and_locked() {
     assert_eq!(r.json()["duplicate"], 1);
     let got = store.mails(id, 50).await.unwrap();
     assert_eq!(got.len(), 1);
-    assert_eq!(got[0].xu_khoa, 500);
+    assert_eq!(got[0].xu, 500);
     let r = post(
         &app,
         "/api/v1/admin/mails",
@@ -1783,7 +1783,7 @@ async fn gift_batches_are_created_listed_exported_and_disabled() {
     let item = cat.items[0].id;
     let body = json!({
         "name": "Fanpage Tết", "prefix": "tet-", "length": 8, "count": 25,
-        "template": { "title": "Quà Tết", "xu_khoa": 500, "items": [[item, 2]], "until": "2027-02-28" },
+        "template": { "title": "Quà Tết", "xu": 500, "items": [[item, 2]], "until": "2027-02-28" },
     });
     let r = post(&app, "/api/v1/admin/gift-batches", body.clone()).await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.text);
@@ -1795,7 +1795,7 @@ async fn gift_batches_are_created_listed_exported_and_disabled() {
     );
     assert_eq!(b["perCharacter"], true);
     assert_eq!(b["createdBy"], ADMIN);
-    assert_eq!(b["template"]["xu_khoa"], 500);
+    assert_eq!(b["template"]["xu"], 500);
 
     let codes = get(&app, &format!("/api/v1/admin/gift-batches/{bid}/export"))
         .await
@@ -1904,7 +1904,7 @@ async fn gift_batches_are_created_listed_exported_and_disabled() {
     assert_eq!(r.status, StatusCode::OK, "{}", r.text);
     let t = get(&app, &path).await.json()["template"].clone();
     assert_eq!(
-        (t["from"].clone(), t["until"].clone(), t["xu_khoa"].clone()),
+        (t["from"].clone(), t["until"].clone(), t["xu"].clone()),
         (
             json!("2026-12-14 20:00"),
             json!("2027-01-31 22:30"),
@@ -2031,12 +2031,13 @@ async fn items_market_bosses_events_and_sim() {
     let all = all.as_array().unwrap();
     let money = all.iter().filter(|i| i["kind"] == "Tiền").count();
     assert_eq!(all.len(), cat.items.len() + money);
+    assert_eq!(money, 2, "Xu và Kim");
     assert_eq!(
-        all[..3]
+        all[..2]
             .iter()
             .map(|i| i["id"].as_u64().unwrap())
             .collect::<Vec<_>>(),
-        [40, 41, 42]
+        [40, 42]
     );
     // Nhóm vật phẩm cho rương rơi.
     let groups = get(&app, "/api/v1/admin/items/groups").await.json();
@@ -2067,27 +2068,24 @@ async fn items_market_bosses_events_and_sim() {
     );
 
     let r = get(&app, "/api/v1/admin/events").await;
-    assert_eq!(
-        r.json()["base"]["xuKhoaPercent"],
-        cat.ground.xu_khoa_percent
-    );
+    assert_eq!(r.json()["base"]["xuPercent"], cat.ground.xu_percent);
     let r = call(
         &app,
         Method::PUT,
         "/api/v1/admin/events",
-        Some(json!({ "xuKhoaPercent": 200 })),
+        Some(json!({ "xuPercent": 200 })),
     )
     .await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.text);
     assert_eq!(
-        get(&app, "/api/v1/admin/events").await.json()["effective"]["xuKhoaPercent"],
+        get(&app, "/api/v1/admin/events").await.json()["effective"]["xuPercent"],
         200
     );
     let r = call(
         &app,
         Method::PUT,
         "/api/v1/admin/events",
-        Some(json!({ "xuKhoaPercent": 0 })),
+        Some(json!({ "xuPercent": 0 })),
     )
     .await;
     assert_eq!(r.status, StatusCode::BAD_REQUEST);
@@ -2414,7 +2412,7 @@ async fn config_is_checked_previewed_saved_and_survives_a_restart() {
     assert!(store.config_latest().await.unwrap().is_empty());
 
     // Sai luật: 400 kèm details.problems; dry run thì 200 kèm problems.
-    let bad = json!({ "value": { "npc": before.npc, "kim": 0, "xu": 0, "xu_khoa": 0 } });
+    let bad = json!({ "value": { "npc": before.npc, "kim": 0, "xu": 0 } });
     let r = call(&app, Method::PUT, path, Some(bad.clone())).await;
     assert_eq!(r.status, StatusCode::BAD_REQUEST, "{}", r.text);
     assert!(r.error().starts_with("Bản sửa có 1 lỗi"), "{}", r.text);
@@ -2514,7 +2512,7 @@ async fn config_is_checked_previewed_saved_and_survives_a_restart() {
         .config_save(game_storage::ConfigVersion {
             id: 0,
             key: "kim_exchange".into(),
-            value: Some(r#"{"npc": 999999, "kim": 1, "xu": 1, "xu_khoa": 0}"#.into()),
+            value: Some(r#"{"npc": 999999, "kim": 1, "xu": 1}"#.into()),
             at: 1,
             actor: "token".into(),
             note: None,
@@ -2599,20 +2597,16 @@ async fn config_flags_a_world_toml_change_after_a_saved_override() {
 
     // world.toml đổi đúng mục này: bản sửa vẫn chạy, cờ bật, khởi động có cảnh báo.
     let mut changed = Catalog::builtin();
-    changed.kim_exchange.xu_khoa += 7;
+    changed.kim_exchange.kim += 7;
     let (s3, warnings) = boot(changed.clone());
     assert_eq!(warnings.len(), 1, "{warnings:?}");
     assert!(warnings[0].contains("kim_exchange"), "{warnings:?}");
     assert_eq!(s3.cat().kim_exchange.xu, before.xu + 1000);
-    assert_eq!(
-        s3.cat().kim_exchange.xu_khoa,
-        before.xu_khoa,
-        "chạy bản sửa"
-    );
+    assert_eq!(s3.cat().kim_exchange.kim, before.kim, "chạy bản sửa");
     let app3 = app_with(s3.clone(), None);
     let g = get(&app3, path).await.json();
     assert_eq!(flags(&g), (json!(true), json!(false)), "{g}");
-    assert_eq!(g["default"]["xu_khoa"], before.xu_khoa + 7);
+    assert_eq!(g["default"]["kim"], before.kim + 7);
     let list = get(&app3, "/api/v1/admin/config").await.json();
     assert_eq!(
         flags(&row_of(list.clone(), "kim_exchange")),
@@ -2630,7 +2624,7 @@ async fn config_flags_a_world_toml_change_after_a_saved_override() {
         .iter()
         .map(|c| c["path"].as_str().unwrap())
         .collect();
-    assert_eq!(paths, ["xu", "xu_khoa"], "{d}");
+    assert_eq!(paths, ["kim", "xu"], "{d}");
 
     // Giữ bản sửa: dry run không cần ghi chú, áp dụng thì cần.
     let keep = format!("{path}/keep");
@@ -2662,10 +2656,7 @@ async fn config_flags_a_world_toml_change_after_a_saved_override() {
     let g = get(&app3, path).await.json();
     assert_eq!(flags(&g), off, "{g}");
     assert_eq!(g["value"]["xu"], before.xu + 1000);
-    assert_eq!(
-        g["value"]["xu_khoa"], before.xu_khoa,
-        "giữ đúng bản đang chạy"
-    );
+    assert_eq!(g["value"]["kim"], before.kim, "giữ đúng bản đang chạy");
     assert_eq!(g["note"], "Giữ giá Xu");
     assert_eq!(
         ready(store.config_get(v2)).unwrap().unwrap().base_hash,
@@ -3108,20 +3099,20 @@ async fn events_have_a_saved_base_and_a_schedule_that_takes_the_largest_value() 
     assert_eq!(r.json()["effective"]["expPercent"], 150);
 
     // Sự kiện đang trong giờ: lớn nhất của mức gốc và sự kiện.
-    let ev = json!({ "name": "Cuối tuần", "startMs": now - 60_000, "endMs": now + 3_600_000, "expPercent": 120, "xuKhoaPercent": 300, "version": v1 });
+    let ev = json!({ "name": "Cuối tuần", "startMs": now - 60_000, "endMs": now + 3_600_000, "expPercent": 120, "xuPercent": 300, "version": v1 });
     let r = post(&app, "/api/v1/admin/events/schedule", ev).await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.text);
     let e = r.json();
     assert_eq!(
         (
             e["effective"]["expPercent"].clone(),
-            e["effective"]["xuKhoaPercent"].clone()
+            e["effective"]["xuPercent"].clone()
         ),
         (json!(150), json!(300))
     );
     assert_eq!(e["schedule"][0]["status"], "active");
-    assert_eq!(e["schedule"][0]["summary"], "Xu khóa ×3, EXP ×1,2");
-    assert_eq!(shared.events.rates().xu_khoa_percent, 300);
+    assert_eq!(e["schedule"][0]["summary"], "Xu ×3, EXP ×1,2");
+    assert_eq!(shared.events.rates().xu_percent, 300);
     assert_eq!(shared.events.exp_percent(), 150);
     let id = e["schedule"][0]["id"].as_u64().unwrap();
 
@@ -3148,8 +3139,8 @@ async fn events_have_a_saved_base_and_a_schedule_that_takes_the_largest_value() 
     let r = delete(&app, &format!("/api/v1/admin/events/schedule/{id}")).await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.text);
     assert_eq!(
-        r.json()["effective"]["xuKhoaPercent"],
-        Catalog::sample().ground.xu_khoa_percent
+        r.json()["effective"]["xuPercent"],
+        Catalog::sample().ground.xu_percent
     );
     assert_eq!(
         delete(&app, "/api/v1/admin/events/schedule/999")
@@ -3204,7 +3195,7 @@ fn battle_row(
             .collect(),
         rolled: true,
         drop_percent: 100,
-        xu_khoa_percent: 100,
+        xu_percent: 100,
         auto: None,
         pace: None,
     }
@@ -3235,7 +3226,7 @@ async fn history_lists_battles_and_items_and_drop_stats_match_the_table() {
         .unwrap()
         .clone();
     let rates = game_core::ground::Rates {
-        xu_khoa_percent: 100,
+        xu_percent: 100,
         drop_percent: 100,
     };
     let mut rng = game_core::rng::Rng::new(7);
@@ -4387,7 +4378,7 @@ async fn world_lists_are_editable_through_config() {
         .unwrap();
     assert_eq!(row["hp"], 4321, "{row}");
 
-    let code = json!([{ "code": "TET2027", "title": "Quà Tết", "body": "", "xu": 1000, "xu_khoa": 0, "kim": 0,
+    let code = json!([{ "code": "TET2027", "title": "Quà Tết", "body": "", "xu": 1000, "kim": 0,
         "items": [], "min_level": 0 }]);
     let r = call(
         &app,
@@ -4397,7 +4388,7 @@ async fn world_lists_are_editable_through_config() {
     )
     .await;
     assert_eq!(r.json()["applied"], true, "{}", r.text);
-    let bad = json!([{ "code": "co dau cach", "title": "x", "body": "", "xu": 1, "xu_khoa": 0, "kim": 0,
+    let bad = json!([{ "code": "co dau cach", "title": "x", "body": "", "xu": 1, "kim": 0,
         "items": [], "min_level": 0 }]);
     let r = call(
         &app,
@@ -4621,7 +4612,7 @@ async fn round_two_keys_are_editable_and_world_bosses_wait_for_the_open_session(
                     "output": { "item": 1 } }])
             }
             "daily" => v[field] = json!(5),
-            _ => v[field] = json!([{ "xu_khoa": 4321 }]),
+            _ => v[field] = json!([{ "xu": 4321 }]),
         }
         let r = call(
             &app,
@@ -4635,7 +4626,7 @@ async fn round_two_keys_are_editable_and_world_bosses_wait_for_the_open_session(
     let cat = shared.cat();
     assert_eq!(cat.crafts[0].xu, 4321);
     assert_eq!(cat.daily.per_day, 5);
-    assert_eq!(cat.welfare.day[0].xu_khoa, 4321);
+    assert_eq!(cat.welfare.day[0].xu, 4321);
 }
 
 /// Đợt 3 (docs/remake/admin-config-plan.md#đợt-3-0412…): Mở hộp, `[gear]`, quà lên cấp đi đúng khuôn: thử trước không đổi
@@ -4793,15 +4784,15 @@ async fn round_three_keys_are_editable_restored_and_reset() {
     assert_eq!(r.status, StatusCode::OK, "{}", r.text);
     assert_eq!(shared.cat().gear.shop_quality, 2);
 
-    // Quà lên cấp: mốc 20 đổi Xu khóa; mốc trùng bị từ chối.
+    // Quà lên cấp: mốc 20 đổi Xu; mốc trùng bị từ chối.
     let path = "/api/v1/admin/config/level_mail";
     let g = get(&app, path).await.json();
     let mut rows = g["value"].clone();
     assert_eq!(rows[0]["level"], 20);
-    rows[0]["gift"]["xu_khoa"] = json!(12345);
+    rows[0]["gift"]["xu"] = json!(12345);
     let r = call(&app, Method::PUT, path, Some(json!({ "value": rows }))).await;
     assert_eq!(r.json()["applied"], true, "{}", r.text);
-    assert_eq!(shared.cat().level_mails[0].gift.xu_khoa, 12345);
+    assert_eq!(shared.cat().level_mails[0].gift.xu, 12345);
     let mut dup = rows.clone();
     dup[1]["level"] = json!(20);
     let r = call(&app, Method::PUT, path, Some(json!({ "value": dup }))).await;
@@ -4911,7 +4902,7 @@ async fn gift_stats_count_codes_batches_days_and_unclaimed_mails() {
     assert_eq!(t["activeCodes"], 5, "{s}");
     assert_eq!(
         t["given"],
-        json!({ "xu": 0, "xuKhoa": 10000, "kim": 7, "items": 8 }),
+        json!({ "xu": 10000, "kim": 7, "items": 8 }),
         "{s}"
     );
 
@@ -5469,7 +5460,7 @@ fn upgrade_row(id: i64, at: u64, from: u8, rate: u32, roll: u32) -> game_storage
             plus_after: after,
             rate: Some(rate),
             roll: Some(roll),
-            spent: Spent::of(game_core::wallet::Currency::XuKhoa, 10),
+            spent: Spent::of(game_core::wallet::Currency::Xu, 10),
             materials: vec![ActionItem::plain(411, 1)],
             received: Vec::new(),
             ..Action::new(ActionKind::Upgrade, 306)
@@ -5618,7 +5609,7 @@ async fn action_logins_and_journal_are_listed_filtered_and_checked() {
         (
             up["plusBefore"].clone(),
             up["rate"].clone(),
-            up["xuKhoa"].clone()
+            up["xu"].clone()
         ),
         (json!(9), json!(20), json!(10)),
         "{up}"
@@ -5985,7 +5976,7 @@ async fn world_boss_history_lists_sessions_and_the_whole_board() {
     assert_eq!(r.error(), "Không có phiên boss 9999", "{}", r.text);
 }
 
-/// Khoá `ground`: lưu là `Ground` (giữ bản riêng) theo số mới ngay; khởi động lại thì nạp lại; `xu_khoa_percent` khác
+/// Khoá `ground`: lưu là `Ground` (giữ bản riêng) theo số mới ngay; khởi động lại thì nạp lại; `xu_percent` khác
 /// world.toml bị từ chối (sửa ở trang Sự kiện).
 #[tokio::test]
 async fn ground_rules_apply_to_the_live_ground_and_after_a_restart() {
@@ -6010,13 +6001,12 @@ async fn ground_rules_apply_to_the_live_ground_and_after_a_restart() {
     assert_eq!(shared.ground.rules().expire_secs, 120);
     assert_eq!(shared.ground.rules().protect_secs, 20);
 
-    let mut xk = next.clone();
-    xk["xu_khoa_percent"] = json!(300);
-    let r = call(&app, Method::PUT, path, Some(json!({ "value": xk }))).await;
+    let mut pct = next.clone();
+    pct["xu_percent"] = json!(300);
+    let r = call(&app, Method::PUT, path, Some(json!({ "value": pct }))).await;
     assert_eq!(r.status, StatusCode::BAD_REQUEST, "{}", r.text);
     assert!(
-        r.text
-            .contains("xu_khoa_percent chỉ sửa được trong world.toml"),
+        r.text.contains("xu_percent chỉ sửa được trong world.toml"),
         "{}",
         r.text
     );
@@ -6045,7 +6035,7 @@ async fn lucky_flip_save_keeps_event_id_and_milestone_seq() {
     let app = app_with(shared.clone(), None);
     let now = (shared.clock)();
     let start = now - 3_600_000;
-    let ms = |id: u32, need: u32| json!({ "id": id, "need": need, "items": [{ "item": 41, "qty": 100 }] });
+    let ms = |id: u32, need: u32| json!({ "id": id, "need": need, "items": [{ "item": 40, "qty": 100 }] });
     let mut value = serde_json::to_value(&shared.cat().lucky_flip).unwrap();
     value["event_start"] = json!(start);
     value["event_end"] = json!(start + 7 * 86_400_000);
@@ -6200,10 +6190,6 @@ fn battle_drops_say_which_items_are_trade_locked() {
     let item = 9_999_001;
     assert!(super::history::drop_locked(&row(item, false)));
     assert!(!super::history::drop_locked(&row(item, true)));
-    assert!(super::history::drop_locked(&row(
-        Currency::XuKhoa.item_id(),
-        false
-    )));
     assert!(!super::history::drop_locked(&row(
         Currency::Xu.item_id(),
         false

@@ -286,7 +286,7 @@ pub(crate) fn supplies_body(kind: u8, s: &Supplies, camp: &CampRules) -> Vec<u8>
 
 /// Bảng 12 châu (loại 31, docs/rules/clan.md#12-châu): `u8 31, u8 giai đoạn, u64 bắt đầu, u64 kết thúc, u8 n, n × {u8 mã,
 /// str tên, u16 cấp, u16 bản đồ, u32 sứ quân giữ (0 = chưa có), str tên, u8 cờ, u8 số sứ quân khởi binh, u32 điểm cao
-/// nhất, u8 % Xu khóa, u8 % đá, u8 lượt Tiễu phỉ, u8 lượt Phỉ tướng}, u8 châu mình khởi binh, u32 điểm sứ quân, u32 điểm
+/// nhất, u8 % Xu, u8 % đá, u8 lượt Tiễu phỉ, u8 lượt Phỉ tướng}, u8 châu mình khởi binh, u32 điểm sứ quân, u32 điểm
 /// mình, u8 có sứ quân, u8 là Chủ soái, u32 thuế Xu, u32 thuế Xu mỗi cấp, u32 Thanh thế, u8 m, m × {u32 món, u16 số, str
 /// tên} (quà Chủ soái), u8 số ngày ở sứ quân cần, u16 điểm Lính, u16 điểm Tướng`.
 pub(crate) fn board_body(b: &SiegeBoard, cat: &Catalog) -> Vec<u8> {
@@ -310,7 +310,7 @@ pub(crate) fn board_body(b: &SiegeBoard, cat: &Catalog) -> Vec<u8> {
                 .u8(row.holder_flag)
                 .u8(row.declared)
                 .u32(row.best)
-                .u8(pct(row.xu_khoa_percent))
+                .u8(pct(row.xu_percent))
                 .u8(pct(row.stone_percent))
                 .u8(row.raid_turns)
                 .u8(row.warlord_turns)
@@ -437,7 +437,7 @@ pub mod client {
         pub holder_flag: u8,
         pub declared: u8,
         pub best: u32,
-        pub xu_khoa_percent: u8,
+        pub xu_percent: u8,
         pub stone_percent: u8,
         pub raid_turns: u8,
         pub warlord_turns: u8,
@@ -481,7 +481,7 @@ pub mod client {
                 holder_flag: r.u8()?,
                 declared: r.u8()?,
                 best: r.u32()?,
-                xu_khoa_percent: r.u8()?,
+                xu_percent: r.u8()?,
                 stone_percent: r.u8()?,
                 raid_turns: r.u8()?,
                 warlord_turns: r.u8()?,

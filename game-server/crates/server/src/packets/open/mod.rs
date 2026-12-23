@@ -17,12 +17,12 @@ pub(crate) fn fees_body(cat: &Catalog) -> Vec<u8> {
     opens
         .iter()
         .fold(Writer::new().u16(opens.len() as u16), |w, o| {
-            w.u32(o.item).u64(o.fee).u8(o.currency)
+            w.u32(o.item).u64(o.fee).u8(o.currency() as u8)
         })
         .into_bytes()
 }
 
-/// OpenResult: `u32 món đã đập, u32 quà (mã món hay tiền 40–42), u32 số lượng, u64 phí, u8 loại tiền`.
+/// OpenResult: `u32 món đã đập, u32 quà (mã món hay tiền 40, 42), u32 số lượng, u64 phí, u8 loại tiền`.
 pub(crate) fn result_body(o: &Opened) -> Vec<u8> {
     Writer::new()
         .u32(o.item)

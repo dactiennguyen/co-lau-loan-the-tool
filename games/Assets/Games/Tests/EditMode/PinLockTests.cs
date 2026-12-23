@@ -73,7 +73,7 @@ namespace Games.Tests
                 Assert.AreEqual((sort.y, sort.height), (button.y, button.height));
                 Assert.Less(button.xMax, sort.x);
             }
-            Assert.Greater(HudPinLockSpec.Row.Button(HudSelfSpec.Bag.SortButton).x, HudSelfSpec.Money.X + HudSelfSpec.Money.Step * 2 + HudSelfSpec.Money.W);
+            Assert.Greater(HudPinLockSpec.Row.Button(HudSelfSpec.Bag.SortButton).x, HudSelfSpec.Money.X + HudSelfSpec.Money.Step + HudSelfSpec.Money.W);
         }
 
         [Test]

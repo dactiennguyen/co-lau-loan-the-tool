@@ -182,7 +182,7 @@ namespace Games.UI.Screens
                 UiKit.SetSprite(HideStats, s.Character.StatsHidden ? HudCommonSpec.Check.On : HudCommonSpec.Check.Off);
             }
 
-            public readonly Text[] Money = new Text[3];
+            public readonly Text[] Money = new Text[2];
             public readonly List<(int kind, HudRun run)> Worn = new List<(int, HudRun)>();
             public readonly List<(int slot, HudRun run)> Bag = new List<(int, HudRun)>();
             /// <summary>Nội dung cuộn của lưới túi (giữ chỗ cuộn khi dựng lại).</summary>
@@ -228,8 +228,8 @@ namespace Games.UI.Screens
             _ => (s.Character.GoldBarCap > 0 ? Mathf.Clamp01((float)s.Character.GoldBar / s.Character.GoldBarCap) : 0, $"{s.Character.GoldBar}/{s.Character.GoldBarCap}"),
         };
 
-        /// <summary>Ô tiền Xu (0), Xu khoá (1), Kim (2).</summary>
-        static long MoneyValue(HudState s, int slot) => slot == 0 ? s.Money.Xu : slot == 1 ? s.Money.XuLock : s.Money.Kim;
+        /// <summary>Ô tiền Xu (0), Kim (1).</summary>
+        static long MoneyValue(HudState s, int slot) => slot == 0 ? s.Money.Xu : s.Money.Kim;
 
         static string AttrValue(HudState s, int i) => s.Character.Attributes.Length > i ? s.Character.Attributes[i].ToString() : "0";
 
@@ -323,8 +323,7 @@ namespace Games.UI.Screens
             });
 
             v.Money[0] = Money(f, "Xu", HudCommonSpec.Xu, SelfSpec.Money.XuIcon, 0, MoneyValue(s, 0), s.TopUp.Enabled);
-            v.Money[1] = Money(f, "XuLock", HudCommonSpec.XuLock, SelfSpec.Money.XuLockIcon, 1, MoneyValue(s, 1), s.TopUp.Enabled);
-            v.Money[2] = Money(f, "Kim", HudCommonSpec.Gold, SelfSpec.Money.GoldIcon, 2, MoneyValue(s, 2), false, SelfSpec.Money.KimIcon);
+            v.Money[1] = Money(f, "Kim", HudCommonSpec.Gold, SelfSpec.Money.GoldIcon, 1, MoneyValue(s, 1), false, SelfSpec.Money.KimIcon);
 
             string[] names = { L.T("self.tab.gear"), L.T("self.tab.stats"), L.T("self.tab.skills") };
             TabStrip tabs = null;

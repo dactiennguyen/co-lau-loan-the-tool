@@ -28,8 +28,8 @@ namespace Games.Core.Smith
     /// <summary>
     /// "Ghép nhiều" của Luyện đá (project đặt, chỉ ở client; game-server/docs/rules/smith.md#ghép-nhiều-client): lặp lại Luyện đá với
     /// những phần ghép chắc chắn thành công (tổng giá trị đúng bằng 4^(T−1), tỉ lệ 100%), tới khi không còn phần nào lên được cấp đã
-    /// chọn. Mỗi lần là một gói Luyện đá thường, server tính lại từ đầu như bấm tay. Cửa sổ [Xu] chỉ dùng đá không khoá (ra đá không
-    /// khoá, phí Xu); cửa sổ [Xu khóa] chỉ dùng đá khoá, để đá không khoá không bị ghép thành đá khoá.
+    /// chọn. Mỗi lần là một gói Luyện đá thường, server tính lại từ đầu như bấm tay. Một đợt chỉ dùng đá cùng loại khoá (toàn đá
+    /// không khoá, ra đá không khoá; hay toàn đá khoá), để đá không khoá không bị ghép thành đá khoá.
     /// </summary>
     public sealed class FuseBatch
     {
@@ -71,7 +71,7 @@ namespace Games.Core.Smith
         /// <summary>Phí Luyện đá ra Đá cấp <paramref name="level"/>: ⌈0,4 × 4^(T−1)⌉ (server <c>smith::fuse_fee</c>).</summary>
         public static long FeeFor(int level) => (StoneValue(level) * 2 + 4) / 5;
 
-        /// <summary>Đá dùng được trong túi: ô mở, đúng loại khoá của cửa sổ.</summary>
+        /// <summary>Đá dùng được trong túi: ô mở, đúng loại khoá của đợt.</summary>
         static bool Usable(ItemStack? it, bool unlocked) => it != null && it.Quantity > 0 && StoneLevel(it.ItemId) > 0 && it.Locked != unlocked;
 
         /// <summary>Số đá mỗi cấp (chỉ số = cấp 1..12) trong <paramref name="open"/> ô đầu của túi, đúng loại khoá.</summary>
@@ -164,7 +164,7 @@ namespace Games.Core.Smith
             _waited = 0;
             if (step == null) return null;
             _sent = Count(bag, open, Unlocked);
-            var q = new SmithRequest { Job = SmithJob.Fuse, Start = true, XuMode = Unlocked };
+            var q = new SmithRequest { Job = SmithJob.Fuse, Start = true };
             q.Stones.AddRange(step.Stones);
             return q;
         }

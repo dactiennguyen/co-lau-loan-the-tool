@@ -54,8 +54,7 @@ namespace Games.UI.Screens
                 else if (tab == 1) MarketSell(page, s);
                 else MarketSelling(page, s);
                 Money(page, HudCommonSpec.Xu, Dots(s.Money.Xu), _marketGeo.MoneyRect(0));
-                Money(page, HudCommonSpec.XuLock, Dots(s.Money.XuLock), _marketGeo.MoneyRect(1));
-                Money(page, HudCommonSpec.Gold, Dots(s.Money.Kim), _marketGeo.MoneyRect(2));
+                Money(page, HudCommonSpec.Gold, Dots(s.Money.Kim), _marketGeo.MoneyRect(1));
             }
 
             string[] names = { L.T("market.tab.buy"), L.T("market.tab.sell"), L.T("market.tab.selling") };
@@ -107,7 +106,7 @@ namespace Games.UI.Screens
             {
                 Box = MarketSpec.Box, W = MarketSpec.List.W, BuyTop = MarketSpec.BuyTop, BuyH = MarketSpec.BuyH, SellingH = MarketSpec.SellingH,
                 Chips = MarketSpec.Chips.Row, Number = MarketSpec.Pages.Number, Prev = MarketSpec.Pages.Prev, Next = MarketSpec.Pages.Next,
-                Refresh = MarketSpec.Pages.Refresh, MoneyXs = new[] { MarketSpec.Money.XuX, MarketSpec.Money.XuLockX, MarketSpec.Money.GoldX },
+                Refresh = MarketSpec.Pages.Refresh, MoneyXs = new[] { MarketSpec.Money.XuX, MarketSpec.Money.GoldX },
                 MoneyY = MarketSpec.Money.Y, MoneyW = MarketSpec.Money.W, MoneyH = MarketSpec.Money.H, Columns = MarketSpec.List.Columns,
                 LeftX = MarketSpec.List.LeftX, RightX = MarketSpec.List.RightX, CardW = MarketSpec.List.CardW, Bag = MarketSpec.Sell.Bag,
                 GridW = MarketSpec.Sell.GridW, GridH = MarketSpec.Sell.GridH, Cols = MarketSpec.Sell.Cols, SearchField = MarketSpec.Search.Field,

@@ -15,8 +15,7 @@ namespace Games.Core.Text
         {
             /// <summary>
             /// Đầu câu <c>accounts.unsupported_protocol</c> ("Phiên bản giao thức không hỗ trợ (server dùng N)"): server từ chối Hello mang
-            /// số giao thức mới hơn số của nó. Gói Error chỉ có câu, không có mã, nên <c>GameConnection</c> nhận ra lời này bằng phần
-            /// đứng trước số của server để chào lại bằng số cũ.
+            /// số giao thức khác số của nó. Client báo nguyên câu này cho người chơi (<c>GameConnection</c> không chào lại bằng số khác).
             /// </summary>
             public const string UnsupportedProtocol = "Phiên bản giao thức không hỗ trợ";
         }
@@ -24,11 +23,12 @@ namespace Games.Core.Text
         /// <summary>Nút menu Pháp sư (NPC 161) mở cửa sổ (game-server data/world.toml, menu đo J1, CR1).</summary>
         public static class Smith
         {
-            /// <summary>Lời NPC và hai nút gốc của menu (menu Offline chép lại đúng cây nút của server, <c>SmithNpcMenu.Root</c>).</summary>
+            /// <summary>Lời NPC và nút gốc Nâng cấp của menu (menu Offline chép lại đúng cây nút của server, <c>SmithNpcMenu.Root</c>).</summary>
             public const string Greeting = "Cậu muốn ta giúp việc gì.";
-            public const string MenuUpgradeRoot = "Nâng cấp", MenuFuseRoot = "Luyện đá";
+            public const string MenuUpgradeRoot = "Nâng cấp";
             public static readonly IReadOnlyList<string> MenuUpgrade = new string[] { "Nâng cấp [Thường]", "Nâng cấp [Cẩn thận]", "Chuyển hoá trang bị" };
-            public static readonly IReadOnlyList<string> MenuFuse = new string[] { "Luyện đá [Xu khóa]", "Luyện đá [Xu]" };
+            /// <summary>Dòng lá mở cửa sổ Luyện đá (game gốc có hai dòng con theo loại tiền trả phí; bản làm lại chỉ một kiểu).</summary>
+            public const string MenuFuse = "Luyện đá";
             public const string MenuSplit = "Tách đá";
             public const string MenuCharm = "Ghép bùa";
             public const string MenuReelement = "Đổi hệ trang bị", MenuRingMerge = "Ghép Nhẫn Luyện Ngục";
@@ -43,12 +43,11 @@ namespace Games.Core.Text
         {
             public static readonly IReadOnlyDictionary<string, int> MenuShops = new Dictionary<string, int>(StringComparer.Ordinal)
             {
-                ["Vũ khí [Xu]"] = 0, ["Vũ khí [Xu khóa]"] = 7, ["Dược phẩm"] = 6, ["Cửa hàng [Kim]"] = 8,
+                ["Vũ khí [Xu]"] = 0, ["Dược phẩm"] = 6, ["Cửa hàng [Kim]"] = 8,
                 ["Nón Nam [Xu]"] = 1, ["Nón Nữ [Xu]"] = 2, ["Giáp Nam [Xu]"] = 3, ["Giáp Nữ [Xu]"] = 4, ["Nhẫn [Xu]"] = 5,
-                ["Nón Nam [Xu khóa]"] = 9, ["Nón Nữ [Xu khóa]"] = 10, ["Giáp Nam [Xu khóa]"] = 11, ["Giáp Nữ [Xu khóa]"] = 12, ["Nhẫn [Xu khóa]"] = 13,
                 // Open beta (đo 03/12, docs/app/events/15-shops.md): dòng "Nhẫn" đổi tên "Trang sức" (thêm Dây chuyền); giữ tên cũ
                 // cho server chưa cập nhật.
-                ["Trang sức [Xu]"] = 5, ["Trang sức [Xu khóa]"] = 13,
+                ["Trang sức [Xu]"] = 5,
                 // Đấu Trường xếp hạng đợt 2: NPC 169, trả bằng Lệnh bài Lôi Đài 716 (game-server/docs/rules/arena.md).
                 ["Cửa hàng Lôi Đài"] = 14,
                 // Tiền Lượng đổi tên Kim (09/12, game-server/docs/rules/shops.md#kim): giữ tên cũ cho server chưa cập nhật.

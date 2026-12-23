@@ -52,13 +52,11 @@ fn hold(cat: &Catalog, p: &mut Player, kind: DailyKind) {
 #[test]
 fn rewards_follow_the_measured_tiers() {
     // world.toml: bảng mốc chủ game chọn (admin production 12/12), 3 mốc cấp 10 / 20 / 30, quá mốc cuối nội suy tiếp theo
-    // hai mốc cuối. Game gốc [Đo] (nhật ký app): cấp 31–36 → 727 EXP, 590 Xu khóa; 45–47 → 993, 700; 81–85 → 1.740,
-    // 1.010; 60 → 1.367, 855.
+    // hai mốc cuối.
     let d = &Catalog::builtin().daily;
     let pair = |lv: u16| {
         let r = d.reward(lv);
-        assert_eq!(r.xu, 0, "bảng chủ game không có Xu thường");
-        (r.exp, r.xu_khoa)
+        (r.exp, r.xu)
     };
     for lv in [31, 32, 33, 36, 39] {
         assert_eq!(pair(lv), (2000, 10000), "cấp {lv}");
@@ -75,40 +73,23 @@ fn rewards_follow_the_measured_tiers() {
 }
 
 #[test]
-fn plain_xu_follows_the_same_tiers_and_is_paid_as_xu() {
-    // Chủ game thêm 12/12: mỗi mốc có thêm Xu thường (`plain_xu`), nội suy như Xu khóa; thiếu trong bảng thì 0.
+fn the_reward_is_exp_and_xu_by_tier() {
     let mut cat = cat();
     cat.daily.rewards = vec![
         DailyReward {
             level: 10,
             exp: 100,
             xu: 1000,
-            plain_xu: 1000,
         },
         DailyReward {
             level: 30,
             exp: 300,
-            xu: 3000,
-            plain_xu: 5000,
+            xu: 5000,
         },
     ];
     let d = &cat.daily;
-    assert_eq!(
-        d.reward(10),
-        DailyPay {
-            exp: 100,
-            xu_khoa: 1000,
-            xu: 1000
-        }
-    );
-    assert_eq!(
-        d.reward(20),
-        DailyPay {
-            exp: 200,
-            xu_khoa: 2000,
-            xu: 3000
-        }
-    );
+    assert_eq!(d.reward(10), DailyPay { exp: 100, xu: 1000 });
+    assert_eq!(d.reward(20), DailyPay { exp: 200, xu: 3000 });
     assert_eq!(d.reward(30).xu, 5000);
 
     let mut p = player(&cat, 25);
@@ -119,21 +100,18 @@ fn plain_xu_follows_the_same_tiers_and_is_paid_as_xu() {
     }
     let mut out = Outcome::default();
     act(&cat, &mut p, 102, COMPLETE, DAY, &mut out).unwrap();
-    // Cấp 25 → bậc 20: 200 EXP, 2.000 Xu khóa, 3.000 Xu; dòng Xu sau dòng Xu khóa.
+    // Cấp 25 → bậc 20: 200 EXP, 3.000 Xu, một dòng Xu.
     match &out.daily[..] {
         [News::Done { rewards, .. }] => assert_eq!(
             rewards[1..],
-            [
-                Notice::from(DailyNotice::RewardXuKhoa { xu: 2000 }),
-                Notice::from(DailyNotice::RewardXu { xu: 3000 })
-            ]
+            [Notice::from(DailyNotice::RewardXu { xu: 3000 })]
         ),
         other => panic!("{other:?}"),
     }
-    assert_eq!((p.character.xu, p.character.xu_khoa), (3000, 2000));
-    let old: DailyReward = toml::from_str("level = 10\nexp = 1\nxu = 2").unwrap();
-    assert_eq!(old.plain_xu, 0, "bảng cũ không có plain_xu vẫn đọc được");
-    cat.daily.rewards[0].plain_xu = XU_MAX + 1;
+    assert_eq!(p.character.xu, 3000);
+    // Bảng cũ có `plain_xu` (Xu thường bên cạnh loại tiền khoá đã bỏ) không còn được nhận.
+    assert!(toml::from_str::<DailyReward>("level = 10\nexp = 1\nxu = 2\nplain_xu = 3").is_err());
+    cat.daily.rewards[0].xu = XU_MAX + 1;
     let mut out = Vec::new();
     problems(&cat, &mut out);
     assert!(out.iter().any(|m| m.contains("quá lớn")), "{out:?}");
@@ -141,11 +119,11 @@ fn plain_xu_follows_the_same_tiers_and_is_paid_as_xu() {
 
 #[test]
 fn coin_target_grows_with_the_level() {
-    // Đo: Nhặt xu cần 500 + 50 × cấp Xu khóa.
+    // Đo: Nhặt xu cần 500 + 50 × cấp.
     let d = DailyDef {
         id: 113,
         name: "Nhặt xu".into(),
-        text: "Thu thập %d xu khóa từ đánh quái".into(),
+        text: "Thu thập %d xu từ đánh quái".into(),
         kind: DailyKind::Xu,
         count: 500,
         per_level: 50,
@@ -154,10 +132,7 @@ fn coin_target_grows_with_the_level() {
     for (lv, t) in [(31, 2050), (32, 2100), (44, 2700), (45, 2750), (70, 4000)] {
         assert_eq!(d.target(lv), t);
     }
-    assert_eq!(
-        d.describe(218, 2100),
-        "Thu thập 218/2100 xu khóa từ đánh quái"
-    );
+    assert_eq!(d.describe(218, 2100), "Thu thập 218/2100 xu từ đánh quái");
 }
 
 #[test]
@@ -233,10 +208,10 @@ fn progress_counts_only_the_held_kind_and_stops_at_the_target() {
     hold(&cat, &mut p, DailyKind::UseItem);
     let mut out = Outcome::default();
     battle_won(&cat, &mut p, &boss, true, &mut out);
-    picked_xu_khoa(&cat, &mut p, 40, &mut out);
+    picked_xu(&cat, &mut p, 40, &mut out);
     assert!(
         out.daily.is_empty(),
-        "thắng trận, nhặt Xu khóa không tính cho Sử dụng vật phẩm"
+        "thắng trận, nhặt Xu không tính cho Sử dụng vật phẩm"
     );
     for _ in 0..5 {
         used_item(&cat, &mut p, &mut out);
@@ -254,12 +229,12 @@ fn progress_counts_only_the_held_kind_and_stops_at_the_target() {
     let target = p.daily.quest.unwrap().target;
     let mut out = Outcome::default();
     battle_won(&cat, &mut p, &mob, true, &mut out);
-    picked_xu_khoa(&cat, &mut p, 0, &mut out);
+    picked_xu(&cat, &mut p, 0, &mut out);
     assert!(
         out.daily.is_empty(),
-        "chỉ thắng trận, chưa nhặt Xu khóa thì không tính"
+        "chỉ thắng trận, chưa nhặt Xu thì không tính"
     );
-    picked_xu_khoa(&cat, &mut p, 30, &mut out);
+    picked_xu(&cat, &mut p, 30, &mut out);
     used_item(&cat, &mut p, &mut out);
     assert_eq!(
         out.daily,
@@ -268,7 +243,7 @@ fn progress_counts_only_the_held_kind_and_stops_at_the_target() {
             target
         }]
     );
-    picked_xu_khoa(&cat, &mut p, 1_000_000, &mut out);
+    picked_xu(&cat, &mut p, 1_000_000, &mut out);
     assert_eq!(p.daily.quest.unwrap().progress, target);
 
     let mut p = player(&cat, 10);
@@ -312,9 +287,7 @@ fn completing_pays_by_the_level_when_taken() {
         ]
     );
     p.character.level = 25;
-    let DailyPay {
-        exp, xu_khoa: xu, ..
-    } = cat.daily.reward(12);
+    let DailyPay { exp, xu } = cat.daily.reward(12);
     let mut out = Outcome::default();
     act(&cat, &mut p, 102, COMPLETE, DAY, &mut out).unwrap();
     assert_eq!(
@@ -323,15 +296,11 @@ fn completing_pays_by_the_level_when_taken() {
             name: "Sử dụng vật phẩm".into(),
             rewards: vec![
                 Notice::from(CommonNotice::RewardExp { exp }),
-                Notice::from(DailyNotice::RewardXuKhoa { xu })
+                Notice::from(DailyNotice::RewardXu { xu })
             ]
         }]
     );
-    assert_eq!(
-        (p.character.xu, p.character.xu_khoa),
-        (0, xu),
-        "thưởng Xu khóa"
-    );
+    assert_eq!(p.character.xu, xu, "thưởng Xu");
     assert_eq!(p.daily.quest, None);
     assert!(out.character_changed);
     assert_eq!(

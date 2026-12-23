@@ -31,7 +31,7 @@ fn daily_full(max: u32) -> String {
     format!("Hôm nay bạn đã lật đủ {max} lượt, hãy quay lại vào ngày mai")
 }
 
-/// Bảng hai quà cố định cho test: Xu khóa 100–300 và Bình máu nhỏ (món 1) ×1–2; giới hạn 11 lượt một ngày.
+/// Bảng hai quà cố định cho test: Xu 100–300 và Bình máu nhỏ (món 1) ×1–2; giới hạn 11 lượt một ngày.
 fn world() -> Catalog {
     let mut cat = Catalog::builtin();
     cat.welfare = Default::default();
@@ -42,7 +42,7 @@ fn world() -> Catalog {
         prizes: vec![
             LuckyPrize {
                 weight: 1,
-                item: 41,
+                item: 40,
                 min: 100,
                 max: 300,
                 locked: true,
@@ -86,7 +86,7 @@ async fn give(store: &Arc<dyn Store>, user: &str, tickets: u16) {
                     locked: true,
                     ..Default::default()
                 }];
-                p.character.xu_khoa = 0;
+                p.character.xu = 0;
             }),
         )
         .await
@@ -152,12 +152,12 @@ async fn flip_flow(store: Arc<dyn Store>, user: &str, name: &str) {
     let ticket = slots.iter().find(|(s, _)| *s == 3).unwrap();
     assert_eq!(ticket.1.as_ref().unwrap().qty, 11);
     let info = client::character_info(find(&got, s2c::CHARACTER_INFO)).unwrap();
-    let mut xu = if prize.item == 41 {
+    let mut xu = if prize.item == 40 {
         prize.qty as u64
     } else {
         0
     };
-    assert_eq!(info.character.xu_khoa, xu);
+    assert_eq!(info.character.xu, xu);
 
     // Lật x10 ô 2: mười vé, mười quà, lưới của lượt cuối.
     let b = boards(&cat, &mut conn, 10);
@@ -182,11 +182,11 @@ async fn flip_flow(store: Arc<dyn Store>, user: &str, name: &str) {
     assert_eq!(res.text, received_text(&cat, &won));
     xu += won
         .iter()
-        .filter(|c| c.item == 41)
+        .filter(|c| c.item == 40)
         .map(|c| c.qty as u64)
         .sum::<u64>();
     let c = store.character(user).await.unwrap().unwrap();
-    assert_eq!(c.xu_khoa, xu);
+    assert_eq!(c.xu, xu);
     let bag = store.bag(c.id).await.unwrap();
     assert_eq!(bag.iter().find(|b| b.slot == 3).unwrap().qty, 1);
     let potions: u32 = std::iter::once(prize)
@@ -243,7 +243,7 @@ async fn tickets_flip_on_postgres() {
     flip_flow(Arc::new(pg), &format!("lk_{tag}"), &format!("Lat{tag}")).await;
 }
 
-/// Thưởng mốc: đợt quanh giờ thật (đồng hồ của server test là giờ máy), mốc 2 lượt (Xu khóa 500, Bình máu nhỏ ×2 không
+/// Thưởng mốc: đợt quanh giờ thật (đồng hồ của server test là giờ máy), mốc 2 lượt (Xu 500, Bình máu nhỏ ×2 không
 /// khoá) và mốc 10 lượt (Bình máu nhỏ ×3 khoá); không giới hạn ngày.
 fn milestone_world() -> Catalog {
     let mut cat = world();
@@ -264,7 +264,7 @@ fn milestone_world() -> Catalog {
             id: 4,
             need: 2,
             item: 0,
-            items: vec![item(41, 500, true), item(1, 2, false)],
+            items: vec![item(40, 500, true), item(1, 2, false)],
         },
     ];
     assert!(cat.problems().is_empty(), "{:?}", cat.problems());
@@ -303,7 +303,7 @@ async fn milestone_flow(store: Arc<dyn Store>, user: &str, name: &str) {
     assert_eq!(
         m.rows[0].items,
         [
-            (41, "Xu khóa".to_string(), 500, false),
+            (40, "Xu".to_string(), 500, false),
             (1, cat.item_name(1), 2, false)
         ]
     );
@@ -333,7 +333,7 @@ async fn milestone_flow(store: Arc<dyn Store>, user: &str, name: &str) {
     assert_eq!(mail_news(&got), [(mails[0].id, mails[0].title.clone())]);
     assert_eq!(mails[0].title, "Thưởng mốc 2 lượt Lật hình may mắn");
     assert_eq!(mails[0].sender, "Hệ Thống");
-    assert_eq!((mails[0].xu, mails[0].xu_khoa, mails[0].kim), (0, 500, 0));
+    assert_eq!((mails[0].xu, mails[0].kim), (500, 0));
     assert_eq!(
         mails[0]
             .items

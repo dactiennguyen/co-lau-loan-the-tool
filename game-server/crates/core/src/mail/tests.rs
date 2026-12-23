@@ -1,11 +1,11 @@
 use super::*;
 
-fn gift(id: u64, xu_khoa: u64, items: Vec<MailItem>) -> Mail {
+fn gift(id: u64, xu: u64, items: Vec<MailItem>) -> Mail {
     Mail {
         id,
         title: format!("Thư {id}"),
         sender: "Hệ Thống".into(),
-        xu_khoa,
+        xu,
         items,
         ..Default::default()
     }
@@ -33,18 +33,14 @@ fn a_mail_is_claimed_whole_or_not_at_all() {
     let r = claim(&cat, &mut c, &mut bag, &mut mails, Pick::One(1), 0);
     assert_eq!(r.refused, Some(crate::action::CommonError::FullBag.into()));
     assert!(r.claimed.is_empty() && !r.money_changed);
-    assert_eq!(
-        (c.xu_khoa, mails[0].claimed),
-        (0, false),
-        "không lấy cả tiền"
-    );
+    assert_eq!((c.xu, mails[0].claimed), (0, false), "không lấy cả tiền");
     bag.pop();
     let r = claim(&cat, &mut c, &mut bag, &mut mails, Pick::One(1), 0);
     assert_eq!(
         (r.claimed.clone(), r.refused.clone(), r.notice.clone()),
         (vec![1], None, None)
     );
-    assert_eq!(c.xu_khoa, 5_000);
+    assert_eq!(c.xu, 5_000);
     let last = bag.last().unwrap();
     assert_eq!((last.slot, last.item_id, last.locked), (41, 3, true));
     assert_eq!(r.bag, bag);
@@ -97,7 +93,7 @@ fn claim_all_takes_what_fits_and_says_so() {
         "chỉ thư vừa nhận thành đã đọc"
     );
     assert_eq!(r.notice, Some(MailNotice::ClaimedBagFull { count: 1 }));
-    assert_eq!(c.xu_khoa, 50);
+    assert_eq!(c.xu, 50);
     bag.retain(|b| b.slot < 38);
     let r = claim(&cat, &mut c, &mut bag, &mut mails, Pick::All, 10);
     assert_eq!(r.claimed, [2, 1]);

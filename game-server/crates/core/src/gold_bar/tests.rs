@@ -299,7 +299,7 @@ fn the_reward_currency_is_the_admins_choice() {
     let r = GoldBarRules {
         cap: 100_000,
         first: Reward {
-            currency: Currency::XuKhoa as u8,
+            currency: Currency::Xu as u8,
             amount: 500,
         },
         next: Reward {
@@ -318,9 +318,9 @@ fn the_reward_currency_is_the_admins_choice() {
     );
     assert_eq!(
         done.iter().map(|e| (e.currency, e.cap)).collect::<Vec<_>>(),
-        [(Currency::XuKhoa, 100_000), (Currency::Kim, 100_000)]
+        [(Currency::Xu, 100_000), (Currency::Kim, 100_000)]
     );
-    assert_eq!((c.xu_khoa, c.kim, c.xu, c.gold_bar), (500, 1, 0, 0));
+    assert_eq!((c.xu, c.kim, c.gold_bar), (500, 1, 0));
 }
 
 #[test]
@@ -358,8 +358,8 @@ fn by_mail_the_wallet_is_untouched_and_each_currency_has_its_own_mail() {
     };
     let got = mails(&done, &mut key, &text);
     // Ví Xu đầy: thư Xu chờ, thư Kim vẫn nhận được ngay.
-    let money: Vec<_> = got.iter().map(|m| (m.kim, m.xu, m.xu_khoa)).collect();
-    assert_eq!(money, [(10, 0, 0), (0, 20_000, 0)]);
+    let money: Vec<_> = got.iter().map(|m| (m.kim, m.xu)).collect();
+    assert_eq!(money, [(10, 0), (0, 20_000)]);
     let keys: Vec<_> = got.iter().map(|m| m.key.as_deref()).collect();
     assert_eq!(keys, [Some("k1"), Some("k2")], "mỗi thư một khoá");
     for m in &got {
@@ -419,7 +419,7 @@ fn bad_numbers_are_reported() {
         [
             "gold_bar: points_per_gold cần 0–1000",
             "gold_bar: cap cần 100–1000000000",
-            "gold_bar: first.currency 3 không có (0 Xu, 1 Xu khóa, 2 Kim)",
+            "gold_bar: first.currency 3 không có, phải là 0 (Xu) hay 2 (Kim)",
             "gold_bar: first.amount cần 1–1000000000",
             "gold_bar: next.amount cần 1–1000000000",
         ]
@@ -438,17 +438,14 @@ fn the_rules_read_from_toml_and_json() {
         cap = 100000
         period = "month"
         first = { currency = 2, amount = 20 }
-        next = { currency = 1, amount = 3000 }
+        next = { currency = 0, amount = 3000 }
     "#;
     let r: GoldBarRules = toml::from_str(text).unwrap();
     assert_eq!(
         (r.points_per_gold, r.cap, r.period),
         (5, 100_000, Period::Month)
     );
-    assert_eq!(
-        (r.next.currency(), r.next.amount),
-        (Currency::XuKhoa, 3_000)
-    );
+    assert_eq!((r.next.currency(), r.next.amount), (Currency::Xu, 3_000));
     let json = serde_json::to_value(&r).unwrap();
     assert_eq!(json["period"], "month");
     assert_eq!(json["first"]["currency"], 2);

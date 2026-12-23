@@ -342,7 +342,7 @@ fn batch_stops_when_items_stop_fitting() {
 
 #[test]
 fn money_prizes_go_to_the_wallet() {
-    let cat = cat_with(vec![prize(1, 41, 1500, 1500)], 0);
+    let cat = cat_with(vec![prize(1, 40, 1500, 1500)], 0);
     let mut p = player(2);
     let f = flip(
         &cat,
@@ -355,12 +355,12 @@ fn money_prizes_go_to_the_wallet() {
         &mut Outcome::default(),
     )
     .unwrap();
-    assert_eq!(p.character.xu_khoa, 1500);
+    assert_eq!(p.character.xu, 1500);
     assert_eq!(
         f.text,
         Notice::from(LuckyNotice::Received {
             list: vec![LuckyRow {
-                name: Name::Money(Currency::XuKhoa),
+                name: Name::Money(Currency::Xu),
                 qty: "1.500".into(),
             }]
             .into()
@@ -468,10 +468,10 @@ fn received_list_merges_names_like_the_client() {
         qty: qty.into(),
     };
     assert_eq!(
-        received_list(&cat, &[c(415, 1), c(41, 1000), c(415, 2), c(41, 2000)]),
+        received_list(&cat, &[c(415, 1), c(40, 1000), c(415, 2), c(40, 2000)]),
         vec![
             row(Name::Text("Đá cấp 5".into()), "3"),
-            row(Name::Money(Currency::XuKhoa), "3.000")
+            row(Name::Money(Currency::Xu), "3.000")
         ]
         .into()
     );
@@ -483,7 +483,7 @@ fn config_problems() {
     cat.lucky_flip.batch = 0;
     cat.lucky_flip.prizes.push(prize(1, 999_999, 1, 1));
     cat.lucky_flip.prizes.push(prize(1, 415, 3, 2));
-    cat.lucky_flip.prizes.push(prize(1, 41, 1, 2_000_000));
+    cat.lucky_flip.prizes.push(prize(1, 40, 1, 2_000_000));
     let p = cat.problems();
     assert!(
         p.contains(&"lucky_flip: batch cần 1–10".to_string()),
@@ -498,7 +498,7 @@ fn config_problems() {
         "{p:?}"
     );
     assert!(
-        p.contains(&"lucky_flip: quà 41 cần 1 ≤ min ≤ max ≤ 1000000".to_string()),
+        p.contains(&"lucky_flip: quà 40 cần 1 ≤ min ≤ max ≤ 1000000".to_string()),
         "{p:?}"
     );
     let mut zero = stones();
@@ -592,14 +592,14 @@ fn config_checks_the_prize_lock_rate() {
         .push(prize_lock(417, Some(10_001), true));
     cat.lucky_flip
         .prizes
-        .push(prize_lock(41, Some(5_000), true));
+        .push(prize_lock(40, Some(5_000), true));
     let p = cat.problems();
     assert!(
         p.contains(&"lucky_flip: quà 417 lock_rate 0–10000".to_string()),
         "{p:?}"
     );
     assert!(
-        p.contains(&"lucky_flip: quà 41 là tiền (vào ví), bỏ lock_rate".to_string()),
+        p.contains(&"lucky_flip: quà 40 là tiền (vào ví), bỏ lock_rate".to_string()),
         "{p:?}"
     );
 }

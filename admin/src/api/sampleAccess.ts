@@ -28,7 +28,7 @@ const RULES: Rule[] = [
   [
     'PATCH',
     /^\/players\/\d+$/,
-    (_, b) => (b.xu != null || b.xuKhoa != null || b.kim != null ? ['commands.edit', 'gift'] : ['commands.edit']),
+    (_, b) => (b.xu != null || b.kim != null ? ['commands.edit', 'gift'] : ['commands.edit']),
   ],
   ['POST', /^\/mails$/, (_, b) => mailNeed(b as Parameters<typeof mailNeed>[0])],
   [any, /^\/(players\/\d+\/(kick|items\/remove)|accounts\/.+|announcements|scheduled-announcements.*|market\/listings\/\d+\/remove)$/, ['commands.edit']],

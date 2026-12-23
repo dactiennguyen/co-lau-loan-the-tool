@@ -59,10 +59,9 @@ export function ItemTags({ items, empty = '—' }: { items: ActionItem[]; empty?
 }
 
 /** Tiền đã trả: chỉ các loại khác 0. */
-function Cost({ r }: { r: Pick<ActionLog, 'xu' | 'xuKhoa' | 'kim'> }) {
+function Cost({ r }: { r: Pick<ActionLog, 'xu' | 'kim'> }) {
   const parts = [
     r.xu ? `${formatCount(r.xu)} Xu` : '',
-    r.xuKhoa ? `${formatCount(r.xuKhoa)} Xu khóa` : '',
     r.kim ? `${formatCount(r.kim)} Kim` : '',
   ].filter(Boolean)
   return parts.length ? (

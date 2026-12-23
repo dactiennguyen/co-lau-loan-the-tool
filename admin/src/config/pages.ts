@@ -409,7 +409,7 @@ export const MENU: MenuGroup[] = [
     label: 'Sự kiện & Boss',
     icon: CalendarOutlined,
     pages: [
-      { path: '/events', perm: 'events.view', label: 'Sự kiện', title: 'Sự kiện: Xu khóa, EXP, tỉ lệ rơi', icon: CalendarOutlined, page: EventsPage },
+      { path: '/events', perm: 'events.view', label: 'Sự kiện', title: 'Sự kiện: Xu, EXP, tỉ lệ rơi', icon: CalendarOutlined, page: EventsPage },
       {
         path: '/bosses',
         perm: 'events.view',

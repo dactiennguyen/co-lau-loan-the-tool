@@ -17,8 +17,8 @@ namespace Games.Core.Items
         /// <summary>Kim Thạch, Huyết Thạch, Lông Vũ, Vuốt Quỷ, ba Linh Châu (Hỏa, Lôi, Thủy), Băng Tâm.</summary>
         public static readonly HashSet<int> OtherMaterials = new HashSet<int> { 9, 10, 13, 14, 18, 19, 20, 21 };
 
-        /// <summary>Mã món tiền rơi trên đất (game-server wallet: <c>MONEY_XU</c>, <c>MONEY_XU_KHOA</c>, <c>MONEY_KIM</c>).</summary>
-        public const int Xu = 40, XuKhoa = 41, Kim = 42;
+        /// <summary>Mã món tiền trong thư, quà và đống tiền rơi trên đất (game-server wallet: <c>MONEY_XU</c>, <c>MONEY_KIM</c>).</summary>
+        public const int Xu = 40, Kim = 42;
 
         /// <summary>
         /// Icon gần nghĩa cho đồ mẫu 1–4 của server (game gốc không có): hai bình lấy Hoàn Linh Dược, Kim Đan Dược; Kiếm gỗ lấy

@@ -8,7 +8,7 @@ use crate::items::{self, RewardItem, LOCK_SCALE};
 use crate::rng::Rng;
 use crate::wallet::Currency;
 
-/// Một món có thể ra trong một ô ngẫu nhiên ([`PrizeDraw`]): vật phẩm, hay Xu / Xu khóa (mã 40, 41) vào tiền của thư.
+/// Một món có thể ra trong một ô ngẫu nhiên ([`PrizeDraw`]): vật phẩm, hay Xu (mã 40) vào tiền của thư.
 /// Kim (42) không nhận.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -76,7 +76,6 @@ impl PrizeDraw {
         let qty = p.min.saturating_add(rng.next_u64() % span).min(p.qty_cap());
         match Currency::of_item(p.item) {
             Some(Currency::Xu) => out.xu = out.xu.saturating_add(qty),
-            Some(Currency::XuKhoa) => out.xu_khoa = out.xu_khoa.saturating_add(qty),
             Some(Currency::Kim) => {}
             None => {
                 let lock = p.lock();
@@ -113,7 +112,6 @@ fn yes() -> bool {
 #[serde(default, deny_unknown_fields)]
 pub struct Prize {
     pub xu: u64,
-    pub xu_khoa: u64,
     pub items: Vec<RewardItem>,
     /// Mỗi ô cho người nhận đúng một món, bốc riêng từng người lúc boss chết. Không dùng thì không ghi ra (bản khai cũ
     /// giữ nguyên dạng). docs/rules/boss.md#ô-ngẫu-nhiên
@@ -123,14 +121,13 @@ pub struct Prize {
 
 impl Prize {
     pub fn is_empty(&self) -> bool {
-        self.xu == 0 && self.xu_khoa == 0 && self.items.is_empty() && self.random.is_empty()
+        self.xu == 0 && self.items.is_empty() && self.random.is_empty()
     }
 
     /// Quà của một người nhận: phần cố định cộng mỗi ô ngẫu nhiên một món. Kết quả không còn ô ngẫu nhiên.
     pub fn rolled(&self, rng: &mut Rng) -> Prize {
         let mut out = Prize {
             xu: self.xu,
-            xu_khoa: self.xu_khoa,
             items: self.items.clone(),
             random: Vec::new(),
         };
@@ -143,18 +140,13 @@ impl Prize {
     /// Cộng một quà đã bốc ([`Prize::rolled`]) vào tổng.
     pub(crate) fn add(&mut self, other: &Prize) {
         self.xu = self.xu.saturating_add(other.xu);
-        self.xu_khoa = self.xu_khoa.saturating_add(other.xu_khoa);
         self.items.extend(other.items.iter().copied());
     }
 
-    /// Dòng quà ở BossReward của một quà đã bốc: Xu, Xu khóa (khi khác 0), rồi từng vật phẩm.
+    /// Dòng quà ở BossReward của một quà đã bốc: Xu (khi khác 0), rồi từng vật phẩm.
     pub fn lines(&self, cat: &Catalog) -> Vec<BossText> {
         let xu = (self.xu > 0).then_some(BossText::PrizeXu { amount: self.xu });
-        let xu_khoa = (self.xu_khoa > 0).then_some(BossText::PrizeXuKhoa {
-            amount: self.xu_khoa,
-        });
         xu.into_iter()
-            .chain(xu_khoa)
             .chain(
                 self.items
                     .iter()
@@ -238,8 +230,7 @@ pub const STONE_5: u32 = 415;
 
 fn participation() -> Prize {
     Prize {
-        xu: 0,
-        xu_khoa: 5_000,
+        xu: 5_000,
         items: vec![RewardItem::locked(STONE_5, 1)],
         random: Vec::new(),
     }
@@ -397,8 +388,8 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
                     sum.saturating_add(top.map(|k| k.max).max().unwrap_or(0))
                 })
             };
-            if most(Currency::Xu, p.xu) > XU_MAX || most(Currency::XuKhoa, p.xu_khoa) > XU_MAX {
-                out.push(format!("{at}: quà quá {XU_MAX} Xu (Xu khóa)"));
+            if most(Currency::Xu, p.xu) > XU_MAX {
+                out.push(format!("{at}: quà quá {XU_MAX} Xu"));
             }
             if p.items.len() + p.random.len() > REWARD_ITEMS_MAX {
                 out.push(format!(
@@ -420,7 +411,7 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
     }
 }
 
-/// Một ô ngẫu nhiên: 1–`REWARD_ITEMS_MAX` món, có món tỉ lệ khác 0, món có thật (hay Xu, Xu khóa), số lượng trong khoảng,
+/// Một ô ngẫu nhiên: 1–`REWARD_ITEMS_MAX` món, có món tỉ lệ khác 0, món có thật (hay Xu), số lượng trong khoảng,
 /// tỉ lệ khoá trong thang và không đặt cho tiền.
 fn draw_problems(cat: &Catalog, d: &PrizeDraw, at: &str, out: &mut Vec<String>) {
     if d.picks.is_empty() || d.picks.len() > REWARD_ITEMS_MAX {

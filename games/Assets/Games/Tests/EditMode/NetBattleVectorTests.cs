@@ -181,7 +181,7 @@ namespace Games.Tests
 
             BattleEndInfo e = BattleMessages.End(V("s2c BattleEnd", Opcodes.S2C.BattleEnd).Bytes);
             Assert.AreEqual((BattleEndInfo.Won, 12ul, 7ul, 9ul), (e.Result, e.Exp, e.Xu, e.GoldBar));
-            Assert.AreEqual(new[] { (41u, 5), (1u, 1) }, e.Drops.Select(d => (d.item, d.qty)).ToArray());
+            Assert.AreEqual(new[] { (40u, 5), (1u, 1) }, e.Drops.Select(d => (d.item, d.qty)).ToArray());
             Assert.IsTrue(e.Drops.All(d => d.name.Length > 0));
 
             BattleEndInfo fled = BattleMessages.End(V("s2c BattleEnd(fled)", Opcodes.S2C.BattleEnd).Bytes);

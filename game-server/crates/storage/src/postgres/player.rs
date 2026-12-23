@@ -260,12 +260,12 @@ async fn save_character(db: &mut PgConnection, id: i64, c: &Character) -> Result
         "UPDATE characters SET level = $2, exp = $3, hp = $4, xu = $5,
          map_id = $6, x = $7, y = $8, points = $9, skill_points = $10,
          p_power = $11, p_agility = $12, p_inner = $13, p_vitality = $14,
-         exp_x2_until = $15, xu_khoa = $16, kim = $17, bag_extra = $18, hide_hat = $19,
-         keep_spot = $20, duel_wins = $21, duel_losses = $22, fame = $23, title = $24,
-         title_until = $25, gold_bar = $26, hide_costume = $27,
-         exp_lock_until = $28, hide_stats = $29, pin_salt = $30, pin_hash = $31,
-         pin_open_until = $32, pin_device = $33, pin_fails = $34, pin_blocked_until = $35,
-         pin_set_at = $36, pin_auto_minutes = $37
+         exp_x2_until = $15, kim = $16, bag_extra = $17, hide_hat = $18,
+         keep_spot = $19, duel_wins = $20, duel_losses = $21, fame = $22, title = $23,
+         title_until = $24, gold_bar = $25, hide_costume = $26,
+         exp_lock_until = $27, hide_stats = $28, pin_salt = $29, pin_hash = $30,
+         pin_open_until = $31, pin_device = $32, pin_fails = $33, pin_blocked_until = $34,
+         pin_set_at = $35, pin_auto_minutes = $36
          WHERE id = $1",
     )
     .bind(id)
@@ -283,7 +283,6 @@ async fn save_character(db: &mut PgConnection, id: i64, c: &Character) -> Result
     .bind(small(c.alloc[2]))
     .bind(small(c.alloc[3]))
     .bind(big(c.exp_x2_until))
-    .bind(big(c.xu_khoa))
     .bind(big(c.kim))
     .bind(c.bag_extra as i16)
     .bind(c.hide_hat)

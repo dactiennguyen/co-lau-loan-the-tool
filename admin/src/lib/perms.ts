@@ -193,8 +193,8 @@ export function keyEditNeed(key: ConfigKey): Perm[] {
 }
 
 /** Thư có đồ hay tiền thì cần thêm Tặng đồ/tiền. */
-export function mailNeed(m: { xu?: number; xuKhoa?: number; kim?: number; items?: readonly unknown[] }): Perm[] {
-  const gift = (m.xu ?? 0) > 0 || (m.xuKhoa ?? 0) > 0 || (m.kim ?? 0) > 0 || (m.items?.length ?? 0) > 0
+export function mailNeed(m: { xu?: number; kim?: number; items?: readonly unknown[] }): Perm[] {
+  const gift = (m.xu ?? 0) > 0 || (m.kim ?? 0) > 0 || (m.items?.length ?? 0) > 0
   return gift ? ['commands.edit', 'gift'] : ['commands.edit']
 }
 

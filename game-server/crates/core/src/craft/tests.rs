@@ -123,10 +123,6 @@ fn the_builtin_recipes_are_the_cr1_ones() {
             assert_eq!((c.output.slot, c.output.level), (Some(slot), c.level));
         }
     }
-    // Chỉ Bậc I trả "Xu khóa hoặc Xu".
-    for c in cat.crafts.iter().filter(|c| c.group == GROUP_GEAR) {
-        assert_eq!(c.xu_khoa, c.level == 21, "{}", c.name);
-    }
     for id in [13, 14] {
         assert_eq!(def(&cat, id).unwrap().lock_from, [9, 10]);
     }
@@ -169,27 +165,23 @@ fn the_builtin_recipes_are_the_cr1_ones() {
 }
 
 #[test]
-fn tier_one_pays_xu_khoa_first_and_then_the_gear_is_locked() {
+fn tier_one_pays_xu_and_the_gear_is_tradable() {
     let cat = Catalog::builtin();
     let mut p = at_smith(&cat, 31, 15_103_600, &[(598, 86), (610, 43)]);
-    p.character.xu_khoa = 5_000;
     let mut out = Outcome::default();
     let made = craft(&cat, &mut p, 10, 1, 7, &mut out).unwrap();
     assert_eq!((made.times, made.successes), (1, 1));
     assert_eq!(
-        (p.character.xu_khoa, p.character.xu),
-        (5_000 - 2_140, 15_103_600),
-        "Nhẫn Bậc I 2.140 [Đo CR1], Xu khóa trước (project đặt)"
+        p.character.xu,
+        15_103_600 - 2_140,
+        "Nhẫn Bậc I 2.140 [Đo CR1]"
     );
     assert_eq!(items::count(&p.bag, 598), 62);
     assert_eq!(items::count(&p.bag, 610), 19);
     let ring = p.bag.iter().find(|b| b.item_id == made.items[0]).unwrap();
     let eq = cat.item(ring.item_id).unwrap().equip.clone().unwrap();
     assert_eq!((eq.slot, eq.level), (EquipSlot::Ring, 21));
-    assert!(
-        ring.locked,
-        "dùng Xu khóa thì trang bị ra khoá giao dịch [Đo CR1]"
-    );
+    assert!(!ring.locked, "Bậc I không đặt lock_rate: không khoá");
     assert!(ring.quality == 2 && ring.roll != 0);
     assert!(crate::ground::ELEMENTS.contains(&ring.element));
     // Lịch sử đập, mở: công thức, món ra, phí đúng loại tiền, nguyên liệu đã tốn.
@@ -205,10 +197,7 @@ fn tier_one_pays_xu_khoa_first_and_then_the_gear_is_locked() {
         )
     );
     assert_eq!(log.element_after, ring.element);
-    assert_eq!(
-        (log.spent.xu_khoa, log.spent.xu, log.rate),
-        (2_140, 0, Some(100))
-    );
+    assert_eq!((log.spent.xu, log.rate), (2_140, Some(100)));
     assert_eq!(
         log.materials,
         [
@@ -232,33 +221,18 @@ fn tier_one_pays_xu_khoa_first_and_then_the_gear_is_locked() {
 }
 
 #[test]
-fn tier_one_falls_back_to_xu_and_then_the_gear_is_tradable() {
-    let cat = Catalog::builtin();
-    let mut p = at_smith(&cat, 31, 10_000, &[(598, 24), (610, 24)]);
-    p.character.xu_khoa = 2_139;
-    let made = craft(&cat, &mut p, 10, 1, 7, &mut Outcome::default()).unwrap();
-    assert_eq!(
-        (p.character.xu_khoa, p.character.xu),
-        (2_139, 10_000 - 2_140)
-    );
-    let ring = p.bag.iter().find(|b| b.item_id == made.items[0]).unwrap();
-    assert!(!ring.locked);
-}
-
-#[test]
 fn tier_two_and_three_pay_only_xu() {
     let cat = Catalog::builtin();
-    let mut p = at_smith(&cat, 60, 0, &[(593, 24), (605, 24)]);
-    p.character.xu_khoa = 1_000_000;
+    let mut p = at_smith(&cat, 60, 20_799, &[(593, 24), (605, 24)]);
     let e = craft(&cat, &mut p, 18, 1, 1, &mut Outcome::default()).unwrap_err();
     assert_eq!(
         e,
         GameError::from(CraftError::LackGear),
-        "Giày Bậc II cần 20.800 Xu, Xu khóa không tính"
+        "Giày Bậc II cần 20.800 Xu"
     );
     p.character.xu = 20_800;
     let made = craft(&cat, &mut p, 18, 1, 1, &mut Outcome::default()).unwrap();
-    assert_eq!((p.character.xu, p.character.xu_khoa), (0, 1_000_000));
+    assert_eq!(p.character.xu, 0);
     let shoes = p.bag.iter().find(|b| b.item_id == made.items[0]).unwrap();
     let eq = cat.item(shoes.item_id).unwrap().equip.clone().unwrap();
     assert_eq!(
@@ -311,9 +285,8 @@ fn refusals_change_nothing() {
         "mỗi gói một lần"
     );
     assert_eq!(refuse(&mut p, 2, 0), GameError::from(CraftError::NoRecipe));
-    // Bậc I: thiếu cả Xu khóa lẫn Xu (mỗi loại không đủ một mình) thì không trộn hai loại.
-    let mut p = at_smith(&cat, 30, 1_000, &[(592, 24), (610, 24)]);
-    p.character.xu_khoa = 1_000;
+    // Bậc I: thiếu Xu.
+    let mut p = at_smith(&cat, 30, 1_709, &[(592, 24), (610, 24)]);
     assert_eq!(refuse(&mut p, 1, 1), GameError::from(CraftError::LackGear));
     // Băng Kiếm [Đo CR1]: "Cần 20 Băng Tâm (đang có 2)"; từ 12/12 công thức cần 50 (project đặt). Băng Tâm tìm theo mã:
     // chủ game lưu Huyết Thạch đầu (admin production 12/12).
@@ -481,15 +454,13 @@ fn crafted_gear_matches_the_character_gender() {
 }
 
 #[test]
-fn config_checks_xu_khoa_and_lock_from() {
+fn config_checks_lock_from_and_group() {
     let mut cat = Catalog::builtin();
     let c = cat.crafts.iter_mut().find(|c| c.id == ICE_SWORD).unwrap();
-    c.xu_khoa = true;
     c.lock_from = vec![9, 592];
     c.group = 3;
     let mut out = Vec::new();
     problems(&cat, &mut out);
-    assert!(out.iter().any(|e| e.contains("xu_khoa")), "{out:?}");
     assert!(out.iter().any(|e| e.contains("lock_from 592")), "{out:?}");
     assert!(out.iter().any(|e| e.contains("nhóm 0..=2")), "{out:?}");
 }
@@ -594,7 +565,7 @@ fn quality_weights_split_crafted_gear_into_four_qualities() {
     }
 }
 
-/// Tỉ lệ khoá phần vạn: 30% khoá trên 2.000 lần (lệch không quá 4 điểm %); trống thì theo `locked`; 0% vẫn khoá khi trả Xu khóa.
+/// Tỉ lệ khoá phần vạn: 30% khoá trên 2.000 lần (lệch không quá 4 điểm %); trống thì theo `locked`; 0% thì không khoá.
 #[test]
 fn lock_rate_locks_that_share_of_crafted_gear() {
     let mut cat = Catalog::builtin();
@@ -627,16 +598,15 @@ fn lock_rate_locks_that_share_of_crafted_gear() {
         c.locked = false;
         c.lock_rate = Some(0);
     });
-    let mut p = at_smith(&cat, 31, 0, &[(598, 24), (610, 24)]);
-    p.character.xu_khoa = 5_000;
+    let mut p = at_smith(&cat, 31, 5_000, &[(598, 24), (610, 24)]);
     let made = craft(&cat, &mut p, 10, 1, 7, &mut Outcome::default()).unwrap();
     assert!(
-        p.bag
+        !p.bag
             .iter()
             .find(|b| b.item_id == made.items[0])
             .unwrap()
             .locked,
-        "trả Xu khóa: luôn khoá"
+        "0%: không khoá"
     );
 }
 
@@ -1167,8 +1137,8 @@ fn tier_four_weapons_give_a_level_151_weapon() {
     let cat = Catalog::builtin();
     let c = def(&cat, 23).unwrap();
     assert_eq!(
-        (c.name.as_str(), c.group, c.level, c.xu, c.xu_khoa),
-        ("Vũ khí Bậc IV", GROUP_GEAR, 151, 300_000, false)
+        (c.name.as_str(), c.group, c.level, c.xu),
+        ("Vũ khí Bậc IV", GROUP_GEAR, 151, 300_000)
     );
     assert_eq!(c.inputs, [(601, 48), (607, 48)]);
     assert_eq!(
@@ -1216,26 +1186,20 @@ fn tier_four_weapons_give_a_level_151_weapon() {
     let mut p = at_smith(&cat, 151, 1_000_000, &[(601, 60), (607, 47)]);
     assert_eq!(refuse(&mut p), GameError::from(CraftError::LackGear));
     let mut p = at_smith(&cat, 151, 299_999, &mats);
-    p.character.xu_khoa = 1_000_000;
-    assert_eq!(
-        refuse(&mut p),
-        GameError::from(CraftError::LackGear),
-        "chỉ Xu như Bậc II, III"
-    );
+    assert_eq!(refuse(&mut p), GameError::from(CraftError::LackGear));
 
     let weapons: HashSet<u32> = (738..=743).collect();
     let mut made = HashSet::new();
     let mut qualities = HashSet::new();
     for seed in 1..=200u64 {
         let mut p = at_smith(&cat, 151, 1_000_000, &mats);
-        p.character.xu_khoa = 1_000_000;
         let got = craft(&cat, &mut p, 23, 1, seed, &mut Outcome::default()).unwrap();
         assert_eq!((got.times, got.successes), (1, 1));
         let id = got.items[0];
         assert!(weapons.contains(&id), "món {id}");
         let eq = cat.item(id).unwrap().equip.clone().unwrap();
         assert_eq!((eq.slot, eq.level), (EquipSlot::Weapon, 151));
-        assert_eq!((p.character.xu, p.character.xu_khoa), (700_000, 1_000_000));
+        assert_eq!(p.character.xu, 700_000);
         assert_eq!(
             (items::count(&p.bag, 601), items::count(&p.bag, 607)),
             (12, 2)
@@ -1273,8 +1237,8 @@ fn tier_four_gear_gives_the_level_151_set_items_of_the_right_gender() {
     ] {
         let c = def(&cat, id).unwrap();
         assert_eq!(
-            (c.name.as_str(), c.group, c.level, c.xu, c.xu_khoa),
-            (name, GROUP_GEAR, 151, 300_000, false)
+            (c.name.as_str(), c.group, c.level, c.xu),
+            (name, GROUP_GEAR, 151, 300_000)
         );
         assert_eq!(c.inputs, [(inputs[0], 48), (inputs[1], 48)], "{name}");
         assert_eq!((c.output.slot, c.output.level), (Some(slot), 151));
@@ -1302,11 +1266,9 @@ fn tier_four_gear_gives_the_level_151_set_items_of_the_right_gender() {
             })
         );
         let mut p = at_smith(&cat, 151, 299_999, &mats);
-        p.character.xu_khoa = 1_000_000;
         assert_eq!(
             craft(&cat, &mut p, id, 1, 1, &mut Outcome::default()).unwrap_err(),
-            GameError::from(CraftError::LackGear),
-            "chỉ Xu"
+            GameError::from(CraftError::LackGear)
         );
 
         for (gender, offset) in [(0u8, male), (1, female)] {

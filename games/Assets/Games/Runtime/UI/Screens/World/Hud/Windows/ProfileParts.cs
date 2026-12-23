@@ -62,18 +62,16 @@ namespace Games.UI.Screens
             NoteInk = UiColor.Of(Palette.Gray);
 
         /// <summary>Số tiền đang có của nhân vật theo <see cref="HudState.Money"/> (Kim là <c>Kim</c> trong code).</summary>
-        internal static ProfileWallet Wallet(HudState s) => new ProfileWallet(s.Money.Xu, s.Money.XuLock, s.Money.Kim);
+        internal static ProfileWallet Wallet(HudState s) => new ProfileWallet(s.Money.Xu, s.Money.Kim);
 
         internal static string CoinKey(ShopCurrency currency) => currency switch
         {
-            ShopCurrency.XuLock => CommonSpec.XuLock,
             ShopCurrency.Kim => CommonSpec.Gold,
             _ => CommonSpec.Xu,
         };
 
         internal static Vector2 CoinSize(ShopCurrency currency) => currency switch
         {
-            ShopCurrency.XuLock => HudShopSpec.XuLockIcon,
             ShopCurrency.Kim => HudShopSpec.GoldIcon,
             _ => HudShopSpec.XuIcon,
         };

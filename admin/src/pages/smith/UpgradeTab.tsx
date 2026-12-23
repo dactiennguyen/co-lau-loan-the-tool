@@ -84,7 +84,7 @@ function Calculator({ s }: { s: SmithRules }) {
             </Typography.Text>
           </Descriptions.Item>
           <Descriptions.Item label="Tốn">
-            {fmt(fee)} Xu khóa{careful ? ` + ${fmt(st.kim)} Kim` : ''} + {count} viên đá
+            {fmt(fee)} Xu{careful ? ` + ${fmt(st.kim)} Kim` : ''} + {count} viên đá
           </Descriptions.Item>
           <Descriptions.Item label="Thành công">
             <span style={{ color: BRAND.success }}>Lên +{plus + 1}</span>, món bị khoá giao dịch

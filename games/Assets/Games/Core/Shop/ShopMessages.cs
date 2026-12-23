@@ -8,7 +8,6 @@ namespace Games.Core.Shop
     public enum ShopCurrency : byte
     {
         Xu = 0,
-        XuLock = 1,
         Kim = 2,
         /// <summary>Trả bằng vật phẩm của cửa hàng (<see cref="ShopTab.PayItem"/>, ví dụ Lệnh bài Lôi Đài 716).</summary>
         Item = 3,

@@ -91,7 +91,7 @@ không có.
 
 | Luật | Server |
 |---|---|
-| Loại tiền | Xu, Kim, bật tắt riêng (`xu`, `kim`); client để Xu trước và chọn sẵn. Xu khóa không bao giờ được |
+| Loại tiền | Xu, Kim, bật tắt riêng (`xu`, `kim`); client để Xu trước và chọn sẵn |
 | Số mỗi bên góp | trong `xu_min`..`xu_max` hay `kim_min`..`kim_max` (mặc định 1.000–1.000.000 Xu, 10–1.000 Kim); tối đa cấu hình được 1.000.000.000 |
 | Phí | `fee_percent` (mặc định 10, tối đa 50) của tổng hai bên, làm tròn xuống: góp 10.000 thì người thắng nhận 18.000. Phí mất đi, không ai nhận |
 | Mỗi ngày | `per_day` (mặc định 10, 0 là không giới hạn) trận có phần thưởng của mỗi nhân vật theo ngày giờ Việt Nam, tính lúc vào trận; trận được hoàn không tính |
@@ -225,9 +225,9 @@ Lôi Đài Quan, DT1), **[Suy luận]**, **project đặt**.
 | Đóng phiên | lúc đóng: `0x69` (trong hàng = 0, giờ mở/đóng của **phiên kế**), tin chạy "Đấu trường đã đóng, hẹn gặp lại ở phiên sau", thư mới [Đo DT5] | hàng chờ bỏ hết, không ghép nữa; tin chạy cùng chữ (kênh server); ArenaStatus mang giờ phiên kế cho người vừa trong hàng và người ở Đấu Trường |
 | Trận đang đánh lúc đóng | [Chưa đo] | đánh tiếp, hết thì vẫn tính điểm và số trận của phiên đó; đủ trận thì thư thưởng gửi ngay lúc trận hết [project đặt]. Trận hết sát lúc đóng: ghi điểm (`settle`) và thư lúc đóng (`pay_session`) cùng giữ khoá `results`; `settle` đọc lại giờ sau khi lưu, nên một trong hai luôn trả thư, khoá thư chống trùng |
 | Mở phiên | [Chưa đo] | ArenaStatus cho người đang ở Đấu Trường [project đặt] |
-| Thưởng ngày | đủ 3 trận một phiên: hết phiên thư "Quà Đấu trường" từ "Hệ Thống", "Bạn đã hoàn thành 3 trận Đấu trường hôm nay", Xu khóa theo bậc (800 / 1.300 / 2.000 / 2.800) + 3 Lệnh bài Lôi Đài (716), đều khoá; 6 trận vẫn một thư, số trong thư vẫn là 3 [Đo DT5, Thưởng] | `daily_matches`, `daily_rewards` theo bậc của trận cuối trong phiên (bậc của dòng điểm đã lưu, `Standing::bracket`) [project đặt]; một thư mỗi người mỗi ngày phiên (khoá thư `arena:daily:<ngày của phiên>`, số ngày từ 1970-01-01 giờ Việt Nam: sửa lịch giữa phiên hay trả bù không gửi hai lần); "+10 danh vọng" của Thưởng: `daily_fame`, cộng thẳng vào nhân vật khi thư vào hòm, thư thêm dòng "Danh vọng +10 (đã cộng
+| Thưởng ngày | đủ 3 trận một phiên: hết phiên thư "Quà Đấu trường" từ "Hệ Thống", "Bạn đã hoàn thành 3 trận Đấu trường hôm nay", tiền theo bậc (800 / 1.300 / 2.000 / 2.800; game gốc trả bằng loại tiền khoá riêng, bản này trả Xu) + 3 Lệnh bài Lôi Đài (716) khoá; 6 trận vẫn một thư, số trong thư vẫn là 3 [Đo DT5, Thưởng] | `daily_matches`, `daily_rewards` theo bậc của trận cuối trong phiên (bậc của dòng điểm đã lưu, `Standing::bracket`) [project đặt]; một thư mỗi người mỗi ngày phiên (khoá thư `arena:daily:<ngày của phiên>`, số ngày từ 1970-01-01 giờ Việt Nam: sửa lịch giữa phiên hay trả bù không gửi hai lần); "+10 danh vọng" của Thưởng: `daily_fame`, cộng thẳng vào nhân vật khi thư vào hòm, thư thêm dòng "Danh vọng +10 (đã cộng
 vào nhân vật)" ([Danh vọng](#danh-vọng)). Server không chạy lúc đóng phiên: nhịp đầu sau khi lên lại trả thư còn sót của các phiên đóng trong 7 ngày (`CATCH_UP_DAYS`), cùng khoá thư nên không gửi hai lần. Lỗi database lúc trả (đóng phiên, trả bù, trận hết sau lúc đóng): phiên vào danh sách thử lại, 5 giây một lần, tới khi trả xong hay phiên đã đóng quá 7 ngày [project đặt] |
-| Thưởng tuần | chốt sau phiên thứ Bảy; cần 15 trận và 5 đối thủ khác nhau; top 10 mỗi bậc, Xu theo hạng, Lệnh bài, Kim Thạch, Huyết Thạch, trứng; luật 2k người [Thưởng] | [mục dưới](#thưởng-tuần) |
+| Thưởng tuần | chốt sau phiên thứ Bảy; cần 15 trận và 5 đối thủ khác nhau; top 10 mỗi bậc, Xu theo hạng, Lệnh bài, Kim Thạch, Huyết Thạch, trứng [Thưởng] | [mục dưới](#thưởng-tuần) |
 | Khiêu chiến tự do | vẫn chạy trong và sau phiên [Đo DT5] | không đổi: không điểm, không lỡ lượt, không cờ xếp hạng. Trận Tàn Sát của Tranh Bá dùng luật lỡ lượt này ([clan.md](clan.md#tranh-bá-sứ-quân)) |
 
 ### Thưởng tuần
@@ -241,12 +241,12 @@ vào nhân vật)" ([Danh vọng](#danh-vọng)). Server không chạy lúc đó
 | Được xếp hạng | "cần đủ 15 trận và gặp ít nhất 5 đối thủ khác nhau" [Thưởng; `0x64` có 15 và 5] | `matches_week` ≥ `week_matches` (15) và số đối thủ khác nhau ≥ `week_opponents` (5) |
 | Hạng | top 10 mỗi bậc [Thưởng] | thứ tự BXH (điểm cao nhất tuần, đạt trước, mã nhân vật) **chỉ trong những người được xếp hạng**: người không đủ điều kiện không chiếm hạng [Suy luận]. Bậc là bậc của dòng điểm tuần |
 | Xu | bảng theo bậc và hạng 1 / 2 / 3 / 4-5 / 6-10 [Thưởng] | đúng bảng đó (30-50: 30.000 / 25.000 / 20.000 / 15.000 / 10.000; 51-100: 50.000 / 40.000 / 30.000 / 25.000 / 20.000; 101-150: 80.000 / 60.000 / 50.000 / 40.000 / 30.000; 151+: 100.000 / 80.000 / 70.000 / 60.000 / 50.000) |
-| Luật 2k | "Hạng k nhận Xu khi bậc có từ 2k người được xếp hạng, ít hơn thì nhận cùng số Xu khóa" [Thưởng] | như vậy (`Winner::xu_locked`: số người được xếp hạng của bậc < 2 × hạng); Xu không khoá, Xu khóa khi thiếu người |
+| Luật 2k | hạng k chỉ nhận Xu khi bậc có từ 2k người được xếp hạng, ít hơn thì nhận cùng số bằng loại tiền khoá của game gốc [Thưởng] | không còn: bản này đã bỏ loại tiền khoá, hạng nào cũng nhận Xu đủ số của bảng |
 | Lệnh bài | 40 / 30 / 20 / 15 / 10 [Thưởng] | như vậy, món khoá [project đặt: khoá như thư thưởng ngày] |
 | Kim Thạch, Huyết Thạch, trứng | "Hạng 1 đến 3 còn có Kim Thạch (từ bậc 51-100 thêm Huyết Thạch), hạng 1 thêm trứng" [Thưởng], số lượng chưa đo | Kim Thạch (9) hạng 1 / 2 / 3: 3 / 2 / 1; Huyết Thạch (10) cùng số từ bậc 51-100; trứng Thần Ưng (5) × 1 cho hạng 1 mọi bậc; đều khoá [project đặt] |
 | Danh vọng | hạng 1 / 2 / 3 / 4-5 / 6-10: 100 / 60 / 40 / 30 / 20 [Thưởng] | `fame` của mốc, như vậy; cộng thẳng vào nhân vật khi thư vào hòm, thư thêm dòng "Danh vọng +N (đã cộng vào nhân vật)" ([Danh vọng](#danh-vọng)) |
 | Thẻ danh hiệu 7 ngày | "Top 10 có thẻ danh hiệu Đấu trường 7 ngày" [Thưởng]; bảng vật phẩm chỉ có thẻ hạng 1–3: 723 Vô địch, 724 Á quân, 725 Hạng ba Đấu trường [Mô tả game] | 723 Đấu Trường Vô Song / 724 Đấu Trường Á Quân / 725 Đấu Trường Quý Quân cho hạng 1 / 2 / 3; hạng 4–10: thẻ 737 "Dũng Sĩ Lôi Đài (7 ngày)" (đeo danh hiệu 726 7 ngày) [project đặt: game gốc không có thẻ hạng 4–10]. Thẻ là một dòng ở cuối `items` của mốc, vào thư như món thường, khoá ([Danh hiệu](#danh-hiệu)) |
-| Thư | [Chưa đo] | một thư "Thưởng tuần Đấu trường" từ "Hệ Thống": "Bạn đứng hạng K bậc 30-50 Đấu trường tuần qua", khi Xu thành Xu khóa thêm ". Bậc chưa có đủ N người được xếp hạng nên phần Xu nhận bằng Xu khóa" [project đặt] |
+| Thư | [Chưa đo] | một thư "Thưởng tuần Đấu trường" từ "Hệ Thống": "Bạn đứng hạng K bậc 30-50 Đấu trường tuần qua" [project đặt] |
 | Một lần | — | khoá thư `arena:weekly:<tuần>` (một thư mỗi người mỗi tuần, cả khi đổi bậc) và dấu tuần đã trả `arena_weeks_paid` (migration 0054): trả xong mọi thư thì ghi dấu; trả bù, tuần hết hay đóng phiên lại thấy dấu thì bỏ qua, không tính hạng lại từ điểm đã bị tuần mới ghi đè. Admin **thêm** phiên sau khi tuần đã trả (thêm Chủ nhật sau phiên thứ Bảy): trận của phiên đó vẫn tính điểm, Elo, thưởng ngày như thường, nhưng thưởng tuần đã chốt, không trả lại hay trả thêm [project đặt] |
 | Trả bù, thử lại | — | như thưởng ngày: nhịp đầu sau khi server lên xét các phiên đóng trong 7 ngày (`recent_closed`), phiên cuối tuần nào chưa có dấu thì trả; lỗi database (đọc điểm, gửi thư) thì `RankedState::unpaid_weeks` thử lại sau `RETRY_MS`, bỏ khi phiên đã đóng quá `CATCH_UP_DAYS` [project đặt]. Dòng điểm tuần bị tuần mới ghi đè khi người đó đánh trận đầu tuần sau, nên trả bù sau thứ Hai có thể thiếu người đã đánh tuần mới |
 
@@ -275,7 +275,7 @@ Kiểm lúc nạp: `to` tăng dần từ 1, đúng 4 số Xu (≤ `XU_MAX`) và 
 (`weekly_mails_wait_for_running_matches_and_retry_after_a_database_error`: chờ trận của phiên thứ Bảy, lỗi database thử lại, một
 thư; `weekly_mails_wait_for_a_match_released_but_not_yet_saved`: phiên còn mở, trận đã ra khỏi `running` mà chưa ghi điểm thì
 chưa trả, ghi xong thì trả, gọi lại không gửi thêm; `a_week_whose_last_session_never_closes_is_paid_when_the_week_ends`), `tests/arena_ranked_tcp.rs` (`weekly_mail_after_restart`: server tắt lúc phiên thứ Bảy đóng, lên lại trả bù; 3 người được
-xếp hạng ở bậc 30-50: hạng 1 Xu, hạng 2–3 Xu khóa; người 14 trận và người 4 đối thủ không có thư; bậc 51-100 một người: Xu khóa;
+xếp hạng ở bậc 30-50: hạng 1–3 nhận Xu; người 14 trận và người 4 đối thủ không có thư; bậc 51-100 một người: Xu;
 lên lại lần nữa không gửi lại; bộ nhớ và PostgreSQL).
 
 ### Cửa hàng Lôi Đài
@@ -303,8 +303,8 @@ DS1]; hết lượt "Đã hết lượt mua tuần này" [Code 1.2.0]; lượt v
 
 Client Unity (`ShopWindow`, `ShopRules`, REA ở [hud-windows.md](../../../docs/app/hud-windows.md#cửa-hàng-lôi-đài-giới-hạn-tuần)):
 ô hàng có giới hạn tuần ghi "còn/giới hạn" ở góc dưới-phải (trắng viền đen) thay cho số lượng; hết lượt thì "Hết" màu đỏ, hình món
-tối đi (×0,45), bấm Mua chỉ báo "Đã hết lượt mua tuần này". Ô của món mua bằng Xu khóa hay bằng vật phẩm có ổ khoá ở góc trên-trái
-[project đặt: theo loại tiền, gói Shop không có cờ khoá]. Cửa hàng trả bằng vật phẩm chỉ còn một ô tiền ở chỗ ô Xu: icon Lệnh bài
+tối đi (×0,45), bấm Mua chỉ báo "Đã hết lượt mua tuần này". Ô của món mua bằng vật phẩm có ổ khoá ở góc trên-trái
+[project đặt: theo loại tiền, gói Shop không có cờ khoá; dòng trả Xu hay Kim có `lock_rate` vì vậy không có ổ khoá]. Cửa hàng trả bằng vật phẩm chỉ còn một ô tiền ở chỗ ô Xu: icon Lệnh bài
 (`ld_icon_token`) và số Lệnh bài trong túi, tự cập nhật. Ô thông tin: "Giá mua: N" kèm icon Lệnh bài, "Còn mua tuần này: z/A"
 (xanh đậm), "Làm mới lượt mua: sáng thứ Hai" (xám). Hộp số lượng không xét số Lệnh bài (như game gốc, server kiểm), chỉ cắt theo
 chồng và lượt còn. Sau khi mua, Shop mới vẽ lại cửa sổ, giữ dòng đang chọn. Vật phẩm trả khác 716 dùng icon của chính nó [project
@@ -500,10 +500,10 @@ daily_fame = 10            # danh vọng mỗi ngày đủ trận (0–1.000.000
 week_matches = 15
 week_opponents = 5         # thưởng tuần: đối thủ khác nhau, xem Thưởng tuần
 daily_rewards = [          # bậc 1–4
-  { xu_khoa = 800, items = [[716, 3]] },
-  { xu_khoa = 1300, items = [[716, 3]] },
-  { xu_khoa = 2000, items = [[716, 3]] },
-  { xu_khoa = 2800, items = [[716, 3]] },
+  { xu = 800, items = [[716, 3]] },
+  { xu = 1300, items = [[716, 3]] },
+  { xu = 2000, items = [[716, 3]] },
+  { xu = 2800, items = [[716, 3]] },
 ]
 signup_label = "Báo danh"
 leave_label = "Rời hàng chờ"

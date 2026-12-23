@@ -52,13 +52,12 @@ impl Default for PrizeRules {
 }
 
 impl PrizeRules {
-    /// Loại tiền đang cho chọn; tắt cả mục thì không có loại nào. Xu khóa không bao giờ được.
+    /// Loại tiền đang cho chọn; tắt cả mục thì không có loại nào.
     pub fn allows(&self, c: Currency) -> bool {
         self.enabled
             && match c {
                 Currency::Xu => self.xu,
                 Currency::Kim => self.kim,
-                Currency::XuKhoa => false,
             }
     }
 
@@ -66,7 +65,7 @@ impl PrizeRules {
     pub fn range(&self, c: Currency) -> (u64, u64) {
         match c {
             Currency::Kim => (self.kim_min, self.kim_max),
-            Currency::Xu | Currency::XuKhoa => (self.xu_min, self.xu_max),
+            Currency::Xu => (self.xu_min, self.xu_max),
         }
     }
 
@@ -213,7 +212,6 @@ pub fn pay_out(
     .with_key(key);
     match prize.currency {
         Currency::Xu => mail.xu = amount,
-        Currency::XuKhoa => mail.xu_khoa = amount,
         Currency::Kim => mail.kim = amount,
     }
     (amount, Some(mail))

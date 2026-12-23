@@ -16,11 +16,13 @@ namespace Games.UI.Specs
         // docs/app/hud-windows.md#bảo-các-cửa-sổ-chợ-trời
         public static class Money
         {
-            public const float XuX = 18, XuLockX = 187.7f, GoldX = 358;
-            public const float Y = 407.5f, W = 159.5f, H = 31;
+            // Game gốc: ba ô rộng 159,5 ở x 18, 187,7, 358 (dải 18…517,5). Bản làm lại chỉ có Xu và Kim: hai ô chia đều dải đó.
+            public const float XuX = 18, Gap = 10.2f, StripRight = 517.5f;
+            public const float W = (StripRight - XuX - Gap) / 2, GoldX = XuX + W + Gap;
+            public const float Y = 407.5f, H = 31;
             public static readonly Rect Icon = new Rect(6, 4.5f, 23, 22);
             public const float ValueSize = 16;
-            public static readonly Rect Value = new Rect(31, 0, 125, 31);
+            public static readonly Rect Value = new Rect(31, 0, W - 34.5f, 31);
         }
 
         // docs/app/hud-windows.md#chợ-trời-đọc-bằng-walkall-3011-lượt-2
@@ -143,7 +145,7 @@ namespace Games.UI.Specs
             public static readonly Rect Number = new Rect(50, 605, 260, 30);
             public static readonly Rect Refresh = new Rect(340, 599, 140, 42);
             public const float MoneyX = 20, MoneyGap = 10, MoneyY = 654, MoneyH = 32;
-            public const float MoneyW = (int)(ContentW - 2 * MoneyGap) / 3, MoneyStep = MoneyW + MoneyGap;
+            public const float MoneyW = (int)(ContentW - MoneyGap) / 2, MoneyStep = MoneyW + MoneyGap;
             public const int Columns = 1;
             public const float CardX = 17, CardW = 411;
             public static readonly Rect Bag = new Rect(20, 106, ContentW, StackH - 26);

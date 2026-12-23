@@ -88,7 +88,7 @@ xuống, điểm thanh vàng làm tròn gần nhất (điểm nhỏ: tròn xuố
 ## Đồ rơi
 
 Đồ riêng của từng con (`drops` của `[[mob]]`) rơi như quái ngoài. Bảng rơi theo cấp của quái Luyện Ngục là bảng riêng
-([dưới đây](#bảng-rơi-riêng)), không phải `[[drop_band]]`: tỉ lệ ra mỗi dòng (bảng kiểu rương: tỉ lệ ra mỗi rương, phần các nhóm giữ nguyên trừ rương có cả nhóm Xu khóa và nhóm khác khi có sự kiện, [drops.md](drops.md#rương-rơi))
+([dưới đây](#bảng-rơi-riêng)), không phải `[[drop_band]]`: tỉ lệ ra mỗi dòng (bảng kiểu rương: tỉ lệ ra mỗi rương, phần các nhóm giữ nguyên trừ rương có cả nhóm chỉ Xu và nhóm khác khi có sự kiện, [drops.md](drops.md#rương-rơi))
 nhân `band_drop_percent`% (mặc định **100**), sau % sự kiện, không quá 100 %; **0** là không bốc
 bảng cấp, quái chỉ rơi đồ riêng (chủ game 08/12, [project đặt]). Bốc đồ chỉ biết loại quái nên "quái Luyện Ngục" là quái
 có chỗ đứng ở một tầng (`luyen_nguc::floor_mob`); 19 loại quái Luyện Ngục không đứng ở bản đồ nào khác. Xem trước đồ rơi
@@ -107,13 +107,13 @@ bốc bảng này; sửa bảng nào chỉ đổi quái bên đó. Trang quản 
 
   | Nhóm cấp | Tầng, quái | Rương đồ 85% | Rương tiền 50% |
   |---|---|---|---|
-  | 1–59 | 1: cấp 30–50 | Đá cấp 3–4, Trang bị cấp 21, Nguyên liệu Bậc 1 ×3–8, Linh Châu, Bùa bảo vệ sơ cấp, Trứng Gà, Trứng Linh Điểu, Bình Huyết Linh | Xu khóa 550–850 |
-  | 60–89 | 2: cấp 60–80 | Đá cấp 4–5, Trang bị cấp 51, Nguyên liệu Bậc 2 ×3–8, Linh Châu, Bùa sơ/trung cấp, Chuyển hoá sơ cấp, trứng, bình | Xu khóa 1000–1300 |
-  | 90–119 | 3: cấp 90–110 | Đá cấp 5–6, Trang bị cấp 51, Nguyên liệu Bậc 3 ×3–8, Linh Châu, Bùa trung/cao cấp, Chuyển hoá sơ/trung cấp, Lam Thiết Bảo Rương, trứng, bình | Xu khóa 1400–1800 |
-  | 120–250 | 4: cấp 120–150 | Đá cấp 6–7, Trang bị cấp 101, Nguyên liệu Bậc 3 ×3–8, Linh Châu, Bùa cao/siêu cấp, Chuyển hoá trung/cao cấp, Lam Thiết / Tử Kim Bảo Rương, trứng, bình | Xu khóa 1800–2400 |
+  | 1–59 | 1: cấp 30–50 | Đá cấp 3–4, Trang bị cấp 21, Nguyên liệu Bậc 1 ×3–8, Linh Châu, Bùa bảo vệ sơ cấp, Trứng Gà, Trứng Linh Điểu, Bình Huyết Linh | Xu 550–850 |
+  | 60–89 | 2: cấp 60–80 | Đá cấp 4–5, Trang bị cấp 51, Nguyên liệu Bậc 2 ×3–8, Linh Châu, Bùa sơ/trung cấp, Chuyển hoá sơ cấp, trứng, bình | Xu 1000–1300 |
+  | 90–119 | 3: cấp 90–110 | Đá cấp 5–6, Trang bị cấp 51, Nguyên liệu Bậc 3 ×3–8, Linh Châu, Bùa trung/cao cấp, Chuyển hoá sơ/trung cấp, Lam Thiết Bảo Rương, trứng, bình | Xu 1400–1800 |
+  | 120–250 | 4: cấp 120–150 | Đá cấp 6–7, Trang bị cấp 101, Nguyên liệu Bậc 3 ×3–8, Linh Châu, Bùa cao/siêu cấp, Chuyển hoá trung/cao cấp, Lam Thiết / Tử Kim Bảo Rương, trứng, bình | Xu 1800–2400 |
 
   So với bảng chung cùng cấp: Rương đồ ra nhiều hơn (85% so với ~77%), đá cao hơn một bậc, nguyên liệu ×3–8 thay ×2–6,
-  thêm Linh Châu, Bùa bảo vệ, Chuyển hoá, Bảo rương; Rương tiền 50% so với 40%, Xu khóa ~1,5 lần. Phần (weight) từng nhóm
+  thêm Linh Châu, Bùa bảo vệ, Chuyển hoá, Bảo rương; Rương tiền 50% so với 40%, Xu ~1,5 lần. Phần (weight) từng nhóm
   ghi trong world.toml.
 - **Bản sửa đã lưu không có bảng** (lưu trước khi có bảng này trong world.toml, hay admin xoá hết nhóm rồi lưu): server
   chạy bảng của world.toml (`tuning::pinned::luyen_nguc_applied`), không báo `locked`. Bảng rỗng không bao giờ có nghĩa

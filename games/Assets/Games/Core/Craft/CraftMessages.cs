@@ -30,8 +30,6 @@ namespace Games.Core.Craft
         public int Id, Group, Level, Rate = 100;
         public string Name = "";
         public ulong Xu;
-        /// <summary>Phí trả bằng "Xu khóa hoặc Xu" (Bậc I, đo CR1); trả Xu khóa thì món ra khoá giao dịch.</summary>
-        public bool XuKhoa;
         public List<CraftInput> Inputs = new List<CraftInput>();
         public uint Item;
         public int Slot = NoSlot, OutLevel, Quantity = 1;
@@ -62,8 +60,8 @@ namespace Games.Core.Craft
         }
 
         /// <summary>
-        /// CraftList (S2C 160): <c>u16 n</c>, mỗi công thức <c>u16 mã, u8 nhóm, str tên, u16 cấp cần, u8 tỉ lệ %, u64 Xu, u8 trả Xu
-        /// khóa hoặc Xu, u8 k, k × {u32 mã, str tên, u16 số}, u32 món ra, u8 ô trang bị, u16 cấp món ra, u16 số món ra</c>.
+        /// CraftList (S2C 160): <c>u16 n</c>, mỗi công thức <c>u16 mã, u8 nhóm, str tên, u16 cấp cần, u8 tỉ lệ %, u64 Xu,
+        /// u8 k, k × {u32 mã, str tên, u16 số}, u32 món ra, u8 ô trang bị, u16 cấp món ra, u16 số món ra</c>.
         /// </summary>
         public static List<CraftRecipe> CraftList(byte[] payload)
         {
@@ -74,7 +72,7 @@ namespace Games.Core.Craft
             {
                 var c = new CraftRecipe
                 {
-                    Id = r.U16(), Group = r.U8(), Name = r.Str(), Level = r.U16(), Rate = r.U8(), Xu = r.U64(), XuKhoa = r.U8() != 0,
+                    Id = r.U16(), Group = r.U8(), Name = r.Str(), Level = r.U16(), Rate = r.U8(), Xu = r.U64(),
                 };
                 int k = r.U8();
                 for (int j = 0; j < k; j++) c.Inputs.Add(new CraftInput(r.U32(), r.Str(), r.U16()));
@@ -93,7 +91,7 @@ namespace Games.Core.Craft
             var w = new PacketWriter().U16(list.Count);
             foreach (CraftRecipe c in list)
             {
-                w.U16(c.Id).U8(c.Group).Str(c.Name).U16(c.Level).U8(c.Rate).U64(c.Xu).U8(c.XuKhoa ? 1 : 0).U8(c.Inputs.Count);
+                w.U16(c.Id).U8(c.Group).Str(c.Name).U16(c.Level).U8(c.Rate).U64(c.Xu).U8(c.Inputs.Count);
                 foreach (CraftInput i in c.Inputs) w.U32(i.Item).Str(i.Name).U16(i.Quantity);
                 w.U32(c.Item).U8(c.Slot).U16(c.OutLevel).U16(c.Quantity);
             }

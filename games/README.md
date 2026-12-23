@@ -145,7 +145,7 @@ Mã (namespace `Games.Core.Net`, không phụ thuộc Unity; gói của từng n
 | `FrameCodec`, `FrameDecoder` | khung `[u32 N][u16 opcode][dữ liệu]`, 2 ≤ N ≤ 65 536; ghép gói bị TCP cắt nhỏ, tách gói bị gộp |
 | `ServerUri` | đọc `tcp://host:port` (mặc định cổng 7777) |
 | `ITransport`, `TcpTransport` | mở luồng byte; sau này thêm TLS hay WebSocket ở đây |
-| `GameConnection` | bắt tay Hello/Welcome (chào bằng `Opcodes.ProtocolVersion`; server chưa lên số đó trả Error mang câu "Phiên bản giao thức không hỗ trợ…" (`ServerTextSpec.Session.UnsupportedProtocol`) thì nối lại một lần và chào bằng `Opcodes.MinServerProtocol`, số đã bắt tay ở `ServerVersion`; Error khác không chào lại), luồng đọc riêng đưa gói vào hàng đợi, gửi an toàn nhiều luồng, Ping như game gốc (`PingMeter`: ngoài bản đồ mỗi 2 s khi không có Ping đang chờ, trên bản đồ mỗi 30 s; số Ping trên màn = lần đo gần nhất, tăng dần khi trả lời trễ), đóng với lý do (Error 255, Kicked 56, đứt mạng) |
+| `GameConnection` | bắt tay Hello/Welcome (chào bằng `Opcodes.ProtocolVersion`, số đã bắt tay ở `ServerVersion`; server trả Error, kể cả câu "Phiên bản giao thức không hỗ trợ…" (`ServerTextSpec.Session.UnsupportedProtocol`) của server chưa lên số đó, thì báo lời đó và không chào lại: từ giao thức 20 `Opcodes.MinServerProtocol` bằng `ProtocolVersion`), luồng đọc riêng đưa gói vào hàng đợi, gửi an toàn nhiều luồng, Ping như game gốc (`PingMeter`: ngoài bản đồ mỗi 2 s khi không có Ping đang chờ, trên bản đồ mỗi 30 s; số Ping trên màn = lần đo gần nhất, tăng dần khi trả lời trễ), đóng với lý do (Error 255, Kicked 56, đứt mạng) |
 | `PacketRouter` | gói → handler; gói chưa ai nhận thì bỏ qua (nối dần không làm lỗi phần khác) |
 | `SessionMessages` | Hello, Welcome, Ping, Pong, lý do của Error/Kicked, Refused |
 | `PendingRequests` | các yêu cầu một tính năng đã gửi mà chưa có trả lời, theo opcode: hết chờ khi có gói kết quả, Refused 254 đúng opcode (lời là Notice ngay trước), quá hạn an toàn trong Spec của tính năng, hay mất kết nối; Notice không bao giờ làm hết chờ ([Lời từ chối của server](#lời-từ-chối-của-server)) |
@@ -313,9 +313,10 @@ sớm lúc mạng đứng thì người chơi bấm lại và cả hai lần g�
 
 Server chưa lên giao thức 19 (`NetClient.ServerVersion` < `Opcodes.RefusedProtocol`, xem `GameConnection` ở bảng trên) không gửi
 Refused: mỗi tính năng giữ cách đoán cũ trong lớp `NoticeGuess` của nó (trận: `RemoteBattleSession.OnNotice`), dùng
-`CraftSpec.RejectWait` / `RemoteBattleSpec.RejectWaitTicks`. Khi `Opcodes.MinServerProtocol` lên 19 thì xoá các lớp đó, hai hằng số
-và đoạn chào lại của `GameConnection`. Test: `Net/PendingRequestsTests`, `Smith/RemoteSmithTests`, `CraftTests`, `NetOpenTests`,
-`NetBattleTests`, `NetConnectionTests` (chào lại).
+`CraftSpec.RejectWait` / `RemoteBattleSpec.RejectWaitTicks`. Từ giao thức 20 `Opcodes.MinServerProtocol` là 20 và đoạn chào lại của
+`GameConnection` đã bỏ, nên các lớp `NoticeGuess` và hai hằng số đó không còn chạy trên server thật (test còn gọi bằng số giao thức
+giả `RefusedProtocol − 1`); việc còn lại: xoá chúng cùng các test đó. Test: `Net/PendingRequestsTests`, `Smith/RemoteSmithTests`,
+`CraftTests`, `NetOpenTests`, `NetBattleTests`.
 
 Tính năng mới có nút bận chờ server: dùng `PendingRequests`, không nghe Notice; server phải từ chối gói đó bằng `refuse_with` hay
 qua `act()`.
@@ -362,22 +363,15 @@ hex server cấp riêng cho máy, thu hồi được, hết hạn sau 30 ngày k
   trống, không còn dấu che. Đăng xuất khi đang ghi nhớ thì giữ mã, như trước đây giữ mật khẩu.
 - **Đổi mật khẩu trong game**: server xoá mọi mã của tài khoản; `RemoteAuthService.PasswordChanged` bỏ mã cũ và xin mã mới ngay trên kết
   nối đang chơi; mật khẩu mới chỉ nằm trong bộ nhớ tới khi mã mới về, không ghi ra máy (mật khẩu bản trước còn lưu thì bị xoá).
-- **Server cũ hơn giao thức 19**: Hello 19 bị từ chối bằng Error mang câu `accounts.unsupported_protocol` của server ("Phiên bản giao
-  thức không hỗ trợ (server dùng 18)") rồi đóng; `GameConnection` nhận ra câu đó bằng phần đứng trước số
-  (`ServerTextSpec.Session.UnsupportedProtocol`, gói Error không có mã), nối lại một lần và chào bằng `Opcodes.MinServerProtocol` = 18,
-  `NetClient.ServerVersion` là số đã chào. Error vì lý do khác (server đầy, quá nhiều kết nối, bản game đã cũ) thì báo như trước, không
-  chào lại: lần chào lại mà lọt thì phiên lặng lẽ chạy bằng giao thức 18 trên server 19. Lần chào lại không tới nơi (không nối được,
-  hết giờ; cả hai lần dùng chung một hạn nối) thì là lỗi mạng như mọi lần nối hỏng, tự nối lại còn thử tiếp. Mọi việc ghi nhớ máy chỉ chạy khi số đã chào từ
-  `Opcodes.LoginTokenProtocol` = 19 trở lên; thấp hơn thì không gói ghi nhớ máy nào được gửi và mọi thứ như bản trước: mật khẩu trong
-  bộ nhớ của phiên, "Ghi nhớ đăng nhập" lưu mật khẩu vào `lastPassword`. Máy còn mã (đã từng gặp server 19) mà kết nối là giao thức 18
-  (`RemoteAuthService.OlderServer`): màn Đăng nhập không dùng mã, điền mật khẩu đã lưu nếu có, không thì ô Mật khẩu trống với chữ gợi ý
-  thường; mã để nguyên chờ server lên lại 19. Màn mở khi chưa nối xong (chưa biết số) thì xét lúc bấm Đăng nhập: `LoginRemembered` trả
-  "Hãy nhập mật khẩu" (không phải câu mã hết hạn), màn tự gửi mật khẩu đã lưu nếu có.
+- **Server cũ hơn bản game**: từ giao thức 20 (gói cũ đổi byte) bản game chỉ chào bằng `Opcodes.ProtocolVersion`; server chưa lên số
+  đó trả Error mang câu `accounts.unsupported_protocol` ("Phiên bản giao thức không hỗ trợ (server dùng N)") rồi đóng, client báo
+  nguyên câu đó và không chào lại bằng số cũ. Vì thế mọi kết nối bắt tay được đều từ `Opcodes.LoginTokenProtocol` = 19 trở lên và
+  nhánh `RemoteAuthService.OlderServer` (kết nối dưới 19: không gửi gói ghi nhớ máy, giữ mật khẩu trong bộ nhớ của phiên, màn Đăng
+  nhập hỏi mật khẩu thay cho mã) không còn xảy ra với server thật; mã còn trong code, việc còn lại là xoá.
 - Mật khẩu và mã không vào log, báo crash hay lời ngoại lệ (log lỗi đọc, ghi PlayerPrefs chỉ ghi tên khoá và loại lỗi).
 
-Test: `NetLoginTokenTests.cs` (server giả: xin mã sau khi đăng nhập, nối lại chỉ gửi mã, từ chối thì xoá mã, server 18 chào lại và giữ
-đường mật khẩu, server 19 không cấp mã, đổi tài khoản thì bỏ mã cũ ở server, lời nhắc xác minh Gmail, đổi mật khẩu, bỏ ghi nhớ; một ca
-trên server thật), `NetConnectionTests.cs` (chỉ chào lại khi bị từ chối vì số giao thức, chào lại hỏng là lỗi mạng), `NetLoginTokenVectorTests.cs` (byte của gói),
+Test: `NetLoginTokenTests.cs` (server giả: xin mã sau khi đăng nhập, nối lại chỉ gửi mã, từ chối thì xoá mã, server 19 không cấp mã, đổi tài khoản thì bỏ mã cũ ở server, lời nhắc xác minh Gmail, đổi mật khẩu, bỏ ghi nhớ; một ca
+trên server thật), `NetConnectionTests.cs` (Error thay cho Welcome là lời từ chối, chỉ chào một lần), `NetLoginTokenVectorTests.cs` (byte của gói),
 `Auth/RememberedLoginTests.cs` (màn Đăng nhập điền gì, gửi gì, ghi gì), `Auth/PrefsLoginTokensTests.cs`
 (PlayerPrefs, chỉ chạy trong Unity).
 
@@ -461,17 +455,17 @@ Chỉ báo cho admin, không khoá ai; lời nhắc chung cho người chơi là
 Không đổi giao thức (opcode mới, server cũ không biết thì ngắt kết nối khi nhận C2S 340: deploy server trước Game publish). Hai mục
 trong Menu › Nhân vật, ngay sau Nhiệm vụ, như game gốc 1.2.1 (`com.g.f.sqbi`: Đổi tên `com.g.r.sqm`, Ngoại hình `com.g.r.sqa`).
 Nhóm có 6 mục nên xuống hàng thứ hai (lưới 4 cột `com.g.t.sqcc`); khung dọc cao thêm một hàng. Luôn có mặt: client chỉ biết tính
-năng bật hay tắt sau khi hỏi. Tiền trả do quản trị chọn (Xu, Xu khóa hay Kim); không có lựa chọn Thẻ của game gốc.
+năng bật hay tắt sau khi hỏi. Tiền trả do quản trị chọn (Xu hay Kim); không có lựa chọn Thẻ của game gốc.
 
 | Gói | Nội dung | Client |
 |---|---|---|
 | c2s Profile 340 | `u8 việc`: 0 hỏi giá; 1 đổi tên `str tên mới`; 2 đổi ngoại hình `u8 khuôn mặt, u8 kiểu tóc, u8 màu da, u8 màu tóc` | `RemoteProfile.Ask` (mỗi lần mở một trong hai cửa sổ), `Rename`, `Look` |
-| s2c ProfileInfo 340 | `u8 đổi tên bật, u8 loại tiền, u32 giá, u8 ngoại hình bật, u8 loại tiền, u32 giá`; loại tiền như gói Shop (0 Xu, 1 Xu khóa, 2 Kim) | `ProfileMessages.Info` → `RemoteProfile.Info` + `InfoChanged` → cửa sổ đang mở vẽ lại |
+| s2c ProfileInfo 340 | `u8 đổi tên bật, u8 loại tiền, u32 giá, u8 ngoại hình bật, u8 loại tiền, u32 giá`; loại tiền như gói Shop (0 Xu, 2 Kim) | `ProfileMessages.Info` → `RemoteProfile.Info` + `InfoChanged` → cửa sổ đang mở vẽ lại |
 | s2c ProfileDone 341 | `u8 việc (1, 2), str tên, u8×6 ngoại hình` (thứ tự khối nhân vật) | `WorldScreen.Profile` sửa cả CharacterInfo đang giữ, `WorldHud.ProfileChanged` sửa nhân vật, đóng cửa sổ, vẽ lại HUD và hình trên bản đồ |
 
 - **Dòng tiền** (`ProfileMoneyLine`, `HudProfileSpec.Money`; gốc `com.g.r.sqj.draw` 0x3675528): nhãn "Giá:" / "Đang có:" bên trái
   (regular16, DARK_GRAY), số căn phải (giá màu `sqb.s` ff7f00; thiếu tiền thì số đang có đỏ), icon loại tiền ở mép phải, số cách icon 4.
-  Icon theo loại tiền quản trị chọn: `m-xu`, `m-xu-lock`, `m-kim` (gốc chỉ có `m-gold` vì chỉ trả Lượng hay Thẻ). Tấm nền quanh hai
+  Icon theo loại tiền quản trị chọn: `m-xu`, `m-kim` (gốc chỉ có `m-gold` vì chỉ trả Lượng hay Thẻ). Tấm nền quanh hai
   dòng là project đặt. Nút chính màu vàng, nút phụ xám (`btn-yellow-bd-16`, `btn-gray-bd-16`).
 - **Đổi tên** (`RenameWindow`, số trong `HudProfileSpec.Rename`): tên hiện tại (chelthm14 DARK_GRAY), ô tên mới (chỉ chữ không dấu
   và số, tối đa 15), luật "Tên dài 5 - 15 ký tự, chỉ gồm chữ không dấu (a-z, A-Z) và số." (regular14, `sqb.a` 666666, câu của gốc bỏ

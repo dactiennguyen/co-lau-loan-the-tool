@@ -103,16 +103,14 @@ export interface AutoRules {
 export interface ActivityRules {
   npc: number
   label: string
+  /** Trần điểm kiếm được mỗi tuần. */
   need: number
-  slots: number
   quest_points: number
   quest_max: number
   win_steps: number[]
   win_points: number
   boss_points: number
   boss_level: number
-  xu_per_10_levels: number
-  cost_percent: number
   /** Đổi điểm lấy vật phẩm (`[[activity.items]]`): mỗi dòng một nút trong hộp thoại Hương Lão. */
   items: ActivityItem[]
 }
@@ -211,7 +209,7 @@ export type { FirstBy, FirstRules } from '@/lib/firstTurn'
 /** `[arena.prize]` (`core::arena::PrizeRules`). */
 export type { PrizeRules } from '@/lib/duelPrize'
 
-export type TacticEffect = 'none' | 'mob_exp' | 'map_xu_khoa' | 'raid_power' | 'raid_turns' | 'raid_merit' | 'warlord_merit' | 'renown'
+export type TacticEffect = 'none' | 'mob_exp' | 'map_xu' | 'raid_power' | 'raid_turns' | 'raid_merit' | 'warlord_merit' | 'renown'
 
 /**
  * Một Binh pháp. Sửa được: `desc`, `clan_level`, `costs`, `effects`, `bonus`, `warlord_turns` (giữ số cấp); còn lại theo
@@ -318,8 +316,8 @@ export interface ChauDef {
   npc: number
   /** Cấp map: thuế châu và cấp quái thủ thành. */
   level: number
-  /** +% Xu khóa nhặt được của thành viên. */
-  xu_khoa_percent: number
+  /** +% Xu nhặt được của thành viên. */
+  xu_percent: number
   /** Tỉ lệ ra dòng Đá của bảng rơi (%) cho thành viên; 0 là như thường (20%). */
   stone_percent: number
   /** Lượt Tiễu phỉ, Phỉ tướng thêm mỗi tuần của sứ quân giữ châu. */
@@ -374,7 +372,7 @@ export interface SiegeRules {
 
 /**
  * `[ground]` (`core::ground::GroundRules`): đồ rơi trên đất. Server đọc lại mỗi lần dùng (`Ground::set_rules`), không cần
- * khởi động lại. `xu_khoa_percent` chỉ sửa trong world.toml: mức gốc Xu khóa đang chạy do trang Sự kiện giữ.
+ * khởi động lại. `xu_percent` chỉ sửa trong world.toml: mức gốc Xu đang chạy do trang Sự kiện giữ.
  */
 export interface GroundRules {
   /** Giây đồ chỉ người đánh thắng nhặt được (tính từ lúc rơi). */
@@ -386,7 +384,7 @@ export interface GroundRules {
   /** Đồ của một trận nằm cách nhau chừng này điểm ảnh theo chiều ngang. */
   spacing: number
   /** Chỉ sửa trong world.toml (trang Sự kiện sửa mức đang chạy). */
-  xu_khoa_percent: number
+  xu_percent: number
 }
 
 /**
@@ -418,7 +416,7 @@ export interface PinLockRules {
 
 /**
  * `[profile]` (`core::profile::ProfileRules`, docs/rules/profile.md): Đổi tên và Ngoại hình ở menu ba gạch của game. Loại
- * tiền theo `wallet::Currency` (0 Xu, 1 Xu khóa, 2 Kim); giá 0 là miễn phí, tối đa 1.000.000.000.
+ * tiền theo `wallet::Currency` (0 Xu, 2 Kim); giá 0 là miễn phí, tối đa 1.000.000.000.
  */
 export interface ProfileRules {
   rename_enabled: boolean
@@ -429,7 +427,7 @@ export interface ProfileRules {
   look_price: number
 }
 
-/** Thưởng một lần đổi Thanh vàng: loại tiền (0 Xu, 1 Xu khóa, 2 Kim) và số, 1–1.000.000.000. */
+/** Thưởng một lần đổi Thanh vàng: loại tiền (0 Xu, 2 Kim) và số, 1–1.000.000.000. */
 export interface GoldBarReward {
   currency: Currency
   amount: number
@@ -563,7 +561,6 @@ export interface RankPrize {
   from: number
   to: number
   xu: number
-  xu_khoa: number
   items: RewardItem[]
 }
 

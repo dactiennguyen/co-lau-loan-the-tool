@@ -148,18 +148,18 @@ export function PreviewCard({
         {p && (
           <>
             <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
-              Đã tính sự kiện đang chạy: Xu khóa {p.rates.xuKhoaPercent}%, tỉ lệ rơi {p.rates.dropPercent}%.
+              Đã tính sự kiện đang chạy: Xu {p.rates.xuPercent}%, tỉ lệ rơi {p.rates.dropPercent}%.
               {p.current.band ? ` Nhóm cấp ${p.current.band[0]}–${p.current.band[1]}.` : ' Không thuộc nhóm cấp nào.'}
               {d ? ' Số xanh/đỏ là bản nháp.' : ''}
             </Typography.Text>
             <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
               Mọi số tính trên một trận thắng được rơi đồ: người chơi cao hơn quái quá {p.rewardMaxGap} cấp, boss thế giới, tỷ
-              thí không rơi gì. “Không ra món nào” không tính tiền (Xu, Xu khóa, Kim); món, tiền đều là đồ thả ra đất.
+              thí không rơi gì. “Không ra món nào” không tính tiền (Xu, Kim); món, tiền đều là đồ thả ra đất.
             </Typography.Text>
             <Descriptions size="small" column={1} bordered>
-              <Descriptions.Item label="Xu khóa">
-                {num(p.current.xuKhoa)}
-                <Delta now={p.current.xuKhoa} next={d?.xuKhoa} />
+              <Descriptions.Item label="Xu">
+                {num(p.current.xu)}
+                <Delta now={p.current.xu} next={d?.xu} />
               </Descriptions.Item>
               <Descriptions.Item label="Số món">
                 {num(p.current.items)}

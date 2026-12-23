@@ -50,14 +50,14 @@ namespace Games.Tests
 
             Assert.AreEqual("", board.Press(LuckyMessages.Single, Send));
             var grid = Enumerable.Range(0, 9).Select(i => C(415, "Đá cấp 5", i + 1)).ToList();
-            var won = new List<LuckyBoard.Card> { C(41, "Xu khóa", 1500) };
+            var won = new List<LuckyBoard.Card> { C(40, "Xu", 1500) };
             int version = board.Version;
-            board.Result(true, 2, grid, won, "Bạn nhận được: Xu khóa x1.500");
+            board.Result(true, 2, grid, won, "Bạn nhận được: Xu x1.500");
             Assert.Greater(board.Version, version);
             Assert.AreEqual((false, true, 2, LuckyBoard.Continue), (board.Waiting, board.Shown, board.Selected, board.ChooseLabel));
             Assert.AreEqual(3, board.Cards[2].Quantity);
             Assert.AreEqual(1, board.Rewards.Count);
-            Assert.AreEqual("Bạn nhận được: Xu khóa x1.500", board.Text);
+            Assert.AreEqual("Bạn nhận được: Xu x1.500", board.Text);
 
             board.Select(7);
             Assert.AreEqual(7, board.Selected, "đang hiện kết quả vẫn chạm ô xem chi tiết");
@@ -80,7 +80,7 @@ namespace Games.Tests
         {
             var bag = new List<ItemStack>
             {
-                new ItemStack { ItemId = 39, Quantity = 7 }, null, new ItemStack { ItemId = 41, Quantity = 9 },
+                new ItemStack { ItemId = 39, Quantity = 7 }, null, new ItemStack { ItemId = 415, Quantity = 9 },
                 new ItemStack { ItemId = 39, Quantity = 3, Locked = true },
             };
             Assert.AreEqual(10, LuckyBoard.Tickets(bag));
@@ -91,8 +91,8 @@ namespace Games.Tests
         public void Received_text_merges_names_like_the_original()
         {
             Assert.AreEqual("", LuckyBoard.ReceivedText(new LuckyBoard.Card[0]));
-            Assert.AreEqual("Bạn nhận được: Đá cấp 5 x3, Xu khóa x1.234.567, Vé may mắn x1",
-                LuckyBoard.ReceivedText(new[] { C(415, "Đá cấp 5", 1), C(41, "Xu khóa", 1234000), C(415, "Đá cấp 5", 2), C(41, "Xu khóa", 567), C(39, "Vé may mắn", 1) }));
+            Assert.AreEqual("Bạn nhận được: Đá cấp 5 x3, Xu x1.234.567, Vé may mắn x1",
+                LuckyBoard.ReceivedText(new[] { C(415, "Đá cấp 5", 1), C(40, "Xu", 1234000), C(415, "Đá cấp 5", 2), C(40, "Xu", 567), C(39, "Vé may mắn", 1) }));
             Assert.AreEqual(("5", "1.500", "0"), (LuckyBoard.Amount(5), LuckyBoard.Amount(1500), LuckyBoard.Amount(0)));
         }
 
@@ -106,8 +106,8 @@ namespace Games.Tests
             Assert.AreEqual(Opcodes.C2S.LuckyFlip, sent[0].op);
             CollectionAssert.AreEqual(new byte[] { 1, 3 }, sent[0].payload);
 
-            var r = new LuckyResult { Ok = true, Mode = 0, Cell = 3, Text = "Bạn nhận được: Xu khóa x100" };
-            for (int i = 0; i < 9; i++) r.Board.Add(new LuckyCard(41, "Xu khóa", 100, true));
+            var r = new LuckyResult { Ok = true, Mode = 0, Cell = 3, Text = "Bạn nhận được: Xu x100" };
+            for (int i = 0; i < 9; i++) r.Board.Add(new LuckyCard(40, "Xu", 100, true));
             r.Rewards.Add(r.Board[3]);
             router.Dispatch(new Frame(Opcodes.S2C.LuckyResult, LuckyMessages.Result(r)));
             LuckyResult kept = lucky.TakeResult();
@@ -239,7 +239,7 @@ namespace Games.Tests
             Assert.IsEmpty(sent[0].payload);
 
             var info = new LuckyEventInfo(LuckyEventState.Running, 1000, 9000, 12,
-                new[] { new LuckyMilestone(3, 10, true, new[] { new LuckyCard(41, "Xu khóa", 500, false) }) });
+                new[] { new LuckyMilestone(3, 10, true, new[] { new LuckyCard(40, "Xu", 500, false) }) });
             router.Dispatch(new Frame(Opcodes.S2C.LuckyMilestones, LuckyMessages.Milestones(info)));
             Assert.AreEqual((LuckyEventState.Running, 12u, 1), (lucky.Event.State, lucky.Event.Flips, lucky.Event.Milestones.Count), "giữ cả khi chưa ai nghe (gói lúc vào game)");
 

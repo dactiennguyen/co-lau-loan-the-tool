@@ -63,7 +63,7 @@ namespace Games.Dev
             s.Character.Id = 100012345;
             s.Character.Hp = 1240; s.Character.MaxHp = 1240; s.Character.ExpPercent = 37.4f;
             s.Character.GoldBar = 8650; s.Character.GoldBarCap = 10000;
-            s.Money.Xu = 125430; s.Money.XuLock = 2350000; s.Money.Kim = 120;
+            s.Money.Xu = 2475430; s.Money.Kim = 120;
             s.Character.Potential = 4; s.Character.SkillPoints = 2;
             s.Character.Attributes = element == 1 ? new[] { 160, 10, 20, 26 } : element == 2 ? new[] { 10, 20, 160, 26 } : new[] { 10, 160, 20, 26 };
             s.Items.BagOpen = 42;
@@ -122,8 +122,8 @@ namespace Games.Dev
             s.Items.Choosers.Clear();
             foreach ((int box, _, _) in ChooserBoxes) s.Items.Choosers[box] = new[] { 4, 1, 0, 8, 5, 9 };
             s.Items.OpenFees.Clear();
-            foreach ((int id, int fee, int currency) f in new[] { (3, 500, 0), (4, 2000, 0), (5, 5000, 1), (6, 15000, 1), (12, 35000, 1) })
-                s.Items.OpenFees[f.id] = new ItemState.OpenFee { Fee = f.fee, Currency = f.currency };
+            foreach ((int id, int fee) f in new[] { (3, 500), (4, 2000), (5, 5000), (6, 15000), (12, 35000) })
+                s.Items.OpenFees[f.id] = new ItemState.OpenFee { Fee = f.fee, Currency = Games.Core.Items.ItemActionSpec.OpenFee.CurrencyXu };
         }
 
         public static void ActionRow(HudState s, int element)
@@ -329,7 +329,6 @@ namespace Games.Dev
             if (s.Items.OpenFees.TryGetValue(it.ItemId, out ItemState.OpenFee f))
             {
                 if (f.Currency == Games.Core.Items.ItemActionSpec.OpenFee.CurrencyXu) s.Money.Xu -= f.Fee;
-                else s.Money.XuLock -= f.Fee;
             }
             if (--it.Quantity <= 0) s.Items.Bag[slot] = null;
             AddToBag(s, new ItemStack { ItemId = RepairHammer, Quantity = 1 });
@@ -391,12 +390,12 @@ namespace Games.Dev
             s.Mail.Extras.Clear();
             Mail(s, "Quà tham gia Bạch Hổ", "Hệ Thống", "1 giờ trước",
                 "Cảm ơn bạn đã tham gia đánh Bạch Hổ. Phần quà tham gia gửi kèm thư này.", false, false,
-                Thing(44, 30000), Thing(419, 2), Thing(7, 1));
+                Thing(40, 30000), Thing(419, 2), Thing(7, 1));
             Mail(s, "Thưởng mốc cấp 50", "Hệ Thống", "Hôm qua",
                 "Chúc mừng bạn đạt cấp 50! Nhận quà mốc cấp trong thư.", false, false,
                 Gear(female ? 119 : 68, element, 0, 1).Stat(6, 20).Stat(9, 90), Thing(0, 20), Thing(1, 20));
             Mail(s, "Tranh hùng 12 châu", "Hệ Thống", "2 ngày trước",
-                "Sứ quân của bạn giữ châu Hồng Giang. Thưởng thành viên:", true, true, Thing(658, 1), Thing(44, 50000));
+                "Sứ quân của bạn giữ châu Hồng Giang. Thưởng thành viên:", true, true, Thing(658, 1), Thing(40, 50000));
             Mail(s, "Thư của NguoiChoiA", "NguoiChoiA", "3 ngày trước", "Gửi bạn ít đá để nâng đồ nhé!", true, false, Thing(417, 5));
             Mail(s, "Quà sự kiện mẫu", "Hệ Thống", "4 ngày trước", "Thư mẫu có 8 món quà, đã nhận.", true, true,
                 Thing(0, 5), Thing(1, 5), Thing(2, 5), Thing(415, 10), Thing(416, 10), Thing(417, 10), Thing(419, 3), Thing(7, 1));
@@ -420,8 +419,8 @@ namespace Games.Dev
             if (free < extra.Items.Count) return "Hành trang không đủ chỗ";
             foreach (ItemStack it in extra.Items)
             {
-                if (it.ItemId == 44 || it.ItemId == 41) s.Money.XuLock += it.Quantity;
-                else if (it.ItemId == 40) s.Money.Xu += it.Quantity;
+                if (it.ItemId == Games.Core.Items.ItemSpec.Xu) s.Money.Xu += it.Quantity;
+                else if (it.ItemId == Games.Core.Items.ItemSpec.Kim) s.Money.Kim += it.Quantity;
                 else AddToBag(s, it);
             }
             m.Claimed = true;
@@ -557,7 +556,7 @@ namespace Games.Dev
         {
             s.Welfare.CheckinDay = 30; s.Welfare.CheckedIn = false; s.Welfare.LuckyFlips = 2;
             s.Welfare.LevelUpMilestones.Clear();
-            s.Welfare.LevelUpMilestones.Add(M(303, 10, 2, R(44, 25000)));
+            s.Welfare.LevelUpMilestones.Add(M(303, 10, 2, R(40, 25000)));
             s.Welfare.LevelUpMilestones.Add(M(304, 21, 2, R(7, 1)));
             s.Welfare.LevelUpMilestones.Add(M(305, 30, 2, R(0, 10), R(1, 10)));
             s.Welfare.LevelUpMilestones.Add(M(306, 40, 2, R(7, 1)));
@@ -566,9 +565,9 @@ namespace Games.Dev
             s.Welfare.LevelUpMilestones.Add(M(309, 101, 0, R(36, 1)));
             s.Welfare.OnlineMinutes = 95;
             s.Welfare.OnlineMilestones.Clear();
-            s.Welfare.OnlineMilestones.Add(M(47, 30, 2, R(44, 5000, false)));
+            s.Welfare.OnlineMilestones.Add(M(47, 30, 2, R(40, 5000, false)));
             s.Welfare.OnlineMilestones.Add(M(48, 60, 1, R(415, 1)));
-            s.Welfare.OnlineMilestones.Add(M(49, 120, 0, R(44, 10000, false)));
+            s.Welfare.OnlineMilestones.Add(M(49, 120, 0, R(40, 10000, false)));
             s.Welfare.OnlineMilestones.Add(M(50, 180, 0, R(416, 1)));
             s.Welfare.FirstChargeMilestones.Clear();
             s.Welfare.FirstChargeMilestones.Add(M(1, 1, 0, R(419, 2), R(36, 1), R(7, 2)));

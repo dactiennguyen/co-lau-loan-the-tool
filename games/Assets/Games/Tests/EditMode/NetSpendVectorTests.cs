@@ -22,7 +22,7 @@ namespace Games.Tests
             Assert.AreEqual((SpendEventState.Running, SpendStart, SpendStart + 7 * 86_400_000UL, 130UL), (e.State, e.StartMs, e.EndMs, e.Total));
             StringAssert.Contains("Mua ở Chợ trời không tính", e.Note);
             CollectionAssert.AreEqual(new[] { (1u, 40u, 2), (2u, 120u, 1), (3u, 400u, 0) }, e.Milestones.Select(m => (m.Id, m.Need, m.Status)));
-            CollectionAssert.AreEqual(new[] { (41u, "Xu khóa", 35_000u, false), (417u, "Vật phẩm #417", 3u, true) },
+            CollectionAssert.AreEqual(new[] { (40u, "Xu", 35_000u, false), (417u, "Vật phẩm #417", 3u, true) },
                 e.Milestones[1].Items.Select(i => (i.ItemId, i.Name, i.Quantity, i.Locked)));
 
             SpendInfo soon = SpendMessages.Info(V("s2c SpendInfo(upcoming)", Opcodes.S2C.SpendInfo).Bytes);

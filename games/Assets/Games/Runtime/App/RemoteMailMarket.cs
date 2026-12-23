@@ -105,8 +105,8 @@ namespace Games
         static ItemStack Money(int itemId, ulong amount) =>
             new ItemStack { ItemId = itemId, Quantity = (int)Math.Min(amount, int.MaxValue) };
 
-        /// <summary>Mã vật phẩm tiền của game (14-npc.md: #40 Xu, #41 Xu khóa, #42 Kim): quà tiền vẽ như món trong thư.</summary>
-        public const int XuItem = 40, XuLockItem = 41, KimItem = 42;
+        /// <summary>Mã vật phẩm tiền của game (#40 Xu, #42 Kim): quà tiền vẽ như món trong thư.</summary>
+        public const int XuItem = ItemSpec.Xu, KimItem = ItemSpec.Kim;
 
         /// <summary>Đổ thư, Thư đã gửi, chợ của server vào <paramref name="s"/>. Giữ đối tượng thư cũ theo mã để thư đang chọn còn
         /// nguyên khi cửa sổ vẽ lại.</summary>
@@ -134,7 +134,6 @@ namespace Games
                 {
                     var extra = new MailState.MailExtra { Body = c.Body ?? "" };
                     if (c.Xu > 0) extra.Items.Add(Money(XuItem, c.Xu));
-                    if (c.XuLock > 0) extra.Items.Add(Money(XuLockItem, c.XuLock));
                     if (c.Kim > 0) extra.Items.Add(Money(KimItem, c.Kim));
                     foreach (MailItem it in c.Items) extra.Items.Add(Stack(it));
                     s.Mail.Extras[m] = extra;

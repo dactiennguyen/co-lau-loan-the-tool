@@ -1,5 +1,5 @@
 //! Hương Lão Trần Bá qua TCP (`docs/rules/activity.md`, `docs/rules/npc-menu.md#dòng-server-tự-làm`): Đổi Kim và Điểm
-//! năng động là menu con của hộp thoại NPC, chọn là làm ngay; Đổi Xu một lần mỗi tuần, cả server tối đa `slots` người;
+//! năng động là menu con của hộp thoại NPC, chọn là làm ngay;
 //! Đổi vật phẩm trừ điểm, mỗi dòng có lượt mỗi người và suất cả server mỗi tuần; vào trận boss thế giới được điểm một lần
 //! mỗi ngày. Cả trên PostgreSQL.
 
@@ -26,17 +26,16 @@ fn rows(labels: &[&str]) -> Rows {
         .collect()
 }
 
-/// Cách tính điểm với `[activity]` của [`world`] (một suất Đổi Xu, dòng Đá cấp 5 một suất mỗi tuần).
+/// Cách tính điểm với `[activity]` của [`world`] (dòng Đá cấp 5 một suất mỗi tuần).
 const HELP: &str = "Điểm năng động tính theo tuần (bắt đầu 00:00 thứ Hai): Nhận thưởng nhiệm vụ ngày: 5 điểm (tối đa 3 \
                     nhiệm vụ / ngày); Thắng 10 / 20 / 30 trận đánh quái trong ngày: +2 điểm mỗi mốc (quái không quá \
                     thấp so với con); Tham gia Bạch Hổ (cấp 30+): 3 điểm / ngày; Nhiệm vụ Bảo Điển ngày (khi có mùa): 1 \
-                    điểm (tối đa 4 / ngày). Đủ 100 điểm: đổi Xu khóa lấy Xu một lần mỗi tuần, hạn mức theo cấp. Mỗi tuần \
-                    chỉ 1 người đổi đầu tiên có suất. Đổi vật phẩm trừ vào điểm tuần này (đổi Xu vẫn tính đủ điểm đã \
-                    kiếm; điểm đã trừ không kiếm lại được trong tuần): 5 Đá cấp 5 giá 50 điểm (mỗi người 1 lần / tuần; \
-                    cả server 1 suất / tuần).";
+                    điểm (tối đa 4 / ngày). Mỗi tuần kiếm tối đa 100 điểm. Đổi vật phẩm trừ vào điểm tuần này (điểm \
+                    đã trừ không kiếm lại được trong tuần): 5 Đá cấp 5 giá 50 điểm (mỗi người 1 lần / tuần; cả server \
+                    1 suất / tuần).";
 
-/// Bản đi kèm (dòng Đổi vật phẩm Đá cấp 5 của world.toml), nhân vật mới đứng cạnh Hương Lão (M1, 336, 576); một suất Đổi
-/// Xu và một suất Đá cấp 5 mỗi tuần để thử hết suất.
+/// Bản đi kèm (dòng Đổi vật phẩm Đá cấp 5 của world.toml), nhân vật mới đứng cạnh Hương Lão (M1, 336, 576); một suất
+/// Đá cấp 5 mỗi tuần để thử hết suất.
 fn world() -> Catalog {
     let mut cat = Catalog::builtin();
     cat.welfare = Default::default();
@@ -48,13 +47,11 @@ fn world() -> Catalog {
         x: 336,
         y: 576,
     };
-    cat.activity.slots = 1;
     assert_eq!(cat.activity.items.len(), 1);
     cat.activity.items[0].slots = 1;
-    // Số đo trên game gốc (world.toml mang số chủ game chọn, admin production 12/12: 50 Kim = 100.000 Xu / 120.000 Xu
-    // khóa, hạn mức 15.000 Xu mỗi 10 cấp): 50 Kim = 50.000 Xu / 55.000 Xu khóa, hạn mức 1.000 Xu mỗi 10 cấp.
-    (cat.kim_exchange.xu, cat.kim_exchange.xu_khoa) = (50_000, 55_000);
-    cat.activity.xu_per_10_levels = 1_000;
+    // Số đo trên game gốc (world.toml mang số chủ game chọn, admin production 12/12: 50 Kim = 100.000 Xu): 50 Kim =
+    // 50.000 Xu.
+    cat.kim_exchange.xu = 50_000;
     cat
 }
 
@@ -63,12 +60,7 @@ fn at(r: Row) -> u8 {
     activity::index(1, r)
 }
 
-const BUTTONS: [&str; 4] = [
-    "Đổi Xu",
-    "Đổi 5 Đá cấp 5 (50 điểm)",
-    "Cách tính điểm",
-    "Đóng",
-];
+const BUTTONS: [&str; 3] = ["Đổi 5 Đá cấp 5 (50 điểm)", "Cách tính điểm", "Đóng"];
 
 fn say(got: &[Frame]) -> (String, Rows) {
     assert_eq!(opcodes(got), [s2c::NPC_SAY], "chỉ một NpcSay");
@@ -153,17 +145,13 @@ async fn elder_flow(store: Arc<dyn Store>, tag: &str) {
     set(&store, &ua, |p| {
         p.character.level = 31;
         p.character.kim = 120;
-        p.character.xu_khoa = 10_000;
     })
     .await;
 
     // Đổi Kim: menu con "Con muốn đổi gì.", chọn là đổi ngay.
     let (text, buttons) = say(&open(&mut a, 1).await);
     assert_eq!(text, "Con muốn đổi gì.");
-    assert_eq!(
-        buttons,
-        rows(&["50 Kim nhận 50.000 Xu", "50 Kim nhận 55.000 Xu khóa"])
-    );
+    assert_eq!(buttons, rows(&["50 Kim nhận 50.000 Xu"]));
     let got = choose(&mut a, 0).await;
     assert_eq!(opcodes(&got), [s2c::NOTICE, s2c::CHARACTER_INFO]);
     assert_eq!(notice(&got), "Bạn vừa nhận được 50.000 Xu");
@@ -171,30 +159,28 @@ async fn elder_flow(store: Arc<dyn Store>, tag: &str) {
     assert_eq!((info.character.kim, info.character.xu), (70, 50_000));
     // Menu đã đóng: bấm lại chỉ NpcClose, không đổi lần nữa.
     assert_eq!(opcodes(&choose(&mut a, 0).await), [s2c::NPC_CLOSE]);
-    // Dòng Xu khóa; rồi thiếu Kim.
+    // Đổi lần hai; rồi thiếu Kim.
     say(&open(&mut a, 1).await);
-    let got = choose(&mut a, 1).await;
-    assert_eq!(notice(&got), "Bạn vừa nhận được 55.000 Xu khóa");
+    let got = choose(&mut a, 0).await;
+    assert_eq!(notice(&got), "Bạn vừa nhận được 50.000 Xu");
     say(&open(&mut a, 1).await);
     let got = choose(&mut a, 0).await;
     assert_eq!(opcodes(&got), [s2c::NOTICE, s2c::REFUSED]);
     assert_eq!(notice(&got), "Không đủ Kim để thực hiện");
     let c = store.character(&ua).await.unwrap().unwrap();
-    assert_eq!((c.kim, c.xu, c.xu_khoa), (20, 50_000, 65_000));
+    assert_eq!((c.kim, c.xu), (20, 100_000));
     // Nút ngoài menu con: NpcClose, menu vẫn mở.
     say(&open(&mut a, 1).await);
     assert_eq!(opcodes(&choose(&mut a, 5).await), [s2c::NPC_CLOSE]);
 
-    // Điểm năng động: lời theo tuần với điểm còn để đổi vật phẩm; Đổi Xu, một nút mỗi dòng vật phẩm, Cách tính điểm, Đóng.
+    // Điểm năng động: lời theo tuần với điểm còn để đổi vật phẩm; một nút mỗi dòng vật phẩm, Cách tính điểm, Đóng.
     let (text, buttons) = say(&open(&mut a, 3).await);
     assert_eq!(
         text,
-        "Điểm năng động tuần này: 0/100\nHạn mức đổi (cấp 31): 3.000 Xu, cần 3.300 Xu khóa\nTuần này còn 1/1 suất. Hết tuần lúc 00:00 thứ Hai.\nĐiểm còn để đổi vật phẩm: 0"
+        "Điểm năng động tuần này: 0/100\nHết tuần lúc 00:00 thứ Hai.\nĐiểm còn để đổi vật phẩm: 0"
     );
     assert_eq!(buttons, rows(&BUTTONS));
-    let got = choose(&mut a, at(Row::Exchange)).await;
-    assert_eq!(opcodes(&got), [s2c::NOTICE, s2c::REFUSED]);
-    assert_eq!(notice(&got), "Chưa đủ 100 điểm năng động (đang có 0).");
+    assert_eq!(opcodes(&choose(&mut a, 9).await), [s2c::NPC_CLOSE]);
 
     // Cách tính điểm: lời trong hộp thoại với nút OK; OK đóng.
     say(&open(&mut a, 3).await);
@@ -210,7 +196,7 @@ async fn elder_flow(store: Arc<dyn Store>, tag: &str) {
     );
     assert_eq!(opcodes(&choose(&mut a, 0).await), [s2c::NPC_CLOSE]);
 
-    // Đủ 100 điểm: đổi 3.000 Xu lấy 3.300 Xu khóa, điểm giữ, dùng một suất.
+    // Đủ 100 điểm: lời menu ghi điểm tuần và điểm còn để đổi.
     let week = Some(week_of(today));
     set(&store, &ua, move |p| {
         p.welfare.activity = Activity {
@@ -220,32 +206,20 @@ async fn elder_flow(store: Arc<dyn Store>, tag: &str) {
         }
     })
     .await;
-    say(&open(&mut a, 3).await);
-    let got = choose(&mut a, at(Row::Exchange)).await;
-    assert_eq!(opcodes(&got), [s2c::NOTICE, s2c::CHARACTER_INFO]);
-    assert_eq!(notice(&got), "Bạn vừa nhận được 3.000 Xu");
-    let c = store.character(&ua).await.unwrap().unwrap();
-    assert_eq!((c.xu, c.xu_khoa), (53_000, 61_700));
-    let act = activity_of(&store, &ua).await;
-    assert!(act.exchanged && act.points == 100);
-    assert_eq!(store.activity_exchanged(week_of(today)).await.unwrap(), 1);
     let (text, _) = say(&open(&mut a, 3).await);
-    assert!(
-        text.starts_with("Điểm năng động tuần này: 100/100\n"),
-        "{text}"
-    );
-    assert!(text.ends_with("\nĐiểm còn để đổi vật phẩm: 100"), "{text}");
-    assert!(text.contains("Tuần này còn 0/1 suất."), "{text}");
     assert_eq!(
-        notice(&choose(&mut a, at(Row::Exchange)).await),
-        "Tuần này con đã đổi rồi."
+        text,
+        "Điểm năng động tuần này: 100/100\nHết tuần lúc 00:00 thứ Hai.\nĐiểm còn để đổi vật phẩm: 100"
+    );
+    assert_eq!(
+        opcodes(&choose(&mut a, at(Row::Close)).await),
+        [s2c::NPC_CLOSE]
     );
 
-    // Người thứ hai cùng tuần: hết suất, không tốn gì.
+    // Người thứ hai cùng tuần.
     let mut b: Io = new_player(addr, &ub, &format!("Lao{tag}B")).await;
     set(&store, &ub, move |p| {
         p.character.level = 40;
-        p.character.xu_khoa = 10_000;
         p.welfare.activity = Activity {
             week,
             points: 100,
@@ -253,14 +227,6 @@ async fn elder_flow(store: Arc<dyn Store>, tag: &str) {
         };
     })
     .await;
-    say(&open(&mut b, 3).await);
-    assert_eq!(
-        notice(&choose(&mut b, at(Row::Exchange)).await),
-        "Tuần này đã hết suất đổi."
-    );
-    let c = store.character(&ub).await.unwrap().unwrap();
-    assert_eq!((c.xu, c.xu_khoa), (0, 10_000));
-    assert!(!activity_of(&store, &ub).await.exchanged);
 
     // Đổi vật phẩm. Thiếu điểm: chưa đủ 50 điểm còn để đổi.
     set(&store, &ub, move |p| p.welfare.activity.points = 49).await;
@@ -301,7 +267,7 @@ async fn elder_flow(store: Arc<dyn Store>, tag: &str) {
         0
     );
 
-    // Người đã Đổi Xu vẫn đổi vật phẩm được (điểm còn 100): trừ 50 điểm, 5 Đá cấp 5 khoá vào túi, dùng suất của dòng.
+    // Đổi vật phẩm được (điểm còn 100): trừ 50 điểm, 5 Đá cấp 5 khoá vào túi, dùng suất của dòng.
     say(&open(&mut a, 3).await);
     let got = choose(&mut a, at(Row::Item(0))).await;
     assert_eq!(opcodes(&got)[0], s2c::NOTICE, "{:?}", opcodes(&got));
@@ -320,7 +286,6 @@ async fn elder_flow(store: Arc<dyn Store>, tag: &str) {
         (act.points, act.spent, act.items.clone()),
         (100, 50, vec![(415, 1)])
     );
-    assert!(act.exchanged);
     assert_eq!(
         store
             .activity_items_used(week_of(today), 415)
@@ -367,13 +332,12 @@ async fn elder_on_postgres() {
         .as_millis()
         % 100_000_000;
     // Suất là của cả database: tuần cố định của test có thể đã có người đổi từ lần chạy trước.
-    let used = pg.activity_exchanged(week_of(fixed_day())).await.unwrap();
     let items = pg
         .activity_items_used(week_of(fixed_day()), 415)
         .await
         .unwrap();
-    if used > 0 || items > 0 {
-        eprintln!("bỏ qua: tuần thử đã có {used} người đổi Xu, {items} lần đổi Đá cấp 5 trong database này");
+    if items > 0 {
+        eprintln!("bỏ qua: tuần thử đã có {items} lần đổi Đá cấp 5 trong database này");
         return;
     }
     elder_flow(Arc::new(pg), &format!("l{tag}")).await;

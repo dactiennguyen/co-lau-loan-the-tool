@@ -453,8 +453,6 @@ pub(crate) struct MailReq {
     #[serde(default)]
     xu: u64,
     #[serde(default)]
-    xu_khoa: u64,
-    #[serde(default)]
     kim: u64,
     #[serde(default)]
     items: Vec<MailItemReq>,
@@ -506,11 +504,7 @@ pub(crate) fn check_mail(
             max: KEY_MAX as u64,
         }));
     }
-    for (v, c) in [
-        (r.xu, Currency::Xu),
-        (r.xu_khoa, Currency::XuKhoa),
-        (r.kim, Currency::Kim),
-    ] {
+    for (v, c) in [(r.xu, Currency::Xu), (r.kim, Currency::Kim)] {
         if v > MONEY_MAX {
             return Err(ApiError::invalid(AdminError::MoneyPerMail {
                 currency: game_i18n::vi(&c),
@@ -549,7 +543,6 @@ pub(crate) fn check_mail(
     }
     Ok(NewMail {
         xu: r.xu,
-        xu_khoa: r.xu_khoa,
         kim: r.kim,
         items,
         ..NewMail::system(
@@ -599,7 +592,7 @@ pub(crate) async fn mail(
     let r = async {
         // Thư có tiền hay món: Tặng đồ/tiền (docs/rules/admin.md#vai-trò-và-quyền). Kiểm trong `r` để lần bị từ chối
         // cũng vào lịch sử thao tác.
-        if req.xu > 0 || req.xu_khoa > 0 || req.kim > 0 || !req.items.is_empty() {
+        if req.xu > 0 || req.kim > 0 || !req.items.is_empty() {
             caller.require(Perm::Gift)?;
         }
         let mut rng = game_core::rng::Rng::new(seed());
@@ -753,7 +746,6 @@ pub(crate) struct EditReq {
     y: Option<u16>,
     quest: Option<QuestEdit>,
     xu: Option<u64>,
-    xu_khoa: Option<u64>,
     kim: Option<u64>,
     /// Danh vọng (docs/rules/arena.md#danh-vọng), 0…2.000.000.000.
     fame: Option<u32>,
@@ -791,7 +783,6 @@ pub(crate) struct Summary {
     x: u16,
     y: u16,
     xu: u64,
-    xu_khoa: u64,
     kim: u64,
     fame: u32,
     /// Danh hiệu đang đeo và hạn của nó.
@@ -818,7 +809,6 @@ fn summary(p: &Player, quest: Option<u32>) -> Summary {
         x: c.x,
         y: c.y,
         xu: c.xu,
-        xu_khoa: c.xu_khoa,
         kim: c.kim,
         fame: c.fame,
         title: c.title,
@@ -853,7 +843,6 @@ pub(crate) fn check_edit(cat: &game_core::data::Catalog, r: &EditReq) -> Result<
         || r.y.is_some()
         || r.quest.is_some()
         || r.xu.is_some()
-        || r.xu_khoa.is_some()
         || r.kim.is_some()
         || r.fame.is_some()
         || r.title.is_some()
@@ -932,11 +921,7 @@ pub(crate) fn check_edit(cat: &game_core::data::Catalog, r: &EditReq) -> Result<
             return Err(ApiError::invalid(AdminError::TitleUntilTooLarge));
         }
     }
-    for (v, c) in [
-        (r.xu, Currency::Xu),
-        (r.xu_khoa, Currency::XuKhoa),
-        (r.kim, Currency::Kim),
-    ] {
+    for (v, c) in [(r.xu, Currency::Xu), (r.kim, Currency::Kim)] {
         if v.is_some_and(|v| v > i64::MAX as u64) {
             return Err(ApiError::invalid(AdminError::MoneyTooLarge {
                 currency: game_i18n::vi(&c),
@@ -984,9 +969,6 @@ pub(crate) fn apply_edit(
     }
     if let Some(v) = r.xu {
         c.xu = v;
-    }
-    if let Some(v) = r.xu_khoa {
-        c.xu_khoa = v;
     }
     if let Some(v) = r.kim {
         c.kim = v;
@@ -1088,7 +1070,7 @@ pub(crate) async fn edit(
 ) -> ApiResult<Edited> {
     let r = async {
         // Đặt tiền (kể cả giảm): Tặng đồ/tiền; bị từ chối cũng vào lịch sử thao tác.
-        if req.xu.is_some() || req.xu_khoa.is_some() || req.kim.is_some() {
+        if req.xu.is_some() || req.kim.is_some() {
             caller.require(Perm::Gift)?;
         }
         let cat = a.shared.cat();

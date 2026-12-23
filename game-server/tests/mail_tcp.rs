@@ -69,9 +69,11 @@ fn notes(frames: &[Frame]) -> Vec<String> {
         .collect()
 }
 
-fn xu_of(frames: &[Frame]) -> (u64, u64) {
-    let i = client::character_info(find(frames, s2c::CHARACTER_INFO)).unwrap();
-    (i.character.xu, i.character.xu_khoa)
+fn xu_of(frames: &[Frame]) -> u64 {
+    client::character_info(find(frames, s2c::CHARACTER_INFO))
+        .unwrap()
+        .character
+        .xu
 }
 
 fn mails_in(frames: &[Frame]) -> Vec<client::MailHeader> {
@@ -92,7 +94,7 @@ async fn mailbox_over_tcp() {
     assert_eq!(note(&got), "Không có quà nào để nhận");
 
     let gift = NewMail {
-        xu_khoa: 5_000,
+        xu: 5_000,
         items: vec![MailItem::grant(&cat, Grant::locked(3, 1))],
         ..NewMail::system(
             SYSTEM,
@@ -120,7 +122,7 @@ async fn mailbox_over_tcp() {
         (c.title.as_str(), c.sender.as_str()),
         ("Quà đạt cấp 20", "Hệ Thống")
     );
-    assert_eq!((c.xu_khoa, c.items.len()), (5_000, 1));
+    assert_eq!((c.xu, c.items.len()), (5_000, 1));
     assert_eq!(
         (c.items[0].name.as_str(), c.items[0].locked),
         ("Kiếm gỗ", true)
@@ -139,7 +141,7 @@ async fn mailbox_over_tcp() {
     );
     assert!(all(&got, s2c::CHARACTER_INFO).is_empty());
     let got = ask(&mut a, c2s::MAIL_CLAIM, &client::mail_id(money_id)).await;
-    assert_eq!(xu_of(&got), (19_000, 0));
+    assert_eq!(xu_of(&got), 19_000);
     assert_eq!(
         client::mail_result(find(&got, s2c::MAIL_CLAIMED)),
         Some((money_id, true))
@@ -152,7 +154,7 @@ async fn mailbox_over_tcp() {
     .await;
     let got = ask(&mut a, c2s::MAIL_CLAIM, &client::mail_id(gift_id)).await;
     assert_eq!(opcodes(&got)[..2], [s2c::CHARACTER_INFO, s2c::BAG_SLOTS]);
-    assert_eq!(xu_of(&got), (19_000, 5_000));
+    assert_eq!(xu_of(&got), 24_000);
     let slots = client::bag_slots(find(&got, s2c::BAG_SLOTS)).unwrap();
     assert_eq!(slots.len(), 1);
     let (slot, row) = &slots[0];
@@ -314,7 +316,7 @@ async fn market_flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, ua: &str
     .await;
     assert_eq!(note(&got), "Giá bán phải từ 1.000 tới 100.000.000 Xu");
     let (lid, got) = sell(&mut a, 2, 1, 20_000).await;
-    assert_eq!(xu_of(&got).0, 4_000);
+    assert_eq!(xu_of(&got), 4_000);
     let slots = client::bag_slots(find(&got, s2c::BAG_SLOTS)).unwrap();
     assert_eq!(slots, [(2, None)]);
     assert_eq!(note(&got), "Rao bán vật phẩm thành công");
@@ -354,7 +356,7 @@ async fn market_flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, ua: &str
     set(store.as_ref(), sb, move |p| p.bag = bag_b).await;
 
     let got = ask(&mut b, c2s::MARKET_BUY, &client::listing_id(lid)).await;
-    assert_eq!(xu_of(&got).0, 10_000);
+    assert_eq!(xu_of(&got), 10_000);
     assert_eq!(client::market_id(find(&got, s2c::MARKET_BOUGHT)), Some(lid));
     let slots = client::bag_slots(find(&got, s2c::BAG_SLOTS)).unwrap();
     let (bslot, row) = slots
@@ -380,24 +382,24 @@ async fn market_flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, ua: &str
         "Kiếm gỗ x1 đã bán được 20.000 Xu. Phí chợ 5%: 1.000 Xu, thực nhận 19.000 Xu."
     );
     let got = ask(&mut a, c2s::MAIL_CLAIM, &client::mail_id(header.id)).await;
-    assert_eq!(xu_of(&got).0, 4_000 + 19_000, "Xu chỉ cộng khi nhận thư");
+    assert_eq!(xu_of(&got), 4_000 + 19_000, "Xu chỉ cộng khi nhận thư");
 
     let (l2, got) = sell(&mut b, bslot, 1, 15_000).await;
-    assert_eq!(xu_of(&got).0, 9_000);
+    assert_eq!(xu_of(&got), 9_000);
     let got = ask(&mut b, c2s::MARKET_CANCEL, &client::listing_id(l2)).await;
     assert_eq!(
         client::market_id(find(&got, s2c::MARKET_CANCELLED)),
         Some(l2)
     );
     assert_eq!(note(&got), "Đã nhận lại vật phẩm Kiếm gỗ");
-    assert_eq!(xu_of(&got).0, 9_000);
+    assert_eq!(xu_of(&got), 9_000);
     let got = ask(&mut a, c2s::MARKET_CANCEL, &client::listing_id(l2)).await;
     assert_eq!(note(&got), GONE);
 
     let (l3, _) = sell(&mut b, bslot, 1, 15_000).await;
     let before = page(&mut b, MINE).await.rows[0].expires_at;
     let got = ask(&mut b, c2s::MARKET_EXTEND, &client::listing_id(l3)).await;
-    assert_eq!(xu_of(&got).0, 7_000);
+    assert_eq!(xu_of(&got), 7_000);
     let mine = client::market_page(find(&got, s2c::MARKET_PAGE)).unwrap();
     assert_eq!(
         mine.rows[0].expires_at,
@@ -511,11 +513,7 @@ async fn market_kim_flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, ua: 
     )
     .await;
     let (lid, _, _) = client::market_listed(find(&got, s2c::MARKET_LISTED)).unwrap();
-    assert_eq!(
-        (xu_of(&got).0, kim_of(&got)),
-        (4_000, 0),
-        "phí đăng 1.000 Xu"
-    );
+    assert_eq!((xu_of(&got), kim_of(&got)), (4_000, 0), "phí đăng 1.000 Xu");
 
     let p = page(&mut b, 0).await;
     let row = p.rows.iter().find(|r| r.id == lid).unwrap();
@@ -531,7 +529,7 @@ async fn market_kim_flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, ua: 
     set(store.as_ref(), sb, |p| p.character.kim = 250).await;
     let got = ask(&mut b, c2s::MARKET_BUY, &client::listing_id(lid)).await;
     assert_eq!(client::market_id(find(&got, s2c::MARKET_BOUGHT)), Some(lid));
-    assert_eq!((xu_of(&got).0, kim_of(&got)), (1_000_000, 50));
+    assert_eq!((xu_of(&got), kim_of(&got)), (1_000_000, 50));
     let bought = store.bag(sb).await.unwrap();
     let rolls: Vec<u64> = bought.iter().map(|b| b.roll).collect();
     assert_eq!(rolls, [3 << 32 | 77]);
@@ -547,7 +545,7 @@ async fn market_kim_flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, ua: 
     );
     let got = ask(&mut a, c2s::MAIL_CLAIM, &client::mail_id(header.id)).await;
     assert_eq!(
-        (xu_of(&got).0, kim_of(&got)),
+        (xu_of(&got), kim_of(&got)),
         (4_000, 190),
         "Kim cộng khi nhận thư"
     );
@@ -714,7 +712,7 @@ async fn market_search_flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, u
             );
         }
     }
-    // 1 là Xu khóa: không có tin nào bán bằng tiền đó.
+    // 1 không là loại tiền nào (từng là loại tiền thứ ba, đã bỏ).
     let got = ask(&mut a, c2s::MARKET_SEARCH, &only(1, 0, "")).await;
     assert_eq!(note(&got), "Chỉ rao bán được bằng Xu hoặc Kim");
 
@@ -827,7 +825,7 @@ async fn mail_and_market_on_postgres() {
 
     let t = now();
     let m = NewMail {
-        xu_khoa: 777,
+        xu: 777,
         items: vec![MailItem::grant(&cat, Grant::locked(1, 2))],
         ..NewMail::system(SYSTEM, "Quà một lần", "")
     };
@@ -844,7 +842,7 @@ async fn mail_and_market_on_postgres() {
     assert!(got.claimed && got.read, "nhận quà là đã đọc");
     assert!(!pg.has_unread(ids[2]).await.unwrap());
     let c = pg.character(&users[2]).await.unwrap().unwrap();
-    assert_eq!(c.xu_khoa, 777);
+    assert_eq!(c.xu, 777);
     let after = pg.bag(ids[2]).await.unwrap();
     let potions = |b: &[BagItem]| -> u32 {
         b.iter()

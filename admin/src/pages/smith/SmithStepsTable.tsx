@@ -219,7 +219,7 @@ export function SmithStepsTable({
       ? { ...num('fee_ring', 'Phí nhẫn', FEE_MAX), title: 'Phí nhẫn' }
       : kind === 'wing' || kind === 'costume'
         ? {
-            title: <Head title="Phí (Xu khóa)" tip={`Phí mỗi lần nâng ${kindLabel}, mất cả khi thất bại. Chưa đặt riêng thì bằng phí ${kind === 'wing' ? 'áo' : 'cánh'}; sửa số này là đặt phí riêng cho ${kindLabel}.`} />,
+            title: <Head title="Phí (Xu)" tip={`Phí mỗi lần nâng ${kindLabel}, mất cả khi thất bại. Chưa đặt riêng thì bằng phí ${kind === 'wing' ? 'áo' : 'cánh'}; sửa số này là đặt phí riêng cho ${kindLabel}.`} />,
             key: FEE_KEY[kind],
             width: 118,
             render: (_: unknown, st: SmithStep, i: number) => (
@@ -237,7 +237,7 @@ export function SmithStepsTable({
           }
         : {
             ...num(FEE_KEY[kind], `Phí ${kindLabel}`, FEE_MAX, 110),
-            title: <Head title="Phí (Xu khóa)" tip={`Phí mỗi lần nâng ${kindLabel}, mất cả khi thất bại. Thiếu Xu khóa thì lấy cả Xu.`} />,
+            title: <Head title="Phí (Xu)" tip={`Phí mỗi lần nâng ${kindLabel}, mất cả khi thất bại.`} />,
           },
     ...(advanced ? [num('fee_armor', 'Phí áo', FEE_MAX), num('fee_weapon', 'Phí vũ khí', FEE_MAX), num('fee_wing', 'Phí cánh (0: theo áo)', FEE_MAX, 110), num('fee_costume', 'Phí cải trang (0: theo cánh)', FEE_MAX, 110)] : []),
     {

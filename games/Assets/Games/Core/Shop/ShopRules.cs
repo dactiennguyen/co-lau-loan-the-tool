@@ -63,13 +63,12 @@ namespace Games.Core.Shop
         public static bool AsksQuantity(int stack) => stack > 1;
 
         /// <summary>
-        /// Tiền đang có theo loại tiền của dòng (<c>sqhy.a(IJJJ)</c>; 1.2.0 <c>com.g.e.sqid.a(IJJJ)</c> 0x2e075c8): Xu, Xu khóa,
+        /// Tiền đang có theo loại tiền của dòng (<c>sqhy.a(IJJJ)</c>; 1.2.0 <c>com.g.e.sqid.a(IJJJ)</c> 0x2e075c8): Xu,
         /// Kim; dòng trả bằng vật phẩm là số món đó trong túi (<paramref name="payItems"/>, <see cref="PayCount"/>; game gốc trả −1).
         /// </summary>
-        public static long Money(ShopCurrency currency, long xu, long xuLock, long kim, long payItems = 0) => currency switch
+        public static long Money(ShopCurrency currency, long xu, long kim, long payItems = 0) => currency switch
         {
             ShopCurrency.Xu => xu,
-            ShopCurrency.XuLock => xuLock,
             ShopCurrency.Kim => kim,
             ShopCurrency.Item => payItems,
             _ => 0,
@@ -109,12 +108,11 @@ namespace Games.Core.Shop
         }
 
         /// <summary>
-        /// Món mua về bị khoá giao dịch nên ô vẽ ổ khoá: dòng Xu khóa (luật server game-server/docs/rules/shops.md) và dòng trả bằng
-        /// vật phẩm. Game gốc vẽ ổ khoá theo cờ của món server gửi (<c>com.mh.t.sqt.a(Batch, x, y)</c> 0x1f72660: <c>x == 0 &amp;&amp;
-        /// !g</c>); gói Shop của bản làm lại không có cờ đó, nên suy theo loại tiền, khớp ảnh máy shop5.png (ô Xu khóa) và
-        /// cua-hang-loi-dai.png (mọi ô).
+        /// Món mua về bị khoá giao dịch nên ô vẽ ổ khoá: dòng trả bằng vật phẩm (luật server game-server/docs/rules/shops.md).
+        /// Game gốc vẽ ổ khoá theo cờ của món server gửi (<c>com.mh.t.sqt.a(Batch, x, y)</c> 0x1f72660: <c>x == 0 &amp;&amp;
+        /// !g</c>); gói Shop của bản làm lại không có cờ đó, nên suy theo loại tiền, khớp ảnh máy cua-hang-loi-dai.png (mọi ô).
         /// </summary>
-        public static bool BuysLocked(ShopRow row) => row != null && (row.Currency == ShopCurrency.XuLock || row.Currency == ShopCurrency.Item);
+        public static bool BuysLocked(ShopRow row) => row != null && row.Currency == ShopCurrency.Item;
 
         /// <summary>Dòng có giới hạn tuần (<c>com.mh.t.sqaa.a(sqt)</c> 0x1f8d0fc: <c>A &gt; 0</c>).</summary>
         public static bool Weekly(ShopRow row) => row != null && row.Limit > 0;

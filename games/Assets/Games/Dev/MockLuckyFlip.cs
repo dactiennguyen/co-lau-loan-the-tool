@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Games.Core.Items;
 using Games.Core.Lucky;
 using Games.UI;
 using Games.UI.Screens;
@@ -22,7 +23,7 @@ namespace Games.Dev
         /// <summary>(trọng số, mã client, ít nhất, nhiều nhất): như <c>[lucky_flip].prizes</c> của server (mã 10001, 10002 → 1, 2).</summary>
         public static readonly (int weight, int item, int min, int max)[] Prizes =
         {
-            (300, 41, 1000, 3000), (150, 0, 3, 5), (150, 1, 3, 5), (100, 2, 2, 3), (120, 415, 1, 2),
+            (300, ItemSpec.Xu, 1000, 3000), (150, 0, 3, 5), (150, 1, 3, 5), (100, 2, 2, 3), (120, 415, 1, 2),
             (60, 416, 1, 1), (20, 417, 1, 1), (40, 7, 1, 1), (30, 35, 1, 1), (30, LuckyBoard.Ticket, 1, 1),
         };
 
@@ -38,7 +39,7 @@ namespace Games.Dev
         /// <summary>Mốc giả: (số lượt cần, các món (mã client, số lượng)).</summary>
         public static readonly (int need, (int item, int qty)[] items)[] Milestones =
         {
-            (20, new[] { (41, 5000), (415, 2) }),
+            (20, new[] { (ItemSpec.Xu, 5000), (415, 2) }),
             (50, new[] { (416, 2), (LuckyBoard.Ticket, 5) }),
             (100, new[] { (417, 1), (7, 2) }),
         };
@@ -59,7 +60,7 @@ namespace Games.Dev
             {
                 var items = new List<LuckyBoard.Card>();
                 foreach ((int item, int qty) in Milestones[i].items)
-                    items.Add(new LuckyBoard.Card(item, ItemArt.Catalog?.Get(item)?.name ?? item.ToString(), qty, item != 41));
+                    items.Add(new LuckyBoard.Card(item, ItemArt.Catalog?.Get(item)?.name ?? item.ToString(), qty, item != ItemSpec.Xu));
                 list.Add(new LuckyBoard.Milestone(i + 1, Milestones[i].need, sent[i], items));
             }
             return new LuckyBoard.MilestoneEvent(LuckyEventState.Running, startMs, endMs, flips, list);
@@ -113,7 +114,7 @@ namespace Games.Dev
             s.Welfare.LuckyFlips -= want;
             foreach (LuckyBoard.Card c in rewards)
             {
-                if (c.ItemId == 41) s.Money.XuLock += c.Quantity;
+                if (c.ItemId == ItemSpec.Xu) s.Money.Xu += c.Quantity;
                 if (c.ItemId == LuckyBoard.Ticket) s.Welfare.LuckyFlips += c.Quantity;
             }
             string text = LuckyBoard.ReceivedText(rewards);

@@ -17,14 +17,14 @@ fn cat() -> Catalog {
 /// Bảng quà Phúc lợi của game gốc [Đo PL1]. world.toml từ 12/12 mang bảng chủ game chọn (admin production 12/12), kiểm ở
 /// `data_matches_the_owner_table`.
 fn original() -> WelfareRules {
-    // (mã, need, Xu khóa, món).
+    // (mã, need, Xu, món).
     type Row<'a> = (u32, u32, u64, &'a [(u32, u16)]);
     let ms = |rows: &[Row]| -> Vec<Milestone> {
         rows.iter()
-            .map(|&(id, need, xu_khoa, items)| Milestone {
+            .map(|&(id, need, xu, items)| Milestone {
                 id,
                 need,
-                gift: gift(xu_khoa, items),
+                gift: gift(xu, items),
             })
             .collect()
     };
@@ -70,7 +70,7 @@ fn plain(gift: &crate::action::List<GiftPart>) -> String {
     gift.items()
         .iter()
         .map(|p| match p {
-            GiftPart::Money { amount, .. } => format!("{amount} Xu khóa"),
+            GiftPart::Money { amount, .. } => format!("{amount} Xu"),
             GiftPart::Item { qty, item } => format!("{qty} {item}"),
         })
         .collect::<Vec<_>>()
@@ -118,9 +118,9 @@ fn count(p: &Player, item: u32) -> u32 {
     items::count(&p.bag, item)
 }
 
-fn gift(xu_khoa: u64, items: &[(u32, u16)]) -> Gift {
+fn gift(xu: u64, items: &[(u32, u16)]) -> Gift {
     Gift {
-        xu_khoa,
+        xu,
         items: items.iter().map(|&x| x.into()).collect(),
     }
 }
@@ -154,8 +154,8 @@ fn data_matches_the_original_game() {
     assert_eq!(
         names,
         [
-            "1.500 Xu khóa",
-            "3.000 Xu khóa",
+            "1.500 Xu",
+            "3.000 Xu",
             "5 Hoàn Linh Dược",
             "5 Kim Đan Dược",
             "5 Búa Sửa Chữa",
@@ -186,7 +186,7 @@ fn data_matches_the_original_game() {
     assert_eq!(
         rows(&r.level),
         own(&[
-            (303, 10, "25.000 Xu khóa"),
+            (303, 10, "25.000 Xu"),
             (304, 21, "1 Tăng Kinh Nghiệm"),
             (305, 30, "10 Hoàn Linh Dược, 10 Kim Đan Dược"),
             (306, 40, "1 Tăng Kinh Nghiệm"),
@@ -198,9 +198,9 @@ fn data_matches_the_original_game() {
     assert_eq!(
         rows(&r.online),
         own(&[
-            (47, 30, "5.000 Xu khóa"),
+            (47, 30, "5.000 Xu"),
             (48, 60, "1 Đá cấp 5"),
-            (49, 120, "10.000 Xu khóa"),
+            (49, 120, "10.000 Xu"),
             (50, 180, "1 Đá cấp 6"),
         ])
     );
@@ -233,19 +233,19 @@ fn data_matches_the_owner_table() {
     assert_eq!(
         rows(&r.level),
         own(&[
-            (303, 10, "10.000 Xu khóa, 20 Đá cấp 2, 5 Trứng Gà"),
-            (304, 21, "20.000 Xu khóa, 10 Đá cấp 4, 10 Trứng Gà"),
+            (303, 10, "10.000 Xu, 20 Đá cấp 2, 5 Trứng Gà"),
+            (304, 21, "20.000 Xu, 10 Đá cấp 4, 10 Trứng Gà"),
             (
                 305,
                 30,
-                "30.000 Xu khóa, 15 Đá cấp 4, 15 Trứng Gà, 1 Tẩy Tủy Đan"
+                "30.000 Xu, 15 Đá cấp 4, 15 Trứng Gà, 1 Tẩy Tủy Đan"
             ),
             (
                 306,
                 40,
-                "40.000 Xu khóa, 20 Đá cấp 4, 20 Trứng Gà, 1 Tẩy Kinh Đan"
+                "40.000 Xu, 20 Đá cấp 4, 20 Trứng Gà, 1 Tẩy Kinh Đan"
             ),
-            (307, 51, "50.000 Xu khóa, 1 Bùa bảo vệ sơ cấp, 25 Đá cấp 5"),
+            (307, 51, "50.000 Xu, 1 Bùa bảo vệ sơ cấp, 25 Đá cấp 5"),
             (308, 75, "1 Bùa bảo vệ trung cấp, 40 Đá cấp 5"),
             (309, 101, "2 Bùa bảo vệ trung cấp, 50 Đá cấp 5"),
         ])
@@ -253,10 +253,10 @@ fn data_matches_the_owner_table() {
     assert_eq!(
         rows(&r.online),
         own(&[
-            (47, 30, "5.000 Xu khóa, 1 Đá cấp 5"),
-            (48, 60, "10.000 Xu khóa, 2 Đá cấp 5"),
-            (49, 120, "15.000 Xu khóa, 3 Đá cấp 5"),
-            (50, 180, "20.000 Xu khóa, 4 Đá cấp 5"),
+            (47, 30, "5.000 Xu, 1 Đá cấp 5"),
+            (48, 60, "10.000 Xu, 2 Đá cấp 5"),
+            (49, 120, "15.000 Xu, 3 Đá cấp 5"),
+            (50, 180, "20.000 Xu, 4 Đá cấp 5"),
         ])
     );
     let mut out = Vec::new();
@@ -288,7 +288,7 @@ fn check_in_once_a_day_into_the_bag_locked() {
         out.notices.is_empty(),
         "điểm danh được: chữ ở WelfareResult"
     );
-    assert_eq!(p.character.xu_khoa, g.xu_khoa);
+    assert_eq!(p.character.xu, g.xu);
     for &crate::items::RewardItem { item: id, qty, .. } in &g.items {
         assert_eq!(count(&p, id), qty as u32);
         assert!(p.bag.iter().all(|b| b.locked), "quà điểm danh khoá");
@@ -344,7 +344,7 @@ fn every_day_gift_can_come_and_the_pick_is_fixed_for_the_day() {
 fn full_bag_refuses_the_check_in_without_losing_it() {
     let cat = cat();
     let today = day_of(T);
-    // Một nhân vật có quà ngày là món (không phải Xu khóa).
+    // Một nhân vật có quà ngày là món (không phải Xu).
     let id = (1..).find(|&id| day_pick(10, id, today, 0) >= 2).unwrap();
     let mut p = player(54);
     p.character.id = id;
@@ -365,17 +365,17 @@ fn full_bag_refuses_the_check_in_without_losing_it() {
 }
 
 #[test]
-fn xu_khoa_over_the_cap_is_refused() {
+fn xu_over_the_cap_is_refused() {
     let cat = cat();
     let today = day_of(T);
     let id = (1..).find(|&id| day_pick(10, id, today, 0) == 0).unwrap();
     let mut p = player(54);
     p.character.id = id;
-    p.character.xu_khoa = crate::data::XU_MAX - 1_000;
+    p.character.xu = crate::data::XU_MAX - 1_000;
     let d = check_in(&cat, &mut p, T, 0, &mut Outcome::default()).unwrap();
-    assert_eq!(d.text, said(refused(wallet::over_cap(Currency::XuKhoa))));
+    assert_eq!(d.text, said(refused(wallet::over_cap(Currency::Xu))));
     assert!(!d.ok);
-    assert_eq!(p.character.xu_khoa, crate::data::XU_MAX - 1_000);
+    assert_eq!(p.character.xu, crate::data::XU_MAX - 1_000);
 }
 
 #[test]
@@ -471,7 +471,7 @@ fn a_month_milestone_that_does_not_fit_stays_ready_until_the_bag_has_room() {
     let cat = cat();
     let first = day_start(T) - 19 * DAY_MS;
     let day7 = first + 6 * DAY_MS + 3_600_000;
-    // Nhân vật có quà ngày 7 là Xu khóa (vào ví, không cần ô túi), để túi đầy chỉ chặn mốc 7 ngày.
+    // Nhân vật có quà ngày 7 là Xu (vào ví, không cần ô túi), để túi đầy chỉ chặn mốc 7 ngày.
     let id = (1..)
         .find(|&id| day_pick(10, id, day_of(day7), 0) < 2)
         .unwrap();
@@ -489,7 +489,7 @@ fn a_month_milestone_that_does_not_fit_stays_ready_until_the_bag_has_room() {
     p.bag = full_bag();
     let mut out = Outcome::default();
     let d = check_in(&cat, &mut p, day7, 0, &mut out).unwrap();
-    assert!(d.ok, "điểm danh vẫn được: quà ngày là Xu khóa");
+    assert!(d.ok, "điểm danh vẫn được: quà ngày là Xu");
     assert!(d.claimed.is_empty());
     assert_eq!(out.notices, [said(full_bag_refused())]);
     assert_eq!(
@@ -523,13 +523,13 @@ fn level_gifts_once_per_character() {
         .collect();
     assert_eq!(st, [READY, READY, READY, READY, READY, NOT_YET, NOT_YET]);
     assert_eq!(dots(&cat, 54, &p.welfare, None, T) & DOT_LEVEL, DOT_LEVEL);
-    p.character.xu_khoa = 408_262;
+    p.character.xu = 408_262;
     let mut out = Outcome::default();
     let d = claim(&cat, &mut p, LEVEL, ALL, None, T, &mut out).unwrap();
     // PL1: akaito cấp 54 nhận 5 mốc 303–307.
     assert_eq!(d.text, said(WelfareNotice::Claimed { n: 5 }));
     assert_eq!(d.claimed, [303, 304, 305, 306, 307]);
-    assert_eq!(p.character.xu_khoa, 433_262);
+    assert_eq!(p.character.xu, 433_262);
     assert_eq!(count(&p, 0), 10);
     assert_eq!(count(&p, 10001), 10);
     assert_eq!(count(&p, 7), 2);
@@ -643,7 +643,7 @@ fn online_minutes_add_up_over_sessions_and_reset_at_midnight() {
 fn online_gifts_claimed_together_and_again_tomorrow() {
     let cat = cat();
     let mut p = player(54);
-    p.character.xu_khoa = 433_262;
+    p.character.xu = 433_262;
     let since = credit(&mut p.welfare, T, T + 484 * MIN);
     assert_eq!(
         progress(ONLINE, 54, &p.welfare, Some(since), T + 484 * MIN),
@@ -660,10 +660,10 @@ fn online_gifts_claimed_together_and_again_tomorrow() {
         &mut out,
     )
     .unwrap();
-    // PL1: akaito nhận cả 4: +15.000 Xu khóa, 1 Đá cấp 5, 1 Đá cấp 6.
+    // PL1: akaito nhận cả 4: +15.000 Xu, 1 Đá cấp 5, 1 Đá cấp 6.
     assert_eq!(d.text, said(WelfareNotice::Claimed { n: 4 }));
     assert_eq!(d.claimed, [47, 48, 49, 50]);
-    assert_eq!(p.character.xu_khoa, 448_262);
+    assert_eq!(p.character.xu, 448_262);
     assert_eq!((count(&p, 415), count(&p, 416)), (1, 1));
     assert_eq!(
         dots(&cat, 54, &p.welfare, Some(since), T + 484 * MIN) & DOT_ONLINE,
@@ -707,7 +707,7 @@ fn full_bag_keeps_the_milestone_for_later() {
     let now = T + 200 * MIN;
     let mut out = Outcome::default();
     let d = claim(&cat, &mut p, ONLINE, ALL, Some(since), now, &mut out).unwrap();
-    // Hai mốc Xu khóa vào ví, hai mốc đá chờ túi trống.
+    // Hai mốc Xu vào ví, hai mốc đá chờ túi trống.
     assert_eq!(
         d.text,
         said(WelfareNotice::ClaimedSome {
@@ -717,7 +717,7 @@ fn full_bag_keeps_the_milestone_for_later() {
         })
     );
     assert_eq!(d.claimed, [47, 49]);
-    assert_eq!(p.character.xu_khoa, 15_000);
+    assert_eq!(p.character.xu, 15_000);
     assert_eq!(
         dots(&cat, 1, &p.welfare, Some(since), now) & DOT_ONLINE,
         DOT_ONLINE

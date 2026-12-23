@@ -64,7 +64,10 @@ RANGE = {
 TIER101 = {'hat': 33, 'shoes': 33, 'armor': 35, 'weapon': 26, 'ring': 22, 'necklace': 22}
 # Món mã game 1–4 trùng mã bộ mẫu: 10000 + mã.
 SERVER_ID = {1: 10001, 2: 10002, 3: 10003, 4: 10004}
+# Món tiền của bảng game gốc, không sinh thành [[item]]: 40 Xu, 42 Kim, và 41, 44 là loại tiền khoá thứ ba của game gốc
+# (bản làm lại đã bỏ: mọi đống tiền rơi nay là Xu, mã 40).
 MONEY = {40, 41, 42, 44}
+XU = 40
 # Nhẫn Luyện Ngục và sinh lực (tầng 5, 6 = 748, 749 của bản làm lại, 12/12; docs/rules/luyen-nguc.md#tầng-5-6).
 LN_RINGS = {375: 50, 402: 100, 405: 150, 408: 200, 748: 250, 749: 300}
 # Không rơi từ quái: chế ở Pháp sư (Băng Kiếm), vé vào Luyện Ngục [Đo F3: không món nào trong 1.123 trang bị nhặt].
@@ -161,11 +164,11 @@ def items_block(game, have, obs) -> str:
     return '\n'.join(out)
 
 
-# (min, max cấp quái, Xu khóa (tỉ lệ, min, max), Đá (tỉ lệ, các mã có lặp để ra đúng tỉ lệ), trang bị (tỉ lệ, bậc),
+# (min, max cấp quái, đống tiền (tỉ lệ, min, max; game gốc rơi loại tiền khoá, bảng sinh ra rơi Xu), Đá (tỉ lệ, các mã có lặp để ra đúng tỉ lệ), trang bị (tỉ lệ, bậc),
 #  Trứng Gà, Trứng Linh Điểu, nguyên liệu (tỉ lệ, bậc), Bình Huyết Linh (Rỗng)).
 # 1–20: tỉ lệ G1 (93 trận đếm tay). 21+: log app 01–27/11 (~120.000 trận thắng quái thường, bỏ trận chênh > 20 cấp,
 # cộng các lần nhặt bot ghi nhầm "Không nhặt được … hỏng"); trang bị là cận dưới (bot bỏ đồ sai giới tính/hệ).
-# Đống Xu khóa: khoảng thường (trước 22/11 09:02; sau đó server nhân đôi mọi đống, xem drops.md).
+# Đống tiền: khoảng thường (trước 22/11 09:02; sau đó server nhân đôi mọi đống, xem drops.md).
 BANDS = [
     (1, 10, (0.44, 121, 148), (0.20, [411, 411, 412]), (0.10, 1), 0.02, 0, None, 0),
     (11, 20, (0.44, 204, 250), (0.20, [412, 412, 412, 413]), (0.10, 1), 0.02, 0, None, 0),
@@ -179,7 +182,7 @@ BANDS = [
     (91, 100, (0.40, 904, 1105), (0.20, [415]), (0.011, 51), 0.029, 0.003, (0.70, 2), 0.014),
     (101, 110, (0.40, 992, 1212), (0.20, [415]), None, 0.029, 0.003, (0.70, 3), 0.015),
     (111, 120, (0.40, 1079, 1319), (0.20, [415]), None, 0.029, 0.003, (0.70, 3), 0.015),
-    # Từ 121 chưa có trận nào: đống Xu khóa theo bước đo được (min +87, max +107 mỗi 10 cấp) [Đoán]. Bậc cuối tới 250
+    # Từ 121 chưa có trận nào: đống tiền theo bước đo được (min +87, max +107 mỗi 10 cấp) [Đoán]. Bậc cuối tới 250
     # để quái M3 Cổ Phong (125–209, 02/12) cũng có bảng; giữ một bậc vì chưa đo [Đoán].
     (121, 250, (0.40, 1166, 1426), (0.20, [415]), None, 0.029, 0.003, (0.70, 3), 0.015),
 ]
@@ -194,7 +197,7 @@ ITEM_GROUPS = [
     ('chuyen_hoa', 'Chuyển hoá trang bị', [616, 617, 618]),
     ('linh_chau', 'Linh Châu', [18, 19, 20]),
     ('bao_ruong', 'Bảo rương', [720, 721, 722, 730, 642]),
-    ('tien', 'Tiền', [41, 40]),
+    ('tien', 'Tiền', [XU]),
 ]
 
 
@@ -221,17 +224,17 @@ def drops_block(game) -> str:
     for key, name, items in ITEM_GROUPS:
         out += ['[[item_group]]', f'key = "{key}"', f'name = "{name}"', f'items = [{ids(items)}]', '']
     out += ['# Bảng đồ rơi theo cấp quái, kiểu rương (docs/rules/drops.md#rương-rơi). Mỗi nhóm cấp có hai rương: Rương đồ',
-            '# (đá, trang bị, trứng, nguyên liệu, bình) và Rương tiền (Xu khóa). Mỗi trận thắng mỗi rương bốc chance một',
+            '# (đá, trang bị, trứng, nguyên liệu, bình) và Rương tiền (Xu). Mỗi trận thắng mỗi rương bốc chance một',
             '# lần; ra thì bốc đúng một nhóm theo weight (so với tổng weight của rương), rồi một món đều trong nhóm (items,',
             '# mã lặp lại để ra đúng tỉ lệ đo; hay item_group), số lượng đều trong min..max (mặc định 1). Một trận rơi tối',
-            '# đa 2 món. Mã 41 là Xu khóa (vào ví lúc nhặt). Trang bị rơi ra có hệ ngẫu nhiên và phẩm chất quality (mặc',
+            '# đa 2 món. Mã 40 là Xu (vào ví lúc nhặt). Trang bị rơi ra có hệ ngẫu nhiên và phẩm chất quality (mặc',
             '# định 1 Hiếm), đã khoá giao dịch khi nhặt. drops riêng của [[mob]] rơi thêm. Không rơi gì khi thua, bỏ chạy,',
             '# tỷ thí, boss thế giới, hay khi cao hơn quái quá reward_max_gap (20) cấp.',
             '# Đổi từ bảng đo (các dòng bốc độc lập): chance của rương = 1 − tích (1 − tỉ lệ đo) các dòng gộp vào, weight của',
             '# nhóm = tỉ lệ đo (%), nên phần trận rương không ra gì giữ y như đo, nhưng trận ra nhiều dòng cùng lúc nay chỉ',
-            '# còn một món mỗi rương. Số đo: 1–20 theo G1 (93 trận thắng ở M1, M2: Xu khóa 44%, Đá 20%, trang bị 10%, Trứng',
+            '# còn một món mỗi rương. Số đo: 1–20 theo G1 (93 trận thắng ở M1, M2: tiền 44%, Đá 20%, trang bị 10%, Trứng',
             '# Gà 2%); 21 trở lên theo log app 01–27/11 (~120.000 trận thắng; tỉ lệ là phần trận có món đó). Từ cấp 21 gần',
-            '# như không đổi: Xu khóa 40%, Đá 20%, nguyên liệu 70%. Trang bị đúng bậc: quái 1–20 rơi đồ cấp 1, 21–50 đồ cấp',
+            '# như không đổi: tiền 40%, Đá 20%, nguyên liệu 70%. Trang bị đúng bậc: quái 1–20 rơi đồ cấp 1, 21–50 đồ cấp',
             '# 21, 51–100 đồ cấp 51 (thấy 30/30, 30/31, 57/60 món của bậc), từ 101 không rơi trang bị. Đá tối đa cấp 5.',
             '# Nguyên liệu từ cấp 21: Bậc 1 tới 50, Bậc 2 tới 100, Bậc 3 từ 101, ×2–6. Trứng Linh Điểu và Bình Huyết Linh',
             '# (Rỗng) từ cấp 31. Xem docs/rules/drops.md.', '']
@@ -248,7 +251,7 @@ def drops_block(game) -> str:
             rows.append((flask, 'Bình Huyết Linh', 'items = [16]'))
         out += ['[[drop_band]]', f'min_level = {lo}', f'max_level = {hi}', '']
         out += chest('Rương đồ', rows)
-        out += chest('Rương tiền', [(xu[0], 'Xu khóa', f'items = [41], min = {xu[1]}, max = {xu[2]}')])
+        out += chest('Rương tiền', [(xu[0], 'Xu', f'items = [{XU}], min = {xu[1]}, max = {xu[2]}')])
     out.append(DROPS_END)
     return '\n'.join(out)
 

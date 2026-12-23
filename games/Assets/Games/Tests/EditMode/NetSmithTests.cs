@@ -141,7 +141,7 @@ namespace Games.Tests
             Match m = Regex.Match(Send(http, HttpMethod.Get, "players?q=" + user), "\"id\"\\s*:\\s*(\\d+)");
             Assert.IsTrue(m.Success, "không thấy nhân vật vừa tạo");
             string id = m.Groups[1].Value;
-            Send(http, new HttpMethod("PATCH"), $"players/{id}", "{\"level\":60,\"map\":1,\"x\":712,\"y\":512,\"xuKhoa\":100000,\"kim\":100,\"kick\":true}");
+            Send(http, new HttpMethod("PATCH"), $"players/{id}", "{\"level\":60,\"map\":1,\"x\":712,\"y\":512,\"xu\":100000,\"kim\":100,\"kick\":true}");
             Send(http, HttpMethod.Post, $"players/{id}/items", $"{{\"item\":{Hat},\"qty\":1,\"kick\":true}}");
             Send(http, HttpMethod.Post, $"players/{id}/items", $"{{\"item\":{Stone3},\"qty\":2,\"kick\":true}}");
             Send(http, HttpMethod.Post, $"players/{id}/items", $"{{\"item\":{Stone1},\"qty\":4,\"kick\":true}}");
@@ -186,7 +186,7 @@ namespace Games.Tests
                 CollectionAssert.AreEqual(Totals(previews[0]), results[0].Items[0].Stats, "SmithResult và UpgradePreview");
                 NetKit.Until(net, () => Find(ch, Hat)?.Plus == 1, "túi có nón +1");
 
-                // Luyện đá [Xu khóa]: 4 Đá cấp 1.
+                // Luyện đá: 4 Đá cấp 1.
                 var fuse = new SmithRequest { Job = SmithJob.Fuse, Stones = { (small.Slot, 4) } };
                 int q0 = quotes.Count;
                 Assert.IsTrue(smith.Send(fuse));

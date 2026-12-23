@@ -1,5 +1,5 @@
 //! Phúc lợi: Điểm danh tháng, Quà thăng cấp, Quà online, chấm đỏ. Luật: docs/rules/welfare.md
-//! Hàm chỉ đổi `Player` (`Player::welfare`, túi, Xu khóa); server chạy trong `Store::update_player`, nên một mốc
+//! Hàm chỉ đổi `Player` (`Player::welfare`, túi, Xu); server chạy trong `Store::update_player`, nên một mốc
 //! không nhận được hai lần kể cả khi hai gói tới cùng lúc (khoá dòng nhân vật). Giờ là ms Unix, ngày theo giờ Việt Nam.
 
 mod config;
@@ -314,10 +314,10 @@ impl Done {
     }
 }
 
-/// Cả hoặc không gì. Xu khóa vượt trần hay túi đầy thì không đổi gì và trả câu báo.
+/// Cả hoặc không gì. Xu vượt trần hay túi đầy thì không đổi gì và trả câu báo.
 fn give(cat: &Catalog, p: &mut Player, g: &Gift, out: &mut Outcome) -> Result<(), GameError> {
-    if !wallet::fits(&p.character, Currency::XuKhoa, g.xu_khoa) {
-        return Err(wallet::over_cap(Currency::XuKhoa).into());
+    if !wallet::fits(&p.character, Currency::Xu, g.xu) {
+        return Err(wallet::over_cap(Currency::Xu).into());
     }
     if !g.items.is_empty() {
         let grants = items::reward_grants(&g.items);
@@ -326,8 +326,8 @@ fn give(cat: &Catalog, p: &mut Player, g: &Gift, out: &mut Outcome) -> Result<()
         }
         out.bag_changed = true;
     }
-    if g.xu_khoa > 0 {
-        wallet::gain(&mut p.character, Currency::XuKhoa, g.xu_khoa);
+    if g.xu > 0 {
+        wallet::gain(&mut p.character, Currency::Xu, g.xu);
         out.character_changed = true;
     }
     Ok(())
@@ -387,7 +387,7 @@ pub fn check_in(
 
 /// Mốc tháng tự nhận lúc điểm danh đủ ngày, như game gốc: client 1.1.2 không có gói nhận mốc tháng, hộp mốc ghi "Tự
 /// nhận khi điểm danh đủ N ngày trong tháng" (`com.g.g.sql.a(FF)Z` 0x2f51244, docs/app/events/18-players-checkin.md).
-/// Mốc không trao được (túi đầy, Xu khóa vượt trần) giữ trạng thái nhận được: lần điểm danh sau trao tiếp, WelfareClaim
+/// Mốc không trao được (túi đầy, Xu vượt trần) giữ trạng thái nhận được: lần điểm danh sau trao tiếp, WelfareClaim
 /// phần 1 vẫn nhận được. Trả mã các mốc vừa trao.
 fn month_auto(cat: &Catalog, p: &mut Player, now: u64, out: &mut Outcome) -> Vec<u32> {
     let ready: Vec<&Milestone> = statuses(cat, MONTH, p.character.level, &p.welfare, None, now)
@@ -414,7 +414,7 @@ fn month_auto(cat: &Catalog, p: &mut Player, now: u64, out: &mut Outcome) -> Vec
     claimed
 }
 
-/// `id` là `ALL` hay mã một mốc của phần. Mốc không nhận được (túi đầy, Xu khóa vượt trần) giữ trạng thái nhận
+/// `id` là `ALL` hay mã một mốc của phần. Mốc không nhận được (túi đầy, Xu vượt trần) giữ trạng thái nhận
 /// được, lần sau nhận tiếp.
 pub fn claim(
     cat: &Catalog,

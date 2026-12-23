@@ -1,5 +1,5 @@
 //! Đổi tên và Ngoại hình (docs/rules/profile.md): hai dòng nhóm "Nhân vật" của menu ba gạch, như game gốc
-//! 1.2.0/1.2.1, trả bằng Kim, Xu hay Xu khóa [project đặt: giá, loại tiền, tắt bật]. Luật thuần ở đây; tên trùng do
+//! 1.2.0/1.2.1, trả bằng Kim hay Xu [project đặt: giá, loại tiền, tắt bật]. Luật thuần ở đây; tên trùng do
 //! database chặn (chỉ mục `characters_name`), gói và cập nhật người khác thấy: `game_server::handlers::profile`.
 
 mod config;

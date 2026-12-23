@@ -39,8 +39,6 @@ pub enum SmithError {
     FuseTooHigh,
     NoStoneItem,
     NoKim,
-    /// Phí Xu khóa: thiếu thì lấy cả Xu.
-    NoXu,
     /// `currency`: tên tiền (`names.currency.*`).
     NoCurrency {
         currency: Currency,
@@ -197,7 +195,6 @@ impl Msg for SmithError {
             Self::FuseTooHigh => "smith.fuse_too_high",
             Self::NoStoneItem => "smith.no_stone_item",
             Self::NoKim => "smith.no_kim",
-            Self::NoXu => "smith.no_xu",
             Self::NoCurrency { .. } => "smith.no_currency",
             Self::PlusMaxed { .. } => "smith.plus_maxed",
             Self::PlusLevelCap { .. } => "smith.plus_level_cap",
@@ -336,7 +333,6 @@ impl Msg for SmithError {
             | Self::FuseTooHigh
             | Self::NoStoneItem
             | Self::NoKim
-            | Self::NoXu
             | Self::ReelementMixed
             | Self::RingSameTier
             | Self::CharmSameKind
@@ -563,10 +559,6 @@ fn list_text(items: &[(u16, String)]) -> String {
 /// Một dòng của báo giá (gói SmithQuote).
 #[derive(Debug, Clone, PartialEq, Eq, EnumIter)]
 pub enum SmithLine {
-    /// Phí Xu khóa, thiếu thì lấy cả Xu.
-    FeeXuKhoa {
-        fee: u64,
-    },
     /// `currency`: tên tiền (`names.currency.*`).
     Fee {
         fee: u64,
@@ -699,7 +691,6 @@ pub enum SmithLine {
 impl Msg for SmithLine {
     fn key(&self) -> &'static str {
         match self {
-            Self::FeeXuKhoa { .. } => "smith.line.fee_xu_khoa",
             Self::Fee { .. } => "smith.line.fee",
             Self::Kim { .. } => "smith.line.kim",
             Self::Rate { .. } => "smith.line.rate",
@@ -738,7 +729,6 @@ impl Msg for SmithLine {
 
     fn args(&self) -> Vec<(&'static str, String)> {
         match self {
-            Self::FeeXuKhoa { fee } => vec![("fee", amount_text(*fee))],
             Self::Fee { fee, .. } => {
                 vec![("fee", amount_text(*fee))]
             }

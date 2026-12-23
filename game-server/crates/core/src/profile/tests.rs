@@ -62,13 +62,16 @@ fn prices_over_the_cap_are_reported() {
 #[test]
 fn an_unknown_currency_is_reported() {
     let mut c = cat();
-    c.profile.look_currency = 3;
-    let mut problems = Vec::new();
-    config::problems(&c, &mut problems);
-    assert_eq!(
-        problems,
-        vec!["profile: look_currency phải là 0 (Xu), 1 (Xu khóa) hay 2 (Kim)".to_string()]
-    );
+    // 1 từng là loại tiền thứ ba (đã bỏ): cũng là mã lạ.
+    for code in [3, 1] {
+        c.profile.look_currency = code;
+        let mut problems = Vec::new();
+        config::problems(&c, &mut problems);
+        assert_eq!(
+            problems,
+            vec!["profile: look_currency phải là 0 (Xu) hay 2 (Kim)".to_string()]
+        );
+    }
 }
 
 #[test]
@@ -76,11 +79,10 @@ fn each_feature_pays_in_its_own_currency() {
     let mut c = cat();
     c.profile.rename_currency = Currency::Xu as u8;
     c.profile.rename_price = 5_000_000;
-    c.profile.look_currency = Currency::XuKhoa as u8;
-    c.profile.look_price = 20_000;
+    c.profile.look_currency = Currency::Kim as u8;
+    c.profile.look_price = 1_001;
     let mut p = player(1_000);
     p.character.xu = 5_000_000;
-    p.character.xu_khoa = 19_999;
     assert_eq!(
         rename(&c, &mut p, "TenMoi01", &mut Outcome::default()),
         Ok((Currency::Xu, 5_000_000))
@@ -89,16 +91,16 @@ fn each_feature_pays_in_its_own_currency() {
     assert_eq!(
         change_look(&c, &mut p, [0, 0, 3, 4], &mut Outcome::default()),
         Err(CommonError::NoMoney {
-            currency: Currency::XuKhoa
+            currency: Currency::Kim
         }
         .into())
     );
-    p.character.xu_khoa = 20_000;
+    p.character.kim = 1_001;
     assert_eq!(
         change_look(&c, &mut p, [0, 0, 3, 4], &mut Outcome::default()),
-        Ok((Currency::XuKhoa, 20_000))
+        Ok((Currency::Kim, 1_001))
     );
-    assert_eq!((p.character.xu_khoa, p.character.kim), (0, 1_000));
+    assert_eq!((p.character.xu, p.character.kim), (0, 0));
 }
 
 #[test]

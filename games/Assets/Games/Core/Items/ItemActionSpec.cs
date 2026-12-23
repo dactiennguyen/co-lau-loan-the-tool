@@ -33,14 +33,13 @@ namespace Games.Core.Items
         // docs/app/inventory.md#4-dùng-từng-nút
         public static class OpenFee
         {
-            public const int Free = 0, Enough = 1, NoXuLock = 2, NoXu = 3;
-            public const int CurrencyXu = 1, CurrencyXuLock = 0;
+            public const int Free = 0, Enough = 1, NoXu = 3;
+            /// <summary>Mã loại tiền của phí như server gửi (OpenFees): 0 là Xu. Loại khác (2 Kim) client không hỏi, server tự kiểm.</summary>
+            public const int CurrencyXu = 0;
             public static string Ask => L.T("item.open_fee.ask");
             public static string AskMid => L.T("item.open_fee.ask_mid");
             public static string AskEnd => L.T("item.open_fee.ask_end");
             public static string Xu => L.T("common.currency.xu");
-            public static string XuLock => L.T("common.currency.xu_locked");
-            public static string NoXuLockText => L.T("item.open_fee.no_xu_locked");
             public static string NoXuText => L.T("item.open_fee.no_xu");
             public static string NoXuNoTopUpText => L.T("item.open_fee.no_xu_no_topup");
             public static string Yes => L.T("common.button.yes");

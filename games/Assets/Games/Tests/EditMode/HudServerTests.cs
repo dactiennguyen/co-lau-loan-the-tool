@@ -46,7 +46,7 @@ namespace Games.Tests
         static CharacterInfo Info() => new CharacterInfo
         {
             Character = new CharacterBlock { Name = "Kiếm Khách", Element = 1, Level = 12, Appearance = new byte[6] },
-            Exp = 50, ExpNext = 200, Hp = 150, MaxHp = 300, Xu = 98_765, XuLock = 4_321, Kim = 55, Potential = 3, SkillPoints = 2,
+            Exp = 50, ExpNext = 200, Hp = 150, MaxHp = 300, Xu = 98_765, Kim = 55, Potential = 3, SkillPoints = 2,
             Attributes = new uint[] { 40, 11, 22, 33 }, Attack = 70, Defense = 20, Accuracy = 15, Evasion = 9, Crit = 6,
             GoldBar = 8650, GoldBarCap = 10_000,
         };
@@ -226,7 +226,7 @@ namespace Games.Tests
 
             Assert.AreEqual((150L, 300L, 25f), (s.Character.Hp, s.Character.MaxHp, s.Character.ExpPercent));
             Assert.AreEqual((8650L, 10_000L), (s.Character.GoldBar, s.Character.GoldBarCap), "thanh vàng của CharacterInfo (giao thức 15)");
-            Assert.AreEqual((98_765L, 4_321L, 55L), (s.Money.Xu, s.Money.XuLock, s.Money.Kim));
+            Assert.AreEqual((98_765L, 55L), (s.Money.Xu, s.Money.Kim));
             Assert.AreEqual((3, 2), (s.Character.Potential, s.Character.SkillPoints));
             CollectionAssert.AreEqual(new[] { 40, 22, 11, 33 }, s.Character.Attributes, "client: Cường Lực, Nội Lực, Thân Pháp, Thể Lực");
             Assert.AreEqual(AttributeSpec.Names[1], "Nội Lực");

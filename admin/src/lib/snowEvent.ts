@@ -117,7 +117,7 @@ export function materialError(r: SnowRecipe, k: number): string | null {
 }
 
 /** Một loại hộp dưới dạng hộp của màn Mở hộp: mở không mất phí, không đòi cấp. */
-export const recipeBox = (r: SnowRecipe): OpenDef => ({ item: r.item, fee: 0, currency: 1, level: 0, gifts: r.gifts })
+export const recipeBox = (r: SnowRecipe): OpenDef => ({ item: r.item, fee: 0, currency: 0, level: 0, gifts: r.gifts })
 
 /**
  * Các bảng mốc hộp, mỗi bảng một hộp (`item` của mốc): mọi hộp (0) trước nếu có mốc nào, rồi mọi hộp trong công thức (kể cả

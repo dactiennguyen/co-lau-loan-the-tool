@@ -301,7 +301,7 @@ namespace Games.Tests
                 Settle(root);
                 Assert.IsTrue(nonBox.gameObject.activeInHierarchy);
                 Assert.AreEqual(1, nonBox.color.a, 1e-4f);
-                Assert.AreEqual(31, hud.State.Auto.PickKinds, "mặc định nhặt mọi loại");
+                Assert.AreEqual(AutoPickKinds.All, hud.State.Auto.PickKinds, "mặc định nhặt mọi loại");
                 Assert.IsFalse(HasText(root, "Chỉ tự dừng khi hết giờ tự động."), "ô thua thay dòng này");
                 InputField loss = Find<InputField>(root, "LossLimit");
                 Assert.AreEqual("10", loss.text, "mặc định thua 10 trận thì dừng");

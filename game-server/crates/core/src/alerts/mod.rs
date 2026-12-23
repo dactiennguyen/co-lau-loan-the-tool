@@ -11,7 +11,7 @@ use strum::EnumIter;
 use crate::action::Msg;
 use crate::data::Catalog;
 use crate::history::ActionKind;
-use crate::wallet::{MONEY_KIM, MONEY_XU, MONEY_XU_KHOA};
+use crate::wallet::{MONEY_KIM, MONEY_XU};
 
 /// Một giờ, ms.
 pub const HOUR_MS: u64 = 3_600_000;
@@ -27,9 +27,9 @@ pub const EXACT_MAX: u64 = 3_000;
 /// Luật cảnh báo. Database lưu `code()`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, EnumIter)]
 pub enum AlertRule {
-    /// Lãi Xu, Xu khóa, Kim trong một giờ hay một ngày quá ngưỡng (không kể quản trị viên, Chợ trời, thư).
+    /// Lãi Xu, Kim trong một giờ hay một ngày quá ngưỡng (không kể quản trị viên, Chợ trời, thư).
     Money,
-    /// Nhận Xu, Xu khóa, Kim qua Chợ trời và thư trong một ngày quá ngưỡng.
+    /// Nhận Xu, Kim qua Chợ trời và thư trong một ngày quá ngưỡng.
     Transfer,
     /// EXP mỗi giờ gấp nhiều lần người cùng nhóm cấp.
     ExpRate,
@@ -234,13 +234,10 @@ pub struct AlertRules {
     /// Lãi trong 1 giờ / 24 giờ, không kể nguồn `admin`, `market`, `mail`, `mail_send`.
     pub xu_hour: u64,
     pub xu_day: u64,
-    pub xu_khoa_hour: u64,
-    pub xu_khoa_day: u64,
     pub kim_hour: u64,
     pub kim_day: u64,
     /// Nhận qua Chợ trời và thư (`market`, `mail`, `mail_send`) trong 24 giờ.
     pub transfer_xu_day: u64,
-    pub transfer_xu_khoa_day: u64,
     pub transfer_kim_day: u64,
     /// EXP (trận thắng và EXP ngoài trận, không kể quản trị viên) trong chừng này phút gần nhất (10–1440).
     pub exp_window_minutes: u32,
@@ -320,12 +317,9 @@ impl Default for AlertRules {
             high_multiple: 3.0,
             xu_hour: 5_000_000,
             xu_day: 30_000_000,
-            xu_khoa_hour: 2_000_000,
-            xu_khoa_day: 10_000_000,
             kim_hour: 1_000,
             kim_day: 5_000,
             transfer_xu_day: 20_000_000,
-            transfer_xu_khoa_day: 10_000_000,
             transfer_kim_day: 5_000,
             exp_window_minutes: 60,
             exp_percentile: 95,
@@ -364,7 +358,7 @@ impl Default for AlertRules {
 
 impl AlertRules {
     /// (món tiền, tên ngắn, ngưỡng 1 giờ, ngưỡng 24 giờ, ngưỡng chuyển 24 giờ).
-    fn money(&self) -> [(u32, &'static str, u64, u64, u64); 3] {
+    fn money(&self) -> [(u32, &'static str, u64, u64, u64); 2] {
         [
             (
                 MONEY_XU,
@@ -372,13 +366,6 @@ impl AlertRules {
                 self.xu_hour,
                 self.xu_day,
                 self.transfer_xu_day,
-            ),
-            (
-                MONEY_XU_KHOA,
-                "xuKhoa",
-                self.xu_khoa_hour,
-                self.xu_khoa_day,
-                self.transfer_xu_khoa_day,
             ),
             (
                 MONEY_KIM,
@@ -474,7 +461,7 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MoneyNet {
     pub character_id: i64,
-    /// 40 Xu, 41 Xu khóa, 42 Kim.
+    /// 40 Xu, 42 Kim.
     pub item_id: u32,
     pub source: String,
     pub hour: i64,
@@ -765,7 +752,6 @@ fn bump(ratio: f64, high_multiple: f64, base: Severity) -> Severity {
 fn currency_of(item: u32) -> &'static str {
     match item {
         MONEY_XU => "xu",
-        MONEY_XU_KHOA => "xuKhoa",
         _ => "kim",
     }
 }

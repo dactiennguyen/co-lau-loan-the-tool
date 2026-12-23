@@ -14,14 +14,13 @@ import { ChooseBoxForm } from './ChooseBoxForm'
 import { QUALITY_COLORS, QUALITY_NAMES, itemName as nameOf } from '@/lib/constants'
 import type { ItemDef, OpenDef, OpenGift } from '@/types'
 import { keyed, type Keyed } from '@/lib/keyed'
-import { CURRENCIES, MONEY, OPEN_LIMITS, RARE_JUMP, expectedValue, feeValue, giftKey, giftProblem, giftValue, share, shares, totalWeight, usesMarket } from './openMath'
+import { CURRENCY_OPTIONS, MONEY, OPEN_LIMITS, RARE_JUMP, expectedValue, feeValue, giftKey, giftProblem, giftValue, share, shares, totalWeight, usesMarket } from './openMath'
 import { MARKET_DAYS, usePrices } from './usePrices'
 import { MARKET_NOTE, dropKey, money, pct, withMissing } from './openText'
 import { OneIn, RateLegend, barColor } from '@/components/config/Explain'
 import { RollItems, gearPresets, useItemDefs } from '@/pages/drops/RollItems'
 import { GAME } from '@/theme'
 
-const CURRENCY_OPTIONS = CURRENCIES.map((label, value) => ({ value, label }))
 const QUALITY_OPTIONS = QUALITY_NAMES.map((label, value) => ({ value, label }))
 
 /**
@@ -205,14 +204,12 @@ export function BoxEditor({ b, at, extra, giftsOnly }: { b: Boxes; at: number; e
       render: (_, g, i) => {
         if (g.item != null && MONEY.has(g.item)) return <Hint>tiền vào ví</Hint>
         const rate = lockOf(g, LOCK_SCALE)
-        const leak = !!box && box.fee > 0 && box.currency === 1 && rate < LOCK_SCALE
         return (
           <LockCell
             mode={lockMode(g)}
             rate={rate}
             autoLabel="Mặc định"
             label={`Khóa giao dịch quà ${i + 1}`}
-            warning={leak ? 'Phí Xu khóa mà quà ra không khóa: người chơi đổi được Xu khóa ra đồ bán được' : null}
             pins={pins}
             pinKey={`open-${pinGroup}-lock-${i}`}
             onMode={(m) => setGift(i, (x) => setLockMode(x, m))}
@@ -359,7 +356,7 @@ export function BoxEditor({ b, at, extra, giftsOnly }: { b: Boxes; at: number; e
             title={
               <span>
                 Kỳ vọng mỗi lần mở: {ev.rough ? <b>ước </b> : ''}
-                <b>{money(ev.value)} Xu</b> theo giá cửa hàng mua lại, không có thì giá rẻ nhất ở cửa hàng NPC (Xu, Xu khóa
+                <b>{money(ev.value)} Xu</b> theo giá cửa hàng mua lại, không có thì giá rẻ nhất ở cửa hàng NPC (Xu
                 tính thẳng{kim ? `, 1 Kim = ${money(kim)} Xu theo Đổi Kim` : ''}; không có giá nào thì lấy trung vị Chợ trời {MARKET_DAYS} ngày)
                 {box.fee > 0 ? ` · phí ${money(fee)} Xu (${fee ? pct((ev.value * 100) / fee) : '—'})` : ' · không phí'}
                 {box.fee > 0 && ev.value > fee ? ' · kỳ vọng cao hơn phí' : ''}

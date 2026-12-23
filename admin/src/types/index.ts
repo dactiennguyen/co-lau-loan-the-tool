@@ -119,7 +119,6 @@ export interface PlayerRow {
   /** 1 Hỏa, 2 Lôi, 4 Thủy. */
   element: number;
   xu: number;
-  xuKhoa: number;
   kim: number;
   goldBar: number;
   /** Tài khoản đang bị khoá. */
@@ -187,7 +186,6 @@ export interface Character {
   expToNext: number;
   hp: number;
   xu: number;
-  xuKhoa: number;
   kim: number;
   map: number;
   mapName: string;
@@ -566,7 +564,7 @@ export interface MapBossDef {
   last_hit?: RoamPick[];
 }
 
-/** Một món có thể ra trong một phần quà của boss lang thang (mã 40–42 là tiền). */
+/** Một món có thể ra trong một phần quà của boss lang thang (mã 40, 42 là tiền). */
 export interface RoamPick {
   item: number;
   qty: number;
@@ -621,7 +619,7 @@ export interface MapBossesStatus {
 // ---- Sự kiện cả server (GET /events, docs/rules/admin.md#sự-kiện) ----
 
 export interface Percents {
-  xuKhoaPercent: number;
+  xuPercent: number;
   expPercent: number;
   dropPercent: number;
 }
@@ -631,7 +629,7 @@ export interface ScheduledEvent {
   name: string;
   startMs: number;
   endMs: number;
-  xuKhoaPercent: number | null;
+  xuPercent: number | null;
   expPercent: number | null;
   dropPercent: number | null;
   status: "active" | "upcoming" | "past";
@@ -643,7 +641,7 @@ export interface Events {
   /** Lớn nhất của mức gốc và các sự kiện đang trong giờ. */
   effective: Percents;
   schedule: ScheduledEvent[];
-  xuKhoaDefault: number;
+  xuDefault: number;
   min: number;
   max: number;
   version: number;
@@ -654,7 +652,7 @@ export interface ScheduleReq {
   name: string;
   startMs: number;
   endMs: number;
-  xuKhoaPercent?: number | null;
+  xuPercent?: number | null;
   expPercent?: number | null;
   dropPercent?: number | null;
   version?: number;
@@ -679,7 +677,6 @@ export interface MailReq {
   title: string;
   body: string;
   xu: number;
-  xuKhoa: number;
   kim: number;
   items: MailItemReq[];
   dedupKey: string;
@@ -702,7 +699,6 @@ export interface EditReq {
   y?: number;
   quest?: { id: number; step: number; progress: number };
   xu?: number;
-  xuKhoa?: number;
   kim?: number;
   /** Danh vọng 0…2.000.000.000. */
   fame?: number;
@@ -1014,7 +1010,7 @@ export interface ChestEntry {
   weight: number;
   min: number;
   max: number;
-  /** Phần ra không khóa (0..1); tiền luôn 0 (chọn Xu hay Xu khóa bằng mã). */
+  /** Phần ra không khóa (0..1); tiền luôn 0. */
   unlocked?: number;
 }
 
@@ -1130,7 +1126,6 @@ export interface ExpectRow {
 export interface Expect {
   band: [number, number] | null;
   rows: ExpectRow[];
-  xuKhoa: number;
   xu: number;
   items: number;
   anyItem: number;
@@ -1147,7 +1142,7 @@ export interface DropPreview {
   mob: number;
   name: string;
   level: number;
-  rates: { xuKhoaPercent: number; dropPercent: number };
+  rates: { xuPercent: number; dropPercent: number };
   /** Người chơi cao hơn quái quá số cấp này thì trận thắng không rơi gì (`[battle] reward_max_gap`). */
   rewardMaxGap: number;
   current: Expect;
@@ -1155,8 +1150,8 @@ export interface DropPreview {
 }
 
 // Cửa hàng (PUT /config/shops, /config/kim_exchange), dạng world.toml.
-/** 0 Xu, 1 Xu khóa, 2 Kim. */
-export type Currency = 0 | 1 | 2;
+/** 0 Xu, 2 Kim. */
+export type Currency = 0 | 2;
 
 export interface ShopRowDef {
   slot: number;
@@ -1186,7 +1181,6 @@ export interface ExchangeRules {
   npc: number;
   kim: number;
   xu: number;
-  xu_khoa: number;
 }
 
 export interface ShopNpc {
@@ -1203,7 +1197,7 @@ export interface BattleDrop {
   name: string;
   qty: number;
   quality: number;
-  /** Khóa giao dịch (đồ nhặt lên khóa, Xu khóa). Trận ghi trước 10/12/2026: đồ đều là khóa. */
+  /** Khóa giao dịch (đồ nhặt lên khóa; tiền luôn `false`). Trận ghi trước 10/12/2026: đồ đều là khóa. */
   locked: boolean;
 }
 
@@ -1226,7 +1220,7 @@ export interface BattleLog {
   drops: BattleDrop[];
   rolled: boolean;
   dropPercent: number;
-  xuKhoaPercent: number;
+  xuPercent: number;
 }
 
 export interface ItemLog {
@@ -1344,7 +1338,6 @@ export interface ActionLog {
   /** Số đã bốc 0..100 (thành công khi nhỏ hơn `rate`). */
   roll: number | null;
   xu: number;
-  xuKhoa: number;
   kim: number;
   materials: ActionItem[];
   received: ActionItem[];
@@ -1383,7 +1376,6 @@ export interface ActionGroup {
   high: number | null;
   ok: boolean;
   xu: number;
-  xuKhoa: number;
   kim: number;
 }
 
@@ -1511,8 +1503,8 @@ export interface CurveRow {
   mob: number;
   name: string;
   level: number;
-  current: { xuKhoa: number; items: number };
-  draft: { xuKhoa: number; items: number } | null;
+  current: { xu: number; items: number };
+  draft: { xu: number; items: number } | null;
 }
 
 export interface ConfigExport {
@@ -1643,7 +1635,6 @@ export interface GiftCode {
   title: string;
   body: string;
   xu: number;
-  xu_khoa: number;
   kim: number;
   items: GiftItem[];
   /** Kết thúc, giờ Việt Nam: `yyyy-MM-dd HH:mm`, hay `yyyy-MM-dd` (hết ngày đó); không có là vĩnh viễn. */
@@ -1722,7 +1713,6 @@ export interface MailRow {
   read: boolean;
   claimed: boolean;
   xu: number;
-  xuKhoa: number;
   kim: number;
   items: Item[];
 }
@@ -1783,7 +1773,7 @@ export interface CharmStep {
   rates: number[];
   /** Phí mỗi lần. */
   fee: number;
-  /** Loại tiền của phí; không đặt là Xu khóa (thiếu thì lấy cả Xu). */
+  /** Loại tiền của phí; không đặt là Xu. */
   fee_currency?: Currency;
   /** Số bùa trả lại khi thất bại, ít hơn số bùa nhiều nhất. */
   keep: number;
@@ -1925,8 +1915,6 @@ export interface CraftDef {
   name: string;
   inputs: ItemQty[];
   xu: number;
-  /** Phí trả bằng Xu khóa hoặc Xu (Bậc I); trả Xu khóa thì món ra khoá giao dịch. */
-  xu_khoa: boolean;
   level: number;
   rate: number;
   output: CraftOutput;
@@ -1939,7 +1927,7 @@ export interface CraftDef {
   quality_weights: number[];
   /** Món ra luôn khoá (bản cũ của `lock_rate`). */
   locked: boolean;
-  /** Tỉ lệ món ra khoá, phần vạn (10 000 = luôn khoá); trống thì theo `locked`. Trả Xu khóa, dùng nguyên liệu khoá vẫn luôn khoá. */
+  /** Tỉ lệ món ra khoá, phần vạn (10 000 = luôn khoá); trống thì theo `locked`. Dùng nguyên liệu khoá của `lock_from` vẫn luôn khoá. */
   lock_rate?: number | null;
   /** Lấy phải bản khoá của các nguyên liệu này thì món ra khoá (cánh, Băng Kiếm: Kim Thạch 9, Huyết Thạch 10). */
   lock_from: number[];
@@ -1955,7 +1943,7 @@ export interface LuckyPrize {
   lock_rate?: number;
 }
 
-/** Một món của mốc lượt lật; tiền (40–42) bỏ qua `locked`. */
+/** Một món của mốc lượt lật; tiền (40, 42) bỏ qua `locked`. */
 export interface LuckyMilestoneItem {
   item: number;
   qty: number;
@@ -2094,7 +2082,7 @@ export interface SnowStats {
 }
 
 export interface WelfareGift {
-  xu_khoa: number;
+  xu: number;
   items: RewardItem[];
 }
 
@@ -2127,10 +2115,7 @@ export interface DailyDef {
 export interface DailyReward {
   level: number;
   exp: number;
-  /** Xu khóa. */
   xu: number;
-  /** Xu thường (chủ game thêm 12/12); server cũ không gửi thì coi là 0. */
-  plain_xu?: number;
 }
 
 export interface DailyRules {
@@ -2142,7 +2127,7 @@ export interface DailyRules {
   quest: DailyDef[];
 }
 
-/** Một món của ô ngẫu nhiên (core `boss::PrizePick`): vật phẩm, hay tiền 40 Xu / 41 Xu khóa (Kim không nhận). */
+/** Một món của ô ngẫu nhiên (core `boss::PrizePick`): vật phẩm, hay tiền 40 Xu (Kim không nhận). */
 export interface BossPrizePick {
   item: number;
   /** Số lượng bốc đều trong `min..=max`: vật phẩm tới 65.535, tiền tới 10^12. */
@@ -2162,7 +2147,6 @@ export interface BossPrizeDraw {
 
 export interface BossPrize {
   xu: number;
-  xu_khoa: number;
   items: RewardItem[];
   /** Các ô ngẫu nhiên, bốc riêng từng người lúc boss chết; server không gửi khi trống. */
   random?: BossPrizeDraw[];
@@ -2230,7 +2214,6 @@ export interface Ranking {
 // Thống kê mã quà tặng (GET /gift-codes/stats).
 export interface GiftMoney {
   xu: number
-  xuKhoa: number
   kim: number
   /** Tổng số lượng vật phẩm. */
   items: number
@@ -2303,7 +2286,7 @@ export interface OpenGearGift {
   pools: OpenGearPool[];
 }
 
-/** Một phần quà, chọn theo `weight`: đúng một trong `item` (hay tiền 40–42, số lượng bốc đều `min..=max`) và `gear`. */
+/** Một phần quà, chọn theo `weight`: đúng một trong `item` (hay tiền 40, 42, số lượng bốc đều `min..=max`) và `gear`. */
 export interface OpenGift {
   weight: number;
   item?: number;
@@ -2320,7 +2303,7 @@ export interface OpenGift {
 export interface OpenDef {
   item: number;
   fee: number;
-  /** 0 Xu, 1 Xu khóa, 2 Kim. */
+  /** 0 Xu, 2 Kim. */
   currency: number;
   /** Cấp nhân vật thấp nhất được mở; 0 là không đòi. */
   level: number;

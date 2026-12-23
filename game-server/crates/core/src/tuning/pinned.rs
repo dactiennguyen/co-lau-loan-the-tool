@@ -1,7 +1,7 @@
 //! Ô chỉ sửa được trong `world.toml` của các mục thêm 08/12 (docs/rules/admin.md#trận-nhân-vật-tự-động-năng-động-đấu-trường-sứ-quân):
 //! mã bản đồ, NPC, quái, chỗ đứng, chữ dòng menu NPC (server so dòng người chơi chọn với chữ này), số mà client Unity cũng
 //! giữ (`RemoteBattleSpec.RageFull`, `MobSkillLevel`, `ArenaSpec.DuelLevel`, `InviteSeconds`), mã và số cấp của Binh pháp,
-//! mã và món của Quân nhu, số ải Tiễu phỉ, `xu_khoa_percent` của `[ground]` (mức gốc Xu khóa do trang Sự kiện giữ), tên hệ
+//! mã và món của Quân nhu, số ải Tiễu phỉ, `xu_percent` của `[ground]` (mức gốc % Xu do trang Sự kiện giữ), tên hệ
 //! (`[[element]] name`: client Unity tự vẽ tên hệ, server chỉ dùng trong lời Pháp sư). Bản sửa luôn lấy các ô này của `world.toml` (`Patch::apply`), nên bản đã lưu vẫn
 //! áp dụng được khi world.toml đổi các ô đó; `PUT /config/{key}` gửi ô khác world.toml thì bị từ chối (`locked`).
 
@@ -217,11 +217,11 @@ pub(super) fn siege(v: &SiegeRules, d: &SiegeRules) -> SiegeRules {
     }
 }
 
-/// `xu_khoa_percent` chỉ là mức gốc lúc server chưa lưu cấu hình sự kiện (`server::events::Events::new`); mức đang chạy do
+/// `xu_percent` chỉ là mức gốc lúc server chưa lưu cấu hình sự kiện (`server::events::Events::new`); mức đang chạy do
 /// trang Sự kiện sửa (`PUT /events`, lưu ở `config_versions` khoá `events`), nên bản sửa `ground` không đổi số này.
 pub(super) fn ground(v: &GroundRules, d: &GroundRules) -> GroundRules {
     GroundRules {
-        xu_khoa_percent: d.xu_khoa_percent,
+        xu_percent: d.xu_percent,
         ..*v
     }
 }

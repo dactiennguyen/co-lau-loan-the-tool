@@ -368,7 +368,7 @@ kỹ năng học trước không có, khác hệ hay quay vòng; quái tỷ thí
   `[[quest]]`; cấp không quá cấp tối đa; chỗ đến chung nằm trong mọi bản đồ không `closed`.
 - Vật phẩm: `stack` > 0; trang bị có `stack = 1`; không vừa dùng được vừa mặc được; `use` phải có công dụng,
   `hp_percent` ≤ 100, `exp_hours` không đi cùng `hp`, `hp_percent`, `mp`; búa sửa đồ, đá không mặc hay dùng được;
-  `stone` ≤ 12; không dùng mã 40–42 (tiền); `sell` không cao hơn `price` (khi có giá); món NPC bán phải có giá.
+  `stone` ≤ 12; không dùng mã 40, 42 (tiền) và 41 (loại tiền đã bỏ); `sell` không cao hơn `price` (khi có giá); món NPC bán phải có giá.
 - Kỹ năng: `max_level` > 0; mảng theo cấp phải là một số hoặc đủ `max_level` số; cấp nhân vật trong 1..=cấp tối đa;
   phần trăm không quá 100; số vùng, quân, hàng vừa bàn 8 × 8 (`min ≤ max`); mỗi kỹ năng một cách tác động lên bàn; phải
   có ít nhất một hiệu ứng.

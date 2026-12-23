@@ -72,7 +72,6 @@ pub(super) fn player(cat: &Catalog) -> Player {
         exp: 1234,
         hp: 150,
         xu: 98_765,
-        xu_khoa: 4_321,
         kim: 55,
         map: 1,
         x: 300,
@@ -187,7 +186,7 @@ fn battle(cat: &Catalog) -> Battle {
 fn character_info_bag_equipment_skills_quests() {
     let cat = Catalog::sample();
     let p = player(&cat);
-    check("CharacterInfo", &info_body(&cat, &p, 0), "000d4b69e1babf6d204b68c3a1636801000c01020304050100000000000004d200000000000002bc000000960000008400000000000181cd0001012c00c800000003000400030002000100000002000000180000000d0000000c000000160000001b00000006000000270000001a0000000600000000000010e100000000000000370000000000000000000000000000000000000000000021ca0000000000002710");
+    check("CharacterInfo", &info_body(&cat, &p, 0), "000d4b69e1babf6d204b68c3a1636801000c01020304050100000000000004d200000000000002bc000000960000008400000000000181cd0001012c00c800000003000400030002000100000002000000180000000d0000000c000000160000001b00000006000000270000001a0000000600000000000000370000000000000000000000000000000000000000000021ca0000000000002710");
     check("Bag", &bag_body(&cat, 42, &p.bag), "2a020000000001001042c3ac6e68206dc3a175206e68e1bb8f000500000000000300000003000b4b69e1babf6d2067e1bb97000101020401010500000004");
     // Túi vải mở thêm 12 ô: chỉ byte sức chứa đổi (0x36 = 54).
     check("Bag54", &bag_body(&cat, 54, &p.bag), "36020000000001001042c3ac6e68206dc3a175206e68e1bb8f000500000000000300000003000b4b69e1babf6d2067e1bb97000101020401010500000004");
@@ -418,10 +417,10 @@ fn shop_smith_and_kim() {
     );
     let q = Quote {
         ready: true,
-        text: "Phí 1.000 Xu khóa, tỉ lệ 80%".into(),
+        text: "Phí 1.000 Xu, tỉ lệ 80%".into(),
         rate: 80,
         fee: 1000,
-        fee_currency: Currency::XuKhoa,
+        fee_currency: Currency::Xu,
         kim: 0,
         preview: vec![Grant {
             item_id: 3,
@@ -435,7 +434,7 @@ fn shop_smith_and_kim() {
         }],
         choices: Vec::new(),
     };
-    check("SmithQuote", &quote_body(&cat, Job::Upgrade, &q), "000100225068c3ad20312e303030205875206b68c3b3612c2074e1bb89206ce1bb87203830255000000000000003e80100000000000000000100000003000b4b69e1babf6d2067e1bb97000101030102010500000005");
+    check("SmithQuote", &quote_body(&cat, Job::Upgrade, &q), "0001001c5068c3ad20312e3030302058752c2074e1bb89206ce1bb87203830255000000000000003e80000000000000000000100000003000b4b69e1babf6d2067e1bb97000101030102010500000005");
     let d = Done {
         success: false,
         text: "Thất bại".into(),
@@ -459,20 +458,20 @@ fn shop_smith_and_kim() {
         "0100000c5468e1baa5742062e1baa169010400000003000b4b69e1babf6d2067e1bb97000101010102010500000003",
     );
     let menu = [Exchange {
-        option: 1,
+        option: 0,
         label: game_core::shops::ShopsNotice::ExchangeLabel {
             kim: 50,
             amount: "55.000".into(),
-            currency: Currency::XuKhoa,
+            currency: Currency::Xu,
         },
         kim: 50,
-        currency: Currency::XuKhoa,
+        currency: Currency::Xu,
         amount: 55_000,
     }];
     check(
         "KimMenu",
         &kim_menu_body(&cat, 102, &menu),
-        "00000066001748c6b0c6a16e67204cc3a36f205472e1baa76e2042c3a10016436f6e206d75e1bb916e20c491e1bb95692067c3ac2e0101001d3530204b696d206e68e1baad6e2035352e303030205875206b68c3b361000000000000003201000000000000d6d8",
+        "00000066001748c6b0c6a16e67204cc3a36f205472e1baa76e2042c3a10016436f6e206d75e1bb916e20c491e1bb95692067c3ac2e010000173530204b696d206e68e1baad6e2035352e303030205875000000000000003200000000000000d6d8",
     );
 }
 
@@ -516,8 +515,7 @@ fn mail() -> Mail {
         expires_at: Some(1_000_000 + 86_400_000),
         read: false,
         claimed: false,
-        xu: 0,
-        xu_khoa: 500,
+        xu: 500,
         kim: 2,
         items: vec![MailItem {
             item_id: 3,
@@ -542,7 +540,7 @@ fn mail_packets() {
     let now = 2_000_000;
     check("MailList", &list_body(&[m.clone(), read], now), "02000000000000000c00095175c3a020626f7373000c48e1bb87205468e1bb916e670001000000000000000f42400000000005359e40000000000000000d00095175c3a020626f7373000c48e1bb87205468e1bb916e670101010000000000000f42400000000000000000");
     check("MailNew", &new_body(&m, now), "000000000000000c00095175c3a020626f7373000c48e1bb87205468e1bb916e670001000000000000000f42400000000005359e40");
-    check("MailContent", &content_body(&cat, &m, now), "000000000000000c00095175c3a020626f737300195068e1baa76e207468c6b0e1bb9f6e67207468616d20676961000c48e1bb87205468e1bb916e670000000000000000000000000000000001f400000000000000020100000003000b4b69e1babf6d2067e1bb97000101000401010500000002");
+    check("MailContent", &content_body(&cat, &m, now), "000000000000000c00095175c3a020626f737300195068e1baa76e207468c6b0e1bb9f6e67207468616d20676961000c48e1bb87205468e1bb916e67000000000000000001f400000000000000020100000003000b4b69e1babf6d2067e1bb97000101000401010500000002");
     check("MailClaimed", &result_body(12, true), "000000000000000c01");
     check("MailUnread", &unread_body(true), "01");
 }
@@ -742,10 +740,10 @@ fn daily_packets() {
             &cat,
             &News::Done {
                 name: "Diệt quái".into(),
-                rewards: vec!["100 EXP".into(), "50 Xu khóa".into()],
+                rewards: vec!["100 EXP".into(), "50 Xu".into()],
             },
         ),
-        "02000c4469e1bb8774207175c3a16902000731303020455850000b3530205875206b68c3b361",
+        "02000c4469e1bb8774207175c3a1690200073130302045585000053530205875",
     );
     check(
         "DailyQuest(progress)",
@@ -818,7 +816,7 @@ fn welfare_packets() {
     let done = wf::check_in(&cat, &mut p, T, 0, &mut Outcome::default()).unwrap();
     let v = wf::view(&cat, &p, Some(T), T + 45 * 60_000);
     // Bảng quà chủ game chọn (admin production 12/12, mốc cấp 30/40 thêm Tẩy Tủy/Tẩy Kinh Đan 13/12): 8 quà ngày đều 1
-    // Tăng Kinh Nghiệm, mốc có cả Xu khóa và món.
+    // Tăng Kinh Nghiệm, mốc có cả Xu và món.
     check("WelfareInfo", &info_body(&cat, &v), "len:1260 head:0007323032362d313101141e00080000000001a1f9e692800800000000000000 fnv:0f942cdbe4afc9a4");
     check("WelfareResult(check-in)", &result_body(&done), "00010033c49069e1bb836d2064616e68206e67c3a0792032303a206e68e1baad6e20312054c4836e67204b696e68204e676869e1bb876d0200");
     let claimed = wf::Done {
@@ -847,15 +845,15 @@ fn open_packets() {
     check(
         "OpenFees",
         &fees_body(&Catalog::builtin()),
-        "00050000271300000000000001f4010000271400000000000007d00100000005000000000000138800\
+        "00050000271300000000000001f4000000271400000000000007d00000000005000000000000138800\
          000000060000000000003a98000000000c00000000000088b800",
     );
     let o = Opened {
         item: 10003,
-        gift: 41,
+        gift: 40,
         qty: 327,
         fee: 500,
-        currency: Currency::XuKhoa,
+        currency: Currency::Xu,
         plus: 0,
         element: 0,
         quality: 0,
@@ -866,8 +864,8 @@ fn open_packets() {
     check(
         "OpenResult",
         &result_body(&o),
-        "000027130000002900000147000000000000\
-         01f401",
+        "000027130000002800000147000000000000\
+         01f400",
     );
     // Hai Lam Thiết Bảo Rương ra cùng một Nón +12: gộp thành một dòng số lượng 2.
     let gear = Opened {
@@ -920,7 +918,7 @@ fn gear_and_craft_packets() {
     };
     check("ItemDetail", &detail_body(&cat, &d), "010700000132000c4e68e1baab6e205472c6a16e02030400010105000b54e1baa56e2063c3b46e670000000800000006");
     let one = std::slice::from_ref(game_core::craft::def(&cat, 10).unwrap());
-    check("CraftList", &list_body(&cat, one), "0001000a00000e4e68e1baab6e2042e1baad632049001564000000000000085c010200000256000f5175e1bab76e672042e1baad63203100180000026200144c696e68205468e1baa163682042e1baad6320310018000000000400150001");
+    check("CraftList", &list_body(&cat, one), "0001000a00000e4e68e1baab6e2042e1baad632049001564000000000000085c0200000256000f5175e1bab76e672042e1baad63203100180000026200144c696e68205468e1baa163682042e1baad6320310018000000000400150001");
     let c = Crafted {
         id: 10,
         times: 1,
@@ -1038,7 +1036,7 @@ fn lucky_packets() {
         &refused_body(0, 9, "Vui lòng chọn 1 ô để lật"),
         "00000900000021567569206cc3b26e67206368e1bb8d6e203120c3b420c491e1bb83206ce1baad74",
     );
-    // Giao thức 16: thưởng mốc, đợt đang diễn ra, đã lật 12 lượt, mốc 10 lượt (Xu khóa ×500) đã gửi.
+    // Giao thức 16: thưởng mốc, đợt đang diễn ra, đã lật 12 lượt, mốc 10 lượt (Xu ×500) đã gửi.
     use super::lucky::milestones_body;
     use game_core::lucky::{event_view, LuckyRules, Milestone, MilestoneItem};
     let r = LuckyRules {
@@ -1051,7 +1049,7 @@ fn lucky_packets() {
             need: 10,
             item: 0,
             items: vec![MilestoneItem {
-                item: 41,
+                item: 40,
                 qty: 500,
                 locked: true,
             }],
@@ -1067,7 +1065,7 @@ fn lucky_packets() {
     check(
         "LuckyMilestones",
         &milestones_body(&cat, &event_view(&r, &w, 2_000)),
-        "0200000000000003e800000000000023280000000c01000000030000000a01010000002900085875206b68c3b361000001f400",
+        "0200000000000003e800000000000023280000000c01000000030000000a01010000002800025875000001f400",
     );
 }
 
@@ -1142,7 +1140,7 @@ fn spend_packets() {
             id: 3,
             need: 10,
             item: 0,
-            items: vec![item(41, 500, true), item(1, 2, true)],
+            items: vec![item(40, 500, true), item(1, 2, true)],
         }],
         ..SpendRules::default()
     };
@@ -1161,12 +1159,12 @@ fn spend_packets() {
             need: 10,
             status: 1,
             items: vec![
-                (41, "Xu khóa".into(), 500, false),
+                (40, "Xu".into(), 500, false),
                 (1, cat.item_name(1), 2, true)
             ],
         }]
     );
-    check("SpendInfo", &body, "0200000000000003e80000000000002328000000000000000c004454c3ad6e68204b696d207469c3aa7520e1bb9f3a2043e1bbad612068c3a06e672e204d756120e1bb9f204368e1bba3207472e1bb9d69206b68c3b46e672074c3ad6e682e01000000030000000a01020000002900085875206b68c3b361000001f40000000001001042c3ac6e68206dc3a175206e68e1bb8f0000000201");
+    check("SpendInfo", &body, "0200000000000003e80000000000002328000000000000000c004454c3ad6e68204b696d207469c3aa7520e1bb9f3a2043e1bbad612068c3a06e672e204d756120e1bb9f204368e1bba3207472e1bb9d69206b68c3b46e672074c3ad6e682e01000000030000000a01020000002800025875000001f40000000001001042c3ac6e68206dc3a175206e68e1bb8f0000000201");
     check("SpendInfo(off)", &off_body(), "00");
     assert_eq!(info_body(&cat, &r, &s, 9_000), off_body(), "hết đợt");
     check("SpendClaim", &spend_claim(3), "00000003");

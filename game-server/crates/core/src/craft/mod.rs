@@ -49,14 +49,9 @@ fn list_text(cat: &Catalog, items: &[(u32, u16)]) -> String {
         .join(", ")
 }
 
-/// Loại tiền trả phí: Xu khóa khi công thức cho (`xu_khoa`) và đủ, không thì Xu (Xu khóa trước là project đặt, như
-/// "khoá dùng trước" của cánh, Băng Kiếm); `None` khi không đủ. Công thức không phí: Xu (không trừ gì).
-pub fn fee_currency(p: &Player, c: &CraftDef) -> Option<Currency> {
-    let ch = &p.character;
-    if c.xu_khoa && c.xu > 0 && wallet::balance(ch, Currency::XuKhoa) >= c.xu {
-        return Some(Currency::XuKhoa);
-    }
-    (wallet::balance(ch, Currency::Xu) >= c.xu).then_some(Currency::Xu)
+/// Đủ Xu cho phí một lần (công thức không phí: luôn đủ).
+fn can_pay(p: &Player, c: &CraftDef) -> bool {
+    wallet::balance(&p.character, Currency::Xu) >= c.xu
 }
 
 /// Đủ nguyên liệu (cộng mọi chồng trong túi) và phí cho một lần.
@@ -64,7 +59,7 @@ pub fn can_make(p: &Player, c: &CraftDef) -> bool {
     c.inputs
         .iter()
         .all(|&(id, q)| items::count(&p.bag, id) >= q as u32)
-        && fee_currency(p, c).is_some()
+        && can_pay(p, c)
 }
 
 fn lacking(cat: &Catalog, p: &Player, c: &CraftDef) -> GameError {
@@ -219,8 +214,8 @@ fn roll_quality(odds: &[u16; QUALITIES], rng: &mut Rng) -> u8 {
 }
 
 /// Chế một lần (`times` phải là 1): trả phí, bốc tỉ lệ; thành công thì mất `inputs` và nhận món, thất bại thì mất
-/// `fail_lose` (hay `inputs`). Nguyên liệu lấy bản khoá trước (`items::remove`). Món ra khoá theo `lock_rate` (`locked`), khi trả phí
-/// bằng Xu khóa, hay khi lấy phải bản khoá của `lock_from`. Thiếu chỗ cho món ra thì không làm gì.
+/// `fail_lose` (hay `inputs`). Nguyên liệu lấy bản khoá trước (`items::remove`). Món ra khoá theo `lock_rate` (`locked`),
+/// hay khi lấy phải bản khoá của `lock_from`. Thiếu chỗ cho món ra thì không làm gì.
 pub fn craft(
     cat: &Catalog,
     p: &mut Player,
@@ -241,10 +236,9 @@ pub fn craft(
     if times != 1 {
         return Err(CraftError::NoRecipe.into());
     }
-    let fee = match fee_currency(p, c) {
-        Some(fee) if can_make(p, c) => fee,
-        _ => return Err(lacking(cat, p, c)),
-    };
+    if !can_make(p, c) {
+        return Err(lacking(cat, p, c));
+    }
     let mut rng = Rng::new(seed);
     let roll = rng.below(100) as u32;
     let ok = roll < c.rate as u32;
@@ -261,9 +255,9 @@ pub fn craft(
     }
     let used_locked = locked_count(&p.bag, &c.lock_from) < locked_before;
     if c.xu > 0 {
-        wallet::pay(&mut p.character, fee, c.xu)?;
+        wallet::pay(&mut p.character, Currency::Xu, c.xu)?;
     }
-    let forced = used_locked || (c.xu > 0 && fee == Currency::XuKhoa);
+    let forced = used_locked;
     // Chỉ bốc khi tỉ lệ khoá lưng chừng và thành công, để công thức luôn khoá / không khoá giữ nguyên chuỗi số ngẫu nhiên.
     let locked = forced
         || match c.lock_odds() {
@@ -286,7 +280,7 @@ pub fn craft(
             rate: Some(c.rate as u32),
             // Công thức 100% không bốc (hạt giống 0): không ghi số.
             roll: random(c).then_some(roll).filter(|_| c.rate < 100),
-            spent: Spent::of(fee, c.xu),
+            spent: Spent::of(Currency::Xu, c.xu),
             materials: take
                 .iter()
                 .map(|&(item, q)| ActionItem::plain(item, q as u32))

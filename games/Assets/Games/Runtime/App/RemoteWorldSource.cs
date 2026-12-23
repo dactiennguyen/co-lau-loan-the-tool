@@ -131,7 +131,6 @@ namespace Games
                 s.Character.GoldBar = (long)Math.Min(info.GoldBar, long.MaxValue);
                 s.Character.GoldBarCap = (long)Math.Min(info.GoldBarCap, long.MaxValue);
                 s.Money.Xu = (long)info.Xu;
-                s.Money.XuLock = (long)info.XuLock;
                 s.Money.Kim = (long)info.Kim;
                 s.Character.Potential = (int)info.Potential;
                 s.Character.SkillPoints = (int)info.SkillPoints;
@@ -405,9 +404,8 @@ namespace Games
         public bool OpenWaiting => Opener != null && Opener.Waiting;
 
         /// <summary>
-        /// Bảng phí và các hộp chọn loại đồ của server vào <see cref="ItemState.OpenFees"/>, <see cref="ItemState.Choosers"/> theo mã và loại tiền của client (<c>com.mh.i.sqb</c>: 1 Xu,
-        /// 0 Xu khóa). Kim (server 2, game gốc không có) giữ mã 2: <see cref="ItemSlotRules.OpenCheck"/> coi là không hỏi,
-        /// server tự kiểm.
+        /// Bảng phí và các hộp chọn loại đồ của server vào <see cref="ItemState.OpenFees"/>, <see cref="ItemState.Choosers"/> theo mã món của client; loại tiền giữ mã của server
+        /// (0 Xu, 2 Kim). Phí Kim <see cref="ItemSlotRules.OpenCheck"/> coi là không hỏi, server tự kiểm.
         /// </summary>
         void ApplyFees(HudState s)
         {
@@ -422,11 +420,8 @@ namespace Games
             if (fees == null) return;
             s.Items.OpenFees.Clear();
             foreach (OpenFeeRow f in fees)
-                s.Items.OpenFees[ServerItemIds.ClientItemId(f.Item)] = new ItemState.OpenFee { Fee = (int)Math.Min(f.Fee, int.MaxValue), Currency = ClientCurrency(f.Currency) };
+                s.Items.OpenFees[ServerItemIds.ClientItemId(f.Item)] = new ItemState.OpenFee { Fee = (int)Math.Min(f.Fee, int.MaxValue), Currency = f.Currency };
         }
-
-        public static int ClientCurrency(int server) => server == OpenFeeRow.Xu ? ItemActionSpec.OpenFee.CurrencyXu
-            : server == OpenFeeRow.XuLock ? ItemActionSpec.OpenFee.CurrencyXuLock : server;
 
         public void Sort(HudState s) => _ch.Sort();
 

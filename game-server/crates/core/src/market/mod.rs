@@ -30,12 +30,6 @@ pub const CATEGORIES: [MarketCategory; 9] = [
     MarketCategory::Supplies,
 ];
 
-/// Tiền dùng được để rao bán: Xu (như game gốc) và Kim (khác game gốc, chủ game chọn 13/12). Mã trong gói tin, database
-/// là `Currency as u8` (0 Xu, 2 Kim).
-pub fn sellable(cur: Currency) -> bool {
-    matches!(cur, Currency::Xu | Currency::Kim)
-}
-
 /// Luật chợ gửi trong gói MarketInfo.
 pub fn rules(r: &MarketRules) -> MarketLabel {
     MarketLabel::Rules {
@@ -78,7 +72,8 @@ pub struct Listing {
     /// Luôn không khoá: món khoá không đăng được.
     pub item: MailItem,
     pub price: u64,
-    /// Tiền của giá: Xu hay Kim (`sellable`); người mua trả, người bán nhận bằng tiền này.
+    /// Tiền của giá: Xu (như game gốc) hay Kim (khác game gốc, chủ game chọn 13/12); người mua trả, người bán nhận
+    /// bằng tiền này. Mã trong gói tin, database là `Currency as u8` (0 Xu, 2 Kim).
     pub currency: Currency,
     pub listed_at: u64,
     pub expires_at: u64,
@@ -104,9 +99,6 @@ pub fn list_item(
     open: usize,
 ) -> Result<MailItem, GameError> {
     let r = &cat.market;
-    if !sellable(currency) {
-        return Err(MarketError::NoCurrency.into());
-    }
     if currency == Currency::Kim && !r.kim_enabled {
         return Err(MarketError::KimOff.into());
     }
@@ -226,7 +218,7 @@ pub fn sale_mail(cat: &Catalog, l: &Listing, text: Translate) -> NewMail {
     let mut m = system_mail(text, MarketMail::SoldTitle, body);
     match cur {
         Currency::Kim => m.kim = net,
-        Currency::Xu | Currency::XuKhoa => m.xu = net,
+        Currency::Xu => m.xu = net,
     }
     m
 }

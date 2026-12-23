@@ -14,7 +14,6 @@ female = "Nữ"
 # wallet::Currency
 [names.currency]
 xu = "Xu"
-xu_khoa = "Xu khóa"
 kim = "Kim"
 
 # gear::Stat (gói ItemDetail, admin).

@@ -38,11 +38,11 @@ namespace Games.Dev
         /// <summary>Hệ của trang bị chế ra (server <c>ground::ELEMENTS</c>).</summary>
         static readonly int[] Elements = { 1, 2, 4 };
 
-        /// <summary>(mã, nhóm, tên, nguyên liệu, Xu, Xu khóa hoặc Xu, cấp, tỉ lệ, món ra, ô, cấp món ra, mất khi thất bại, khoá theo Kim/Huyết) như world.toml.</summary>
-        static readonly (int id, int group, string name, (int item, int qty)[] inputs, ulong xu, bool xuKhoa, int level, int rate, int item, int slot,
+        /// <summary>(mã, nhóm, tên, nguyên liệu, Xu, cấp, tỉ lệ, món ra, ô, cấp món ra, mất khi thất bại, khoá theo Kim/Huyết) như world.toml.</summary>
+        static readonly (int id, int group, string name, (int item, int qty)[] inputs, ulong xu, int level, int rate, int item, int slot,
             int outLevel, (int item, int qty)[] failLose, bool lockFrom)[] Table = BuildTable();
 
-        static (int, int, string, (int, int)[], ulong, bool, int, int, int, int, int, (int, int)[], bool)[] BuildTable()
+        static (int, int, string, (int, int)[], ulong, int, int, int, int, int, (int, int)[], bool)[] BuildTable()
         {
             // (loại, mã đầu, ô server, nguyên liệu Bậc 1 thứ nhất, thứ hai, phí ba bậc) — đo CR1; mã Bậc IV (project đặt).
             var types = new (string name, int first, int slot, int a, int b, ulong[] fees, int tier4)[]
@@ -56,21 +56,21 @@ namespace Games.Dev
             };
             int[] levels = { 21, 51, 101 };
             string[] roman = { "I", "II", "III" };
-            var list = new List<(int, int, string, (int, int)[], ulong, bool, int, int, int, int, int, (int, int)[], bool)>();
+            var list = new List<(int, int, string, (int, int)[], ulong, int, int, int, int, int, (int, int)[], bool)>();
             foreach (var t in types)
             {
                 for (int k = 0; k < 3; k++)
-                    list.Add((t.first + k, 0, $"{t.name} Bậc {roman[k]}", new[] { (t.a + k, 24), (t.b + k, 24) }, t.fees[k], k == 0, levels[k], 100, 0,
+                    list.Add((t.first + k, 0, $"{t.name} Bậc {roman[k]}", new[] { (t.a + k, 24), (t.b + k, 24) }, t.fees[k], levels[k], 100, 0,
                         t.slot, levels[k], null, false));
                 // Bậc IV (world.toml [[craft]] 23–28, project đặt): mọi loại, cấp 151, 48 + 48 nguyên liệu Bậc 4 cùng họ, 300.000 Xu.
-                list.Add((t.tier4, 0, $"{t.name} Bậc IV", new[] { (t.a + 3, 48), (t.b + 3, 48) }, 300000, false, 151, 100, 0, t.slot, 151, null, false));
+                list.Add((t.tier4, 0, $"{t.name} Bậc IV", new[] { (t.a + 3, 48), (t.b + 3, 48) }, 300000, 151, 100, 0, t.slot, 151, null, false));
             }
-            list.Add((13, 1, "Cánh Tiên", new[] { (13, 1), (9, 100), (10, 100) }, 0, false, 0, 50, 393, CraftRecipe.NoSlot, 0,
+            list.Add((13, 1, "Cánh Tiên", new[] { (13, 1), (9, 100), (10, 100) }, 0, 0, 50, 393, CraftRecipe.NoSlot, 0,
                 new[] { (13, 1), (9, 50), (10, 50) }, true));
-            list.Add((14, 1, "Cánh Quỷ", new[] { (14, 1), (9, 100), (10, 100) }, 0, false, 0, 50, 396, CraftRecipe.NoSlot, 0,
+            list.Add((14, 1, "Cánh Quỷ", new[] { (14, 1), (9, 100), (10, 100) }, 0, 0, 50, 396, CraftRecipe.NoSlot, 0,
                 new[] { (14, 1), (9, 50), (10, 50) }, true));
             // Băng Kiếm (world.toml [[craft]] 15, project đặt 12/12): 50 Băng Tâm + 50 Kim Thạch + 50 Huyết Thạch.
-            list.Add((15, 2, "Băng Kiếm", new[] { (21, 50), (9, 50), (10, 50) }, 0, false, 0, 100, 292, CraftRecipe.NoSlot, 0, null, true));
+            list.Add((15, 2, "Băng Kiếm", new[] { (21, 50), (9, 50), (10, 50) }, 0, 0, 100, 292, CraftRecipe.NoSlot, 0, null, true));
             return list.ToArray();
         }
 
@@ -87,7 +87,7 @@ namespace Games.Dev
             {
                 var r = new CraftRecipe
                 {
-                    Id = t.id, Group = t.group, Name = t.name, Xu = t.xu, XuKhoa = t.xuKhoa, Level = t.level, Rate = t.rate, Item = (uint)t.item,
+                    Id = t.id, Group = t.group, Name = t.name, Xu = t.xu, Level = t.level, Rate = t.rate, Item = (uint)t.item,
                     Slot = t.slot, OutLevel = t.outLevel,
                 };
                 foreach ((int item, int qty) in t.inputs) r.Inputs.Add(new CraftInput((uint)item, Name(item), qty));
@@ -165,18 +165,14 @@ namespace Games.Dev
             return -1;
         }
 
-        /// <summary>Loại tiền trả phí như server <c>fee_currency</c>: Xu khóa khi được và đủ, không thì Xu; null khi không đủ.</summary>
-        bool? PayLocked(CraftRecipe c)
-        {
-            if (c.XuKhoa && c.Xu > 0 && (ulong)Math.Max(0, _s.Money.XuLock) >= c.Xu) return true;
-            return (ulong)Math.Max(0, _s.Money.Xu) >= c.Xu ? false : (bool?)null;
-        }
+        /// <summary>Đủ Xu trả phí (mọi bậc chỉ trả Xu).</summary>
+        bool CanPay(CraftRecipe c) => (ulong)Math.Max(0, _s.Money.Xu) >= c.Xu;
 
         bool CanMake(CraftRecipe c)
         {
             foreach (CraftInput i in c.Inputs)
                 if (Count((int)i.Item) < i.Quantity) return false;
-            return PayLocked(c) != null;
+            return CanPay(c);
         }
 
         string Lacking(CraftRecipe c)
@@ -232,19 +228,14 @@ namespace Games.Dev
             // Thiếu chỗ: server lấy nguyên liệu trước rồi mới thêm món, thiếu thì không đổi gì; ở đây kiểm trước (đồ cũ cộng chồng được).
             if (c.Item == 0 && FreeSlots() < 1) return BagFull;
             var table = Array.Find(Table, t => t.id == c.Id);
-            bool payLocked = PayLocked(c) == true;
             bool ok = _rng.Next(100) < c.Rate;
             bool usedLocked = false;
             if (ok || table.failLose == null)
                 foreach (CraftInput i in c.Inputs) usedLocked |= Remove((int)i.Item, i.Quantity) && Array.IndexOf(LockFrom, (int)i.Item) >= 0;
             else
                 foreach ((int item, int qty) in table.failLose) usedLocked |= Remove(item, qty) && Array.IndexOf(LockFrom, item) >= 0;
-            if (c.Xu > 0)
-            {
-                if (payLocked) _s.Money.XuLock -= (long)c.Xu;
-                else _s.Money.Xu -= (long)c.Xu;
-            }
-            bool locked = (payLocked && c.Xu > 0) || (table.lockFrom && usedLocked);
+            _s.Money.Xu -= (long)c.Xu;
+            bool locked = table.lockFrom && usedLocked;
             done = new CraftResultRow { Id = c.Id, Times = 1, Successes = ok ? 1 : 0 };
             if (!ok)
             {

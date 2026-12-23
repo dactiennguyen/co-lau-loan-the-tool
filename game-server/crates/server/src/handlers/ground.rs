@@ -116,14 +116,13 @@ pub(crate) async fn pick_up<W: AsyncWrite + Unpin>(
         }
         Err(e) => return notice_with(w, &e).await,
     };
-    // Lương thảo của sứ quân: +% Xu khóa nhặt trên bản đồ (docs/rules/clan.md#binh-pháp); món về đất vẫn là số cũ,
-    // nhiệm vụ ngày "nhặt Xu khóa" chỉ tính số gốc.
+    // Lương thảo của sứ quân: +% Xu nhặt trên bản đồ (docs/rules/clan.md#binh-pháp); món về đất vẫn là số cũ,
+    // nhiệm vụ ngày "nhặt Xu" chỉ tính số gốc.
     let mut extra = 0;
-    if game_core::wallet::Currency::of_item(it.item_id) == Some(game_core::wallet::Currency::XuKhoa)
-    {
-        let bonus = super::clan::bonus(shared, who, game_core::clan::TacticEffect::MapXuKhoa);
-        // Giữ châu: +% Xu khóa nhặt được (docs/rules/clan.md#12-châu), cộng với Lương thảo.
-        let bonus = bonus.saturating_add(super::clan::siege::perks(shared, who).xu_khoa_percent);
+    if game_core::wallet::Currency::of_item(it.item_id) == Some(game_core::wallet::Currency::Xu) {
+        let bonus = super::clan::bonus(shared, who, game_core::clan::TacticEffect::MapXu);
+        // Giữ châu: +% Xu nhặt được (docs/rules/clan.md#12-châu), cộng với Lương thảo.
+        let bonus = bonus.saturating_add(super::clan::siege::perks(shared, who).xu_percent);
         extra = game_core::clan::camp::ration_extra(it.qty, bonus);
     }
     let done = act(w, shared, conn, peer, |cat, p, out| {

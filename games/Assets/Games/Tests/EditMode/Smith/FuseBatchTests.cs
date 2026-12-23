@@ -150,7 +150,6 @@ namespace Games.Tests
             SmithRequest q = batch.NextRequest(bag, 1);
             Assert.AreEqual(SmithJob.Fuse, q.Job);
             Assert.IsTrue(q.Start);
-            Assert.IsFalse(q.XuMode);
             CollectionAssert.AreEqual(new[] { (0, 4) }, q.Stones);
 
             batch.Finished(true);

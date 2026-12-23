@@ -117,7 +117,7 @@ crate hay module `utils`.
 
 ## Sự kiện
 
-Một việc mà nghiệp vụ khác cần biết (thắng trận, dùng bình trong trận, nhặt Xu khóa, nâng cấp thành công, nhận thưởng
+Một việc mà nghiệp vụ khác cần biết (thắng trận, dùng bình trong trận, nhặt Xu, nâng cấp thành công, nhận thưởng
 nhiệm vụ ngày, vào Bạch Hổ, cộng điểm, học kỹ năng, mở bảng, tới bản đồ) là một biến thể của `core::events::GameEvent`.
 Nơi làm ra việc gọi `events::apply(cat, p, &GameEvent::…, out)`, **không** gọi thẳng `quests::…`, `daily::…`,
 `activity::…`. Không nhầm với `server::events` (lịch sự kiện của admin, docs/rules/admin.md#sự-kiện).

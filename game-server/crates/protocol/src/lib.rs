@@ -84,7 +84,15 @@ pub use opcodes::{c2s, s2c};
 /// - Ghi nhớ máy (`docs/rules/remember.md`): c2s LoginToken 330, RememberDevice 331, ForgetDevice 332, s2c LoginToken 330.
 ///   Sau lần đăng nhập đúng mật khẩu, bản game xin một mã ghi nhớ riêng của máy rồi tự nối lại và "Ghi nhớ đăng nhập" bằng
 ///   mã đó, không giữ và không gửi lại mật khẩu (`LOGIN_TOKEN_PROTOCOL`).
-pub const PROTOCOL_VERSION: u16 = 19;
+///
+/// 20: bỏ loại tiền khoá của game gốc (mã tiền 1, món `#41`), chỉ còn Xu (0) và Kim (2). Gói cũ đổi byte nên client
+/// dưới 20 bị từ chối (`MIN_PROTOCOL_VERSION`):
+/// - CharacterInfo (s2c 8) bỏ `u64` trước `u64 Kim`; MailContent (s2c 81) bỏ `u64` giữa `u64 Xu` và `u64 Kim`.
+/// - CraftList (s2c 160) bỏ `u8 trả bằng tiền khoá` sau `u64 Xu` của mỗi công thức.
+/// - SmithFuse (c2s 111) bỏ `u8 cửa sổ` sau `u8 việc`: Luyện đá chỉ còn một kiểu, phí Xu, đá ra khoá khi có viên khoá.
+/// - Giữ byte, đổi nghĩa: `u64` tiền của mỗi quà WelfareInfo (s2c 120) là Xu; `u8 %` thứ nhất của mỗi châu trong bảng 12
+///   châu (Clan s2c 250, loại 31) là % Xu nhặt được. Mã tiền 1 không còn ở gói nào (Shop, OpenFees, OpenResult, ProfileInfo, SmithQuote, KimMenu…).
+pub const PROTOCOL_VERSION: u16 = 20;
 /// Client từ số này hiểu gói Refused (s2c 254); client cũ hơn chỉ nhận Notice như trước.
 pub const REFUSED_PROTOCOL: u16 = 19;
 /// Giao thức đầu tiên có các gói ghi nhớ máy (c2s LoginToken, RememberDevice, ForgetDevice; s2c LoginToken): phiên chào
@@ -92,7 +100,7 @@ pub const REFUSED_PROTOCOL: u16 = 19;
 pub const LOGIN_TOKEN_PROTOCOL: u16 = 19;
 /// Số giao thức cũ nhất server còn nhận trong Hello (bố cục gói của các số từ đây tới `PROTOCOL_VERSION` không đổi byte; tính
 /// năng mới hỏi `Conn::protocol` trước khi gửi gói lạ).
-pub const MIN_PROTOCOL_VERSION: u16 = 17;
+pub const MIN_PROTOCOL_VERSION: u16 = 20;
 /// Độ dài N lớn nhất của một gói (opcode + dữ liệu), byte.
 pub const MAX_FRAME: u32 = 64 * 1024;
 

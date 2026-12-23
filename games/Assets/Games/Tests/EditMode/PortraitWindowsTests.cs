@@ -46,9 +46,9 @@ namespace Games.Tests
             Assert.AreEqual(512, MarketP.SellingH);
             Assert.AreEqual(new Rect(50, 605, 260, 30), MarketP.Number);
             Assert.AreEqual(new Rect(340, 599, 140, 42), MarketP.Refresh);
-            // sqdn.a4: ô nguyên ⌊440 / 3⌋ = 146, cách 10: 20 / 176 / 332 (ảnh máy mép 20 / 176 / 332, phải 478).
-            Assert.AreEqual(146, MarketP.MoneyW);
-            Assert.AreEqual(332 + 146, MarketP.MoneyX + 2 * MarketP.MoneyStep + MarketP.MoneyW);
+            // Game gốc (sqdn.a4): ba ô ⌊440 / 3⌋ = 146 cách 10 ở 20 / 176 / 332. Bản làm lại hai ô Xu, Kim chia đều bề rộng 460: 225, cách 10.
+            Assert.AreEqual(225, MarketP.MoneyW);
+            Assert.AreEqual(20 + 460, MarketP.MoneyX + MarketP.MoneyStep + MarketP.MoneyW);
             // sqau.a(III): (417 − (1 − 1)·8 − 6) / 1 = 411.
             Assert.AreEqual(1, MarketP.Columns);
             Assert.AreEqual(411, MarketP.CardW);

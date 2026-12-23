@@ -13,8 +13,7 @@ namespace Games.Core.Smith
         Careful,
         Transmute,
         Split,
-        FuseLock,
-        FuseXu,
+        Fuse,
         /// <summary>Chế tạo → Đổi hệ trang bị (cửa sổ 2 ô).</summary>
         Reelement,
         /// <summary>Chế tạo → Ghép Nhẫn Luyện Ngục (cửa sổ 2 ô).</summary>
@@ -351,7 +350,7 @@ namespace Games.Core.Smith
         {
             var q = new SmithRequest
             {
-                Job = Job, Start = start, Careful = Mode == SmithMode.Careful, XuMode = Mode == SmithMode.FuseXu,
+                Job = Job, Start = start, Careful = Mode == SmithMode.Careful,
                 Item = Main != null && Main.Role != SmithRole.Received ? Main.Slot : -1, Target = Target?.Slot ?? -1,
             };
             if (IsPair)

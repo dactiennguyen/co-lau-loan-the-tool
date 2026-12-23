@@ -208,7 +208,7 @@ impl AdminStore for PgStore {
             .await
             .map_err(backend)?;
             let rows = binds!(sqlx::query(&format!(
-                "SELECT c.id, c.name, c.level, c.map_id, c.username, c.element, c.xu, c.xu_khoa, c.kim,
+                "SELECT c.id, c.name, c.level, c.map_id, c.username, c.element, c.xu, c.kim,
                         c.gold_bar, a.locked_until, COALESCE(d.platform, 0::smallint) AS platform
                  FROM {FROM} WHERE {WHERE} ORDER BY {order} LIMIT $18 OFFSET $19"
             )))
@@ -229,7 +229,6 @@ impl AdminStore for PgStore {
                         username: r.get("username"),
                         element: r.get::<i16, _>("element") as u8,
                         xu: u(r, "xu"),
-                        xu_khoa: u(r, "xu_khoa"),
                         kim: u(r, "kim"),
                         gold_bar: u(r, "gold_bar"),
                         locked_until: r

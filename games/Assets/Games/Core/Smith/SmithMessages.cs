@@ -34,8 +34,8 @@ namespace Games.Core.Smith
     {
         public SmithJob Job;
         public bool Start;
-        /// <summary>Nâng cấp [Cẩn thận] (Nâng cấp); cửa sổ [Xu] (Luyện đá).</summary>
-        public bool Careful, XuMode;
+        /// <summary>Nâng cấp [Cẩn thận] (Nâng cấp).</summary>
+        public bool Careful;
         /// <summary>Món nâng cấp / tách đá / nguồn Chuyển hoá.</summary>
         public int Item = -1;
         public int Charm = -1;
@@ -72,7 +72,7 @@ namespace Games.Core.Smith
         public string Text = "";
         public int Rate;
         public ulong Fee;
-        /// <summary>0 Xu, 1 Xu khóa (thiếu thì lấy cả Xu).</summary>
+        /// <summary>0 Xu, 2 Kim.</summary>
         public int FeeCurrency;
         public ulong Kim;
         /// <summary>Món sẽ ra (ô = 0).</summary>
@@ -130,7 +130,7 @@ namespace Games.Core.Smith
 
         /// <summary>
         /// SmithUpgrade 110: <c>u8 việc, u8 chế độ, u8 ô món, u8 ô bùa (255 không có), u8 n, n × {u8 ô đá, u16 số viên}</c>;
-        /// SmithFuse 111: <c>u8 việc, u8 cửa sổ, u8 n, n × đá</c>; SmithSplit 112: <c>u8 việc, u8 ô món</c>;
+        /// SmithFuse 111: <c>u8 việc, u8 n, n × đá</c>; SmithSplit 112: <c>u8 việc, u8 ô món</c>;
         /// SmithTransmute 113: <c>u8 việc, u8 ô nguồn, u8 ô đích, u8 ô vật phẩm</c>; SmithReelement 116, SmithRingMerge 117, SmithGearWash 124:
         /// <c>u8 việc, u8 n, n × u8 ô</c>; SmithSpirit 118: <c>u8 việc, u8 loại, u8 n, n × u8 ô</c> (+ <c>u8 dòng giữ lại</c> của Tẩy Linh
         /// khi đã chọn); SmithCharm 119: <c>u8 việc, u8 n, n × {u8 ô, u16 số bùa}</c>.
@@ -144,7 +144,7 @@ namespace Games.Core.Smith
                     Stones(w.U8(q.Careful ? 1 : 0).U8(Slot(q.Item)).U8(Slot(q.Charm)), q.Stones);
                     break;
                 case SmithJob.Fuse:
-                    Stones(w.U8(q.XuMode ? 1 : 0), q.Stones);
+                    Stones(w, q.Stones);
                     break;
                 case SmithJob.CharmMerge:
                     Stones(w, q.Stones);
@@ -194,7 +194,6 @@ namespace Games.Core.Smith
                     break;
                 case Opcodes.C2S.SmithFuse:
                     q.Job = SmithJob.Fuse;
-                    q.XuMode = r.U8() != 0;
                     ReadStones(r, q.Stones);
                     break;
                 case Opcodes.C2S.SmithCharm:

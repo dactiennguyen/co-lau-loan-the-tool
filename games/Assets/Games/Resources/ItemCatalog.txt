@@ -35,8 +35,8 @@ S	30	#% sinh lực
 I	0	20	0	-1	0	1	2	999	0	Hoàn Linh Dược	Bơm 30% sinh lực	-1
 I	1	20	1	-1	0	1	2	999	0	Kim Đan Dược	Bơm 25% công lực	-1
 I	2	21	2	-1	0	1	2	999	0	Búa Sửa Chữa	Sử dụng để sửa chữa	-1
-I	3	29	3	-1	0	1	2	999	0	Trứng Gà	Đập ra vật phẩm ngẫu nhiên. Phí đập 500 Xu khóa, cần 3 ô trống.	-1
-I	4	29	4	-1	0	1	2	999	0	Trứng Linh Điểu	Đập ra vật phẩm ngẫu nhiên. Phí đập 2.000 Xu khóa, cần 3 ô trống.	-1
+I	3	29	3	-1	0	1	2	999	0	Trứng Gà	Đập ra vật phẩm ngẫu nhiên. Phí đập 500 Xu, cần 3 ô trống.	-1
+I	4	29	4	-1	0	1	2	999	0	Trứng Linh Điểu	Đập ra vật phẩm ngẫu nhiên. Phí đập 2.000 Xu, cần 3 ô trống.	-1
 I	5	29	5	-1	0	1	2	999	0	Trứng Thần Ưng	Đập ra vật phẩm ngẫu nhiên. Phí đập 5.000 Xu, cần 3 ô trống.	-1
 I	6	29	6	-1	0	1	2	999	0	Trứng Phượng Hoàng	Đập ra vật phẩm ngẫu nhiên. Phí đập 15.000 Xu, cần 3 ô trống.	-1
 I	7	23	7	-1	0	1	2	999	0	Tăng Kinh Nghiệm	Tăng x2 kinh nghiệm trong 24 giờ kể từ lúc dùng, tính cả khi không đăng nhập. Dùng thêm khi còn hiệu lực thì cộng dồn thời gian.	-1
@@ -73,10 +73,10 @@ I	37	22	37	-1	0	1	2	999	0	Bùa bảo vệ cao cấp	Bảo vệ không rớt cấ
 I	38	22	38	-1	0	1	2	999	0	Bùa bảo vệ siêu cấp	Bảo vệ không rớt cấp khi nâng cấp trang bị từ cấp 1 đến cấp 16	-1
 I	39	22	188	-1	0	1	2	999	0	Vé may mắn	Sử dụng để lật hình may mắn	-1
 I	40	22	189	-1	0	1	2	999	0	Xu		-1
-I	41	22	190	-1	0	1	2	999	0	Xu khóa		-1
+I	41	22	190	-1	0	1	2	999	0	Xu		-1
 I	42	22	191	-1	0	1	2	999	0	Kim		-1
 I	43	22	43	-1	0	1	2	999	0	Đá cấp 9	Nguyên liệu nâng cấp vật phẩm	-1
-I	44	22	44	-1	0	1	2	999	0	Xu khóa	Xu khóa	-1
+I	44	22	44	-1	0	1	2	999	0	Xu	Xu	-1
 I	45	22	44	-1	0	1	2	999	0	Đá cấp 11	Nguyên liệu nâng cấp vật phẩm	-1
 I	46	22	44	-1	0	1	2	999	0	Đá cấp 12	Nguyên liệu nâng cấp vật phẩm	-1
 I	47	24	45	-1	0	1	2	999	0	Tẩy Tủy Đan	Điều chỉnh lại toàn bộ điểm cường lực, nội lực, thân pháp, thể lực	-1

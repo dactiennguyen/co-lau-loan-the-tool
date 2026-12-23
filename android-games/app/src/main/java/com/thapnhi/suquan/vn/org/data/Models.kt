@@ -108,7 +108,7 @@ data class Skill(
 
 data class Ingredient(val name: String, val icon: Int, val quantity: Int)
 
-data class Craft(val name: String, val level: Int, val xu: Int, val lockedXu: Boolean, val inputs: List<Ingredient>)
+data class Craft(val name: String, val level: Int, val xu: Int, val inputs: List<Ingredient>)
 
 data class Content(
     val guide: List<GuideGroup>,

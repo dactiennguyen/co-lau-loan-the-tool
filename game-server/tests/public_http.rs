@@ -651,7 +651,7 @@ async fn login_flow(store: Arc<dyn Store>, tag: &str) {
     assert_eq!((c["level"].as_u64(), &c["online"]), (Some(1), &json!(true)));
     assert_eq!(c["gender"], "Nữ");
     assert!(["Hỏa", "Lôi", "Thủy"].contains(&c["element"].as_str().unwrap()));
-    for k in ["xu", "xuKhoa", "kim"] {
+    for k in ["xu", "kim"] {
         assert!(c[k].is_u64(), "{k}: {c}");
     }
     assert!(!c["map"].as_str().unwrap().is_empty(), "{c}");

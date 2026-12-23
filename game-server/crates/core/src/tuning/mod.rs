@@ -360,7 +360,7 @@ pub enum Patch {
     ClanRaid(Box<RaidRules>),
     /// 12 châu (`[clan_siege]`); chữ dòng NPC châu, quái thủ thành, mã / tên / bản đồ / NPC từng châu theo world.toml.
     ClanSiege(Box<crate::clan::SiegeRules>),
-    /// Đồ rơi trên đất (`[ground]`); `xu_khoa_percent` theo world.toml (sửa ở trang Sự kiện, `pinned.rs`).
+    /// Đồ rơi trên đất (`[ground]`); `xu_percent` theo world.toml (sửa ở trang Sự kiện, `pinned.rs`).
     Ground(GroundRules),
     /// Luyện Ngục (`[luyen_nguc]`): % EXP, % Xu, % bảng rơi theo cấp; tầng (`floors`) theo world.toml.
     LuyenNguc(crate::luyen_nguc::LuyenNgucRules),
@@ -903,10 +903,7 @@ pub fn reset(cat: &Catalog, default: &Catalog, key: &str) -> Result<Catalog, Vec
 /// 50%, mốc thấp hơn làm người chơi lên cấp ngay), Chợ trời (`market::warnings`: món đang bán giữ hạn, giá cũ), Luyện Ngục
 /// (`luyen_nguc::warnings`: quái không rơi được gì từ bảng riêng), Lật hình may mắn (`lucky::warnings`: mốc không đạt
 /// được trong đợt vì giới hạn ngày), và với
-/// cửa hàng chỉ xét các dòng khác `world.toml`:
-/// - giá dưới 50% hay trên 200% giá mặc định của cùng ô;
-/// - bán bằng Xu khóa rẻ hơn mức thấp nhất của `world.toml` so với giá Xu của chính món đó (game gốc vốn bán bằng Xu
-///   khóa rẻ hơn Xu một chút, nên so với tỉ lệ thấp nhất có sẵn).
+/// cửa hàng chỉ xét các dòng khác `world.toml`: giá dưới 50% hay trên 200% giá mặc định của cùng ô.
 pub fn warnings(key: &str, next: &Catalog, default: &Catalog) -> Vec<String> {
     match key {
         SHOPS => shop_warnings(next, default),
@@ -1038,8 +1035,7 @@ fn quest_warnings(next: &Catalog, default: &Catalog) -> Vec<String> {
 
 fn shop_warnings(next: &Catalog, default: &Catalog) -> Vec<String> {
     use crate::shops::ShopRowDef;
-    use crate::wallet::Currency;
-    // Cửa hàng trả bằng vật phẩm (Lôi Đài): không phải giá Xu, Xu khóa, Kim; so riêng theo mã vật phẩm trả.
+    // Cửa hàng trả bằng vật phẩm (Lôi Đài): không phải giá Xu, Kim; so riêng theo mã vật phẩm trả.
     let currency = |s: &ShopDef, r: &ShopRowDef| -> u32 {
         match crate::shops::pay_of(s, r) {
             Some(crate::shops::Pay::Item(id)) => 0x100 + id,
@@ -1047,24 +1043,6 @@ fn shop_warnings(next: &Catalog, default: &Catalog) -> Vec<String> {
             None => u32::MAX,
         }
     };
-    let min_price = |cat: &Catalog, item: u32, c: Currency| {
-        cat.shops
-            .iter()
-            .flat_map(|o| o.rows.iter().map(move |x| (o, x)))
-            .filter(|(o, x)| x.item == item && currency(o, x) == c as u32)
-            .map(|(_, x)| x.price)
-            .min()
-    };
-    // Tỉ lệ Xu khóa / Xu thấp nhất trong world.toml.
-    let floor = default
-        .shops
-        .iter()
-        .flat_map(|o| o.rows.iter().map(move |x| (o, x)))
-        .filter(|(o, x)| currency(o, x) == Currency::XuKhoa as u32)
-        .filter_map(|(_, x)| {
-            min_price(default, x.item, Currency::Xu).map(|xu| x.price as f64 / xu as f64)
-        })
-        .fold(f64::INFINITY, f64::min);
     let mut out = Vec::new();
     for s in &next.shops {
         let old_shop = default.shops.iter().find(|d| d.id == s.id);
@@ -1090,28 +1068,6 @@ fn shop_warnings(next: &Catalog, default: &Catalog) -> Vec<String> {
                         "{at}: giá {} bằng {pct}% giá mặc định {}",
                         r.price, x.price
                     ));
-                }
-            }
-            // Trả Xu khóa mà món ra có thể không khoá: người chơi đổi Xu khóa ra đồ bán được cho người khác.
-            if currency(s, r) == Currency::XuKhoa as u32
-                && r.lock_rate.is_some_and(|l| l < crate::shops::LOCK_SCALE)
-            {
-                let l = r.lock_rate.unwrap_or_default();
-                out.push(format!(
-                    "{at}: trả Xu khóa mà {}% món ra không khoá: đổi được Xu khóa ra đồ giao dịch",
-                    (crate::shops::LOCK_SCALE - l) as f64 / 100.0
-                ));
-            }
-            if currency(s, r) == Currency::XuKhoa as u32 && floor.is_finite() {
-                if let Some(xu) = min_price(next, r.item, Currency::Xu) {
-                    if (r.price as f64) < xu as f64 * floor {
-                        out.push(format!(
-                            "{at}: giá Xu khóa {} rẻ hơn mức thấp nhất của world.toml ({:.0}% giá Xu {})",
-                            r.price,
-                            floor * 100.0,
-                            xu
-                        ));
-                    }
                 }
             }
         }

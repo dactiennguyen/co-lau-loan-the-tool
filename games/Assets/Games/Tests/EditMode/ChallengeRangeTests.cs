@@ -109,11 +109,11 @@ namespace Games.Tests.EditMode
             var go = new GameObject("Root", typeof(RectTransform));
             try
             {
-                UiToast a = UiKit.Toast(go.transform, "Nhận được 30.000 Xu khóa");
+                UiToast a = UiKit.Toast(go.transform, "Nhận được 30.000 Xu");
                 float h = a.H;
                 UiToast b = UiKit.Toast(go.transform, Far);
                 Assert.AreSame(a, b);
-                Assert.AreEqual("Nhận được 30.000 Xu khóa\n" + Far, a.Text);
+                Assert.AreEqual("Nhận được 30.000 Xu\n" + Far, a.Text);
                 Assert.AreEqual(UiKit.Duration(a.Text), a.seconds, 1e-4);
                 Assert.Greater(a.H, h, "hai dòng cao hơn");
                 Assert.AreEqual(1, go.GetComponentsInChildren<UiToast>().Length);

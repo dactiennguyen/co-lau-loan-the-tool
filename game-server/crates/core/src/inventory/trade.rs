@@ -47,12 +47,7 @@ pub fn sell(
     if qty == 0 || qty > it.qty {
         return Err(InventoryError::SellQty { max: it.qty as u32 }.into());
     }
-    // Món khoá bán ra Xu khóa: không đổi được đồ khoá thành Xu.
-    let cur = if it.locked {
-        Currency::XuKhoa
-    } else {
-        Currency::Xu
-    };
+    let cur = Currency::Xu;
     let gain = def.sell.saturating_mul(qty as u64);
     if !wallet::fits(&p.character, cur, gain) {
         return Err(wallet::over_cap(cur).into());

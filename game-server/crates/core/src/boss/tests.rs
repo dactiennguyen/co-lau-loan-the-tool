@@ -19,7 +19,6 @@ fn def(hp: u32) -> WorldBossDef {
                 threshold: 30,
                 reward: Prize {
                     xu: 100,
-                    xu_khoa: 0,
                     items: vec![(1, 1).into()],
                     random: Vec::new(),
                 },
@@ -33,7 +32,6 @@ fn def(hp: u32) -> WorldBossDef {
                 threshold: 50,
                 reward: Prize {
                     xu: 300,
-                    xu_khoa: 0,
                     items: Vec::new(),
                     random: Vec::new(),
                 },
@@ -44,14 +42,12 @@ fn def(hp: u32) -> WorldBossDef {
         ],
         top_reward: Prize {
             xu: 1_000,
-            xu_khoa: 0,
             items: Vec::new(),
             random: Vec::new(),
         },
         rank_rewards: Vec::new(),
         killer_reward: Prize {
             xu: 0,
-            xu_khoa: 0,
             items: vec![(2, 3).into()],
             random: Vec::new(),
         },
@@ -233,7 +229,6 @@ fn rewards_follow_damage_tiers_top_and_killer() {
         an.prize,
         Prize {
             xu: 1_100,
-            xu_khoa: 0,
             items: vec![(1, 1).into(), (2, 3).into()],
             random: Vec::new(),
         }
@@ -430,12 +425,11 @@ fn the_bach_ho_defaults_are_the_measured_tiers() {
         (d.tier_range(2), d.tier_range(4)),
         ("51-100".into(), "151+".into())
     );
-    // Đo BH2 (bậc 2): 5.000 Xu khóa + 1 Đá cấp 5.
+    // Đo BH2 (bậc 2): 5.000 Xu + 1 Đá cấp 5.
     assert_eq!(
         d.tiers[1].reward,
         Prize {
-            xu: 0,
-            xu_khoa: 5_000,
+            xu: 5_000,
             items: vec![(STONE_5, 1).into()],
             random: Vec::new(),
         }
@@ -504,7 +498,6 @@ fn rank_prizes_are_checked_and_stay_out_of_old_configs() {
 
     cat.world_bosses[0].rank_rewards = vec![Prize {
         xu: 0,
-        xu_khoa: 0,
         items: vec![(65_000, 0).into()],
         random: Vec::new(),
     }];
@@ -968,26 +961,25 @@ fn a_random_slot_gives_one_pick_with_its_range_and_lock() {
         ..pick(1, 1, 1, 0)
     };
     let p = Prize {
-        xu: 100,
-        xu_khoa: 7,
+        xu: 107,
         items: vec![(1, 1).into()],
         random: vec![draw(&[
             pick(crate::wallet::MONEY_XU, 1_000, 2_000, 60),
-            pick(crate::wallet::MONEY_XU_KHOA, 50, 50, 10),
+            pick(crate::wallet::MONEY_XU, 50, 50, 10),
             half,
             free,
         ])],
     };
     let mut rng = Rng::new(7);
-    let (mut xu, mut xu_khoa, mut locked, mut unlocked) = (0, 0, 0, 0);
+    let (mut big, mut small, mut locked, mut unlocked) = (0, 0, 0, 0);
     for _ in 0..2_000 {
         let got = p.rolled(&mut rng);
         assert!(got.random.is_empty(), "quà đã bốc không còn ô ngẫu nhiên");
         assert_eq!(got.items[0], (1, 1).into(), "phần cố định giữ nguyên");
-        match (got.xu, got.xu_khoa, got.items.len()) {
-            (1_100..=2_100, 7, 1) => xu += 1,
-            (100, 57, 1) => xu_khoa += 1,
-            (100, 7, 2) => {
+        match (got.xu, got.items.len()) {
+            (1_107..=2_107, 1) => big += 1,
+            (157, 1) => small += 1,
+            (107, 2) => {
                 let it = got.items[1];
                 assert!(it.item == 2 && (2..=3).contains(&it.qty), "{it:?}");
                 if it.locked {
@@ -1000,8 +992,8 @@ fn a_random_slot_gives_one_pick_with_its_range_and_lock() {
         }
     }
     // Tỉ lệ 60 / 10 / 30, món tỉ lệ 0 không bao giờ ra; nửa số món khoá.
-    assert!((1_100..=1_300).contains(&xu), "Xu {xu}");
-    assert!((140..=260).contains(&xu_khoa), "Xu khóa {xu_khoa}");
+    assert!((1_100..=1_300).contains(&big), "Xu 1.000–2.000: {big}");
+    assert!((140..=260).contains(&small), "Xu 50: {small}");
     assert!(
         (520..=680).contains(&(locked + unlocked)),
         "món {locked}+{unlocked}"
@@ -1158,7 +1150,7 @@ fn random_slots_are_checked_and_stay_out_of_old_configs() {
     has(
         one(PrizePick {
             lock_rate: Some(0),
-            ..pick(41, 1, 1, 1)
+            ..pick(40, 1, 1, 1)
         }),
         "tiền không đặt lock_rate",
     );
@@ -1171,7 +1163,7 @@ fn random_slots_are_checked_and_stay_out_of_old_configs() {
     c.world_bosses = vec![b.clone()];
     c.world_bosses[0].killer_reward = Prize {
         xu: crate::data::XU_MAX - 10,
-        random: vec![draw(&[pick(40, 1, 11, 1), pick(41, 1, 500, 1)])],
+        random: vec![draw(&[pick(40, 1, 11, 1), pick(1, 1, 500, 1)])],
         ..Prize::default()
     };
     let e = problems(&c);

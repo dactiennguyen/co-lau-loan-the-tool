@@ -26,7 +26,7 @@ pub enum Period {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Reward {
-    /// 0 Xu, 1 Xu khóa, 2 Kim (như loại tiền trong gói tin).
+    /// 0 Xu, 2 Kim (như loại tiền trong gói tin).
     pub currency: u8,
     pub amount: u64,
 }
@@ -87,8 +87,9 @@ pub(crate) fn problems(cat: &Catalog, out: &mut Vec<String>) {
     for (name, w) in [("first", &r.first), ("next", &r.next)] {
         if Currency::from_u8(w.currency).is_none() {
             out.push(format!(
-                "gold_bar: {name}.currency {} không có (0 Xu, 1 Xu khóa, 2 Kim)",
-                w.currency
+                "gold_bar: {name}.currency {} không có, phải là {}",
+                w.currency,
+                Currency::CODES
             ));
         }
         if w.amount == 0 || w.amount > AMOUNT_MAX {

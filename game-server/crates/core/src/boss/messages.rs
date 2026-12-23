@@ -286,9 +286,6 @@ pub enum BossText {
     PrizeXu {
         amount: u64,
     },
-    PrizeXuKhoa {
-        amount: u64,
-    },
     PrizeItem {
         qty: u16,
         item: String,
@@ -322,7 +319,6 @@ impl Msg for BossText {
             Self::MailRoamTitle { .. } => "boss.mail_roam_title",
             Self::MailRoamBody { .. } => "boss.mail_roam_body",
             Self::PrizeXu { .. } => "boss.prize_xu",
-            Self::PrizeXuKhoa { .. } => "boss.prize_xu_khoa",
             Self::PrizeItem { .. } => "boss.prize_item",
         }
     }
@@ -409,9 +405,7 @@ impl Msg for BossText {
                 v.extend(date(*day, *month, *year));
                 v
             }
-            Self::PrizeXu { amount } | Self::PrizeXuKhoa { amount } => {
-                vec![("amount", amount.to_string())]
-            }
+            Self::PrizeXu { amount } => vec![("amount", amount.to_string())],
             Self::PrizeItem { qty, item } => {
                 vec![("qty", qty.to_string()), ("item", item.clone())]
             }

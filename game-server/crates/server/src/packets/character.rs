@@ -48,7 +48,6 @@ pub(crate) fn info_body(cat: &Catalog, p: &Player, now: u64) -> Vec<u8> {
         .u32(st.accuracy)
         .u32(st.evasion)
         .u32(st.crit)
-        .u64(c.xu_khoa)
         .u64(c.kim)
         .u8(items::aura(cat, &p.equipment) as u8)
         .u8(c.hide_hat as u8)
@@ -309,7 +308,6 @@ pub mod client {
             title_until: 0,
             gold_bar_cap: 0,
         };
-        info.character.xu_khoa = rd.u64()?;
         info.character.kim = rd.u64()?;
         info.aura = rd.u8()?;
         info.character.hide_hat = rd.u8()? == 1;

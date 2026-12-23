@@ -59,9 +59,8 @@ fn parse(op: u16, payload: &[u8]) -> Option<(bool, Request)> {
             })
         }
         c2s::SMITH_FUSE => {
-            let xu_mode = rd.u8()? != 0;
             let stones = read_stones(&mut rd)?;
-            Request::Fuse(sm::FuseRequest { xu_mode, stones })
+            Request::Fuse(sm::FuseRequest { stones })
         }
         c2s::SMITH_SPLIT => Request::Split(rd.u8()?),
         c2s::SMITH_TRANSMUTE => Request::Transmute(sm::TransmuteRequest {

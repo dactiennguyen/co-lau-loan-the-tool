@@ -30,7 +30,8 @@ const clean = (s: string) => (s ?? '').replace(/\t/g, ' ').replace(/\r?\n/g, '\\
 // The remake renames the game "Cờ Lau Loạn Thế" to "Thập Nhị Sứ Quân" (owner's choice 23/12/2026); data/items.json keeps the original text.
 // Titles are the remake's own in data/items.json itself (owner's choice 16/12, docs/remake/title-art.md#8): the original ones are gone.
 // The currency Lượng is called Kim in the remake (owner's choice: Ken 09/12, Kim 23/12).
-const RENAME: Record<number, string> = { 42: 'Kim' };
+// The remake has no Xu khóa (owner's choice 23/12): the two retired money items keep their rows (item counts stay) under the name Xu.
+const RENAME: Record<number, string> = { 41: 'Xu', 42: 'Kim', 44: 'Xu' };
 // Wings are worn from level 51 in the remake (owner's rule 07/12, game-server/data: wing level 51); data/items.json keeps the
 // original 101.
 const WINGS = [393, 394, 395, 396, 397, 398, 734, 735, 736, 841, 842];
@@ -39,6 +40,10 @@ const renameGame = (s: string) => s.replace(/Cờ Lau Loạn Thế/g, 'Thập Nh
 // Descriptions with the remake's own numbers (owner's choice): Băng Kiếm costs 50/50/50 in world.toml [[craft]] 25.
 const DESC: Record<number, [from: string, to: string]> = {
   292: ['20 Băng Tâm, 30 Kim Thạch, 30 Huyết Thạch', '50 Băng Tâm, 50 Kim Thạch, 50 Huyết Thạch'],
+  // Fees are paid in Xu in the remake (no Xu khóa).
+  3: ['Xu khóa', 'Xu'],
+  4: ['Xu khóa', 'Xu'],
+  44: ['Xu khóa', 'Xu'],
 };
 const describe = (id: number, s: string) => (DESC[id] ? s.replace(...DESC[id]) : s);
 

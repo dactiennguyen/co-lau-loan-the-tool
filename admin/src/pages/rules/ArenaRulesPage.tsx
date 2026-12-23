@@ -196,8 +196,8 @@ function WeeklyTab({ cfg, r }: { cfg: ConfigDraft<ArenaRules>; r: RankedRules })
   return (
     <Space orientation="vertical" size={10} style={{ width: '100%' }}>
       <Typography.Text type="secondary">
-        Chốt sau phiên cuối tuần: người đủ {r.week_matches} trận và gặp ít nhất {r.week_opponents} đối thủ khác nhau được xếp hạng. Hạng k nhận
-        Xu khi bậc có từ 2k người được xếp hạng, ít hơn thì nhận cùng số bằng Xu khóa. Vật phẩm vào thư, khoá giao dịch (thẻ danh hiệu
+        Chốt sau phiên cuối tuần: người đủ {r.week_matches} trận và gặp ít nhất {r.week_opponents} đối thủ khác nhau được xếp hạng. Thưởng tuần
+        luôn là Xu. Vật phẩm vào thư, khoá giao dịch (thẻ danh hiệu
         đặt ở đây như món thường, hạn của thẻ ở tab Danh hiệu). Danh vọng cộng thẳng vào nhân vật khi gửi thư. Không có mốc nào là không
         có thưởng tuần.
       </Typography.Text>
@@ -432,7 +432,7 @@ export function ArenaRulesPage() {
             <Descriptions size="small" bordered column={1} title="Người chơi thấy">
               <Descriptions.Item label="Thưởng ngày">
                 đủ {r.daily_matches} trận một phiên:{' '}
-                {r.daily_rewards.map((g, i) => `${BRACKETS[i]} ${fmt(g.xu_khoa)} Xu khóa${g.items.length ? ` + ${g.items.length} món` : ''}`).join(' · ')}
+                {r.daily_rewards.map((g, i) => `${BRACKETS[i]} ${fmt(g.xu)} Xu${g.items.length ? ` + ${g.items.length} món` : ''}`).join(' · ')}
               </Descriptions.Item>
               <Descriptions.Item label="Thưởng tuần">
                 {r.weekly_rewards.length === 0

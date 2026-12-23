@@ -142,7 +142,7 @@ namespace Games.Tests
             SiegeChau held = board.Find(4);
             Assert.AreEqual(("Bạch Nham", 50, 7u, 3, 2, 25), (held.Name, held.Level, held.Holder, held.HolderFlag, held.Declared, held.StonePercent));
             Assert.IsNotEmpty(held.HolderName);
-            Assert.AreEqual((4, 0, 0), (board.Find(1).XuKhoaPercent, board.Find(1).StonePercent, board.Find(1).RaidTurns));
+            Assert.AreEqual((4, 0, 0), (board.Find(1).XuPercent, board.Find(1).StonePercent, board.Find(1).RaidTurns));
             Assert.AreEqual((1, 1), (board.Find(11).RaidTurns, board.Find(11).WarlordTurns), "Lam Lĩnh: +1 Tiễu phỉ, +1 Phỉ tướng");
             Assert.AreEqual((4, 12u, 5u, true, true), (board.Mine, board.ClanPoints, board.MyPoints, board.InClan, board.Leader));
             Assert.AreEqual((10000u, 1000u, 1000u), (board.TaxXu, board.TaxXuPerLevel, board.TaxPrestige));

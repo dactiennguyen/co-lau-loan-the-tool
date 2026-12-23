@@ -24,7 +24,7 @@ fn milestone(id: u32, need: u32, items: Vec<MilestoneItem>) -> Milestone {
     }
 }
 
-/// Đợt [START, END): mốc 40 Kim (Xu khóa), mốc 120 Kim (Xu + đá khoá + đá không khoá).
+/// Đợt [START, END): mốc 40 Kim (Xu), mốc 120 Kim (Xu + đá khoá + đá không khoá).
 fn rules() -> SpendRules {
     SpendRules {
         event_start: START,
@@ -35,7 +35,7 @@ fn rules() -> SpendRules {
                 120,
                 vec![item(40, 500, true), item(417, 3, true), item(418, 1, false)],
             ),
-            milestone(1, 40, vec![item(41, 5_000_000, true)]),
+            milestone(1, 40, vec![item(40, 5_000_000, true)]),
         ],
         ..SpendRules::default()
     }
@@ -121,7 +121,7 @@ fn a_milestone_is_claimed_once_into_wallet_and_bag() {
     assert_eq!(r, Ok(()));
     assert_eq!(out.notices, [said(WelfareNotice::Claimed { n: 1 })]);
     assert!(out.character_changed && !out.bag_changed);
-    assert_eq!(p.character.xu_khoa, 5_000_000);
+    assert_eq!(p.character.xu, 5_000_000);
     assert_eq!(
         take(&cat, &mut p, 1, T).1.notices,
         [said(WelfareNotice::Already)]
@@ -130,12 +130,12 @@ fn a_milestone_is_claimed_once_into_wallet_and_bag() {
         take(&cat, &mut p, ALL, T).1.notices,
         [said(WelfareNotice::Nothing)]
     );
-    assert_eq!(p.character.xu_khoa, 5_000_000);
+    assert_eq!(p.character.xu, 5_000_000);
 
     spend(&cat, &mut p, T, "smith", 20);
     let (_, out) = take(&cat, &mut p, ALL, T);
     assert!(out.bag_changed);
-    assert_eq!(p.character.xu, 500);
+    assert_eq!(p.character.xu, 5_000_500);
     let bag: Vec<_> = p.bag.iter().map(|b| (b.item_id, b.qty, b.locked)).collect();
     assert_eq!(bag, [(417, 3, true), (418, 1, false)]);
     assert_eq!(statuses(&cat, &p, T), [(1, CLAIMED), (2, CLAIMED)]);
@@ -169,25 +169,25 @@ fn a_full_bag_keeps_the_milestone_for_later() {
         })]
     );
     // Tiền của mốc bị từ chối cũng không vào ví.
-    assert_eq!((p.character.xu, p.character.xu_khoa), (0, 5_000_000));
+    assert_eq!(p.character.xu, 5_000_000);
     assert_eq!(statuses(&cat, &p, T), [(1, CLAIMED), (2, READY)]);
     p.bag.clear();
     assert_eq!(take(&cat, &mut p, ALL, T).0, Ok(()));
-    assert_eq!(p.character.xu, 500);
+    assert_eq!(p.character.xu, 5_000_500);
 }
 
 #[test]
 fn money_over_the_cap_is_refused() {
     let cat = cat_with(rules());
     let mut p = player();
-    p.character.xu_khoa = crate::data::XU_MAX;
+    p.character.xu = crate::data::XU_MAX;
     spend(&cat, &mut p, T, "shop", 40);
     let (r, out) = take(&cat, &mut p, 1, T);
     assert_eq!(r, Ok(()));
     assert_eq!(
         out.notices,
         [said(WelfareNotice::Refused {
-            reason: Box::new(wallet::over_cap(Currency::XuKhoa).into()),
+            reason: Box::new(wallet::over_cap(Currency::Xu).into()),
         })]
     );
     assert_eq!(statuses(&cat, &p, T)[0], (1, READY));
@@ -235,7 +235,7 @@ fn a_new_event_pays_the_old_one_before_counting_from_zero() {
     let mut next = SpendRules {
         event_start: T + 20,
         event_end: END,
-        milestones: vec![milestone(3, 10, vec![item(41, 1, true)])],
+        milestones: vec![milestone(3, 10, vec![item(40, 1, true)])],
         ..off.clone()
     };
     carry(&off, &mut next, T + 15);
@@ -244,7 +244,7 @@ fn a_new_event_pays_the_old_one_before_counting_from_zero() {
     let cat = cat_with(next);
     spend(&cat, &mut p, T + 30, "shop", 10);
     assert_eq!(p.outbox.len(), 1);
-    assert_eq!(p.outbox[0].mail.xu_khoa, 5_000_000);
+    assert_eq!(p.outbox[0].mail.xu, 5_000_000);
     assert_eq!(
         p.welfare.spend,
         Spend {
@@ -312,7 +312,7 @@ fn editing_an_ended_event_keeps_its_own_gifts() {
     assert_eq!(settle(&cat, &mut paid, END, test_translate()), 2);
 
     let mut next = SpendRules {
-        milestones: vec![milestone(3, 10, vec![item(41, 1, true)])],
+        milestones: vec![milestone(3, 10, vec![item(40, 1, true)])],
         ..cur.clone()
     };
     carry(&cur, &mut next, END + 1);
@@ -374,7 +374,7 @@ fn warnings_and_problems() {
         event_start: END,
         event_end: START,
         milestones: vec![
-            milestone(1, 0, vec![item(41, MONEY_MAX + 1, true)]),
+            milestone(1, 0, vec![item(40, MONEY_MAX + 1, true)]),
             milestone(1, 5, Vec::new()),
         ],
         ..SpendRules::default()
@@ -387,7 +387,7 @@ fn warnings_and_problems() {
     assert_eq!(bad.len(), 5, "{bad:?}");
 
     // Id 0 là "mọi mốc" của SpendClaim; id quá INTEGER thì database kẹp lại, mốc sẽ nhận được mãi.
-    let gift = || vec![item(41, 5, true)];
+    let gift = || vec![item(40, 5, true)];
     cat.spend_event = SpendRules {
         milestones: vec![
             milestone(0, 10, gift()),

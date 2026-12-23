@@ -84,7 +84,7 @@ namespace Games.Tests
                 NetKit.Until(net, () => says.Count == 2 || notices.Count > 0, "NpcSay Đổi Kim");
                 Assert.AreEqual(2, says.Count, notices.Count > 0 ? notices[0] : "");
                 Assert.AreEqual("Con muốn đổi gì.", says[1].text);
-                CollectionAssert.AreEqual(new[] { "50 Kim nhận 100.000 Xu", "50 Kim nhận 120.000 Xu khóa" }, Labels(says[1].rows));
+                CollectionAssert.AreEqual(new[] { "50 Kim nhận 100.000 Xu" }, Labels(says[1].rows), "Đổi Kim chỉ có một dòng: nhận Xu");
 
                 // Chọn là đổi ngay: Notice rồi CharacterInfo mới.
                 Assert.IsTrue(world.ChooseNpc(102, says[1].rows[0].Id));
@@ -92,22 +92,23 @@ namespace Games.Tests
                 Assert.AreEqual("Bạn vừa nhận được 100.000 Xu", notices[0]);
                 Assert.AreEqual((50ul, 100_000ul), (ch.Info.Kim, ch.Info.Xu));
 
-                // Điểm năng động: lời theo tuần, ba nút; chưa đủ điểm thì Đổi Xu bị từ chối.
+                // Điểm năng động: lời theo tuần; nút đổi vật phẩm từ mã dòng 0, rồi Cách tính điểm, Đóng (không còn Đổi Xu).
                 Assert.IsTrue(world.TalkNpc(102));
                 NetKit.Until(net, () => says.Count == 3, "NpcSay menu gốc lần hai");
                 Assert.IsTrue(world.ChooseNpc(102, 3));
                 NetKit.Until(net, () => says.Count == 4 || notices.Count > 1, "NpcSay Điểm năng động");
                 Assert.AreEqual(4, says.Count, notices.Count > 1 ? notices[1] : "");
                 // world.toml có [[activity.items]] (Đá cấp 5): thêm dòng điểm còn để đổi và một nút đổi vật phẩm mỗi món.
-                StringAssert.IsMatch(@"^Điểm năng động tuần này: \d+/100\nHạn mức đổi \(cấp 31\): 45\.000 Xu, cần 49\.500 Xu khóa\n" +
-                    @"Tuần này còn \d+/500 suất\. Hết tuần lúc 00:00 thứ Hai\.\nĐiểm còn để đổi vật phẩm: \d+$", says[3].text);
+                StringAssert.IsMatch(@"^Điểm năng động tuần này: \d+/100\nHết tuần lúc 00:00 thứ Hai\.\nĐiểm còn để đổi vật phẩm: \d+$", says[3].text);
                 string[] rows = Labels(says[3].rows);
-                Assert.AreEqual("Đổi Xu", rows[0]);
-                StringAssert.StartsWith("Đổi 5 Đá cấp 5 (", rows[1]);
+                CollectionAssert.DoesNotContain(rows, "Đổi Xu");
+                Assert.AreEqual(0, says[3].rows[0].Id, "vật phẩm từ mã dòng 0");
+                StringAssert.StartsWith("Đổi 5 Đá cấp 5 (", rows[0]);
                 CollectionAssert.AreEqual(new[] { "Cách tính điểm", "Đóng" }, rows.Skip(rows.Length - 2).ToArray());
+                // Nhân vật mới chưa có điểm: đổi vật phẩm bị từ chối.
                 Assert.IsTrue(world.ChooseNpc(102, 0));
-                NetKit.Until(net, () => notices.Count > 1, "Notice Đổi Xu");
-                StringAssert.StartsWith("Chưa đủ 100 điểm năng động (đang có ", notices[1]);
+                NetKit.Until(net, () => notices.Count > 1, "Notice đổi vật phẩm");
+                StringAssert.StartsWith("Không đủ điểm để đổi (cần ", notices[1]);
 
                 // Mã quà tặng: GiftCodeOpen (như s2c/1224) rồi NpcClose.
                 Assert.IsTrue(world.TalkNpc(102));

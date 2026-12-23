@@ -16,13 +16,13 @@ fn d(year: i32, month: u32, day: u32) -> Date {
     Date { year, month, day }
 }
 
-fn player(level: u16, xu_khoa: u64) -> Player {
+fn player(level: u16, xu: u64) -> Player {
     Player {
         character: Character {
             id: 31,
             name: "Ttuananh".into(),
             level,
-            xu_khoa,
+            xu,
             ..Default::default()
         },
         ..Default::default()
@@ -48,15 +48,6 @@ fn days_round_trip_and_weeks_start_on_monday() {
 }
 
 #[test]
-fn limit_matches_the_three_measurements() {
-    let r = ActivityRules::default();
-    assert_eq!(limit(&r, 31), (3_000, 3_300));
-    assert_eq!(limit(&r, 79), (7_000, 7_700));
-    assert_eq!(limit(&r, 105), (10_000, 11_000));
-    assert_eq!(limit(&r, 9), (0, 0));
-}
-
-#[test]
 fn text_and_help_carry_the_numbers() {
     let c = cat();
     let mut p = player(79, 0);
@@ -67,19 +58,11 @@ fn text_and_help_carry_the_numbers() {
         ..Default::default()
     };
     // Câu: crates/i18n texts_unchanged.
-    let menu = |points, left| ActivityNotice::Menu {
-        points,
-        need: 100,
-        level: 79,
-        xu: "7.000".into(),
-        cost: "7.700".into(),
-        left,
-        slots: 500,
-    };
-    assert_eq!(text(&c, &p, today, 0), menu(54, 500));
-    // Tuần sau: điểm về 0, suất theo số đã dùng.
+    let menu = |points| ActivityNotice::Menu { points, need: 100 };
+    assert_eq!(text(&c, &p, today), menu(54));
+    // Tuần sau: điểm về 0.
     let next = d(2026, 12, 7);
-    assert_eq!(text(&c, &p, next, 12), menu(0, 488));
+    assert_eq!(text(&c, &p, next), menu(0));
     assert_eq!(
         help(&c),
         ActivityNotice::Help {
@@ -90,7 +73,6 @@ fn text_and_help_carry_the_numbers() {
             boss_level: 30,
             boss_points: 3,
             need: 100,
-            slots: 500,
         }
     );
 }
@@ -148,75 +130,6 @@ fn points_from_quests_wins_and_boss() {
 }
 
 #[test]
-fn exchange_rules() {
-    let c = cat();
-    let today = d(2026, 12, 3);
-    let week = Some(week_of(today));
-    let mut out = Outcome::default();
-
-    let mut p = player(31, 10_000);
-    p.welfare.activity = Activity {
-        week,
-        points: 12,
-        ..Default::default()
-    };
-    assert_eq!(
-        exchange(&c, &mut p, today, 0, &mut out).unwrap_err(),
-        GameError::from(ActivityError::NotEnough {
-            need: 100,
-            have: 12
-        })
-    );
-
-    p.welfare.activity.points = 100;
-    assert_eq!(
-        exchange(&c, &mut p, today, 500, &mut out).unwrap_err(),
-        GameError::from(ActivityError::SoldOut)
-    );
-    p.character.xu_khoa = 3_299;
-    assert_eq!(
-        exchange(&c, &mut p, today, 0, &mut out).unwrap_err(),
-        GameError::from(crate::action::CommonError::NoMoney {
-            currency: crate::wallet::Currency::XuKhoa
-        })
-    );
-    p.character.xu_khoa = 10_000;
-    exchange(&c, &mut p, today, 499, &mut out).unwrap();
-    assert_eq!((p.character.xu, p.character.xu_khoa), (3_000, 6_700));
-    assert!(p.welfare.activity.exchanged);
-    assert_eq!(p.welfare.activity.points, 100, "điểm không bị trừ");
-    assert_eq!(
-        out.notices,
-        [Notice::from(ActivityNotice::Exchanged {
-            xu: "3.000".into()
-        })]
-    );
-    assert!(out.character_changed);
-    assert_eq!(
-        exchange(&c, &mut p, today, 0, &mut out).unwrap_err(),
-        GameError::from(ActivityError::Already)
-    );
-
-    // Tuần sau: phải có lại 100 điểm.
-    let next = d(2026, 12, 8);
-    assert_eq!(
-        exchange(&c, &mut p, next, 0, &mut out).unwrap_err(),
-        GameError::from(ActivityError::NotEnough { need: 100, have: 0 })
-    );
-
-    let mut low = player(9, 10_000);
-    low.welfare.activity = Activity {
-        week,
-        points: 100,
-        ..Default::default()
-    };
-    assert_eq!(
-        exchange(&c, &mut low, today, 0, &mut out).unwrap_err(),
-        GameError::from(ActivityError::LevelTooLow)
-    );
-}
-
-#[test]
 fn config_problems() {
     let mut c = cat();
     let mut out = Vec::new();
@@ -226,10 +139,7 @@ fn config_problems() {
         npc: 999_999,
         label: " ".into(),
         need: 0,
-        slots: 0,
         win_steps: vec![10, 10],
-        xu_per_10_levels: 0,
-        cost_percent: 0,
         quest_points: 5_000,
         ..Default::default()
     };
@@ -240,11 +150,8 @@ fn config_problems() {
             "activity: NPC 999999 không có",
             "activity: label phải có, tối đa 100 ký tự",
             "activity: need cần 1–10000",
-            "activity: slots cần 1–1000000",
             "activity: điểm mỗi lần tối đa 1000",
             "activity: win_steps phải tăng dần, mỗi mốc 1–1000",
-            "activity: xu_per_10_levels cần 1–1000000000",
-            "activity: cost_percent cần 1–1000",
         ]
     );
     assert!(Catalog::parse(&format!(
@@ -252,6 +159,18 @@ fn config_problems() {
         crate::data::SAMPLE
     ))
     .is_err());
+    // Các khoá của Đổi Xu (đã bỏ cùng loại tiền khoá) không còn được nhận.
+    for old in [
+        "slots = 500",
+        "xu_per_10_levels = 1000",
+        "cost_percent = 110",
+    ] {
+        assert!(Catalog::parse(&format!(
+            "{}\n[activity]\nnpc = 102\n{old}\n",
+            crate::data::SAMPLE
+        ))
+        .is_err());
+    }
 }
 
 /// Dòng mặc định của world.toml: 5 Đá cấp 5 khoá, 50 điểm, 1 lần mỗi người, 500 suất mỗi tuần.
@@ -283,20 +202,19 @@ fn world_toml_has_the_project_set_item_row() {
 }
 
 #[test]
-fn rows_map_exchange_items_help_close() {
-    // Không có dòng vật phẩm: như game gốc 0 Đổi Xu, 1 Cách tính điểm, 2 Đóng.
-    assert_eq!(row(0, 0), Some(Row::Exchange));
-    assert_eq!(row(0, 1), Some(Row::Help));
-    assert_eq!(row(0, 2), Some(Row::Close));
-    assert_eq!(row(0, 3), None);
-    // Hai dòng: 0 Đổi Xu, 1–2 vật phẩm, 3 Cách tính điểm, 4 Đóng.
-    assert_eq!(row(2, 1), Some(Row::Item(0)));
-    assert_eq!(row(2, 2), Some(Row::Item(1)));
-    assert_eq!(row(2, 3), Some(Row::Help));
-    assert_eq!(row(2, 4), Some(Row::Close));
-    assert_eq!(row(2, 5), None);
+fn rows_map_items_help_close() {
+    // Không có dòng vật phẩm: 0 Cách tính điểm, 1 Đóng.
+    assert_eq!(row(0, 0), Some(Row::Help));
+    assert_eq!(row(0, 1), Some(Row::Close));
+    assert_eq!(row(0, 2), None);
+    // Hai dòng: 0–1 vật phẩm, 2 Cách tính điểm, 3 Đóng.
+    assert_eq!(row(2, 0), Some(Row::Item(0)));
+    assert_eq!(row(2, 1), Some(Row::Item(1)));
+    assert_eq!(row(2, 2), Some(Row::Help));
+    assert_eq!(row(2, 3), Some(Row::Close));
+    assert_eq!(row(2, 4), None);
     for n in 0..5 {
-        for i in 0..=(n as u8 + 2) {
+        for i in 0..=(n as u8 + 1) {
             assert_eq!(index(n, row(n, i).unwrap()), i);
         }
     }
@@ -304,7 +222,6 @@ fn rows_map_exchange_items_help_close() {
     assert_eq!(
         rows(&c),
         [
-            ActivityNotice::RowExchange,
             ActivityNotice::RowItem {
                 qty: 5,
                 item: "Đá cấp 5".into(),
@@ -328,15 +245,10 @@ fn menu_and_help_show_items_when_configured() {
         ..Default::default()
     };
     assert_eq!(
-        text(&c, &p, today, 0),
+        text(&c, &p, today),
         ActivityNotice::MenuItems {
             points: 74,
             need: 100,
-            level: 79,
-            xu: "7.000".into(),
-            cost: "7.700".into(),
-            left: 500,
-            slots: 500,
             spend: 24,
         }
     );
@@ -357,7 +269,7 @@ fn menu_and_help_show_items_when_configured() {
 }
 
 #[test]
-fn item_exchange_spends_points_and_keeps_the_xu_exchange() {
+fn item_exchange_spends_points_not_earned_points() {
     let row = ActivityItem {
         weekly: 2,
         ..stone()
@@ -397,11 +309,7 @@ fn item_exchange_spends_points_and_keeps_the_xu_exchange() {
     );
     assert_eq!(balance(&p.welfare.activity), 50);
 
-    // Đổi Xu vẫn xét điểm đã kiếm (100), không xét điểm còn.
     let mut out = Outcome::default();
-    exchange(&c, &mut p, today, 0, &mut out).unwrap();
-    assert!(p.welfare.activity.exchanged);
-
     exchange_item(&c, &mut p, today, &row, 1, &mut out).unwrap();
     assert_eq!(balance(&p.welfare.activity), 0);
     assert_eq!(p.welfare.activity.items, [(415, 2)]);
@@ -497,14 +405,13 @@ fn item_exchange_with_xu_spends_points_and_xu() {
     };
     let c = with_items(vec![row]);
     let today = d(2026, 12, 3);
-    let mut p = player(31, 50_000);
-    p.character.xu = 9_999;
+    let mut p = player(31, 9_999);
     p.welfare.activity = Activity {
         week: Some(week_of(today)),
         points: 100,
         ..Default::default()
     };
-    // Thiếu Xu (Xu khóa không thay được): không đổi gì.
+    // Thiếu Xu: không đổi gì.
     let before = p.clone();
     let mut out = Outcome::default();
     assert_eq!(
@@ -532,7 +439,7 @@ fn item_exchange_with_xu_spends_points_and_xu() {
     assert_eq!(p, full);
     p.bag.clear();
     exchange_item(&c, &mut p, today, &row, 0, &mut out).unwrap();
-    assert_eq!((p.character.xu, p.character.xu_khoa), (15_000, 50_000));
+    assert_eq!(p.character.xu, 15_000);
     assert_eq!(balance(&p.welfare.activity), 50);
     assert_eq!(items::count(&p.bag, 415), 5);
     assert!(out.bag_changed && out.character_changed);
@@ -549,7 +456,7 @@ fn item_exchange_with_xu_spends_points_and_xu() {
         })]
     );
     assert_eq!(
-        rows(&c)[1],
+        rows(&c)[0],
         ActivityNotice::RowItem {
             qty: 5,
             item: "Đá cấp 5".into(),
@@ -570,14 +477,10 @@ fn a_new_week_resets_spent_points_and_item_counts() {
         points: 100,
         spent: 50,
         items: vec![(415, 1)],
-        exchanged: true,
         ..Default::default()
     };
     assert_eq!(quest_rewarded(&c.activity, &mut a, d(2026, 12, 7)), 5);
-    assert_eq!(
-        (a.points, a.spent, a.items.len(), a.exchanged),
-        (5, 0, 0, false)
-    );
+    assert_eq!((a.points, a.spent, a.items.len()), (5, 0, 0));
 }
 
 #[test]

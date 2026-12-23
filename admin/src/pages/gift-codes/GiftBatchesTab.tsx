@@ -44,7 +44,7 @@ const emptyBatch = (): GiftBatchCreate => ({
   length: 10,
   count: 100,
   perCharacter: true,
-  template: { title: '', body: '', xu: 0, xu_khoa: 0, kim: 0, items: [], min_level: 0 },
+  template: { title: '', body: '', xu: 0, kim: 0, items: [], min_level: 0 },
 })
 
 /** Tải danh sách mã về máy: mỗi dòng một mã. */

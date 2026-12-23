@@ -45,7 +45,7 @@ fn player(cat: &Catalog, items: &[(u32, u16)]) -> Player {
             map: npc.map,
             x,
             y,
-            xu_khoa: 1_000_000,
+            xu: 1_000_000,
             kim: 100,
             ..Default::default()
         },
@@ -121,7 +121,7 @@ fn crafting_takes_materials_and_the_fee_and_gives_locked_boxes() {
     let (r, out) = run(&mut p, |p, t, o| craft(&cat, p, RED, 2, T, t, o));
     assert_eq!(r, Ok(()));
     assert!(out.bag_changed && out.character_changed);
-    assert_eq!(p.character.xu_khoa, 980_000);
+    assert_eq!(p.character.xu, 980_000);
     assert_eq!([819, 818, 817, RED].map(|i| have(&p, i)), [3, 1, 0, 2]);
     assert!(p.bag.iter().all(|b| b.item_id != RED || b.locked));
 
@@ -137,9 +137,9 @@ fn crafting_takes_materials_and_the_fee_and_gives_locked_boxes() {
     assert_eq!(r, Err(SnowError::NoRecipe.into()));
 
     let mut poor = player(&cat, &[(819, 5), (818, 3), (817, 2)]);
-    poor.character.xu_khoa = 9_999;
+    poor.character.xu = 9_999;
     let (r, _) = run(&mut poor, |p, t, o| craft(&cat, p, RED, 1, T, t, o));
-    let currency = Currency::XuKhoa;
+    let currency = Currency::Xu;
     assert_eq!(r, Err(CommonError::NoMoney { currency }.into()));
 }
 
@@ -147,7 +147,7 @@ fn crafting_takes_materials_and_the_fee_and_gives_locked_boxes() {
 fn one_craft_makes_at_most_a_thousand_boxes_and_costs_nothing_when_the_bag_is_full() {
     let cat = cat();
     let mut p = player(&cat, &[(819, 1503), (818, 1503), (817, 1503)]);
-    p.character.xu_khoa = 15_000_000;
+    p.character.xu = 15_000_000;
     let mut full = p.clone();
     let (r, _) = run(&mut p, |p, t, o| craft(&cat, p, RED, u16::MAX, T, t, o));
     assert_eq!(r, Ok(()));
@@ -155,7 +155,7 @@ fn one_craft_makes_at_most_a_thousand_boxes_and_costs_nothing_when_the_bag_is_fu
         [819, 818, 817, RED].map(|i| have(&p, i)),
         [503, 503, 503, 1000]
     );
-    assert_eq!(p.character.xu_khoa, 5_000_000);
+    assert_eq!(p.character.xu, 5_000_000);
     let mut stacks: Vec<u16> = p
         .bag
         .iter()
@@ -173,7 +173,7 @@ fn one_craft_makes_at_most_a_thousand_boxes_and_costs_nothing_when_the_bag_is_fu
     let (r, _) = run(&mut full, |p, t, o| craft(&cat, p, RED, 1000, T, t, o));
     assert_eq!(r, Err(CommonError::FullBag.into()));
     assert_eq!(have(&full, 819), have(&before, 819));
-    assert_eq!(full.character.xu_khoa, 15_000_000);
+    assert_eq!(full.character.xu, 15_000_000);
 }
 
 #[test]
@@ -495,11 +495,11 @@ fn milestones_are_claimed_once_per_track() {
     let mut out = Outcome::default();
     opened(&cat, &mut p, RED, 50, 3, T, test_translate(), &mut out);
     run(&mut p, |p, t, o| build(&cat, p, 5, T, t, o)).0.unwrap();
-    let xu = p.character.xu_khoa;
+    let xu = p.character.xu;
     let (r, out) = run(&mut p, |p, t, o| claim(&cat, p, Track::Boxes, 1, T, t, o));
     assert_eq!(r, Ok(()));
     assert_eq!(out.notices, [Notice::from(WelfareNotice::Claimed { n: 1 })]);
-    assert_eq!((p.character.xu_khoa - xu, have(&p, 416)), (100_000, 5));
+    assert_eq!((p.character.xu - xu, have(&p, 416)), (100_000, 5));
     let (_, out) = run(&mut p, |p, t, o| claim(&cat, p, Track::Boxes, 1, T, t, o));
     assert_eq!(out.notices, [Notice::from(WelfareNotice::Already)]);
     let v = view(&cat.snow_event, &p.welfare.snow, T).unwrap();

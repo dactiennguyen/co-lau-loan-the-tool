@@ -20,9 +20,9 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::tcp::{OwnedReadHalf, OwnedWriteHalf};
 use tokio::net::{TcpListener, TcpStream};
 
-/// Các test PostgreSQL của file này chạy lần lượt: chúng đổi cấu hình lưu chung trong database (sự kiện Xu khóa 200%,
+/// Các test PostgreSQL của file này chạy lần lượt: chúng đổi cấu hình lưu chung trong database (sự kiện Xu 200%,
 /// bảng đồ rơi, cửa hàng, boss bản đồ) và server dựng lúc đó đọc cấu hình ấy. Chạy song song thì test lịch sử có lúc
-/// thấy Xu khóa gấp đôi (CI 01/12: 274 thay vì 137).
+/// thấy Xu gấp đôi (CI 01/12: 274 thay vì 137).
 static PG_SERIAL: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 fn roll(item: u32, qty: u32) -> DropRoll {
@@ -37,7 +37,7 @@ fn roll(item: u32, qty: u32) -> DropRoll {
     }
 }
 
-/// Lợn Rừng (quái 1) yếu, hồi sinh ngay; mặc định chỉ rơi 137 Xu khóa.
+/// Lợn Rừng (quái 1) yếu, hồi sinh ngay; mặc định chỉ rơi 137 Xu.
 fn arena() -> Catalog {
     let mut cat = Catalog::sample();
     cat.start = Start {
@@ -57,7 +57,7 @@ fn arena() -> Catalog {
         min_level: 1,
         max_level: 30,
         chests: Vec::new(),
-        rolls: vec![roll(41, 137)],
+        rolls: vec![roll(40, 137)],
     }];
     cat
 }
@@ -177,11 +177,11 @@ async fn drops_flow(store: Arc<dyn Store>, tag: &str) {
         .iter()
         .map(|g| g.item_id)
         .collect();
-    assert_eq!(items, [41], "mặc định chỉ có Xu khóa");
+    assert_eq!(items, [40], "mặc định chỉ có Xu");
 
     // Admin thêm một dòng rơi 100% Áo vải (món 4) vào nhóm cấp 1–30.
     let bands = json!([{ "min_level": 1, "max_level": 30, "rolls": [
-        { "chance": 1.0, "items": [41], "min": 137, "max": 137, "quality": 1 },
+        { "chance": 1.0, "items": [40], "min": 137, "max": 137, "quality": 1 },
         { "chance": 1.0, "items": [4], "min": 1, "max": 1, "quality": 1 },
     ] }]);
     let (st, d) = http(
@@ -207,7 +207,7 @@ async fn drops_flow(store: Arc<dyn Store>, tag: &str) {
         .map(|g| g.item_id)
         .collect();
     items.sort();
-    assert_eq!(items, [4, 41], "trận sau rơi theo bảng mới");
+    assert_eq!(items, [4, 40], "trận sau rơi theo bảng mới");
     drop((r, w));
 
     // Dựng lại server trên cùng database: bản sửa còn.
@@ -263,14 +263,14 @@ async fn shop_flow(store: Arc<dyn Store>, tag: &str) {
             .unwrap()
             .id;
     store
-        .update_player(id, Box::new(|p| p.character.xu_khoa = 100_000))
+        .update_player(id, Box::new(|p| p.character.xu = 100_000))
         .await
         .unwrap();
     let (game, admin) = start_with(store.clone(), cat, &format!("shop_{tag}")).await;
     let (mut r, mut w) = login(game, &user).await;
     enter(&mut r, &mut w).await;
 
-    // Mở cửa hàng: Hoàn Linh Dược (cửa hàng 6, ô 4) giá 1.000 Xu khóa.
+    // Mở cửa hàng: Hoàn Linh Dược (cửa hàng 6, ô 0) giá 200 Xu.
     let got = exchange(&mut r, &mut w, c2s::OPEN_SHOP, &106u32.to_be_bytes()).await;
     let list = client::shop(find(&got, s2c::SHOP)).unwrap();
     let price = |l: &client::ShopList| {
@@ -280,11 +280,11 @@ async fn shop_flow(store: Arc<dyn Store>, tag: &str) {
             .unwrap()
             .rows
             .iter()
-            .find(|r| r.slot == 4)
+            .find(|r| r.slot == 0)
             .unwrap()
             .price
     };
-    assert_eq!(price(&list), 1_000);
+    assert_eq!(price(&list), 200);
 
     // Admin đổi giá lúc người chơi đang mở cửa hàng.
     let (_, cfg) = http(admin, "GET", "/api/v1/admin/config/shops", None).await;
@@ -292,8 +292,8 @@ async fn shop_flow(store: Arc<dyn Store>, tag: &str) {
     for s in shops.as_array_mut().unwrap() {
         if s["id"] == 6 {
             for r in s["rows"].as_array_mut().unwrap() {
-                if r["slot"] == 4 {
-                    r["price"] = json!(2_000);
+                if r["slot"] == 0 {
+                    r["price"] = json!(400);
                 }
             }
         }
@@ -309,19 +309,19 @@ async fn shop_flow(store: Arc<dyn Store>, tag: &str) {
     assert!(d["warnings"].as_array().unwrap().is_empty(), "{d}");
 
     // Mua theo cửa hàng cũ: bị từ chối, nhận lại cửa hàng mới; mở lại thì mua theo giá mới.
-    let got = exchange(&mut r, &mut w, c2s::BUY, &client::buy(106, 6, 4, 1)).await;
+    let got = exchange(&mut r, &mut w, c2s::BUY, &client::buy(106, 6, 0, 1)).await;
     assert_eq!(
         client::notice(find(&got, s2c::NOTICE)).unwrap(),
         "Cửa hàng vừa cập nhật, hãy mở lại"
     );
-    assert_eq!(price(&client::shop(find(&got, s2c::SHOP)).unwrap()), 2_000);
-    let got = exchange(&mut r, &mut w, c2s::BUY, &client::buy(106, 6, 4, 1)).await;
+    assert_eq!(price(&client::shop(find(&got, s2c::SHOP)).unwrap()), 400);
+    let got = exchange(&mut r, &mut w, c2s::BUY, &client::buy(106, 6, 0, 1)).await;
     assert_eq!(
         client::notice(find(&got, s2c::NOTICE)).unwrap(),
         "Bạn vừa mua thành công! 1 Hoàn Linh Dược"
     );
     let info = client::character_info(find(&got, s2c::CHARACTER_INFO)).unwrap();
-    assert_eq!(info.character.xu_khoa, 100_000 - 2_000);
+    assert_eq!(info.character.xu, 100_000 - 400);
     drop((r, w));
 
     let (st, _) = http(admin, "DELETE", "/api/v1/admin/config/shops", None).await;
@@ -356,9 +356,9 @@ async fn events_flow(store: Arc<dyn Store>, tag: &str) {
     let mut cat = arena();
     (cat.battle.exp_per_drop, cat.battle.exp_per_star) = (0, 0);
     let (game, admin) = start_with(store.clone(), cat, &format!("events_{tag}")).await;
-    let xu_khoa = |g: &[GroundRow]| {
+    let xu = |g: &[GroundRow]| {
         g.iter()
-            .filter(|g| g.item_id == 41)
+            .filter(|g| g.item_id == 40)
             .map(|g| g.qty)
             .sum::<u32>()
     };
@@ -366,16 +366,16 @@ async fn events_flow(store: Arc<dyn Store>, tag: &str) {
     let (mut r, mut w) = new_player(game, &format!("ea{tag}"), &format!("EvA{tag}")).await;
     let (exp, ground) = win_exp(&mut r, &mut w).await;
     assert!(exp > 0);
-    assert_eq!(xu_khoa(&ground), 137, "mức gốc 100%");
+    assert_eq!(xu(&ground), 137, "mức gốc 100%");
     drop((r, w));
 
-    // Admin bật EXP ×2 và Xu khóa ×2 ở mức gốc; người chơi mới cùng cấp thắng cùng quái.
+    // Admin bật EXP ×2 và Xu ×2 ở mức gốc; người chơi mới cùng cấp thắng cùng quái.
     let (_, ev) = http(admin, "GET", "/api/v1/admin/events", None).await;
     let (st, d) = http(
         admin,
         "PUT",
         "/api/v1/admin/events",
-        Some(json!({ "expPercent": 200, "xuKhoaPercent": 200, "version": ev["version"] })),
+        Some(json!({ "expPercent": 200, "xuPercent": 200, "version": ev["version"] })),
     )
     .await;
     assert_eq!(st, 200, "{d}");
@@ -383,7 +383,7 @@ async fn events_flow(store: Arc<dyn Store>, tag: &str) {
     let (mut r, mut w) = new_player(game, &format!("eb{tag}"), &format!("EvB{tag}")).await;
     let (doubled, ground) = win_exp(&mut r, &mut w).await;
     assert_eq!(doubled, exp * 2, "EXP gấp đôi");
-    assert_eq!(xu_khoa(&ground), 274, "Xu khóa gấp đôi");
+    assert_eq!(xu(&ground), 274, "Xu gấp đôi");
     drop((r, w));
 
     // Dựng lại server trên cùng database: mức gốc còn.
@@ -396,9 +396,7 @@ async fn events_flow(store: Arc<dyn Store>, tag: &str) {
         admin,
         "PUT",
         "/api/v1/admin/events",
-        Some(
-            json!({ "expPercent": 100, "xuKhoaPercent": ev["xuKhoaDefault"], "dropPercent": 100 }),
-        ),
+        Some(json!({ "expPercent": 100, "xuPercent": ev["xuDefault"], "dropPercent": 100 })),
     )
     .await;
     assert_eq!(st, 200, "{d}");
@@ -487,7 +485,7 @@ async fn base_hash_flow(store: Arc<dyn Store>, tag: &str) {
     let w = same.apply_saved().await.unwrap();
     assert!(!w.iter().any(|x| x.contains("kim_exchange")), "{w:?}");
     let mut changed = cat.clone();
-    changed.kim_exchange.xu_khoa += 7;
+    changed.kim_exchange.kim += 7;
     let again = shared_with(store.clone(), changed);
     let w = again.apply_saved().await.unwrap();
     assert!(
@@ -542,7 +540,7 @@ async fn history_flow(store: Arc<dyn Store>, tag: &str) {
     let (mut r, mut w) = new_player(game, &user, &format!("Su{tag}")).await;
     let id = store.character(&user).await.unwrap().unwrap().id;
 
-    // Một trận thắng: dòng trận có 137 Xu khóa rơi; nhặt lên thì có dòng đồ nguồn "pickup".
+    // Một trận thắng: dòng trận có 137 Xu rơi; nhặt lên thì có dòng đồ nguồn "pickup".
     let ground = win(&mut r, &mut w).await;
     assert_eq!(ground.len(), 1);
     let got = exchange(&mut r, &mut w, c2s::PICK_UP, &client::pick_up(ground[0].id)).await;
@@ -556,7 +554,7 @@ async fn history_flow(store: Arc<dyn Store>, tag: &str) {
     );
     assert_eq!(
         row["drops"],
-        json!([{ "item": 41, "name": row["drops"][0]["name"], "qty": 137, "quality": 0, "locked": true }])
+        json!([{ "item": 40, "name": row["drops"][0]["name"], "qty": 137, "quality": 0, "locked": false }])
     );
     assert_eq!(
         (row["rolled"].clone(), row["dropPercent"].clone()),
@@ -571,10 +569,10 @@ async fn history_flow(store: Arc<dyn Store>, tag: &str) {
     let it = &items["items"][0];
     assert_eq!(
         (it["item"].clone(), it["qty"].clone()),
-        (json!(41), json!(137)),
+        (json!(40), json!(137)),
         "{it}"
     );
-    assert_eq!(it["balanceAfter"], json!(info.character.xu_khoa));
+    assert_eq!(it["balanceAfter"], json!(info.character.xu));
 
     // Thư có Xu: nhận thư đổi túi trong database rồi mới qua `act`, vẫn có dòng nguồn "mail".
     let (st, d) = http(
@@ -582,7 +580,7 @@ async fn history_flow(store: Arc<dyn Store>, tag: &str) {
         "POST",
         "/api/v1/admin/mails",
         Some(
-            json!({ "to": [id], "title": "Quà", "body": "", "xu": 777, "xuKhoa": 0, "kim": 0,
+            json!({ "to": [id], "title": "Quà", "body": "", "xu": 777, "kim": 0,
                      "items": [], "dedupKey": format!("hist-{tag}") }),
         ),
     )
@@ -635,19 +633,19 @@ async fn history_flow(store: Arc<dyn Store>, tag: &str) {
     assert!(s["battles"].as_u64().unwrap() >= 1, "{s}");
     let g = &s["byMob"][0];
     assert_eq!(g["mob"], 1);
-    let xk = g["items"]
+    let xu = g["items"]
         .as_array()
         .unwrap()
         .iter()
-        .find(|i| i["item"] == 41)
+        .find(|i| i["item"] == 40)
         .unwrap();
     // Database dùng chung: thống kê 1 ngày gồm cả trận của test khác (cùng quái, cùng đồ rơi cố định), nên không so
     // đúng 137 mà so kỳ vọng với số rơi thật và cờ `ok`.
     assert!(
-        (xk["expected"].as_f64().unwrap() - xk["actual"].as_f64().unwrap()).abs() < 1e-6,
-        "{xk}"
+        (xu["expected"].as_f64().unwrap() - xu["actual"].as_f64().unwrap()).abs() < 1e-6,
+        "{xu}"
     );
-    assert_eq!(xk["ok"], true, "{xk}");
+    assert_eq!(xu["ok"], true, "{xu}");
     // Database dùng chung không giữ tài khoản quản trị test.
     drop_admin(store.as_ref(), admin).await;
 }
@@ -802,7 +800,7 @@ async fn a_smith_change_shows_in_the_next_quote() {
         .update_player(
             id,
             Box::new(move |p| {
-                (p.character.level, p.character.xu_khoa) = (60, 100_000);
+                (p.character.level, p.character.xu) = (60, 100_000);
                 p.bag = vec![
                     game_core::model::BagItem {
                         slot: 0,
@@ -831,7 +829,7 @@ async fn a_smith_change_shows_in_the_next_quote() {
         client::read_smith_quote(find(got, s2c::SMITH_QUOTE)).unwrap()
     };
     let q = quote(&exchange(&mut r, &mut w, c2s::SMITH_UPGRADE, &ask).await);
-    // Mặc định đo từ game gốc: 1 Đá cấp 1 / R 6 = 16%, phí nhẫn 10 Xu khóa.
+    // Mặc định đo từ game gốc: 1 Đá cấp 1 / R 6 = 16%, phí nhẫn 10 Xu.
     assert_eq!((q.rate, q.fee), (16, 10));
 
     let (_, cfg) = http(admin, "GET", "/api/v1/admin/config/smith", None).await;
@@ -882,7 +880,7 @@ async fn open_box_flow(store: Arc<dyn Store>, tag: &str) {
     let cat = market_world();
     let user = format!("copen{tag}");
     ready_player(&store, &cat, &user, &format!("Open{tag}"), |p| {
-        p.character.xu_khoa = 10_000;
+        p.character.xu = 10_000;
         p.bag = vec![game_core::model::BagItem {
             slot: 0,
             item_id: 10003, // Trứng Gà
@@ -904,7 +902,7 @@ async fn open_box_flow(store: Arc<dyn Store>, tag: &str) {
     };
     assert_eq!(
         fee(&exchange(&mut r, &mut w, c2s::OPEN_FEES, &[]).await),
-        (10003, 500, 1)
+        (10003, 500, 0)
     );
 
     let (_, cfg) = http(admin, "GET", "/api/v1/admin/config/open", None).await;
@@ -922,23 +920,23 @@ async fn open_box_flow(store: Arc<dyn Store>, tag: &str) {
     assert_eq!(st, 200, "{d}");
     assert_eq!(
         fee(&exchange(&mut r, &mut w, c2s::OPEN_FEES, &[]).await),
-        (10003, 800, 1)
+        (10003, 800, 0)
     );
     let got = exchange(&mut r, &mut w, c2s::OPEN_ITEM, &oc::open_item(0)).await;
     // Bảng mới chỉ có 5 Kim Thạch (mã 9): mọi lần đập ra đúng quà đó.
     assert_eq!(
         oc::open_result(find(&got, s2c::OPEN_RESULT)).unwrap(),
-        (10003, 9, 5, 800, 1)
+        (10003, 9, 5, 800, 0)
     );
     let info = client::character_info(find(&got, s2c::CHARACTER_INFO)).unwrap();
-    assert_eq!(info.character.xu_khoa, 10_000 - 800);
+    assert_eq!(info.character.xu, 10_000 - 800);
 
     // Về mặc định (database dùng chung không giữ bản sửa của test): phí cũ.
     let (st, d) = http(admin, "DELETE", "/api/v1/admin/config/open", None).await;
     assert_eq!(st, 200, "{d}");
     assert_eq!(
         fee(&exchange(&mut r, &mut w, c2s::OPEN_FEES, &[]).await),
-        (10003, 500, 1)
+        (10003, 500, 0)
     );
     drop((r, w));
     drop_admin(store.as_ref(), admin).await;
@@ -987,7 +985,7 @@ async fn a_level_mail_change_sends_the_new_gift() {
         "PUT",
         "/api/v1/admin/config/level_mail",
         Some(json!({
-            "value": [{ "level": 2, "gift": { "xu_khoa": 4321, "items": [[4, 2]] } }],
+            "value": [{ "level": 2, "gift": { "xu": 4321, "items": [[4, 2]] } }],
             "version": cfg["version"],
         })),
     )
@@ -1001,7 +999,7 @@ async fn a_level_mail_change_sends_the_new_gift() {
         .iter()
         .find(|m| m.title == "Quà đạt cấp 2")
         .unwrap_or_else(|| panic!("có thư quà cấp 2: {mails:?}"));
-    assert_eq!(m.xu_khoa, 4321);
+    assert_eq!(m.xu, 4321);
     assert_eq!(
         m.items
             .iter()
@@ -1199,7 +1197,7 @@ async fn a_level_exp_change_levels_up_online_and_offline_players() {
         admin,
         "PUT",
         "/api/v1/admin/config/level_mail",
-        Some(json!({ "value": [{ "level": 3, "gift": { "xu_khoa": 777, "items": [] } }] })),
+        Some(json!({ "value": [{ "level": 3, "gift": { "xu": 777, "items": [] } }] })),
     )
     .await;
     assert_eq!(st, 200, "{d}");
@@ -1241,7 +1239,7 @@ async fn a_level_exp_change_levels_up_online_and_offline_players() {
                 .unwrap()
                 .into_iter()
                 .find(|m| m.title == "Quà đạt cấp 3")
-                .map(|m| m.xu_khoa)
+                .map(|m| m.xu)
         }
     };
     assert_eq!(gift("clvexp01").await, None);

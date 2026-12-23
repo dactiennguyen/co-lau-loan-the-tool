@@ -10,20 +10,6 @@ fn day(week: Date) -> String {
 }
 
 impl ActivityStore for PgStore {
-    fn activity_exchanged(&self, week: Date) -> BoxFuture<'_, Result<u32, StoreError>> {
-        Box::pin(async move {
-            let n: i64 = sqlx::query_scalar(
-                "SELECT count(*) FROM character_welfare
-                 WHERE activity_exchanged AND activity_week = $1::date",
-            )
-            .bind(day(week))
-            .fetch_one(&self.pool)
-            .await
-            .map_err(|e| StoreError::Backend(e.to_string()))?;
-            Ok(n.clamp(0, u32::MAX as i64) as u32)
-        })
-    }
-
     fn activity_items_used(&self, week: Date, item: u32) -> BoxFuture<'_, Result<u32, StoreError>> {
         Box::pin(async move {
             // `cardinality(...) > 0` khớp index một phần của migration 0067.

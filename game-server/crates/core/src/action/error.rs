@@ -65,8 +65,6 @@ pub enum CommonError {
     MoneyFull {
         currency: Currency,
     },
-    /// Không đủ Xu khóa cộng Xu cho phí (`wallet::pay_fee`).
-    NoFee,
     /// NPC ở bản đồ khác (`npc_menu::reach`). `map`, `npc`: tên trong world.toml.
     GoToNpc {
         map: String,
@@ -90,7 +88,6 @@ impl Msg for CommonError {
             Self::FullBag => "common.full_bag",
             Self::NoMoney { .. } => "common.no_money",
             Self::MoneyFull { .. } => "common.money_full",
-            Self::NoFee => "common.no_fee",
             Self::GoToNpc { .. } => "common.go_to_npc",
             Self::TalkCloser { .. } => "common.talk_closer",
         }
@@ -108,8 +105,7 @@ impl Msg for CommonError {
             | Self::ServerError
             | Self::FullBag
             | Self::NoMoney { .. }
-            | Self::MoneyFull { .. }
-            | Self::NoFee => Vec::new(),
+            | Self::MoneyFull { .. } => Vec::new(),
         }
     }
 

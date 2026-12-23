@@ -21,7 +21,7 @@ fn big(v: u64) -> i64 {
 }
 
 const MAIL_COLUMNS: &str =
-    "id, title, body, sender, created_at, expires_at, read, claimed, xu, xu_khoa, kim";
+    "id, title, body, sender, created_at, expires_at, read, claimed, xu, kim";
 
 fn mail_row(r: &PgRow) -> Mail {
     Mail {
@@ -36,7 +36,6 @@ fn mail_row(r: &PgRow) -> Mail {
         read: r.get("read"),
         claimed: r.get("claimed"),
         xu: r.get::<i64, _>("xu").max(0) as u64,
-        xu_khoa: r.get::<i64, _>("xu_khoa").max(0) as u64,
         kim: r.get::<i64, _>("kim").max(0) as u64,
         items: Vec::new(),
     }
@@ -83,7 +82,7 @@ async fn with_items(db_: &mut PgConnection, rows: Vec<PgRow>) -> Result<Vec<Mail
 /// `Mail::spent` bằng SQL (thư `m`, `$2` là giờ hiện tại): không có quà, đã nhận, hay đã hết hạn.
 const SPENT: &str = "(m.claimed
      OR (m.expires_at IS NOT NULL AND m.expires_at <= $2)
-     OR (m.xu = 0 AND m.xu_khoa = 0 AND m.kim = 0
+     OR (m.xu = 0 AND m.kim = 0
          AND NOT EXISTS (SELECT 1 FROM mail_items i WHERE i.mail_id = m.id)))";
 
 /// Trong transaction đang mở; đã có thư cùng khoá thì không thêm và trả `None`.
@@ -110,8 +109,8 @@ pub(crate) async fn insert_mail(
         }
     }
     let id = sqlx::query_scalar::<_, i64>(
-        "INSERT INTO mails (character_id, title, body, sender, created_at, expires_at, xu, xu_khoa, kim, dedup_key)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+        "INSERT INTO mails (character_id, title, body, sender, created_at, expires_at, xu, kim, dedup_key)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
          ON CONFLICT (character_id, dedup_key) WHERE dedup_key IS NOT NULL DO NOTHING
          RETURNING id",
     )
@@ -122,7 +121,6 @@ pub(crate) async fn insert_mail(
     .bind(big(now))
     .bind(mail.expires_at.map(big))
     .bind(big(mail.xu))
-    .bind(big(mail.xu_khoa))
     .bind(big(mail.kim))
     .bind(&mail.key)
     .fetch_optional(&mut *db_)
@@ -161,7 +159,7 @@ pub(crate) async fn lock_purse(
     character_id: i64,
 ) -> Result<Character, StoreError> {
     let r = sqlx::query(
-        "SELECT name, xu, xu_khoa, kim, bag_extra FROM characters WHERE id = $1 FOR NO KEY UPDATE",
+        "SELECT name, xu, kim, bag_extra FROM characters WHERE id = $1 FOR NO KEY UPDATE",
     )
     .bind(character_id)
     .fetch_one(db_)
@@ -171,7 +169,6 @@ pub(crate) async fn lock_purse(
         id: character_id,
         name: r.get("name"),
         xu: r.get::<i64, _>("xu").max(0) as u64,
-        xu_khoa: r.get::<i64, _>("xu_khoa").max(0) as u64,
         kim: r.get::<i64, _>("kim").max(0) as u64,
         bag_extra: r.get::<i16, _>("bag_extra").clamp(0, u8::MAX as i16) as u8,
         ..Default::default()
@@ -184,10 +181,9 @@ pub(crate) async fn save_purse(
     before: &[BagItem],
     bag: &[BagItem],
 ) -> Result<(), StoreError> {
-    sqlx::query("UPDATE characters SET xu = $2, xu_khoa = $3, kim = $4 WHERE id = $1")
+    sqlx::query("UPDATE characters SET xu = $2, kim = $3 WHERE id = $1")
         .bind(c.id)
         .bind(big(c.xu))
-        .bind(big(c.xu_khoa))
         .bind(big(c.kim))
         .execute(&mut *db_)
         .await

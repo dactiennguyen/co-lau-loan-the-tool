@@ -23,7 +23,7 @@ pub const FREE_SLOTS: usize = 3;
 /// chỉ đập từng quả), chặn một gói làm quá nhiều việc.
 pub const MAX_BATCH: u16 = 100;
 
-/// Kết quả một lần đập; tiền thì `gift` là mã tiền (40–42). Quà trang bị: `plus`, `element`, `quality` của món ra (0
+/// Kết quả một lần đập; tiền thì `gift` là mã tiền (40, 42). Quà trang bị: `plus`, `element`, `quality` của món ra (0
 /// với quà khác). `slot`: ô của món đã đập.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Opened {
@@ -465,7 +465,7 @@ pub fn open_many(
     Ok(batch)
 }
 
-/// "3 × Huyết Thạch, 1.250 Xu khóa, 1 × Nón Thần Long +12": quà đã gộp theo thứ tự nhận.
+/// "3 × Huyết Thạch, 1.250 Xu, 1 × Nón Thần Long +12": quà đã gộp theo thứ tự nhận.
 pub fn received_list(cat: &Catalog, b: &Batch) -> List<OpenRow> {
     b.gifts()
         .into_iter()

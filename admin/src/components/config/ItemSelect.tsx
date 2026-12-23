@@ -34,7 +34,7 @@ export function useItemNames(ids: number[]) {
   return useMemo(() => {
     const m = new Map<number, ItemDef>()
     for (const it of q.data ?? []) m.set(it.id, { ...it, name: itemName(it.id, it.name) })
-    // Tiền (40–42) không có trong bảng vật phẩm của server: tự đặt tên để khỏi hiện "Vật phẩm #41".
+    // Tiền (40, 42) không có trong bảng vật phẩm của server: tự đặt tên để khỏi hiện "Vật phẩm #40".
     for (const id of key) if (MONEY_ITEMS[id] && !m.has(id)) m.set(id, moneyDef(id))
     return m
   }, [q.data, key])
@@ -122,7 +122,7 @@ type Props = {
   style?: React.CSSProperties
   status?: 'error' | 'warning'
   placeholder?: string
-  /** Cho chọn cả tiền (40 Xu, 41 Xu khóa, 42 Kim): chỉ những bảng server nhận tiền như món (đồ rơi, Mở hộp, Lật hình). */
+  /** Cho chọn cả tiền (40 Xu, 42 Kim): chỉ những bảng server nhận tiền như món (đồ rơi, Mở hộp, Lật hình). */
   money?: boolean
   /** Mã không cho chọn (ví dụ Kim ở quà Boss thế giới). Truyền mảng cố định, không tạo mới mỗi lần vẽ. */
   exclude?: readonly number[]
@@ -131,7 +131,7 @@ type Props = {
 } & ({ mode: 'multiple'; value: number[]; onChange: (v: number[]) => void } | { mode?: undefined; value: number | null; onChange: (v: number) => void })
 
 /**
- * Chọn món trong cả bảng vật phẩm và ba loại tiền: lọc theo loại (Trang bị, Đá, Bùa, Dùng được, Khác, Tiền), trang bị lọc
+ * Chọn món trong cả bảng vật phẩm và hai loại tiền: lọc theo loại (Trang bị, Đá, Bùa, Dùng được, Khác, Tiền), trang bị lọc
  * thêm theo ô mặc, khoảng cấp, giới tính; gõ tên (không cần dấu) hay mã để tìm. Mỗi dòng có icon của món. Bộ lọc và tối đa 8
  * món vừa chọn (hàng "Vừa dùng") nhớ theo trình duyệt. Danh sách cuộn ảo nên mở cả bảng vẫn nhẹ.
  */

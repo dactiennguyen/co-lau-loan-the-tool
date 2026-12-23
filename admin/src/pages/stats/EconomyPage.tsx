@@ -26,7 +26,6 @@ import type { CurrencyKey, EconomyStats, MoneyHolder, SourceFlow } from '@/types
 const RANGES = [7, 14, 30, 60] as const
 const CURRENCIES: { value: CurrencyKey; label: string }[] = [
   { value: 'xu', label: 'Xu' },
-  { value: 'xuKhoa', label: 'Xu khóa' },
   { value: 'kim', label: 'Kim' },
 ]
 /** Số nguồn có màu riêng trên biểu đồ theo nguồn; còn lại gộp "Khác". */

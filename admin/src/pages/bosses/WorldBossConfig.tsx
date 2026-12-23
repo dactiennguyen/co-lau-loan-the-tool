@@ -15,13 +15,13 @@ import { keyed, type Keyed } from '@/lib/keyed'
 const LEVEL_ANY = 65535
 const HP_MAX = 4_294_967_295
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/
-const emptyPrize = (): BossPrize => ({ xu: 0, xu_khoa: 5000, items: [] })
+const emptyPrize = (): BossPrize => ({ xu: 5000, items: [] })
 
-/** Một quà của boss: phần cố định (Xu, Xu khóa, vật phẩm) và các ô ngẫu nhiên bên dưới. */
+/** Một quà của boss: phần cố định (Xu, vật phẩm) và các ô ngẫu nhiên bên dưới. */
 function PrizeEditor({ title, value, onChange }: { title: string; value: BossPrize; onChange: (v: BossPrize) => void }) {
   return (
     <Space orientation="vertical" size={6} style={{ width: '100%' }}>
-      <PrizeFields withXu value={value} itemsMax={PRIZE_KINDS_MAX - (value.random?.length ?? 0)} onChange={onChange} />
+      <PrizeFields value={value} itemsMax={PRIZE_KINDS_MAX - (value.random?.length ?? 0)} onChange={onChange} />
       <PrizeDraws title={title} value={value} onChange={onChange} />
     </Space>
   )

@@ -43,7 +43,6 @@ pub struct GiftDayOut {
 #[serde(rename_all = "camelCase")]
 pub struct GiftMoneyOut {
     pub xu: u64,
-    pub xu_khoa: u64,
     pub kim: u64,
     /// Tổng số lượng vật phẩm.
     pub items: u64,
@@ -53,7 +52,6 @@ impl GiftMoneyOut {
     fn of(g: &GiftCode) -> Self {
         GiftMoneyOut {
             xu: g.xu,
-            xu_khoa: g.xu_khoa,
             kim: g.kim,
             items: g.items.iter().map(|i| i.qty as u64).sum(),
         }
@@ -62,7 +60,6 @@ impl GiftMoneyOut {
     fn times(self, n: u64) -> Self {
         GiftMoneyOut {
             xu: self.xu.saturating_mul(n),
-            xu_khoa: self.xu_khoa.saturating_mul(n),
             kim: self.kim.saturating_mul(n),
             items: self.items.saturating_mul(n),
         }
@@ -71,7 +68,6 @@ impl GiftMoneyOut {
     fn add(self, o: Self) -> Self {
         GiftMoneyOut {
             xu: self.xu.saturating_add(o.xu),
-            xu_khoa: self.xu_khoa.saturating_add(o.xu_khoa),
             kim: self.kim.saturating_add(o.kim),
             items: self.items.saturating_add(o.items),
         }

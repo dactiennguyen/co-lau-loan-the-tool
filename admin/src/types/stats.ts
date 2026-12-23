@@ -1,7 +1,7 @@
 // Kiểu của Dòng tiền (GET /stats/economy), Thu nhập người chơi (GET /players/{id}/earnings), Giá Chợ trời (GET /stats/market) và Thông báo hẹn giờ
 // (/scheduled-announcements): docs/rules/admin.md, docs/admin-openapi.json.
 
-export type CurrencyKey = 'xu' | 'xuKhoa' | 'kim'
+export type CurrencyKey = 'xu' | 'kim'
 
 export interface FlowTotals {
   created: number
@@ -50,7 +50,6 @@ export interface EconomyStats {
 /** Tiền, đồ, trận của một người chơi trong một khoảng (GET /players/{id}/earnings). */
 export interface EarningsSum {
   xu: FlowTotals
-  xuKhoa: FlowTotals
   /** Kim. */
   kim: FlowTotals
   /** Số món (không phải tiền) nhận, mất: cộng số lượng. */
@@ -73,7 +72,6 @@ export interface EarningsRow extends EarningsSum {
 export interface SourceEarnings {
   source: string
   xu: FlowTotals
-  xuKhoa: FlowTotals
   kim: FlowTotals
   itemsIn: number
   itemsOut: number

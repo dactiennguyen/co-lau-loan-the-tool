@@ -22,7 +22,7 @@ const FAME_GAIN_MAX: u32 = 1_000_000;
 pub struct WeeklyTier {
     /// Hạng cuối của mốc (1, 2, 3, 5, 10).
     pub to: u32,
-    /// Xu theo bậc [Thưởng]; hạng k chỉ nhận Xu khi bậc có từ 2k người được xếp hạng, không thì cùng số bằng Xu khóa (Luật).
+    /// Xu theo bậc [Thưởng].
     pub xu: Vec<u64>,
     /// Vật phẩm theo bậc, vào thư (khoá, trừ món đặt không khoá: `items::RewardItem`): Lệnh bài [Thưởng], Kim Thạch, Huyết Thạch, trứng [Thưởng: có, số lượng project đặt],
     /// thẻ danh hiệu 7 ngày (723–725 hạng 1–3 [Mô tả game], 737 hạng 4–10 [project đặt]; docs/rules/arena.md#danh-hiệu).
@@ -58,7 +58,7 @@ pub struct RankedRules {
     pub daily_matches: u16,
     /// Số trận một tuần để được xếp hạng tuần (Luật: 15); đợt 1 chỉ hiện trong "Điểm của tôi" và trạng thái.
     pub week_matches: u16,
-    /// Thưởng ngày theo bậc 1–4 (Thưởng: 800/1.300/2.000/2.800 Xu khóa + 3 Lệnh bài 716, đều khoá).
+    /// Thưởng ngày theo bậc 1–4 (Thưởng: 800/1.300/2.000/2.800 Xu + 3 Lệnh bài 716 khoá).
     pub daily_rewards: Vec<Gift>,
     /// Danh vọng của thưởng ngày, mọi bậc, cộng thẳng vào nhân vật khi gửi thư (Thưởng: "+10 danh vọng mỗi ngày").
     pub daily_fame: u32,
@@ -75,8 +75,8 @@ pub struct RankedRules {
 
 impl Default for RankedRules {
     fn default() -> Self {
-        let gift = |xu_khoa| Gift {
-            xu_khoa,
+        let gift = |xu| Gift {
+            xu,
             items: vec![RewardItem::locked(716, 3)],
         };
         RankedRules {
@@ -216,9 +216,9 @@ pub(crate) fn problems(cat: &Catalog, out: &mut Vec<String>) {
         out.push(format!("arena.ranked: daily_fame tối đa {FAME_GAIN_MAX}"));
     }
     for (i, g) in r.daily_rewards.iter().enumerate() {
-        if g.xu_khoa > XU_MAX || g.items.len() > REWARD_ITEMS_MAX {
+        if g.xu > XU_MAX || g.items.len() > REWARD_ITEMS_MAX {
             out.push(format!(
-                "arena.ranked: thưởng bậc {} quá {XU_MAX} Xu khóa hay quá {REWARD_ITEMS_MAX} món",
+                "arena.ranked: thưởng bậc {} quá {XU_MAX} Xu hay quá {REWARD_ITEMS_MAX} món",
                 i + 1
             ));
         }

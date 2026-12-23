@@ -53,8 +53,10 @@ export const GAME = {
   element: { 0: '#94A3B8', 1: '#F87171', 2: '#FACC15', 4: '#38BDF8' } as Record<number, string>,
   /** Phẩm chất 0 Thường, 1 Hiếm, 2 Quý, 3 Sử Thi: tô cả tên món như trong game. */
   quality: ['#E2E8F0', '#60A5FA', '#C084FC', '#FB923C'],
-  /** Ba loại tiền (`wallet::Currency`). */
-  currency: { xu: '#FBBF24', xuKhoa: '#2DD4BF', kim: '#F0ABFC' },
+  /** Hai loại tiền (`wallet::Currency`). */
+  currency: { xu: '#FBBF24', kim: '#F0ABFC' },
+  /** Thẻ "Khoá" của món khoá giao dịch. */
+  locked: '#2DD4BF',
   /** Tên dòng chỉ số theo nhóm: đánh, thủ, sinh lực, còn lại. */
   stat: { attack: '#FCA5A5', defense: '#93C5FD', hp: '#86EFAC', other: '#C4B5FD' },
   /** Số cường hoá (+N), Khai Linh. */

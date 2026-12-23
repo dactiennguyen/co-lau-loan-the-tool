@@ -3,7 +3,7 @@
 use super::*;
 
 use game_core::model::BagItem;
-use game_core::wallet::{Currency, MONEY_KIM, MONEY_XU, MONEY_XU_KHOA};
+use game_core::wallet::{Currency, MONEY_KIM, MONEY_XU};
 use game_storage::{BattleRow, ItemRow};
 
 const DAY: u64 = 86_400_000;
@@ -55,7 +55,7 @@ fn battle_xu(id: i64, xu: u64, at: u64) -> BattleRow {
         drops: Vec::new(),
         rolled: false,
         drop_percent: 100,
-        xu_khoa_percent: 100,
+        xu_percent: 100,
         auto: None,
         pace: None,
     }
@@ -79,7 +79,6 @@ async fn economy_sums_money_per_day_and_source_and_ranks_players() {
                 money(b, MONEY_XU, -500, "admin", now - 3 * DAY),
                 // Ngoài 7 ngày, tiền khác: không tính.
                 money(b, MONEY_XU, 99_999, "admin", now - 30 * DAY),
-                money(a, MONEY_XU_KHOA, 137, "pickup", now - 1000),
             ],
             ..Default::default()
         })
@@ -123,20 +122,15 @@ async fn economy_sums_money_per_day_and_source_and_ranks_players() {
     assert_eq!(e["losers"][0]["net"], -450);
     assert_eq!(e["gainers"].as_array().unwrap().len(), 1, "chỉ người lãi");
 
-    let e = get(&app, "/api/v1/admin/stats/economy?days=7&currency=xuKhoa")
-        .await
-        .json();
-    assert_eq!(e["item"], MONEY_XU_KHOA);
-    assert_eq!(e["totals"]["created"], 137);
-    assert!(
-        e["daily"][6]["battleXu"].is_null(),
-        "chỉ Xu có Xu thưởng trận"
-    );
     let e = get(&app, "/api/v1/admin/stats/economy?days=60&currency=42")
         .await
         .json();
     assert_eq!(e["item"], MONEY_KIM);
     assert_eq!(e["totals"]["net"], 0);
+    assert!(
+        e["daily"][59]["battleXu"].is_null(),
+        "chỉ Xu có Xu thưởng trận"
+    );
     let e = get(&app, "/api/v1/admin/stats/economy?days=60")
         .await
         .json();
@@ -146,7 +140,16 @@ async fn economy_sums_money_per_day_and_source_and_ranks_players() {
         "60 ngày thì có dòng cũ"
     );
 
-    for bad in ["currency=vang", "days=0", "days=61", "top=0", "top=101"] {
+    // `xuKhoa` và 41 từng là loại tiền thứ ba (đã bỏ): nay là tham số sai.
+    for bad in [
+        "currency=vang",
+        "currency=xuKhoa",
+        "currency=41",
+        "days=0",
+        "days=61",
+        "top=0",
+        "top=101",
+    ] {
         let r = get(&app, &format!("/api/v1/admin/stats/economy?{bad}")).await;
         assert_eq!(r.status, StatusCode::BAD_REQUEST, "{bad}: {}", r.text);
         assert_eq!(r.code(), "invalid", "{bad}");
@@ -198,7 +201,7 @@ async fn earnings_split_money_and_items_per_hour_or_day_from_vietnam_midnight() 
             items: vec![
                 money(a, MONEY_XU, 1000, "battle", now - 1000),
                 money(a, MONEY_XU, -300, "shop", now - 500),
-                money(a, MONEY_XU_KHOA, 137, "pickup", today + HOUR),
+                money(a, MONEY_XU, 137, "pickup", today + HOUR),
                 // Đúng nửa đêm: hôm nay; trước 1 ms: hôm qua.
                 money(a, MONEY_KIM, 5, "admin", today),
                 money(a, MONEY_XU, 777, "quest", today - 1),
@@ -226,9 +229,9 @@ async fn earnings_split_money_and_items_per_hour_or_day_from_vietnam_midnight() 
     let t = &e["totals"];
     assert_eq!(
         t["xu"],
-        json!({ "created": 1000, "destroyed": 300, "net": 700 })
+        json!({ "created": 1137, "destroyed": 300, "net": 837 })
     );
-    assert_eq!(t["xuKhoa"]["created"], 137);
+    assert!(t.get("xuKhoa").is_none(), "{t}");
     assert_eq!(t["kim"]["net"], 5);
     assert_eq!(
         (t["itemsIn"].clone(), t["itemsOut"].clone()),
@@ -249,7 +252,7 @@ async fn earnings_split_money_and_items_per_hour_or_day_from_vietnam_midnight() 
     assert_eq!(rows[0]["start"], today);
     assert!(rows[0]["label"].as_str().unwrap().ends_with(" 00:00"));
     assert_eq!(rows[0]["kim"]["created"], 5);
-    assert_eq!(rows[1]["xuKhoa"]["created"], 137);
+    assert_eq!(rows[1]["xu"]["created"], 137);
     assert_eq!(rows[14]["xu"]["net"], 700);
     assert_eq!(
         (rows[14]["battles"].clone(), rows[14]["itemsIn"].clone()),
@@ -302,7 +305,7 @@ async fn earnings_split_money_and_items_per_hour_or_day_from_vietnam_midnight() 
     assert_eq!(rows.len(), 7);
     assert_eq!(rows[6]["start"], today);
     assert_eq!(rows[5]["start"], today - DAY);
-    assert_eq!(rows[6]["xu"]["created"], 1000);
+    assert_eq!(rows[6]["xu"]["created"], 1137);
     assert_eq!(rows[5]["xu"]["created"], 777);
     assert_eq!(rows[6]["kim"]["created"], 5);
     assert_eq!(rows[0]["xu"]["created"], 0);

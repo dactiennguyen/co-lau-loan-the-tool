@@ -26,8 +26,6 @@ const GROUPS: { title: string; hint: string; fields: Field[] }[] = [
     fields: [
       { key: 'xu_hour', label: 'Xu / 1 giờ' },
       { key: 'xu_day', label: 'Xu / 24 giờ' },
-      { key: 'xu_khoa_hour', label: 'Xu khóa / 1 giờ' },
-      { key: 'xu_khoa_day', label: 'Xu khóa / 24 giờ' },
       { key: 'kim_hour', label: 'Kim / 1 giờ' },
       { key: 'kim_day', label: 'Kim / 24 giờ' },
     ],
@@ -37,7 +35,6 @@ const GROUPS: { title: string; hint: string; fields: Field[] }[] = [
     hint: 'Tiền bán được ở Chợ trời và tiền nhận từ thư (cả thư quản trị viên).',
     fields: [
       { key: 'transfer_xu_day', label: 'Xu' },
-      { key: 'transfer_xu_khoa_day', label: 'Xu khóa' },
       { key: 'transfer_kim_day', label: 'Kim' },
     ],
   },

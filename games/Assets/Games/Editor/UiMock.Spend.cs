@@ -26,7 +26,7 @@ namespace Games.EditorTools
             var rows = new List<SpendMilestone>();
             for (int i = 0; i < needs.Length; i++)
             {
-                var items = new List<LuckyCard> { new LuckyCard(41, "Xu khóa", 10_000u * (uint)(i + 1) * (uint)(i + 1), true) };
+                var items = new List<LuckyCard> { new LuckyCard(40, "Xu", 10_000u * (uint)(i + 1) * (uint)(i + 1), true) };
                 if (i > 0) items.Add(new LuckyCard(417, "Đá cấp 7", (uint)i, true));
                 if (i > 3) items.Add(new LuckyCard(720, "Lam Thiết Bảo Rương", (uint)i - 3, true));
                 if (i > 5) items.Add(new LuckyCard(745, "Rương Thần Thú", 1, true));

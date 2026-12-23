@@ -19,13 +19,13 @@ open_mins = 60            # mở bao lâu mỗi ngày; hết giờ mà chưa ch�
 top = 5                   # số người đứng đầu mỗi bậc nhận quà top
 top_reward = { xu = 100 }  # quà của các hạng trong top không có dòng riêng ở rank_rewards
 rank_rewards = [{ xu = 500 }, { xu = 300 }]   # quà riêng hạng 1, 2…, thay top_reward (không cộng); không khai: mọi hạng như nhau
-killer_reward = { items = [[2, 1]] }      # quà: xu, xu_khoa, items = [[mã, số lượng]] (vào thư, khoá; [mã, số lượng, false] không khoá)
+killer_reward = { items = [[2, 1]] }      # quà: xu, items = [[mã, số lượng]] (vào thư, khoá; [mã, số lượng, false] không khoá)
                                           # thêm random = [{ picks = [...] }]: xem Ô ngẫu nhiên (dưới)
 
 [[world_boss.tier]]       # không khai thì 4 bậc của Bạch Hổ (dưới)
 min_level = 1             # max_level không khai: không giới hạn trên
 threshold = 20            # sát thương tối thiểu để có quà
-reward = { xu = 50, items = [[1, 1]] }   # quà tham gia (mặc định 5.000 Xu khóa + 1 Đá cấp 5, mã 415)
+reward = { xu = 50, items = [[1, 1]] }   # quà tham gia (mặc định 5.000 Xu + 1 Đá cấp 5, mã 415)
 attack = 250              # Tấn công, P.Thủ của boss trong trận người bậc này (thay của [[mob]]);
 defense = 100             # không khai: theo min_level (bảng ở dòng Sức đánh)
 vial_damage = 20          # sát thương làm đầy một Bình Huyết Linh; không khai: bằng threshold; 0: bậc này không làm đầy
@@ -42,7 +42,7 @@ Lúc khởi động server kiểm: spawn có thật và không khai hai lần, `
 
 ```toml
 [world_boss.top_reward]
-xu_khoa = 15000
+xu = 15000
 items = [[415, 3]]
 random = [
   { picks = [
@@ -55,7 +55,7 @@ random = [
 
 | Ô của món | Nghĩa | Không khai |
 |---|---|---|
-| `item` | mã vật phẩm, hay tiền: 40 Xu, 41 Xu khóa (vào tiền của thư). Kim (42) không nhận | bắt buộc |
+| `item` | mã vật phẩm, hay tiền: 40 Xu (vào tiền của thư). Kim (42) không nhận | bắt buộc |
 | `min`, `max` | số lượng bốc đều trong khoảng, kể cả hai đầu: vật phẩm tới 65.535, tiền tới `XU_MAX` | 1 |
 | `weight` | trọng số của món trong ô (tỉ lệ = `weight` / tổng `weight` của ô) | 1 |
 | `locked` | vật phẩm vào thư đã khoá giao dịch; tiền bỏ qua | khoá |
@@ -63,7 +63,7 @@ random = [
 
 - Bốc **riêng từng người, từng thư**, lúc boss chết (`boss::awards` gọi `Prize::rolled`). Kết quả nằm trong quà chờ gửi, nên thư gửi lại sau lỗi database vẫn đúng món đã bốc. BossReward và thư hiện món đã bốc, không hiện danh sách của ô: bản game nào cũng đọc được.
 - Quà chỉ có ô ngẫu nhiên (không Xu, không món cố định) vẫn là quà và vẫn gửi thư.
-- Server kiểm: mỗi ô 1–20 món, có món `weight` khác 0, món có thật, `1 ≤ min ≤ max ≤` trần, `lock_rate` 0–10.000; số món cố định cộng số ô không quá 20; Xu (Xu khóa) cố định cộng món tiền lớn nhất của từng ô không quá `XU_MAX`.
+- Server kiểm: mỗi ô 1–20 món, có món `weight` khác 0, món có thật, `1 ≤ min ≤ max ≤` trần, `lock_rate` 0–10.000; số món cố định cộng số ô không quá 20; Xu cố định cộng món Xu lớn nhất của từng ô không quá `XU_MAX`.
 - Không dùng ô nào thì `random` không ghi ra, bản khai cũ giữ nguyên dạng. Server trước 23/12 từ chối trường `random`: đã lưu ô ngẫu nhiên ở trang quản trị thì không lùi server về bản cũ khi chưa bỏ các ô đó.
 
 ## Luật
@@ -80,8 +80,8 @@ random = [
 | Thoát, mất kết nối, bị đẩy ra | [Chưa rõ] | tính là bỏ chạy như trận thường; sát thương đã gây vẫn giữ (đã trừ từng nước) |
 | Hao đồ | Khoảng 1 độ bền mỗi món mỗi trận [Đo BH2] | như trận thường |
 | Bậc | Theo cấp: 30–50 ngưỡng 3.000; 51–100 ngưỡng 12.000; 101–150 và 151+ ngưỡng 30.000 [Đo BH2, `s2c/1275`] | mặc định đúng như vậy (`bach_ho_tiers`); bậc tính theo cấp lúc vào đánh lần đầu trong phiên; dưới bậc đầu thì không vào được ("Cần đạt cấp 30 …") |
-| Quà tham gia | Ai đủ ngưỡng bậc mình nhận thư "Quà tham gia Bạch Hổ" của Hệ Thống lúc boss chết: "Bạn đã đánh Bạch Hổ Thống Lĩnh ngày 21/11/2026 đủ ngưỡng tham gia của bậc 51-100", bậc 2 là 5.000 **Xu khóa** + 1 Đá cấp 5 (đã khoá) [Đo BH2] | đủ ngưỡng thì nhận thư `reward` của bậc, mặc định 5.000 Xu khóa + 1 Đá cấp 5 (mã 415), cùng chữ (tiêu đề dùng cả tên boss: "Quà tham gia Bạch Hổ Thống Lĩnh") [Đoán cho bậc 1, 3, 4]. Thế giới không có vật phẩm 415 thì phải khai `reward` cho từng bậc |
-| Top, kết liễu | Top 5 sát thương và người kết liễu (phải đủ sát thương tối thiểu) có quà qua Hòm thư [Cẩm nang]. Log app (21–27/11) [Đo]: "Thưởng Bạch Hổ bậc 51-100 hạng 1" 400 Xu, Đá cấp 6, 3 Kim Thạch, 3 Huyết Thạch, Trứng Thần Ưng; "hạng 3" 250 Xu, Đá cấp 6, 2 Kim Thạch…; quà tham gia 5.000 Xu khóa + Đá cấp 5 (có lần thêm Trứng Linh Điểu), bậc cao hơn 7.500 Xu khóa + Đá cấp 6 + Trứng Linh Điểu | `top` người đầu mỗi bậc (đủ ngưỡng) thêm thư "Quà hạng N …": quà là dòng thứ N của `rank_rewards`, không có dòng đó thì `top_reward` (chủ game 20/12: hạng 1, 2, 3 quà riêng; tới 19/12 năm hạng như nhau); người kết liễu (đủ ngưỡng bậc mình) thêm thư `killer_reward` ("Quà kết liễu …"); mặc định không có gì [Đoán: top theo từng bậc, ngưỡng của người kết liễu là ngưỡng bậc, chữ hai thư này] |
+| Quà tham gia | Ai đủ ngưỡng bậc mình nhận thư "Quà tham gia Bạch Hổ" của Hệ Thống lúc boss chết: "Bạn đã đánh Bạch Hổ Thống Lĩnh ngày 21/11/2026 đủ ngưỡng tham gia của bậc 51-100", bậc 2 là 5.000 tiền khoá của game gốc + 1 Đá cấp 5 (đã khoá) [Đo BH2] | đủ ngưỡng thì nhận thư `reward` của bậc, mặc định 5.000 Xu + 1 Đá cấp 5 (mã 415), cùng chữ (tiêu đề dùng cả tên boss: "Quà tham gia Bạch Hổ Thống Lĩnh") [Đoán cho bậc 1, 3, 4]. Thế giới không có vật phẩm 415 thì phải khai `reward` cho từng bậc |
+| Top, kết liễu | Top 5 sát thương và người kết liễu (phải đủ sát thương tối thiểu) có quà qua Hòm thư [Cẩm nang]. Log app (21–27/11) [Đo]: "Thưởng Bạch Hổ bậc 51-100 hạng 1" 400 Xu, Đá cấp 6, 3 Kim Thạch, 3 Huyết Thạch, Trứng Thần Ưng; "hạng 3" 250 Xu, Đá cấp 6, 2 Kim Thạch…; quà tham gia 5.000 tiền khoá + Đá cấp 5 (có lần thêm Trứng Linh Điểu), bậc cao hơn 7.500 + Đá cấp 6 + Trứng Linh Điểu | `top` người đầu mỗi bậc (đủ ngưỡng) thêm thư "Quà hạng N …": quà là dòng thứ N của `rank_rewards`, không có dòng đó thì `top_reward` (chủ game 20/12: hạng 1, 2, 3 quà riêng; tới 19/12 năm hạng như nhau); người kết liễu (đủ ngưỡng bậc mình) thêm thư `killer_reward` ("Quà kết liễu …"); mặc định không có gì [Đoán: top theo từng bậc, ngưỡng của người kết liễu là ngưỡng bậc, chữ hai thư này] |
 | Xếp hạng | "Bạn - chưa gây sát thương" | sát thương giảm dần, bằng nhau thì ai vào trước đứng trên; người chưa gây sát thương không có hạng. Bảng công trạng tối đa 64 dòng mỗi bậc (`BOARD_ROWS`, game gốc đọc tối đa 64 dòng của `s2c/1252`) |
 | Hết giờ | Không ai nhận [Cẩm nang] | tẩu thoát: trận đang đánh kết thúc như bỏ chạy, báo "… đã tẩu thoát", không quà |
 | Nhận quà | Hòm thư: `s2c/1222` (thư mới), `s2c/1256` "Quà tham gia Bạch Hổ đã gửi vào hộp thư" ngay lúc boss chết [Đo BH2] | [Hòm thư](mail.md): mỗi phần quà (tham gia, top, kết liễu) một thư, gửi ở nhịp sau của đồng hồ boss cho mọi người có quà, đang đánh, đã ra trận hay đã thoát. Người đang online nhận BossReward (tóm tắt), MailNew mỗi thư, MailUnread, Notice. Quà nằm trong thư tới khi nhận, nên túi đầy không mất gì |
@@ -229,7 +229,7 @@ last_hit = [          # quà kết liễu: thêm một món cho người hạ bo
 | Máu chung | Như boss bản đồ: mọi người ở khu con boss đang đứng đánh vào một thanh máu; mỗi phần sát thương trừ được ghi cho người gây ra (giữ qua nhiều trận, mất khi server khởi động lại cùng thanh máu) |
 | Thua, thoát | Như Bạch Hổ: hồi đầy máu (`lose_hp_percent`), không mất EXP, sát thương đã gây vẫn tính, vào lại ngay |
 | Thưởng trận | Không EXP, Xu, đồ rơi, kể cả người kết liễu (như Bạch Hổ); nhiệm vụ vẫn tính như thắng không thưởng |
-| Chia quà | Admin đặt `prizes`: mỗi loại có `count` phần giống nhau, mỗi phần là một danh sách món (`item`, `qty`, `weight`, `locked` mặc định khoá; mã 40–42 là Xu, Xu khóa, Kim). Boss chết: người gây từ `loot_min` sát thương, mỗi người **tối đa một phần**. Số người không quá số phần thì ai cũng được; đông hơn thì bốc người theo trọng số sát thương, không lặp (gây gấp đôi thì cơ hội gấp đôi), người không trúng nhận Notice "không nhận được phần quà nào". Mỗi người trúng được bốc một phần trong các phần còn lại (bốc đều theo phần: loại có nhiều phần dễ ra hơn), rồi một món trong phần đó theo `weight`. Ví dụ 20 phần mà 2 người đủ sát thương: bốc 2 phần trong 20 cho 2 người. Quà đi qua thư "Quà chia <boss>" ghi hạng sát thương; tiền vào tiền của thư, vật phẩm vào món của thư (như quà boss thế giới). Thư có khoá chống trùng (spawn, lần xuất hiện, lúc chết, người); database lỗi thì thử lại mỗi 5 giây, tối đa 120 lần. Cả server được báo (khung chat) "<boss> đã bị hạ tại <bản đồ>: N phần quà chia cho M người gây từ X sát thương". Trần: 50 loại, tổng 500 phần, 20 món mỗi phần |
+| Chia quà | Admin đặt `prizes`: mỗi loại có `count` phần giống nhau, mỗi phần là một danh sách món (`item`, `qty`, `weight`, `locked` mặc định khoá; mã 40, 42 là Xu, Kim). Boss chết: người gây từ `loot_min` sát thương, mỗi người **tối đa một phần**. Số người không quá số phần thì ai cũng được; đông hơn thì bốc người theo trọng số sát thương, không lặp (gây gấp đôi thì cơ hội gấp đôi), người không trúng nhận Notice "không nhận được phần quà nào". Mỗi người trúng được bốc một phần trong các phần còn lại (bốc đều theo phần: loại có nhiều phần dễ ra hơn), rồi một món trong phần đó theo `weight`. Ví dụ 20 phần mà 2 người đủ sát thương: bốc 2 phần trong 20 cho 2 người. Quà đi qua thư "Quà chia <boss>" ghi hạng sát thương; tiền vào tiền của thư, vật phẩm vào món của thư (như quà boss thế giới). Thư có khoá chống trùng (spawn, lần xuất hiện, lúc chết, người); database lỗi thì thử lại mỗi 5 giây, tối đa 120 lần. Cả server được báo (khung chat) "<boss> đã bị hạ tại <bản đồ>: N phần quà chia cho M người gây từ X sát thương". Trần: 50 loại, tổng 500 phần, 20 món mỗi phần |
 | Quà kết liễu | Chủ game 18/12: admin đặt `last_hit` (danh sách món như một phần quà, 1–20 món). Người chém nhát hạ boss, nếu đã gây từ `loot_min` sát thương, được **thêm** một món bốc theo `weight`, ngoài phần quà chia (trúng hay không). Thư riêng "Quà kết liễu <boss>" (chữ như thư kết liễu Bạch Hổ), khoá chống trùng riêng (`…:last`), thử lại như thư quà chia. Người kết liễu có quà này mà không trúng phần chia thì không nhận Notice "không nhận được phần quà nào". Trống: không có quà kết liễu |
 | Rớt | Bảng rơi của quái (`drops`, `drop_one`) không dùng cho boss lang thang nữa: trận không rơi gì, quà chỉ đến từ `prizes` |
 | Admin | "Ra ngay" trên một spawn của nhóm cho con kế tiếp ra ngay, có thể ở spawn khác trong nhóm (trả spawn và khu nơi nó ra); giờ ra kế tiếp và số chờ là của cả nhóm; số con muốn có luôn 1. Phần quà đặt ở Boss › Boss bản đồ › Boss lang thang |

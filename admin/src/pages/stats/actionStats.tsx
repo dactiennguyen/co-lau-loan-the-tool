@@ -127,7 +127,7 @@ const COLUMNS: TableColumnsType<ActionGroup> = [
     responsive: ['lg'],
     render: (_, g) => (
       <Typography.Text type="secondary" className="num" style={{ whiteSpace: 'nowrap' }}>
-        {[g.xu ? `${formatCount(g.xu)} Xu` : '', g.xuKhoa ? `${formatCount(g.xuKhoa)} Xu khóa` : '', g.kim ? `${formatCount(g.kim)} Kim` : '']
+        {[g.xu ? `${formatCount(g.xu)} Xu` : '', g.kim ? `${formatCount(g.kim)} Kim` : '']
           .filter(Boolean)
           .join(' · ') || '—'}
       </Typography.Text>

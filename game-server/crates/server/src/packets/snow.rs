@@ -85,7 +85,7 @@ pub(crate) fn info_body(cat: &Catalog, r: &SnowRules, s: &Snow, now: u64, tab: u
         .u32(t.free)
         .u8(v.own.free_taken as u8)
         .u64(t.price)
-        .u8(t.currency)
+        .u8(t.currency() as u8)
         .u32(t.buy_per_day.saturating_sub(v.own.bought));
     let recipes = &r.recipes[..r.recipes.len().min(u8::MAX as usize)];
     let w = recipes.iter().fold(w.u8(recipes.len() as u8), |w, x| {
@@ -93,7 +93,7 @@ pub(crate) fn info_body(cat: &Catalog, r: &SnowRules, s: &Snow, now: u64, tab: u
             .u32(x.item)
             .str(&name(x.item))
             .u64(x.fee)
-            .u8(x.currency)
+            .u8(x.currency() as u8)
             .u8(x.materials.len().min(u8::MAX as usize) as u8);
         x.materials
             .iter()

@@ -9,7 +9,7 @@ use crate::prelude::*;
 
 /// SpendInfo của một nhân vật lúc `now`: `u8 trạng thái (0 không có đợt: hết gói, 1 sắp mở, 2 đang diễn ra), u64 bắt đầu,
 /// u64 kết thúc (ms Unix), u64 Kim đã tiêu trong đợt, str ghi chú, u8 n, n × mốc` theo số Kim tăng dần. **Mốc**: `u32 mã, u32
-/// số Kim cần, u8 trạng thái (0 chưa đủ, 1 nhận được, 2 đã nhận), u8 m, m × {u32 mã món (tiền 40–42), str tên, u32 số lượng,
+/// số Kim cần, u8 trạng thái (0 chưa đủ, 1 nhận được, 2 đã nhận), u8 m, m × {u32 mã món (tiền 40, 42), str tên, u32 số lượng,
 /// u8 khoá}` (tiền luôn khoá 0).
 pub(crate) fn info_body(cat: &Catalog, rules: &SpendRules, s: &Spend, now: u64) -> Vec<u8> {
     let Some(v) = spend::view(rules, s, now) else {

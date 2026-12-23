@@ -105,7 +105,6 @@ impl AdminStore for MemoryStore {
                         username: c.username.clone(),
                         element: c.element,
                         xu: c.xu,
-                        xu_khoa: c.xu_khoa,
                         kim: c.kim,
                         gold_bar: c.gold_bar,
                         locked_until,

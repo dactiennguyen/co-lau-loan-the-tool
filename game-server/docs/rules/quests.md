@@ -23,7 +23,7 @@ Lĩnh** ([dưới](#chuỗi-tuyết-lĩnh-8188)). 2–50, 59–62 của game g�
   nên người dùng cho điền (02/12 tối): `FILL` của tool, `data/quests.json` vẫn chỉ có dữ liệu thật; trong `world.toml`
   mỗi nhiệm vụ có điền mang dòng chú thích "Có phần điền … bịa/đoán". Bắt được bản thật thì xoá mục trong `FILL`.
   - [Đoán] 51 (bước cuối "Báo cáo với Tướng Quân Lê Viễn"), 52 (bước 1 cấp 115, mỗi loại 20 con, bước cuối báo cáo),
-    thưởng của 51, 52, 55, 62: theo khuôn các nhiệm vụ cùng vùng. Thưởng thường EXP = 7.370 + 88 × (cấp − 103), Xu khóa
+    thưởng của 51, 52, 55, 62: theo khuôn các nhiệm vụ cùng vùng. Thưởng thường EXP = 7.370 + 88 × (cấp − 103), Xu
     = 3.480 + 28 × (cấp − 103); nhiệm vụ kết vùng (45, 50, 59) ≈ 2,48 lần.
   - [Bịa] 53 "Phá Thủy Trại Tân Trạch", 54 "Lôi Tướng Tân Trạch" (kết vùng Tân Trạch như 49–50 kết Nguyệt Đàm: tỷ thí
     Lính Tân Trạch ×3 và Đội Trưởng Hà Bá, hạ boss Lôi Tướng, gặp Thống Lĩnh Thiết Phong), 56 "Lòng Dân Lam Lĩnh", 57 "Thú
@@ -45,7 +45,7 @@ Vệ Xích thua ở Cổ Phong, trốn lên **Thiên Môn** (M16, cấp 150), c�
 Dữ liệu ở khối "Chuỗi Thiên Môn – Mẫu Sơn" của `world.toml`, viết tay ngoài vùng sinh của `tools/world-from-data.py`.
 
 - Khuôn như 53–62: bước "Đạt cấp độ N" đầu, mỗi loại quái 20 con, bước cuối nói chuyện với người giao (trừ 67, 74: kết ở
-  NPC đầu tiên của bản đồ mới). Thưởng nối từ 62 (10.190 EXP, 4.380 Xu khóa): mỗi nhiệm vụ +180 EXP, +60 Xu khóa; nhiệm vụ
+  NPC đầu tiên của bản đồ mới). Thưởng nối từ 62 (10.190 EXP, 4.380 Xu): mỗi nhiệm vụ +180 EXP, +60 Xu; nhiệm vụ
   hạ boss 65, 73, 80 ×2,3 (như 54, 59). Không có đồ thưởng.
 - 67 và 74 là mốc nhiệm vụ của M16, M17 trên Bản đồ thế giới (`quest` của `[world_map]`, cùng luật "nhiệm vụ có bước Đến
   đầu tiên", [movement.md](movement.md#khoá-bản-đồ)).
@@ -64,7 +64,7 @@ Dữ liệu ở khối "Chuỗi Thiên Môn – Mẫu Sơn" của `world.toml`, 
 Mã cổng = mã gốc × 100 + bản đồ (biển gốc 1010–1024; mới 1025 → Thiên Môn, 1026 → Mẫu Sơn). Test: core
 `the_new_gates_to_thien_mon_and_mau_son_are_quest_locked`, `new_portals_stand_on_ground`.
 
-| # | Cấp | Tên | Người giao | Các bước (sau bước cấp) | Thưởng EXP / Xu khóa |
+| # | Cấp | Tên | Người giao | Các bước (sau bước cấp) | Thưởng EXP / Xu |
 |---|---|---|---|---|---|
 | 63 | 137 | Tàn Quân Hỏa Linh | Lê Viễn (162) | Hỏa Linh Chiến Binh ×20, Độc Xà ×20 → Lê Viễn | 10.370 / 4.440 |
 | 64 | 140 | Nội Thành Cổ Phong | Lê Viễn | tỷ thí Lính Cổ Phong (NPC 140, quái 304) ×3, Tướng Vệ Khôi (159, 305) → Lê Viễn | 10.550 / 4.500 |
@@ -114,7 +114,7 @@ Long** bị phong dưới Băng Môn, cả **Tuyết Lĩnh** (M30, cấp 190) đ
 khối "Quái M30 vẽ mới" do `design/mob-art/wire.py` ghi.
 
 - Khuôn như 63–80: bước "Đạt cấp độ N" đầu, mỗi loại quái 20 con (Hàn Binh 3, boss 1), bước cuối về Đồn Trưởng Tạ Băng.
-  Thưởng nối từ 79 (+180 EXP, +60 Xu khóa mỗi nhiệm vụ), 88 hạ boss ×2,3.
+  Thưởng nối từ 79 (+180 EXP, +60 Xu mỗi nhiệm vụ), 88 hạ boss ×2,3.
 - M30 vào bằng cổng xoáy ở M17 hay ô Tuyết Lĩnh trên Bản đồ thế giới (thêm 10/12, [movement.md](movement.md#bản-đồ-thế-giới)),
   khoá cấp 190 và nhiệm vụ 81 (project đặt 11/12, như M16 với 67, M17 với 74). Biển "Bản đồ" 3030 ở mép trái M30 mở Bản đồ
   thế giới.
@@ -128,7 +128,7 @@ Mã cổng mới 1027 → Tuyết Lĩnh. NPC: 179 Đồn Trưởng Tạ Băng (T
 Lạc Hồ (trại thợ săn), 182 Đô Úy Bạch Phong và 183 Hộ Quân Tuyết Lĩnh (trại tỷ thí, mép phải); hình 110480–110520
 (`design/npc-art/npcs_m30.py`).
 
-| # | Cấp | Tên | Người giao | Các bước (sau bước cấp) | Thưởng EXP / Xu khóa |
+| # | Cấp | Tên | Người giao | Các bước (sau bước cấp) | Thưởng EXP / Xu |
 |---|---|---|---|---|---|
 | 81 | 192 | Hơi Lạnh Phương Bắc | Tiên Ông (171) | đến Tuyết Lĩnh (M30) → Đồn Trưởng Tạ Băng (179) | 13.610 / 5.520 |
 | 82 | 194 | Cáo Tuyết Trộm Lửa | Tạ Băng (179) | Tuyết Hồ ×20 → Tạ Băng | 13.790 / 5.580 |
@@ -210,28 +210,28 @@ Lớp hướng dẫn (lời chào, ba màn giới thiệu, bàn tay chỉ) chạ
 | 2 | "Mở bảng t…" (ảnh chỉ thấy chừng này; đang ghi "Mở bảng thông tin nhân vật") | bảng Bản thân ở tab Chỉ số (`stats`, 2) |
 | 3 | "Mở bảng t…" (như trên) | bảng Bản thân ở tab Kỹ năng (`skills`, 3) |
 
-- **Thưởng 88 kinh nghiệm, 630 Xu khóa, không có đồ** [Đo 02/12, nick phamnguyen, `captures/pn1-2026-12-02/t10.png`:
+- **Thưởng 88 kinh nghiệm, 630 Xu, không có đồ** [Đo 02/12, nick phamnguyen, `captures/pn1-2026-12-02/t10.png`:
   "Bạn vừa hoàn thành nhiệm vụ: Nhiệm vụ tân thủ"]. Nhân vật cấp 1 lên cấp 2.
 - Bốn bước và điều kiện từng bước: REA 1.2.0 (`com.g.u.sqe` chọn bước, `sqe.c` 0x37880ac là điều kiện xong;
   `captures/evidence-newbie-guide/report.md`). Client gốc gửi **`c2s/1194` rỗng** một lần mỗi bước (cờ bit `sqa.v`);
   bản làm lại gửi gói riêng **OpenPanel `u8 bảng`** để server kiểm đúng bảng của bước. Bảng khác bước hiện tại, mở
   lại bảng cũ hay nhiệm vụ đã xong: không đổi gì.
 - Project đặt: mã nhiệm vụ 1, người giao Hương Lão Trần Bá (102). Thưởng của "Trở Về Thanh Khê" vẫn là 88 kinh
-  nghiệm, 630 Xu khóa và một vũ khí, đo ở các bản trước 1.2.0 (log 14 nick: "Xong nhiệm vụ Trở Về Thanh Khê: 88 kinh
-  nghiệm, 630 Xu khóa, 1 Ngư Tinh Kiếm"); bản 1.2.0 có đổi thưởng này không thì chưa đo.
+  nghiệm, 630 Xu và một vũ khí, đo ở các bản trước 1.2.0 (log 14 nick: "Xong nhiệm vụ Trở Về Thanh Khê: 88 kinh
+  nghiệm, 630 …, 1 Ngư Tinh Kiếm"); bản 1.2.0 có đổi thưởng này không thì chưa đo.
 - **Còn mở:** chữ đầy đủ của bước 2, 3; server gốc trả gì sau mỗi `c2s/1194` (chưa bắt gói nhiệm vụ 1); EXP trên máy
   là 37,6% sau khi lên cấp 2, còn bảng EXP của server (cấp 2: 50 → 150) cho 38/100 = 38%.
 
 ## Phần thưởng
 
-- EXP và Xu khoá (ở đây là Xu) như game gốc [Đo].
+- EXP và Xu: số như game gốc [Đo]. Game gốc trả phần tiền của nhiệm vụ bằng một loại tiền khoá riêng; bản này đã bỏ loại tiền đó và trả Xu cùng số (dòng thưởng "N Xu").
 - Nhiệm vụ 2 cho một vũ khí trong 7 loại (`one_of`). Món ngẫu nhiên chọn theo mã nhân vật và nhiệm vụ, để lần nhận lại
   sau khi túi đầy ra cùng món.
 - Nhiệm vụ 3 cho bộ Hào Kiệt và Nón Lá với nhân vật nam, bộ Áo Lụa, Giày Lụa, Khăn Vòng với nhân vật nữ (`female`).
 - Nhiệm vụ 4 cho Nhẫn Trơn và Dây Chuyền Trơn.
 - Chỉ số đồ là giá trị hay gặp nhất trên đồ thật; game gốc có thêm một chỉ số phụ bốc ngẫu nhiên.
 - **Không có thưởng điểm tiềm năng hay điểm kỹ năng.** Game gốc chỉ cho điểm khi lên cấp; 620 lần trả nhiệm vụ đều chỉ
-  có EXP, Xu khoá, đồ [Đo] ([characters.md](characters.md#cấp-và-exp)).
+  có EXP, tiền, đồ [Đo] ([characters.md](characters.md#cấp-và-exp)).
 
 ## Các bước
 

@@ -50,7 +50,6 @@ fn server(store: &Arc<MemoryStore>) -> Shared {
         from: 1,
         to: 1,
         xu: 500,
-        xu_khoa: 0,
         items: Vec::new(),
     }];
     Shared::with_today(store.clone(), || Date {

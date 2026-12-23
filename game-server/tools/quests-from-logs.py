@@ -206,6 +206,8 @@ def classify(text, param, need, npc):
     return {'kind': 'unknown'}
 
 
+# Game gốc trả tiền nhiệm vụ bằng loại tiền khoá riêng, nhật ký ghi "N Xu khóa"; file này đọc và ghi đúng dữ liệu gốc đó
+# (khoá `xu_khoa` của data/quests.json). Bản làm lại đã bỏ loại tiền này: tools/world-from-data.py ghi số ấy thành `xu`.
 def reward(lines: C.Counter):
     """`exp, xu_khoa`, và các bộ đồ thưởng đã thấy (bộ nào hay gặp nhất trước)."""
     sets = C.Counter()

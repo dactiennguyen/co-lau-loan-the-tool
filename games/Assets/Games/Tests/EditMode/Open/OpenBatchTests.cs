@@ -10,19 +10,18 @@ namespace Games.Tests
         [Test]
         public void Open_all_is_the_eggs_the_fee_and_the_cap()
         {
-            // 12 Trứng Gà, 500 Xu khóa mỗi quả, có 2.600 Xu khóa: đủ 5 quả.
-            Assert.AreEqual(5, OpenBatch.Max(12, 500, OpenFeeSpec.CurrencyXuLock, 0, 2_600));
+            // 12 Trứng Gà, 500 Xu mỗi quả, có 2.600 Xu: đủ 5 quả.
+            Assert.AreEqual(5, OpenBatch.Max(12, 500, OpenFeeSpec.CurrencyXu, 2_600));
             // Đủ tiền: hết số trứng.
-            Assert.AreEqual(12, OpenBatch.Max(12, 500, OpenFeeSpec.CurrencyXuLock, 0, 1_000_000));
-            // Trả bằng Xu thì xét Xu, không xét Xu khóa.
-            Assert.AreEqual(2, OpenBatch.Max(12, 5_000, OpenFeeSpec.CurrencyXu, 10_000, 1_000_000));
+            Assert.AreEqual(12, OpenBatch.Max(12, 500, OpenFeeSpec.CurrencyXu, 1_000_000));
+            Assert.AreEqual(2, OpenBatch.Max(12, 5_000, OpenFeeSpec.CurrencyXu, 10_000));
             // Rương phí 0, món ngoài bảng phí (−1) hay Kim: không giới hạn theo tiền, kẹp ở 100 một gói.
-            Assert.AreEqual(OpenBatch.MaxBatch, OpenBatch.Max(250, 0, OpenFeeSpec.CurrencyXu, 0, 0));
-            Assert.AreEqual(OpenBatch.MaxBatch, OpenBatch.Max(250, -1, -1, 0, 0));
-            Assert.AreEqual(7, OpenBatch.Max(7, 10, 2, 0, 0));
+            Assert.AreEqual(OpenBatch.MaxBatch, OpenBatch.Max(250, 0, OpenFeeSpec.CurrencyXu, 0));
+            Assert.AreEqual(OpenBatch.MaxBatch, OpenBatch.Max(250, -1, -1, 0));
+            Assert.AreEqual(7, OpenBatch.Max(7, 10, 2, 0));
             // Chưa biết số dư (Xu âm): server kiểm.
-            Assert.AreEqual(9, OpenBatch.Max(9, 500, OpenFeeSpec.CurrencyXuLock, -1, 0));
-            Assert.AreEqual(0, OpenBatch.Max(3, 500, OpenFeeSpec.CurrencyXuLock, 0, 499));
+            Assert.AreEqual(9, OpenBatch.Max(9, 500, OpenFeeSpec.CurrencyXu, -1));
+            Assert.AreEqual(0, OpenBatch.Max(3, 500, OpenFeeSpec.CurrencyXu, 499));
         }
 
         [Test]
@@ -41,7 +40,7 @@ namespace Games.Tests
         public void Texts_of_the_dialog()
         {
             Assert.AreEqual("Mở bao nhiêu Trứng Gà? (có 12)", OpenBatch.Ask("Trứng Gà", 12));
-            Assert.AreEqual("Tốn 2.500 Xu khóa", OpenBatch.FeeLine(500, OpenFeeSpec.CurrencyXuLock, 5));
+            Assert.AreEqual("Tốn 2.500 Xu", OpenBatch.FeeLine(500, OpenFeeSpec.CurrencyXu, 5));
             Assert.AreEqual("Tốn 15.000 Xu", OpenBatch.FeeLine(5_000, OpenFeeSpec.CurrencyXu, 3));
             Assert.AreEqual("", OpenBatch.FeeLine(0, OpenFeeSpec.CurrencyXu, 3), "rương phí 0");
             Assert.AreEqual("", OpenBatch.FeeLine(10, 2, 3), "Kim: client không hỏi");

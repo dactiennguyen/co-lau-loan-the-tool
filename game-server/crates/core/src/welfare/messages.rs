@@ -95,7 +95,7 @@ pub enum WelfareNotice {
         skipped: u32,
         reason: Box<GameError>,
     },
-    /// Không trao được quà (túi đầy, Xu khóa vượt trần): câu của lỗi, gửi như thông báo vì phần đã trao vẫn giữ.
+    /// Không trao được quà (túi đầy, Xu vượt trần): câu của lỗi, gửi như thông báo vì phần đã trao vẫn giữ.
     Refused {
         reason: Box<GameError>,
     },
@@ -143,7 +143,7 @@ impl Msg for WelfareNotice {
     }
 }
 
-/// Một phần của quà viết thành chữ (`Gift::text`): "1.500 Xu khóa", "1 Đá cấp 6". `amount`: số đã viết thành chữ
+/// Một phần của quà viết thành chữ (`Gift::text`): "1.500 Xu", "1 Đá cấp 6". `amount`: số đã viết thành chữ
 /// (`wallet::amount_text`), `item`: tên trong world.toml.
 #[derive(Debug, Clone, PartialEq, Eq, EnumIter)]
 pub enum GiftPart {

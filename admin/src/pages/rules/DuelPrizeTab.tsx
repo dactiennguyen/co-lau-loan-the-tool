@@ -37,7 +37,7 @@ export function DuelPrizeTab({ cfg, p }: { cfg: ConfigDraft<ArenaRules>; p: Priz
               label="Loại tiền được chọn"
               validateStatus={none ? 'error' : undefined}
               help={none ? 'Đang hiện thì cần cho chọn ít nhất một loại' : undefined}
-              extra={none ? undefined : 'Xu đứng trước và được chọn sẵn. Xu khóa không dùng được'}
+              extra={none ? undefined : 'Xu đứng trước và được chọn sẵn'}
             >
               <Space size={16}>
                 {CURRENCIES.map((c) => (

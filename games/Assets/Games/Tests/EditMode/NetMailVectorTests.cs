@@ -69,7 +69,7 @@ namespace Games.Tests
             MailContent c = MailMessages.MailContent(contentBytes);
             Assert.AreEqual((6280ul, "Quà tham gia Bạch Hổ", "Cảm ơn bạn đã tham gia.", "Hệ Thống", false, false),
                 (c.Id, c.Title, c.Body, c.Sender, c.Claimed, c.Expired));
-            Assert.AreEqual((0ul, 5000ul, 0ul), (c.Xu, c.XuLock, c.Kim));
+            Assert.AreEqual((5000ul, 0ul), (c.Xu, c.Kim));
             SampleItems(c.Items);
             Same(contentBytes, MailMessages.MailContent(c), "MailContent mã hoá lại");
 

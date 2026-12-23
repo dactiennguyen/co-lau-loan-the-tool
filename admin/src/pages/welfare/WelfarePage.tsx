@@ -15,8 +15,8 @@ import { keyed, type Keyed } from '@/lib/keyed'
 /** Số dòng mỗi phần nằm trong `u8` của gói WelfareInfo. */
 const ROWS_MAX = 255
 const ID_MAX = 2_147_483_647
-const emptyGift = (): WelfareGift => ({ xu_khoa: 1000, items: [] })
-const giftEmpty = (g: WelfareGift) => g.xu_khoa === 0 && g.items.length === 0
+const emptyGift = (): WelfareGift => ({ xu: 1000, items: [] })
+const giftEmpty = (g: WelfareGift) => g.xu === 0 && g.items.length === 0
 
 type Part = 'month' | 'level' | 'online'
 const PARTS: { key: Part; label: string; need: string; top: number | null; help: string }[] = [
@@ -45,7 +45,7 @@ function DayTable({ cfg, rows }: { cfg: ConfigDraft<WelfareRules>; rows: Welfare
       key: 'gift',
       render: (_, g, i) => (
         <Space orientation="vertical" size={2}>
-          <PrizeFields value={g} onChange={(v) => set((d) => void (d[i] = { xu_khoa: v.xu_khoa, items: v.items }))} />
+          <PrizeFields value={g} onChange={(v) => set((d) => void (d[i] = { xu: v.xu, items: v.items }))} />
           {giftEmpty(g) && <Hint danger>Quà rỗng</Hint>}
         </Space>
       ),
@@ -106,7 +106,7 @@ function MilestoneTable({ cfg, part, top, allIds }: { cfg: ConfigDraft<WelfareRu
       key: 'gift',
       render: (_, m, i) => (
         <Space orientation="vertical" size={2}>
-          <PrizeFields value={m.gift} onChange={(v) => set((d) => void (d[i].gift = { xu_khoa: v.xu_khoa, items: v.items }))} />
+          <PrizeFields value={m.gift} onChange={(v) => set((d) => void (d[i].gift = { xu: v.xu, items: v.items }))} />
           {giftEmpty(m.gift) && <Hint danger>Quà rỗng</Hint>}
         </Space>
       ),

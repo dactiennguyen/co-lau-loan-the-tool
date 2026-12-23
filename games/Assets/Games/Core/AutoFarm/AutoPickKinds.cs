@@ -3,13 +3,15 @@ using Games.Core.Items;
 
 namespace Games.Core.AutoFarm
 {
-    /// <summary>Loại đồ rơi của các ô "Tự nhặt" (bit của mặt nạ <c>auto_pick_kinds_2</c>; số bit đã lưu trong máy người chơi, đừng đổi).</summary>
+    /// <summary>
+    /// Loại đồ rơi của các ô "Tự nhặt" (bit của mặt nạ <c>auto_pick_kinds_2</c>; số bit đã lưu trong máy người chơi, đừng đổi). Bit 3
+    /// từng là một loại tiền đã bỏ: không dùng lại, mặt nạ đã lưu còn bit đó thì bỏ qua.
+    /// </summary>
     public enum AutoPickKind
     {
         Item = 0,
         Stone = 1,
         Xu = 2,
-        XuKhoa = 3,
         Material = 4,
     }
 
@@ -17,16 +19,16 @@ namespace Games.Core.AutoFarm
     /// <summary>Phân loại đồ rơi theo mã món cho các ô của Cài đặt › NHẶT ĐỒ (phần thêm của bản làm lại).</summary>
     public static class AutoPickKinds
     {
-        public const int Count = 5;
+        /// <summary>Mặt nạ có mọi loại.</summary>
+        public const int All = (1 << (int)AutoPickKind.Item) | (1 << (int)AutoPickKind.Stone) | (1 << (int)AutoPickKind.Xu) | (1 << (int)AutoPickKind.Material);
 
-        /// <summary>Thứ tự ô trong cửa sổ: Đồ (một hàng, dưới là lọc trang bị); Nguyên liệu, Đá; Xu, Xu khóa.</summary>
+        /// <summary>Thứ tự ô trong cửa sổ: Đồ (một hàng, dưới là lọc trang bị); Nguyên liệu, Đá, Xu.</summary>
         public static readonly IReadOnlyList<AutoPickKind> Order =
-            new[] { AutoPickKind.Item, AutoPickKind.Material, AutoPickKind.Stone, AutoPickKind.Xu, AutoPickKind.XuKhoa };
+            new[] { AutoPickKind.Item, AutoPickKind.Material, AutoPickKind.Stone, AutoPickKind.Xu };
 
-        /// <summary>Xu và Kim → Xu; Xu khóa; đá cấp 1…12 → Đá; <see cref="ItemKinds.IsMaterial"/> → Nguyên liệu; còn lại là Đồ.</summary>
+        /// <summary>Xu và Kim → Xu; đá cấp 1…12 → Đá; <see cref="ItemKinds.IsMaterial"/> → Nguyên liệu; còn lại là Đồ.</summary>
         public static AutoPickKind Of(int itemId)
         {
-            if (itemId == ItemSpec.XuKhoa) return AutoPickKind.XuKhoa;
             if (itemId == ItemSpec.Xu || itemId == ItemSpec.Kim) return AutoPickKind.Xu;
             if (ItemKinds.IsStone(itemId)) return AutoPickKind.Stone;
             return ItemKinds.IsMaterial(itemId) ? AutoPickKind.Material : AutoPickKind.Item;

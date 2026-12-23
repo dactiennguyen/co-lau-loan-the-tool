@@ -66,7 +66,7 @@ async fn the_gold_bar_key_is_read_checked_and_applied() {
         [
             "gold_bar: points_per_gold cần 0–1000",
             "gold_bar: cap cần 100–1000000000",
-            "gold_bar: first.currency 3 không có (0 Xu, 1 Xu khóa, 2 Kim)",
+            "gold_bar: first.currency 3 không có, phải là 0 (Xu) hay 2 (Kim)",
             "gold_bar: next.amount cần 1–1000000000",
         ]
     );
@@ -84,7 +84,7 @@ async fn the_gold_bar_key_is_read_checked_and_applied() {
 
     // Áp dụng: có hiệu lực ngay.
     let next = json!({ "points_per_gold": 5, "cap": 100000, "period": "month",
-        "first": { "currency": 2, "amount": 20 }, "next": { "currency": 1, "amount": 5000 },
+        "first": { "currency": 2, "amount": 20 }, "next": { "currency": 0, "amount": 5000 },
         "via_mail": false });
     let r = call(
         &app,
@@ -106,7 +106,7 @@ async fn the_gold_bar_key_is_read_checked_and_applied() {
                 amount: 20
             },
             next: Reward {
-                currency: Currency::XuKhoa as u8,
+                currency: Currency::Xu as u8,
                 amount: 5000
             },
             via_mail: false,

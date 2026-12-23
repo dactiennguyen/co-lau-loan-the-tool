@@ -49,8 +49,8 @@ fn an_item_row_gives_back_the_same_instance() {
 #[test]
 fn money_and_big_stacks() {
     let cat = Catalog::builtin();
-    let p = from_item(&cat, -5_000, lost(MONEY_XU_KHOA)).unwrap();
-    assert_eq!((p.xu, p.xu_khoa, p.kim, p.items.len()), (0, 5_000, 0, 0));
+    let p = from_item(&cat, -5_000, lost(MONEY_XU)).unwrap();
+    assert_eq!((p.xu, p.kim, p.items.len()), (5_000, 0, 0));
     // 2.500 viên đá cấp 1 (chồng 999): ba món.
     let p = from_item(&cat, -2_500, lost(411)).unwrap();
     assert_eq!(
@@ -78,11 +78,7 @@ fn upgrade(result: ActionResult) -> Action {
         element_after: 2,
         item_roll: 77,
         item_locked: true,
-        spent: Spent {
-            xu: 10,
-            xu_khoa: 20,
-            kim: 3,
-        },
+        spent: Spent { xu: 30, kim: 3 },
         materials: vec![
             ActionItem::plain(411, 3),
             ActionItem::plain(411, 2),
@@ -116,9 +112,9 @@ fn a_downgrade_gives_the_item_at_the_old_plus_and_the_materials() {
             (411, 1, 0, 0, 0, 0, false),
         ]
     );
-    assert_eq!((p.xu, p.xu_khoa, p.kim), (0, 0, 0));
+    assert_eq!((p.xu, p.kim), (0, 0));
     let p = from_action(&cat, &upgrade(ActionResult::Downgraded), true).unwrap();
-    assert_eq!((p.xu, p.xu_khoa, p.kim), (10, 20, 3));
+    assert_eq!((p.xu, p.kim), (30, 3));
     // Thất bại giữ cấp: chỉ nguyên liệu.
     let p = from_action(&cat, &upgrade(ActionResult::Failed), false).unwrap();
     assert_eq!(p.items.len(), 2);

@@ -91,7 +91,7 @@ async fn flow(store: Arc<dyn Store>, user: &str, name: &str) {
         .update_player(
             id,
             Box::new(move |p| {
-                p.character.xu_khoa = 100_000;
+                p.character.xu = 100_000;
                 p.character.kim = 20;
                 let goods = [819, 818, 817].map(|i| Grant::locked(i, 5));
                 assert!(items::give(&cat, p, &goods));

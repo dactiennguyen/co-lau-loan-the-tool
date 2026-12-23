@@ -137,7 +137,7 @@ namespace Games.Tests
         {
             var rows = new List<SpendMilestone>();
             for (int i = 0; i < status.Length; i++)
-                rows.Add(new SpendMilestone(firstId + (uint)i, (uint)(100 * (i + 1)), status[i], new[] { new LuckyCard(41, "Xu khóa", 1_000, true) }));
+                rows.Add(new SpendMilestone(firstId + (uint)i, (uint)(100 * (i + 1)), status[i], new[] { new LuckyCard(40, "Xu", 1_000, true) }));
             return new SpendInfo(SpendEventState.Running, 1_796_180_400_000, 1_796_785_200_000, 250, "Ghi chú của đợt", rows);
         }
 

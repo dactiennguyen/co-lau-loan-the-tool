@@ -35,7 +35,7 @@ pub struct Step {
     pub need_costume: u64,
     /// Trần %.
     pub cap: u32,
-    /// Phí Xu khóa theo loại món (open beta từ 21/11: món cấp 21, 51, 101 cùng phí): nhẫn, dây chuyền.
+    /// Phí Xu theo loại món (open beta từ 21/11: món cấp 21, 51, 101 cùng phí): nhẫn, dây chuyền.
     pub fee_ring: u64,
     /// Áo, nón, giày.
     pub fee_armor: u64,

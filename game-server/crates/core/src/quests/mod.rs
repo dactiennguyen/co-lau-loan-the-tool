@@ -133,12 +133,8 @@ fn complete(cat: &Catalog, p: &mut Player, i: usize, q: &QuestDef, out: &mut Out
         out.character_changed = true;
     }
     if q.reward.xu > 0 {
-        lines.push(QuestNotice::RewardXuKhoa { xu: q.reward.xu }.into());
-        crate::wallet::gain(
-            &mut p.character,
-            crate::wallet::Currency::XuKhoa,
-            q.reward.xu,
-        );
+        lines.push(QuestNotice::RewardXu { xu: q.reward.xu }.into());
+        crate::wallet::gain(&mut p.character, crate::wallet::Currency::Xu, q.reward.xu);
         out.character_changed = true;
     }
     for &(item, qty) in &gifts {

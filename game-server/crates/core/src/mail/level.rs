@@ -15,7 +15,7 @@ use crate::welfare::Gift;
 #[serde(deny_unknown_fields)]
 pub struct LevelMail {
     pub level: u16,
-    /// Xu khóa và vật phẩm; món khoá giao dịch như thư quà của game gốc, trừ món đặt không khoá (`items::RewardItem`).
+    /// Xu và vật phẩm; món khoá giao dịch như thư quà của game gốc, trừ món đặt không khoá (`items::RewardItem`).
     pub gift: Gift,
 }
 
@@ -31,7 +31,7 @@ pub fn mail(cat: &Catalog, m: &LevelMail, text: impl Fn(&MailText) -> String) ->
     let title = text(&MailText::LevelTitle { level: m.level });
     let body = text(&MailText::LevelBody { level: m.level });
     let mut out = NewMail::system(text(&MailText::Sender), title, body).with_key(key(m.level));
-    out.xu_khoa = m.gift.xu_khoa;
+    out.xu = m.gift.xu;
     out.items = m
         .gift
         .items
@@ -69,8 +69,8 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
         if g.is_empty() {
             out.push(format!("{at}: quà rỗng"));
         }
-        if g.xu_khoa > XU_MAX {
-            out.push(format!("{at}: xu_khoa quá lớn (tối đa {XU_MAX})"));
+        if g.xu > XU_MAX {
+            out.push(format!("{at}: xu quá lớn (tối đa {XU_MAX})"));
         }
         if g.items.len() > REWARD_ITEMS_MAX {
             out.push(format!("{at}: tối đa {REWARD_ITEMS_MAX} món"));

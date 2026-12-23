@@ -72,7 +72,6 @@ pub(crate) struct CharacterOut {
     /// "Nam", "Nữ" (`names.gender.*`).
     gender: String,
     xu: u64,
-    xu_khoa: u64,
     kim: u64,
     /// Tên bản đồ đang đứng (trống khi không có trong dữ liệu).
     map: String,
@@ -286,7 +285,6 @@ pub(crate) async fn me(State(p): State<Public>, headers: HeaderMap) -> Response 
         name: c.name,
         level: c.level,
         xu: c.xu,
-        xu_khoa: c.xu_khoa,
         kim: c.kim,
     });
     let now = (p.shared.clock)();

@@ -83,7 +83,7 @@ namespace Games.Dev
             for (int i = 0; i < rows.Length; i++)
                 b.Rows.Add(new SiegeChau
                 {
-                    Id = i + 1, Name = rows[i].name, Level = 20 + 10 * i, Map = 4 + i, XuKhoaPercent = rows[i].xu, StonePercent = rows[i].stone,
+                    Id = i + 1, Name = rows[i].name, Level = 20 + 10 * i, Map = 4 + i, XuPercent = rows[i].xu, StonePercent = rows[i].stone,
                     RaidTurns = rows[i].raid, WarlordTurns = rows[i].warlord,
                 });
             b.Rows[3].Holder = 1002;
@@ -212,9 +212,9 @@ namespace Games.Dev
                 (2, "Trận pháp", "Tăng sát thương và sinh lực khi đánh Tiễu phỉ, Phỉ tướng.", 3, 2, Levels("+{0}% sát thương, +{0}% sinh lực", 2)),
                 (3, "Tiếp tế", "Thêm lượt Tiễu phỉ mỗi tuần khi đạt cấp tối đa.", 4, 0,
                     new[] { "Chưa có tác dụng", "Chưa có tác dụng", "Chưa có tác dụng", "Chưa có tác dụng", "+1 lượt Tiễu phỉ mỗi tuần" }),
-                (4, "Lương thảo", "Tăng Xu khóa nhặt được trên bản đồ cho mọi thành viên.", 5, 0, Levels("+{0}% Xu khóa nhặt trên bản đồ", 1)),
+                (4, "Lương thảo", "Tăng Xu nhặt được trên bản đồ cho mọi thành viên.", 5, 0, Levels("+{0}% Xu nhặt trên bản đồ", 1)),
                 (5, "Hiệu triệu", "Tăng quân công thưởng Phỉ tướng; cấp tối đa thêm một lượt Phỉ tướng mỗi tuần.", 6, 0, Levels("+{0}% quân công Phỉ tướng", 10)),
-                (6, "Hậu cần", "Tăng quân công và Xu khóa thưởng cuối lượt Tiễu phỉ.", 7, 0, Levels("+{0}% quân công và Xu khóa thưởng cuối Tiễu phỉ", 2)),
+                (6, "Hậu cần", "Tăng quân công thưởng cuối lượt Tiễu phỉ.", 7, 0, Levels("+{0}% quân công thưởng cuối Tiễu phỉ", 2)),
                 (7, "Uy danh", "Dấu hiệu uy danh của sứ quân (cờ hiệu viền vàng, danh hiệu Danh tướng cho Chủ soái).", 10, 0,
                     new[] { "Chưa có tác dụng, phần hình sắp có" }),
             };

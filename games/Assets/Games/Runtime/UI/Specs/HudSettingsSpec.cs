@@ -9,9 +9,9 @@ namespace Games.UI.Specs
         public static readonly Rect Box = new Rect(274, 22, 520, 450);
         public static readonly Rect Body = new Rect(20, 50, 480, 370);
         // Mục "TỰ ĐỘNG" của game gốc (y 531…744, cao 213) thay bằng mục NHẶT ĐỒ của bản làm lại (cao PickBlock khi mở lọc trang bị: ô "Tự nhặt
-        // rương", ô Đồ, hai hàng lọc trang bị, hai hàng loại khác; chủ game chọn): mọi dòng từ ÂM THANH dời xuống PickShift, thu lọc trang bị
+        // rương", ô Đồ, hai hàng lọc trang bị, một hàng loại khác; chủ game chọn): mọi dòng từ ÂM THANH dời xuống PickShift, thu lọc trang bị
         // thì dời lên Check.GearH; game gốc nội dung 1112.
-        public const float PickBlock = 246;
+        public const float PickBlock = 210;
         public const float PickShift = PickBlock - 213;
         /// <summary>Mục "TREO MÁY" của bản làm lại (docs/app/auto-power-saver.md) chèn trước TÀI KHOẢN: các dòng TÀI KHOẢN dời xuống chừng này.</summary>
         public const float IdleBlock = 102;
@@ -39,10 +39,10 @@ namespace Games.UI.Specs
             public static readonly Vector2 WeaponFx = new Vector2(12, 214);
             public static readonly Vector2 Vibrate = new Vector2(12, 485);
             /// <summary>Mục NHẶT ĐỒ: ô "Tự nhặt rương" như ô đầu mục ÂM THANH (đầu mục + 20), các loại đồ lùi vào như Nhạc nền (+ 36): Đồ một
-            /// hàng, rồi Nguyên liệu, Đá; Xu, Xu khóa.</summary>
+            /// hàng, rồi Nguyên liệu, Đá, Xu một hàng.</summary>
             public static readonly Vector2 PickChest = new Vector2(12, RowY.PickSection + 20);
             public const float PickRowStep = 36, PickKindX = 40, PickKindStep = 140;
-            public const int PickKindColumns = 2;
+            public const int PickKindColumns = 3;
             public static readonly Vector2 PickItem = new Vector2(PickKindX, RowY.PickSection + 56);
             /// <summary>Lọc trang bị, mục con của ô Đồ: lùi vào thêm 28 như các loại đồ so với ô đầu, hai hàng (đồ nam, đồ nữ; bốn phẩm chất).</summary>
             public const float GearX = 68, GearY = RowY.PickSection + 92, GearH = 2 * PickRowStep, GearStep = 97;

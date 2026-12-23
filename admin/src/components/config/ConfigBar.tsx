@@ -79,7 +79,7 @@ function Problems({ items }: { items: string[] }) {
   )
 }
 
-/** Cảnh báo không chặn áp dụng (giá lệch xa mặc định, Xu khóa rẻ hơn Xu…): đọc kỹ trước khi bấm. */
+/** Cảnh báo không chặn áp dụng (giá lệch xa mặc định, giá thấp hơn giá mua lại…): đọc kỹ trước khi bấm. */
 export function Warnings({ items }: { items: string[] }) {
   if (!items.length) return null
   return (

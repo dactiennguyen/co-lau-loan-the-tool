@@ -1,4 +1,4 @@
-//! Sự kiện của cả server, đổi được lúc chạy (API quản trị `/events`, docs/rules/admin.md#sự-kiện): % Xu khóa mỗi
+//! Sự kiện của cả server, đổi được lúc chạy (API quản trị `/events`, docs/rules/admin.md#sự-kiện): % Xu mỗi
 //! đống, % EXP thắng trận, % tỉ lệ rơi. Mức gốc cộng lịch bật, tắt theo giờ; giá trị đang áp dụng của mỗi hệ số là
 //! **lớn nhất** của mức gốc và các sự kiện đang trong giờ (không cộng dồn). Lưu trong `config_versions` (`key =
 //! "events"`), còn sau khi khởi động lại; `tasks/events.rs` báo cả server lúc một sự kiện bắt đầu, kết thúc.
@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 use game_storage::{Store, StoreError};
 
-/// Khoảng % hợp lệ của mỗi hệ số, như `ground: xu_khoa_percent` trong world.toml.
+/// Khoảng % hợp lệ của mỗi hệ số, như `ground: xu_percent` trong world.toml.
 pub const PERCENT: std::ops::RangeInclusive<u32> = 1..=1_000;
 /// Một sự kiện trong lịch dài tối đa chừng này.
 pub const EVENT_MAX_MS: u64 = 31 * 24 * 3_600_000;
@@ -20,7 +20,7 @@ pub const EVENTS_KEY: &str = "events";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Percents {
-    pub xu_khoa_percent: u32,
+    pub xu_percent: u32,
     pub exp_percent: u32,
     pub drop_percent: u32,
 }
@@ -34,7 +34,7 @@ pub struct Scheduled {
     pub start_ms: u64,
     pub end_ms: u64,
     #[serde(default)]
-    pub xu_khoa_percent: Option<u32>,
+    pub xu_percent: Option<u32>,
     #[serde(default)]
     pub exp_percent: Option<u32>,
     #[serde(default)]
@@ -66,7 +66,7 @@ pub fn problems(c: &EventsConfig) -> Vec<String> {
             ));
         }
     };
-    check(&mut out, "Mức gốc", "% Xu khóa", c.base.xu_khoa_percent);
+    check(&mut out, "Mức gốc", "% Xu", c.base.xu_percent);
     check(&mut out, "Mức gốc", "% EXP", c.base.exp_percent);
     check(&mut out, "Mức gốc", "% tỉ lệ rơi", c.base.drop_percent);
     if c.schedule.len() > EVENTS_MAX {
@@ -88,7 +88,7 @@ pub fn problems(c: &EventsConfig) -> Vec<String> {
             out.push(format!("{at}: dài tối đa 31 ngày"));
         }
         let parts = [
-            ("% Xu khóa", e.xu_khoa_percent),
+            ("% Xu", e.xu_percent),
             ("% EXP", e.exp_percent),
             ("% tỉ lệ rơi", e.drop_percent),
         ];
@@ -104,7 +104,7 @@ pub fn problems(c: &EventsConfig) -> Vec<String> {
     out
 }
 
-/// "Xu khóa ×2, EXP ×1,5" của một sự kiện.
+/// "Xu ×2, EXP ×1,5" của một sự kiện.
 pub fn describe(e: &Scheduled) -> String {
     let x = |v: u32| {
         let s = format!("{:.2}", v as f64 / 100.0);
@@ -115,7 +115,7 @@ pub fn describe(e: &Scheduled) -> String {
         format!("×{s}")
     };
     [
-        e.xu_khoa_percent.map(|v| format!("Xu khóa {}", x(v))),
+        e.xu_percent.map(|v| format!("Xu {}", x(v))),
         e.exp_percent.map(|v| format!("EXP {}", x(v))),
         e.drop_percent.map(|v| format!("tỉ lệ rơi {}", x(v))),
     ]
@@ -138,13 +138,13 @@ pub struct Events {
 }
 
 impl Events {
-    /// Mức gốc theo world.toml (`ground: xu_khoa_percent`), EXP và tỉ lệ rơi 100%, lịch trống.
-    pub fn new(xu_khoa_percent: u32) -> Self {
+    /// Mức gốc theo world.toml (`ground: xu_percent`), EXP và tỉ lệ rơi 100%, lịch trống.
+    pub fn new(xu_percent: u32) -> Self {
         Self {
             state: Mutex::new(State {
                 cfg: EventsConfig {
                     base: Percents {
-                        xu_khoa_percent,
+                        xu_percent,
                         exp_percent: 100,
                         drop_percent: 100,
                     },
@@ -173,7 +173,7 @@ impl Events {
         let s = self.lock();
         let mut p = s.cfg.base;
         for e in s.cfg.schedule.iter().filter(|e| e.active(now)) {
-            p.xu_khoa_percent = p.xu_khoa_percent.max(e.xu_khoa_percent.unwrap_or(0));
+            p.xu_percent = p.xu_percent.max(e.xu_percent.unwrap_or(0));
             p.exp_percent = p.exp_percent.max(e.exp_percent.unwrap_or(0));
             p.drop_percent = p.drop_percent.max(e.drop_percent.unwrap_or(0));
         }
@@ -184,8 +184,8 @@ impl Events {
         self.effective_at(game_core::common::time::now_ms())
     }
 
-    pub fn xu_khoa_percent(&self) -> u32 {
-        self.effective().xu_khoa_percent
+    pub fn xu_percent(&self) -> u32 {
+        self.effective().xu_percent
     }
 
     pub fn exp_percent(&self) -> u32 {
@@ -196,7 +196,7 @@ impl Events {
     pub fn rates(&self) -> game_core::ground::Rates {
         let p = self.effective();
         game_core::ground::Rates {
-            xu_khoa_percent: p.xu_khoa_percent,
+            xu_percent: p.xu_percent,
             drop_percent: p.drop_percent,
         }
     }

@@ -32,12 +32,16 @@ namespace Games.UI.Specs
         public const string Dim = "ui/x1/dim_overlay";
         public static readonly Vector4 DimSlice = new Vector4(4, 4, 4, 4);
 
-        /// <summary>Dải tiền <c>com.g.t.sqdn</c>: ô 160 × 32 cách 170 từ x 20, đáy ô ở y-up 77 (y xuống 339).</summary>
+        /// <summary>
+        /// Dải tiền <c>com.g.t.sqdn</c>: từ x 20, đáy ô ở y-up 77 (y xuống 339). Game gốc có ba ô 160 × 32 cách 170 (dải rộng 500);
+        /// bản làm lại chỉ có Xu và Kim nên hai ô chia đều dải đó.
+        /// </summary>
         public static class Money
         {
-            public const float X = 20, Y = 339, W = 160, H = 32, Step = 170;
+            public const float X = 20, Y = 339, H = 32, Gap = 10, Strip = 500;
+            public const float W = (Strip - Gap) / 2, Step = W + Gap;
             public const float IconX = 6, IconGap = 3;
-            public static readonly Vector2 XuIcon = new Vector2(21, 20), XuLockIcon = new Vector2(24, 20), GoldIcon = new Vector2(21, 21);     // gốc m-gold 29 × 18; đồng Kim tròn, cỡ như Xu
+            public static readonly Vector2 XuIcon = new Vector2(21, 20), GoldIcon = new Vector2(21, 21);     // gốc m-gold 29 × 18; đồng Kim tròn, cỡ như Xu
             /// <summary>regular16 (<c>sqey.I</c>) BLACK. Đỉnh dòng = 16 + <c>sqey.I.b()</c> (OPEN): chữ đặt giữa ô.</summary>
             public const float ValueSize = 16;
         }
@@ -135,11 +139,12 @@ namespace Games.UI.Specs
 
             /// <summary>
             /// Dải tiền: <c>sqjf.draw</c> 0x2d8f5e4 nhánh q gọi <c>sqdn.a(Batch, c.x + n, c.y + o + 54, c.w − n − p)</c> (= 20, 74, 460);
-            /// <c>sqdn.a4</c> 0x381c0c4: ô rộng <c>sqdn.b(460)</c> = 146, x, x + 156, x + 312, cao 32. y lấy theo bảng <c>table3</c> nên thấp
+            /// <c>sqdn.a4</c> 0x381c0c4: ba ô rộng <c>sqdn.b(460)</c> = 146, x, x + 156, x + 312, cao 32 (bản làm lại: hai ô Xu, Kim chia
+            /// đều bề rộng đó). y lấy theo bảng <c>table3</c> nên thấp
             /// hơn khung 6 (hàng nút rỗng), như Chợ trời (máy P-shop.png). Đỉnh ô = 590 − 74 − 32 + 6 = 490.
             /// </summary>
             public const float MoneyX = 20, MoneyY = H - 74 - 32 + HudPortraitDialogSpec.BottomRow, MoneyGap = 10;
-            public static float MoneyW(float contentW) => (int)(contentW - 2 * MoneyGap) / 3;
+            public static float MoneyW(float contentW) => (int)(contentW - MoneyGap) / 2;
 
             /// <summary>
             /// Tab Nâng cấp <c>sqbm(18, 460, 400, true)</c> <c>k()</c> 0x314b3b4: bảng trên 460 × (400 − 130 − 8) = 262 gồm hàng ô cao 48
@@ -228,8 +233,10 @@ namespace Games.UI.Specs
             public const float ButtonW = 110, ButtonH = 36, Inset = 8, Font = 16;
             /// <summary>Ghép nhanh khi dọc: nút cách mép phải lưới 2 ô (lề <c>panel_list</c> 14), giữa theo chiều cao.</summary>
             public const float GridInset = 14;
-            public const float W = 460, H = 350, LabelTop = 20, LabelH = 24, StepTop = 56, StepH = 40, LevelW = 160, StepW = 40, Gap = 8;
-            public const float SummaryTop = 108, SummaryH = 170, SummaryInset = 24, ButtonTop = 288;
+            /// <summary>Hộp chọn: hàng hai nút loại đá, nhãn, hàng − Đá cấp N +, chữ tính trước, hai nút.</summary>
+            public const float W = 460, H = 392, KindTop = 22, KindW = 170, KindH = 36, KindGap = 10;
+            public const float LabelTop = 66, LabelH = 24, StepTop = 98, StepH = 40, LevelW = 160, StepW = 40, Gap = 8;
+            public const float SummaryTop = 150, SummaryH = 170, SummaryInset = 24, ButtonTop = 330;
         }
 
         /// <summary>

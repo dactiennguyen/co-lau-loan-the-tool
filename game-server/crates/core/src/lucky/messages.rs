@@ -87,7 +87,7 @@ impl Msg for LuckyNotice {
     }
 }
 
-/// Một dòng của chữ kết quả: "Đá cấp 5 x2", "Xu khóa x1.500". `qty`: số đã viết thành chữ (`wallet::amount_text`).
+/// Một dòng của chữ kết quả: "Đá cấp 5 x2", "Xu x1.500". `qty`: số đã viết thành chữ (`wallet::amount_text`).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct LuckyRow {
     pub name: Name,

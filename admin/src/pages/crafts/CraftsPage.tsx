@@ -128,7 +128,7 @@ export function CraftsTab({ cfg }: { cfg: ConfigDraft<CraftDef[]> }) {
             → {c.output.slot != null ? `${slotLabel(c.output.slot)} cấp ${c.output.level} ngẫu nhiên` : itemName(c.output.item)}
             {c.output.qty > 1 ? ` ×${c.output.qty}` : ''}
           </Typography.Text>
-          {(lockOdds(c) > 0 || c.xu_khoa || c.lock_from.length > 0 || rollsQuality(c)) && (
+          {(lockOdds(c) > 0 || c.lock_from.length > 0 || rollsQuality(c)) && (
             <div>
               {rollsQuality(c) && <QualityTags craft={c} />}
               {lockOdds(c) > 0 && <LockTag craft={c} />}
@@ -150,7 +150,7 @@ export function CraftsTab({ cfg }: { cfg: ConfigDraft<CraftDef[]> }) {
         <Space orientation="vertical" size={0}>
           <IntInput size="small" aria-label="Phí Xu" max={XU_MAX} width={86} value={c.xu} onChange={(v) => set(i, (x) => void (x.xu = v))} />
           <Typography.Text type="secondary" style={{ fontSize: 12, whiteSpace: 'nowrap' }}>
-            {c.xu_khoa ? 'Xu khóa hoặc Xu' : 'Xu'}
+            Xu
           </Typography.Text>
         </Space>
       ),
@@ -266,7 +266,6 @@ export function CraftsTab({ cfg }: { cfg: ConfigDraft<CraftDef[]> }) {
                 name: 'Công thức mới',
                 inputs: [[1, 1]],
                 xu: 0,
-                xu_khoa: false,
                 level: 0,
                 rate: 100,
                 output: { item: 1, slot: null, level: 0, qty: 1 },

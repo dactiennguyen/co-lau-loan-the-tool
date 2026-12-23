@@ -204,7 +204,7 @@ function PrizeTable({ value, onChange, board }: { value: RankPrize[]; onChange: 
           }
           extra={<Button size="small" type="text" danger aria-label={`Xoá quà ${board} dòng ${i + 1}`} icon={<DeleteOutlined />} onClick={() => onChange(value.filter((_, j) => j !== i))} />}
         >
-          <PrizeFields value={p} withXu itemsMax={REWARD_ITEMS_MAX} onChange={(v) => set(i, v)} />
+          <PrizeFields value={p} itemsMax={REWARD_ITEMS_MAX} onChange={(v) => set(i, v)} />
         </Card>
       ))}
       {overlap && <Hint danger>Có hạng nằm trong hai dòng: mỗi hạng chỉ một dòng quà</Hint>}
@@ -213,7 +213,7 @@ function PrizeTable({ value, onChange, board }: { value: RankPrize[]; onChange: 
         icon={<PlusOutlined />}
         onClick={() => {
           const next = Math.min(RANK_MAX, (value.at(-1)?.to ?? 0) + 1)
-          onChange([...value, { from: next, to: next, xu: 0, xu_khoa: 0, items: [] }])
+          onChange([...value, { from: next, to: next, xu: 0, items: [] }])
         }}
       >
         Thêm hạng

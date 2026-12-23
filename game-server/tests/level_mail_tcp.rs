@@ -36,14 +36,14 @@ fn world() -> Catalog {
         LevelMail {
             level: 2,
             gift: Gift {
-                xu_khoa: 500,
+                xu: 500,
                 items: vec![(4, 1).into()],
             },
         },
         LevelMail {
             level: 10,
             gift: Gift {
-                xu_khoa: 900,
+                xu: 900,
                 items: vec![],
             },
         },
@@ -146,7 +146,7 @@ async fn level_mail_once_per_milestone() {
     assert_eq!(level.len(), 1);
     let m = level[0];
     assert_eq!(m.body, "Chúc mừng bạn đạt cấp 2! Bấm nhận để lấy quà.");
-    assert_eq!(m.xu_khoa, 500);
+    assert_eq!(m.xu, 500);
     assert_eq!(
         m.items
             .iter()

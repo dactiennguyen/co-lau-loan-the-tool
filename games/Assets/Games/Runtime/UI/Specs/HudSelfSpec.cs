@@ -106,10 +106,12 @@ namespace Games.UI.Specs
         // docs/app/hud-windows.md#bản-thân-bố-cục-theo-dump-và-giả-lập
         public static class Money
         {
-            public const float BoxBatchX = 122, BoxBatchY = 30, BoxBatchW = 160, BoxBatchH = 32, BatchStep = 170;
+            // Game gốc: ba ô 160 cách 170 (dải rộng 500 đơn vị batch). Bản làm lại chỉ có Xu và Kim: hai ô chia đều dải đó.
+            public const float BoxBatchX = 122, BoxBatchY = 30, BoxBatchH = 32, BatchGap = 10, BatchStrip = 500;
+            public const float BoxBatchW = (BatchStrip - BatchGap) / 2, BatchStep = BoxBatchW + BatchGap;
             public const float X = BoxBatchX * BatchScale - BoxX, Y = HudStageSpec.Height - (BoxBatchY + BoxBatchH) * BatchScale - BoxY;
             public const float W = BoxBatchW * BatchScale, H = BoxBatchH * BatchScale, Step = BatchStep * BatchScale;
-            public static readonly Vector2 XuIcon = new Vector2(24, 23), XuLockIcon = new Vector2(26, 25), GoldIcon = new Vector2(33, 19);
+            public static readonly Vector2 XuIcon = new Vector2(24, 23), GoldIcon = new Vector2(33, 19);
             /// <summary>Đồng Kim vẽ giữa ô icon <see cref="GoldIcon"/> của game gốc (m-gold 33 × 19), cỡ như Xu; chữ số tiền giữ chỗ gốc [project đặt, 09/12].</summary>
             public static readonly Vector2 KimIcon = new Vector2(24, 24);
             public const float IconDx = 6, ValueGap = 3, ValueDy = 6, ValueBox = 20, ValueSize = 16 * BatchScale;
@@ -221,13 +223,14 @@ namespace Games.UI.Specs
             // docs/app/hud-windows.md#chỗ-nhân-vật-trong-hồ-sơ: Dialog dọc tỉ lệ 1, cột trang bị ở (PanelX, PanelTopY) của khung.
             public static readonly Rect CharacterFoot = new Rect(PanelX + Figure.Foot((int)EquipW).x, PanelTopY + Figure.Foot((int)EquipW).y, 0, 0);
 
-            // sqca.draw: sqdn.a(Batch, bảng.x + 20, bảng.y + 20 + 48, bảng.rộng − 40, dọc) → ba ô (int)((460 − 20) / 3) = 146, cách 10, cao 32.
+            // sqca.draw: sqdn.a(Batch, bảng.x + 20, bảng.y + 20 + 48, bảng.rộng − 40, dọc) → ba ô (int)((460 − 20) / 3) = 146, cách 10, cao 32
+            // Bản làm lại chỉ có Xu và Kim: hai ô (460 − 10) / 2 = 225 chia đều bề rộng 460 đó.
             public static class Money
             {
                 // sqca.draw truyền y = bảng.getY() + 20 + 48 cho sqdn.a(Batch, IIIZ) 0x381c0c4, rồi NinePatch.draw(x, y, 146, 32) (giả lập).
                 // getY() là toạ độ trong Table cha (đặt ở y 6, hàng đáy Dialog, Frida P-char.tw.log) mà batch vẽ theo stage, nên ô nằm thấp
                 // hơn bảng 6: đỉnh ô = H − 20 − 48 − 32 + 6 (máy: ô 833..865 y xuống, khung 135 → 698).
-                public const float X = 20, BoxH = 32, Y = H - 20 - 48 - BoxH + HudPortraitDialogSpec.BottomRow, W = 146, Step = 156, ValueSize = 16;
+                public const float X = 20, BoxH = 32, Y = H - 20 - 48 - BoxH + HudPortraitDialogSpec.BottomRow, W = 225, Step = 235, ValueSize = 16;
                 // Nút + com.g.f.sqa.a(F,F,F) 0x2e80f2c: actor 40 ở (round(phải − 26), round(đáy + 16 − 20)) theo toạ độ stage của bảng
                 // → Frida P-char.tw.log f.sqa (140, 205 y lên) = đỉnh 688 = đỉnh ô − 10; ảnh btn_coin_plus 24 vẽ ở getY() + 8 (0x2e8169c) cũng lệch 6
                 // như ô → đỉnh ảnh = đỉnh actor + 14 (máy: tâm + trùng tâm ô).

@@ -7,7 +7,7 @@ use crate::history::{Action, ActionItem, ActionResult};
 use crate::items::Grant;
 use crate::mail::{MailItem, ITEMS_MAX};
 use crate::model::Term;
-use crate::wallet::{MONEY_KIM, MONEY_XU, MONEY_XU_KHOA};
+use crate::wallet::{MONEY_KIM, MONEY_XU};
 
 use super::AdminError;
 
@@ -75,7 +75,6 @@ impl Lost {
 pub struct Plan {
     pub items: Vec<MailItem>,
     pub xu: u64,
-    pub xu_khoa: u64,
     pub kim: u64,
     /// Mọi món có đủ hệ và cờ khoá như lúc mất (dòng cũ thì không).
     pub exact: bool,
@@ -85,7 +84,6 @@ impl Plan {
     fn add(&mut self, cat: &Catalog, l: &Lost) -> Result<(), AdminError> {
         match l.item {
             MONEY_XU => self.xu += l.qty,
-            MONEY_XU_KHOA => self.xu_khoa += l.qty,
             MONEY_KIM => self.kim += l.qty,
             id => {
                 let def = cat
@@ -122,7 +120,7 @@ impl Plan {
     }
 
     fn done(self) -> Result<Self, AdminError> {
-        if self.items.is_empty() && self.xu == 0 && self.xu_khoa == 0 && self.kim == 0 {
+        if self.items.is_empty() && self.xu == 0 && self.kim == 0 {
             return Err(AdminError::RestoreNothing);
         }
         Ok(self)
@@ -199,7 +197,6 @@ pub fn from_action(cat: &Catalog, a: &Action, refund_cost: bool) -> Result<Plan,
     }
     if refund_cost {
         p.xu += a.spent.xu;
-        p.xu_khoa += a.spent.xu_khoa;
         p.kim += a.spent.kim;
     }
     p.done()

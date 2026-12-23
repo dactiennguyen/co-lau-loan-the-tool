@@ -12,7 +12,7 @@ namespace Games.Tests
         {
             var tab = new ShopTab { Id = 6, Name = "Dược phẩm" };
             foreach (uint slot in slots)
-                tab.Rows.Add(new ShopRow { Slot = slot, ItemId = 10002, Name = "Búa Sửa Chữa", Currency = ShopCurrency.XuLock, Price = 500 });
+                tab.Rows.Add(new ShopRow { Slot = slot, ItemId = 10002, Name = "Búa Sửa Chữa", Currency = ShopCurrency.Xu, Price = 500 });
             var list = new ShopList { Npc = 106, NpcName = "Lái Buôn" };
             list.Shops.Add(tab);
             return list;

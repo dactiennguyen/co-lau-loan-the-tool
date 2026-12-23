@@ -29,7 +29,6 @@ namespace Games.Tests
             Assert.AreEqual(21, gear.Level);
             Assert.AreEqual(100, gear.Rate);
             Assert.AreEqual(2140UL, gear.Xu);
-            Assert.IsTrue(gear.XuKhoa, "Bậc I: Xu khóa hoặc Xu");
             Assert.AreEqual(2, gear.Inputs.Count);
             Assert.AreEqual(1U, gear.Inputs[0].Item);
             Assert.AreEqual(24, gear.Inputs[0].Quantity);
@@ -42,7 +41,6 @@ namespace Games.Tests
             Assert.AreEqual(CraftRecipe.Wings, wing.Group);
             Assert.AreEqual("Cánh Tiên", wing.Name);
             Assert.AreEqual(50, wing.Rate);
-            Assert.IsFalse(wing.XuKhoa);
             Assert.AreEqual(2, wing.Inputs.Count);
             Assert.AreEqual(1, wing.Inputs[0].Quantity);
             Assert.AreEqual(100, wing.Inputs[1].Quantity);

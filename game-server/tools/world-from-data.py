@@ -106,7 +106,7 @@ QUESTS = range(2, 63)  # nhiệm vụ 2–62; 51–58 có phần điền ở FIL
 # là phần điền, bắt được bản thật thì xoá mục tương ứng.
 # - steps: {chỉ số bước: bước} thay bước thiếu, hay 'all': cả danh sách bước. Bước cùng dạng data/quests.json; 'mob' là
 #   tên quái trên bản đồ, 'text' có thể khác (tên trong nhiệm vụ khác tên quái: "Lão Thỏ Tinh" của 61 là Thỏ Tím).
-# - reward: nội suy theo nhiệm vụ đã biết. Nhiệm vụ thường: EXP = 7.370 + 88 × (cấp − 103), Xu khóa = 3.480 + 28 × (cấp −
+# - reward: nội suy theo nhiệm vụ đã biết. Nhiệm vụ thường: EXP = 7.370 + 88 × (cấp − 103), tiền = 3.480 + 28 × (cấp −
 #   103) (47, 48, 49, 60, 61 lệch dưới 3%); nhiệm vụ kết thúc một vùng (45, 50, 59) ≈ 2,48 lần. Làm tròn chục như game.
 # [Đoán] 51, 52, 55: phần thiếu theo khuôn các nhiệm vụ cùng vùng (bước cuối "Báo cáo với Tướng Quân Lê Viễn" như 44–50,
 #   55, 59–62; mỗi loại quái 20 con như 51, 55, 60–62; "Mầm Xanh" của 52 không có trên bản đồ nào đã quét: Mầm Yêu M6).
@@ -115,6 +115,8 @@ QUESTS = range(2, 63)  # nhiệm vụ 2–62; 51–58 có phần điền ở FIL
 LE_VIEN = {'text': 'Báo cáo với Tướng Quân Lê Viễn', 'kind': 'talk', 'npc': 162, 'npc_name': 'Tướng Quân Lê Viễn'}
 
 
+# Khoá 'xu_khoa' là tên trường của data/quests.json: game gốc trả tiền nhiệm vụ bằng loại tiền khoá riêng ("Xu khóa"). Bản
+# làm lại đã bỏ loại tiền đó, world.toml ghi số này vào `xu` của reward (trả Xu).
 def _reward(level, final=False):
     k = 2.48 if final else 1
     return {'exp': int(round(k * (7370 + 88 * (level - 103)), -1)), 'xu_khoa': int(round(k * (3480 + 28 * (level - 103)), -1)),
@@ -210,7 +212,8 @@ def filled(quests):
 # Nhiệm vụ tân thủ của game 1.2.0: không có trong log bot (data/quests.json), viết tay theo ảnh máy 02/12.
 NEWBIE_QUEST = [
     '# Nhiệm vụ tân thủ của game 1.2.0 (docs/rules/quests.md#nhiệm-vụ-tân-thủ): tên bước, thưởng đo trên máy 02/12',
-    '# (captures/pn1-2026-12-02 t01–t10: "Bạn vừa hoàn thành nhiệm vụ: Nhiệm vụ tân thủ / 88 kinh nghiệm / 630 Xu khóa").',
+    '# (captures/pn1-2026-12-02 t01–t10: "Bạn vừa hoàn thành nhiệm vụ: Nhiệm vụ tân thủ / 88 kinh nghiệm / 630" tiền khoá của game',
+    '# gốc; bản làm lại trả Xu).',
     '# Bốn bước theo REA 1.2.0 (com.g.u.sqe/sqa: Cẩm nang, Bản thân, tab Chỉ số, tab Kỹ năng; client gửi c2s/1194 mỗi bước).',
     '# Người giao (Hương Lão Trần Bá) do project đặt.',
     '[[quest]]',
@@ -277,18 +280,20 @@ FEMALE = {'Áo Lụa': 198, 'Giày Lụa': 672, 'Khăn Vòng': 99}
 # Hộp thoại NPC như s2c/57 của game gốc (captures n1-2026-11-01, docs/app/events/14-npc.md;
 # docs/rules/npc-menu.md): mã NPC -> (lời, các nút). Một nút là chữ, hay (chữ, lời của menu con hoặc None, các nút
 # con). Nút không có nút con là việc chưa có ở bản này. NPC không có ở đây nói "Xin chào" với một nút OK.
+# Khác game gốc: không có các nút cửa hàng trả bằng loại tiền khoá của game gốc (đã bỏ loại tiền đó), và "Luyện đá" là
+# một dòng lá (game gốc có hai dòng con theo loại tiền trả phí).
 NPC_DIALOGS = {
     102: ('Chào mừng con đến với Thanh Khê\nNếu cần gì hãy tới tìm ta.',
           ['Mã quà tặng', 'Đổi Kim', 'Nhiệm vụ hàng ngày', 'Điểm năng động']),
     103: ('Nếu con cần mua trang phục hãy tới tìm ta.',
-          [('Nón', None, ['Nón Nam\n[Xu]', 'Nón Nữ\n[Xu]', 'Nón Nam\n[Xu khóa]', 'Nón Nữ\n[Xu khóa]']),
-           ('Giáp', None, ['Giáp Nam\n[Xu]', 'Giáp Nữ\n[Xu]', 'Giáp Nam\n[Xu khóa]', 'Giáp Nữ\n[Xu khóa]']),
-           ('Trang sức', None, ['Trang sức\n[Xu]', 'Trang sức\n[Xu khóa]'])]),
+          [('Nón', None, ['Nón Nam\n[Xu]', 'Nón Nữ\n[Xu]']),
+           ('Giáp', None, ['Giáp Nam\n[Xu]', 'Giáp Nữ\n[Xu]']),
+           ('Trang sức', None, ['Trang sức\n[Xu]'])]),
     106: ('Ở chỗ ta có rất nhiều món đồ tốt.',
-          [('Vũ khí', None, ['Vũ khí\n[Xu]', 'Vũ khí\n[Xu khóa]']), 'Dược phẩm', 'Cửa hàng [Kim]']),
+          [('Vũ khí', None, ['Vũ khí\n[Xu]']), 'Dược phẩm', 'Cửa hàng [Kim]']),
     161: ('Cậu muốn ta giúp việc gì.',
           [('Nâng cấp', None, ['Nâng cấp [Thường]', 'Nâng cấp [Cẩn thận]', 'Chuyển hoá trang bị']),
-           ('Luyện đá', None, ['Luyện đá [Xu khóa]', 'Luyện đá [Xu]']),
+           'Luyện đá',
            'Tách đá',
            ('Chế tạo', None, ['Chế tạo cánh',
                               ('Chế tạo trang bị', 'Cậu muốn chế tạo món gì?', ['Nón', 'Áo', 'Vũ khí', 'Nhẫn']),

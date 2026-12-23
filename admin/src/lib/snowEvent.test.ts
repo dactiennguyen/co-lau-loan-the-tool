@@ -22,7 +22,7 @@ import {
 } from './snowEvent.ts'
 
 const DAY = 86_400_000
-const recipe = { item: 823, fee: 0, currency: 1, snow_percent: 5, limit: 1000, materials: [{ item: 819, qty: 1 }], gifts: [] }
+const recipe = { item: 823, fee: 0, currency: 0, snow_percent: 5, limit: 1000, materials: [{ item: 819, qty: 1 }], gifts: [] }
 
 test('giai đoạn như server: mở, thu dọn, kết thúc', () => {
   const r = { enabled: true, event_start: 10 * DAY, event_end: 24 * DAY, cleanup_days: 3, recipes: [recipe] }
@@ -106,7 +106,7 @@ test('Hoa Tuyết mỗi ngày và lỗi nguyên liệu', () => {
 })
 
 test('mốc hộp: mỗi hộp một bảng, mã mốc chung một dãy', () => {
-  const gift = [{ item: 41, qty: 1_000, locked: true }]
+  const gift = [{ item: 40, qty: 1_000, locked: true }]
   const red = { id: 1, need: 50, item: 823, items: gift }
   const old = { id: 2, need: 10, items: gift }
   const blue = { id: 6, need: 50, item: 824, items: gift }

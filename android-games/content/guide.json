@@ -210,15 +210,11 @@
    {
     "name": "Các loại tiền",
     "icon": "art:m-xu",
-    "intro": "Game có ba loại tiền.",
+    "intro": "Game có hai loại tiền.",
     "icons": [
      {
       "icon": "art:m-xu",
       "label": "Xu"
-     },
-     {
-      "icon": "art:m-xu-lock",
-      "label": "Xu khóa"
      },
      {
       "icon": "art:m-kim",
@@ -228,11 +224,7 @@
     "lines": [
      {
       "head": "Xu",
-      "text": "mua ở Chợ trời, chế tạo, góp quân lương."
-     },
-     {
-      "head": "Xu khóa",
-      "text": "mua ở cửa hàng NPC và trả phí Pháp sư; đồ mua bằng Xu khóa bị khóa."
+      "text": "mua ở cửa hàng NPC và Chợ trời, trả phí Pháp sư, chế tạo, góp quân lương."
      },
      {
       "head": "Kim",

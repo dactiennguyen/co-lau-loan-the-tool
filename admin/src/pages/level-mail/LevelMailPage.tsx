@@ -53,8 +53,8 @@ export function LevelMailPage() {
       key: 'gift',
       render: (_, m, i) => (
         <Space orientation="vertical" size={2}>
-          <PrizeFields value={m.gift} itemsMax={ITEMS_MAX} onChange={(v) => set((d) => void (d[i].gift = { xu_khoa: v.xu_khoa, items: v.items }))} />
-          {m.gift.xu_khoa === 0 && m.gift.items.length === 0 && <Hint danger>Quà rỗng</Hint>}
+          <PrizeFields value={m.gift} itemsMax={ITEMS_MAX} onChange={(v) => set((d) => void (d[i].gift = { xu: v.xu, items: v.items }))} />
+          {m.gift.xu === 0 && m.gift.items.length === 0 && <Hint danger>Quà rỗng</Hint>}
         </Space>
       ),
     },
@@ -70,7 +70,7 @@ export function LevelMailPage() {
     <Card>
       <Space orientation="vertical" size={12} style={{ width: '100%' }}>
         <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
-          Lên tới mốc cấp lúc đang chơi thì Hệ Thống gửi thư “Quà đạt cấp N” (tiêu đề, nội dung theo bản dịch của server) kèm Xu khóa và
+          Lên tới mốc cấp lúc đang chơi thì Hệ Thống gửi thư “Quà đạt cấp N” (tiêu đề, nội dung theo bản dịch của server) kèm Xu và
           món. Mỗi nhân vật một thư mỗi mốc: người đã qua mốc từ trước không được gửi bù, đã nhận rồi thì không nhận lại. Khác “Quà thăng
           cấp” của Phúc lợi (bấm nhận trong cửa sổ Phúc lợi).
         </Typography.Paragraph>
@@ -89,7 +89,7 @@ export function LevelMailPage() {
         <Button
           icon={<PlusOutlined />}
           disabled={rows.length >= ROWS_MAX}
-          onClick={() => set((d) => void d.push({ level: Math.min(LEVEL_MAX, Math.max(0, ...d.map((x) => x.level)) + 10), gift: { xu_khoa: 1000, items: [] } }))}
+          onClick={() => set((d) => void d.push({ level: Math.min(LEVEL_MAX, Math.max(0, ...d.map((x) => x.level)) + 10), gift: { xu: 1000, items: [] } }))}
         >
           Thêm mốc
         </Button>

@@ -20,7 +20,7 @@ fn exp(exp: u64) -> Notice {
 }
 
 fn xu(xu: u64) -> Notice {
-    QuestNotice::RewardXuKhoa { xu }.into()
+    QuestNotice::RewardXu { xu }.into()
 }
 
 fn item(qty: u16, item: &str) -> Notice {
@@ -256,7 +256,7 @@ fn the_main_chain_runs_from_1_to_88() {
 }
 
 // Đo trên máy 02/12 (captures/pn1-2026-12-02 t01–t10) và REA 1.2.0 (com.g.u.sqe): Cẩm nang, bảng Bản thân, tab Chỉ
-// số, tab Kỹ năng; xong được 88 kinh nghiệm, 630 Xu khóa, không có đồ, cấp 1 lên cấp 2; sau đó mới có "Trở Về Thanh Khê".
+// số, tab Kỹ năng; xong được 88 kinh nghiệm, 630 Xu, không có đồ, cấp 1 lên cấp 2; sau đó mới có "Trở Về Thanh Khê".
 #[test]
 fn the_newbie_quest_walks_the_guide_and_the_character_panel() {
     let cat = Catalog::builtin();
@@ -300,13 +300,8 @@ fn the_newbie_quest_walks_the_guide_and_the_character_panel() {
     assert_eq!(out.completed, [(1, vec![exp(88), xu(630)])]);
     assert_eq!(out.accepted, [2], "xong thì mở Trở Về Thanh Khê");
     assert_eq!(
-        (
-            p.character.level,
-            p.character.exp,
-            p.character.xu_khoa,
-            p.character.xu
-        ),
-        (2, 38, 630, 0),
+        (p.character.level, p.character.exp, p.character.xu),
+        (2, 38, 630),
         "EXP tính trong cấp: 88 − 50"
     );
     assert!(p.bag.is_empty() && !out.bag_changed);
@@ -358,10 +353,7 @@ fn the_sample_chain_runs_until_the_battle_step() {
         out.completed,
         [(1, vec![exp(100), xu(500), item(5, "Bình máu nhỏ")])]
     );
-    assert_eq!(
-        (p.character.level, p.character.xu, p.character.xu_khoa),
-        (2, 0, 500)
-    );
+    assert_eq!((p.character.level, p.character.xu), (2, 500));
     let max = crate::stats::of(&cat, &p).max_hp;
     assert_eq!(p.character.hp, hp, "lên cấp không hồi máu");
     assert!(hp < max, "HP tối đa tăng: {hp}/{max}");

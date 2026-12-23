@@ -40,7 +40,7 @@ fn guarded(opcode: u16, payload: &[u8]) -> bool {
         ),
         // Lập sứ quân (phí Kim), góp quân lương (Xu).
         c2s::CLAN => matches!(what, Some(3 | 20)),
-        // Đổi tên, đổi ngoại hình (trả Xu, Xu khóa hay Kim).
+        // Đổi tên, đổi ngoại hình (trả Xu hay Kim).
         c2s::PROFILE => matches!(what, Some(1 | 2)),
         // Có phần thưởng: còn byte sau tên và hai cờ.
         c2s::DUEL_INVITE => {

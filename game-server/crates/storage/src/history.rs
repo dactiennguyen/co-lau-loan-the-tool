@@ -42,7 +42,7 @@ pub struct BattleRow {
     /// Có bốc đồ rơi (không: boss, chênh cấp quá xa); thống kê rơi chỉ tính các trận này.
     pub rolled: bool,
     pub drop_percent: u32,
-    pub xu_khoa_percent: u32,
+    pub xu_percent: u32,
     /// Đang bật Tự động của game lúc trận kết thúc (migration 0047); `None` ở dòng ghi trước đó.
     pub auto: Option<bool>,
     /// Nhịp tay đo ở server (`core::alerts::Pace`); `None` khi không đo được lần nào, hay dòng cũ.
@@ -95,7 +95,7 @@ pub struct ItemStat {
 pub struct DropStat {
     pub mob_id: u32,
     pub drop_percent: u32,
-    pub xu_khoa_percent: u32,
+    pub xu_percent: u32,
     pub battles: u64,
     pub items: Vec<ItemStat>,
 }
@@ -159,7 +159,6 @@ pub struct ActionStat {
     /// Thành công trong các dòng có tỉ lệ.
     pub rated_success: u64,
     pub xu: u64,
-    pub xu_khoa: u64,
     pub kim: u64,
 }
 

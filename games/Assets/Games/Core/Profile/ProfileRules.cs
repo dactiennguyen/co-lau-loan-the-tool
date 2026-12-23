@@ -14,7 +14,6 @@ namespace Games.Core.Profile
         SameName,
         NotEnoughKim,
         NotEnoughXu,
-        NotEnoughXuLock,
         Off,
     }
 
@@ -29,7 +28,6 @@ namespace Games.Core.Profile
             ProfileError.SameName => L.T("profile.error.same_name"),
             ProfileError.NotEnoughKim => L.T("common.error.not_enough_kim"),
             ProfileError.NotEnoughXu => L.T("common.error.not_enough_xu"),
-            ProfileError.NotEnoughXuLock => L.T("profile.error.not_enough_xu_lock"),
             ProfileError.Off => L.T("profile.error.off"),
             _ => "",
         };
@@ -62,7 +60,6 @@ namespace Games.Core.Profile
             return currency switch
             {
                 ShopCurrency.Xu => ProfileError.NotEnoughXu,
-                ShopCurrency.XuLock => ProfileError.NotEnoughXuLock,
                 _ => ProfileError.NotEnoughKim,
             };
         }
@@ -71,7 +68,6 @@ namespace Games.Core.Profile
         public static string CurrencyName(ShopCurrency currency) => currency switch
         {
             ShopCurrency.Xu => L.T("common.currency.xu"),
-            ShopCurrency.XuLock => L.T("common.currency.xu_locked"),
             _ => L.T("common.currency.kim"),
         };
     }
@@ -79,15 +75,14 @@ namespace Games.Core.Profile
     /// <summary>Số tiền đang có của nhân vật theo từng loại.</summary>
     public readonly struct ProfileWallet
     {
-        public readonly long Xu, XuLock, Kim;
+        public readonly long Xu, Kim;
 
-        public ProfileWallet(long xu, long xuLock, long kim) => (Xu, XuLock, Kim) = (xu, xuLock, kim);
+        public ProfileWallet(long xu, long kim) => (Xu, Kim) = (xu, kim);
 
         /// <summary>Loại tiền lạ (server mới hơn) coi như Kim.</summary>
         public long Of(ShopCurrency currency) => currency switch
         {
             ShopCurrency.Xu => Xu,
-            ShopCurrency.XuLock => XuLock,
             _ => Kim,
         };
     }

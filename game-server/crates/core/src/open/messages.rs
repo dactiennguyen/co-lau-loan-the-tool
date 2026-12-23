@@ -93,7 +93,7 @@ pub enum OpenNotice {
         fee: String,
         currency: Currency,
     },
-    /// Mở nhiều (project đặt): quà đã gộp, "Nhận: 3 × Huyết Thạch, 1.250 Xu khóa".
+    /// Mở nhiều (project đặt): quà đã gộp, "Nhận: 3 × Huyết Thạch, 1.250 Xu".
     ReceivedMany {
         list: List<OpenRow>,
     },
@@ -102,7 +102,7 @@ pub enum OpenNotice {
         count: u32,
         item: String,
     },
-    /// Mở nhiều: "Đập 5 Trứng Gà thành công, trừ 2.500 Xu khóa" (`fee`: tổng phí).
+    /// Mở nhiều: "Đập 5 Trứng Gà thành công, trừ 2.500 Xu" (`fee`: tổng phí).
     SmashedMany {
         count: u32,
         item: String,
@@ -180,7 +180,7 @@ pub enum OpenRow {
     Item { qty: String, item: String },
     /// "1 × Nón Thần Long +12".
     GearPlus { qty: String, item: String, plus: u8 },
-    /// "1.250 Xu khóa".
+    /// "1.250 Xu".
     Money { amount: String, currency: Currency },
 }
 

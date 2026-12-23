@@ -168,7 +168,6 @@ impl Gift {
         let mut m =
             NewMail::system(sender, title, body).with_key(format!("boss:{spawn}:{started}:{key}"));
         m.xu = self.prize.xu;
-        m.xu_khoa = self.prize.xu_khoa;
         m.items = self
             .prize
             .items

@@ -272,8 +272,8 @@ namespace Games.Core.Clan
         public int Declared;
         /// <summary>Điểm cao nhất của các sứ quân khởi binh châu này tuần này.</summary>
         public uint Best;
-        /// <summary>Quyền lợi riêng (<c>sqc.d(id)</c>): +% Xu khóa nhặt được, % dòng Đá rơi (0 = như thường), lượt Tiễu phỉ / Phỉ tướng thêm.</summary>
-        public int XuKhoaPercent, StonePercent, RaidTurns, WarlordTurns;
+        /// <summary>Quyền lợi riêng (<c>sqc.d(id)</c>): +% Xu nhặt được, % dòng Đá rơi (0 = như thường), lượt Tiễu phỉ / Phỉ tướng thêm.</summary>
+        public int XuPercent, StonePercent, RaidTurns, WarlordTurns;
     }
 
     /// <summary>Một món quà Chủ soái của châu (mã vật phẩm của server, số lượng, tên server gửi).</summary>

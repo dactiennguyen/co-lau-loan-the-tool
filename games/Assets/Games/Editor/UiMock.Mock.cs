@@ -132,7 +132,7 @@ namespace Games.EditorTools
                     ClickDeep(root, "Worn 4");
                     break;
                 case "mock-notice":
-                    UiKit.Notice(root, "Bạn đã nhận được 30.000 Xu khóa từ thư.");
+                    UiKit.Notice(root, "Bạn đã nhận được 30.000 Xu từ thư.");
                     break;
                 case "mock-notice-2":
                     UiKit.Notice(root, "Cờ Lau Loạn Thế\nChính thức Open Beta vào 12h ngày 20/11");
@@ -162,7 +162,7 @@ namespace Games.EditorTools
                 }
                 case "mock-toast3":
                     UiKit.Toast(root, "Đã trang bị Thanh Lam Đao");
-                    UiKit.Toast(root, "Nhận được 30.000 Xu khóa");
+                    UiKit.Toast(root, "Nhận được 30.000 Xu");
                     UiKit.Toast(root, "Hết điểm tiềm năng!");
                     break;
                 case "mock-toast-repeat":

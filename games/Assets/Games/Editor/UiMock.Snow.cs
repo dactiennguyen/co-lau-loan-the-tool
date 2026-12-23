@@ -26,26 +26,26 @@ namespace Games.EditorTools
                 Token = new SnowToken(821, "Hoa Tuyết", 5, false, 1, 2, 8),
                 Recipes = new[]
                 {
-                    new SnowRecipe(823, "Hộp Quà Tuyết Đỏ", 10000, 1, new[] { Card(819, 1), Card(818, 1), Card(817, 1) }),
-                    new SnowRecipe(824, "Hộp Quà Tuyết Xanh", 0, 1, new[] { Card(819, 1), Card(818, 1), Card(820, 1), Card(821, 1) }),
+                    new SnowRecipe(823, "Hộp Quà Tuyết Đỏ", 10000, 0, new[] { Card(819, 1), Card(818, 1), Card(817, 1) }),
+                    new SnowRecipe(824, "Hộp Quà Tuyết Xanh", 0, 0, new[] { Card(819, 1), Card(818, 1), Card(820, 1), Card(821, 1) }),
                 },
                 SnowItem = 822, SnowName = "Khối Tuyết", Built = 18, BuildTop = 50, Boxes = 120,
                 BoxTables = new[]
                 {
                     new SnowBoxTable(823, 120, new[]
                     {
-                        SnowRow(1, 50, 2, Card(41, 100000), Card(416, 5)), SnowRow(2, 100, 1, Card(744, 1), Card(39, 5)), SnowRow(3, 200, 0, Card(802, 1), Card(417, 5)),
+                        SnowRow(1, 50, 2, Card(40, 100000), Card(416, 5)), SnowRow(2, 100, 1, Card(744, 1), Card(39, 5)), SnowRow(3, 200, 0, Card(802, 1), Card(417, 5)),
                         SnowRow(4, 300, 0, Card(745, 1), Card(418, 3)), SnowRow(5, 500, 0, Card(803, 1), Card(419, 2)),
                     }),
                     new SnowBoxTable(824, 35, new[]
                     {
-                        SnowRow(6, 50, 0, Card(41, 100000), Card(416, 5)), SnowRow(7, 100, 0, Card(744, 1), Card(39, 5)), SnowRow(8, 200, 0, Card(802, 1), Card(417, 5)),
+                        SnowRow(6, 50, 0, Card(40, 100000), Card(416, 5)), SnowRow(7, 100, 0, Card(744, 1), Card(39, 5)), SnowRow(8, 200, 0, Card(802, 1), Card(417, 5)),
                         SnowRow(9, 300, 0, Card(745, 1), Card(418, 3)), SnowRow(10, 500, 0, Card(803, 1), Card(419, 2)),
                     }),
                 },
                 BuildRows = new[]
                 {
-                    SnowRow(1, 5, 2, Card(41, 50000), Card(39, 3)), SnowRow(2, 15, 1, Card(417, 3), Card(717, 3)), SnowRow(3, 30, 0, Card(746, 1)), SnowRow(4, 50, 0, Card(747, 1)),
+                    SnowRow(1, 5, 2, Card(40, 50000), Card(39, 3)), SnowRow(2, 15, 1, Card(417, 3), Card(717, 3)), SnowRow(3, 30, 0, Card(746, 1)), SnowRow(4, 50, 0, Card(747, 1)),
                 },
             };
         }

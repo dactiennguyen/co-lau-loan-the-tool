@@ -26,7 +26,7 @@ fn a_code_becomes_a_locked_gift_mail_with_a_key_per_code() {
         (m.title.as_str(), m.sender.as_str()),
         ("Quà Tân Thủ", "mail.sender []")
     );
-    assert_eq!((m.xu, m.xu_khoa, m.kim), (0, 5000, 0));
+    assert_eq!((m.xu, m.kim), (5000, 0));
     assert_eq!(m.items.len(), 1);
     assert_eq!(
         (m.items[0].item_id, m.items[0].qty, m.items[0].locked),

@@ -382,8 +382,7 @@ async fn locked_items_stay_and_auto_still_works() {
             it(2, 0, 5, 0),
             it(3, EGG, 2, 0),
         ];
-        p.character.xu = 1_000_000;
-        p.character.xu_khoa = 10_000;
+        p.character.xu = 1_010_000;
         p.character.kim = 1_000;
         p.character.hp = 1;
     };
@@ -460,10 +459,7 @@ async fn locked_items_stay_and_auto_still_works() {
         (&after.bag, after.character.xu),
         (&before.bag, before.character.xu)
     );
-    assert_eq!(
-        (after.character.kim, after.character.xu_khoa),
-        (before.character.kim, before.character.xu_khoa)
-    );
+    assert_eq!(after.character.kim, before.character.kim);
 
     // Việc của tự động và việc không mất gì.
     let free: Vec<(u16, Vec<u8>)> = vec![

@@ -29,8 +29,7 @@ fn player() -> Player {
             map: 1,
             x: 600,
             y: 416,
-            xu: 1_000,
-            xu_khoa: 1_000,
+            xu: 2_000,
             kim: 120,
             ..Default::default()
         },
@@ -57,18 +56,24 @@ fn the_real_shops_follow_the_original_menus() {
             .collect::<Vec<_>>()
     };
     // Dòng hàng, giá, khoá chủ game chọn (admin production 12/12): Dược phẩm thêm Băng Tâm (ô 7, 3.000 Xu, không khoá),
-    // Cửa hàng [Kim] thêm ô 572 (719), 573 (Luyện Ngục Tầng 1, chuyển từ Trang sức [Xu]), 574 (10), 575 (9). Phù tẩy cánh, cải trang ở ô 576, 577. Trước đó
-    // Dược phẩm 6 dòng, Cửa hàng [Kim] 21 dòng.
+    // Cửa hàng [Kim] thêm ô 572 (719), 573 (Luyện Ngục Tầng 1, chuyển từ Trang sức [Xu]), 574 (10), 575 (9). Phù tẩy cánh, cải trang ở ô 576, 577.
+    // Sáu cửa hàng trả bằng tiền khoá của game gốc (mã 7, 9–13) và ba dòng khoá của Dược phẩm (ô 4, 5, 6) đã bỏ cùng
+    // loại tiền đó.
     assert_eq!(
         names(106),
         [
             (0, Some("Vũ khí [Xu]".to_string()), 26),
-            (7, Some("Vũ khí [Xu khóa]".to_string()), 26),
-            (6, Some("Dược phẩm".to_string()), 7),
+            (6, Some("Dược phẩm".to_string()), 4),
             (8, Some("Cửa hàng [Kim]".to_string()), 27),
         ]
     );
-    assert_eq!(names(103).len(), 10);
+    assert_eq!(
+        names(103).iter().map(|s| s.0).collect::<Vec<_>>(),
+        [1, 2, 3, 4, 5]
+    );
+    for gone in [7, 9, 10, 11, 12, 13] {
+        assert!(cat.shops.iter().all(|s| s.id != gone), "cửa hàng {gone}");
+    }
     let rows = |npc| {
         of_npc(&cat, npc)
             .iter()
@@ -77,9 +82,8 @@ fn the_real_shops_follow_the_original_menus() {
     };
     let total = rows(103) + rows(106);
     assert_eq!(
-        total, 268,
-        "268 dòng (bảng chủ game 12/12 là 266, thêm 2 phù tẩy cánh, cải trang; trước đó 262: Cửa hàng [Kim] theo 23 dòng của open beta trừ 3 món server chưa \
-         dùng được, thêm Túi vải cấp 3; Giáp và Trang sức theo open beta: Giày, Dây chuyền, Luyện Ngục Tầng 1)"
+        total, 148,
+        "148 dòng: Vũ khí 26, Dược phẩm 4, Cửa hàng [Kim] 27, Nón 12 + 11, Giáp 22 + 22, Trang sức 24"
     );
     // Open beta (đo 03/12): Giày trong Giáp theo giới, Dây chuyền trong Trang sức (tên cũ "Nhẫn").
     let shop = |id| {
@@ -90,14 +94,11 @@ fn the_real_shops_follow_the_original_menus() {
             .unwrap()
     };
     assert_eq!(
-        [3, 4, 5, 11, 12, 13].map(|id| (shop(id).name, shop(id).rows.len())),
+        [3, 4, 5].map(|id| (shop(id).name, shop(id).rows.len())),
         [
             (Some("Giáp Nam [Xu]".to_string()), 22),
             (Some("Giáp Nữ [Xu]".to_string()), 22),
             (Some("Trang sức [Xu]".to_string()), 24),
-            (Some("Giáp Nam [Xu khóa]".to_string()), 22),
-            (Some("Giáp Nữ [Xu khóa]".to_string()), 22),
-            (Some("Trang sức [Xu khóa]".to_string()), 24),
         ]
     );
     let slot_of = |item| cat.item(item).unwrap().equip.as_ref().unwrap().slot;
@@ -115,7 +116,7 @@ fn the_real_shops_follow_the_original_menus() {
     let last = jewel.rows.last().unwrap();
     assert_eq!((last.slot, last.item, last.price), (562, 711, 21_400));
     assert!(jewel.rows.iter().all(|r| r.item != 375));
-    let drugs = &of_npc(&cat, 106)[2];
+    let drugs = &of_npc(&cat, 106)[1];
     // Giá chủ game chọn (admin production 12/12); game gốc [Đo] 109 Xu.
     assert_eq!(
         drugs.rows[..1],
@@ -128,7 +129,11 @@ fn the_real_shops_follow_the_original_menus() {
             lock: 0,
         }]
     );
-    assert_eq!(drugs.rows[3].pay, Pay::Wallet(Currency::XuKhoa));
+    assert_eq!(
+        drugs.rows.iter().map(|r| r.slot).collect::<Vec<_>>(),
+        [0, 1, 2, 7]
+    );
+    assert_eq!(drugs.rows[3].pay, Pay::Wallet(Currency::Xu));
     assert!(has_shop(&cat, 103) && !has_shop(&cat, 161));
     let e = cat.item(179).unwrap().equip.clone().unwrap();
     assert_eq!((e.level, e.defense, e.gender), (51, 16, Some(0)));
@@ -138,7 +143,7 @@ fn the_real_shops_follow_the_original_menus() {
 fn every_bag_cloth_level_is_sold_so_the_bag_can_grow_in_order() {
     // Cấp 3 (ô 567) là dòng thêm của project: game gốc không bán (docs/rules/items.md#túi-vải).
     let cat = cat();
-    let kim = &of_npc(&cat, 106)[3];
+    let kim = &of_npc(&cat, 106)[2];
     let cloth = |item| {
         kim.rows
             .iter()
@@ -186,20 +191,20 @@ fn every_bag_cloth_level_is_sold_so_the_bag_can_grow_in_order() {
 #[test]
 fn only_rolled_gear_rows_need_a_roll() {
     let cat = cat();
-    assert!(!sells_rolled_gear(&cat, req(106, 6, 4, 1)), "thuốc");
+    assert!(!sells_rolled_gear(&cat, req(106, 6, 0, 1)), "thuốc");
     assert!(!sells_rolled_gear(&cat, req(106, 6, 99, 1)), "không có ô");
-    let gear = of_npc(&cat, 106)[1]
+    let gear = of_npc(&cat, 106)[0]
         .rows
         .iter()
         .find(|r| crate::gear::rollable(&cat, r.item))
         .map(|r| r.slot)
-        .expect("Vũ khí [Xu khóa] bán trang bị bốc chỉ số");
-    assert!(sells_rolled_gear(&cat, req(106, 7, gear, 1)));
+        .expect("Vũ khí [Xu] bán trang bị bốc chỉ số");
+    assert!(sells_rolled_gear(&cat, req(106, 0, gear, 1)));
 }
 
 #[test]
 fn shoes_necklaces_and_the_luyen_nguc_ring_are_bought_like_other_gear() {
-    // Open beta (đo 03/12): Giày ở Giáp Nam [Xu] ô 496, Dây chuyền ở Trang sức [Xu khóa] ô 538, Luyện Ngục Tầng 1 ô 564
+    // Open beta (đo 03/12): Giày ở Giáp Nam [Xu] ô 496, Dây chuyền ở Trang sức [Xu] ô 532, Luyện Ngục Tầng 1 ô 564
     // của Trang sức [Xu] (5.000 Xu). Bảng chủ game (admin production 12/12) bán Luyện Ngục Tầng 1 ở Cửa hàng [Kim] ô 573,
     // 3 Kim, dòng khoá (lock_rate 10 000).
     let cat = cat();
@@ -218,7 +223,7 @@ fn shoes_necklaces_and_the_luyen_nguc_ring_are_bought_like_other_gear() {
     buy(
         &cat,
         &mut p,
-        req(103, 13, 538, 1),
+        req(103, 5, 532, 1),
         BuyRolls::gear(7),
         DAY,
         &mut out,
@@ -243,21 +248,25 @@ fn shoes_necklaces_and_the_luyen_nguc_ring_are_bought_like_other_gear() {
         })
     );
     assert_eq!(
-        (p.character.xu, p.character.xu_khoa, p.character.kim),
-        (10_000 - 240, 1_000 - 300, 120 - 3)
+        (p.character.xu, p.character.kim),
+        (10_000 - 240 - 270, 120 - 3)
     );
     assert_eq!(
         p.bag
             .iter()
             .map(|b| (b.item_id, b.locked))
             .collect::<Vec<_>>(),
-        [(670, false), (700, true), (375, true)]
+        [(670, false), (700, false), (375, true)]
     );
 }
 
 #[test]
-fn xu_khoa_buys_locked_items_and_xu_unlocked() {
+fn a_locked_row_sells_locked_items_and_a_plain_row_unlocked() {
     let cat = cat();
+    // world.toml không còn dòng Xu nào đặt khoá: cùng dòng Nhẫn Trơn với lock_rate 10 000.
+    let mut locking = cat.clone();
+    let jewels = locking.shops.iter_mut().find(|s| s.id == 5).unwrap();
+    row_mut(jewels, 391).lock_rate = Some(LOCK_SCALE);
     let mut p = player();
     let mut out = Outcome::default();
     buy(
@@ -270,9 +279,9 @@ fn xu_khoa_buys_locked_items_and_xu_unlocked() {
     )
     .unwrap();
     buy(
-        &cat,
+        &locking,
         &mut p,
-        req(103, 13, 397, 1),
+        req(103, 5, 391, 1),
         BuyRolls::gear(7),
         DAY,
         &mut out,
@@ -283,14 +292,14 @@ fn xu_khoa_buys_locked_items_and_xu_unlocked() {
         item: "Nhẫn Trơn".into(),
     });
     assert_eq!(out.notices, [ring.clone(), ring]);
-    assert_eq!((p.character.xu, p.character.xu_khoa), (730, 700));
+    assert_eq!(p.character.xu, 2_000 - 270 - 270);
     assert_eq!(
         p.bag
             .iter()
             .map(|b| (b.slot, b.item_id, b.locked, b.element))
             .collect::<Vec<_>>(),
         [(0, 306, false, 4), (1, 306, true, 4)],
-        "trang bị mang hệ người mua; mua bằng Xu khóa thì khoá"
+        "trang bị mang hệ người mua; dòng đặt lock_rate 10 000 thì khoá"
     );
     buy(
         &cat,
@@ -407,13 +416,22 @@ fn bad_shop_data_is_reported() {
         );
     let e = Catalog::parse(&text).unwrap_err();
     for want in [
-        "cửa hàng 1, ô 1: currency phải là 0 (Xu), 1 (Xu khóa) hay 2 (Kim)",
+        "cửa hàng 1, ô 1: currency phải là 0 (Xu) hay 2 (Kim)",
         "cửa hàng 1, ô 1: giá phải trong 1..=",
         "cửa hàng 1, ô 1: ô trùng",
         "cửa hàng 1, ô 1: vật phẩm 77 không có",
         "kim_exchange: NPC 999 không có",
-        "kim_exchange: cần kim và ít nhất một trong xu, xu_khoa",
+        "kim_exchange: cần kim và xu",
     ] {
+        assert!(e.contains(want), "thiếu \"{want}\" trong:\n{e}");
+    }
+    // Mã tiền 1 (loại tiền đã bỏ) không còn nghĩa: cửa hàng hay dòng ghi 1 là lỗi.
+    for bad in [
+        "[[shop]]\nid = 1\nnpc = 2\nname = \"A\"\ncurrency = 1\nrows = [{ slot = 1, item = 1, price = 5 }]\n",
+        "[[shop]]\nid = 1\nnpc = 2\nname = \"A\"\nrows = [{ slot = 1, item = 1, currency = 1, price = 5 }]\n",
+    ] {
+        let e = Catalog::parse(&format!("{}\n{bad}", crate::data::SAMPLE)).unwrap_err();
+        let want = "cửa hàng 1, ô 1: currency phải là 0 (Xu) hay 2 (Kim)";
         assert!(e.contains(want), "thiếu \"{want}\" trong:\n{e}");
     }
 }
@@ -425,31 +443,27 @@ fn kim_exchange_at_huong_lao() {
     let menu = exchange_menu(&cat, &p, 102).unwrap();
     assert_eq!(
         menu.iter().map(|e| e.label.clone()).collect::<Vec<_>>(),
-        // Tỉ giá chủ game chọn (admin production 12/12); trước đó 50.000 Xu, 55.000 Xu khóa.
-        [("100.000", Currency::Xu), ("120.000", Currency::XuKhoa)].map(|(amount, currency)| {
-            ShopsNotice::ExchangeLabel {
-                kim: 50,
-                amount: amount.into(),
-                currency,
-            }
-        })
+        // Tỉ giá chủ game chọn (admin production 12/12): một lựa chọn, nhận Xu.
+        [ShopsNotice::ExchangeLabel {
+            kim: 50,
+            amount: "100.000".into(),
+            currency: Currency::Xu,
+        }]
     );
     let mut out = Outcome::default();
-    exchange(&cat, &mut p, 102, 1, &mut out).unwrap();
+    assert_eq!(
+        exchange(&cat, &mut p, 102, 1, &mut out).unwrap_err(),
+        GameError::from(ShopsError::NoOption),
+        "lựa chọn 1 (nhận loại tiền đã bỏ) không còn"
+    );
     exchange(&cat, &mut p, 102, 0, &mut out).unwrap();
-    assert_eq!(
-        out.notices,
-        [("120.000", Currency::XuKhoa), ("100.000", Currency::Xu)].map(|(amount, currency)| {
-            Notice::from(ShopsNotice::Exchanged {
-                amount: amount.into(),
-                currency,
-            })
-        })
-    );
-    assert_eq!(
-        (p.character.kim, p.character.xu, p.character.xu_khoa),
-        (20, 101_000, 121_000)
-    );
+    exchange(&cat, &mut p, 102, 0, &mut out).unwrap();
+    let got = Notice::from(ShopsNotice::Exchanged {
+        amount: "100.000".into(),
+        currency: Currency::Xu,
+    });
+    assert_eq!(out.notices, [got.clone(), got]);
+    assert_eq!((p.character.kim, p.character.xu), (20, 202_000));
     assert_eq!(
         exchange(&cat, &mut p, 102, 0, &mut out).unwrap_err(),
         GameError::from(CommonError::NoMoney {
@@ -536,7 +550,7 @@ fn arena_shop_is_paid_in_tokens_with_weekly_limits() {
 
     let mut p = arena_player();
     tokens(&mut p, &cat, 2, 14);
-    let xu = (p.character.xu, p.character.xu_khoa);
+    let xu = p.character.xu;
     let mut out = Outcome::default();
     buy(
         &cat,
@@ -554,7 +568,7 @@ fn arena_shop_is_paid_in_tokens_with_weekly_limits() {
         })],
         "DS1"
     );
-    assert_eq!((p.character.xu, p.character.xu_khoa), xu, "không đụng ví");
+    assert_eq!(p.character.xu, xu, "không đụng ví");
     let held = |p: &Player, locked| {
         p.bag
             .iter()
@@ -697,7 +711,7 @@ fn bad_pay_item_is_reported() {
     }
 }
 
-/// Dược phẩm (cửa hàng 6 của Lái Buôn): ô 0, 1, 2 trả Xu; ô 4, 5, 6 trả Xu khóa.
+/// Dược phẩm (cửa hàng 6 của Lái Buôn): ô 0, 1, 2 và ô 7 (Băng Tâm) trả Xu, không khoá.
 fn shop6(cat: &mut Catalog) -> &mut ShopDef {
     cat.shops.iter_mut().find(|s| s.id == 6).unwrap()
 }
@@ -712,11 +726,11 @@ fn bag(p: &Player) -> Vec<(u32, u16, bool)> {
 }
 
 #[test]
-fn lock_rate_overrides_the_currency_rule_per_row() {
+fn lock_rate_sets_the_lock_per_row() {
     let mut cat = cat();
     let s = shop6(&mut cat);
     row_mut(s, 0).lock_rate = Some(LOCK_SCALE);
-    row_mut(s, 4).lock_rate = Some(0);
+    row_mut(s, 1).lock_rate = Some(0);
     let rows = of_npc(&cat, 106)
         .into_iter()
         .find(|s| s.id == 6)
@@ -724,16 +738,8 @@ fn lock_rate_overrides_the_currency_rule_per_row() {
         .rows;
     assert_eq!(
         rows.iter().map(|r| (r.slot, r.lock)).collect::<Vec<_>>(),
-        [
-            (0, 10_000),
-            (1, 0),
-            (2, 0),
-            (4, 0),
-            (5, 10_000),
-            (6, 10_000),
-            (7, 0)
-        ],
-        "không đặt: Xu không khoá, Xu khóa khoá; ô 7 (Băng Tâm, chủ game thêm 12/12) đặt 0"
+        [(0, 10_000), (1, 0), (2, 0), (7, 0)],
+        "không đặt (ô 2): Xu không khoá; ô 7 (Băng Tâm, chủ game thêm 12/12) đặt 0"
     );
     let mut p = player();
     let mut out = Outcome::default();
@@ -749,7 +755,7 @@ fn lock_rate_overrides_the_currency_rule_per_row() {
     buy(
         &cat,
         &mut p,
-        req(106, 6, 4, 1),
+        req(106, 6, 1, 1),
         BuyRolls::default(),
         DAY,
         &mut out,
@@ -757,10 +763,10 @@ fn lock_rate_overrides_the_currency_rule_per_row() {
     .unwrap();
     assert_eq!(
         bag(&p),
-        [(0, 2, true), (0, 1, false)],
-        "Xu mà luôn khoá; Xu khóa mà không khoá"
+        [(0, 2, true), (10001, 1, false)],
+        "ô 0 đặt luôn khoá; ô 1 đặt không khoá"
     );
-    for slot in [0, 1, 4, 5] {
+    for slot in [0, 1, 2, 7] {
         assert!(
             !sells_random_lock(&cat, req(106, 6, slot, 1)),
             "ô {slot}: 0 hay 10 000 không bốc"
@@ -841,12 +847,9 @@ fn sort_price_sends_rows_by_currency_then_price() {
             (2, 100),
             (0, 200),
             (1, 200),
-            (7, 3000),
-            (6, 500),
-            (4, 1000),
-            (5, 1000)
+            (7, 3000)
         ],
-        "Xu rồi Xu khóa, giá tăng; cùng giá giữ thứ tự cũ (giá chủ game chọn, admin production 12/12)"
+        "mọi dòng trả Xu: giá tăng; cùng giá giữ thứ tự cũ (giá chủ game chọn, admin production 12/12)"
     );
 }
 

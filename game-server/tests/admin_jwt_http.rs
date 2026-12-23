@@ -352,7 +352,7 @@ async fn api_errors_are_json_and_strict() {
         (
             "POST",
             "/mails",
-            json!({ "to": "all", "title": "t", "dedupKey": "k", "xu_khoa": 5 }),
+            json!({ "to": "all", "title": "t", "dedupKey": "k", "dedup_key": "k" }),
         ),
         ("PATCH", "/players/1", json!({ "level": 5, "bogus": 1 })),
         ("PUT", "/events", json!({ "exp": 200 })),
@@ -411,11 +411,8 @@ async fn api_errors_are_json_and_strict() {
         .collect();
     assert_eq!(
         names,
-        [
-            (40, "Xu".to_string()),
-            (41, "Xu khóa".into()),
-            (42, "Kim".into())
-        ]
+        [(40, "Xu".to_string()), (42, "Kim".into())],
+        "41 từng là một loại tiền, nay không là tiền cũng không là vật phẩm"
     );
     let _ = std::fs::remove_dir_all(
         std::env::temp_dir().join(format!("cllt-admin-ui-{}", std::process::id())),

@@ -8,7 +8,7 @@ fn ev(id: u32, start: u64, end: u64, xk: Option<u32>, exp: Option<u32>) -> Sched
         name: format!("Sự kiện {id}"),
         start_ms: start,
         end_ms: end,
-        xu_khoa_percent: xk,
+        xu_percent: xk,
         exp_percent: exp,
         drop_percent: None,
     }
@@ -19,7 +19,7 @@ fn overlapping_events_take_the_largest_value_not_the_sum() {
     let e = Events::new(100);
     e.set_config(EventsConfig {
         base: Percents {
-            xu_khoa_percent: 150,
+            xu_percent: 150,
             exp_percent: 100,
             drop_percent: 100,
         },
@@ -29,18 +29,15 @@ fn overlapping_events_take_the_largest_value_not_the_sum() {
         ],
     });
     let at = |t| e.effective_at(t);
-    assert_eq!(at(0).xu_khoa_percent, 150, "chỉ mức gốc");
+    assert_eq!(at(0).xu_percent, 150, "chỉ mức gốc");
+    assert_eq!((at(12 * H).xu_percent, at(12 * H).exp_percent), (200, 100));
     assert_eq!(
-        (at(12 * H).xu_khoa_percent, at(12 * H).exp_percent),
-        (200, 100)
-    );
-    assert_eq!(
-        (at(16 * H).xu_khoa_percent, at(16 * H).exp_percent),
+        (at(16 * H).xu_percent, at(16 * H).exp_percent),
         (200, 300),
         "lớn nhất, không cộng"
     );
     assert_eq!(
-        (at(25 * H).xu_khoa_percent, at(25 * H).exp_percent),
+        (at(25 * H).xu_percent, at(25 * H).exp_percent),
         (150, 300),
         "mức gốc 150 > 120"
     );
@@ -52,7 +49,7 @@ fn tick_announces_starts_and_ends_once() {
     let e = Events::new(100);
     e.set_config(EventsConfig {
         base: Percents {
-            xu_khoa_percent: 100,
+            xu_percent: 100,
             exp_percent: 100,
             drop_percent: 100,
         },
@@ -63,7 +60,7 @@ fn tick_announces_starts_and_ends_once() {
     assert_eq!(active, [1]);
     assert_eq!(news.len(), 1);
     assert!(
-        news[0].starts_with("Sự kiện Sự kiện 1: Xu khóa ×2, EXP ×1,5 tới "),
+        news[0].starts_with("Sự kiện Sự kiện 1: Xu ×2, EXP ×1,5 tới "),
         "{news:?}"
     );
     assert!(e.tick(12 * H).1.is_empty(), "không báo lại");
@@ -73,7 +70,7 @@ fn tick_announces_starts_and_ends_once() {
 #[test]
 fn problems_catch_bad_times_values_and_empty_events() {
     let base = Percents {
-        xu_khoa_percent: 100,
+        xu_percent: 100,
         exp_percent: 100,
         drop_percent: 100,
     };
@@ -98,7 +95,7 @@ fn problems_catch_bad_times_values_and_empty_events() {
         "% EXP cần",
         "sau lúc bắt đầu",
         "31 ngày",
-        "% Xu khóa cần",
+        "% Xu cần",
         "mã trùng",
         "ít nhất một hệ số",
     ] {

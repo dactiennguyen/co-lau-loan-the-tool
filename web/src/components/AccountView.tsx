@@ -46,7 +46,6 @@ function CharacterCard({ c }: { c: Character }) {
       <dl className="acc-list">
         {c.map && <Row label="Đang ở">{c.map}</Row>}
         <Row label="Xu">{nf.format(c.xu)}</Row>
-        <Row label="Xu khóa">{nf.format(c.xuKhoa)}</Row>
         <Row label="Kim">{nf.format(c.kim)}</Row>
       </dl>
     </section>

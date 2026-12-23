@@ -47,7 +47,6 @@ pub(crate) fn listing_row(r: &PgRow) -> Listing {
         price: r.get::<i64, _>("price").max(0) as u64,
         // Cột chỉ nhận 0, 2 (migration 0069); số lạ coi như Xu.
         currency: Currency::from_u8(r.get::<i16, _>("currency").clamp(0, 2) as u8)
-            .filter(|c| sellable(*c))
             .unwrap_or_default(),
         listed_at: r.get::<i64, _>("listed_at").max(0) as u64,
         expires_at: r.get::<i64, _>("expires_at").max(0) as u64,

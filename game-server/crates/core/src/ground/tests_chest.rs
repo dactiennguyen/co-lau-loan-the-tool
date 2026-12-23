@@ -32,12 +32,12 @@ fn chest(name: &str, chance: f64, groups: Vec<ChestGroup>) -> DropChest {
     }
 }
 
-/// Rương đồ 60% (Đá 3 phần, Trứng Gà 1 phần) và Rương tiền 50% (Xu khóa 121–148), cho mọi cấp quái.
+/// Rương đồ 60% (Đá 3 phần, Trứng Gà 1 phần) và Rương tiền 50% (Xu 121–148), cho mọi cấp quái.
 fn two_chests() -> (Catalog, MobDef) {
     let mut cat = Catalog::builtin();
-    let mut xk = group("Xu khóa", 1.0, vec![41]);
-    xk.min = 121;
-    xk.max = 148;
+    let mut xu = group("Xu", 1.0, vec![40]);
+    xu.min = 121;
+    xu.max = 148;
     cat.drop_bands = vec![DropBand {
         min_level: 1,
         max_level: 1000,
@@ -51,7 +51,7 @@ fn two_chests() -> (Catalog, MobDef) {
                     group("Trứng", 10.0, vec![EGG]),
                 ],
             ),
-            chest("Rương tiền", 0.5, vec![xk]),
+            chest("Rương tiền", 0.5, vec![xu]),
         ],
     }];
     assert!(cat.problems().is_empty(), "{:?}", cat.problems());
@@ -75,19 +75,19 @@ fn each_chest_gives_at_most_one_item_with_its_odds() {
     let (cat, mob) = two_chests();
     let mut rng = Rng::new(7);
     let n = 40_000;
-    let (mut stones, mut eggs, mut xk, mut none, mut most) = (0, 0, 0, 0, 0);
+    let (mut stones, mut eggs, mut xu, mut none, mut most) = (0, 0, 0, 0, 0);
     for _ in 0..n {
         let d = roll(&cat, &mob, &mut rng);
         most = most.max(d.len());
         none += d.is_empty() as u32;
-        let things = d.iter().filter(|x| x.item_id != 41).count();
+        let things = d.iter().filter(|x| x.item_id != 40).count();
         assert!(things <= 1, "{d:?}");
-        assert!(d.iter().filter(|x| x.item_id == 41).count() <= 1, "{d:?}");
+        assert!(d.iter().filter(|x| x.item_id == 40).count() <= 1, "{d:?}");
         for x in &d {
             match x.item_id {
-                41 => {
+                40 => {
                     assert!((121..=148).contains(&x.qty));
-                    xk += 1;
+                    xu += 1;
                 }
                 id if is_stone(id) => stones += 1,
                 EGG => eggs += 1,
@@ -99,7 +99,7 @@ fn each_chest_gives_at_most_one_item_with_its_odds() {
     assert_eq!(most, 2);
     assert!((f(stones) - 0.45).abs() < 0.015, "đá {}", f(stones));
     assert!((f(eggs) - 0.15).abs() < 0.01, "trứng {}", f(eggs));
-    assert!((f(xk) - 0.5).abs() < 0.015, "xu khóa {}", f(xk));
+    assert!((f(xu) - 0.5).abs() < 0.015, "xu {}", f(xu));
     assert!((f(none) - 0.4 * 0.5).abs() < 0.015, "không gì {}", f(none));
 }
 
@@ -117,7 +117,7 @@ fn expect_treats_groups_of_a_chest_as_exclusive() {
     assert!(near(e.any_item, 0.6), "{}", e.any_item);
     assert!(near(e.items, 0.6), "{}", e.items);
     assert!(near(e.nothing, 0.4 * 0.5), "{}", e.nothing);
-    assert!(near(e.xu_khoa, 0.5 * 134.5), "{}", e.xu_khoa);
+    assert!(near(e.xu, 0.5 * 134.5), "{}", e.xu);
 }
 
 fn entry(item: u32, weight: f64, min: u32, max: u32, unlocked: f64) -> ChestEntry {
@@ -208,21 +208,21 @@ fn bad_entries_are_reported() {
     check(&|g| g.unlocked = 0.5, "đặt unlocked ở từng món");
     check(&|g| g.entries[1].item = STONE_1, "một món chỉ ghi một lần");
     check(
-        &|g| g.entries.push(entry(41, 1.0, 10, 20, 0.5)),
+        &|g| g.entries.push(entry(40, 1.0, 10, 20, 0.5)),
         "tiền không có khóa",
     );
 }
 
-/// Rương có nhóm Xu khóa và nhóm Xu: % sự kiện chỉ nhân phần ra Xu, phần ra Xu khóa mỗi trận giữ nguyên.
+/// Rương có nhóm Xu và nhóm đá: % sự kiện chỉ nhân phần ra đá, phần ra Xu mỗi trận giữ nguyên.
 #[test]
-fn the_event_skips_the_xu_khoa_group_of_a_mixed_chest() {
+fn the_event_skips_the_xu_group_of_a_mixed_chest() {
     let cat = Catalog::builtin();
     let c = chest(
         "Rương tiền",
         0.5,
         vec![
-            group("Xu khóa", 80.0, vec![41]),
-            group("Xu", 20.0, vec![40]),
+            group("Xu", 80.0, vec![40]),
+            group("Đá", 20.0, vec![STONE_1]),
         ],
     );
     let near = |a: f64, b: f64| (a - b).abs() < 1e-12;
@@ -234,7 +234,7 @@ fn the_event_skips_the_xu_khoa_group_of_a_mixed_chest() {
     assert!(near(o.chance, 0.6), "{}", o.chance);
     assert!(near(o.chance * o.shares[0], 0.4), "{o:?}");
     assert!(near(o.chance * o.shares[1], 0.2), "{o:?}");
-    // Chạm 100%: Xu khóa giữ 40%, Xu nhường còn 60%.
+    // Chạm 100%: Xu giữ 40%, đá nhường còn 60%.
     let o = chest_odds(&cat, &c, event(1000), 100, 0);
     assert!(
         near(o.chance, 1.0) && near(o.shares[0], 0.4) && near(o.shares[1], 0.6),
@@ -280,7 +280,7 @@ fn the_stone_perk_comes_before_the_event_and_floor_percents() {
     assert!(near(o.chance * o.shares[0], 0.125), "{o:?}");
 }
 
-/// % sự kiện nhân tỉ lệ rương (rương chỉ có Xu khóa thì không), % Luyện Ngục cũng vậy; phần nhóm giữ nguyên.
+/// % sự kiện nhân tỉ lệ rương (rương chỉ có Xu thì không), % Luyện Ngục cũng vậy; phần nhóm giữ nguyên.
 #[test]
 fn event_and_floor_percents_scale_the_chest_chance() {
     let (cat, _) = two_chests();
@@ -339,7 +339,7 @@ fn item_groups_feed_chest_groups() {
     let mut seen = 0;
     for _ in 0..2_000 {
         for d in roll(&cat, &mob, &mut rng) {
-            if !is_stone(d.item_id) && d.item_id != 41 {
+            if !is_stone(d.item_id) && d.item_id != 40 {
                 assert!(want.contains(&d.item_id), "{d:?}");
                 assert!((2..=6).contains(&d.qty));
                 seen += 1;
@@ -436,7 +436,7 @@ fn chests_serialize_only_when_used() {
     // Nhóm cấp chỉ có `chests` (không ghi `rolls`) đọc được.
     let short: DropBand = serde_json::from_value(serde_json::json!({
         "min_level": 1, "max_level": 5,
-        "chests": [{"chance": 0.5, "groups": [{"weight": 1, "items": [41]}]}]
+        "chests": [{"chance": 0.5, "groups": [{"weight": 1, "items": [40]}]}]
     }))
     .unwrap();
     assert!(short.rolls.is_empty() && short.chests.len() == 1);

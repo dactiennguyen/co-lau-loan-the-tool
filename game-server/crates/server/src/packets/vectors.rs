@@ -596,13 +596,13 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             "s2c",
             "GroundList",
             s2c::GROUND_LIST,
-            items_body(&cat, &ground, 2, &[old_item(41, 137), old_item(3, 1)]),
+            items_body(&cat, &ground, 2, &[old_item(40, 137), old_item(3, 1)]),
         ),
         (
             "s2c",
             "GroundAdd",
             s2c::GROUND_ADD,
-            items_body(&cat, &ground, 2, &[old_item(41, 137)]),
+            items_body(&cat, &ground, 2, &[old_item(40, 137)]),
         ),
         (
             "s2c",
@@ -662,7 +662,7 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
                 &cat,
                 &DailyNews::Done {
                     name: "Nhặt xu".into(),
-                    rewards: vec!["727 kinh nghiệm".into(), "590 xu khóa".into()],
+                    rewards: vec!["727 kinh nghiệm".into(), "590 xu".into()],
                 },
             ),
         ),
@@ -695,7 +695,7 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             "c2s",
             "SmithFuse",
             c2s::SMITH_FUSE,
-            smith_client::smith_fuse(true, true, &[(20, 4), (21, 1)]),
+            smith_client::smith_fuse(true, &[(20, 4), (21, 1)]),
         ),
         (
             "c2s",
@@ -769,7 +769,7 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
                     text: "Tẩy Linh: Thú cưng Slime +5\nChọn dòng Khai Linh giữ lại bằng Định Linh Phù".into(),
                     rate: 100,
                     fee: 0,
-                    fee_currency: Currency::XuKhoa,
+                    fee_currency: Currency::Xu,
                     kim: 0,
                     preview: Vec::new(),
                     choices: vec!["9% sức tấn công (về +3)".into(), "6% kinh nghiệm (về +2)".into()],
@@ -785,10 +785,10 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
                 Job::Fuse,
                 &Quote {
                     ready: true,
-                    text: "Luyện thành Đá cấp 3 Khóa\nCần: 7 Xu khóa (không đủ sẽ sử dụng cả Xu)\nTỉ lệ thành công: 100%".into(),
+                    text: "Luyện thành Đá cấp 3 Khóa\nCần: 7 Xu\nTỉ lệ thành công: 100%".into(),
                     rate: 100,
                     fee: 7,
-                    fee_currency: Currency::XuKhoa,
+                    fee_currency: Currency::Xu,
                     kim: 0,
                     preview: vec![Grant {
                         locked: true,
@@ -1013,10 +1013,10 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             s2c::PROFILE_INFO,
             super::profile::info_body(&game_core::profile::ProfileRules {
                 rename_enabled: true,
-                rename_currency: 2,
+                rename_currency: real_currency(2),
                 rename_price: 100,
                 look_enabled: true,
-                look_currency: 2,
+                look_currency: real_currency(2),
                 look_price: 50,
             }),
         ),
@@ -1677,10 +1677,10 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             s2c::OPEN_RESULT,
             open_result_body(&Opened {
                 item: 10003,
-                gift: 41,
+                gift: 40,
                 qty: 326,
                 fee: 500,
-                currency: Currency::XuKhoa,
+                currency: Currency::Xu,
                 plus: 0,
                 element: 0,
                 quality: 0,
@@ -1870,7 +1870,7 @@ fn clan_siege_vectors(cat: &Catalog) -> Vec<(&'static str, &'static str, u16, Ve
         map: 8,
         npc: 134,
         level: 50,
-        xu_khoa_percent: 0,
+        xu_percent: 0,
         stone_percent: 25,
         raid_turns: 0,
         warlord_turns: 0,
@@ -1885,7 +1885,7 @@ fn clan_siege_vectors(cat: &Catalog) -> Vec<(&'static str, &'static str, u16, Ve
         holder_flag: 0,
         declared: 0,
         best: 0,
-        xu_khoa_percent: 0,
+        xu_percent: 0,
         stone_percent: 0,
         raid_turns: 0,
         warlord_turns: 0,
@@ -1896,7 +1896,7 @@ fn clan_siege_vectors(cat: &Catalog) -> Vec<(&'static str, &'static str, u16, Ve
         end_at: 1_700_007_200_000,
         rows: vec![
             SiegeBoardRow {
-                xu_khoa_percent: 4,
+                xu_percent: 4,
                 ..row(1, "Hồng Giang", 20, 4)
             },
             SiegeBoardRow {
@@ -2663,8 +2663,8 @@ fn welfare_vectors(cat: &Catalog) -> Vec<(&'static str, &'static str, u16, Vec<u
     use super::welfare::client as welfare_client;
     use super::welfare::{dots_body, info_body, result_body};
     use game_core::welfare::{self as wf, Done, Gift, Part, Row, View};
-    let gift = |xu_khoa: u64, items: Vec<(u32, u16)>| Gift {
-        xu_khoa,
+    let gift = |xu: u64, items: Vec<(u32, u16)>| Gift {
+        xu,
         items: items.into_iter().map(Into::into).collect(),
     };
     let row = |id: u32, need: u32, status: u8, g: Gift| Row {
@@ -2774,7 +2774,7 @@ fn welfare_vectors(cat: &Catalog) -> Vec<(&'static str, &'static str, u16, Vec<u
     ]
 }
 
-/// Chế tạo ở Pháp sư (bước 6, docs/rules/craft.md): bảng công thức (một trang bị ngẫu nhiên trả Xu khóa hoặc Xu, một món cố định),
+/// Chế tạo ở Pháp sư (bước 6, docs/rules/craft.md): bảng công thức (một trang bị ngẫu nhiên, một món cố định),
 /// chế, kết quả.
 fn craft_vectors(cat: &Catalog) -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
     use super::craft::client as craft_client;
@@ -2787,7 +2787,6 @@ fn craft_vectors(cat: &Catalog) -> Vec<(&'static str, &'static str, u16, Vec<u8>
         name: "Nhẫn Bậc I".into(),
         inputs: vec![(1, 24), (3, 24)],
         xu: 2140,
-        xu_khoa: true,
         level: 21,
         rate: 100,
         output: CraftOutput {
@@ -2816,7 +2815,6 @@ fn craft_vectors(cat: &Catalog) -> Vec<(&'static str, &'static str, u16, Vec<u8>
         name: "Cánh Tiên".into(),
         inputs: vec![(2, 1), (1, 100)],
         xu: 0,
-        xu_khoa: false,
         level: 0,
         rate: 50,
         output: CraftOutput {
@@ -3016,7 +3014,7 @@ fn battle_vectors(cat: &Catalog) -> Vec<(&'static str, &'static str, u16, Vec<u8
     };
     let drops = [
         game_core::ground::Drop {
-            item_id: 41,
+            item_id: 40,
             qty: 5,
             element: 0,
             quality: 0,
@@ -3100,8 +3098,7 @@ fn sample_mail() -> Mail {
         expires_at: None,
         read: false,
         claimed: false,
-        xu: 0,
-        xu_khoa: 5_000,
+        xu: 5_000,
         kim: 0,
         items: mail_items(),
     }
@@ -3117,7 +3114,7 @@ fn mail_market_vectors(cat: &Catalog) -> Vec<(&'static str, &'static str, u16, V
         read: true,
         claimed: true,
         expires_at: Some(1_000),
-        xu_khoa: 0,
+        xu: 0,
         items: Vec::new(),
         ..sample_mail()
     };
@@ -3305,13 +3302,24 @@ fn mail_market_vectors(cat: &Catalog) -> Vec<(&'static str, &'static str, u16, V
     ]
 }
 
-/// Bảng phí mẫu (như `docs/rules/open.md`): Trứng Gà 500 Xu khóa, Trứng Thần Ưng 5.000 Xu; hộp 837 cho chọn vũ khí, áo, nón
+/// Bảng phí mẫu (như `docs/rules/open.md`): Trứng Gà 500 Xu, Trứng Thần Ưng 5.000 Xu; hộp 837 cho chọn vũ khí, áo, nón
 /// (món 3, 4, 5 của bảng mẫu).
+/// Mã tiền thô (`u8`) của dữ liệu mẫu phải là mã của `Currency` (0 Xu, 2 Kim): số 1 của loại tiền đã bỏ thì biên dịch
+/// vẫn qua, nên các mẫu dựng tay đi qua đây.
+fn real_currency(code: u8) -> u8 {
+    assert!(
+        Currency::from_u8(code).is_some(),
+        "mã tiền mẫu {code} không có, phải là {}",
+        Currency::CODES
+    );
+    code
+}
+
 fn open_cat() -> Catalog {
     let fee = |item, fee, currency| OpenDef {
         item,
         fee,
-        currency,
+        currency: real_currency(currency),
         level: 0,
         choose: item == 837,
         gifts: Vec::new(),
@@ -3331,12 +3339,12 @@ fn open_cat() -> Catalog {
         gear: Some(gear),
         ..OpenGift::item(1, 0, 1, 1)
     }];
-    cat.opens = vec![fee(10003, 500, 1), fee(5, 5000, 0), boxed];
+    cat.opens = vec![fee(10003, 500, 0), fee(5, 5000, 0), boxed];
     cat
 }
 
-/// Một lần Chọn ô 4: lưới 9 thẻ (Bình máu nhỏ, Bình nội lực nhỏ, Xu khóa), nhận thẻ ô 4.
-/// Mở 3 Trứng Gà (xin 30, túi đầy sau quả thứ ba): 326 + 300 Xu khóa, 1 Búa Sửa Chữa.
+/// Một lần Chọn ô 4: lưới 9 thẻ (Bình máu nhỏ, Bình nội lực nhỏ, Xu), nhận thẻ ô 4.
+/// Mở 3 Trứng Gà (xin 30, túi đầy sau quả thứ ba): 326 + 300 Xu, 1 Búa Sửa Chữa.
 /// Ẩn Cải Trang đang bật; đang mặc một bộ đếm ngày, trong túi một bộ chưa mặc lần nào, một bộ đã hết hạn và một bộ vĩnh viễn.
 fn costume_sample(cat: &Catalog) -> Player {
     use game_core::model::{Equipped, Term};
@@ -3367,7 +3375,7 @@ fn open_batch_sample() -> Batch {
         gift,
         qty,
         fee: 500,
-        currency: Currency::XuKhoa,
+        currency: Currency::Xu,
         plus: 0,
         element: 0,
         quality: 0,
@@ -3378,9 +3386,9 @@ fn open_batch_sample() -> Batch {
     Batch {
         item: 10003,
         asked: 30,
-        currency: Currency::XuKhoa,
+        currency: Currency::Xu,
         slot: 0,
-        opened: vec![egg(41, 326), egg(10002, 1), egg(41, 300)],
+        opened: vec![egg(40, 326), egg(10002, 1), egg(40, 300)],
     }
 }
 
@@ -3391,7 +3399,7 @@ fn lucky_sample() -> game_core::lucky::Flipped {
         .map(|i| match i % 3 {
             0 => card(1, 2 + i, true),
             1 => card(2, 1, false),
-            _ => card(41, 1500, true),
+            _ => card(40, 1500, true),
         })
         .collect();
     Flipped {
@@ -3460,7 +3468,7 @@ fn donate_button_sample() -> game_core::donate::DonateRules {
     }
 }
 
-/// Thưởng mốc mẫu: đợt đang diễn ra, đã lật 23 lượt, mốc 20 (Xu khóa ×5.000, Đá cấp 5 ×2 khoá) đã gửi, mốc 50 (Bình
+/// Thưởng mốc mẫu: đợt đang diễn ra, đã lật 23 lượt, mốc 20 (Xu ×5.000, Đá cấp 5 ×2 khoá) đã gửi, mốc 50 (Bình
 /// nội lực nhỏ ×3 không khoá, Kim ×10) chưa; `on = false`: tắt.
 fn lucky_milestones_sample(cat: &Catalog, on: bool) -> Vec<u8> {
     use game_core::lucky::{event_view, Milestone, MilestoneItem};
@@ -3481,7 +3489,7 @@ fn lucky_milestones_sample(cat: &Catalog, on: bool) -> Vec<u8> {
                 id: 1,
                 need: 20,
                 item: 0,
-                items: vec![item(41, 5000, true), item(415, 2, true)],
+                items: vec![item(40, 5000, true), item(415, 2, true)],
             },
         ]
     } else {
@@ -3538,7 +3546,7 @@ fn snow_sample(hours: u64, tab: u8) -> Vec<u8> {
             item: 821,
             free: 5,
             price: 1,
-            currency: 2,
+            currency: real_currency(2),
             buy_per_day: 12,
             ..cat.snow_event.token.clone()
         },
@@ -3546,7 +3554,7 @@ fn snow_sample(hours: u64, tab: u8) -> Vec<u8> {
             Recipe {
                 item: 823,
                 fee: 10_000,
-                currency: 1,
+                currency: real_currency(0),
                 snow_percent: 5.0,
                 limit: 1000,
                 materials: vec![mat(819, 1), mat(818, 1), mat(817, 1)],
@@ -3555,7 +3563,7 @@ fn snow_sample(hours: u64, tab: u8) -> Vec<u8> {
             Recipe {
                 item: 824,
                 fee: 0,
-                currency: 1,
+                currency: real_currency(0),
                 snow_percent: 20.0,
                 limit: 1000,
                 materials: vec![mat(820, 2), mat(821, 1)],
@@ -3563,7 +3571,7 @@ fn snow_sample(hours: u64, tab: u8) -> Vec<u8> {
             },
         ],
         box_milestones: vec![
-            boxed(1, 50, 823, vec![gift(41, 100_000, true)]),
+            boxed(1, 50, 823, vec![gift(40, 100_000, true)]),
             boxed(2, 100, 823, vec![gift(744, 1, true), gift(39, 5, true)]),
             boxed(3, 50, 824, vec![gift(417, 5, false)]),
         ],
@@ -3589,8 +3597,8 @@ fn snow_sample(hours: u64, tab: u8) -> Vec<u8> {
     snow_info_body(&cat, &r, &s, now, tab)
 }
 
-/// Mốc tiêu Kim mẫu: đợt 7 ngày, `hours` giờ sau lúc bắt đầu (âm: sắp mở). Đang diễn ra thì đã tiêu 130 Kim: mốc 40 (Xu khóa
-/// ×10.000) đã nhận, mốc 120 (Xu khóa ×35.000, Đá cấp 7 ×3 khoá) nhận được, mốc 400 (Bình máu nhỏ ×2 không khoá) chưa đủ.
+/// Mốc tiêu Kim mẫu: đợt 7 ngày, `hours` giờ sau lúc bắt đầu (âm: sắp mở). Đang diễn ra thì đã tiêu 130 Kim: mốc 40 (Xu
+/// ×10.000) đã nhận, mốc 120 (Xu ×35.000, Đá cấp 7 ×3 khoá) nhận được, mốc 400 (Bình máu nhỏ ×2 không khoá) chưa đủ.
 fn spend_sample(cat: &Catalog, hours: i64) -> Vec<u8> {
     use game_core::lucky::{Milestone, MilestoneItem};
     use game_core::model::Spend;
@@ -3609,8 +3617,8 @@ fn spend_sample(cat: &Catalog, hours: i64) -> Vec<u8> {
         craft: false,
         milestones: vec![
             mile(3, 400, vec![item(1, 2, false)]),
-            mile(1, 40, vec![item(41, 10_000, true)]),
-            mile(2, 120, vec![item(41, 35_000, true), item(417, 3, true)]),
+            mile(1, 40, vec![item(40, 10_000, true)]),
+            mile(2, 120, vec![item(40, 35_000, true), item(417, 3, true)]),
         ],
         ..SpendRules::default()
     };
@@ -3629,11 +3637,10 @@ fn spend_sample(cat: &Catalog, hours: i64) -> Vec<u8> {
 fn smith_quote() -> Quote<String> {
     Quote {
         ready: true,
-        text: "Cần: 83 Xu khóa (không đủ sẽ sử dụng cả Xu)\nCần: 5 Kim\nTỉ lệ thành công: 96%"
-            .into(),
+        text: "Cần: 83 Xu\nCần: 5 Kim\nTỉ lệ thành công: 96%".into(),
         rate: 96,
         fee: 83,
-        fee_currency: Currency::XuKhoa,
+        fee_currency: Currency::Xu,
         kim: 5,
         preview: Vec::new(),
         choices: Vec::new(),

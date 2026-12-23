@@ -27,7 +27,7 @@ fn yes() -> bool {
     true
 }
 
-/// Một quà của bảng: món (hay tiền 40–42) với số lượng bốc đều trong `min..=max`, chọn theo `weight`.
+/// Một quà của bảng: món (hay tiền 40, 42) với số lượng bốc đều trong `min..=max`, chọn theo `weight`.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct LuckyPrize {
@@ -57,7 +57,7 @@ impl LuckyPrize {
     }
 }
 
-/// Một món của thưởng mốc (tiền 40–42 vào thư dưới dạng tiền, bỏ qua `locked`).
+/// Một món của thưởng mốc (tiền 40, 42 vào thư dưới dạng tiền, bỏ qua `locked`).
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct MilestoneItem {

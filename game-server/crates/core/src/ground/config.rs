@@ -10,7 +10,7 @@ use crate::data::{Catalog, EquipSlot, MobDef};
 use crate::wallet::Currency;
 
 /// `[ground]`, sửa lúc chạy qua khoá cấu hình `ground` (docs/rules/admin.md#đồ-rơi-trên-đất). `Ground` đọc bản đang chạy
-/// mỗi lần dùng (`Ground::set_rules`), trừ `xu_khoa_percent`: chỉ là mức gốc lúc server chưa có cấu hình sự kiện, sửa ở
+/// mỗi lần dùng (`Ground::set_rules`), trừ `xu_percent`: chỉ là mức gốc lúc server chưa có cấu hình sự kiện, sửa ở
 /// trang Sự kiện (`tuning::pinned`).
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize, Serialize)]
 #[serde(default, deny_unknown_fields)]
@@ -20,8 +20,8 @@ pub struct GroundRules {
     /// Để giữ bộ nhớ; đủ thì món cũ nhất bị bỏ.
     pub max_per_map: u32,
     pub spacing: u16,
-    /// Sự kiện Xu khóa: mỗi đống Xu khóa của quái nhân `xu_khoa_percent`% (game gốc 200 cho cả server từ 22/11 09:02).
-    pub xu_khoa_percent: u32,
+    /// Sự kiện Xu: mỗi đống Xu của quái nhân `xu_percent`%.
+    pub xu_percent: u32,
 }
 
 impl Default for GroundRules {
@@ -31,7 +31,7 @@ impl Default for GroundRules {
             expire_secs: 600,
             max_per_map: 200,
             spacing: 32,
-            xu_khoa_percent: 100,
+            xu_percent: 100,
         }
     }
 }
@@ -131,7 +131,7 @@ pub struct ChestEntry {
     pub min: u32,
     #[serde(default = "one")]
     pub max: u32,
-    /// Phần món ra không khóa, như `DropRoll::unlocked` (tiền: 0, chọn Xu hay Xu khóa bằng mã món).
+    /// Phần món ra không khóa, như `DropRoll::unlocked` (tiền: 0).
     #[serde(default, skip_serializing_if = "is_zero")]
     pub unlocked: f64,
 }
@@ -560,8 +560,8 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
     }
     item_groups_problems(cat, out);
     bands_problems(cat, &cat.drop_bands, "drop_band", out);
-    if !(1..=1_000).contains(&cat.ground.xu_khoa_percent) {
-        out.push("ground: xu_khoa_percent cần 1–1000".into());
+    if !(1..=1_000).contains(&cat.ground.xu_percent) {
+        out.push("ground: xu_percent cần 1–1000".into());
     }
 }
 

@@ -256,7 +256,7 @@ fn catalog() -> Catalog {
         y: 704,
     };
     cat.battle.turn_secs = 1;
-    // Đấu Trường xếp hạng theo số đo game gốc (3 trận một phiên, 15 trận một tuần, thưởng 800–2.800 Xu khóa): world.toml
+    // Đấu Trường xếp hạng theo số đo game gốc (3 trận một phiên, 15 trận một tuần, thưởng 800–2.800 Xu): world.toml
     // mang số chủ game chọn (admin production 12/12).
     cat.arena.ranked = game_core::arena::ranked::RankedRules::default();
     cat
@@ -612,7 +612,7 @@ async fn flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, tag: &str) {
             m.body,
             "Bạn đã hoàn thành 3 trận Đấu trường hôm nay\nDanh vọng +10 (đã cộng vào nhân vật)"
         );
-        assert_eq!(m.xu_khoa, 800);
+        assert_eq!(m.xu, 800);
         assert_eq!(
             fame_of(store.as_ref(), who, 10).await,
             10,
@@ -777,7 +777,7 @@ async fn restart_flow(store: Arc<dyn Store>, tag: &str) {
         m.body,
         "Bạn đã hoàn thành 3 trận Đấu trường hôm nay\nDanh vọng +10 (đã cộng vào nhân vật)"
     );
-    assert_eq!(m.xu_khoa, 800);
+    assert_eq!(m.xu, 800);
     assert_eq!(
         fame_of(store.as_ref(), a, 10).await,
         10,
@@ -871,8 +871,8 @@ fn mail_items(m: &game_core::mail::Mail) -> Vec<(u32, u32, bool)> {
 }
 
 /// Thưởng tuần (`docs/rules/arena.md#thưởng-tuần`): server không chạy lúc phiên thứ Bảy đóng, lần lên lại trả thư bù theo
-/// BXH của tuần; chỉ người đủ 15 trận và 5 đối thủ khác nhau được xếp hạng; hạng k nhận Xu khi bậc có ít nhất 2k người được
-/// xếp hạng, không thì nhận bằng Xu khóa; lên lại lần nữa không gửi lần hai.
+/// BXH của tuần; chỉ người đủ 15 trận và 5 đối thủ khác nhau được xếp hạng; mọi hạng nhận Xu dù bậc ít người; lên lại lần
+/// nữa không gửi lần hai.
 async fn weekly_flow(store: Arc<dyn Store>, tag: &str) {
     use game_core::arena::ranked::{vn_day, week_of, Standing};
     CLOCK3.store(SAT_20_NEXT - 60 * MIN, Ordering::SeqCst);
@@ -936,26 +936,26 @@ async fn weekly_flow(store: Arc<dyn Store>, tag: &str) {
         a[0].body,
         "Bạn đứng hạng 1 bậc 30-50 Đấu trường tuần qua\nDanh vọng +100 (đã cộng vào nhân vật)"
     );
-    assert_eq!((a[0].xu, a[0].xu_khoa), (30_000, 0));
+    assert_eq!(a[0].xu, 30_000);
     assert_eq!(
         mail_items(&a[0]),
         [(716, 40, true), (9, 3, true), (5, 1, true), (723, 1, true)]
     );
     assert_eq!(fame_of(store.as_ref(), ids[0], 100).await, 100);
-    // B hạng 2 cần 4 người được xếp hạng, bậc chỉ có 3: Xu khóa.
+    // B hạng 2, bậc chỉ có 3 người được xếp hạng: vẫn là Xu, cùng lời thư.
     let b = weekly_gifts(store.as_ref(), ids[1], 1).await;
     assert_eq!(
         b[0].body,
-        "Bạn đứng hạng 2 bậc 30-50 Đấu trường tuần qua. Bậc chưa có đủ 4 người được xếp hạng nên phần Xu nhận bằng Xu khóa\nDanh vọng +60 (đã cộng vào nhân vật)"
+        "Bạn đứng hạng 2 bậc 30-50 Đấu trường tuần qua\nDanh vọng +60 (đã cộng vào nhân vật)"
     );
-    assert_eq!((b[0].xu, b[0].xu_khoa), (0, 25_000));
+    assert_eq!(b[0].xu, 25_000);
     assert_eq!(
         mail_items(&b[0]),
         [(716, 30, true), (9, 2, true), (724, 1, true)]
     );
     assert_eq!(fame_of(store.as_ref(), ids[1], 60).await, 60);
     let c = weekly_gifts(store.as_ref(), ids[2], 1).await;
-    assert_eq!((c[0].xu, c[0].xu_khoa), (0, 20_000));
+    assert_eq!(c[0].xu, 20_000);
     assert_eq!(
         mail_items(&c[0]),
         [(716, 20, true), (9, 1, true), (725, 1, true)]
@@ -963,10 +963,10 @@ async fn weekly_flow(store: Arc<dyn Store>, tag: &str) {
     assert_eq!(fame_of(store.as_ref(), ids[2], 40).await, 40);
     let f = weekly_gifts(store.as_ref(), ids[5], 1).await;
     assert_eq!(
-        f[0].body.split('.').next().unwrap(),
+        f[0].body.split('\n').next().unwrap(),
         "Bạn đứng hạng 1 bậc 51-100 Đấu trường tuần qua"
     );
-    assert_eq!((f[0].xu, f[0].xu_khoa), (0, 50_000));
+    assert_eq!(f[0].xu, 50_000);
     assert_eq!(
         mail_items(&f[0]),
         [

@@ -15,7 +15,6 @@ import { CHARM_MIN, charmCost, charmEach, charmGroups, charmMax, charmRates, com
 const FEE_MAX = 1_000_000_000
 const FEE_CURRENCIES: { value: Currency; label: string }[] = [
   { value: 0, label: 'Xu' },
-  { value: 1, label: 'Xu khóa' },
   { value: 2, label: 'Kim' },
 ]
 
@@ -145,7 +144,7 @@ export function CharmRows({ cfg, s }: { cfg: ConfigDraft<SmithRules>; s: SmithRu
         ),
       },
       {
-        title: <Head text="Phí mỗi lần" tip="0 là miễn phí. Mất cả khi thất bại. Chọn Xu khóa mà thiếu thì lấy thêm Xu." />,
+        title: <Head text="Phí mỗi lần" tip="0 là miễn phí. Mất cả khi thất bại." />,
         width: 220,
         render: (_, { step, i }) => (
           <Space.Compact>
@@ -162,10 +161,10 @@ export function CharmRows({ cfg, s }: { cfg: ConfigDraft<SmithRules>; s: SmithRu
               aria-label={`${name(step.from)}: loại tiền của phí`}
               options={FEE_CURRENCIES}
               style={{ width: 96 }}
-              value={step.fee_currency ?? 1}
+              value={step.fee_currency ?? 0}
               onChange={(v) =>
                 set(i, (x) => {
-                  if (v === 1) delete x.fee_currency
+                  if (v === 0) delete x.fee_currency
                   else x.fee_currency = v
                 })
               }

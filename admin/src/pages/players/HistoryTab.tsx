@@ -26,7 +26,6 @@ const RESULT: Record<BattleLog['result'], { label: string; color: string }> = {
 
 const MONEY_FILTER = [
   { value: 40, label: 'Xu' },
-  { value: 41, label: 'Xu khóa' },
   { value: 42, label: 'Kim' },
 ]
 
@@ -101,9 +100,9 @@ function Battles({ id }: { id: number }) {
       width: 170,
       responsive: ['xl'],
       render: (_, b) =>
-        b.dropPercent !== 100 || b.xuKhoaPercent !== 100 ? (
+        b.dropPercent !== 100 || b.xuPercent !== 100 ? (
           <Typography.Text type="secondary" className="num" style={{ whiteSpace: 'nowrap' }}>
-            rơi {b.dropPercent}% · XK {b.xuKhoaPercent}%
+            rơi {b.dropPercent}% · Xu {b.xuPercent}%
           </Typography.Text>
         ) : null,
     },

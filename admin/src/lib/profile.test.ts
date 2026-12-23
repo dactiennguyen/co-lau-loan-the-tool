@@ -14,7 +14,7 @@ test('profile: giá quá trần, số lẻ và loại tiền lạ là lỗi như
   assert.deepEqual(profileProblems(bad), [
     `profile: rename_price tối đa ${PROFILE_PRICE_MAX}`,
     `profile: look_price tối đa ${PROFILE_PRICE_MAX}`,
-    'profile: look_currency phải là 0 (Xu), 1 (Xu khóa) hay 2 (Kim)',
+    'profile: look_currency phải là 0 (Xu) hay 2 (Kim)',
   ])
 })
 

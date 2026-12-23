@@ -118,8 +118,7 @@ function PerSuccess({ craft }: { craft: CraftDef }) {
         </div>
         {craft.xu > 0 && (
           <div>
-            Phí <span className="num" style={{ color: craft.xu_khoa ? GAME.currency.xuKhoa : GAME.currency.xu }}>{avg(r.fee)}</span>{' '}
-            {craft.xu_khoa ? 'Xu khóa hoặc Xu' : 'Xu'}
+            Phí <span className="num" style={{ color: GAME.currency.xu }}>{avg(r.fee)}</span> Xu
           </div>
         )}
         {r.items.map(([id, q]) => (
@@ -164,18 +163,6 @@ export function CraftDetail({ craft, crafts, pins, onChange }: { craft: CraftDef
             }
           />
         </div>
-        <Space wrap size={[16, 8]} style={{ marginTop: 10 }}>
-          <Space size={6}>
-            <Switch
-              size="small"
-              aria-label="Trả Xu khóa hoặc Xu"
-              checked={craft.xu_khoa}
-              disabled={craft.xu === 0}
-              onChange={(v) => onChange((c) => void (c.xu_khoa = v))}
-            />
-            <Typography.Text type="secondary">Phí trả Xu khóa hoặc Xu (Xu khóa thì món ra khoá)</Typography.Text>
-          </Space>
-        </Space>
         <LockFrom craft={craft} onChange={onChange} />
       </div>
       <div>
@@ -183,7 +170,7 @@ export function CraftDetail({ craft, crafts, pins, onChange }: { craft: CraftDef
         <div style={{ marginTop: 6 }}>
           <LockOddsEditor craft={craft} pins={pins} pinKey={`craft-lock-${craft.id}`} onChange={(r) => onChange((c) => setLock(c, r))} />
         </div>
-        <Hint>Trả Xu khóa hay dùng nguyên liệu khóa thì món ra luôn khóa</Hint>
+        <Hint>Dùng bản khóa của nguyên liệu đã tích ở mục Món ra thì món ra luôn khóa</Hint>
       </div>
       {craft.output.slot != null && (
         <div>

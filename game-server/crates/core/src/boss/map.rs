@@ -59,7 +59,7 @@ pub struct RoamRules {
     pub blow: PctBlow,
 }
 
-/// Một món có thể ra trong một phần quà của boss lang thang. Mã tiền (Xu, Xu khóa, Kim) vào tiền của thư.
+/// Một món có thể ra trong một phần quà của boss lang thang. Mã tiền (Xu, Kim) vào tiền của thư.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RoamPick {
@@ -956,7 +956,7 @@ impl RoamLoot {
         )
     }
 
-    /// Thư của một phần chia: tiền (Xu, Xu khóa, Kim) vào tiền của thư, vật phẩm vào món của thư (như quà boss thế giới).
+    /// Thư của một phần chia: tiền (Xu, Kim) vào tiền của thư, vật phẩm vào món của thư (như quà boss thế giới).
     /// Khoá chống trùng theo spawn, lần xuất hiện, lúc chết và người. Không được phần quà nào thì không có thư.
     pub fn mail(
         &self,
@@ -1001,7 +1001,7 @@ impl RoamLoot {
     }
 }
 
-/// Thư một món: tiền (Xu, Xu khóa, Kim) vào tiền của thư, vật phẩm vào món của thư.
+/// Thư một món: tiền (Xu, Kim) vào tiền của thư, vật phẩm vào món của thư.
 fn pick_mail(
     cat: &Catalog,
     p: RoamPick,
@@ -1013,7 +1013,6 @@ fn pick_mail(
     let mut m = NewMail::system(sender, title, body).with_key(key);
     match Currency::of_item(p.item) {
         Some(Currency::Xu) => m.xu = p.qty,
-        Some(Currency::XuKhoa) => m.xu_khoa = p.qty,
         Some(Currency::Kim) => m.kim = p.qty,
         None => {
             let g = Grant {

@@ -222,8 +222,6 @@ label = "Đổi Kim"
 text = "Con muốn đổi gì."
 [[npc.menu.menu]]
 label = "50 Kim nhận 50.000 Xu"
-[[npc.menu.menu]]
-label = "50 Kim nhận 55.000 Xu khóa"
 
 [[npc]]
 id = 3
@@ -783,7 +781,7 @@ reward = { exp = 300, xu = 1200, items = [[3, 1]] }
 code = "TANTHU"
 title = "Quà Tân Thủ"
 body = "Chào mừng tới Thập Nhị Sứ Quân"
-xu_khoa = 5000
+xu = 5000
 items = [[1, 3]]
 
 [[gift_code]]

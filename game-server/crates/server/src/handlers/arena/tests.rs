@@ -1197,10 +1197,10 @@ async fn weekly_mails_wait_for_running_matches_and_retry_after_a_database_error(
     ranked::tick(&sh, session.close + 3 * ranked::RETRY_MS).await;
     let m1 = weekly(1).await;
     assert_eq!(m1.len(), 1, "trả lại được");
-    // Hai người được xếp hạng: hạng 1 nhận Xu (cần 2), hạng 2 nhận Xu khóa (cần 4).
-    assert_eq!((m1[0].xu, m1[0].xu_khoa), (30_000, 0));
+    // Hai người được xếp hạng: hạng 1, 2 đều nhận Xu (bậc ít người vẫn là Xu).
+    assert_eq!(m1[0].xu, 30_000);
     let m2 = weekly(2).await;
-    assert_eq!((m2[0].xu, m2[0].xu_khoa), (0, 25_000));
+    assert_eq!(m2[0].xu, 25_000);
     assert!(sh
         .store
         .arena_week_paid(rk::week_of(session.open))

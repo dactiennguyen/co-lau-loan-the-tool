@@ -1,4 +1,4 @@
-//! Thu nhập một người chơi theo thời gian (docs/rules/admin.md#thu-nhập-người-chơi): Xu, Xu khóa, Kim và số món được,
+//! Thu nhập một người chơi theo thời gian (docs/rules/admin.md#thu-nhập-người-chơi): Xu, Kim và số món được,
 //! mất theo từng ngày (hay giờ) Việt Nam, theo nguồn, món nhận nhiều nhất, cùng số trận và EXP. Đọc lịch sử đồ
 //! (`item_log`) và trận (`battle_log`) nên chỉ có `GAME_LOG_DAYS` ngày.
 
@@ -39,7 +39,6 @@ pub(crate) struct EarningsQ {
 #[serde(rename_all = "camelCase")]
 pub struct EarningsSum {
     pub xu: FlowTotals,
-    pub xu_khoa: FlowTotals,
     /// Kim.
     pub kim: FlowTotals,
     /// Số món (không phải tiền) nhận được, cộng số lượng.
@@ -58,7 +57,6 @@ impl EarningsSum {
     fn add_flow(&mut self, item_id: u32, created: u64, destroyed: u64) {
         match Currency::of_item(item_id) {
             Some(Currency::Xu) => self.xu.add(created, destroyed),
-            Some(Currency::XuKhoa) => self.xu_khoa.add(created, destroyed),
             Some(Currency::Kim) => self.kim.add(created, destroyed),
             None => {
                 self.items_in += created;
@@ -93,7 +91,6 @@ pub struct SourceEarnings {
     #[schema(example = "battle")]
     pub source: String,
     pub xu: FlowTotals,
-    pub xu_khoa: FlowTotals,
     pub kim: FlowTotals,
     pub items_in: u64,
     pub items_out: u64,
@@ -120,7 +117,7 @@ pub struct EarningsOut {
     pub totals: EarningsSum,
     /// Mỗi ô một dòng, cũ trước, ô không có gì là 0.
     pub rows: Vec<EarningsRow>,
-    /// Theo nguồn của lịch sử đồ, nhiều Xu và Xu khóa nhất trước (rồi Kim, rồi số món).
+    /// Theo nguồn của lịch sử đồ, nhiều Xu nhất trước (rồi Kim, rồi số món).
     pub by_source: Vec<SourceEarnings>,
     /// Món (không phải tiền) nhận nhiều nhất, tối đa 20.
     pub top_items: Vec<ItemQty>,
@@ -229,7 +226,6 @@ pub(crate) async fn earnings(
         .map(|(source, s)| SourceEarnings {
             source,
             xu: s.xu,
-            xu_khoa: s.xu_khoa,
             kim: s.kim,
             items_in: s.items_in,
             items_out: s.items_out,
@@ -237,13 +233,7 @@ pub(crate) async fn earnings(
         .collect();
     let volume = |t: &FlowTotals| t.created + t.destroyed;
     by_source.sort_by(|x, y| {
-        let key = |s: &SourceEarnings| {
-            (
-                volume(&s.xu) + volume(&s.xu_khoa),
-                volume(&s.kim),
-                s.items_in + s.items_out,
-            )
-        };
+        let key = |s: &SourceEarnings| (volume(&s.xu), volume(&s.kim), s.items_in + s.items_out);
         key(y).cmp(&key(x)).then_with(|| x.source.cmp(&y.source))
     });
     let cat = a.shared.cat();

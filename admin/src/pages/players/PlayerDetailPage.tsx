@@ -184,7 +184,7 @@ export function PlayerDetailPage() {
       <Row gutter={[16, 16]}>
         {(
           [
-            ...(['xu', 'xuKhoa', 'kim'] as const).map((k) => {
+            ...(['xu', 'kim'] as const).map((k) => {
               const m = MONEY[k]
               return { title: m.label, value: c[k], icon: <m.icon />, tone: m.tone, colorValue: true }
             }),
@@ -427,7 +427,7 @@ function itemColumns(slot: (it: Item) => string): TableColumnsType<Item> {
           '—'
         ),
     },
-    { title: 'Khoá', dataIndex: 'locked', width: 70, render: (v: boolean) => (v ? <ToneTag tone={GAME.currency.xuKhoa}>Khoá</ToneTag> : '') },
+    { title: 'Khoá', dataIndex: 'locked', width: 70, render: (v: boolean) => (v ? <ToneTag tone={GAME.locked}>Khoá</ToneTag> : '') },
   ]
 }
 

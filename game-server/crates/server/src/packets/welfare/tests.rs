@@ -27,12 +27,12 @@ fn info_reads_back() {
     );
     assert_eq!(i.reset_at, wf::next_reset(T));
     // Bảng quà chủ game chọn (admin production 12/12): 8 quà ngày đều 1 Tăng Kinh Nghiệm; bảng gốc 10 quà (quà 0 là
-    // 1.500 Xu khóa, quà 6 là 1 Đá cấp 6).
+    // tiền, quà 6 là 1 Đá cấp 6).
     assert_eq!(i.gifts.len(), 8);
     assert_eq!(
         i.gifts[0],
         GiftInfo {
-            xu_khoa: 0,
+            xu: 0,
             items: vec![(7, "Tăng Kinh Nghiệm".to_string(), 1)]
         }
     );
@@ -45,7 +45,7 @@ fn info_reads_back() {
     assert_eq!(
         level.rows[0].gift,
         GiftInfo {
-            xu_khoa: 10_000,
+            xu: 10_000,
             items: vec![
                 (412, "Đá cấp 2".to_string(), 20),
                 (10003, "Trứng Gà".to_string(), 5)

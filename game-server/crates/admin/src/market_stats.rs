@@ -271,11 +271,6 @@ pub(crate) async fn market_stats(
     let min_sales = range("minSales", q.min_sales, MIN_SALES_DEFAULT, 1, 1000)?;
     let pair_min = range("pairMin", q.pair_min, PAIR_MIN_DEFAULT, 2, 1000)?;
     let currency = super::economy::currency(q.currency.as_deref())?;
-    if !game_core::market::sellable(currency) {
-        return Err(ApiError::invalid(AdminError::BadCurrency {
-            value: super::economy::currency_key(currency).into(),
-        }));
-    }
     let cat = a.shared.cat();
     if let Some(id) = q.item {
         if cat.item(id).is_none() {

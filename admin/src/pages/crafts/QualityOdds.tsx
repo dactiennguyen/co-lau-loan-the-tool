@@ -100,15 +100,13 @@ export function setLock(c: CraftDef, rate: number) {
 /** % (0..100) món ra khoá. */
 export const lockShare = (c: CraftDef) => lockOdds(c) / 100
 
-/** Thẻ ngắn "Khóa 100%" / "Khóa 30%" / "Không khóa"; công thức được trả Xu khóa thì ghi thêm (trả Xu khóa luôn khóa). */
+/** Thẻ ngắn "Khóa 100%" / "Khóa 30%" / "Không khóa". */
 export function LockTag({ craft }: { craft: CraftDef }) {
   const v = lockShare(craft)
-  const viaXu = craft.xu_khoa && craft.xu > 0 && v < 100
-  if (v <= 0) return <Tag style={{ marginInlineEnd: 0 }}>{viaXu ? 'Khóa khi trả Xu khóa' : 'Không khóa'}</Tag>
+  if (v <= 0) return <Tag style={{ marginInlineEnd: 0 }}>Không khóa</Tag>
   return (
     <Tag color="gold" style={{ marginInlineEnd: 0 }}>
       Khóa {pct(v)}
-      {viaXu ? ' (Xu khóa: 100%)' : ''}
     </Tag>
   )
 }
@@ -117,8 +115,8 @@ export function LockTag({ craft }: { craft: CraftDef }) {
 const LOCK_COLORS = [BRAND.primary, BRAND.success]
 
 /**
- * Sửa tỉ lệ món ra Khóa / Không khóa: vòng tròn + hai thanh kéo cộng đủ 100%. Trả Xu khóa hay dùng nguyên liệu khoá vẫn
- * luôn khoá (server), tỉ lệ này chỉ cho lần trả Xu và nguyên liệu không khoá.
+ * Sửa tỉ lệ món ra Khóa / Không khóa: vòng tròn + hai thanh kéo cộng đủ 100%. Dùng nguyên liệu khoá của `lock_from` vẫn
+ * luôn khoá (server), tỉ lệ này chỉ cho lần dùng nguyên liệu không khoá.
  */
 export function LockOddsEditor({ craft, onChange, pins, pinKey }: { craft: CraftDef; onChange: (rate: number) => void; pins: Pins; pinKey: string }) {
   const r = lockOdds(craft)

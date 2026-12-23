@@ -223,7 +223,7 @@ fn paced(id: i64, at: u64, auto: Option<bool>, median: u32, sd: u32) -> game_sto
         drops: Vec::new(),
         rolled: false,
         drop_percent: 100,
-        xu_khoa_percent: 100,
+        xu_percent: 100,
         auto,
         pace: auto.map(|_| game_core::alerts::Pace {
             actions: 10,

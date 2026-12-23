@@ -150,7 +150,7 @@ namespace Games.Tests
             Same(V("c2s Hello", Opcodes.C2S.Hello).Bytes, SessionMessages.Hello(), "Hello");
             (int version, string name) = SessionMessages.Welcome(V("s2c Welcome", Opcodes.S2C.Welcome).Bytes);
             Assert.AreEqual(Opcodes.ProtocolVersion, version);
-            Assert.AreEqual(19, version, "giao thức 19: gói Refused sau Notice từ chối, ghi nhớ máy");
+            Assert.AreEqual(20, version, "giao thức 20: chỉ còn Xu và Kim");
             Assert.AreEqual("game-server", name);
             Same(V("c2s Ping", Opcodes.C2S.Ping).Bytes, SessionMessages.Ping(0xDEADBEEF), "Ping");
             Assert.AreEqual(0xDEADBEEF, SessionMessages.Pong(V("s2c Pong", Opcodes.S2C.Pong).Bytes));
@@ -432,7 +432,6 @@ namespace Games.Tests
             Assert.AreEqual(12, info.Character.Level);
             Assert.AreEqual(1234ul, info.Exp);
             Assert.AreEqual(98_765ul, info.Xu);
-            Assert.AreEqual(4_321ul, info.XuLock);
             Assert.AreEqual(55ul, info.Kim);
             Assert.AreEqual((1, 300, 200), (info.Map, info.X, info.Y));
             Assert.AreEqual(3u, info.Potential);
@@ -593,7 +592,7 @@ namespace Games.Tests
             Assert.AreEqual(2, map);
             Assert.AreEqual(2, items.Count);
             GroundItemInfo it = items[0];
-            Assert.AreEqual((77ul, 41u, "Xu khóa", 137u), (it.Id, it.ItemId, it.Name, it.Quantity));
+            Assert.AreEqual((77ul, 40u, "Xu", 137u), (it.Id, it.ItemId, it.Name, it.Quantity));
             Assert.AreEqual((320, 576, 2, 1, 1001ul, 0u, 0u), (it.X, it.Y, it.Element, (int)it.Quality, it.Owner, it.ProtectMs, it.ExpireMs));
             Assert.IsEmpty(it.Stats);
             CollectionAssert.AreEqual(new[] { new KeyValuePair<int, int>(5, 2) }, items[1].Stats);
@@ -641,7 +640,7 @@ namespace Games.Tests
             byte[] done = V("s2c DailyQuest(done)", Opcodes.S2C.DailyQuest).Bytes;
             DailyNews d = DailyMessages.Quest(done);
             Assert.AreEqual((DailyNews.KindDone, "Nhặt xu"), (d.Kind, d.Name));
-            CollectionAssert.AreEqual(new[] { "727 kinh nghiệm", "590 xu khóa" }, d.Rewards);
+            CollectionAssert.AreEqual(new[] { "727 kinh nghiệm", "590 xu" }, d.Rewards);
             Same(done, DailyMessages.Quest(d), "DailyQuest vừa trả");
 
             byte[] step = V("s2c DailyQuest(progress)", Opcodes.S2C.DailyQuest).Bytes;
@@ -666,17 +665,17 @@ namespace Games.Tests
             WelfareInfo w = WelfareMessages.Info(info);
             Assert.AreEqual(("2026-11", true, 20, 30, 0x00080000u, 1795194000000ul), (w.Month, w.CheckedToday, w.Day, w.MonthDays, w.Days, w.ResetAt));
             Assert.AreEqual(2, w.Gifts.Count);
-            Assert.AreEqual((1500ul, 0), (w.Gifts[0].XuLock, w.Gifts[0].Items.Count));
+            Assert.AreEqual((1500ul, 0), (w.Gifts[0].Xu, w.Gifts[0].Items.Count));
             Assert.AreEqual((1u, "Bình máu nhỏ", 5), (w.Gifts[1].Items[0].ItemId, w.Gifts[1].Items[0].Name, w.Gifts[1].Items[0].Quantity));
             CollectionAssert.AreEqual(new[] { 1, 2, 3 }, w.Parts.Select(p => p.Part).ToArray());
             WelfarePart month = w.Part(WelfareMessages.Month), level = w.Part(WelfareMessages.Level), online = w.Part(WelfareMessages.Online);
             Assert.AreEqual(("Điểm danh tháng", "2026-11", 1u), (month.Name, month.Period, month.Progress));
             Assert.AreEqual((299u, 7u, WelfareMessages.NotYet, "Bình nội lực nhỏ"), (month.Rows[0].Id, month.Rows[0].Need, month.Rows[0].Status, month.Rows[0].Gift.Items[0].Name));
             Assert.AreEqual(("Quà thăng cấp", "-", 12u, 2), (level.Name, level.Period, level.Progress, level.Rows.Count));
-            Assert.AreEqual((303u, WelfareMessages.Claimed, 25000ul), (level.Rows[0].Id, level.Rows[0].Status, level.Rows[0].Gift.XuLock));
+            Assert.AreEqual((303u, WelfareMessages.Claimed, 25000ul), (level.Rows[0].Id, level.Rows[0].Status, level.Rows[0].Gift.Xu));
             Assert.AreEqual(2, level.Rows[1].Gift.Items.Count);
             Assert.AreEqual(("Online mỗi ngày", "2026-11-20", 45u), (online.Name, online.Period, online.Progress));
-            Assert.AreEqual((47u, 30u, WelfareMessages.Ready, 5000ul), (online.Rows[0].Id, online.Rows[0].Need, online.Rows[0].Status, online.Rows[0].Gift.XuLock));
+            Assert.AreEqual((47u, 30u, WelfareMessages.Ready, 5000ul), (online.Rows[0].Id, online.Rows[0].Need, online.Rows[0].Status, online.Rows[0].Gift.Xu));
             Same(info, WelfareMessages.Info(w), "WelfareInfo");
 
             byte[] checkIn = V("s2c WelfareResult(check-in)", Opcodes.S2C.WelfareResult).Bytes;
@@ -760,12 +759,12 @@ namespace Games.Tests
             List<OpenFeeRow> rows = OpenMessages.OpenFees(fees);
             CollectionAssert.AreEqual(new[]
             {
-                new OpenFeeRow(10003, 500, OpenFeeRow.XuLock),
+                new OpenFeeRow(10003, 500, OpenFeeRow.Xu),
                 new OpenFeeRow(5, 5000, OpenFeeRow.Xu),
             }, rows);
             Same(fees, OpenMessages.OpenFees(rows), "OpenFees");
             byte[] xu = V("s2c OpenResult", Opcodes.S2C.OpenResult).Bytes;
-            var gotXu = new OpenResultRow(10003, 41, 326, 500, OpenFeeRow.XuLock);
+            var gotXu = new OpenResultRow(10003, 40, 326, 500, OpenFeeRow.Xu);
             Assert.AreEqual(gotXu, OpenMessages.OpenResult(xu));
             Same(xu, OpenMessages.OpenResult(gotXu), "OpenResult");
             byte[] stone = V("s2c OpenResult(item)", Opcodes.S2C.OpenResult).Bytes;
@@ -777,8 +776,8 @@ namespace Games.Tests
             Same(many, OpenMessages.OpenItem(5, 30), "OpenItem mở nhiều");
             byte[] batch = V("s2c OpenBatch", Opcodes.S2C.OpenBatch).Bytes;
             OpenBatchRow b = OpenMessages.OpenBatch(batch);
-            Assert.AreEqual((10003u, 30, 3, 1500ul, OpenFeeRow.XuLock), (b.Item, b.Asked, b.Opened, b.Fee, b.Currency));
-            CollectionAssert.AreEqual(new[] { new OpenBatchGift(41, 626, 0), new OpenBatchGift(10002, 1, 0) }, b.Gifts);
+            Assert.AreEqual((10003u, 30, 3, 1500ul, OpenFeeRow.Xu), (b.Item, b.Asked, b.Opened, b.Fee, b.Currency));
+            CollectionAssert.AreEqual(new[] { new OpenBatchGift(40, 626, 0), new OpenBatchGift(10002, 1, 0) }, b.Gifts);
             Same(batch, OpenMessages.OpenBatch(b), "OpenBatch");
         }
 
@@ -834,7 +833,7 @@ namespace Games.Tests
             Assert.AreEqual(9, r.Board.Count);
             Assert.AreEqual((1u, 2u, true), (r.Board[0].ItemId, r.Board[0].Quantity, r.Board[0].Locked));
             Assert.AreEqual((2u, 1u, false), (r.Board[4].ItemId, r.Board[4].Quantity, r.Board[4].Locked));
-            Assert.AreEqual((41u, "Xu khóa", 1500u), (r.Board[2].ItemId, r.Board[2].Name, r.Board[2].Quantity));
+            Assert.AreEqual((40u, "Xu", 1500u), (r.Board[2].ItemId, r.Board[2].Name, r.Board[2].Quantity));
             Assert.AreEqual(1, r.Rewards.Count);
             Assert.AreEqual(r.Board[4].Name, r.Rewards[0].Name);
             Assert.AreEqual("Bạn nhận được: " + r.Board[4].Name + " x1", r.Text);
@@ -867,7 +866,7 @@ namespace Games.Tests
             Assert.AreEqual(2, e.Milestones.Count);
             LuckyMilestone first = e.Milestones[0], second = e.Milestones[1];
             Assert.AreEqual((1u, 20u, true, 2), (first.Id, first.Need, first.Sent, first.Items.Count), "mốc theo số lượt tăng dần");
-            Assert.AreEqual((41u, "Xu khóa", 5000u, false), (first.Items[0].ItemId, first.Items[0].Name, first.Items[0].Quantity, first.Items[0].Locked),
+            Assert.AreEqual((40u, "Xu", 5000u, false), (first.Items[0].ItemId, first.Items[0].Name, first.Items[0].Quantity, first.Items[0].Locked),
                 "tiền luôn khoá 0");
             Assert.AreEqual((415u, 2u, true), (first.Items[1].ItemId, first.Items[1].Quantity, first.Items[1].Locked));
             Assert.AreEqual((2u, 50u, false), (second.Id, second.Need, second.Sent));

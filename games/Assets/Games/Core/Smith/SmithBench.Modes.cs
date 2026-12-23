@@ -64,8 +64,7 @@ namespace Games.Core.Smith
                 SmithMode.Careful => new UpgradeRules(mode, SmithJob.Upgrade, Window.Careful, Window.UpgradePrompt),
                 SmithMode.Transmute => new UpgradeRules(mode, SmithJob.Transmute, Window.Transmute, Window.TransmutePrompt),
                 SmithMode.Split => new UpgradeRules(mode, SmithJob.Split, Window.Split, Window.SplitPrompt),
-                SmithMode.FuseLock => new FuseRules(mode, Window.FuseLock),
-                SmithMode.FuseXu => new FuseRules(mode, Window.FuseXu),
+                SmithMode.Fuse => new FuseRules(mode, Window.Fuse),
                 SmithMode.CharmMerge => new CharmRules(mode),
                 SmithMode.Reelement => new PairRules(mode, SmithJob.Reelement, Window.Reelement, Window.ReelementPrompt, SmithSpec.ReelementSlots),
                 SmithMode.RingMerge => new PairRules(mode, SmithJob.RingMerge, Window.RingMerge, Window.RingMergePrompt),
@@ -164,7 +163,7 @@ namespace Games.Core.Smith
             }
         }
 
-        /// <summary><c>sqad</c>: Luyện đá [Xu khóa] / [Xu]. Lưới 24 ô chỉ nhận đá; kết quả giữ cờ sẵn sàng (như <c>bq</c>).</summary>
+        /// <summary><c>sqad</c>: Luyện đá. Lưới 24 ô chỉ nhận đá; kết quả giữ cờ sẵn sàng (như <c>bq</c>).</summary>
         sealed class FuseRules : WindowRules
         {
             public FuseRules(SmithMode mode, string title) : base(mode, SmithJob.Fuse, title, Window.FusePrompt, SmithSpec.FuseSlots)

@@ -6,7 +6,7 @@ use crate::prelude::*;
 
 fn gift(cat: &Catalog, w: Writer, g: &Gift) -> Writer {
     g.items.iter().fold(
-        w.u64(g.xu_khoa).u8(g.items.len() as u8),
+        w.u64(g.xu).u8(g.items.len() as u8),
         |w, &game_core::items::RewardItem { item: id, qty, .. }| {
             w.u32(id).str(&cat.item_name(id)).u16(qty)
         },
@@ -68,7 +68,7 @@ pub mod client {
 
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct GiftInfo {
-        pub xu_khoa: u64,
+        pub xu: u64,
         /// `(mã, tên, số lượng)`.
         pub items: Vec<(u32, String, u16)>,
     }
@@ -115,12 +115,12 @@ pub mod client {
     }
 
     fn read_gift(rd: &mut Reader) -> Option<GiftInfo> {
-        let xu_khoa = rd.u64()?;
+        let xu = rd.u64()?;
         let mut items = Vec::new();
         for _ in 0..rd.u8()? {
             items.push((rd.u32()?, rd.str()?, rd.u16()?));
         }
-        Some(GiftInfo { xu_khoa, items })
+        Some(GiftInfo { xu, items })
     }
 
     pub fn read_info(payload: &[u8]) -> Option<Info> {

@@ -542,7 +542,7 @@ fn bonus_counts_only_working_tactics() {
     let mut b = camp_book(5, 0);
     b.clans.get_mut(&1).unwrap().tactics = [(1, 2), (4, 3), (2, 5)].into_iter().collect();
     assert_eq!(b.bonus(r, 2, TacticEffect::MobExp), 4);
-    assert_eq!(b.bonus(r, 2, TacticEffect::MapXuKhoa), 3);
+    assert_eq!(b.bonus(r, 2, TacticEffect::MapXu), 3);
     assert_eq!(b.bonus(r, 2, TacticEffect::None), 0);
     assert_eq!(b.bonus(r, 99, TacticEffect::MobExp), 0);
     // Thiếu lương: tạm ngưng, dòng tắt `active`.

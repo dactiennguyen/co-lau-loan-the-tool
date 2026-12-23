@@ -160,7 +160,6 @@ const rows: PlayerRow[] = names.map((name, i) => ({
   online: i % 3 !== 2,
   element: [1, 2, 4][i % 3],
   xu: 12_000 * (i + 1) ** 2,
-  xuKhoa: 3_000 * i,
   kim: i * 45,
   goldBar: i % 4 === 1 ? i * 2 : 0,
   locked: i === 6,
@@ -250,7 +249,6 @@ const detail = (id: number): PlayerDetail => {
       expToNext: 100 * r.level * r.level,
       hp: 2_150,
       xu: 1_250_000,
-      xuKhoa: 48_200,
       kim: 120,
       map: r.map,
       mapName: r.mapName,
@@ -478,7 +476,7 @@ const audit: AuditRow[] = Array.from({ length: 12 }, (_, i) => ({
   actor: i % 2 ? "token" : "session:3fa9c2d1",
   action: ["mail.send", "player.kick", "account.lock", "player.edit", "server.announce", "events.set"][i % 6],
   target: i % 6 === 4 ? null : `character:${101 + (i % 10)}`,
-  request: i % 6 === 0 ? { to: [101], title: "Quà bảo trì", xuKhoa: 500, dedupKey: "bao-tri" } : {},
+  request: i % 6 === 0 ? { to: [101], title: "Quà bảo trì", xu: 500, dedupKey: "bao-tri" } : {},
   result: i % 5 === 3 ? { status: 409, error: "Người chơi đang online" } : { ok: true },
   ok: i % 5 !== 3,
 }));
@@ -487,7 +485,6 @@ const itemDefs: ItemDef[] = [
   { id: 1, name: "Bình máu nhỏ", kind: "Dùng được", stack: 999, level: 0, rollable: false, sell: 20 },
   { id: 2, name: "Bình nội lực nhỏ", kind: "Dùng được", stack: 999, level: 0, rollable: false, sell: 20 },
   { id: 40, name: "Xu", kind: "Tiền", stack: 1, level: 0, rollable: false, sell: 0 },
-  { id: 41, name: "Xu khóa", kind: "Tiền", stack: 1, level: 0, rollable: false, sell: 0 },
   { id: 52, name: "Đá Lam cấp 1", kind: "Đá", stack: 999, level: 0, rollable: false, sell: 50 },
   { id: 90, name: "Bùa +5", kind: "Bùa", stack: 99, level: 0, rollable: false, sell: 500 },
   { id: 120, name: "Hoàn Linh Dược", kind: "Dùng được", stack: 999, level: 0, rollable: false, sell: 100 },
@@ -609,7 +606,7 @@ function sampleSlot(d: ItemDef): string | null {
   return guess.find(([re]) => re.test(n))?.[1] ?? "weapon";
 }
 
-/** Cả bảng món như `GET /items/all` (tiền trước khi xếp): ba loại tiền, rồi cả bảng theo mã; loại chỉ có Trang bị, Đá, Bùa,
+/** Cả bảng món như `GET /items/all` (tiền trước khi xếp): hai loại tiền, rồi cả bảng theo mã; loại chỉ có Trang bị, Đá, Bùa,
  * Dùng được, Khác, Tiền. Kỳ vọng rơi của mẫu dùng bảng này để mở rộng dòng `gear_level` như server. */
 let allCache: (ItemDef & GearInfo)[] | null = null;
 function allItems(): (ItemDef & GearInfo)[] {
@@ -871,11 +868,11 @@ function goldBarMatch(r: GoldBarExchange, q: URLSearchParams): boolean {
 // ---- Sự kiện: mức gốc và lịch, như GET /events ----
 let eventsVersion = 3;
 const schedule: Omit<Events["schedule"][number], "status" | "summary">[] = [
-  { id: 1, name: "Cuối tuần x2 Xu khóa", startMs: now - 5 * H, endMs: now + 43 * H, xuKhoaPercent: 200, expPercent: null, dropPercent: null },
-  { id: 2, name: "Mừng máy chủ mới", startMs: now + 50 * H, endMs: now + 74 * H, xuKhoaPercent: null, expPercent: 150, dropPercent: 120 },
-  { id: 3, name: "Bảo trì đền bù", startMs: now - 80 * H, endMs: now - 70 * H, xuKhoaPercent: 300, expPercent: null, dropPercent: null },
+  { id: 1, name: "Cuối tuần x2 Xu", startMs: now - 5 * H, endMs: now + 43 * H, xuPercent: 200, expPercent: null, dropPercent: null },
+  { id: 2, name: "Mừng máy chủ mới", startMs: now + 50 * H, endMs: now + 74 * H, xuPercent: null, expPercent: 150, dropPercent: 120 },
+  { id: 3, name: "Bảo trì đền bù", startMs: now - 80 * H, endMs: now - 70 * H, xuPercent: 300, expPercent: null, dropPercent: null },
 ];
-let base = { xuKhoaPercent: 100, expPercent: 100, dropPercent: 100 };
+let base = { xuPercent: 100, expPercent: 100, dropPercent: 100 };
 
 function factor(p: number) {
   return `×${(p / 100).toLocaleString("vi-VN", { maximumFractionDigits: 2 })}`;
@@ -889,7 +886,7 @@ function events(): Events {
       ...s,
       status: (t < s.startMs ? "upcoming" : t >= s.endMs ? "past" : "active") as Events["schedule"][number]["status"],
       summary: [
-        s.xuKhoaPercent != null ? `Xu khóa ${factor(s.xuKhoaPercent)}` : "",
+        s.xuPercent != null ? `Xu ${factor(s.xuPercent)}` : "",
         s.expPercent != null ? `EXP ${factor(s.expPercent)}` : "",
         s.dropPercent != null ? `Tỉ lệ rơi ${factor(s.dropPercent)}` : "",
       ]
@@ -898,11 +895,11 @@ function events(): Events {
     }));
   const effective = { ...base };
   for (const s of rows.filter((r) => r.status === "active")) {
-    effective.xuKhoaPercent = Math.max(effective.xuKhoaPercent, s.xuKhoaPercent ?? 0);
+    effective.xuPercent = Math.max(effective.xuPercent, s.xuPercent ?? 0);
     effective.expPercent = Math.max(effective.expPercent, s.expPercent ?? 0);
     effective.dropPercent = Math.max(effective.dropPercent, s.dropPercent ?? 0);
   }
-  return { base, effective, schedule: rows, xuKhoaDefault: 100, min: 1, max: 1000, version: eventsVersion, now: t };
+  return { base, effective, schedule: rows, xuDefault: 100, min: 1, max: 1000, version: eventsVersion, now: t };
 }
 
 // ---- Cấu hình sửa lúc chạy: mặc định "world.toml" và bản sửa, như /config/{key} ----
@@ -921,7 +918,7 @@ const LUYEN_NGUC_DEFAULT: LuyenNgucRules = {
   xu_percent: 100,
   band_drop_percent: 100,
   // Như `[[luyen_nguc.drop_bands]]` của world.toml: mỗi tầng một nhóm cấp, Rương đồ + Rương tiền.
-  drop_bands: [{"min_level": 1, "max_level": 59, "chests": [{"name": "Rương đồ", "chance": 0.85, "groups": [{"name": "Đá", "weight": 20, "items": [413, 413, 414], "min": 1, "max": 1, "quality": 1}, {"name": "Trang bị cấp 21", "weight": 5, "gear_level": 21, "items": [], "min": 1, "max": 1, "quality": 1}, {"name": "Nguyên liệu Bậc 1", "weight": 60, "item_group": "nguyen_lieu_1", "min": 3, "max": 8, "items": [], "quality": 1}, {"name": "Linh Châu", "weight": 4, "item_group": "linh_chau", "items": [], "min": 1, "max": 1, "quality": 1}, {"name": "Bùa bảo vệ", "weight": 3, "items": [35], "min": 1, "max": 1, "quality": 1}, {"name": "Trứng Gà", "weight": 3, "items": [10003], "min": 1, "max": 1, "quality": 1}, {"name": "Trứng Linh Điểu", "weight": 0.5, "items": [10004], "min": 1, "max": 1, "quality": 1}, {"name": "Bình Huyết Linh", "weight": 2, "items": [16], "min": 1, "max": 1, "quality": 1}]}, {"name": "Rương tiền", "chance": 0.5, "groups": [{"name": "Xu khóa", "weight": 50, "items": [41], "min": 550, "max": 850, "quality": 1}]}], "rolls": []}, {"min_level": 60, "max_level": 89, "chests": [{"name": "Rương đồ", "chance": 0.85, "groups": [{"name": "Đá", "weight": 20, "items": [414, 414, 415], "min": 1, "max": 1, "quality": 1}, {"name": "Trang bị cấp 51", "weight": 3, "gear_level": 51, "items": [], "min": 1, "max": 1, "quality": 1}, {"name": "Nguyên liệu Bậc 2", "weight": 60, "item_group": "nguyen_lieu_2", "min": 3, "max": 8, "items": [], "quality": 1}, {"name": "Linh Châu", "weight": 5, "item_group": "linh_chau", "items": [], "min": 1, "max": 1, "quality": 1}, {"name": "Bùa bảo vệ", "weight": 3, "items": [35, 36], "min": 1, "max": 1, "quality": 1}, {"name": "Chuyển hoá trang bị", "weight": 2, "items": [616], "min": 1, "max": 1, "quality": 1}, {"name": "Trứng Gà", "weight": 3, "items": [10003], "min": 1, "max": 1, "quality": 1}, {"name": "Trứng Linh Điểu", "weight": 0.6, "items": [10004], "min": 1, "max": 1, "quality": 1}, {"name": "Bình Huyết Linh", "weight": 2, "items": [16], "min": 1, "max": 1, "quality": 1}]}, {"name": "Rương tiền", "chance": 0.5, "groups": [{"name": "Xu khóa", "weight": 50, "items": [41], "min": 1000, "max": 1300, "quality": 1}]}], "rolls": []}, {"min_level": 90, "max_level": 119, "chests": [{"name": "Rương đồ", "chance": 0.85, "groups": [{"name": "Đá", "weight": 20, "items": [415, 415, 416], "min": 1, "max": 1, "quality": 1}, {"name": "Trang bị cấp 51", "weight": 3, "gear_level": 51, "items": [], "min": 1, "max": 1, "quality": 1}, {"name": "Nguyên liệu Bậc 3", "weight": 60, "item_group": "nguyen_lieu_3", "min": 3, "max": 8, "items": [], "quality": 1}, {"name": "Linh Châu", "weight": 6, "item_group": "linh_chau", "items": [], "min": 1, "max": 1, "quality": 1}, {"name": "Bùa bảo vệ", "weight": 3, "items": [36, 37], "min": 1, "max": 1, "quality": 1}, {"name": "Chuyển hoá trang bị", "weight": 2, "items": [616, 617], "min": 1, "max": 1, "quality": 1}, {"name": "Bảo rương", "weight": 1, "items": [720], "min": 1, "max": 1, "quality": 1}, {"name": "Trứng Gà", "weight": 3, "items": [10003], "min": 1, "max": 1, "quality": 1}, {"name": "Trứng Linh Điểu", "weight": 0.8, "items": [10004], "min": 1, "max": 1, "quality": 1}, {"name": "Bình Huyết Linh", "weight": 2, "items": [16], "min": 1, "max": 1, "quality": 1}]}, {"name": "Rương tiền", "chance": 0.5, "groups": [{"name": "Xu khóa", "weight": 50, "items": [41], "min": 1400, "max": 1800, "quality": 1}]}], "rolls": []}, {"min_level": 120, "max_level": 250, "chests": [{"name": "Rương đồ", "chance": 0.85, "groups": [{"name": "Đá", "weight": 20, "items": [416, 416, 417], "min": 1, "max": 1, "quality": 1}, {"name": "Trang bị cấp 101", "weight": 1.5, "gear_level": 101, "items": [], "min": 1, "max": 1, "quality": 1}, {"name": "Nguyên liệu Bậc 3", "weight": 60, "item_group": "nguyen_lieu_3", "min": 3, "max": 8, "items": [], "quality": 1}, {"name": "Linh Châu", "weight": 6, "item_group": "linh_chau", "items": [], "min": 1, "max": 1, "quality": 1}, {"name": "Bùa bảo vệ", "weight": 3, "items": [37, 38], "min": 1, "max": 1, "quality": 1}, {"name": "Chuyển hoá trang bị", "weight": 2, "items": [617, 618], "min": 1, "max": 1, "quality": 1}, {"name": "Bảo rương", "weight": 1.5, "items": [720, 721], "min": 1, "max": 1, "quality": 1}, {"name": "Trứng Gà", "weight": 3, "items": [10003], "min": 1, "max": 1, "quality": 1}, {"name": "Trứng Linh Điểu", "weight": 1, "items": [10004], "min": 1, "max": 1, "quality": 1}, {"name": "Bình Huyết Linh", "weight": 2, "items": [16], "min": 1, "max": 1, "quality": 1}]}, {"name": "Rương tiền", "chance": 0.5, "groups": [{"name": "Xu khóa", "weight": 50, "items": [41], "min": 1800, "max": 2400, "quality": 1}]}], "rolls": []}] as DropBand[],
+  drop_bands: [{"min_level": 1, "max_level": 59, "chests": [{"name": "Rương đồ", "chance": 0.85, "groups": [{"name": "Đá", "weight": 20, "items": [413, 413, 414], "min": 1, "max": 1, "quality": 1}, {"name": "Trang bị cấp 21", "weight": 5, "gear_level": 21, "items": [], "min": 1, "max": 1, "quality": 1}, {"name": "Nguyên liệu Bậc 1", "weight": 60, "item_group": "nguyen_lieu_1", "min": 3, "max": 8, "items": [], "quality": 1}, {"name": "Linh Châu", "weight": 4, "item_group": "linh_chau", "items": [], "min": 1, "max": 1, "quality": 1}, {"name": "Bùa bảo vệ", "weight": 3, "items": [35], "min": 1, "max": 1, "quality": 1}, {"name": "Trứng Gà", "weight": 3, "items": [10003], "min": 1, "max": 1, "quality": 1}, {"name": "Trứng Linh Điểu", "weight": 0.5, "items": [10004], "min": 1, "max": 1, "quality": 1}, {"name": "Bình Huyết Linh", "weight": 2, "items": [16], "min": 1, "max": 1, "quality": 1}]}, {"name": "Rương tiền", "chance": 0.5, "groups": [{"name": "Xu", "weight": 50, "items": [40], "min": 550, "max": 850, "quality": 1}]}], "rolls": []}, {"min_level": 60, "max_level": 89, "chests": [{"name": "Rương đồ", "chance": 0.85, "groups": [{"name": "Đá", "weight": 20, "items": [414, 414, 415], "min": 1, "max": 1, "quality": 1}, {"name": "Trang bị cấp 51", "weight": 3, "gear_level": 51, "items": [], "min": 1, "max": 1, "quality": 1}, {"name": "Nguyên liệu Bậc 2", "weight": 60, "item_group": "nguyen_lieu_2", "min": 3, "max": 8, "items": [], "quality": 1}, {"name": "Linh Châu", "weight": 5, "item_group": "linh_chau", "items": [], "min": 1, "max": 1, "quality": 1}, {"name": "Bùa bảo vệ", "weight": 3, "items": [35, 36], "min": 1, "max": 1, "quality": 1}, {"name": "Chuyển hoá trang bị", "weight": 2, "items": [616], "min": 1, "max": 1, "quality": 1}, {"name": "Trứng Gà", "weight": 3, "items": [10003], "min": 1, "max": 1, "quality": 1}, {"name": "Trứng Linh Điểu", "weight": 0.6, "items": [10004], "min": 1, "max": 1, "quality": 1}, {"name": "Bình Huyết Linh", "weight": 2, "items": [16], "min": 1, "max": 1, "quality": 1}]}, {"name": "Rương tiền", "chance": 0.5, "groups": [{"name": "Xu", "weight": 50, "items": [40], "min": 1000, "max": 1300, "quality": 1}]}], "rolls": []}, {"min_level": 90, "max_level": 119, "chests": [{"name": "Rương đồ", "chance": 0.85, "groups": [{"name": "Đá", "weight": 20, "items": [415, 415, 416], "min": 1, "max": 1, "quality": 1}, {"name": "Trang bị cấp 51", "weight": 3, "gear_level": 51, "items": [], "min": 1, "max": 1, "quality": 1}, {"name": "Nguyên liệu Bậc 3", "weight": 60, "item_group": "nguyen_lieu_3", "min": 3, "max": 8, "items": [], "quality": 1}, {"name": "Linh Châu", "weight": 6, "item_group": "linh_chau", "items": [], "min": 1, "max": 1, "quality": 1}, {"name": "Bùa bảo vệ", "weight": 3, "items": [36, 37], "min": 1, "max": 1, "quality": 1}, {"name": "Chuyển hoá trang bị", "weight": 2, "items": [616, 617], "min": 1, "max": 1, "quality": 1}, {"name": "Bảo rương", "weight": 1, "items": [720], "min": 1, "max": 1, "quality": 1}, {"name": "Trứng Gà", "weight": 3, "items": [10003], "min": 1, "max": 1, "quality": 1}, {"name": "Trứng Linh Điểu", "weight": 0.8, "items": [10004], "min": 1, "max": 1, "quality": 1}, {"name": "Bình Huyết Linh", "weight": 2, "items": [16], "min": 1, "max": 1, "quality": 1}]}, {"name": "Rương tiền", "chance": 0.5, "groups": [{"name": "Xu", "weight": 50, "items": [40], "min": 1400, "max": 1800, "quality": 1}]}], "rolls": []}, {"min_level": 120, "max_level": 250, "chests": [{"name": "Rương đồ", "chance": 0.85, "groups": [{"name": "Đá", "weight": 20, "items": [416, 416, 417], "min": 1, "max": 1, "quality": 1}, {"name": "Trang bị cấp 101", "weight": 1.5, "gear_level": 101, "items": [], "min": 1, "max": 1, "quality": 1}, {"name": "Nguyên liệu Bậc 3", "weight": 60, "item_group": "nguyen_lieu_3", "min": 3, "max": 8, "items": [], "quality": 1}, {"name": "Linh Châu", "weight": 6, "item_group": "linh_chau", "items": [], "min": 1, "max": 1, "quality": 1}, {"name": "Bùa bảo vệ", "weight": 3, "items": [37, 38], "min": 1, "max": 1, "quality": 1}, {"name": "Chuyển hoá trang bị", "weight": 2, "items": [617, 618], "min": 1, "max": 1, "quality": 1}, {"name": "Bảo rương", "weight": 1.5, "items": [720, 721], "min": 1, "max": 1, "quality": 1}, {"name": "Trứng Gà", "weight": 3, "items": [10003], "min": 1, "max": 1, "quality": 1}, {"name": "Trứng Linh Điểu", "weight": 1, "items": [10004], "min": 1, "max": 1, "quality": 1}, {"name": "Bình Huyết Linh", "weight": 2, "items": [16], "min": 1, "max": 1, "quality": 1}]}, {"name": "Rương tiền", "chance": 0.5, "groups": [{"name": "Xu", "weight": 50, "items": [40], "min": 1800, "max": 2400, "quality": 1}]}], "rolls": []}] as DropBand[],
 };
 
 const span = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
@@ -937,7 +934,7 @@ const defaults: Record<ConfigKey, unknown> = {
       min_level: 1,
       max_level: 30,
       rolls: [
-        { chance: 1, items: [41], min: 80, max: 160, quality: 1 },
+        { chance: 1, items: [40], min: 80, max: 160, quality: 1 },
         { chance: 0.08, items: [52], min: 1, max: 1, quality: 1, unlocked: 0.1 },
         { chance: 0.02, items: [301, 331], min: 1, max: 1, quality: 1 },
       ],
@@ -946,7 +943,7 @@ const defaults: Record<ConfigKey, unknown> = {
       min_level: 31,
       max_level: 60,
       rolls: [
-        { chance: 1, items: [41], min: 300, max: 600, quality: 1 },
+        { chance: 1, items: [40], min: 300, max: 600, quality: 1 },
         { chance: 0.05, items: [305], min: 1, max: 1, quality: 2 },
         // Đá chia phần (mã lặp = nhiều phần) và một dòng trang bị cấp 21 như world.toml: trang Bảng rơi hiện "67% / 33%" và
         // "Trang bị cấp 21 (30 món)".
@@ -971,7 +968,7 @@ const defaults: Record<ConfigKey, unknown> = {
             { name: "Trang bị cấp 51", weight: 1.6, items: [], gear_level: 51, min: 1, max: 1, quality: 1 },
           ],
         },
-        { name: "Rương tiền", chance: 0.4, groups: [{ name: "Xu khóa", weight: 40, items: [41], min: 642, max: 785, quality: 1 }] },
+        { name: "Rương tiền", chance: 0.4, groups: [{ name: "Xu", weight: 40, items: [40], min: 642, max: 785, quality: 1 }] },
       ],
     },
   ] satisfies DropBand[],
@@ -997,11 +994,10 @@ const defaults: Record<ConfigKey, unknown> = {
       id: 6,
       npc: 106,
       name: "Dược phẩm",
-      currency: 1,
+      currency: 0,
       rows: [
         { slot: 1, item: 1, price: 50 },
         { slot: 2, item: 2, price: 60, lock_rate: 3_000 },
-        { slot: 4, item: 120, price: 1_000 },
       ],
     },
     { id: 9, npc: 120, name: "Bùa", currency: 2, rows: [{ slot: 1, item: 90, price: 20 }, { slot: 2, item: 52, price: 300, currency: 0 }] },
@@ -1020,7 +1016,7 @@ const defaults: Record<ConfigKey, unknown> = {
       ],
     },
   ] satisfies ShopDef[],
-  kim_exchange: { npc: 131, kim: 1, xu: 10_000, xu_khoa: 12_000 } satisfies ExchangeRules,
+  kim_exchange: { npc: 131, kim: 1, xu: 10_000 } satisfies ExchangeRules,
   map_bosses: [
     { spawn: 34, enabled: true, hp: null, zones: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], count: 0, respawn_secs: null },
     { spawn: 67, enabled: true, hp: null, zones: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], count: 0, respawn_secs: null },
@@ -1087,17 +1083,17 @@ const defaults: Record<ConfigKey, unknown> = {
     },
   ] satisfies QuestDef[],
   gift_codes: [
-    { code: "TANTHU", title: "Quà tân thủ", body: "Chúc bạn chơi vui!", xu: 10_000, xu_khoa: 0, kim: 0, items: [[1, 10], [415, 2, false]], min_level: 0 },
-    { code: "ALPHA1", title: "Quà Alpha Test Ngày 1", body: "", xu: 0, xu_khoa: 50_000, kim: 20, items: [], until: "2026-11-30", min_level: 5 },
-    { code: "NGUOIDAU", title: "Quà 100 người đầu", body: "", xu: 0, xu_khoa: 20_000, kim: 0, items: [[1, 5]], min_level: 0, max_uses: 100 },
-    { code: "TET2027", title: "Lì xì Tết", body: "", xu: 0, xu_khoa: 0, kim: 50, items: [], min_level: 0, from: "2027-01-28 20:00", until: "2027-02-05 22:30" },
+    { code: "TANTHU", title: "Quà tân thủ", body: "Chúc bạn chơi vui!", xu: 10_000, kim: 0, items: [[1, 10], [415, 2, false]], min_level: 0 },
+    { code: "ALPHA1", title: "Quà Alpha Test Ngày 1", body: "", xu: 50_000, kim: 20, items: [], until: "2026-11-30", min_level: 5 },
+    { code: "NGUOIDAU", title: "Quà 100 người đầu", body: "", xu: 20_000, kim: 0, items: [[1, 5]], min_level: 0, max_uses: 100 },
+    { code: "TET2027", title: "Lì xì Tết", body: "", xu: 0, kim: 50, items: [], min_level: 0, from: "2027-01-28 20:00", until: "2027-02-05 22:30" },
   ] satisfies GiftCode[],
   lucky_flip: {
     ticket: 39,
     batch: 10,
     daily_max: 0,
     prizes: [
-      { weight: 300, item: 41, min: 1_000, max: 3_000, locked: true },
+      { weight: 300, item: 40, min: 1_000, max: 3_000, locked: true },
       { weight: 150, item: 0, min: 3, max: 5, locked: true },
       { weight: 150, item: 10001, min: 3, max: 5, locked: true },
       { weight: 100, item: 10002, min: 2, max: 3, locked: true },
@@ -1112,7 +1108,7 @@ const defaults: Record<ConfigKey, unknown> = {
     event_start: VN_TODAY - 2 * 86_400_000,
     event_end: VN_TODAY + 5 * 86_400_000,
     milestones: [
-      { id: 1, need: 20, items: [{ item: 41, qty: 20_000, locked: true }, { item: 415, qty: 2, locked: true }] },
+      { id: 1, need: 20, items: [{ item: 40, qty: 20_000, locked: true }, { item: 415, qty: 2, locked: true }] },
       { id: 2, need: 50, items: [{ item: 416, qty: 2, locked: true }, { item: 35, qty: 1, locked: true }] },
       { id: 3, need: 100, items: [{ item: 42, qty: 20, locked: true }, { item: 417, qty: 1, locked: false }] },
     ],
@@ -1225,7 +1221,6 @@ const defaults: Record<ConfigKey, unknown> = {
         name: `${name} Bậc ${"I".repeat(t + 1)}`,
         inputs: [[a + t, 24], [b + t, 24]] as ItemQty[],
         xu: fees[t],
-        xu_khoa: t === 0,
         level,
         // Vũ khí Bậc I có tỉ lệ riêng để màn mẫu hiện thẻ "riêng" (Chế tạo theo bậc).
         rate: first === 7 && t === 0 ? 90 : 100,
@@ -1261,7 +1256,6 @@ const defaults: Record<ConfigKey, unknown> = {
       name: `${name} Bậc IV`,
       inputs: [[a, 48], [b, 48]] as ItemQty[],
       xu: 300_000,
-      xu_khoa: false,
       level: 151,
       rate: 100,
       output: { item: 0, slot, level: 151, qty: 1 },
@@ -1272,10 +1266,10 @@ const defaults: Record<ConfigKey, unknown> = {
       locked: false,
       lock_from: [],
     })),
-    { id: 13, group: 1, name: "Cánh Tiên", inputs: [[13, 1], [9, 100], [10, 100]], xu: 0, xu_khoa: false, level: 0, rate: 50, output: { item: 393, slot: null, level: 0, qty: 1 }, fail_lose: [[13, 1], [9, 50], [10, 50]], quality: 0, epic_rate: 0, quality_weights: [0, 0, 0, 0], locked: false, lock_from: [9, 10] },
-    { id: 14, group: 1, name: "Cánh Quỷ", inputs: [[14, 1], [9, 100], [10, 100]], xu: 0, xu_khoa: false, level: 0, rate: 50, output: { item: 396, slot: null, level: 0, qty: 1 }, fail_lose: [[14, 1], [9, 50], [10, 50]], quality: 0, epic_rate: 0, quality_weights: [0, 0, 0, 0], locked: false, lock_from: [9, 10] },
+    { id: 13, group: 1, name: "Cánh Tiên", inputs: [[13, 1], [9, 100], [10, 100]], xu: 0, level: 0, rate: 50, output: { item: 393, slot: null, level: 0, qty: 1 }, fail_lose: [[13, 1], [9, 50], [10, 50]], quality: 0, epic_rate: 0, quality_weights: [0, 0, 0, 0], locked: false, lock_from: [9, 10] },
+    { id: 14, group: 1, name: "Cánh Quỷ", inputs: [[14, 1], [9, 100], [10, 100]], xu: 0, level: 0, rate: 50, output: { item: 396, slot: null, level: 0, qty: 1 }, fail_lose: [[14, 1], [9, 50], [10, 50]], quality: 0, epic_rate: 0, quality_weights: [0, 0, 0, 0], locked: false, lock_from: [9, 10] },
     {
-      id: 15, group: 2, name: "Băng Kiếm", inputs: [[21, 50], [9, 50], [10, 50]], xu: 0, xu_khoa: false, level: 0, rate: 100,
+      id: 15, group: 2, name: "Băng Kiếm", inputs: [[21, 50], [9, 50], [10, 50]], xu: 0, level: 0, rate: 100,
       output: {
         item: 292, slot: null, level: 0, qty: 1, roll: true, own_element: true,
         slots: [
@@ -1296,37 +1290,37 @@ const defaults: Record<ConfigKey, unknown> = {
   ] satisfies CraftDef[],
   welfare: {
     day: [
-      { xu_khoa: 1_500, items: [] },
-      { xu_khoa: 3_000, items: [] },
-      { xu_khoa: 0, items: [[0, 5]] },
-      { xu_khoa: 0, items: [[10001, 5]] },
-      { xu_khoa: 0, items: [[10002, 5]] },
-      { xu_khoa: 0, items: [[415, 2]] },
-      { xu_khoa: 0, items: [[416, 1]] },
-      { xu_khoa: 0, items: [[417, 1]] },
-      { xu_khoa: 0, items: [[39, 1]] },
-      { xu_khoa: 0, items: [[7, 1]] },
+      { xu: 1_500, items: [] },
+      { xu: 3_000, items: [] },
+      { xu: 0, items: [[0, 5]] },
+      { xu: 0, items: [[10001, 5]] },
+      { xu: 0, items: [[10002, 5]] },
+      { xu: 0, items: [[415, 2]] },
+      { xu: 0, items: [[416, 1]] },
+      { xu: 0, items: [[417, 1]] },
+      { xu: 0, items: [[39, 1]] },
+      { xu: 0, items: [[7, 1]] },
     ],
     month: [
-      { id: 299, need: 7, gift: { xu_khoa: 0, items: [[39, 1]] } },
-      { id: 300, need: 14, gift: { xu_khoa: 0, items: [[417, 1]] } },
-      { id: 301, need: 21, gift: { xu_khoa: 0, items: [[35, 1]] } },
-      { id: 302, need: 28, gift: { xu_khoa: 0, items: [[7, 1], [39, 1]] } },
+      { id: 299, need: 7, gift: { xu: 0, items: [[39, 1]] } },
+      { id: 300, need: 14, gift: { xu: 0, items: [[417, 1]] } },
+      { id: 301, need: 21, gift: { xu: 0, items: [[35, 1]] } },
+      { id: 302, need: 28, gift: { xu: 0, items: [[7, 1], [39, 1]] } },
     ],
     level: [
-      { id: 303, need: 10, gift: { xu_khoa: 25_000, items: [] } },
-      { id: 304, need: 21, gift: { xu_khoa: 0, items: [[7, 1]] } },
-      { id: 305, need: 30, gift: { xu_khoa: 0, items: [[0, 10], [10001, 10]] } },
-      { id: 306, need: 40, gift: { xu_khoa: 0, items: [[7, 1]] } },
-      { id: 307, need: 51, gift: { xu_khoa: 0, items: [[617, 1]] } },
-      { id: 308, need: 75, gift: { xu_khoa: 0, items: [[419, 3]] } },
-      { id: 309, need: 101, gift: { xu_khoa: 0, items: [[36, 1]] } },
+      { id: 303, need: 10, gift: { xu: 25_000, items: [] } },
+      { id: 304, need: 21, gift: { xu: 0, items: [[7, 1]] } },
+      { id: 305, need: 30, gift: { xu: 0, items: [[0, 10], [10001, 10]] } },
+      { id: 306, need: 40, gift: { xu: 0, items: [[7, 1]] } },
+      { id: 307, need: 51, gift: { xu: 0, items: [[617, 1]] } },
+      { id: 308, need: 75, gift: { xu: 0, items: [[419, 3]] } },
+      { id: 309, need: 101, gift: { xu: 0, items: [[36, 1]] } },
     ],
     online: [
-      { id: 47, need: 30, gift: { xu_khoa: 5_000, items: [] } },
-      { id: 48, need: 60, gift: { xu_khoa: 0, items: [[415, 1]] } },
-      { id: 49, need: 120, gift: { xu_khoa: 10_000, items: [] } },
-      { id: 50, need: 180, gift: { xu_khoa: 0, items: [[416, 1]] } },
+      { id: 47, need: 30, gift: { xu: 5_000, items: [] } },
+      { id: 48, need: 60, gift: { xu: 0, items: [[415, 1]] } },
+      { id: 49, need: 120, gift: { xu: 10_000, items: [] } },
+      { id: 50, need: 180, gift: { xu: 0, items: [[416, 1]] } },
     ],
   } satisfies WelfareRules,
   daily: {
@@ -1334,12 +1328,12 @@ const defaults: Record<ConfigKey, unknown> = {
     per_day: 3,
     reward_step: 10,
     rewards: [
-      { level: 30, exp: 727, xu: 590, plain_xu: 0 },
-      { level: 40, exp: 993, xu: 700, plain_xu: 0 },
-      { level: 80, exp: 1_740, xu: 1_010, plain_xu: 0 },
+      { level: 30, exp: 727, xu: 590 },
+      { level: 40, exp: 993, xu: 700 },
+      { level: 80, exp: 1_740, xu: 1_010 },
     ],
     quest: [
-      { id: 113, name: "Nhặt xu", text: "Thu thập %d xu khóa từ đánh quái", kind: "xu", count: 500, per_level: 50, enabled: true },
+      { id: 113, name: "Nhặt xu", text: "Thu thập %d xu từ đánh quái", kind: "xu", count: 500, per_level: 50, enabled: true },
       { id: 116, name: "Sử dụng vật phẩm", text: "Sử dụng %d vật phẩm trong trận đấu", kind: "use_item", count: 3, per_level: 0, enabled: true },
       { id: 114, name: "Tiêu diệt Boss", text: "Tiêu diệt %d Boss", kind: "boss", count: 1, per_level: 0, enabled: true },
       { id: 115, name: "Nâng cấp trang bị", text: "Nâng cấp thành công trang bị %d lần", kind: "upgrade", count: 1, per_level: 0, enabled: true },
@@ -1358,10 +1352,9 @@ const defaults: Record<ConfigKey, unknown> = {
         [101, 150, 30_000, 1_200],
         [151, 65535, 30_000, 2_000],
       ] as const
-    ).map(([min_level, max_level, threshold, attack]) => ({ min_level, max_level, threshold, reward: { xu: 0, xu_khoa: 5_000, items: [[415, 1]] as ItemQty[] }, attack, defense: 100, vial_damage: threshold })),
+    ).map(([min_level, max_level, threshold, attack]) => ({ min_level, max_level, threshold, reward: { xu: 5_000, items: [[415, 1]] as ItemQty[] }, attack, defense: 100, vial_damage: threshold })),
     top_reward: {
       xu: 0,
-      xu_khoa: 0,
       items: [],
       // Spawn 7 có sẵn một ô ngẫu nhiên để xem giao diện (spawn 6 đang mở phiên, không sửa được).
       ...(spawn === 7 && {
@@ -1376,14 +1369,14 @@ const defaults: Record<ConfigKey, unknown> = {
         ],
       }),
     },
-    killer_reward: { xu: 0, xu_khoa: 0, items: [] },
+    killer_reward: { xu: 0, items: [] },
     vial_max: 3,
   })) satisfies WorldBossDef[],
   open: [
     {
-      item: 10003, fee: 500, currency: 1, level: 0,
+      item: 10003, fee: 500, currency: 0, level: 0,
       gifts: [
-        { weight: 634, item: 41, min: 250, max: 400 },
+        { weight: 634, item: 40, min: 250, max: 400 },
         { weight: 166, item: 10002, min: 1, max: 1 },
         { weight: 59, item: 10001, min: 1, max: 1 },
         { weight: 51, item: 0, min: 1, max: 1 },
@@ -1395,9 +1388,9 @@ const defaults: Record<ConfigKey, unknown> = {
       ],
     },
     {
-      item: 10004, fee: 2_000, currency: 1, level: 0,
+      item: 10004, fee: 2_000, currency: 0, level: 0,
       gifts: [
-        { weight: 562, item: 41, min: 1_302, max: 2_195 },
+        { weight: 562, item: 40, min: 1_302, max: 2_195 },
         { weight: 107, item: 10002, min: 4, max: 4 },
         { weight: 116, item: 0, min: 2, max: 3 },
         { weight: 66, item: 10001, min: 2, max: 3 },
@@ -1488,7 +1481,7 @@ const defaults: Record<ConfigKey, unknown> = {
       [80, 17_400, [[7, 1], [416, 2]]],
       [100, 21_750, [[7, 2], [417, 1]]],
     ] as [number, number, ItemQty[]][]
-  ).map(([level, xu_khoa, items]) => ({ level, gift: { xu_khoa, items } })) satisfies LevelMail[],
+  ).map(([level, xu, items]) => ({ level, gift: { xu, items } })) satisfies LevelMail[],
   // 50 → 100 → 150 → 200 → 250 rồi tăng dần như bảng của game gốc (rút gọn 60 cấp).
   level_exp: Array.from({ length: 60 }, (_, i) => ({
     level: i + 1,
@@ -1540,10 +1533,10 @@ const defaults: Record<ConfigKey, unknown> = {
     exchange: true,
     snow: true,
     milestones: [
-      { id: 1, need: 40, items: [{ item: 41, qty: 10_000, locked: true }] },
-      { id: 2, need: 120, items: [{ item: 41, qty: 35_000, locked: true }, { item: 417, qty: 3, locked: true }] },
-      { id: 3, need: 400, items: [{ item: 41, qty: 125_000, locked: true }, { item: 418, qty: 3, locked: true }] },
-      { id: 4, need: 2_000, items: [{ item: 41, qty: 700_000, locked: true }, { item: 419, qty: 3, locked: true }] },
+      { id: 1, need: 40, items: [{ item: 40, qty: 10_000, locked: true }] },
+      { id: 2, need: 120, items: [{ item: 40, qty: 35_000, locked: true }, { item: 417, qty: 3, locked: true }] },
+      { id: 3, need: 400, items: [{ item: 40, qty: 125_000, locked: true }, { item: 418, qty: 3, locked: true }] },
+      { id: 4, need: 2_000, items: [{ item: 40, qty: 700_000, locked: true }, { item: 419, qty: 3, locked: true }] },
     ],
   } satisfies SpendRules,
   snow_event: snowSample(VN_TODAY),
@@ -1552,12 +1545,12 @@ const giftBatches: GiftBatch[] = [
   {
     id: 2, name: "Phát ở fanpage tháng 12", prefix: "FANPAGE-", perCharacter: true, disabled: false, createdBy: "quantri",
     createdAt: Date.now() - 2 * 86_400_000, total: 120, used: 40,
-    template: { title: "Quà fanpage", body: "Cảm ơn bạn đã theo dõi fanpage", xu: 0, xu_khoa: 30_000, kim: 0, items: [[1, 3]], min_level: 10, from: "2026-12-12 08:00", until: "2026-12-31" },
+    template: { title: "Quà fanpage", body: "Cảm ơn bạn đã theo dõi fanpage", xu: 30_000, kim: 0, items: [[1, 3]], min_level: 10, from: "2026-12-12 08:00", until: "2026-12-31" },
   },
   {
     id: 1, name: "Bồi thường bảo trì 28/11", prefix: "BT-", perCharacter: true, disabled: true, createdBy: "quantri",
     createdAt: Date.now() - 6 * 86_400_000, total: 500, used: 312,
-    template: { title: "Quà bồi thường", body: "", xu: 0, xu_khoa: 10_000, kim: 5, items: [], min_level: 0 },
+    template: { title: "Quà bồi thường", body: "", xu: 10_000, kim: 5, items: [], min_level: 0 },
   },
 ];
 const LABELS: Record<ConfigKey, string> = {
@@ -1808,14 +1801,14 @@ function clanRulesProblems(r: ClanRules): string[] {
   return out;
 }
 
-/** Như `ground::problems` (phần `[ground]`) và ô `xu_khoa_percent` khoá theo world.toml (`tuning::locked`). */
+/** Như `ground::problems` (phần `[ground]`) và ô `xu_percent` khoá theo world.toml (`tuning::locked`). */
 function groundProblems(g: GroundRules): string[] {
   const out: string[] = [];
   if (!(g.expire_secs >= 1 && g.expire_secs <= 86_400) || g.protect_secs > g.expire_secs)
     out.push("ground: expire_secs phải từ 1 tới 86400, protect_secs không quá expire_secs");
   if (!(g.max_per_map >= 1 && g.max_per_map <= 1000) || g.spacing > 1000) out.push("ground: max_per_map phải từ 1 tới 1000, spacing tối đa 1000");
-  if (g.xu_khoa_percent !== GROUND_DEFAULT.xu_khoa_percent)
-    out.push(`ground: xu_khoa_percent chỉ sửa được trong world.toml (world.toml: ${GROUND_DEFAULT.xu_khoa_percent})`);
+  if (g.xu_percent !== GROUND_DEFAULT.xu_percent)
+    out.push(`ground: xu_percent chỉ sửa được trong world.toml (world.toml: ${GROUND_DEFAULT.xu_percent})`);
   return out;
 }
 
@@ -1869,16 +1862,15 @@ function expect(mobId: number, bands: DropBand[], map: MobDropsMap): Expect {
     ...(one ? [] : band?.rolls ?? []).map((r) => ({ source: "band" as const, chance: r.chance, items: named(rollPool(r, allItems())), gearLevel: r.gear_level, min: r.min, max: r.max, avgQty: (r.min + r.max) / 2, quality: r.quality, unlocked: r.unlocked ?? 0 })),
     ...(one ? [] : chestRows(band)).map(({ chance, pool, min, max, unlocked, g, ci }) => ({ source: "band" as const, chance, items: named(pool), gearLevel: g.gear_level, min, max, avgQty: (min + max) / 2, quality: g.quality, unlocked, chest: ci })),
   ];
-  const isXk = (r: (typeof rows)[number]) => r.items.length === 1 && r.items[0].id === 41;
-  const xuKhoa = rows.filter(isXk).reduce((a, r) => a + r.chance * r.avgQty, 0) * (events().effective.xuKhoaPercent / 100);
+  const isXu = (r: (typeof rows)[number]) => r.items.length === 1 && r.items[0].id === 40;
+  const xu = rows.filter(isXu).reduce((a, r) => a + r.chance * r.avgQty, 0) * (events().effective.xuPercent / 100);
   const others = rows.filter((r) => !r.items.every((i) => isMoney(i.id)));
   const items = others.reduce((a, r) => a + r.chance, 0);
   const gear = others.filter((r) => r.items.some((i) => i.id >= 300)).reduce((a, r) => a + r.chance, 0);
   return {
     band: band ? [band.min_level, band.max_level] : null,
     rows,
-    xuKhoa,
-    xu: 0,
+    xu,
     items,
     anyItem: one ? items : 1 - others.reduce((a, r) => a * (1 - r.chance), 1),
     nothing: one ? (total > 0 ? none / total : 1) : rows.reduce((a, r) => a * (1 - r.chance), 1),
@@ -1957,24 +1949,24 @@ const battles: BattleLog[] = Array.from({ length: 64 }, (_, i) => {
     ms: 18_000 + (i % 7) * 4_100,
     exp: won ? 140 + i * 3 : result === "lost" ? -60 : 0,
     xu: won ? 12 + (i % 5) : 0,
-    drops: won ? [{ item: 41, name: "Xu khóa", qty: 120 + (i % 4) * 15, quality: 0, locked: true }, ...(i % 4 === 0 ? [{ item: itemDefs[4].id, name: itemDefs[4].name, qty: 1, quality: i % 8 === 0 ? 2 : 1, locked: i % 8 !== 0 }] : [])] : [],
+    drops: won ? [{ item: 40, name: "Xu", qty: 120 + (i % 4) * 15, quality: 0, locked: false }, ...(i % 4 === 0 ? [{ item: itemDefs[3].id, name: itemDefs[3].name, qty: 1, quality: i % 8 === 0 ? 2 : 1, locked: i % 8 !== 0 }] : [])] : [],
     rolled: won,
     dropPercent: i < 12 ? 150 : 100,
-    xuKhoaPercent: 100,
+    xuPercent: 100,
   };
 });
 
 const SOURCES = ["battle", "pickup", "shop", "sell", "smith", "mail", "market", "quest", "admin"];
 const itemLog: ItemLog[] = Array.from({ length: 90 }, (_, i) => {
   const source = SOURCES[i % SOURCES.length];
-  const money = source === "shop" || source === "sell" || source === "admin" ? 40 : source === "pickup" ? 41 : 0;
+  const money = source === "shop" || source === "sell" || source === "admin" || source === "pickup" ? 40 : 0;
   const def = itemDefs[i % itemDefs.length];
   const qty = source === "shop" ? -400 : source === "sell" ? 150 : source === "smith" ? -1 : money ? 130 : 1;
   return {
     id: 9000 - i,
     at: now - i * 4 * 60_000,
     item: money || def.id,
-    name: money === 40 ? "Xu" : money === 41 ? "Xu khóa" : def.name,
+    name: money === 40 ? "Xu" : def.name,
     qty,
     source,
     roll: 0,
@@ -2093,7 +2085,6 @@ const actionLog: ActionLog[] = Array.from({ length: 80 }, (_, i) => {
     rate: null,
     roll: null,
     xu: 0,
-    xuKhoa: 0,
     kim: 0,
     materials: [],
     received: [],
@@ -2119,8 +2110,7 @@ const actionLog: ActionLog[] = Array.from({ length: 80 }, (_, i) => {
       resultName: label(LABELS_HISTORY.actionResults, result),
       rate,
       roll,
-      xuKhoa: 1_200 + from * 300,
-      xu: i % 5 === 0 ? 400 : 0,
+      xu: 1_200 + from * 300,
       materials: [{ ...stone(6), qty: 2 }, ...(after === from && !ok ? [{ item: 35, name: "Bùa bảo vệ sơ cấp", qty: 1, plus: 0, quality: 0 }] : [])],
     };
   }
@@ -2129,9 +2119,9 @@ const actionLog: ActionLog[] = Array.from({ length: 80 }, (_, i) => {
       ...base,
       item: 10003,
       itemName: "Trứng Gà",
-      xuKhoa: 500,
+      xu: 500,
       materials: [{ item: 10003, name: "Trứng Gà", qty: 1, plus: 0, quality: 0 }],
-      received: [i % 16 === 3 ? { item: 4, name: "Áo vải", qty: 1, plus: 0, quality: 2 } : { item: 41, name: "Xu khóa", qty: 800, plus: 0, quality: 0 }],
+      received: [i % 16 === 3 ? { item: 4, name: "Áo vải", qty: 1, plus: 0, quality: 2 } : { item: 40, name: "Xu", qty: 800, plus: 0, quality: 0 }],
     };
   if (kind === "fuse") {
     const ok = i % 3 !== 0;
@@ -2144,7 +2134,7 @@ const actionLog: ActionLog[] = Array.from({ length: 80 }, (_, i) => {
       roll: ok ? 20 : 80,
       result: ok ? "success" : "fail",
       resultName: ok ? "Thành công" : "Thất bại",
-      xuKhoa: 1_639,
+      xu: 1_639,
       materials: ok ? [{ ...stone(5), qty: 4 }] : [{ ...stone(5), qty: 3 }],
       received: ok ? [stone(6)] : [],
     };
@@ -2203,8 +2193,7 @@ function actionStats(days: number): ActionStats {
       low: Math.max(0, rate - half),
       high: Math.min(100, rate + half),
       ok: Math.abs(actual - rate) <= half,
-      xu: 0,
-      xuKhoa: count * (900 + plus * 300),
+      xu: count * (900 + plus * 300),
       kim: plus > 10 ? count * 5 : 0,
     };
   };
@@ -2229,8 +2218,7 @@ function actionStats(days: number): ActionStats {
       low: 61.5,
       high: 65.3,
       ok: true,
-      xu: 0,
-      xuKhoa: Math.round(3_900_000 * k),
+      xu: Math.round(3_900_000 * k),
       kim: 0,
     },
     {
@@ -2247,8 +2235,7 @@ function actionStats(days: number): ActionStats {
       low: null,
       high: null,
       ok: true,
-      xu: 0,
-      xuKhoa: Math.round(2_600_000 * k),
+      xu: Math.round(2_600_000 * k),
       kim: 0,
     },
   ];
@@ -2391,9 +2378,9 @@ function group(levels: [number, number], mob: number | null, name: string, n: nu
     name,
     battles: n,
     items: [
-      compare(41, "Xu khóa", 137, 137 * (1 + skew * 0.02), n, n),
-      compare(itemDefs[4].id, itemDefs[4].name, 0.08, 0.08 * (1 + skew), n, Math.round(n * 0.08 * (1 + skew))),
-      compare(itemDefs[6].id, itemDefs[6].name, 0.02, 0.021, n, Math.round(n * 0.021)),
+      compare(40, "Xu", 137, 137 * (1 + skew * 0.02), n, n),
+      compare(itemDefs[3].id, itemDefs[3].name, 0.08, 0.08 * (1 + skew), n, Math.round(n * 0.08 * (1 + skew))),
+      compare(itemDefs[5].id, itemDefs[5].name, 0.02, 0.021, n, Math.round(n * 0.021)),
     ],
   };
 }
@@ -2419,14 +2406,14 @@ function dropStats(days: number): DropStats {
 function curve(draft: boolean): CurveRow[] {
   return Array.from({ length: 24 }, (_, i) => {
     const level = 1 + i * 3;
-    const xuKhoa = 120 + level * 14;
+    const xu = 120 + level * 14;
     const items = 0.04 + level * 0.004;
     return {
       mob: 100 + i,
       name: `Quái mẫu ${i + 1}`,
       level,
-      current: { xuKhoa, items },
-      draft: draft ? { xuKhoa: level >= 16 && level <= 30 ? xuKhoa * 1.5 : xuKhoa, items } : null,
+      current: { xu, items },
+      draft: draft ? { xu: level >= 16 && level <= 30 ? xu * 1.5 : xu, items } : null,
     };
   });
 }
@@ -2917,7 +2904,7 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
   if (p === "/events") {
     const b = body as Partial<Events["base"]>;
     base = {
-      xuKhoaPercent: b.xuKhoaPercent ?? base.xuKhoaPercent,
+      xuPercent: b.xuPercent ?? base.xuPercent,
       expPercent: b.expPercent ?? base.expPercent,
       dropPercent: b.dropPercent ?? base.dropPercent,
     };
@@ -2951,9 +2938,9 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
   if (m) {
     return {
       inbox: [
-        { id: 31, title: "Quà tân thủ", body: "Chúc bạn chơi vui!", sender: "Hệ thống", sentAt: now - 3 * H, expiresAt: null, read: true, claimed: true, xu: 10_000, xuKhoa: 0, kim: 0, items: [item(0, 1, "Bình Máu Nhỏ", { qty: 10 })] },
-        { id: 40, title: "Gửi bạn ít đồ", body: "Dùng tạm nhé", sender: rows[2].name, sentAt: now - 40 * 60_000, expiresAt: now + 6 * 24 * H, read: false, claimed: false, xu: 0, xuKhoa: 0, kim: 0, items: [item(0, 301, "Kiếm Gỗ", { qty: 1 })] },
-        { id: 44, title: "Bảo trì lúc 22:00", body: "Server bảo trì 30 phút.", sender: "Hệ thống", sentAt: now - 10 * 60_000, expiresAt: null, read: false, claimed: false, xu: 0, xuKhoa: 0, kim: 0, items: [] },
+        { id: 31, title: "Quà tân thủ", body: "Chúc bạn chơi vui!", sender: "Hệ thống", sentAt: now - 3 * H, expiresAt: null, read: true, claimed: true, xu: 10_000, kim: 0, items: [item(0, 1, "Bình Máu Nhỏ", { qty: 10 })] },
+        { id: 40, title: "Gửi bạn ít đồ", body: "Dùng tạm nhé", sender: rows[2].name, sentAt: now - 40 * 60_000, expiresAt: now + 6 * 24 * H, read: false, claimed: false, xu: 0, kim: 0, items: [item(0, 301, "Kiếm Gỗ", { qty: 1 })] },
+        { id: 44, title: "Bảo trì lúc 22:00", body: "Server bảo trì 30 phút.", sender: "Hệ thống", sentAt: now - 10 * 60_000, expiresAt: null, read: false, claimed: false, xu: 0, kim: 0, items: [] },
       ],
       sent: [{ id: 52, to: rows[3].name, title: "Trả đồ", body: "Cảm ơn nha", sentAt: now - 2 * H, claimed: true, items: [item(0, 52, "Đá Cường Hoá", { qty: 3 })] }],
     };
@@ -3109,19 +3096,19 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
       const k = n - 1 - i;
       return { day: d.toISOString().slice(0, 10), shared: k > 20 ? 0 : Math.round(18 + 14 * Math.sin(i / 2) + (k < 3 ? 25 : 0)), batch: k > 6 ? 0 : (k * 7) % 13 };
     });
-    const g = (xu: number, xuKhoa: number, kim: number, items: number) => ({ xu, xuKhoa, kim, items });
+    const g = (xu: number, kim: number, items: number) => ({ xu, kim, items });
     return {
-      totals: { shared: 272, batch: 352, today: days[n - 1].shared + days[n - 1].batch, week: 214, unclaimed: 37, activeCodes: 2, given: g(1_280_000, 15_840_000, 2_380, 1_896) },
+      totals: { shared: 272, batch: 352, today: days[n - 1].shared + days[n - 1].batch, week: 214, unclaimed: 37, activeCodes: 2, given: g(17_120_000, 2_380, 1_896) },
       days,
       codes: [
-        { code: "TANTHU", active: true, used: 128, maxUses: 0, unclaimed: 21, lastAt: now - 4 * 60_000, given: g(1_280_000, 0, 0, 1_536) },
-        { code: "NGUOIDAU", active: true, used: 100, maxUses: 100, unclaimed: 6, lastAt: now - 2 * 86_400_000, given: g(0, 2_000_000, 0, 500) },
-        { code: "ALPHA1", active: true, used: 41, maxUses: 0, unclaimed: 0, lastAt: now - 5 * 86_400_000, given: g(0, 2_050_000, 820, 0) },
-        { code: "THUNGHIEM", active: false, used: 3, maxUses: 0, unclaimed: 1, lastAt: null, given: g(0, 0, 0, 0) },
+        { code: "TANTHU", active: true, used: 128, maxUses: 0, unclaimed: 21, lastAt: now - 4 * 60_000, given: g(1_280_000, 0, 1_536) },
+        { code: "NGUOIDAU", active: true, used: 100, maxUses: 100, unclaimed: 6, lastAt: now - 2 * 86_400_000, given: g(2_000_000, 0, 500) },
+        { code: "ALPHA1", active: true, used: 41, maxUses: 0, unclaimed: 0, lastAt: now - 5 * 86_400_000, given: g(2_050_000, 820, 0) },
+        { code: "THUNGHIEM", active: false, used: 3, maxUses: 0, unclaimed: 1, lastAt: null, given: g(0, 0, 0) },
       ],
       batches: [
-        { id: 2, name: "Phát ở fanpage tháng 12", disabled: false, total: 120, used: 40, unclaimed: 9, lastAt: now - 3 * H, given: g(0, 1_200_000, 0, 120) },
-        { id: 1, name: "Bồi thường bảo trì 28/11", disabled: true, total: 500, used: 312, unclaimed: 0, lastAt: now - 5 * 86_400_000, given: g(0, 3_120_000, 1_560, 0) },
+        { id: 2, name: "Phát ở fanpage tháng 12", disabled: false, total: 120, used: 40, unclaimed: 9, lastAt: now - 3 * H, given: g(1_200_000, 0, 120) },
+        { id: 1, name: "Bồi thường bảo trì 28/11", disabled: true, total: 500, used: 312, unclaimed: 0, lastAt: now - 5 * 86_400_000, given: g(3_120_000, 1_560, 0) },
       ],
     };
   }
@@ -3179,7 +3166,7 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
       mob: mm.id,
       name: mm.name,
       level: mm.level,
-      rates: { xuKhoaPercent: e.xuKhoaPercent, dropPercent: e.dropPercent },
+      rates: { xuPercent: e.xuPercent, dropPercent: e.dropPercent },
       rewardMaxGap: 20,
       current: expect(mob, bandsOf(mob, bands, ln), map),
       draft: b?.draft ? expect(mob, bandsOf(mob, b.draft.drop_bands ?? bands, b.draft.luyen_nguc ?? ln), b.draft.mob_drops ?? map) : null,

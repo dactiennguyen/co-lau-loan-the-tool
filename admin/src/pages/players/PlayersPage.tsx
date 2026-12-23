@@ -80,16 +80,7 @@ export function PlayersPage() {
       align: 'right',
       sorter: true,
       sortOrder: sortOf('xu'),
-      render: (v: number, p) => (
-        <div style={{ lineHeight: 1.25 }}>
-          <Money kind="xu" value={v} />
-          {p.xuKhoa > 0 && (
-            <div style={{ fontSize: 12 }}>
-              <Money kind="xuKhoa" value={p.xuKhoa} />
-            </div>
-          )}
-        </div>
-      ),
+      render: (v: number) => <Money kind="xu" value={v} />,
     },
     { title: 'Kim', dataIndex: 'kim', key: 'kim', align: 'right', sorter: true, sortOrder: sortOf('kim'), render: (v: number) => <Money kind="kim" value={v} /> },
     {

@@ -20,9 +20,9 @@ test('mobDrops: none = 0 ghi thành danh sách như server, khác 0 thành {drop
 })
 
 test('mobDrops: tiền không có % không khóa', () => {
-  assert.ok(isMoney(40) && isMoney(41) && isMoney(42))
-  assert.ok(!isMoney(43) && !isMoney(1))
-  assert.ok(onlyMoney([41, 40]))
-  assert.ok(!onlyMoney([41, 5]))
+  assert.ok(isMoney(40) && isMoney(42))
+  assert.ok(!isMoney(41) && !isMoney(43) && !isMoney(1))
+  assert.ok(onlyMoney([42, 40]))
+  assert.ok(!onlyMoney([40, 5]))
   assert.ok(!onlyMoney([]))
 })

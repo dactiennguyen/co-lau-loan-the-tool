@@ -9,9 +9,9 @@ import { CHART, chartProps } from '@/theme'
 import type { CurveRow, DropBand, MobDropsMap, QualityBand } from '@/types'
 import type { LuyenNgucRules } from '@/types/rules'
 
-type Metric = 'xuKhoa' | 'items'
+type Metric = 'xu' | 'items'
 
-const METRICS: Record<Metric, string> = { xuKhoa: 'Xu khóa mỗi trận', items: 'Số món mỗi trận' }
+const METRICS: Record<Metric, string> = { xu: 'Xu mỗi trận', items: 'Số món mỗi trận' }
 
 /** Kỳ vọng mỗi trận thắng theo cấp quái (mọi quái thường), bản đang chạy so với bản nháp. */
 export function CurveCard({
@@ -26,7 +26,7 @@ export function CurveCard({
   /** Bản nháp Luyện Ngục (bảng rơi riêng, % bảng cấp). */
   luyenNguc?: LuyenNgucRules
 }) {
-  const [metric, setMetric] = useState<Metric>('xuKhoa')
+  const [metric, setMetric] = useState<Metric>('xu')
   const draft = useMemo(
     () =>
       bands || mobDrops || quality || luyenNguc
@@ -64,7 +64,7 @@ export function CurveCard({
           value={metric}
           onChange={(v) => setMetric(v as Metric)}
           options={[
-            { value: 'xuKhoa', label: 'Xu khóa' },
+            { value: 'xu', label: 'Xu' },
             { value: 'items', label: 'Số món' },
           ]}
         />

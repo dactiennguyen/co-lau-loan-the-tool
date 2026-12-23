@@ -163,7 +163,7 @@ async fn daily_flow(
     let xu_before = client::character_info(find(&got, s2c::CHARACTER_INFO))
         .unwrap()
         .character
-        .xu_khoa;
+        .xu;
 
     // Thưởng theo cấp lúc nhận (cấp 1: bậc 10 của bảng thưởng).
     let m = menu(&mut r, &mut w).await;
@@ -174,9 +174,7 @@ async fn daily_flow(
             (CANCEL, "Hủy nhiệm vụ hiện tại".to_string())
         ]
     );
-    let game_core::daily::DailyPay {
-        exp, xu_khoa: xu, ..
-    } = Catalog::sample().daily.reward(1);
+    let game_core::daily::DailyPay { exp, xu } = Catalog::sample().daily.reward(1);
     let got = exchange(
         &mut r,
         &mut w,
@@ -188,11 +186,11 @@ async fn daily_flow(
         quest_news(&got),
         [QuestInfo::Done {
             name: "Sử dụng vật phẩm".into(),
-            rewards: vec![format!("{exp} kinh nghiệm"), format!("{xu} xu khóa")]
+            rewards: vec![format!("{exp} kinh nghiệm"), format!("{xu} xu")]
         }]
     );
     let info = client::character_info(find(&got, s2c::CHARACTER_INFO)).unwrap();
-    assert_eq!(info.character.xu_khoa, xu_before + xu);
+    assert_eq!(info.character.xu, xu_before + xu);
     let m = menu(&mut r, &mut w).await;
     assert_eq!(
         (m.taken, m.actions),
@@ -325,7 +323,7 @@ async fn coins_from_a_won_battle_count_for_the_coin_quest() {
     for q in &mut cat.daily.quests {
         (q.count, q.per_level) = (1000, 0);
     }
-    // Lợn Rừng luôn rơi một đống 137 Xu khóa và một Bình máu nhỏ.
+    // Lợn Rừng luôn rơi một đống 137 Xu và một Bình máu nhỏ.
     cat.mobs
         .iter_mut()
         .find(|m| m.id == 1)
@@ -339,7 +337,7 @@ async fn coins_from_a_won_battle_count_for_the_coin_quest() {
         rolls: vec![
             DropRoll {
                 chance: 1.0,
-                items: vec![41],
+                items: vec![40],
                 gear_level: None,
                 min: 137,
                 max: 137,
@@ -386,14 +384,14 @@ async fn coins_from_a_won_battle_count_for_the_coin_quest() {
     let (_, rows) = client::ground_items(find(&got, s2c::GROUND_ADD)).unwrap();
     assert_eq!(
         rows.iter().map(|r| (r.item_id, r.qty)).collect::<Vec<_>>(),
-        [(41, 137), (1, 1)]
+        [(40, 137), (1, 1)]
     );
     let got = exchange(&mut r, &mut w, c2s::PICK_UP, &client::pick_up(rows[1].id)).await;
     assert!(quest_news(&got).is_empty(), "nhặt đồ khác không tính");
     let got = exchange(&mut r, &mut w, c2s::PICK_UP, &client::pick_up(rows[0].id)).await;
     assert_eq!(
         client::notice(find(&got, s2c::NOTICE)).as_deref(),
-        Some("Bạn vừa nhận được 137 Xu khóa")
+        Some("Bạn vừa nhận được 137 Xu")
     );
     assert_eq!(
         quest_news(&got),

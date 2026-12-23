@@ -49,9 +49,9 @@ pub struct ChauDef {
     pub npc: u32,
     /// Cấp map: thuế châu và cấp quái thủ thành [Đo code `sqc.c(i)`].
     pub level: u16,
-    /// +% Xu khóa nhặt được của thành viên.
+    /// +% Xu nhặt được của thành viên.
     #[serde(default)]
-    pub xu_khoa_percent: u32,
+    pub xu_percent: u32,
     /// Tỉ lệ ra dòng Đá của bảng rơi (%) cho thành viên; 0 là như thường (20%).
     #[serde(default)]
     pub stone_percent: u32,
@@ -277,9 +277,9 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
         if c.level == 0 || c.level > BASE_LEVEL_MAX {
             out.push(format!("{at}: cấp cần 1–{BASE_LEVEL_MAX}"));
         }
-        if c.xu_khoa_percent > PERCENT_MAX || c.stone_percent > PERCENT_MAX {
+        if c.xu_percent > PERCENT_MAX || c.stone_percent > PERCENT_MAX {
             out.push(format!(
-                "{at}: xu_khoa_percent, stone_percent tối đa {PERCENT_MAX}"
+                "{at}: xu_percent, stone_percent tối đa {PERCENT_MAX}"
             ));
         }
         if c.raid_turns > TURNS_MAX || c.warlord_turns > TURNS_MAX {
@@ -485,7 +485,7 @@ pub struct BoardRow {
     /// Số sứ quân khởi binh tuần này, điểm cao nhất của các sứ quân đó.
     pub declared: u8,
     pub best: u32,
-    pub xu_khoa_percent: u32,
+    pub xu_percent: u32,
     pub stone_percent: u32,
     pub raid_turns: u8,
     pub warlord_turns: u8,
@@ -533,8 +533,8 @@ pub struct SiegeWin {
 /// Quyền lợi giữ châu của một thành viên (đã đủ ngày ở sứ quân, vào trước giờ chốt).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Perks {
-    /// +% Xu khóa nhặt được (cộng các châu).
-    pub xu_khoa_percent: u32,
+    /// +% Xu nhặt được (cộng các châu).
+    pub xu_percent: u32,
     /// Tỉ lệ dòng Đá (%, lấy châu cao nhất; 0 = như thường).
     pub stone_percent: u32,
 }
@@ -607,13 +607,13 @@ fn perks_of(
         .filter(|&(_, locked_at)| eligible(r, joined_at, locked_at, now))
         .filter_map(|(chau, _)| r.chau(chau))
         .fold(Perks::default(), |p, d| Perks {
-            xu_khoa_percent: p.xu_khoa_percent.saturating_add(d.xu_khoa_percent),
+            xu_percent: p.xu_percent.saturating_add(d.xu_percent),
             stone_percent: p.stone_percent.max(d.stone_percent),
         })
 }
 
 /// Quyền lợi giữ châu của `character` theo bảng không khoá (`sync.rs`), như [`Book::siege_perks`]: server đọc ở mỗi lần
-/// nhặt Xu khóa, mỗi trận thắng quái, không lấy khoá sổ.
+/// nhặt Xu, mỗi trận thắng quái, không lấy khoá sổ.
 pub fn view_perks(view: &super::TacticView, r: &SiegeRules, character: i64, now: u64) -> Perks {
     let (Some(s), Some(&joined_at)) = (view.by_member.get(&character), view.joined.get(&character))
     else {
@@ -652,7 +652,7 @@ impl Book {
                     holder_flag: holder.map_or(0, |c| c.flag),
                     declared: declarers.len().min(u8::MAX as usize) as u8,
                     best: declarers.iter().map(|c| c.siege.points).max().unwrap_or(0),
-                    xu_khoa_percent: d.xu_khoa_percent,
+                    xu_percent: d.xu_percent,
                     stone_percent: d.stone_percent,
                     raid_turns: d.raid_turns,
                     warlord_turns: d.warlord_turns,

@@ -267,7 +267,7 @@ async fn each_role_is_refused_outside_its_permissions() {
     .await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.text);
     let mail = |xu: u64| {
-        json!({ "to": [id], "title": "Chào", "body": "", "xu": xu, "xuKhoa": 0, "kim": 0, "items": [],
+        json!({ "to": [id], "title": "Chào", "body": "", "xu": xu, "kim": 0, "items": [],
                 "dedupKey": format!("roles-{xu}") })
     };
     let r = call(&op, Method::POST, "/mails", Some(mail(0))).await;

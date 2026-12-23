@@ -39,7 +39,7 @@ namespace Games.EditorTools
         /// <summary>
         /// Đổi tên, Ngoại hình (games/README.md#đổi-tên-ngoại-hình): profile-menu (hai mục trong menu), profile-rename (đã gõ tên, giá Kim),
         /// -rename-xu (giá Xu, thiếu Xu), -rename-confirm (hộp xác nhận), -rename-wait (chưa có giá), -rename-off (tính năng tắt), profile-look
-        /// (nhân vật đủ đồ, đã chọn một ô màu tóc khác, giá Xu khóa). Trả null: cửa sổ đã mở ở đây.
+        /// (nhân vật đủ đồ, đã chọn một ô màu tóc khác, giá Xu). Trả null: cửa sổ đã mở ở đây.
         /// </summary>
         static string MockProfile(WorldHud hud, string part)
         {
@@ -49,17 +49,16 @@ namespace Games.EditorTools
             mock.Answer = part == "profile-rename-wait" ? null : new ProfileInfo
             {
                 RenameOn = part != "profile-rename-off", RenameCurrency = xu ? ShopCurrency.Xu : ShopCurrency.Kim, RenamePrice = xu ? 500_000u : 100,
-                LookOn = true, LookCurrency = ShopCurrency.XuLock, LookPrice = 50_000,
+                LookOn = true, LookCurrency = ShopCurrency.Xu, LookPrice = 50_000,
             };
-            (long kim, long xuHave, long xuLock) = (s.Money.Kim, s.Money.Xu, s.Money.XuLock);
+            (long kim, long xuHave) = (s.Money.Kim, s.Money.Xu);
             s.Money.Kim = 1_250;
             s.Money.Xu = 320_000;
-            s.Money.XuLock = 86_400;
             hud.Profile = mock;
             AfterShot.Add(() =>
             {
                 hud.Profile = null;
-                (s.Money.Kim, s.Money.Xu, s.Money.XuLock) = (kim, xuHave, xuLock);
+                (s.Money.Kim, s.Money.Xu) = (kim, xuHave);
             });
             if (part == "profile-menu")
             {

@@ -6,14 +6,13 @@ import { LOCK_SCALE, lockText, luckyLock } from './lock.ts'
 export const PRIZE_PICKS_MAX = 20
 export const PRIZE_KINDS_MAX = 20
 const XU = 40
-const XU_KHOA = 41
 /** Kim: quà Boss thế giới không nhận. */
 export const KIM = 42
 const QTY_MAX = 65_535
 const MONEY_MAX = 1_000_000_000_000
 
-/** Tiền vào ví của thư (không có khoá): Xu, Xu khóa. */
-export const isPrizeMoney = (item: number) => item === XU || item === XU_KHOA
+/** Tiền vào ví của thư (không có khoá): Xu. */
+export const isPrizeMoney = (item: number) => item === XU
 
 export const pickQtyMax = (item: number) => (isPrizeMoney(item) ? MONEY_MAX : QTY_MAX)
 

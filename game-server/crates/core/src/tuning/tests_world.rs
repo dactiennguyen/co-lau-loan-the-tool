@@ -497,16 +497,16 @@ fn gear_patch_carries_both_kinds_of_costume_tables() {
     assert_eq!(next.gear.costume, def.gear.costume);
 }
 
-/// Đồ rơi trên đất: bốn số sửa được, kiểm bằng `ground::problems`; `xu_khoa_percent` (mức gốc của trang Sự kiện) theo
+/// Đồ rơi trên đất: bốn số sửa được, kiểm bằng `ground::problems`; `xu_percent` (mức gốc của trang Sự kiện) theo
 /// world.toml, gửi khác thì `locked` báo; bản đã lưu có số khác vẫn áp dụng (lấy số world.toml).
 #[test]
-fn ground_numbers_edit_and_xu_khoa_stays() {
+fn ground_numbers_edit_and_xu_percent_stays() {
     let def = cat();
     let mut v = Patch::current(GROUND, &def, &def).unwrap().to_json();
     // Chủ game chọn (admin production 12/12); game gốc protect_secs 16, expire_secs 600.
     assert_eq!(
         v,
-        json!({"protect_secs": 15, "expire_secs": 20, "max_per_map": 200, "spacing": 32, "xu_khoa_percent": 100})
+        json!({"protect_secs": 15, "expire_secs": 20, "max_per_map": 200, "spacing": 32, "xu_percent": 100})
     );
     v["protect_secs"] = json!(10);
     v["expire_secs"] = json!(12);
@@ -531,15 +531,15 @@ fn ground_numbers_edit_and_xu_khoa_stays() {
         "{w:?}"
     );
 
-    v["xu_khoa_percent"] = json!(200);
+    v["xu_percent"] = json!(200);
     let p = Patch::from_json(GROUND, &v).unwrap();
     let l = locked(&p, &def);
     assert_eq!(l.len(), 1, "{l:?}");
     assert!(
-        l[0].starts_with("ground: xu_khoa_percent chỉ sửa được trong world.toml"),
+        l[0].starts_with("ground: xu_percent chỉ sửa được trong world.toml"),
         "{l:?}"
     );
-    assert_eq!(patched(&def, &def, &p).unwrap().ground.xu_khoa_percent, 100);
+    assert_eq!(patched(&def, &def, &p).unwrap().ground.xu_percent, 100);
 
     for (field, bad, want) in [
         ("expire_secs", 0, "expire_secs phải từ 1 tới 86400"),
@@ -660,7 +660,7 @@ fn luyen_nguc_percents_edit_and_floors_stay() {
         def.luyen_nguc.drop_bands
     );
     b["drop_bands"] = json!([{ "min_level": 100, "max_level": 110,
-        "rolls": [{ "chance": 0.2, "items": [41], "min": 10, "max": 20, "quality": 0 }] }]);
+        "rolls": [{ "chance": 0.2, "items": [40], "min": 10, "max": 20, "quality": 0 }] }]);
     let own = patched(&def, &def, &Patch::from_json(LUYEN_NGUC, &b).unwrap()).unwrap();
     assert_eq!(own.luyen_nguc.drop_bands.len(), 1);
     assert_eq!(

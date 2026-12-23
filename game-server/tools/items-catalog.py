@@ -22,6 +22,17 @@ STAT_VI = {'attack': 'tấn công', 'defense': 'phòng thủ', 'hp': 'sinh lực
            'agility': 'thân pháp', 'vitality': 'thể lực', 'crit': 'chí mạng', 'accuracy': 'chính xác',
            'evasion': 'né tránh'}
 GENDER = {0: 'nam', 1: 'nữ', 2: ''}
+# Tiền của bản làm lại ở dạng món: 40 Xu, 42 Kim. Món 41 (và bản trùng 44) là loại tiền thứ ba của game gốc, bản làm lại
+# đã bỏ: dữ liệu gốc (data/items.json, tools/item-*.json) vẫn ghi tên gốc của nó, trang sinh ra gọi là "tiền khoá".
+MONEY = (40, 42)
+OLD_MONEY = 41
+OLD_MONEY_NAME = 'Xu khóa'
+CURRENCY = {0: 'Xu', 2: 'Kim'}
+
+
+def legacy(text: str) -> str:
+    """Tên loại tiền đã bỏ của game gốc thành "tiền khoá" (dòng đầu trang giải thích)."""
+    return text.replace(OLD_MONEY_NAME, 'tiền khoá')
 
 # Đọc tĩnh từ binary client 1.1.2 (captures/apk-1.1.2-vc9: libgdx-flashds.so và jadx), 30/11.
 CLIENT_ACTIONS = """## Cách dùng trong client
@@ -45,11 +56,11 @@ kết quả. Chữ giải thích công dụng là mô tả `desc` của bảng `
 | Cởi ra | không | `c2s/1186` u8 1, i32 ô trang bị |
 | Vứt bỏ | "Bạn có chắc là muốn vứt bỏ X này không?" | `c2s/1186` u8 2, i32 ô |
 | Sửa chữa | "Bạn có chắc là muốn sửa chữa X này không? Cần m búa.", rồi "Đang sửa chữa..." chờ 15 s | `c2s/48` u8 nơi (0 đang mặc, 1 trong túi), i32 ô |
-| Mở (trứng, rương) | theo bảng phí `s2c/1272` (`i16 n; n × {i32 mã; i32 phí; u8 tiền}`, 1 Xu, 0 Xu khóa): phí 0 hay món không có trong bảng thì gửi ngay; đủ tiền thì "Đập 1 X mất N Xu/Xu khóa. Bạn có muốn đập không?", chờ 10 s ("Máy chủ chưa phản hồi. Vui lòng thử lại!"); thiếu Xu khóa: "Bạn không đủ Xu khóa để đập trứng"; thiếu Xu: "Bạn không đủ Xu để đập trứng, Bạn có muốn nạp không" | `c2s/51` i32 ô (`com.g.l.sqa.a` @0x321d238) |
+| Mở (trứng, rương) | theo bảng phí `s2c/1272` (`i16 n; n × {i32 mã; i32 phí; u8 tiền}`, 1 Xu, 0 tiền khoá): phí 0 hay món không có trong bảng thì gửi ngay; đủ tiền thì hỏi "Đập 1 X mất N ‹tiền›. Bạn có muốn đập không?", chờ 10 s ("Máy chủ chưa phản hồi. Vui lòng thử lại!"); thiếu tiền khoá: báo không đủ để đập trứng; thiếu Xu: "Bạn không đủ Xu để đập trứng, Bạn có muốn nạp không" | `c2s/51` i32 ô (`com.g.l.sqa.a` @0x321d238) |
 | Sổ danh hiệu | | `c2s/1273`: u8 0 tải sổ, u8 1 + i32 đeo, u8 2 tháo (`com.mh.ae.sqc`) |
 
-Phí đập trứng theo mẫu `s2c/1272` đã bắt (docs/app/events/04-push.md): Trứng Gà 500 Xu khóa, Trứng Linh Điểu 2.000 Xu
-khóa, Trứng Thần Ưng 5.000 Xu, Trứng Phượng Hoàng 15.000 Xu, mã 12 35.000 Xu. Chưa biết (chỉ chạy thật mới thấy): server
+Phí đập trứng theo mẫu `s2c/1272` đã bắt (docs/app/events/04-push.md): Trứng Gà 500, Trứng Linh Điểu 2.000 tiền khoá
+(bản làm lại: Xu), Trứng Thần Ưng 5.000 Xu, Trứng Phượng Hoàng 15.000 Xu, mã 12 35.000 Xu. Chưa biết (chỉ chạy thật mới thấy): server
 làm gì với `c2s/84` cho từng mã món, nội dung `s2c/1272` hiện tại, món nào hiện trong túi đồ trong trận (`c2s/44`)."""
 
 
@@ -91,8 +102,10 @@ def investigation(g, meanings, feats, obs) -> tuple[str, str]:
         if g['level'] in (1, 21, 51):
             return 'class', 'chưa thấy món này; khoảng chỉ số đo của loại và bậc'
         return 'none', 'chưa có số đo nào (bậc 101 chưa có khoảng)'
-    if gid in (40, 41, 42):
+    if gid in MONEY:
         return 'do', 'tiền'
+    if gid == OLD_MONEY:
+        return 'do', 'tiền của game gốc, bản làm lại đã bỏ'
     labels = [meanings.get(str(gid), {}).get('label', '')] + [f.get('label', '') for f in feats.get(gid, [])]
     missing = [f.get('what', '') for f in feats.get(gid, []) if 'chưa' in (f.get('value', '') + f.get('what', '')).lower()]
     note = ('còn thiếu: ' + '; '.join(missing)) if missing else ''
@@ -153,7 +166,7 @@ def server_status(sid, item, drops, welfare_ids, shop_ids, opens=None, lucky=Non
     used = []
     if opens and sid in opens:
         o = opens[sid]
-        cost = f'{o["fee"]:,} {["Xu", "Xu khóa", "Kim"][o["currency"]]}'.replace(',', '.') if o['fee'] else 'không phí'
+        cost = f'{o["fee"]:,} {CURRENCY[o["currency"]]}'.replace(',', '.') if o['fee'] else 'không phí'
         need = f', cần cấp {o["level"]}' if o.get('level') else ''
         gear = ', ra trang bị' if any('gear' in g for g in o['gifts']) else ''
         used.append(f'đập được ({cost}{need}{gear})')
@@ -230,6 +243,10 @@ def main():
         '- **Đồ rơi**: [drops.md](drops.md).',
         '- **Danh hiệu**: bảng này là của game gốc. Từ 16/12 bản làm lại bỏ hết danh hiệu gốc, chỉ còn 16 danh hiệu riêng '
         '([title-art.md](../../../docs/remake/title-art.md#8-gắn-vào-game)).',
+        '- **Tiền khoá**: game gốc có loại tiền thứ ba (món 41, bản trùng 44; tên gốc trong `data/items.json`): mua đồ '
+        'ra đồ khoá giao dịch, trả phí Pháp sư, đập trứng. Bản làm lại đã bỏ, chỉ còn Xu (40) và Kim (42); mọi chỗ game '
+        'gốc trả hay phát loại tiền đó nay là Xu. Trang này gọi nó là "tiền khoá", kể cả trong tên món và lời trích của '
+        'game gốc.',
         '',
         '## Tóm tắt theo loại',
         '',
@@ -243,8 +260,8 @@ def main():
     for t in sorted(by_type):
         gs = by_type[t]
         act = [g for g in gs if not dead(g)]
-        have = [g for g in act if SERVER_ID.get(g['id'], g['id']) in items or g['id'] in (40, 41, 42)]
-        usable = [g for g in have if g['id'] in (40, 41, 42) or SERVER_ID.get(g['id'], g['id']) in opens or any(
+        have = [g for g in act if SERVER_ID.get(g['id'], g['id']) in items or g['id'] in MONEY]
+        usable = [g for g in have if g['id'] in MONEY or SERVER_ID.get(g['id'], g['id']) in opens or any(
             k in items.get(SERVER_ID.get(g['id'], g['id']), {}) and items[SERVER_ID.get(g['id'], g['id'])].get(k)
             for k in usable_keys)]
         lines.append(f'| {t} {types[str(t)]} | {len(act)} | {len(gs) - len(act)} | {len(have)} | {len(usable)} |')
@@ -302,8 +319,10 @@ def main():
                 m = meanings.get(str(g['id']), {})
                 meaning = m.get('meaning') or g['desc']
                 label = m.get('label', '[Mô tả game]' if g['desc'] else '')
-                if g['id'] in (40, 41, 42):
+                if g['id'] in MONEY:
                     srv = 'tiền (ví), không phải món trong túi'
+                elif g['id'] == OLD_MONEY:
+                    srv = 'không có: loại tiền này đã bỏ, mọi chỗ game gốc trả hay phát nó nay là Xu'
                 else:
                     srv = server_status(sid, items.get(sid), drops, welfare_ids, shop_ids, opens, lucky)
                 lines.append(f'| {sid} | {cell(g["name"])} | {g["stack"]} | {cell(meaning)} {label} | '
@@ -333,7 +352,7 @@ def main():
     if q:
         lines += ['', '## Câu hỏi còn mở', '']
         lines += [f'- {cell(x)}' for x in q]
-    OUT.write_text('\n'.join(lines) + '\n')
+    OUT.write_text(legacy('\n'.join(lines) + '\n'))
     print(f'{OUT.relative_to(SERVER)}: {len(game)} món')
 
 

@@ -18,7 +18,7 @@ namespace Games.EditorTools
             new System.Collections.Generic.Dictionary<uint, (string, string[])>
             {
                 [161] = ("Cậu muốn ta giúp việc gì.", new[] { "Nâng cấp [Thường]", "Nâng cấp [Cẩn thận]", "Chuyển hoá trang bị" }),
-                [103] = ("Nếu con cần mua trang phục hãy tới tìm ta.", new[] { "Nón Nam\n[Xu]", "Nón Nữ\n[Xu]", "Nón Nam\n[Xu khóa]", "Nón Nữ\n[Xu khóa]" }),
+                [103] = ("Nếu con cần mua trang phục hãy tới tìm ta.", new[] { "Nón Nam\n[Xu]", "Nón Nữ\n[Xu]" }),
             };
 
         static async Task<bool> NpcAt(GameApp app, LocalAuthService auth, string name)

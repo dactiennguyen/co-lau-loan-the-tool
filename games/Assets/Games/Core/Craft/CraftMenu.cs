@@ -75,25 +75,19 @@ namespace Games.Core.Craft
         public static string TierName(CraftRecipe r, string type) =>
             r.Name.StartsWith(type + " ", StringComparison.Ordinal) ? r.Name.Substring(type.Length + 1) : r.Name;
 
-        /// <summary>Tên tiền của phí: "Xu khóa hoặc Xu" (Bậc I) hay "Xu".</summary>
-        public static string FeeName(CraftRecipe r) => r.XuKhoa ? CraftSpec.XuOrLocked : CraftSpec.Xu;
-
         /// <summary>
-        /// Lời menu một loại (đo CR1): "Chế tạo Nhẫn cần:\nBậc I: Quặng Bậc 1 x24, Linh Thạch Bậc 1 x24, 2.140 Xu khóa hoặc Xu\nBậc II: …
-        /// 23.700 Xu\n…\nDùng Xu khóa thì trang bị chế ra khoá giao dịch" (dòng cuối khi có bậc trả được bằng Xu khóa).
+        /// Lời menu một loại (đo CR1): "Chế tạo Nhẫn cần:\nBậc I: Quặng Bậc 1 x24, Linh Thạch Bậc 1 x24, 2.140 Xu\nBậc II: … 23.700 Xu\n…".
+        /// Mọi bậc trả phí bằng Xu.
         /// </summary>
         public static string TierText(IReadOnlyList<CraftRecipe> tiers, string type)
         {
             var sb = new StringBuilder(CraftSpec.TierAskPrefix).Append(type).Append(CraftSpec.TierAskSuffix);
-            bool locked = false;
             foreach (CraftRecipe r in tiers)
             {
                 sb.Append('\n').Append(TierName(r, type)).Append(": ");
                 foreach (CraftInput i in r.Inputs) sb.Append(i.Name).Append(" x").Append(i.Quantity).Append(", ");
-                sb.Append(ShopRules.Dots(r.Xu)).Append(' ').Append(FeeName(r));
-                locked |= r.XuKhoa;
+                sb.Append(ShopRules.Dots(r.Xu)).Append(' ').Append(CraftSpec.Xu);
             }
-            if (locked) sb.Append('\n').Append(CraftSpec.LockedXuNote);
             return sb.ToString();
         }
 

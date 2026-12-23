@@ -288,7 +288,7 @@ def text_data():
         g['gender'].add(i['gender'])
     items = [dict(g, gender=min(g['gender']) if len(g['gender']) == 1 else 2) for g in seen.values()]
 
-    crafts = [{'name': c['name'], 'level': c.get('level', 1), 'xu': c.get('xu', 0), 'xuKhoa': c.get('xu_khoa', False),
+    crafts = [{'name': c['name'], 'level': c.get('level', 1), 'xu': c.get('xu', 0),
                'inputs': [{'name': item[i]['name'], 'icon': item[i]['icon'], 'qty': q} for i, q in c['inputs']]}
               for c in world['craft']]
 

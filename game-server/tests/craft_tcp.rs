@@ -1,4 +1,4 @@
-//! Chế tạo qua TCP (`docs/rules/craft.md`): bảng công thức, chế trang bị bằng Xu và Xu khóa, từ chối, cả trên PostgreSQL.
+//! Chế tạo qua TCP (`docs/rules/craft.md`): bảng công thức, chế trang bị bằng Xu, từ chối, cả trên PostgreSQL.
 
 mod common;
 
@@ -60,7 +60,7 @@ async fn craft_flow(store: Arc<dyn Store>, user: &str, name: &str) {
         .update_player(
             id,
             Box::new(|p| {
-                (p.character.level, p.character.xu, p.character.xu_khoa) = (31, 15_103_600, 0);
+                (p.character.level, p.character.xu) = (31, 15_103_600);
                 p.bag = bag(&[
                     (598, 86),
                     (610, 43),
@@ -85,12 +85,11 @@ async fn craft_flow(store: Arc<dyn Store>, user: &str, name: &str) {
         (
             weapon4.id,
             weapon4.xu,
-            weapon4.xu_khoa,
             weapon4.level,
             weapon4.slot,
             weapon4.out_level
         ),
-        (23, 300_000, false, 151, EquipSlot::Weapon.index(), 151)
+        (23, 300_000, 151, EquipSlot::Weapon.index(), 151)
     );
     assert_eq!(
         weapon4.inputs,
@@ -140,8 +139,8 @@ async fn craft_flow(store: Arc<dyn Store>, user: &str, name: &str) {
     ] {
         let c = list.iter().find(|c| c.name == name).unwrap();
         assert_eq!(
-            (c.id, c.xu, c.xu_khoa, c.level, c.slot, c.out_level),
-            (id, 300_000, false, 151, slot.index(), 151),
+            (c.id, c.xu, c.level, c.slot, c.out_level),
+            (id, 300_000, 151, slot.index(), 151),
             "{name}"
         );
         assert_eq!(
@@ -152,21 +151,11 @@ async fn craft_flow(store: Arc<dyn Store>, user: &str, name: &str) {
     }
     let ring = list.iter().find(|c| c.name == "Nhẫn Bậc I").unwrap();
     assert_eq!(
-        (
-            ring.xu,
-            ring.xu_khoa,
-            ring.level,
-            ring.rate,
-            ring.slot,
-            ring.out_level
-        ),
-        (2_140, true, 21, 100, EquipSlot::Ring.index(), 21)
+        (ring.xu, ring.level, ring.rate, ring.slot, ring.out_level),
+        (2_140, 21, 100, EquipSlot::Ring.index(), 21)
     );
     let shoes2 = list.iter().find(|c| c.name == "Giày Bậc II").unwrap();
-    assert_eq!(
-        (shoes2.xu, shoes2.xu_khoa, shoes2.slot),
-        (20_800, false, EquipSlot::Shoes.index())
-    );
+    assert_eq!((shoes2.xu, shoes2.slot), (20_800, EquipSlot::Shoes.index()));
     assert_eq!(
         ring.inputs,
         [
@@ -183,11 +172,7 @@ async fn craft_flow(store: Arc<dyn Store>, user: &str, name: &str) {
         [format!("Bạn vừa nhận được {}", cat.item_name(items[0]))]
     );
     let info = client::character_info(find(&got, s2c::CHARACTER_INFO)).unwrap();
-    assert_eq!(
-        info.character.xu,
-        15_103_600 - 2_140,
-        "không có Xu khóa: trả Xu"
-    );
+    assert_eq!(info.character.xu, 15_103_600 - 2_140);
     let c = store.character(user).await.unwrap().unwrap();
     let b = store.bag(c.id).await.unwrap();
     let made = b.iter().find(|x| x.item_id == items[0]).unwrap();
@@ -198,21 +183,14 @@ async fn craft_flow(store: Arc<dyn Store>, user: &str, name: &str) {
     );
     assert_eq!(b.iter().find(|x| x.item_id == 598).unwrap().qty, 62);
 
-    // Giày Bậc I khi có Xu khóa: trả Xu khóa, giày ra khoá giao dịch.
-    store
-        .update_player(id, Box::new(|p| p.character.xu_khoa = 5_000))
-        .await
-        .unwrap();
+    // Giày Bậc I: cũng trả Xu, giày không khoá (Bậc I không đặt lock_rate).
     let got = exchange(&mut r, &mut w, c2s::CRAFT, &cc::craft(17, 1)).await;
     let (_, _, ok, shoes) = cc::read_craft_result(find(&got, s2c::CRAFT_RESULT)).unwrap();
     assert_eq!(ok, 1);
     let info = client::character_info(find(&got, s2c::CHARACTER_INFO)).unwrap();
-    assert_eq!(
-        (info.character.xu_khoa, info.character.xu),
-        (5_000 - 1_890, 15_103_600 - 2_140)
-    );
+    assert_eq!(info.character.xu, 15_103_600 - 2_140 - 1_890);
     let b = store.bag(c.id).await.unwrap();
-    assert!(b.iter().find(|x| x.item_id == shoes[0]).unwrap().locked);
+    assert!(!b.iter().find(|x| x.item_id == shoes[0]).unwrap().locked);
 
     // Băng Kiếm (mã 25) thiếu Băng Tâm [Đo CR1 lời; công thức cần 50 từ 12/12, project đặt].
     let got = exchange(&mut r, &mut w, c2s::CRAFT, &cc::craft(25, 1)).await;

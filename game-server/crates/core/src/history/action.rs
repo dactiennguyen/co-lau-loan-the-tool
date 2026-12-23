@@ -146,7 +146,7 @@ impl Msg for ActionResult {
     }
 }
 
-/// Một món đã tốn hay nhận được; tiền nhận (quà Xu của trứng, Lật hình) là món 40–42. `roll`, `element`, `locked` để hoàn
+/// Một món đã tốn hay nhận được; tiền nhận (quà Xu của trứng, Lật hình) là món 40, 42. `roll`, `element`, `locked` để hoàn
 /// lại đúng món đó (docs/rules/admin.md#hoàn-đồ); JSON bỏ trường khi là mặc định (0, 0, khoá), nên dòng cũ đọc lại như món
 /// khoá không hệ.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -243,7 +243,6 @@ impl ActionItem {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Spent {
     pub xu: u64,
-    pub xu_khoa: u64,
     pub kim: u64,
 }
 
@@ -252,7 +251,6 @@ impl Spent {
         let mut s = Self::default();
         match cur {
             Currency::Xu => s.xu = amount,
-            Currency::XuKhoa => s.xu_khoa = amount,
             Currency::Kim => s.kim = amount,
         }
         s

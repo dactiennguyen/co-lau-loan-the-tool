@@ -13,7 +13,7 @@ import type { ItemDef, RoamPick, RoamPrize } from '@/types'
 /** Trần của server (`ROAM_PRIZE_KINDS_MAX`, `ROAM_PRIZES_MAX`, `REWARD_ITEMS_MAX` của crates/core/src/boss/map.rs). */
 export const ROAM_PRIZE_LIMITS = { kinds: 50, parts: 500, picks: 20 }
 /** Mã tiền: số lượng được quá 65.535. */
-const MONEY = [40, 41, 42]
+const MONEY = [40, 42]
 const XU_MAX = 1_000_000_000_000
 
 /** Món mặc định khi thêm dòng: Xu. */

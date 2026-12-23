@@ -101,7 +101,6 @@ class ContentReader(private val open: (name: String) -> String) {
         name = o.getString("name"),
         level = o.getInt("level"),
         xu = o.getInt("xu"),
-        lockedXu = o.getBoolean("xuKhoa"),
         inputs = o.getJSONArray("inputs").objects { Ingredient(it.getString("name"), it.getInt("icon"), it.getInt("qty")) },
     )
 }

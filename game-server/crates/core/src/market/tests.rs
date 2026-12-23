@@ -386,10 +386,6 @@ fn kim_listings_use_their_own_range_fee_and_purse() {
     let (mut c, mut bag) = seller();
     let (c0, bag0) = (c.clone(), bag.clone());
     assert_eq!(
-        list_item(&cat, &mut c, &mut bag, 0, 1, 5, Currency::XuKhoa, 0),
-        Err(MarketError::NoCurrency.into())
-    );
-    assert_eq!(
         list_item(&cat, &mut c, &mut bag, 0, 1, 100_001, Currency::Kim, 0),
         Err(MarketError::BadPrice {
             min: "1".into(),

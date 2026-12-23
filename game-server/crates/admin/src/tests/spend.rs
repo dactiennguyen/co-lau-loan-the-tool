@@ -9,7 +9,7 @@ const PATH: &str = "/api/v1/admin/config/spend_event";
 const STATS: &str = "/api/v1/admin/spend/stats";
 
 fn milestone(id: u32, need: u32) -> Value {
-    json!({ "id": id, "need": need, "items": [{ "item": 41, "qty": 100, "locked": true }] })
+    json!({ "id": id, "need": need, "items": [{ "item": 40, "qty": 100, "locked": true }] })
 }
 
 /// Tiêu `n` Kim ở Cửa hàng lúc `at`, như server đếm trong `session::act`.

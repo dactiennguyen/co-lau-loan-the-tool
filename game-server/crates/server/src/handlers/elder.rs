@@ -103,13 +103,10 @@ pub(crate) async fn open<W: AsyncWrite + Unpin>(
         }
         Action::Activity => {
             let today = (shared.today)();
-            let Some(used) = used(w, shared, peer, today).await? else {
-                return Ok(());
-            };
             let mut text = None;
             act(w, shared, conn, peer, |cat, p, _| {
                 text = Some((
-                    activity::text(cat, p, today, used),
+                    activity::text(cat, p, today),
                     activity::rows(cat),
                     cat.activity.items.clone(),
                 ));
@@ -227,33 +224,6 @@ pub(crate) async fn choose<W: AsyncWrite + Unpin>(
         // NPC của Sự kiện Noel đi đường riêng (`handlers::snow::choose`).
         Dynamic::Snow => send(w, s2c::NPC_CLOSE, &[]).await,
         Dynamic::Activity { items } => match activity::row(items.len(), row) {
-            Some(activity::Row::Exchange) => {
-                conn.npc_menu = None;
-                if super::pin_lock::refused(w, shared, conn).await? {
-                    return Ok(());
-                }
-                let today = (shared.today)();
-                // Đếm suất và đổi dưới cùng một khoá: hai người đổi cùng lúc không vượt `slots`.
-                let r = {
-                    let _slot = shared.activity.lock().await;
-                    let Some(used) = used(w, shared, peer, today).await? else {
-                        return Ok(());
-                    };
-                    act_as(
-                        w,
-                        shared,
-                        conn,
-                        peer,
-                        crate::history::ACTIVITY,
-                        |cat, p, out| activity::exchange(cat, p, today, used, out),
-                    )
-                    .await?
-                };
-                if let Some((p, out)) = r {
-                    send_outcome(w, (shared.clock)(), &shared.cat(), &p, &out, true).await?;
-                }
-                Ok(())
-            }
             Some(activity::Row::Item(i)) => {
                 conn.npc_menu = None;
                 let Some(&item) = items.get(i) else {
@@ -263,7 +233,7 @@ pub(crate) async fn choose<W: AsyncWrite + Unpin>(
                     return Ok(());
                 }
                 let today = (shared.today)();
-                // Như Đổi Xu: đếm suất của dòng và đổi dưới cùng khoá `Shared::activity`.
+                // Đếm suất của dòng và đổi dưới cùng một khoá: hai người đổi cùng lúc không vượt `slots`.
                 let r = {
                     let _slot = shared.activity.lock().await;
                     let Some(used) = items_used(w, shared, peer, today, item.item).await? else {
@@ -304,26 +274,6 @@ pub(crate) async fn choose<W: AsyncWrite + Unpin>(
             }
             None => send(w, s2c::NPC_CLOSE, &[]).await,
         },
-    }
-}
-
-/// Số suất đã dùng của tuần chứa `today`; lỗi database thì báo lỗi máy chủ và trả `None`.
-async fn used<W: AsyncWrite + Unpin>(
-    w: &mut W,
-    shared: &Shared,
-    peer: SocketAddr,
-    today: Date,
-) -> SessionResult<Option<u32>> {
-    match shared
-        .store
-        .activity_exchanged(activity::week_of(today))
-        .await
-    {
-        Ok(n) => Ok(Some(n)),
-        Err(e) => {
-            tracing::error!("[{peer}] lỗi database: {e:?}");
-            fail_with(w, &CommonError::ServerError).await.map(|()| None)
-        }
     }
 }
 

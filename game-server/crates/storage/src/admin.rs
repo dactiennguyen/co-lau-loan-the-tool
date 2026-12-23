@@ -44,7 +44,6 @@ pub struct SearchRow {
     pub username: String,
     pub element: u8,
     pub xu: u64,
-    pub xu_khoa: u64,
     pub kim: u64,
     pub gold_bar: u64,
     /// Khoá tài khoản tới lúc nào (ms Unix, `Account::locked_until`).

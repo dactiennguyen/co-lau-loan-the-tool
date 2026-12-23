@@ -51,7 +51,7 @@ pub(crate) async fn load(db_: &mut PgConnection, character_id: i64) -> Result<We
                 to_char(online_day, 'YYYY-MM-DD') AS online_day, online_secs, online_claimed,
                 to_char(lucky_day, 'YYYY-MM-DD') AS lucky_day, lucky_flips,
                 to_char(activity_week, 'YYYY-MM-DD') AS activity_week, activity_points,
-                activity_exchanged, to_char(activity_day, 'YYYY-MM-DD') AS activity_day,
+                to_char(activity_day, 'YYYY-MM-DD') AS activity_day,
                 activity_quests, activity_wins, activity_boss,
                 activity_spent, activity_items, activity_item_counts,
                 auto_bought_ms, to_char(auto_day, 'YYYY-MM-DD') AS auto_day, auto_free_used_ms,
@@ -127,7 +127,6 @@ pub(crate) async fn load(db_: &mut PgConnection, character_id: i64) -> Result<We
                 .into_iter()
                 .zip(from_ids(r.get("activity_item_counts")))
                 .collect(),
-            exchanged: r.get("activity_exchanged"),
             day: r
                 .get::<Option<String>, _>("activity_day")
                 .and_then(|d| Date::parse(&d)),
@@ -164,7 +163,7 @@ pub(crate) async fn save(
         "INSERT INTO character_welfare
              (character_id, checkin_month, checkin_days, month_claimed, level_claimed,
               online_day, online_secs, online_claimed, lucky_day, lucky_flips,
-              activity_week, activity_points, activity_exchanged, activity_day, activity_quests,
+              activity_week, activity_points, activity_day, activity_quests,
               activity_wins, activity_boss, auto_bought_ms, auto_day, auto_free_used_ms,
               shop_week, shop_bought, lucky_event, lucky_event_flips, lucky_sent,
               activity_spent, activity_items, activity_item_counts,
@@ -173,25 +172,25 @@ pub(crate) async fn save(
               snow_map_drops, snow_ln_drops, snow_free_taken, snow_quests, snow_bought, snow_built_at,
               snow_opened_items, snow_opened_counts, snow_crafted_items, snow_crafted_counts)
          VALUES ($1, $2, $3, $4, $5, $6::date, $7, $8, $9::date, $10,
-                 $11::date, $12, $13, $14::date, $15, $16, $17, $18, $19::date, $20,
-                 $21::date, $22, $23, $24, $25, $26, $27, $28,
-                 $29, $30, $31,
-                 $32, $33, $34, $35, $36, $37::date, $38, $39, $40, $41, $42, $43, $44, $45, $46, $47)
+                 $11::date, $12, $13::date, $14, $15, $16, $17, $18::date, $19,
+                 $20::date, $21, $22, $23, $24, $25, $26, $27,
+                 $28, $29, $30,
+                 $31, $32, $33, $34, $35, $36::date, $37, $38, $39, $40, $41, $42, $43, $44, $45, $46)
          ON CONFLICT (character_id) DO UPDATE
          SET checkin_month = $2, checkin_days = $3, month_claimed = $4, level_claimed = $5,
              online_day = $6::date, online_secs = $7, online_claimed = $8, lucky_day = $9::date,
              lucky_flips = $10, activity_week = $11::date, activity_points = $12,
-             activity_exchanged = $13, activity_day = $14::date, activity_quests = $15,
-             activity_wins = $16, activity_boss = $17, auto_bought_ms = $18, auto_day = $19::date,
-             auto_free_used_ms = $20, shop_week = $21::date, shop_bought = $22,
-             lucky_event = $23, lucky_event_flips = $24, lucky_sent = $25,
-             activity_spent = $26, activity_items = $27, activity_item_counts = $28,
-             spend_event = $29, spend_total = $30, spend_claimed = $31,
-             snow_event = $32, snow_boxes = $33, snow_built = $34, snow_box_claimed = $35,
-             snow_build_claimed = $36, snow_day = $37::date, snow_map_drops = $38,
-             snow_ln_drops = $39, snow_free_taken = $40, snow_quests = $41, snow_bought = $42, snow_built_at = $43,
-             snow_opened_items = $44, snow_opened_counts = $45,
-             snow_crafted_items = $46, snow_crafted_counts = $47,
+             activity_day = $13::date, activity_quests = $14,
+             activity_wins = $15, activity_boss = $16, auto_bought_ms = $17, auto_day = $18::date,
+             auto_free_used_ms = $19, shop_week = $20::date, shop_bought = $21,
+             lucky_event = $22, lucky_event_flips = $23, lucky_sent = $24,
+             activity_spent = $25, activity_items = $26, activity_item_counts = $27,
+             spend_event = $28, spend_total = $29, spend_claimed = $30,
+             snow_event = $31, snow_boxes = $32, snow_built = $33, snow_box_claimed = $34,
+             snow_build_claimed = $35, snow_day = $36::date, snow_map_drops = $37,
+             snow_ln_drops = $38, snow_free_taken = $39, snow_quests = $40, snow_bought = $41, snow_built_at = $42,
+             snow_opened_items = $43, snow_opened_counts = $44,
+             snow_crafted_items = $45, snow_crafted_counts = $46,
              updated_at = now()",
     )
     .bind(character_id)
@@ -207,7 +206,6 @@ pub(crate) async fn save(
     .bind(w.lucky_flips.min(i32::MAX as u32) as i32)
     .bind(a.week.map(text))
     .bind(a.points.min(i32::MAX as u32) as i32)
-    .bind(a.exchanged)
     .bind(a.day.map(text))
     .bind(a.quests as i16)
     .bind(a.wins.min(i32::MAX as u32) as i32)

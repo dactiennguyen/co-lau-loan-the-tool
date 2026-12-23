@@ -77,15 +77,18 @@ Ba loại tiền như game gốc ([15-shops](../../../docs/app/events/15-shops.m
 
 | Tiền | Có từ | Dùng cho |
 |---|---|---|
-| Xu | thưởng trận, bán đồ | cửa hàng [Xu], phí Chợ trời |
-| Xu khóa | nhặt từ quái, quà nhiệm vụ ngày, boss | cửa hàng [Xu khóa] (đồ mua bị khoá), phí Pháp sư; thiếu thì lấy cả Xu ("không đủ sẽ sử dụng cả Xu") |
+| Xu | thưởng trận, nhặt từ quái, bán đồ, quà nhiệm vụ, nhiệm vụ ngày, boss, Phúc lợi | cửa hàng [Xu], phí Pháp sư, Chế tạo, đập trứng, phí Chợ trời |
 | Kim | tiền nạp của game gốc; ở đây chỉ có qua thư quà | Nâng cấp [Cẩn thận], cửa hàng [Kim], đổi ra Xu ở Hương Lão |
 
-- Trong thư và đồ trên đất, tiền là vật phẩm như game gốc (`s2c/1216`, đồ rơi `#41`) [Đo]: Xu `#40`, Xu khóa `#41`,
-  Kim `#42`, số tiền ở số lượng; `[[item]]` không được dùng ba mã này.
-- Loại tiền trong gói tin: 0 Xu, 1 Xu khóa, 2 Kim (loại 2 = Kim như game gốc).
-- Thiếu tiền thì server trả câu của game gốc "Không đủ Xu để thực hiện" (hay Xu khóa, Kim) [Đo].
-- Phí Pháp sư: trừ Xu khóa trước, thiếu thì lấy cả Xu; cả hai cộng lại không đủ thì không trừ gì.
+- Chỉ có hai loại tiền. Game gốc còn loại tiền khoá thứ ba (món `#41`, mã tiền 1: nhặt từ quái, quà, trả phí Pháp sư, mua đồ ra đồ
+  khoá); bản này đã bỏ: mọi chỗ game gốc phát hay thu loại tiền đó nay là Xu, cùng số.
+- Trong thư và đồ trên đất, tiền là vật phẩm như game gốc (`s2c/1216`) [Đo]: Xu `#40`, Kim `#42`, số tiền ở số lượng;
+  `[[item]]` không được dùng hai mã này, và mã 41 cũng không khai được ("mã 41 từng là một loại tiền đã bỏ, không dùng lại");
+  cấu hình dùng món 41 báo "vật phẩm 41 không có".
+- Loại tiền trong gói tin và cấu hình: 0 Xu, 2 Kim (loại 2 = Kim như game gốc). Số 1 không còn nghĩa (`Currency::from_u8(1)` là
+  `None`): cấu hình ghi `currency = 1` báo "… phải là 0 (Xu) hay 2 (Kim)".
+- Thiếu tiền thì server trả câu của game gốc "Không đủ Xu để thực hiện" (hay Kim) [Đo].
+- Phí Pháp sư: trừ Xu (hay Kim nếu cấu hình); không đủ thì không trừ gì.
 - Mỗi loại tiền tối đa 1.000.000.000.000 (`XU_MAX`): nhận thư, nhặt tiền, đổi Kim hay bán đồ mà vượt mức thì server
   từ chối (món, thư vẫn còn đó) thay vì cắt bớt. Câu từ chối do project đặt (game gốc chưa đo).
 - Số tiền viết như game: "1.639" (dấu chấm mỗi ba chữ số).
@@ -96,7 +99,7 @@ Mỗi món trong túi và trên người mang bốn thuộc tính riêng (migrat
 Equipment, rồi tới chỉ số món ([Chỉ số trong bản ghi món](#chỉ-số-trong-bản-ghi-món)); mã bốc chỉ số (migration 0017)
 không gửi, chỉ dùng để tính chỉ số ([Chỉ số riêng từng món](#chỉ-số-riêng-từng-món)):
 
-- **Khoá giao dịch** (`field1` = 0 của game gốc): đồ mua bằng Xu khóa, đồ rơi (trừ phần không khóa của dòng rơi,
+- **Khoá giao dịch** (`field1` = 0 của game gốc): đồ mua ở dòng cửa hàng có `lock_rate` hay trả bằng vật phẩm, đồ rơi (trừ phần không khóa của dòng rơi,
   [drops.md](drops.md#không-khóa)), quà (trừ món quà cấu hình đặt không khoá, [Quà cấu hình](#quà-cấu-hình-khoá-từng-món)),
   và **mọi món đã mặc** (game gốc
   khoá khi mặc lần đầu; đồ đang mặc từ trước migration coi như đã khoá). Món khoá không bán ở Chợ trời được. Cùng loại
@@ -636,7 +639,7 @@ Project đặt 16/12 (chủ game: có hạn dùng cài được, hết hạn th�
 
 - Phải đứng gần NPC có cửa hàng (3 ô), như nói chuyện ([movement.md](movement.md#không-có-báo-cáo-từ-xa)).
 - Bán lại cho NPC theo giá `sell` [project đặt: game gốc không có]; tối đa 999 món một lần.
-- Món khoá (mua bằng Xu khóa, đồ rơi khoá, quà, đã mặc) bán ra Xu khóa, để không đổi được đồ khoá thành Xu [project đặt].
+- Món khoá hay chưa khoá đều bán ra Xu [project đặt].
 
 ## Độ bền
 

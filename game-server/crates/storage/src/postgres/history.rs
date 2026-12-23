@@ -20,7 +20,7 @@ use game_core::device::Platform;
 
 const BATTLE_COLUMNS: &str =
     "id, at, character_id, mob_id, spawn, map, level, mob_level, result, turns, ms, exp, \
-     xu, drops::text AS drops, rolled, drop_percent, xu_khoa_percent, auto, actions, react_min_ms, \
+     xu, drops::text AS drops, rolled, drop_percent, xu_percent, auto, actions, react_min_ms, \
      react_med_ms, react_sd_ms, early, early_gap_ms";
 const ITEM_COLUMNS: &str =
     "id, at, character_id, item_id, qty, source, roll, quality, plus, element, locked, term, balance_after";
@@ -52,7 +52,7 @@ fn battle_row(r: &PgRow) -> BattleRow {
         drops: serde_json::from_str(&drops).unwrap_or_default(),
         rolled: r.get("rolled"),
         drop_percent: n(r, "drop_percent"),
-        xu_khoa_percent: n(r, "xu_khoa_percent"),
+        xu_percent: n(r, "xu_percent"),
         auto: r.get("auto"),
         pace: pace_of(r),
     }
@@ -108,7 +108,7 @@ fn int(v: u32) -> i32 {
 
 const ACTION_COLUMNS: &str =
     "a.id, a.at, a.character_id, coalesce(c.name, '') AS name, a.kind, a.result, a.item_id, a.slot, a.quality, \
-     a.element_before, a.element_after, a.plus_before, a.plus_after, a.rate, a.roll, a.xu, a.xu_khoa, a.kim, \
+     a.element_before, a.element_after, a.plus_before, a.plus_after, a.rate, a.roll, a.xu, a.kim, \
      a.materials::text AS materials, a.received::text AS received, a.recipe, a.item_roll, a.item_locked, a.item_term";
 const LOGIN_COLUMNS: &str =
     "id, at, username, channel, result, ip, protocol, session, character_id, character_name, entered_at, \
@@ -155,7 +155,6 @@ fn action_row(r: &PgRow) -> Option<ActionRow> {
             roll: small("roll"),
             spent: Spent {
                 xu: u(r, "xu"),
-                xu_khoa: u(r, "xu_khoa"),
                 kim: u(r, "kim"),
             },
             materials: json_list(r, "materials"),
@@ -227,7 +226,7 @@ async fn write_actions(
     if rows.is_empty() {
         return Ok(());
     }
-    let mut nums: [Vec<i64>; 5] = Default::default();
+    let mut nums: [Vec<i64>; 4] = Default::default();
     let mut texts: [Vec<String>; 4] = Default::default();
     let mut smalls: [Vec<i16>; 5] = Default::default();
     let mut opts: [Vec<Option<i16>>; 3] = Default::default();
@@ -238,13 +237,10 @@ async fn write_actions(
     let mut item_term = Vec::with_capacity(rows.len());
     for r in rows {
         let a = &r.action;
-        for (c, v) in nums.iter_mut().zip([
-            big(r.at),
-            r.character_id,
-            big(a.spent.xu),
-            big(a.spent.xu_khoa),
-            big(a.spent.kim),
-        ]) {
+        for (c, v) in
+            nums.iter_mut()
+                .zip([big(r.at), r.character_id, big(a.spent.xu), big(a.spent.kim)])
+        {
             c.push(v);
         }
         for (c, v) in texts.iter_mut().zip([
@@ -274,17 +270,17 @@ async fn write_actions(
         item_term.push(a.item_term.code());
     }
     sqlx::query(
-        "INSERT INTO action_log (at, character_id, xu, xu_khoa, kim, kind, result, materials, received, quality,
+        "INSERT INTO action_log (at, character_id, xu, kim, kind, result, materials, received, quality,
              element_before, element_after, plus_before, plus_after, slot, rate, roll, item_id, recipe, item_roll,
              item_locked, item_term)
-         SELECT at, character_id, xu, xu_khoa, kim, kind, result, materials::jsonb, received::jsonb, quality,
+         SELECT at, character_id, xu, kim, kind, result, materials::jsonb, received::jsonb, quality,
              element_before, element_after, plus_before, plus_after, slot, rate, roll, item_id, recipe, item_roll,
              item_locked, item_term
-         FROM UNNEST($1::bigint[], $2::bigint[], $3::bigint[], $4::bigint[], $5::bigint[], $6::text[], $7::text[],
-             $8::text[], $9::text[], $10::smallint[], $11::smallint[], $12::smallint[], $13::smallint[],
-             $14::smallint[], $15::smallint[], $16::smallint[], $17::smallint[], $18::int[], $19::int[],
-             $20::bigint[], $21::bool[], $22::bigint[])
-           AS t(at, character_id, xu, xu_khoa, kim, kind, result, materials, received, quality, element_before,
+         FROM UNNEST($1::bigint[], $2::bigint[], $3::bigint[], $4::bigint[], $5::text[], $6::text[],
+             $7::text[], $8::text[], $9::smallint[], $10::smallint[], $11::smallint[], $12::smallint[],
+             $13::smallint[], $14::smallint[], $15::smallint[], $16::smallint[], $17::int[], $18::int[],
+             $19::bigint[], $20::bool[], $21::bigint[])
+           AS t(at, character_id, xu, kim, kind, result, materials, received, quality, element_before,
              element_after, plus_before, plus_after, slot, rate, roll, item_id, recipe, item_roll, item_locked,
              item_term)",
     )
@@ -292,7 +288,6 @@ async fn write_actions(
     .bind(&nums[1])
     .bind(&nums[2])
     .bind(&nums[3])
-    .bind(&nums[4])
     .bind(&texts[0])
     .bind(&texts[1])
     .bind(&texts[2])
@@ -523,21 +518,21 @@ impl HistoryStore for PgStore {
                 }
                 let pct: (Vec<i32>, Vec<i32>) = battles
                     .iter()
-                    .map(|b| (int(b.drop_percent), int(b.xu_khoa_percent)))
+                    .map(|b| (int(b.drop_percent), int(b.xu_percent)))
                     .unzip();
                 sqlx::query(
                     "INSERT INTO battle_log (at, character_id, mob_id, spawn, map, level, mob_level, turns, ms, exp,
-                         xu, result, drops, rolled, drop_percent, xu_khoa_percent, auto, actions, react_min_ms,
+                         xu, result, drops, rolled, drop_percent, xu_percent, auto, actions, react_min_ms,
                          react_med_ms, react_sd_ms, early, early_gap_ms)
                      SELECT at, character_id, mob_id, spawn, map, level, mob_level, turns, ms, exp, xu, result,
-                         drops::jsonb, rolled, drop_percent, xu_khoa_percent, auto, actions, react_min_ms,
+                         drops::jsonb, rolled, drop_percent, xu_percent, auto, actions, react_min_ms,
                          react_med_ms, react_sd_ms, early, early_gap_ms
                      FROM UNNEST($1::bigint[], $2::bigint[], $3::bigint[], $4::bigint[], $5::bigint[], $6::bigint[],
                          $7::bigint[], $8::bigint[], $9::bigint[], $10::bigint[], $11::bigint[], $12::smallint[],
                          $13::text[], $14::bool[], $15::int[], $16::int[], $17::bool[], $18::int[], $19::int[],
                          $20::int[], $21::int[], $22::int[], $23::int[])
                        AS t(at, character_id, mob_id, spawn, map, level, mob_level, turns, ms, exp, xu, result,
-                         drops, rolled, drop_percent, xu_khoa_percent, auto, actions, react_min_ms, react_med_ms,
+                         drops, rolled, drop_percent, xu_percent, auto, actions, react_min_ms, react_med_ms,
                          react_sd_ms, early, early_gap_ms)",
                 )
                 .bind(&cols[0])
@@ -700,7 +695,7 @@ impl HistoryStore for PgStore {
     fn drop_stats(&self, since: u64) -> BoxFuture<'_, Result<Vec<DropStat>, StoreError>> {
         Box::pin(async move {
             let groups = sqlx::query(
-                "SELECT mob_id, drop_percent, xu_khoa_percent, count(*) AS battles FROM battle_log
+                "SELECT mob_id, drop_percent, xu_percent, count(*) AS battles FROM battle_log
                  WHERE at >= $1 AND result = 1 AND rolled GROUP BY 1, 2, 3 ORDER BY 1, 2, 3",
             )
             .bind(big(since))
@@ -710,12 +705,12 @@ impl HistoryStore for PgStore {
             // Gom theo trận trước (một trận có thể thả cùng món nhiều lần), rồi theo nhóm.
             let items = sqlx::query(
                 "WITH per AS (
-                     SELECT b.id, b.mob_id, b.drop_percent, b.xu_khoa_percent, (e->>'item')::int AS item,
+                     SELECT b.id, b.mob_id, b.drop_percent, b.xu_percent, (e->>'item')::int AS item,
                             sum((e->>'qty')::bigint) AS q
                      FROM battle_log b, jsonb_array_elements(b.drops) e
                      WHERE b.at >= $1 AND b.result = 1 AND b.rolled
                      GROUP BY 1, 2, 3, 4, 5)
-                 SELECT mob_id, drop_percent, xu_khoa_percent, item, sum(q)::bigint AS s,
+                 SELECT mob_id, drop_percent, xu_percent, item, sum(q)::bigint AS s,
                         sum(q * q)::bigint AS s2, count(*) AS hits
                  FROM per GROUP BY 1, 2, 3, 4 ORDER BY 1, 2, 3, 4",
             )
@@ -725,28 +720,20 @@ impl HistoryStore for PgStore {
             .map_err(backend)?;
             let mut out: BTreeMap<(u32, u32, u32), DropStat> = BTreeMap::new();
             for r in &groups {
-                let k = (
-                    n(r, "mob_id"),
-                    n(r, "drop_percent"),
-                    n(r, "xu_khoa_percent"),
-                );
+                let k = (n(r, "mob_id"), n(r, "drop_percent"), n(r, "xu_percent"));
                 out.insert(
                     k,
                     DropStat {
                         mob_id: k.0,
                         drop_percent: k.1,
-                        xu_khoa_percent: k.2,
+                        xu_percent: k.2,
                         battles: u(r, "battles"),
                         items: Vec::new(),
                     },
                 );
             }
             for r in &items {
-                let k = (
-                    n(r, "mob_id"),
-                    n(r, "drop_percent"),
-                    n(r, "xu_khoa_percent"),
-                );
+                let k = (n(r, "mob_id"), n(r, "drop_percent"), n(r, "xu_percent"));
                 if let Some(g) = out.get_mut(&k) {
                     g.items.push(ItemStat {
                         item_id: n(r, "item"),
@@ -882,8 +869,7 @@ impl HistoryStore for PgStore {
                      count(rate) AS rated, coalesce(sum(least(rate, 100)::bigint), 0)::bigint AS rs,
                      coalesce(sum(least(rate, 100)::bigint * least(rate, 100)::bigint), 0)::bigint AS rs2,
                      count(*) FILTER (WHERE rate IS NOT NULL AND result = $3) AS rok,
-                     coalesce(sum(xu), 0)::bigint AS xu, coalesce(sum(xu_khoa), 0)::bigint AS xu_khoa,
-                     coalesce(sum(kim), 0)::bigint AS kim
+                     coalesce(sum(xu), 0)::bigint AS xu, coalesce(sum(kim), 0)::bigint AS kim
                  FROM action_log WHERE at >= $1 GROUP BY 1, 2",
             )
             .bind(big(since))
@@ -907,7 +893,6 @@ impl HistoryStore for PgStore {
                         rate_sq_sum: u(r, "rs2"),
                         rated_success: u(r, "rok"),
                         xu: u(r, "xu"),
-                        xu_khoa: u(r, "xu_khoa"),
                         kim: u(r, "kim"),
                     })
                 })

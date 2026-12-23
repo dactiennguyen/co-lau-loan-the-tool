@@ -109,7 +109,7 @@ impl ReelementPlan {
             .fold(0u16, |n, b| n.saturating_add(b.qty))
     }
 
-    /// Số lấy ở từng chồng: chồng khoá trước (như Xu khóa trả trước), rồi chồng không khoá.
+    /// Số lấy ở từng chồng: chồng khoá trước, rồi chồng không khoá.
     pub fn takes(&self) -> Vec<(BagItem, u16)> {
         let mut rest = self.need;
         let mut out = Vec::new();
@@ -244,7 +244,7 @@ pub fn quote_reelement(cat: &Catalog, p: &Player, slots: &[u8]) -> Quote {
         text,
         rate: 100,
         fee: 0,
-        fee_currency: Currency::XuKhoa,
+        fee_currency: Currency::Xu,
         kim: 0,
         preview: vec![reelement_grant(cat, &plan)],
         choices: Vec::new(),
@@ -371,7 +371,7 @@ pub fn quote_ring(cat: &Catalog, p: &Player, slots: &[u8]) -> Quote {
         text,
         rate: rate as u32,
         fee: 0,
-        fee_currency: Currency::XuKhoa,
+        fee_currency: Currency::Xu,
         kim: 0,
         preview: vec![ring_grant(&plan)],
         choices: Vec::new(),

@@ -37,8 +37,8 @@ namespace Games.Tests
         [Test]
         public void Money_row_is_drawn_six_below_the_table_and_the_plus_actor_keeps_its_stage_spot()
         {
-            Assert.AreEqual(146, HudSelfSpec.Portrait.Money.W);
-            Assert.AreEqual(156, HudSelfSpec.Portrait.Money.Step);
+            Assert.AreEqual(225, HudSelfSpec.Portrait.Money.W, "hai ô Xu, Kim chia đều bề rộng 460");
+            Assert.AreEqual(235, HudSelfSpec.Portrait.Money.Step);
             Assert.AreEqual(698, HudSelfSpec.Portrait.Money.Y);
             Assert.AreEqual(688, HudSelfSpec.Portrait.Money.Y + HudSelfSpec.Portrait.Money.HitDy, "Frida f.sqa y 205 up");
             Assert.AreEqual(702, HudSelfSpec.Portrait.Money.Y + HudSelfSpec.Portrait.Money.HitDy + HudSelfSpec.Portrait.Money.PlusInHit);

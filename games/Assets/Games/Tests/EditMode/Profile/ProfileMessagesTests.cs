@@ -43,8 +43,8 @@ namespace Games.Tests
             Assert.AreEqual((true, ShopCurrency.Kim, 100u, true, ShopCurrency.Kim, 50u),
                 (i.RenameOn, i.RenameCurrency, i.RenamePrice, i.LookOn, i.LookCurrency, i.LookPrice));
             Assert.AreEqual((100u, 50u, 0u), (i.Price(ProfileAction.Rename), i.Price(ProfileAction.Look), i.Price(ProfileAction.Info)));
-            i = ProfileMessages.Info(Hex("00" + "01" + "00000064" + "01" + "00" + "000003e8"));
-            Assert.AreEqual((false, ShopCurrency.XuLock, ShopCurrency.Xu, 1000u), (i.On(ProfileAction.Rename), i.Currency(ProfileAction.Rename),
+            i = ProfileMessages.Info(Hex("00" + "02" + "00000064" + "01" + "00" + "000003e8"));
+            Assert.AreEqual((false, ShopCurrency.Kim, ShopCurrency.Xu, 1000u), (i.On(ProfileAction.Rename), i.Currency(ProfileAction.Rename),
                 i.Currency(ProfileAction.Look), i.Price(ProfileAction.Look)));
 
             ProfileDone d = ProfileMessages.Done(Hex(Done));
@@ -76,26 +76,26 @@ namespace Games.Tests
         public void Paying_needs_the_feature_on_and_enough_of_the_chosen_currency()
         {
             var info = new ProfileInfo { RenameOn = true, RenamePrice = 100, LookOn = false, LookPrice = 50 };
-            var rich = new ProfileWallet(0, 0, 1000);
+            var rich = new ProfileWallet(0, 1000);
             Assert.AreEqual(ProfileError.Off, ProfileRules.CheckPay(null, ProfileAction.Rename, rich), "chưa có giá");
-            Assert.AreEqual(ProfileError.None, ProfileRules.CheckPay(info, ProfileAction.Rename, new ProfileWallet(0, 0, 100)));
-            Assert.AreEqual(ProfileError.NotEnoughKim, ProfileRules.CheckPay(info, ProfileAction.Rename, new ProfileWallet(5000, 5000, 99)));
+            Assert.AreEqual(ProfileError.None, ProfileRules.CheckPay(info, ProfileAction.Rename, new ProfileWallet(0, 100)));
+            Assert.AreEqual(ProfileError.NotEnoughKim, ProfileRules.CheckPay(info, ProfileAction.Rename, new ProfileWallet(5000, 99)));
             Assert.AreEqual(ProfileError.Off, ProfileRules.CheckPay(info, ProfileAction.Look, rich));
         }
 
         [Test]
-        public void A_xu_or_xu_lock_price_uses_that_balance_and_name()
+        public void A_xu_or_kim_price_uses_that_balance_and_name()
         {
             var info = new ProfileInfo
-                { RenameOn = true, RenameCurrency = ShopCurrency.XuLock, RenamePrice = 20_000, LookOn = true, LookCurrency = ShopCurrency.Xu, LookPrice = 50_000 };
-            Assert.AreEqual(ProfileError.None, ProfileRules.CheckPay(info, ProfileAction.Rename, new ProfileWallet(0, 20_000, 0)));
-            Assert.AreEqual(ProfileError.NotEnoughXuLock, ProfileRules.CheckPay(info, ProfileAction.Rename, new ProfileWallet(99_999, 19_999, 99_999)));
-            Assert.AreEqual(ProfileError.None, ProfileRules.CheckPay(info, ProfileAction.Look, new ProfileWallet(50_000, 0, 0)));
-            Assert.AreEqual(ProfileError.NotEnoughXu, ProfileRules.CheckPay(info, ProfileAction.Look, new ProfileWallet(49_999, 99_999, 99_999)));
-            Assert.AreEqual(L.T("common.currency.xu_locked"), ProfileRules.CurrencyName(info.Currency(ProfileAction.Rename)));
+                { RenameOn = true, RenameCurrency = ShopCurrency.Kim, RenamePrice = 200, LookOn = true, LookCurrency = ShopCurrency.Xu, LookPrice = 50_000 };
+            Assert.AreEqual(ProfileError.None, ProfileRules.CheckPay(info, ProfileAction.Rename, new ProfileWallet(0, 200)));
+            Assert.AreEqual(ProfileError.NotEnoughKim, ProfileRules.CheckPay(info, ProfileAction.Rename, new ProfileWallet(99_999, 199)));
+            Assert.AreEqual(ProfileError.None, ProfileRules.CheckPay(info, ProfileAction.Look, new ProfileWallet(50_000, 0)));
+            Assert.AreEqual(ProfileError.NotEnoughXu, ProfileRules.CheckPay(info, ProfileAction.Look, new ProfileWallet(49_999, 99_999)));
+            Assert.AreEqual(L.T("common.currency.kim"), ProfileRules.CurrencyName(info.Currency(ProfileAction.Rename)));
             Assert.AreEqual(L.T("common.currency.xu"), ProfileRules.CurrencyName(info.Currency(ProfileAction.Look)));
-            Assert.AreEqual(L.T("common.currency.kim"), ProfileRules.CurrencyName(ShopCurrency.Kim));
-            Assert.AreEqual(19_999, new ProfileWallet(1, 19_999, 3).Of(ShopCurrency.XuLock));
+            Assert.AreEqual(19_999, new ProfileWallet(19_999, 3).Of(ShopCurrency.Xu));
+            Assert.AreEqual(3, new ProfileWallet(19_999, 3).Of(ShopCurrency.Kim));
         }
 
         [Test]

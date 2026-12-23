@@ -49,13 +49,13 @@ export function ClimbCard({ s, kind, stone }: { s: SmithRules; kind: GearKind; s
       },
     },
     {
-      title: 'Xu khóa',
+      title: 'Xu',
       key: 'fee',
       align: 'right' as const,
       render: (_: unknown, r: Row) => {
         const c = pick(r)
         return c ? (
-          <span className="num" style={{ color: GAME.currency.xuKhoa }}>
+          <span className="num" style={{ color: GAME.currency.xu }}>
             {avg(c.fee)}
           </span>
         ) : null

@@ -21,7 +21,6 @@ import {
   shortShopName,
   sortRows,
   weekEffect,
-  xuKhoaLeak,
 } from './shops.ts'
 
 const sells: Record<number, number> = { 415: 0, 301: 500 }
@@ -90,29 +89,31 @@ const drugs = (): ShopDef => ({
     { slot: 0, item: 0, price: 109 },
     { slot: 1, item: 1, price: 109 },
     { slot: 2, item: 2, price: 73 },
-    { slot: 4, item: 0, price: 1000, currency: 1 },
-    { slot: 6, item: 2, price: 500, currency: 1 },
+    { slot: 4, item: 0, price: 1000, currency: 2 },
+    { slot: 6, item: 2, price: 500, currency: 2 },
   ],
 })
 
-test('shops: khoá theo tiền trả, bốn kiểu, cảnh báo Xu khóa ra đồ không khoá', () => {
+test('shops: khoá theo tiền trả (vật phẩm thì khoá, Xu và Kim thì không), bốn kiểu', () => {
   const s = drugs()
   assert.deepEqual(
     s.rows.map((r) => rowLock(s, r)),
-    [0, 0, 0, LOCK_SCALE, LOCK_SCALE],
+    [0, 0, 0, 0, 0],
   )
-  const [xu, , , xk] = s.rows
+  const a = arena()
+  assert.equal(rowLock(a, a.rows[0]), LOCK_SCALE)
+  const [xu, , , kim] = s.rows
   setLockMode(xu, 'locked')
   assert.equal(lockEffect(s, xu), 'Khóa')
-  setLockMode(xk, 'random')
-  assert.equal(xk.lock_rate, 5000)
-  setLockRate(xk, 3000.4)
-  assert.deepEqual([lockMode(xk), lockEffect(s, xk), xuKhoaLeak(s, xk)], ['random', 'Khóa 30%', true])
-  setLockMode(xk, 'auto')
-  assert.equal('lock_rate' in xk, false)
-  assert.equal(xuKhoaLeak(s, xk), false)
+  setLockMode(kim, 'random')
+  assert.equal(kim.lock_rate, 5000)
+  setLockRate(kim, 3000.4)
+  assert.deepEqual([lockMode(kim), lockEffect(s, kim)], ['random', 'Khóa 30%'])
+  setLockMode(kim, 'auto')
+  assert.equal('lock_rate' in kim, false)
+  assert.equal(lockEffect(s, kim), 'Không khóa')
   assert.equal(shopLockEffect(s), 'Khóa tùy dòng')
-  xk.lock_rate = 10_001
+  kim.lock_rate = 10_001
   assert.deepEqual(shopProblems(s, lookup), ['ô 4: lock_rate 0–10000'])
 })
 
@@ -152,6 +153,6 @@ test('shops: sắp xếp gom theo tiền rồi giá; sort_price như server; th�
   moveRow(s, 0, 2)
   assert.deepEqual(slots(s.rows), [1, 2, 0, 4, 6])
   assert.equal(nextSlot(s), 7)
-  assert.equal(shortShopName('Nón Nam [Xu khóa]', 'Xu khóa'), 'Nón Nam')
-  assert.equal(shortShopName('Nón Nam [Xu khóa]', 'Xu'), 'Nón Nam [Xu khóa]')
+  assert.equal(shortShopName('Nón Nam [Xu]', 'Xu'), 'Nón Nam')
+  assert.equal(shortShopName('Cửa hàng [Kim]', 'Xu'), 'Cửa hàng [Kim]')
 })

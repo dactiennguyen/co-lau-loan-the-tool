@@ -23,8 +23,8 @@ pub enum GameEvent<'a> {
     BattleLost { mob_id: u32, dealt: u64 },
     /// Dùng một bình trong trận.
     ItemUsed,
-    /// Nhặt Xu khóa trên đất.
-    XuKhoaPicked { amount: u64 },
+    /// Nhặt Xu trên đất.
+    XuPicked { amount: u64 },
     /// Nâng cấp trang bị thành công ở Pháp sư.
     Upgraded,
     /// Nhận thưởng nhiệm vụ ngày.
@@ -60,7 +60,7 @@ pub fn apply(cat: &Catalog, p: &mut Player, event: &GameEvent, out: &mut Outcome
         }
         BattleLost { mob_id, dealt } => quests::battle_over(cat, p, mob_id, dealt, false, out),
         ItemUsed => daily::used_item(cat, p, out),
-        XuKhoaPicked { amount } => daily::picked_xu_khoa(cat, p, amount, out),
+        XuPicked { amount } => daily::picked_xu(cat, p, amount, out),
         Upgraded => daily::upgraded(cat, p, out),
         DailyRewarded { today } => {
             out.activity += activity::quest_rewarded(&cat.activity, &mut p.welfare.activity, today);

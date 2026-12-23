@@ -31,7 +31,6 @@ fn player(cat: &Catalog) -> Player {
             x: npc.x,
             y: npc.y,
             xu: 1_000_000,
-            xu_khoa: 1_000_000,
             kim: 1_000,
             ..Default::default()
         },
@@ -375,7 +374,10 @@ fn upgrade_success_locks_and_failure_drops_to_the_milestone() {
     assert_eq!(
         q.text,
         [
-            ql(L::FeeXuKhoa { fee: 10 }),
+            ql(L::Fee {
+                fee: 10,
+                currency: Currency::Xu
+            }),
             ql(L::Kim { kim: 0 }),
             ql(L::Rate { rate: 16 })
         ]
@@ -388,7 +390,7 @@ fn upgrade_success_locks_and_failure_drops_to_the_milestone() {
     assert!(!d.success);
     assert_eq!((d.items[0].plus, d.items[0].locked), (0, false));
     assert_eq!(items::at(&p.bag, 1).unwrap().qty, 2);
-    assert_eq!(p.character.xu_khoa, 1_000_000 - 10);
+    assert_eq!(p.character.xu, 1_000_000 - 10);
     // Lịch sử: đúng tỉ lệ, số bốc, phí và đá đã dùng; dưới +4 thất bại không tụt.
     let want = Action {
         result: ActionResult::Failed,
@@ -397,7 +399,7 @@ fn upgrade_success_locks_and_failure_drops_to_the_milestone() {
         rate: Some(16),
         roll: Some(16),
         spent: Spent {
-            xu_khoa: 10,
+            xu: 10,
             ..Default::default()
         },
         materials: vec![ActionItem::plain(stone(1), 1)],
@@ -555,18 +557,17 @@ fn upgrade_refusals() {
 }
 
 #[test]
-fn fuse_locks_unless_xu_mode_with_unlocked_stones() {
+fn fuse_locks_unless_every_stone_is_unlocked() {
     let cat = Catalog::builtin();
     let mut p = player(&cat);
     put(&mut p, 0, stone(1), 2, 0, false);
     put(&mut p, 1, stone(5), 4, 0, true);
     put(&mut p, 2, stone(2), 1, 0, false);
     put(&mut p, 3, stone(3), 1, 0, false);
-    let req = |xu_mode, stones: &[(u8, u16)]| FuseRequest {
-        xu_mode,
+    let req = |stones: &[(u8, u16)]| FuseRequest {
         stones: stones.to_vec(),
     };
-    let q = quote_fuse(&cat, &p, &req(true, &[(0, 2)]));
+    let q = quote_fuse(&cat, &p, &req(&[(0, 2)]));
     assert!(q.ready);
     assert_eq!(
         q.text,
@@ -581,35 +582,38 @@ fn fuse_locks_unless_xu_mode_with_unlocked_stones() {
     );
     assert!(!q.preview[0].locked);
     assert_eq!(
-        quote_fuse(&cat, &p, &req(false, &[(0, 1)])).text,
+        quote_fuse(&cat, &p, &req(&[(0, 1)])).text,
         refused(E::NeedFuseCount { min: 2, max: 24 })
     );
     // Đo J3 Y1: 31%.
-    let q = quote_fuse(&cat, &p, &req(true, &[(2, 1), (3, 1)]));
+    let q = quote_fuse(&cat, &p, &req(&[(2, 1), (3, 1)]));
     assert!(!q.ready);
     assert_eq!(q.text.last(), Some(&E::FuseRateTooLow { rate: 40 }.into()));
     assert_eq!(
         fuse(
             &cat,
             &mut p,
-            &req(true, &[(2, 1), (3, 1)]),
+            &req(&[(2, 1), (3, 1)]),
             0,
             &mut Outcome::default()
         )
         .unwrap_err(),
         err(E::FuseRateTooLow { rate: 40 })
     );
-    let q = quote_fuse(&cat, &p, &req(true, &[(1, 4)]));
+    let q = quote_fuse(&cat, &p, &req(&[(1, 4)]));
     assert_eq!(
         q.text,
         [
             ql(L::FuseTargetLocked { level: 6 }),
-            ql(L::FeeXuKhoa { fee: 410 }),
+            ql(L::Fee {
+                fee: 410,
+                currency: Currency::Xu
+            }),
             ql(L::Rate { rate: 100 })
         ]
     );
     let mut out = Outcome::default();
-    let d = fuse(&cat, &mut p, &req(true, &[(1, 4)]), 99, &mut out).unwrap();
+    let d = fuse(&cat, &mut p, &req(&[(1, 4)]), 99, &mut out).unwrap();
     assert!(d.success);
     assert_eq!(
         d.text,
@@ -621,9 +625,9 @@ fn fuse_locks_unless_xu_mode_with_unlocked_stones() {
         (d.items[0].item_id, d.items[0].locked, d.items[0].slot),
         (stone(6), true, 1)
     );
-    assert_eq!(p.character.xu_khoa, 1_000_000 - 410);
+    assert_eq!(p.character.xu, 1_000_000 - 410);
     // Đo J3 X4: phí 2 Xu. Thất bại (MN1): mất 1 viên, viên kia ở lại ô cũ.
-    let d = fuse(&cat, &mut p, &req(true, &[(0, 2)]), 50, &mut out).unwrap();
+    let d = fuse(&cat, &mut p, &req(&[(0, 2)]), 50, &mut out).unwrap();
     assert!(!d.success);
     assert_eq!(
         d.text,
@@ -635,7 +639,7 @@ fn fuse_locks_unless_xu_mode_with_unlocked_stones() {
     let kept = items::at(&p.bag, 0).unwrap();
     assert_eq!((kept.item_id, kept.qty, kept.locked), (stone(1), 1, false));
     assert_eq!(d.items, [kept]);
-    assert_eq!(p.character.xu, 1_000_000 - 2);
+    assert_eq!(p.character.xu, 1_000_000 - 410 - 2);
 }
 
 #[test]
@@ -646,7 +650,6 @@ fn a_failed_fuse_gives_back_one_stone_of_the_highest_level() {
     put(&mut p, 4, stone(5), 50, 0, true);
     put(&mut p, 9, stone(6), 7, 0, true);
     let r = FuseRequest {
-        xu_mode: false,
         stones: vec![(4, 2), (9, 2)],
     };
     assert_eq!(quote_fuse(&cat, &p, &r).rate, 62);
@@ -660,13 +663,13 @@ fn a_failed_fuse_gives_back_one_stone_of_the_highest_level() {
         (48, 6)
     );
     assert_eq!((d.items[0].slot, d.items[0].item_id), (9, stone(6)));
-    assert_eq!(p.character.xu_khoa, 1_000_000 - 1_639);
+    assert_eq!(p.character.xu, 1_000_000 - 1_639);
     // Lịch sử: các viên mất thật (viên cấp cao nhất còn lại không tính), không nhận gì.
     assert_eq!(
         (d.log.kind, d.log.result, d.log.rate, d.log.roll),
         (ActionKind::Fuse, ActionResult::Failed, Some(62), Some(99))
     );
-    assert_eq!(d.log.spent.xu_khoa, 1_639);
+    assert_eq!(d.log.spent.xu, 1_639);
     assert_eq!(
         d.log.materials,
         [
@@ -676,7 +679,6 @@ fn a_failed_fuse_gives_back_one_stone_of_the_highest_level() {
     );
     assert!(d.log.received.is_empty());
     let r = FuseRequest {
-        xu_mode: false,
         stones: vec![(4, 3)],
     };
     let d = fuse(&cat, &mut p, &r, 99, &mut Outcome::default()).unwrap();
@@ -685,7 +687,6 @@ fn a_failed_fuse_gives_back_one_stone_of_the_highest_level() {
     // Một viên duy nhất ở ô cấp cao nhất: ô đó giữ nguyên.
     put(&mut p, 9, stone(6), 1, 0, true);
     let r = FuseRequest {
-        xu_mode: false,
         stones: vec![(4, 3), (9, 1)],
     };
     fuse(&cat, &mut p, &r, 99, &mut Outcome::default()).unwrap();
@@ -815,7 +816,6 @@ fn rules_from_the_catalog_change_rate_fee_and_limits() {
     assert_eq!((q.rate, q.fee), (33, 77));
     assert_eq!(quote_upgrade(&cat, &p, &up(true)).rate, 66);
     let fuse = FuseRequest {
-        xu_mode: false,
         stones: vec![(1, 2)],
     };
     assert_eq!(
@@ -1115,7 +1115,7 @@ fn split_warnings_only_when_an_edit_makes_split_pay_more_than_default() {
     let w = split_warnings(&free, &D);
     assert_eq!(w.len(), 1, "{w:#?}");
     assert!(
-        w[0].contains("tách vũ khí +1") && w[0].contains("phí 0 Xu khóa (mặc định 30)"),
+        w[0].contains("tách vũ khí +1") && w[0].contains("phí 0 Xu (mặc định 30)"),
         "{}",
         w[0]
     );
@@ -1175,7 +1175,7 @@ fn only_tier_151_gear_goes_past_16() {
     }
 
     let mut p = player(&cat);
-    p.character.xu_khoa = 100_000_000;
+    p.character.xu = 100_000_000;
     put(&mut p, 0, 740, 1, 16, true);
     put(&mut p, 1, stone(12), 50, 0, true);
     put(&mut p, 2, 38, 5, 0, false);
@@ -1229,7 +1229,7 @@ fn only_tier_151_gear_goes_past_16() {
 fn armor_151_climbs_to_20_with_the_same_marks() {
     let cat = Catalog::builtin();
     let mut p = player(&cat);
-    p.character.xu_khoa = 100_000_000;
+    p.character.xu = 100_000_000;
     put(&mut p, 0, 752, 1, 16, true); // Áo Long Khải
     put(&mut p, 1, stone(12), 50, 0, true);
     let req = UpgradeRequest {
@@ -1473,14 +1473,7 @@ fn the_empty_fuse_window_answers_with_the_running_limits() {
     let mut cat = Catalog::builtin();
     (cat.smith.fuse_min, cat.smith.fuse_max) = (3, 20);
     let p = player(&cat);
-    let q = quote_fuse(
-        &cat,
-        &p,
-        &FuseRequest {
-            xu_mode: false,
-            stones: Vec::new(),
-        },
-    );
+    let q = quote_fuse(&cat, &p, &FuseRequest { stones: Vec::new() });
     assert!(!q.ready);
     assert_eq!(q.text, refused(E::NeedFuseCount { min: 3, max: 20 }));
 }
@@ -2884,13 +2877,13 @@ fn charm_merge_follows_the_admin_numbers() {
     let mut p = player(&cat);
     put(&mut p, 0, 35, 10, 0, false);
     put(&mut p, 1, 36, 4, 0, false);
-    let xu = p.character.xu_khoa;
+    let xu = p.character.xu;
     // Trả lại 3 mà chỉ đặt 2: vẫn mất 1 bùa. Phí mất cả khi thất bại.
     let d = charm_pick(&cat, &mut p, &[(0, 2)], 10);
     assert!(!d.success);
     assert_eq!(items::count(&p.bag, 35), 9);
-    assert_eq!(p.character.xu_khoa, xu - 5_000);
-    assert_eq!(d.log.spent.xu_khoa, 5_000);
+    assert_eq!(p.character.xu, xu - 5_000);
+    assert_eq!(d.log.spent.xu, 5_000);
     charm_pick(&cat, &mut p, &[(0, 4)], 29);
     assert_eq!(items::count(&p.bag, 35), 5);
     assert_eq!(
@@ -2899,14 +2892,20 @@ fn charm_merge_follows_the_admin_numbers() {
             item: "Bùa bảo vệ trung cấp".into()
         })
     );
-    p.character.xu_khoa = 0;
     p.character.xu = 4_999;
     let q = quote_charm(&cat, &p, &[(0, 2)]);
     assert!(!q.ready);
-    assert_eq!(q.text.last(), Some(&QuoteLine::Game(err(E::NoXu))));
+    assert_eq!(
+        q.text.last(),
+        Some(&QuoteLine::Game(err(E::NoCurrency {
+            currency: Currency::Xu
+        })))
+    );
     assert_eq!(
         charm_merge(&cat, &mut p, &[(0, 2)], 0, 1, &mut Outcome::default()),
-        Err(err(E::NoXu))
+        Err(err(E::NoCurrency {
+            currency: Currency::Xu
+        }))
     );
 }
 
@@ -3017,31 +3016,30 @@ fn charm_merge_locks_by_the_admin_rate() {
     assert!(quote_charm(&cat, &p, &[(0, 2)]).ready);
 }
 
-/// Phí bằng Xu, Xu khóa hay Kim: chỉ trừ ví đó (Xu khóa thiếu mới lấy Xu), báo giá ghi đúng loại tiền, thiếu thì từ chối.
+/// Phí bằng Xu hay Kim: chỉ trừ ví đó, báo giá ghi đúng loại tiền, thiếu thì từ chối.
 #[test]
 fn charm_merge_fee_uses_the_admin_currency() {
-    use Currency::{Kim, Xu, XuKhoa};
-    for (cur, spent) in [(Xu, (5, 0, 0)), (XuKhoa, (0, 5, 0)), (Kim, (0, 0, 5))] {
+    use Currency::{Kim, Xu};
+    for (cur, spent) in [(Xu, (5, 0)), (Kim, (0, 5))] {
         let mut cat = Catalog::builtin();
         cat.smith.charm_steps[0].fee = 5;
         cat.smith.charm_steps[0].fee_currency = cur as u8;
         let mut p = player(&cat);
         put(&mut p, 0, 35, 4, 0, false);
         let c = &mut p.character;
-        (c.xu, c.xu_khoa, c.kim) = (100, 100, 100);
+        (c.xu, c.kim) = (100, 100);
         let q = quote_charm(&cat, &p, &[(0, 2)]);
         assert!(q.ready);
         assert_eq!((q.fee, q.fee_currency, q.kim), (5, cur, 0));
         assert!(q.text.contains(&fee_line(5, cur)));
         let d = charm_pick(&cat, &mut p, &[(0, 2)], 0);
         let s = &d.log.spent;
-        assert_eq!((s.xu, s.xu_khoa, s.kim), spent);
+        assert_eq!((s.xu, s.kim), spent);
         let c = &mut p.character;
-        assert_eq!((100 - c.xu, 100 - c.xu_khoa, 100 - c.kim), spent);
-        (c.xu, c.xu_khoa, c.kim) = match cur {
-            Xu => (4, 100, 100),
-            XuKhoa => (2, 2, 100),
-            Kim => (100, 100, 4),
+        assert_eq!((100 - c.xu, 100 - c.kim), spent);
+        (c.xu, c.kim) = match cur {
+            Xu => (4, 100),
+            Kim => (100, 4),
         };
         let before = p.clone();
         assert!(!quote_charm(&cat, &p, &[(0, 2)]).ready);
@@ -3049,14 +3047,21 @@ fn charm_merge_fee_uses_the_admin_currency() {
         assert!(got.is_err());
         assert_eq!(p, before);
     }
+    // Mã tiền 1 (loại tiền đã bỏ) là cấu hình sai.
+    let mut cat = Catalog::builtin();
+    cat.smith.charm_steps[0].fee_currency = 1;
+    assert!(cat
+        .problems()
+        .iter()
+        .any(|e| e.contains("fee_currency phải là 0 (Xu) hay 2 (Kim)")));
 }
 
-/// Bản admin lưu trước khi có `lock_rate`, `fee_currency` vẫn đọc được, phí là Xu khóa; hai số mặc định không ghi ra.
+/// Bản admin lưu trước khi có `lock_rate`, `fee_currency` vẫn đọc được, phí là Xu; hai số mặc định không ghi ra.
 #[test]
 fn charm_step_new_fields_are_optional() {
     let old = r#"{"from":35,"to":36,"open":false,"rates":[50,75,100],"fee":0,"keep":1}"#;
     let step: CharmStep = serde_json::from_str(old).unwrap();
-    assert_eq!((step.lock_rate, step.fee_currency), (None, 1));
+    assert_eq!((step.lock_rate, step.fee_currency), (None, 0));
     let out = serde_json::to_value(&step).unwrap();
     assert!(out.get("lock_rate").is_none() && out.get("fee_currency").is_none());
 }
@@ -3072,7 +3077,6 @@ fn fuse_needs_room_before_the_dice() {
         put(&mut p, slot, 1, 99, 0, false);
     }
     let r = FuseRequest {
-        xu_mode: true,
         stones: vec![(0, 2)],
     };
     let q = quote_fuse(&cat, &p, &r);

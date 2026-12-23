@@ -16,9 +16,9 @@ const RULES: Omit<SnowRules, "event_start" | "event_end"> = {
   ln_drops: { percent: 15, per_day: 20, items: [{ item: 820, weight: 1 }] },
   token: { item: 821, free: 5, per_quest: 1, quests_per_day: 3, price: 1, currency: 2, buy_per_day: 12 },
   recipes: [
-    { item: 823, fee: 10000, currency: 1, snow_percent: 5, limit: 1000, materials: [{ item: 819, qty: 1 }, { item: 818, qty: 1 }, { item: 817, qty: 1 }],
+    { item: 823, fee: 10000, currency: 0, snow_percent: 5, limit: 1000, materials: [{ item: 819, qty: 1 }, { item: 818, qty: 1 }, { item: 817, qty: 1 }],
       gifts: [
-        { weight: 3500, item: 41, min: 8000, max: 15000 },
+        { weight: 3500, item: 40, min: 8000, max: 15000 },
         { weight: 2000, item: 415, min: 1, max: 2 },
         { weight: 1300, item: 416, min: 1, max: 1 },
         { weight: 900, item: 0, min: 3, max: 3 },
@@ -31,9 +31,9 @@ const RULES: Omit<SnowRules, "event_start" | "event_end"> = {
         { weight: 20, item: 802, min: 1, max: 1 },
       ],
     },
-    { item: 824, fee: 0, currency: 1, snow_percent: 20, limit: 1000, materials: [{ item: 819, qty: 1 }, { item: 818, qty: 1 }, { item: 820, qty: 1 }, { item: 821, qty: 1 }],
+    { item: 824, fee: 0, currency: 0, snow_percent: 20, limit: 1000, materials: [{ item: 819, qty: 1 }, { item: 818, qty: 1 }, { item: 820, qty: 1 }, { item: 821, qty: 1 }],
       gifts: [
-        { weight: 2500, item: 41, min: 15000, max: 25000 },
+        { weight: 2500, item: 40, min: 15000, max: 25000 },
         { weight: 2340, item: 416, min: 1, max: 2 },
         { weight: 1400, item: 417, min: 1, max: 1 },
         { weight: 1000, item: 39, min: 1, max: 1 },
@@ -53,7 +53,7 @@ const RULES: Omit<SnowRules, "event_start" | "event_end"> = {
   ],
   box_milestones: [823, 824].flatMap((item, b) =>
     [
-      { need: 50, items: [{ item: 41, qty: 100000, locked: true }, { item: 416, qty: 5, locked: true }] },
+      { need: 50, items: [{ item: 40, qty: 100000, locked: true }, { item: 416, qty: 5, locked: true }] },
       { need: 100, items: [{ item: 744, qty: 1, locked: true }, { item: 39, qty: 5, locked: true }] },
       { need: 200, items: [{ item: 802, qty: 1, locked: true }, { item: 417, qty: 5, locked: true }] },
       { need: 300, items: [{ item: 745, qty: 1, locked: true }, { item: 418, qty: 3, locked: true }] },
@@ -61,7 +61,7 @@ const RULES: Omit<SnowRules, "event_start" | "event_end"> = {
     ].map((m, i) => ({ id: b * 5 + i + 1, item, ...m })),
   ),
   build_milestones: [
-    { id: 1, need: 5, items: [{ item: 41, qty: 50000, locked: true }, { item: 39, qty: 3, locked: true }] },
+    { id: 1, need: 5, items: [{ item: 40, qty: 50000, locked: true }, { item: 39, qty: 3, locked: true }] },
     { id: 2, need: 15, items: [{ item: 417, qty: 3, locked: true }, { item: 717, qty: 3, locked: true }] },
     { id: 3, need: 30, items: [{ item: 746, qty: 1, locked: true }] },
     { id: 4, need: 50, items: [{ item: 747, qty: 1, locked: true }] },

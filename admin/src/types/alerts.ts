@@ -40,7 +40,6 @@ export interface RestoreResult {
   dryRun: boolean
   items: RestoreItem[]
   xu: number
-  xuKhoa: number
   kim: number
   refundCost: boolean
   /** Có đủ hệ, cờ khoá như lúc mất (dòng ghi trước migration 0046 thì không). */
@@ -252,12 +251,9 @@ export interface AlertRules {
   high_multiple: number
   xu_hour: number
   xu_day: number
-  xu_khoa_hour: number
-  xu_khoa_day: number
   kim_hour: number
   kim_day: number
   transfer_xu_day: number
-  transfer_xu_khoa_day: number
   transfer_kim_day: number
   exp_window_minutes: number
   exp_percentile: number

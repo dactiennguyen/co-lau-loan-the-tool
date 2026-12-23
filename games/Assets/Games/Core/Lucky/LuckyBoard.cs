@@ -351,7 +351,7 @@ namespace Games.Core.Lucky
         }
 
         /// <summary>
-        /// "Bạn nhận được: Đá cấp 5 x2, Xu khóa x1.500" (<c>com.mh.s.sqs.a(String[], int[])</c>): cùng tên thì gộp và cộng số
+        /// "Bạn nhận được: Đá cấp 5 x2, Xu x1.500" (<c>com.mh.s.sqs.a(String[], int[])</c>): cùng tên thì gộp và cộng số
         /// lượng, theo thứ tự nhận; số có dấu chấm ngăn nghìn (<c>com.mh.v.sqb.e</c>). Không có quà thì "".
         /// </summary>
         public static string ReceivedText(IEnumerable<Card> rewards)
@@ -360,7 +360,7 @@ namespace Games.Core.Lucky
             return list.Length == 0 ? "" : Received + list;
         }
 
-        /// <summary>"Đá cấp 5 x2, Xu khóa x1.500": phần sau "Bạn nhận được: " của <see cref="ReceivedText"/> (cùng tên thì gộp), dùng cả
+        /// <summary>"Đá cấp 5 x2, Xu x1.500": phần sau "Bạn nhận được: " của <see cref="ReceivedText"/> (cùng tên thì gộp), dùng cả
         /// cho tên quà của mốc. Không có món thì "".</summary>
         public static string ItemList(IEnumerable<Card> items)
         {

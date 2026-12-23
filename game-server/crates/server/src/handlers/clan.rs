@@ -3,7 +3,7 @@
 //! (`ClanStore::clan_commit`, qua `write::commit`) rồi mới đổi sổ, giữ khoá sổ suốt lúc ghi.
 //!
 //! Vào game và hết trận không bao giờ chờ khoá sổ (một lệnh sứ quân có thể đang giữ nó suốt lúc ghi database): những gì
-//! cần **đọc** ở đó (mã sứ quân, thẻ trên đầu, có lượt Tiễu phỉ không, Binh pháp của trận thắng quái và Xu khóa nhặt được)
+//! cần **đọc** ở đó (mã sứ quân, thẻ trên đầu, có lượt Tiễu phỉ không, Binh pháp của trận thắng quái và Xu nhặt được)
 //! lấy ở bảng sổ chép sang sau mỗi lần đổi ([`bonus`], [`clan_id`], [`arrived`]); những gì phải **đổi** sổ (trận thắng, điểm
 //! năng động, cấp và tên lúc vào game) xếp vào hàng việc cho một task làm đúng thứ tự (`queue.rs`).
 
@@ -273,7 +273,7 @@ pub(crate) async fn clan_id(shared: &Shared, character: i64) -> u32 {
     view_clan(&shared.clans.view(), character)
 }
 
-/// % thêm của Binh pháp `effect` cho `character` (Luyện binh: EXP trận thắng quái; Lương thảo: Xu khóa nhặt trên bản đồ).
+/// % thêm của Binh pháp `effect` cho `character` (Luyện binh: EXP trận thắng quái; Lương thảo: Xu nhặt trên bản đồ).
 /// Đọc bảng Binh pháp sổ chép sang (không lấy khoá sổ: mỗi trận thắng, mỗi lần nhặt chờ lệnh sứ quân đang ghi database);
 /// kết quả luôn như `Book::bonus` (`game_core::clan::sync`).
 pub(crate) fn bonus(shared: &Shared, character: i64, effect: TacticEffect) -> u32 {

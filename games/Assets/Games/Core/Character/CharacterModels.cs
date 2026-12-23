@@ -45,7 +45,7 @@ namespace Games.Core.Character
         public uint SkillPoints;
         public uint[] Attributes = new uint[4];
         public uint Attack, Defense, Accuracy, Evasion, Crit;
-        public ulong XuLock, Kim;
+        public ulong Kim;
         /// <summary>Loại hào quang 0–4 theo cấp cường hoá đồ đang mặc.</summary>
         public int Aura;
         public bool HideHat;

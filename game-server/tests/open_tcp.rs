@@ -38,14 +38,14 @@ fn notices(got: &[Frame]) -> Vec<String> {
         .collect()
 }
 
-async fn give(store: &Arc<dyn Store>, user: &str, bag: Vec<BagItem>, xu_khoa: u64) {
+async fn give(store: &Arc<dyn Store>, user: &str, bag: Vec<BagItem>, xu: u64) {
     let id = store.character(user).await.unwrap().unwrap().id;
     store
         .update_player(
             id,
             Box::new(move |p| {
                 p.bag = bag;
-                p.character.xu_khoa = xu_khoa;
+                p.character.xu = xu;
             }),
         )
         .await
@@ -72,8 +72,8 @@ async fn open_flow(store: Arc<dyn Store>, user: &str, name: &str) {
     assert_eq!(
         oc::open_fees(find(&got, s2c::OPEN_FEES)).unwrap(),
         [
-            (10003, 500, 1),
-            (10004, 2000, 1),
+            (10003, 500, 0),
+            (10004, 2000, 0),
             (5, 5000, 0),
             (6, 15000, 0),
             (12, 35000, 0)
@@ -88,19 +88,16 @@ async fn open_flow(store: Arc<dyn Store>, user: &str, name: &str) {
     let got = exchange(&mut r, &mut w, c2s::OPEN_ITEM, &oc::open_item(5)).await;
     let res = oc::open_result(find(&got, s2c::OPEN_RESULT)).unwrap();
     let gift = gift.item.unwrap();
-    assert_eq!(res, (EGG, gift, qty, 500, 1));
+    assert_eq!(res, (EGG, gift, qty, 500, 0));
     let said = notices(&got);
-    assert_eq!(
-        said.last().unwrap(),
-        "Đập Trứng Gà thành công, trừ 500 Xu khóa"
-    );
+    assert_eq!(said.last().unwrap(), "Đập Trứng Gà thành công, trừ 500 Xu");
     let info = client::character_info(find(&got, s2c::CHARACTER_INFO)).unwrap();
-    let gained = if gift == 41 { qty as u64 } else { 0 };
-    assert_eq!(info.character.xu_khoa, 1_200 - 500 + gained);
+    let gained = if gift == 40 { qty as u64 } else { 0 };
+    assert_eq!(info.character.xu, 1_200 - 500 + gained);
     let slots = client::bag_slots(find(&got, s2c::BAG_SLOTS)).unwrap();
     let egg_row = slots.iter().find(|(s, _)| *s == 5).unwrap();
     assert_eq!(egg_row.1.as_ref().unwrap().qty, 2);
-    if gift != 41 {
+    if gift != 40 {
         let new = slots
             .iter()
             .filter_map(|(_, row)| row.as_ref())
@@ -109,11 +106,11 @@ async fn open_flow(store: Arc<dyn Store>, user: &str, name: &str) {
         assert!(new.locked, "món ra từ trứng đã khoá");
     }
 
-    // Thiếu Xu khóa (đặt lại ví còn 499).
+    // Thiếu Xu (đặt lại ví còn 499).
     give(&store, user, vec![egg(5, 2)], 499).await;
     let got = exchange(&mut r, &mut w, c2s::OPEN_ITEM, &oc::open_item(5)).await;
     assert!(got.iter().all(|f| f.opcode != s2c::OPEN_RESULT));
-    assert_eq!(notices(&got), ["Bạn không đủ Xu khóa để đập trứng"]);
+    assert_eq!(notices(&got), ["Bạn không đủ Xu để đập trứng"]);
 
     // Còn 2 ô trống: thiếu chỗ, không mất gì.
     let mut full = vec![egg(5, 2)];
@@ -127,7 +124,7 @@ async fn open_flow(store: Arc<dyn Store>, user: &str, name: &str) {
     let got = exchange(&mut r, &mut w, c2s::OPEN_ITEM, &oc::open_item(5)).await;
     assert_eq!(notices(&got), [NEED_ROOM]);
     let c = store.character(user).await.unwrap().unwrap();
-    assert_eq!(c.xu_khoa, 10_000);
+    assert_eq!(c.xu, 10_000);
     let bag = store.bag(c.id).await.unwrap();
     assert_eq!(bag.iter().find(|b| b.slot == 5).unwrap().qty, 2);
 
@@ -277,21 +274,21 @@ async fn many_eggs_open_in_one_packet() {
     // Thiếu phí cho cả 4 quả: từ chối, không đập quả nào.
     let got = exchange(&mut r, &mut w, c2s::OPEN_ITEM, &oc::open_many(5, 4)).await;
     assert!(got.iter().all(|f| f.opcode != s2c::OPEN_BATCH));
-    assert_eq!(notices(&got), ["Bạn không đủ Xu khóa để đập trứng"]);
+    assert_eq!(notices(&got), ["Bạn không đủ Xu để đập trứng"]);
 
     give(&store, "open_03", vec![egg(5, 3), egg(7, 2)], 10_000).await;
     let got = exchange(&mut r, &mut w, c2s::OPEN_ITEM, &oc::open_many(5, 4)).await;
     let (item, asked, opened, fee, currency, gifts) =
         oc::open_batch(find(&got, s2c::OPEN_BATCH)).unwrap();
-    assert_eq!((item, asked, opened, fee, currency), (EGG, 4, 4, 2_000, 1));
-    let gained: u64 = gifts.iter().filter(|g| g.0 == 41).map(|g| g.1 as u64).sum();
-    let items: u32 = gifts.iter().filter(|g| g.0 != 41).map(|g| g.1).sum();
+    assert_eq!((item, asked, opened, fee, currency), (EGG, 4, 4, 2_000, 0));
+    let gained: u64 = gifts.iter().filter(|g| g.0 == 40).map(|g| g.1 as u64).sum();
+    let items: u32 = gifts.iter().filter(|g| g.0 != 40).map(|g| g.1).sum();
     let said = notices(&got);
     assert_eq!(said.len(), 2, "{said:?}");
     assert!(said[0].starts_with("Nhận: "), "{said:?}");
-    assert_eq!(said[1], "Đập 4 Trứng Gà thành công, trừ 2.000 Xu khóa");
+    assert_eq!(said[1], "Đập 4 Trứng Gà thành công, trừ 2.000 Xu");
     let info = client::character_info(find(&got, s2c::CHARACTER_INFO)).unwrap();
-    assert_eq!(info.character.xu_khoa, 10_000 - 2_000 + gained);
+    assert_eq!(info.character.xu, 10_000 - 2_000 + gained);
     let c = store.character("open_03").await.unwrap().unwrap();
     let bag = store.bag(c.id).await.unwrap();
     let eggs: u32 = bag

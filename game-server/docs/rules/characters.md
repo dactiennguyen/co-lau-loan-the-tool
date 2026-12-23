@@ -49,9 +49,9 @@ gốc]. Code: `characters::code`, `characters::id_from_code`.
   lên cấp ngay; người offline lên cấp lúc vào game.
 - EXP lưu trong cấp hiện tại (gói CharacterInfo gửi EXP trong cấp và EXP cần để qua cấp).
 - EXP dư chuyển sang cấp sau, có thể lên nhiều cấp một lúc. Ở cấp cao nhất thì EXP dừng ở mức cần để lên cấp.
-- Mỗi cấp được 4 điểm tiềm năng, 1 điểm kỹ năng, Thể Lực tự +1. Lên cấp chỉ nâng HP tối đa, HP đang có giữ nguyên: sau trận (Q3, cấp 7 → 8, `s2c/10` báo 60/160) và sau thưởng nhiệm vụ (nhân vật Lôi mới, cấp 1 → 2, 40/44, 02/12) [Đo]. Thưởng Xu của nhiệm vụ chính vào Xu khóa ("630 Xu khóa") [Đo 02/12].
+- Mỗi cấp được 4 điểm tiềm năng, 1 điểm kỹ năng, Thể Lực tự +1. Lên cấp chỉ nâng HP tối đa, HP đang có giữ nguyên: sau trận (Q3, cấp 7 → 8, `s2c/10` báo 60/160) và sau thưởng nhiệm vụ (nhân vật Lôi mới, cấp 1 → 2, 40/44, 02/12) [Đo]. Thưởng tiền của nhiệm vụ chính là Xu (game gốc trả bằng loại tiền khoá riêng, bản này đã bỏ) [Đo 02/12: 630].
 - Game gốc chỉ cho điểm khi lên cấp: điểm còn = 4 × (cấp − 1) − đã cộng; 1.373/1.392 lần tự cộng sau khi lên cấp là
-  đúng 4; 620 lần trả nhiệm vụ đều chỉ có EXP, Xu khoá, đồ [Đo].
+  đúng 4; 620 lần trả nhiệm vụ đều chỉ có EXP, tiền, đồ [Đo].
 - Thua trận thì mất EXP nhưng không xuống cấp: [battle.md](battle.md#thua).
 
 ## Điểm tiềm năng

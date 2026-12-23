@@ -14,7 +14,7 @@ namespace Games.Tests
             Character = new CharacterBlock { Name = "Kiếm Khách", Element = 1, Level = 12 },
             Exp = 1234, ExpNext = 5000, Hp = 150, MaxHp = 300, Xu = 98_765, Map = 1, X = 300, Y = 200, Potential = 3,
             Allocated = new[] { 4, 3, 2, 1 }, SkillPoints = 2, Attributes = new uint[] { 40, 11, 22, 33 },
-            Attack = 70, Defense = 20, Accuracy = 15, Evasion = 9, Crit = 6, XuLock = 4_321, Kim = 55, Aura = 2, HideHat = true,
+            Attack = 70, Defense = 20, Accuracy = 15, Evasion = 9, Crit = 6, Kim = 55, Aura = 2, HideHat = true,
             Fame = 1234, Title = 726, TitleUntil = 1_800_000_000_000L, GoldBar = 8650, GoldBarCap = 10_000,
         };
 
@@ -29,7 +29,7 @@ namespace Games.Tests
             CollectionAssert.AreEqual(new[] { 4, 3, 2, 1 }, c.Allocated);
             CollectionAssert.AreEqual(new uint[] { 40, 11, 22, 33 }, c.Attributes);
             Assert.AreEqual((70u, 20u, 15u, 9u, 6u), (c.Attack, c.Defense, c.Accuracy, c.Evasion, c.Crit));
-            Assert.AreEqual((4_321ul, 55ul, 2, true), (c.XuLock, c.Kim, c.Aura, c.HideHat));
+            Assert.AreEqual((55ul, 2, true), (c.Kim, c.Aura, c.HideHat));
             Assert.AreEqual((1234u, 726, 1_800_000_000_000L), (c.Fame, c.Title, c.TitleUntil));
             Assert.AreEqual((8650ul, 10_000ul), (c.GoldBar, c.GoldBarCap));
             CollectionAssert.AreEqual(bytes, CharacterMessages.Info(c), "mã hoá lại ra đúng byte");

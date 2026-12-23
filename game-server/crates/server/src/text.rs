@@ -16,7 +16,7 @@ pub(crate) fn translate() -> Translate<'static> {
     &any
 }
 
-/// Tên món trong gói, kể cả ba loại tiền (món 40–42): `game_i18n::item_name`.
+/// Tên món trong gói, kể cả hai loại tiền (món 40, 42): `game_i18n::item_name`.
 pub(crate) fn item_name(cat: &Catalog, id: u32) -> String {
     game_i18n::item_name(game_i18n::DEFAULT_LOCALE, cat, id)
 }

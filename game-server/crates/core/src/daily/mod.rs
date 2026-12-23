@@ -1,5 +1,5 @@
 //! Nhiệm vụ hằng ngày: nhận, hủy, trả ở NPC; tiến độ do server tự đếm. Luật: docs/rules/daily.md
-//! Hàm chỉ đổi `Player` và `Outcome::daily`; server chạy trong `Store::update_player`: tiến độ, EXP, Xu khóa cùng một transaction.
+//! Hàm chỉ đổi `Player` và `Outcome::daily`; server chạy trong `Store::update_player`: tiến độ, EXP, Xu cùng một transaction.
 
 use crate::action::{CommonError, CommonNotice, GameError, Notice, Outcome};
 use crate::characters;
@@ -198,7 +198,7 @@ pub fn act(
                 }
                 .into());
             }
-            let DailyPay { exp, xu_khoa, xu } = d.reward(q.level);
+            let DailyPay { exp, xu } = d.reward(q.level);
             let mut lines: Vec<Notice> = Vec::new();
             if exp > 0 {
                 lines.push(CommonNotice::RewardExp { exp }.into());
@@ -207,10 +207,6 @@ pub fn act(
                         level: p.character.level,
                     });
                 }
-            }
-            if xu_khoa > 0 {
-                lines.push(DailyNotice::RewardXuKhoa { xu: xu_khoa }.into());
-                crate::wallet::gain(&mut p.character, crate::wallet::Currency::XuKhoa, xu_khoa);
             }
             if xu > 0 {
                 lines.push(DailyNotice::RewardXu { xu }.into());
@@ -262,7 +258,7 @@ pub fn battle_won(cat: &Catalog, p: &mut Player, mob: &MobDef, rewarded: bool, o
     }
 }
 
-pub fn picked_xu_khoa(cat: &Catalog, p: &mut Player, amount: u64, out: &mut Outcome) {
+pub fn picked_xu(cat: &Catalog, p: &mut Player, amount: u64, out: &mut Outcome) {
     advance(cat, p, DailyKind::Xu, amount, out);
 }
 

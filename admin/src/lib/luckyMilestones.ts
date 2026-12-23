@@ -24,8 +24,8 @@ export const SPEND_KIND: MilestoneKind = { unit: 'Kim', moneyMax: 100_000_000, s
 export const SNOW_BOX_KIND: MilestoneKind = { unit: 'hộp', moneyMax: 100_000_000, step: 100 }
 export const SNOW_BUILD_KIND: MilestoneKind = { unit: 'khối', moneyMax: 100_000_000, step: 10 }
 
-/** Mã tiền (`wallet::Currency::of_item`): 40 Xu, 41 Xu khóa, 42 Kim; bỏ qua khoá. */
-export const isMoney = (item: number) => item === 40 || item === 41 || item === 42
+/** Mã tiền (`wallet::Currency::of_item`): 40 Xu, 42 Kim; bỏ qua khoá. */
+export const isMoney = (item: number) => item === 40 || item === 42
 
 const DAY_MS = 86_400_000
 const VN_OFFSET_MS = 7 * 3_600_000
@@ -141,10 +141,10 @@ export function nextId(list: LuckyMilestone[], seq = 0): number {
   return topId(list, seq) + 1
 }
 
-/** Mốc mới: `need` gợi ý = mốc lớn nhất + `kind.step`, một món Xu khóa ×1.000. */
+/** Mốc mới: `need` gợi ý = mốc lớn nhất + `kind.step`, một món Xu ×1.000. */
 export function newMilestone(list: LuckyMilestone[], seq = 0, kind = LUCKY_KIND): LuckyMilestone {
   const top = list.reduce((a, m) => Math.max(a, m.need), 0)
-  return { id: nextId(list, seq), need: Math.min(top + kind.step, MILESTONE_LIMITS.needMax), items: [{ item: 41, qty: 1_000, locked: true }] }
+  return { id: nextId(list, seq), need: Math.min(top + kind.step, MILESTONE_LIMITS.needMax), items: [{ item: 40, qty: 1_000, locked: true }] }
 }
 
 /** Bản sao xếp tăng theo `need` (cùng `need` thì theo `id`), không đổi mảng gốc. */

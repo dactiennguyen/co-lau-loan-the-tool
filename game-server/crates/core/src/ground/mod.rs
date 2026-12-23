@@ -176,7 +176,7 @@ pub fn roll_stones(
         return out;
     }
     for d in &mob.drops {
-        if rng.next_f64() < rates.chance(d.chance, d.item == crate::wallet::MONEY_XU_KHOA) {
+        if rng.next_f64() < rates.chance(d.chance, d.item == crate::wallet::MONEY_XU) {
             out.push(make(
                 cat,
                 d.item,
@@ -194,7 +194,7 @@ pub fn roll_stones(
         for r in &b.rolls {
             // `items`, hay trang bị thường cấp `gear_level` tính sẵn: dòng cũ bốc y như trước (cùng danh sách, cùng số ngẫu nhiên).
             let pool = r.pool(cat);
-            let only_xk = pool.iter().all(|&i| i == crate::wallet::MONEY_XU_KHOA);
+            let only_xu = pool.iter().all(|&i| i == crate::wallet::MONEY_XU);
             let stones = stone_percent > 0
                 && pool
                     .iter()
@@ -204,15 +204,15 @@ pub fn roll_stones(
             } else {
                 r.chance
             };
-            let chance = crate::luyen_nguc::scale_chance(rates.chance(base, only_xk), band_pct);
+            let chance = crate::luyen_nguc::scale_chance(rates.chance(base, only_xu), band_pct);
             if pool.is_empty() || rng.next_f64() >= chance {
                 continue;
             }
             let item = pool[rng.below(pool.len())];
             let span = r.max.saturating_sub(r.min) as usize + 1;
             let mut qty = r.min + rng.below(span) as u32;
-            if item == crate::wallet::MONEY_XU_KHOA {
-                qty = rates.xu_khoa(qty);
+            if item == crate::wallet::MONEY_XU {
+                qty = rates.xu(qty);
             }
             let quality = QualityRule::fixed(r.quality);
             out.push(make(cat, item, qty, quality, r.unlocked, mob.level, rng));
@@ -265,8 +265,8 @@ pub fn roll_stones(
             };
             let span = max.saturating_sub(min) as usize + 1;
             let mut qty = min + rng.below(span) as u32;
-            if item == crate::wallet::MONEY_XU_KHOA {
-                qty = rates.xu_khoa(qty);
+            if item == crate::wallet::MONEY_XU {
+                qty = rates.xu(qty);
             }
             let quality = QualityRule {
                 fixed: g.quality,
@@ -287,8 +287,8 @@ pub struct ChestOdds {
     pub shares: Vec<f64>,
 }
 
-/// Như [`roll_stones`]: rương chỉ có Xu khóa không nhân % sự kiện (đã có `xu_khoa_percent`); rương có cả nhóm chỉ Xu
-/// khóa và nhóm khác thì % sự kiện chỉ nhân phần trận ra các nhóm khác. Có `stone_percent` mà
+/// Như [`roll_stones`]: rương chỉ có Xu không nhân % sự kiện (đã có `xu_percent`); rương có cả nhóm chỉ Xu
+/// và nhóm khác thì % sự kiện chỉ nhân phần trận ra các nhóm khác. Có `stone_percent` mà
 /// xác suất ra đá của rương (tỉ lệ rương × phần các nhóm đá, trước % sự kiện và % Luyện Ngục, như dòng) thấp hơn, thì
 /// tăng phần đá tới đúng mức đó, các nhóm khác giữ xác suất cũ mỗi trận (tỉ lệ rương tăng theo, tối đa 100%: khi chạm
 /// trần thì các nhóm khác giảm đều); rồi mới nhân % sự kiện và % Luyện Ngục.
@@ -345,39 +345,39 @@ pub fn chest_odds(
             chance = next;
         }
     }
-    // Nhóm chỉ Xu khóa (có món, mọi món là Xu khóa).
-    let xk: Vec<bool> = c
+    // Nhóm chỉ Xu (có món, mọi món là Xu).
+    let xu: Vec<bool> = c
         .groups
         .iter()
         .map(|g| {
             let pool = g.pool(cat);
-            !pool.is_empty() && pool.iter().all(|&i| i == crate::wallet::MONEY_XU_KHOA)
+            !pool.is_empty() && pool.iter().all(|&i| i == crate::wallet::MONEY_XU)
         })
         .collect();
-    let only_xk = c
+    let only_xu = c
         .groups
         .iter()
-        .zip(&xk)
+        .zip(&xu)
         .filter(|(g, _)| g.weight > 0.0)
         .all(|(_, &x)| x);
-    let xk_share: f64 = shares
+    let xu_share: f64 = shares
         .iter()
-        .zip(&xk)
+        .zip(&xu)
         .filter(|(_, &x)| x)
         .map(|(w, _)| w)
         .sum();
-    let base = if !only_xk && xk_share > 0.0 && chance > 0.0 && rates.drop_percent != 100 {
-        // Rương có cả nhóm chỉ Xu khóa và nhóm khác: % sự kiện chỉ nhân phần trận ra các nhóm khác, nhóm Xu khóa giữ
-        // xác suất mỗi trận (như dòng chỉ có Xu khóa); chạm 100% thì các nhóm khác nhường.
-        let p_xk = chance * xk_share;
-        let total = (p_xk + rates.chance(chance * (1.0 - xk_share), false)).min(1.0);
-        let other = (total - p_xk) / (1.0 - xk_share);
-        for (w, &x) in shares.iter_mut().zip(&xk) {
+    let base = if !only_xu && xu_share > 0.0 && chance > 0.0 && rates.drop_percent != 100 {
+        // Rương có cả nhóm chỉ Xu và nhóm khác: % sự kiện chỉ nhân phần trận ra các nhóm khác, nhóm Xu giữ
+        // xác suất mỗi trận (như dòng chỉ có Xu); chạm 100% thì các nhóm khác nhường.
+        let p_xu = chance * xu_share;
+        let total = (p_xu + rates.chance(chance * (1.0 - xu_share), false)).min(1.0);
+        let other = (total - p_xu) / (1.0 - xu_share);
+        for (w, &x) in shares.iter_mut().zip(&xu) {
             *w *= if x { chance } else { other } / total;
         }
         total
     } else {
-        rates.chance(chance, only_xk)
+        rates.chance(chance, only_xu)
     };
     let chance = crate::luyen_nguc::scale_chance(base, band_pct);
     ChestOdds { chance, shares }
@@ -600,7 +600,7 @@ pub fn grant(
     grant_with(cat, p, it, 0, out)
 }
 
-/// Như [`grant`], thêm `extra` tiền khi món là tiền (Lương thảo của sứ quân: Xu khóa thêm). Sự kiện nhặt Xu khóa (nhiệm vụ
+/// Như [`grant`], thêm `extra` tiền khi món là tiền (Lương thảo của sứ quân: Xu thêm). Sự kiện nhặt Xu (nhiệm vụ
 /// ngày) chỉ tính số gốc `it.qty`; lời báo ghi số đã nhận.
 pub fn grant_with(
     cat: &Catalog,
@@ -616,8 +616,8 @@ pub fn grant_with(
         }
         wallet::gain(&mut p.character, cur, total);
         out.character_changed = true;
-        if cur == Currency::XuKhoa {
-            let picked = crate::events::GameEvent::XuKhoaPicked {
+        if cur == Currency::Xu {
+            let picked = crate::events::GameEvent::XuPicked {
                 amount: it.qty as u64,
             };
             crate::events::apply(cat, p, &picked, out);

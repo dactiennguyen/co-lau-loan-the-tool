@@ -11,7 +11,7 @@ test('oneIn: chỉ khi hiếm, làm tròn theo cỡ', () => {
   assert.equal(oneIn(0), null)
 })
 
-test('eventChance: nhân, chặn 100%, bỏ qua dòng Xu khóa', () => {
+test('eventChance: nhân, chặn 100%, bỏ qua dòng chỉ Xu', () => {
   near(eventChance(0.039, 200, false), 0.078)
   assert.equal(eventChance(0.6, 200, false), 1)
   assert.equal(eventChance(0.6, 200, true), 0.6)

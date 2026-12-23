@@ -36,18 +36,13 @@ namespace Games.Core.Craft
         public static readonly IReadOnlyList<string> GearTypes = ServerTextSpec.Craft.GearTypes;
 
         /// <summary>
-        /// Lời menu một loại (đo CR1): "Chế tạo Nhẫn cần:" rồi mỗi bậc một dòng "Bậc I: Quặng Bậc 1 x24, Linh Thạch Bậc 1 x24, 2.140 Xu khóa
-        /// hoặc Xu", Bậc II, III "… Xu", dòng cuối <see cref="LockedXuNote"/>.
+        /// Lời menu một loại (đo CR1): "Chế tạo Nhẫn cần:" rồi mỗi bậc một dòng "Bậc I: Quặng Bậc 1 x24, Linh Thạch Bậc 1 x24, 2.140 Xu".
         /// </summary>
         public static string TierAskPrefix => L.T("craft.menu.tier_ask_prefix");
         public static string TierAskSuffix => L.T("craft.menu.tier_ask_suffix");
 
-        /// <summary>Tên tiền của phí Bậc I (menu "1.710 Xu khóa hoặc Xu", cửa sổ "Xu khóa hoặc Xu: 1.710") và Bậc II, III ("Xu").</summary>
-        public static string XuOrLocked => L.T("craft.fee.xu_or_locked");
+        /// <summary>Tên tiền của phí mọi bậc (menu "1.710 Xu", cửa sổ "Xu: 1.710").</summary>
         public static string Xu => L.T("common.currency.xu");
-
-        /// <summary>Dòng cuối lời menu một loại (đo CR1).</summary>
-        public static string LockedXuNote => L.T("craft.fee.locked_note");
 
         /// <summary>Nút bậc: "Bậc I (Lv 21)".</summary>
         public const string TierLevelPrefix = " (Lv ", TierLevelSuffix = ")";

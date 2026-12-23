@@ -42,8 +42,8 @@ pub enum JournalKind {
     ClanWarFight,
     /// Thư quà Tranh Bá đã gửi: `{week, board, rank, clan, clanName}` (`board` 0 Sát Thương Boss, 1 Chiến PK).
     ClanWarPrize,
-    /// Đổi tên (docs/rules/profile.md): `{from, to, price, currency}`, `price` là số đã trả bằng tiền `currency` (0 Xu, 1 Xu
-    /// khóa, 2 Kim).
+    /// Đổi tên (docs/rules/profile.md): `{from, to, price, currency}`, `price` là số đã trả bằng tiền `currency` (0 Xu,
+    /// 2 Kim).
     Rename,
     /// Đổi ngoại hình: `{from: [6], to: [6], price, currency}` (khối lựa chọn: giới tính, khuôn mặt, kiểu tóc, màu da, màu
     /// tóc, hệ).

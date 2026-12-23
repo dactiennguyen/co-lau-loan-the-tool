@@ -84,16 +84,16 @@ namespace Games.Core.Items
 
         public static string? BindAsk(string name, bool unlocked) => unlocked ? ItemActionSpec.BindAsk + name + ItemActionSpec.BindAskEnd : null;
 
-        public static int OpenCheck(int fee, int currency, long xu, long xuLock)
+        /// <summary>Phí đập có cần hỏi và đã đủ chưa. Chỉ phí Xu mới hỏi; phí 0, chưa có trong bảng hay trả Kim thì gửi luôn (server kiểm).</summary>
+        public static int OpenCheck(int fee, int currency, long xu)
         {
-            if (fee < 1 || currency > ItemActionSpec.OpenFee.CurrencyXu) return ItemActionSpec.OpenFee.Free;
+            if (fee < 1 || currency != ItemActionSpec.OpenFee.CurrencyXu) return ItemActionSpec.OpenFee.Free;
             if (xu < 0) return ItemActionSpec.OpenFee.Enough;
-            if (currency == ItemActionSpec.OpenFee.CurrencyXu) return xu < fee ? ItemActionSpec.OpenFee.NoXu : ItemActionSpec.OpenFee.Enough;
-            return xuLock < fee ? ItemActionSpec.OpenFee.NoXuLock : ItemActionSpec.OpenFee.Enough;
+            return xu < fee ? ItemActionSpec.OpenFee.NoXu : ItemActionSpec.OpenFee.Enough;
         }
 
-        public static string OpenAsk(string name, int fee, int currency) =>
-            ItemActionSpec.OpenFee.Ask + name + ItemActionSpec.OpenFee.AskMid + fee + " " + (currency == ItemActionSpec.OpenFee.CurrencyXu ? ItemActionSpec.OpenFee.Xu : ItemActionSpec.OpenFee.XuLock) + ItemActionSpec.OpenFee.AskEnd;
+        public static string OpenAsk(string name, int fee) =>
+            ItemActionSpec.OpenFee.Ask + name + ItemActionSpec.OpenFee.AskMid + fee + " " + ItemActionSpec.OpenFee.Xu + ItemActionSpec.OpenFee.AskEnd;
 
         public static string Quantity(long n)
         {

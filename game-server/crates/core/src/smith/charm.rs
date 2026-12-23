@@ -32,8 +32,8 @@ pub struct CharmStep {
     pub rates: Vec<u8>,
     /// Phí mỗi lần, trả bằng `fee_currency`.
     pub fee: u64,
-    /// 0 Xu, 1 Xu khóa (thiếu thì lấy cả Xu), 2 Kim. Không ghi ra khi là Xu khóa.
-    #[serde(default = "xu_khoa", skip_serializing_if = "is_xu_khoa")]
+    /// 0 Xu, 2 Kim. Không ghi ra khi là Xu.
+    #[serde(default, skip_serializing_if = "is_xu")]
     pub fee_currency: u8,
     /// Số bùa trả lại khi thất bại (luôn mất ít nhất 1 bùa).
     pub keep: u8,
@@ -43,12 +43,8 @@ pub struct CharmStep {
     pub lock_rate: Option<u16>,
 }
 
-fn xu_khoa() -> u8 {
-    Currency::XuKhoa as u8
-}
-
-fn is_xu_khoa(c: &u8) -> bool {
-    *c == xu_khoa()
+fn is_xu(c: &u8) -> bool {
+    *c == Currency::Xu as u8
 }
 
 impl CharmStep {
@@ -59,7 +55,7 @@ impl CharmStep {
             open: true,
             rates: vec![40, 60, 80, 100],
             fee: 0,
-            fee_currency: xu_khoa(),
+            fee_currency: Currency::Xu as u8,
             keep: 1,
             lock_rate: None,
         }
@@ -84,7 +80,7 @@ impl CharmStep {
     }
 
     fn currency(&self) -> Currency {
-        Currency::from_u8(self.fee_currency).unwrap_or(Currency::XuKhoa)
+        Currency::from_u8(self.fee_currency).unwrap_or(Currency::Xu)
     }
 
     /// Số bùa mất khi thất bại với `count` bùa đã đặt.
@@ -135,7 +131,7 @@ pub(super) fn charm_rule_problems(steps: &[CharmStep], out: &mut Vec<String>) {
             out.push(format!("{at}: phí tối đa {FEE_MAX}"));
         }
         if Currency::from_u8(s.fee_currency).is_none() {
-            out.push(format!("{at}: fee_currency 0 Xu, 1 Xu khóa, 2 Kim"));
+            out.push(format!("{at}: fee_currency phải là {}", Currency::CODES));
         }
         if s.lock_rate.is_some_and(|l| l > LOCK_SCALE) {
             out.push(format!("{at}: lock_rate 0–{LOCK_SCALE}"));

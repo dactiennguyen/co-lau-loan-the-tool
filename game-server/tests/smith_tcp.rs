@@ -101,7 +101,7 @@ async fn smith_flow(store: Arc<dyn Store>, user: &str, name: &str) {
             id,
             Box::new(|p| {
                 let c = &mut p.character;
-                (c.level, c.xu, c.xu_khoa, c.kim) = (60, 100_000, 100_000, 200);
+                (c.level, c.xu, c.kim) = (60, 200_000, 200);
                 p.bag = vec![
                     item(0, 306, 1, 0, false),      // Nhẫn Trơn +0, chưa khoá
                     item(1, stone(1), 5, 0, true),  // Đá cấp 1 ×5 khoá
@@ -155,7 +155,7 @@ async fn smith_flow(store: Arc<dyn Store>, user: &str, name: &str) {
     assert_eq!(opcodes(&got), [s2c::NOTICE, s2c::REFUSED]);
     walk(&mut r, &mut w, SMITH).await;
 
-    // Hỏi giá Nhẫn Trơn +0 với 1 Đá cấp 1: 16%, 10 Xu khóa (open beta); không đổi gì.
+    // Hỏi giá Nhẫn Trơn +0 với 1 Đá cấp 1: 16%, 10 Xu (open beta); không đổi gì.
     let got = exchange(&mut r, &mut w, c2s::SMITH_UPGRADE, &ask).await;
     assert_eq!(opcodes(&got), [s2c::SMITH_QUOTE, s2c::UPGRADE_PREVIEW]);
     // Chỉ số Nhẫn Trơn ở +1 (như s2c/1258): mỗi dòng cộng số cố định của bậc 1, phần gốc không đổi.
@@ -171,12 +171,9 @@ async fn smith_flow(store: Arc<dyn Store>, user: &str, name: &str) {
     let q = quote(&got);
     assert_eq!(
         (q.job, q.ready, q.rate, q.fee, q.fee_currency, q.kim),
-        (0, true, 16, 10, 1, 0)
+        (0, true, 16, 10, 0, 0)
     );
-    assert_eq!(
-        q.text,
-        "Cần: 10 Xu khóa (không đủ sẽ sử dụng cả Xu)\nCần: 0 Kim\nTỉ lệ thành công: 16%"
-    );
+    assert_eq!(q.text, "Cần: 10 Xu\nCần: 0 Kim\nTỉ lệ thành công: 16%");
     assert_eq!(row(&q.preview[0]), (306, 1, 1, true));
 
     let n = smith::roll(&mut dice);
@@ -186,7 +183,7 @@ async fn smith_flow(store: Arc<dyn Store>, user: &str, name: &str) {
     assert_eq!((res.job, res.success), (0, false));
     assert_eq!(res.text, "Nâng cấp thất bại! Nhẫn Trơn");
     assert_eq!(row(&res.items[0]), (306, 1, 0, false));
-    assert_eq!(info(&got).character.xu_khoa, 100_000 - 10);
+    assert_eq!(info(&got).character.xu, 200_000 - 10);
     let s = slots(&got);
     assert_eq!(s.len(), 1);
     assert_eq!(row(s[0].1.as_ref().unwrap()), (stone(1), 4, 0, true));
@@ -203,7 +200,7 @@ async fn smith_flow(store: Arc<dyn Store>, user: &str, name: &str) {
     assert_eq!(res.text, "Nâng cấp thành công! Nhẫn Trơn +1");
     assert_eq!(row(&res.items[0]), (306, 1, 1, true));
     let c = info(&got).character;
-    assert_eq!((c.kim, c.xu_khoa), (195, 100_000 - 20));
+    assert_eq!((c.kim, c.xu), (195, 200_000 - 20));
     assert_eq!(
         daily::read_quest(find(&got, s2c::DAILY_QUEST)),
         Some(QuestInfo::Progress {
@@ -239,17 +236,17 @@ async fn smith_flow(store: Arc<dyn Store>, user: &str, name: &str) {
     .await;
     assert_eq!(quote(&got).text, "Vật phẩm không phù hợp");
 
-    let fuse = client::smith_fuse(true, false, &[(2, 4)]);
+    let fuse = client::smith_fuse(true, &[(2, 4)]);
     let got = exchange(
         &mut r,
         &mut w,
         c2s::SMITH_FUSE,
-        &client::smith_fuse(false, false, &[(2, 4)]),
+        &client::smith_fuse(false, &[(2, 4)]),
     )
     .await;
     assert_eq!(
         quote(&got).text,
-        "Luyện thành Đá cấp 6 Khóa\nCần: 410 Xu khóa (không đủ sẽ sử dụng cả Xu)\nTỉ lệ thành công: 100%"
+        "Luyện thành Đá cấp 6 Khóa\nCần: 410 Xu\nTỉ lệ thành công: 100%"
     );
     smith::roll(&mut dice);
     let got = exchange(&mut r, &mut w, c2s::SMITH_FUSE, &fuse).await;
@@ -258,12 +255,12 @@ async fn smith_flow(store: Arc<dyn Store>, user: &str, name: &str) {
     assert_eq!(res.text, "Luyện đá thành công! Nhận được 1 Đá cấp 6");
     assert_eq!(row(&res.items[0]), (stone(6), 1, 0, true));
     let six = res.items[0].slot;
-    assert_eq!(info(&got).character.xu_khoa, 100_000 - 10 - 10 - 23 - 410);
+    assert_eq!(info(&got).character.xu, 200_000 - 10 - 10 - 23 - 410);
     let got = exchange(
         &mut r,
         &mut w,
         c2s::SMITH_FUSE,
-        &client::smith_fuse(false, true, &[(8, 2)]),
+        &client::smith_fuse(false, &[(8, 2)]),
     )
     .await;
     let q = quote(&got);
@@ -280,7 +277,7 @@ async fn smith_flow(store: Arc<dyn Store>, user: &str, name: &str) {
         &mut r,
         &mut w,
         c2s::SMITH_FUSE,
-        &client::smith_fuse(true, false, &[(six, 1), (1, 1)]),
+        &client::smith_fuse(true, &[(six, 1), (1, 1)]),
     )
     .await;
     assert_eq!(notice(&got), "Tỉ lệ trên 40% mới có thể thực hiện");
@@ -288,7 +285,7 @@ async fn smith_flow(store: Arc<dyn Store>, user: &str, name: &str) {
         &mut r,
         &mut w,
         c2s::SMITH_FUSE,
-        &client::smith_fuse(false, false, &[(1, 1)]),
+        &client::smith_fuse(false, &[(1, 1)]),
     )
     .await;
     assert_eq!(quote(&got).text, "Cần chọn đá số lượng 2 đến 24");
@@ -360,14 +357,13 @@ async fn smith_flow(store: Arc<dyn Store>, user: &str, name: &str) {
             .collect::<Vec<_>>(),
         [
             (0, "Vũ khí [Xu]", 26),
-            (7, "Vũ khí [Xu khóa]", 26),
-            (6, "Dược phẩm", 7),
+            (6, "Dược phẩm", 4),
             (8, "Cửa hàng [Kim]", 27)
         ]
     );
     // Cửa hàng [Kim] chủ game chọn (admin production 12/12): giá mới, mọi dòng ra khoá (lock_rate 10.000).
     let kim_price = |slot: u32| {
-        list.shops[3]
+        list.shops[2]
             .rows
             .iter()
             .find(|r| r.slot == slot)
@@ -375,20 +371,27 @@ async fn smith_flow(store: Arc<dyn Store>, user: &str, name: &str) {
             .price
     };
     assert_eq!((kim_price(301), kim_price(304)), (5, 80));
-    let drugs = &list.shops[2].rows;
+    let drugs = &list.shops[1].rows;
+    assert_eq!(
+        drugs.iter().map(|d| d.slot).collect::<Vec<_>>(),
+        [0, 1, 2, 7],
+        "ba dòng khoá (ô 4, 5, 6) đã bỏ"
+    );
     assert_eq!(
         (
-            drugs[3].slot,
-            drugs[3].name.as_str(),
-            drugs[3].currency,
-            drugs[3].price
+            drugs[0].slot,
+            drugs[0].name.as_str(),
+            drugs[0].currency,
+            drugs[0].price
         ),
-        (4, "Hoàn Linh Dược", 1, 1_000)
+        (0, "Hoàn Linh Dược", 0, 200)
     );
     let got = exchange(&mut r, &mut w, c2s::BUY, &client::buy(106, 6, 4, 3)).await;
+    assert_eq!(notice(&got), "Cửa hàng không có món này");
+    let got = exchange(&mut r, &mut w, c2s::BUY, &client::buy(106, 6, 0, 3)).await;
     assert_eq!(notice(&got), "Bạn vừa mua thành công! 3 Hoàn Linh Dược");
     let bought = slots(&got)[0].1.clone().unwrap();
-    assert_eq!(row(&bought), (0, 3, 0, true));
+    assert_eq!(row(&bought), (0, 3, 0, false));
     let before = info(&got).character;
     let got = exchange(&mut r, &mut w, c2s::BUY, &client::buy(106, 8, 301, 2)).await;
     let bought = slots(&got)[0].1.clone().unwrap();
@@ -404,9 +407,12 @@ async fn smith_flow(store: Arc<dyn Store>, user: &str, name: &str) {
     assert_eq!(notice(&got), "Không đủ Kim để thực hiện");
 
     walk(&mut r, &mut w, TAILOR).await;
+    // Cửa hàng 13 (trả bằng tiền khoá của game gốc) đã bỏ.
     let got = exchange(&mut r, &mut w, c2s::BUY, &client::buy(103, 13, 397, 1)).await;
+    assert_eq!(notice(&got), "Không có cửa hàng này");
+    let got = exchange(&mut r, &mut w, c2s::BUY, &client::buy(103, 5, 391, 1)).await;
     let ring = slots(&got)[0].1.clone().unwrap();
-    assert_eq!((row(&ring), ring.element), ((306, 1, 0, true), 1));
+    assert_eq!((row(&ring), ring.element), ((306, 1, 0, false), 1));
     let got = exchange(&mut r, &mut w, c2s::BUY, &client::buy(103, 4, 140, 2)).await;
     assert_eq!(notice(&got), "Số lượng không chính xác!");
     let got = exchange(&mut r, &mut w, c2s::BUY, &client::buy(103, 4, 140, 1)).await;
@@ -422,13 +428,10 @@ async fn smith_flow(store: Arc<dyn Store>, user: &str, name: &str) {
         (m.name.as_str(), m.text.as_str()),
         ("Hương Lão Trần Bá", "Con muốn đổi gì.")
     );
-    // Chủ game chọn (admin production 12/12); game gốc [Đo] 50.000 Xu, 55.000 Xu khóa.
+    // Chủ game chọn (admin production 12/12); game gốc [Đo] 50.000 Xu. Chỉ còn một lựa chọn.
     assert_eq!(
         m.options,
-        [
-            (0, "50 Kim nhận 100.000 Xu".to_string(), 50, 0, 100_000),
-            (1, "50 Kim nhận 120.000 Xu khóa".to_string(), 50, 1, 120_000)
-        ]
+        [(0, "50 Kim nhận 100.000 Xu".to_string(), 50, 0, 100_000)]
     );
     let got = exchange(
         &mut r,
@@ -437,13 +440,24 @@ async fn smith_flow(store: Arc<dyn Store>, user: &str, name: &str) {
         &client::kim_exchange(102, 1),
     )
     .await;
-    assert_eq!(notice(&got), "Bạn vừa nhận được 120.000 Xu khóa");
-    // Kim: 200 − 5 (Cẩn thận) − 10 (2 Bùa bảo vệ sơ cấp) − 50; Xu khóa: phí 10, 10, 23, 410, 3 Hoàn Linh Dược 3.000,
-    // nhẫn 300.
+    assert_eq!(notice(&got), "Không có lựa chọn này", "lựa chọn 1 đã bỏ");
+    let got = exchange(
+        &mut r,
+        &mut w,
+        c2s::KIM_EXCHANGE,
+        &client::kim_exchange(102, 0),
+    )
+    .await;
+    assert_eq!(notice(&got), "Bạn vừa nhận được 100.000 Xu");
+    // Kim: 200 − 5 (Cẩn thận) − 10 (2 Bùa bảo vệ sơ cấp) − 50; Xu: phí 10, 10, 23, 410, 3 Hoàn Linh Dược 600,
+    // nhẫn 270, Áo Lụa 240, rồi nhận 100.000.
     let c = info(&got).character;
     assert_eq!(
-        (c.kim, c.xu_khoa),
-        (135, 100_000 - 10 - 10 - 23 - 410 - 3_000 - 300 + 120_000)
+        (c.kim, c.xu),
+        (
+            135,
+            200_000 - 10 - 10 - 23 - 410 - 600 - 270 - 240 + 100_000
+        )
     );
     let got = exchange(&mut r, &mut w, c2s::KIM_MENU, &client::kim_menu(103)).await;
     assert_eq!(notice(&got), "Bà Tư Hạnh không đổi Kim");

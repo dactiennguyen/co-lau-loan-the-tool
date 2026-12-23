@@ -21,14 +21,14 @@ namespace Games.Core.SmithNpc
         /// Mã dòng của menu client dựng: không trùng mã dòng của server (0…) và mã dòng menu loại, bậc của
         /// <see cref="CraftMenu"/> (50…, 60…).
         /// </summary>
-        const byte UpgradeMenu = 1, FuseMenu = 2, SplitRow = 3, CharmRow = 5, UpgradeBase = 10, FuseBase = 20;
+        const byte UpgradeMenu = 1, FuseRow = 2, SplitRow = 3, CharmRow = 5, UpgradeBase = 10;
         public const byte CraftRow = 4, SpiritRow = 45;
         const byte WingsRow = 40, GearRow = 41, IceSwordRow = 42, ReelementRow = 43, RingMergeRow = 44, SpiritBase = 46, GearWashRow = 49;
 
         /// <summary>Nút gốc Offline (như menu của server: Nâng cấp, Luyện đá, Ghép bùa, Tách đá, Chế tạo).</summary>
         public static IReadOnlyList<NpcRow> Root { get; } = new[]
         {
-            new NpcRow(UpgradeMenu, ServerTextSpec.Smith.MenuUpgradeRoot), new NpcRow(FuseMenu, ServerTextSpec.Smith.MenuFuseRoot),
+            new NpcRow(UpgradeMenu, ServerTextSpec.Smith.MenuUpgradeRoot), new NpcRow(FuseRow, SmithSpec.MenuFuse),
             new NpcRow(CharmRow, SmithSpec.MenuCharm), new NpcRow(SplitRow, SmithSpec.MenuSplit),
             new NpcRow(CraftRow, CraftSpec.MenuRoot),
         };
@@ -48,7 +48,6 @@ namespace Games.Core.SmithNpc
         public static IReadOnlyList<NpcRow>? Sub(byte id) => id switch
         {
             UpgradeMenu => Rows(UpgradeBase, SmithSpec.MenuUpgrade),
-            FuseMenu => Rows(FuseBase, SmithSpec.MenuFuse),
             CraftRow => CraftRows,
             SpiritRow => SpiritRows,
             _ => null,

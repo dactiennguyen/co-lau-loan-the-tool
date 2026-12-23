@@ -54,7 +54,7 @@ pub struct AlertCounts {
 }
 
 pub trait AlertStore: Send + Sync {
-    /// Tiền (món 40–42) theo (nhân vật, món, nguồn) từ `since_day`; `hour` chỉ tính dòng từ `since_hour`. Không có nguồn
+    /// Tiền (món 40, 42) theo (nhân vật, món, nguồn) từ `since_day`; `hour` chỉ tính dòng từ `since_hour`. Không có nguồn
     /// `admin`.
     fn alert_money(
         &self,

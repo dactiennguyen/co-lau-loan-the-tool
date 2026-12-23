@@ -27,8 +27,7 @@ là của project; lời và luật đếm theo game gốc.
 code = "TANTHU"             # chữ hoa, không dấu cách, tối đa 32 ký tự
 title = "Quà Tân Thủ"       # tiêu đề thư quà
 body = "Chào mừng..."       # nội dung thư (không bắt buộc)
-xu = 0
-xu_khoa = 5000
+xu = 5000
 kim = 0
 items = [[1, 3], [415, 2, false]]  # [mã vật phẩm, số lượng] là món khoá; thêm false là món không khoá (project)
 until = "2026-12-31 22:30"  # lúc kết thúc (giờ Việt Nam); chỉ ghi ngày là dùng được hết ngày đó; bỏ trống là vĩnh viễn

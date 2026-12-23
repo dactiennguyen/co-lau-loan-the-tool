@@ -2,7 +2,7 @@
 
 Hai dòng ở nhóm **Nhân vật** của menu ba gạch, như game gốc 1.2.0/1.2.1: **Đổi tên** (đổi tên nhân vật) và **Ngoại hình** (đổi
 khuôn mặt, kiểu tóc, màu da, màu tóc). Game gốc trả bằng tiền trong game hay bằng **Thẻ** (thẻ nạp); bản làm lại **không có**
-cách trả bằng Thẻ: mỗi việc trả bằng một loại tiền trong game (Kim, Xu hay Xu khóa), loại tiền và giá do quản trị đặt [project
+cách trả bằng Thẻ: mỗi việc trả bằng một loại tiền trong game (Kim hay Xu), loại tiền và giá do quản trị đặt [project
 đặt].
 
 Luật thuần ở `crates/core/src/profile/` (`config.rs` khoá `[profile]`, `messages.rs` lời, `tests.rs`); gói ở
@@ -16,7 +16,7 @@ Luật thuần ở `crates/core/src/profile/` (`config.rs` khoá `[profile]`, `m
 | Khoá | Mặc định | Nghĩa |
 |---|---|---|
 | `rename_enabled` | `false` | Mặc định tắt, chủ game bật ở trang quản trị. Tắt: bấm Đổi tên bị báo "Chức năng đổi tên đang tạm đóng" [project đặt] |
-| `rename_currency` | `2` | Tiền trả khi đổi tên: 0 Xu, 1 Xu khóa, 2 Kim (`wallet::Currency`) [project đặt] |
+| `rename_currency` | `2` | Tiền trả khi đổi tên: 0 Xu, 2 Kim (`wallet::Currency`) [project đặt] |
 | `rename_price` | `100` | Giá mỗi lần đổi tên; 0 là miễn phí; tối đa 1.000.000.000 [project đặt] |
 | `look_enabled` | `false` | Mặc định tắt. Tắt: bấm đổi ngoại hình bị báo "Chức năng đổi ngoại hình đang tạm đóng" [project đặt] |
 | `look_currency` | `2` | Tiền trả khi đổi ngoại hình, như `rename_currency` [project đặt] |
@@ -36,7 +36,7 @@ Từ chối theo thứ tự, mọi lời từ chối là Notice và không trừ
 | `rename_enabled = false` | "Chức năng đổi tên đang tạm đóng" |
 | Tên sai luật: cùng luật với màn tạo nhân vật (`characters::check_name`): sau khi bỏ khoảng trắng hai đầu và chuẩn hoá NFC, 5–15 ký tự, chỉ chữ ASCII và số | lời của tạo nhân vật ("Tên nhân vật từ 5 đến 15 ký tự!"…) |
 | Tên mới **giống hệt** tên đang dùng | "Tên mới phải khác tên hiện tại". Chỉ đổi chữ hoa, thường ("abcde" thành "Abcde") vẫn là đổi, có trả tiền |
-| Không đủ tiền | "Không đủ Kim để thực hiện" (tên tiền theo loại đang đặt: Xu, Xu khóa, Kim) |
+| Không đủ tiền | "Không đủ Kim để thực hiện" (tên tiền theo loại đang đặt: Xu, Kim) |
 | Tên đã có người khác dùng (không phân biệt hoa thường) | "Tên nhân vật đã có người dùng" |
 
 Không bao giờ trừ tiền mà không đổi tên: trừ tiền và ghi tên chạy trong **một transaction** (`act`, khoá dòng nhân vật). Tên trùng
@@ -82,7 +82,7 @@ Không tăng giao thức (vẫn 19): chỉ thêm opcode. Client chỉ gửi Prof
 | Chiều | Gói | Dữ liệu |
 |---|---|---|
 | C2S | 340 Profile | `u8 việc`: 0 hỏi giá (không thêm byte); 1 đổi tên `str tên mới`; 2 đổi ngoại hình `u8 khuôn mặt, u8 kiểu tóc, u8 màu da, u8 màu tóc`. Việc khác, thiếu hay thừa byte: gói sai bố cục (Error, đóng kết nối). Hỏi giá dùng được trong trận |
-| S2C | 340 ProfileInfo | trả việc 0: `u8 đổi tên bật, u8 tiền, u32 giá, u8 ngoại hình bật, u8 tiền, u32 giá` (tiền: 0 Xu, 1 Xu khóa, 2 Kim) |
+| S2C | 340 ProfileInfo | trả việc 0: `u8 đổi tên bật, u8 tiền, u32 giá, u8 ngoại hình bật, u8 tiền, u32 giá` (tiền: 0 Xu, 2 Kim) |
 | S2C | 341 ProfileDone | sau việc 1, 2 làm được: `u8 việc (1, 2), str tên, u8×6 lựa chọn` (tên và khối lựa chọn mới của nhân vật) |
 
 Thứ tự khi đổi được: Notice, CharacterInfo, ProfileDone. Từ chối chỉ có Notice, không có ProfileDone. Vector byte ở
@@ -91,7 +91,7 @@ Thứ tự khi đổi được: Notice, CharacterInfo, ProfileDone. Từ chối 
 ## Trang quản trị
 
 Kinh tế › Cửa hàng & Đổi Kim, tab "Đổi tên & ngoại hình" (`/shops`, khoá `profile`): hai thẻ "Đổi tên" và "Ngoại hình", mỗi thẻ có công tắc bật,
-"Trả bằng" (Xu / Xu khóa / Kim) và "Giá", kèm một dòng luật.
+"Trả bằng" (Xu / Kim) và "Giá", kèm một dòng luật.
 
 ## Deploy
 

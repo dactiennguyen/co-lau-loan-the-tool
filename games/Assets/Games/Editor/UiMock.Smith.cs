@@ -51,7 +51,7 @@ namespace Games.EditorTools
                 "smith-careful" => SmithMode.Careful,
                 "smith-transmute" or "smith-transmute-empty" or "smith-transmute-top" => SmithMode.Transmute,
                 "smith-split" => SmithMode.Split,
-                "smith-fuse" or "smith-batch-ask" or "smith-batch-done" => SmithMode.FuseLock,
+                "smith-fuse" or "smith-batch-ask" or "smith-batch-done" => SmithMode.Fuse,
                 "smith-reelement" => SmithMode.Reelement,
                 "smith-charm" or "smith-charm-empty" or "smith-charm-bag" or "smith-charm-done" or "smith-charm-got" or "smith-charm-list" => SmithMode.CharmMerge,
                 "smith-ring" or "smith-ring-empty" or "smith-ring-quick" or "smith-ring-quick-run" or "smith-ring-quick-done" => SmithMode.RingMerge,
@@ -102,7 +102,9 @@ namespace Games.EditorTools
                     // Ghép nhiều: 70 Đá 1 + 3 Đá 2 khoá (thêm vào túi giả), lên tới cấp cao nhất ghép được.
                     Add(new ItemStack { ItemId = 411, Quantity = 70, Locked = true });
                     Add(new ItemStack { ItemId = 412, Quantity = 3, Locked = true });
-                    s.Money.XuLock = 5000;
+                    s.Money.Xu = 5000;
+                    // Đợt của mock dùng đá khoá (hộp chọn mở sẵn ở nút "Đá khóa").
+                    smith.GetType().GetField("_batchUnlocked", AnyMember).SetValue(smith, false);
                     if (name == "smith-batch-ask") Call(smith, "BatchPressed");
                     else Call(smith, "BatchBegin", 5);
                     break;

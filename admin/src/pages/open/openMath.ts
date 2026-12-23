@@ -16,9 +16,15 @@ export const OPEN_LIMITS = {
   poolItemsMax: 200,
 } as const
 
-/** Tiền: 40 Xu, 41 Xu khóa, 42 Kim. */
-export const MONEY = new Set([40, 41, 42])
-export const CURRENCIES = ['Xu', 'Xu khóa', 'Kim']
+/** Tiền: 40 Xu, 42 Kim. */
+export const MONEY = new Set([40, 42])
+/** Tên loại tiền theo mã của gói tin (`wallet::Currency`): 0 Xu, 2 Kim. */
+export const CURRENCIES: Record<number, string> = { 0: 'Xu', 2: 'Kim' }
+/** Ô chọn loại tiền của phí. */
+export const CURRENCY_OPTIONS = [
+  { value: 0, label: 'Xu' },
+  { value: 2, label: 'Kim' },
+]
 /** % ra của một quà tăng quá bấy nhiêu lần so với mặc định thì tô vàng (như cảnh báo của server). */
 export const RARE_JUMP = 3
 
@@ -45,7 +51,7 @@ export interface Prices {
 export type PriceSource = 'fixed' | 'sell' | 'shop' | 'market' | null
 
 export function priceSource(item: number, names: Map<number, ItemDef>, p: Prices): PriceSource {
-  if (item === 40 || item === 41 || item === 42) return 'fixed'
+  if (item === 40 || item === 42) return 'fixed'
   if ((names.get(item)?.sell ?? 0) > 0) return 'sell'
   if (p.shop.has(item)) return 'shop'
   if (p.market?.has(item)) return 'market'
@@ -63,10 +69,10 @@ export function shopPrices(shops: ShopDef[], kim: number): Map<number, number> {
   return m
 }
 
-/** Giá một đơn vị (Xu): Xu, Xu khóa tính thẳng; Kim theo Đổi Kim; món theo giá mua lại, không có thì giá rẻ nhất ở
+/** Giá một đơn vị (Xu): Xu tính thẳng; Kim theo Đổi Kim; món theo giá mua lại, không có thì giá rẻ nhất ở
  * cửa hàng NPC, không có nữa thì giá trung vị Chợ trời; `null` là chưa có giá nào. */
 export function unitValue(item: number, names: Map<number, ItemDef>, p: Prices): number | null {
-  if (item === 40 || item === 41) return 1
+  if (item === 40) return 1
   if (item === 42) return p.kim
   const sell = names.get(item)?.sell ?? 0
   if (sell > 0) return sell

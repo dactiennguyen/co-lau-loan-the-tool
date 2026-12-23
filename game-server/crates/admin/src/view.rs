@@ -197,7 +197,6 @@ pub struct PlayerRow {
     pub online: bool,
     pub element: u8,
     pub xu: u64,
-    pub xu_khoa: u64,
     pub kim: u64,
     pub gold_bar: u64,
     /// Tài khoản đang bị khoá.
@@ -378,7 +377,6 @@ pub(crate) async fn players(
                 username: s.username,
                 element: s.element,
                 xu: s.xu,
-                xu_khoa: s.xu_khoa,
                 kim: s.kim,
                 gold_bar: s.gold_bar,
                 locked: s.locked_until.is_some_and(|t| now < t),
@@ -650,7 +648,6 @@ pub struct CharacterOut {
     pub exp_to_next: u64,
     pub hp: u32,
     pub xu: u64,
-    pub xu_khoa: u64,
     pub kim: u64,
     pub map: u16,
     pub map_name: String,
@@ -829,7 +826,6 @@ pub fn player_out(cat: &Catalog, a: &Account, p: &Player, now: u64) -> PlayerOut
             exp_to_next: cat.exp_to_next(c.level),
             hp: c.hp,
             xu: c.xu,
-            xu_khoa: c.xu_khoa,
             kim: c.kim,
             map: c.map,
             map_name: cat.map_name(c.map),
@@ -1177,7 +1173,7 @@ pub struct ItemDefOut {
     pub fixed: bool,
 }
 
-/// Tên món như người chơi thấy, kể cả ba loại tiền: lịch sử, đồ rơi, thư ghi tiền là món 40 Xu, 41 Xu khóa, 42 Kim
+/// Tên món như người chơi thấy, kể cả hai loại tiền: lịch sử, đồ rơi, thư ghi tiền là món 40 Xu, 42 Kim
 /// (`wallet::MONEY_*`), không có trong bảng vật phẩm.
 pub(crate) fn item_name(cat: &Catalog, id: u32) -> String {
     match (cat.item(id), Currency::of_item(id)) {
@@ -1186,7 +1182,7 @@ pub(crate) fn item_name(cat: &Catalog, id: u32) -> String {
     }
 }
 
-/// `GET /items?ids=` của tiền (món 40–42): để bảng đồ rơi, lịch sử hiện đúng tên.
+/// `GET /items?ids=` của tiền (món 40, 42): để bảng đồ rơi, lịch sử hiện đúng tên.
 fn money_def(c: Currency) -> ItemDefOut {
     ItemDefOut {
         id: c.item_id(),
@@ -1271,7 +1267,7 @@ fn item_def(cat: &Catalog, i: &game_core::data::ItemDef) -> ItemDefOut {
     }
 }
 
-/// Cả bảng vật phẩm, ba loại tiền (40 Xu, 41 Xu khóa, 42 Kim) đứng đầu: ô chọn món của admin tải một lần rồi lọc,
+/// Cả bảng vật phẩm, hai loại tiền (40 Xu, 42 Kim) đứng đầu: ô chọn món của admin tải một lần rồi lọc,
 /// tìm trong trình duyệt (không giới hạn 50 món như `GET /items?q=`).
 #[utoipa::path(get, path = "/items/all", tag = "Dữ liệu",
     responses((status = 200, body = ApiResponse<Vec<ItemDefOut>>)))]

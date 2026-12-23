@@ -18,10 +18,10 @@ const U8_MAX = 255
 const EFFECT: Record<TacticEffect, string> = {
   none: 'chưa có tác dụng (chỉ lưu cấp)',
   mob_exp: '+% EXP trận thắng quái',
-  map_xu_khoa: '+% Xu khóa nhặt trên bản đồ',
+  map_xu: '+% Xu nhặt trên bản đồ',
   raid_power: '+% sát thương, sinh lực ở Tiễu phỉ, Phỉ tướng',
   raid_turns: '+ lượt Tiễu phỉ mỗi tuần',
-  raid_merit: '+% quân công, Xu khóa cuối Tiễu phỉ',
+  raid_merit: '+% quân công cuối Tiễu phỉ',
   warlord_merit: '+% quân công khi hạ Phỉ tướng (+ lượt Phỉ tướng ở cột lượt)',
   renown: 'cờ viền vàng trên thẻ sứ quân, Chủ soái có danh hiệu Danh tướng (số > 0 là có)',
 }

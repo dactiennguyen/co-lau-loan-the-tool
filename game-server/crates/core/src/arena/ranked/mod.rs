@@ -616,7 +616,7 @@ pub fn daily_key(day: i64) -> String {
     format!("arena:daily:{day}")
 }
 
-/// Thư thưởng ngày của bậc (Hệ Thống, "Quà Đấu trường"; Xu khóa và vật phẩm đều khoá: DT5). `text` dịch người gửi, tiêu
+/// Thư thưởng ngày của bậc (Hệ Thống, "Quà Đấu trường"; vật phẩm khoá: DT5). `text` dịch người gửi, tiêu
 /// đề, nội dung. `None` khi bậc không có quà.
 pub fn daily_mail(
     cat: &Catalog,
@@ -638,7 +638,7 @@ pub fn daily_mail(
         with_fame(text(&body), r.daily_fame, text),
     )
     .with_key(daily_key(day));
-    m.xu_khoa = g.xu_khoa;
+    m.xu = g.xu;
     m.items = g
         .items
         .iter()
@@ -670,8 +670,6 @@ pub struct Winner {
     pub rank: u32,
     /// Số người được xếp hạng của bậc.
     pub ranked: u32,
-    /// Bậc có ít hơn `2 × rank` người được xếp hạng: Xu đổi thành Xu khóa (Luật).
-    pub xu_locked: bool,
 }
 
 /// Người nhận thưởng tuần `week` của bậc: chỉ người được xếp hạng (`weekly_eligible`), xếp như BXH (điểm cao nhất tuần, đạt
@@ -697,7 +695,6 @@ pub fn weekly_winners(
                 id: e.id,
                 rank,
                 ranked: n,
-                xu_locked: n < 2 * rank,
             }
         })
         .collect()
@@ -726,7 +723,7 @@ pub fn weekly_key(week: i64) -> String {
     format!("arena:weekly:{week}")
 }
 
-/// Thư thưởng tuần (Hệ Thống, như thư thưởng ngày; câu chữ project đặt): Xu hay Xu khóa theo luật 2k, vật phẩm đã khoá.
+/// Thư thưởng tuần (Hệ Thống, như thư thưởng ngày; câu chữ project đặt): Xu, vật phẩm đã khoá.
 /// `None` khi hạng không có mốc hay mốc rỗng.
 pub fn weekly_mail(
     cat: &Catalog,
@@ -742,29 +739,17 @@ pub fn weekly_mail(
         return None;
     }
     let range = range_text(bracket);
-    let body = if w.xu_locked && xu > 0 {
-        text(&RankedNotice::WeeklyBodyLocked {
-            rank: w.rank,
-            range,
-            need: 2 * w.rank,
-        })
-    } else {
-        text(&RankedNotice::WeeklyBody {
-            rank: w.rank,
-            range,
-        })
-    };
+    let body = text(&RankedNotice::WeeklyBody {
+        rank: w.rank,
+        range,
+    });
     let mut m = NewMail::system(
         text(&MailText::Sender),
         text(&RankedNotice::WeeklyTitle),
         with_fame(body, t.fame, text),
     )
     .with_key(weekly_key(week));
-    if w.xu_locked {
-        m.xu_khoa = xu;
-    } else {
-        m.xu = xu;
-    }
+    m.xu = xu;
     m.items = items
         .iter()
         .map(|r| MailItem::grant(cat, r.grant()))

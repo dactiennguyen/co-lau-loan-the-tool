@@ -23,8 +23,8 @@ import { keyed, type Keyed } from '@/lib/keyed'
 import { eventOn, milestonesValue } from '@/lib/luckyMilestones'
 import { LuckyMilestones } from './LuckyMilestones'
 
-/** Mã tiền (`wallet::Currency::of_item`): 40 Xu, 41 Xu khóa, 42 Kim; số lượng tới `MONEY_MAX`, bỏ qua khoá. */
-const MONEY = new Set([40, 41, 42])
+/** Mã tiền (`wallet::Currency::of_item`): 40 Xu, 42 Kim; số lượng tới `MONEY_MAX`, bỏ qua khoá. */
+const MONEY = new Set([40, 42])
 const MONEY_MAX = 1_000_000
 const QTY_MAX = 999
 const BATCH_MAX = 10
@@ -220,7 +220,7 @@ export function LuckyFlipPage() {
                 ) : null}
               </span>
             }
-            description={`Giá như Mở hộp: giá cửa hàng mua lại, không có thì giá rẻ nhất ở cửa hàng NPC, không có nữa thì trung vị Chợ trời 30 ngày; Xu, Xu khóa tính thẳng${kim ? `, 1 Kim = ${xu(kim)} Xu` : ''}.${rough ? ' Ước: món chưa có giá nào tính 0, nên số thật cao hơn.' : ''}${missing ? ' Thiếu quyền xem Cửa hàng/Đổi Kim/Chợ trời: Kim, giá cửa hàng NPC hay giá Chợ trời tính 0.' : ''}`}
+            description={`Giá như Mở hộp: giá cửa hàng mua lại, không có thì giá rẻ nhất ở cửa hàng NPC, không có nữa thì trung vị Chợ trời 30 ngày; Xu tính thẳng${kim ? `, 1 Kim = ${xu(kim)} Xu` : ''}.${rough ? ' Ước: món chưa có giá nào tính 0, nên số thật cao hơn.' : ''}${missing ? ' Thiếu quyền xem Cửa hàng/Đổi Kim/Chợ trời: Kim, giá cửa hàng NPC hay giá Chợ trời tính 0.' : ''}`}
           />
         )}
         <ShareHint />

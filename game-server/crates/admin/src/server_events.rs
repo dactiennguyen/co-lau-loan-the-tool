@@ -1,4 +1,4 @@
-//! Sự kiện của cả server (`docs/rules/admin.md#sự-kiện`): mức gốc % Xu khóa, % EXP, % tỉ lệ rơi và lịch bật, tắt.
+//! Sự kiện của cả server (`docs/rules/admin.md#sự-kiện`): mức gốc % Xu, % EXP, % tỉ lệ rơi và lịch bật, tắt.
 //! Mỗi lần đổi lưu cả cấu hình vào `config_versions` (`key = "events"`) và ghi lịch sử thao tác.
 
 use axum::extract::State;
@@ -20,7 +20,7 @@ use super::Admin;
 #[derive(Debug, Clone, Copy, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct PercentsOut {
-    pub xu_khoa_percent: u32,
+    pub xu_percent: u32,
     pub exp_percent: u32,
     pub drop_percent: u32,
 }
@@ -28,7 +28,7 @@ pub struct PercentsOut {
 impl From<Percents> for PercentsOut {
     fn from(p: Percents) -> Self {
         Self {
-            xu_khoa_percent: p.xu_khoa_percent,
+            xu_percent: p.xu_percent,
             exp_percent: p.exp_percent,
             drop_percent: p.drop_percent,
         }
@@ -42,13 +42,13 @@ pub struct ScheduledOut {
     pub name: String,
     pub start_ms: u64,
     pub end_ms: u64,
-    pub xu_khoa_percent: Option<u32>,
+    pub xu_percent: Option<u32>,
     pub exp_percent: Option<u32>,
     pub drop_percent: Option<u32>,
     /// `active` (đang trong giờ), `upcoming`, `past`.
     #[schema(example = "upcoming")]
     pub status: &'static str,
-    /// "Xu khóa ×2, EXP ×1,5".
+    /// "Xu ×2, EXP ×1,5".
     pub summary: String,
 }
 
@@ -61,8 +61,8 @@ pub struct EventsOut {
     pub effective: PercentsOut,
     /// Lịch, theo lúc bắt đầu.
     pub schedule: Vec<ScheduledOut>,
-    /// % Xu khóa của world.toml.
-    pub xu_khoa_default: u32,
+    /// % Xu của world.toml.
+    pub xu_default: u32,
     pub min: u32,
     pub max: u32,
     /// Mã dòng mới nhất trong `config_versions` (0 khi chưa lưu lần nào); gửi lại khi sửa.
@@ -89,7 +89,7 @@ async fn events_out(a: &Admin) -> Result<EventsOut, ApiError> {
             name: e.name.clone(),
             start_ms: e.start_ms,
             end_ms: e.end_ms,
-            xu_khoa_percent: e.xu_khoa_percent,
+            xu_percent: e.xu_percent,
             exp_percent: e.exp_percent,
             drop_percent: e.drop_percent,
             status: if e.active(now) {
@@ -107,7 +107,7 @@ async fn events_out(a: &Admin) -> Result<EventsOut, ApiError> {
         base: cfg.base.into(),
         effective: a.shared.events.effective_at(now).into(),
         schedule,
-        xu_khoa_default: a.shared.cat().ground.xu_khoa_percent,
+        xu_default: a.shared.cat().ground.xu_percent,
         min: *ev::PERCENT.start(),
         max: *ev::PERCENT.end(),
         version,
@@ -180,12 +180,12 @@ async fn save(
 #[serde(rename_all = "camelCase")]
 #[serde(deny_unknown_fields)]
 pub(crate) struct BaseReq {
-    /// % Xu khóa mỗi đống (1–1000; 200 = gấp đôi). Bỏ trống thì giữ.
+    /// % Xu mỗi đống (1–1000; 200 = gấp đôi). Bỏ trống thì giữ.
     #[schema(example = 200)]
-    xu_khoa_percent: Option<u32>,
+    xu_percent: Option<u32>,
     /// % EXP thắng trận (1–1000).
     exp_percent: Option<u32>,
-    /// % tỉ lệ rơi của mỗi dòng rơi (1–1000, chặn ở 100%; trừ dòng chỉ có Xu khóa).
+    /// % tỉ lệ rơi của mỗi dòng rơi (1–1000, chặn ở 100%; trừ dòng chỉ có Xu).
     drop_percent: Option<u32>,
     /// `version` lúc đọc; khác bản mới nhất thì 409.
     version: Option<u64>,
@@ -205,8 +205,8 @@ pub(crate) async fn put_events(
 ) -> ApiResult<EventsOut> {
     let request = serde_json::to_value(&req).unwrap_or_default();
     save(&a, &actor, "events.set", None, request, req.version, |c| {
-        if let Some(v) = req.xu_khoa_percent {
-            c.base.xu_khoa_percent = v;
+        if let Some(v) = req.xu_percent {
+            c.base.xu_percent = v;
         }
         if let Some(v) = req.exp_percent {
             c.base.exp_percent = v;
@@ -223,13 +223,13 @@ pub(crate) async fn put_events(
 #[serde(rename_all = "camelCase")]
 #[serde(deny_unknown_fields)]
 pub(crate) struct ScheduleReq {
-    #[schema(example = "Cuối tuần x2 Xu khóa")]
+    #[schema(example = "Cuối tuần x2 Xu")]
     name: String,
     /// ms Unix.
     start_ms: u64,
     /// ms Unix, sau `startMs`, dài tối đa 31 ngày.
     end_ms: u64,
-    xu_khoa_percent: Option<u32>,
+    xu_percent: Option<u32>,
     exp_percent: Option<u32>,
     drop_percent: Option<u32>,
     /// `version` lúc đọc; khác bản mới nhất thì 409.
@@ -243,7 +243,7 @@ impl ScheduleReq {
             name: self.name.trim().to_string(),
             start_ms: self.start_ms,
             end_ms: self.end_ms,
-            xu_khoa_percent: self.xu_khoa_percent,
+            xu_percent: self.xu_percent,
             exp_percent: self.exp_percent,
             drop_percent: self.drop_percent,
         }

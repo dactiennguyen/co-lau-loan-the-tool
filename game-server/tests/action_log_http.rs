@@ -136,7 +136,7 @@ async fn action_flow(store: Arc<dyn Store>, tag: &str) {
             id,
             Box::new(|p| {
                 let c = &mut p.character;
-                (c.level, c.xu, c.xu_khoa, c.kim) = (60, 100_000, 100_000, 200);
+                (c.level, c.xu, c.kim) = (60, 200_000, 200);
                 p.bag = vec![
                     bag_item(0, 306, 1, false), // Nhẫn Trơn +0
                     bag_item(1, 411, 5, true),  // Đá cấp 1 ×5
@@ -189,7 +189,7 @@ async fn action_flow(store: Arc<dyn Store>, tag: &str) {
             open_row["kind"].clone(),
             open_row["item"].clone(),
             open_row["slot"].clone(),
-            open_row["xuKhoa"].clone(),
+            open_row["xu"].clone(),
             open_row["rate"].clone()
         ),
         (json!("open"), json!(EGG), json!(5), json!(500), Value::Null),
@@ -235,7 +235,7 @@ async fn action_flow(store: Arc<dyn Store>, tag: &str) {
             fail["slot"].clone(),
             fail["rate"].clone(),
             fail["roll"].clone(),
-            fail["xuKhoa"].clone()
+            fail["xu"].clone()
         ),
         (
             json!("upgrade"),

@@ -321,7 +321,7 @@ fn perks_need_three_days_in_the_clan_before_the_lock() {
     tick(&mut b, &cat, at);
     // Vào lúc NOW (6 ngày trước), trước giờ chốt: có quyền lợi.
     let p = b.siege_perks(&cat, 2, at + MINUTE_MS);
-    assert_eq!((p.stone_percent, p.xu_khoa_percent), (25, 0));
+    assert_eq!((p.stone_percent, p.xu_percent), (25, 0));
     // Người vào sau giờ chốt: chưa có.
     let plan = b.apply_to(&actor(3, 100), 1, at + MINUTE_MS).unwrap();
     b.apply(&plan);

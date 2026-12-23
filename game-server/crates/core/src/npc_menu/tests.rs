@@ -234,7 +234,7 @@ fn long_text_wraps_by_words() {
     let help = "Điểm năng động tính theo tuần (bắt đầu 00:00 thứ Hai): Nhận thưởng nhiệm vụ ngày: 5 điểm (tối đa 3 \
                 nhiệm vụ / ngày); Thắng 10 / 20 / 30 trận đánh quái trong ngày: +2 điểm mỗi mốc (quái không quá thấp \
                 so với con); Tham gia Bạch Hổ (cấp 30+): 3 điểm / ngày; Nhiệm vụ Bảo Điển ngày (khi có mùa): 1 điểm \
-                (tối đa 4 / ngày). Đủ 100 điểm: đổi Xu khóa lấy Xu một lần mỗi tuần, hạn mức theo cấp. Mỗi tuần chỉ \
+                (tối đa 4 / ngày). Đủ 100 điểm: đổi Xu lấy Xu một lần mỗi tuần, hạn mức theo cấp. Mỗi tuần chỉ \
                 500 người đổi đầu tiên có suất.";
     let wrapped = wrap(help, LINE_MAX);
     assert!(wrapped.split('\n').all(|l| l.chars().count() <= LINE_MAX));

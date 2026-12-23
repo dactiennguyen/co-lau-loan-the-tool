@@ -122,7 +122,7 @@ namespace Games.EditorTools
             return w;
         }
 
-        static async Task<string> FinishBattle(GameApp app, WorldScreen world, Watch w, Probe p, (long level, long exp, long hp, long xu, long xuKhoa, string raw) before)
+        static async Task<string> FinishBattle(GameApp app, WorldScreen world, Watch w, Probe p, (long level, long exp, long hp, long xu, string raw) before)
         {
             await Until(() => w.F.State == BattleState.Gone || Shown<WorldScreen>(app), 600, "hết trận");
             BattleReward rw = w.F.Reward;
@@ -139,11 +139,11 @@ namespace Games.EditorTools
                 $"sau(cấp {rw.Now.Level}, exp {rw.Now.Exp}, HP {rw.Now.Hp}/{rw.Now.HpMax}), thanh vàng {rw.Before.Points}/{rw.Before.PointsMax}→{rw.Now.Points}/{rw.Now.PointsMax}, rơi [{string.Join(",", rw.From)}]→[{string.Join(",", rw.To)}]";
             Log($"[{w.Name}] HỘP KẾT QUẢ: {box}");
             Log($"[{w.Name}] Reward: {r}");
-            Log($"[{w.Name}] server trước: cấp {before.level} exp {before.exp} HP {before.hp} Xu {before.xu} Xu khóa {before.xuKhoa}; sau: cấp {after.level} exp {after.exp} HP {after.hp} Xu {after.xu} Xu khóa {after.xuKhoa}");
+            Log($"[{w.Name}] server trước: cấp {before.level} exp {before.exp} HP {before.hp} Xu {before.xu}; sau: cấp {after.level} exp {after.exp} HP {after.hp} Xu {after.xu}");
             if (rw != null)
             {
                 bool sameLevel = after.level == before.level;
-                long dExp = after.exp - before.exp, dXu = after.xu - before.xu, dXuKhoa = after.xuKhoa - before.xuKhoa;
+                long dExp = after.exp - before.exp, dXu = after.xu - before.xu;
                 bool expOk = !sameLevel || (rw.Won ? dExp == rw.Exp : true);
                 bool hpOk = rw.Now.Hp == after.hp;
                 bool levelOk = rw.Now.Level == after.level;
@@ -152,7 +152,7 @@ namespace Games.EditorTools
                 long traded = rw.Before.Points + rw.Money - rw.Now.Points;
                 bool moneyOk = traded >= 0 && (rw.Now.PointsMax > 0 ? traded % rw.Now.PointsMax == 0 : traded == 0);
                 string v = expOk && hpOk && levelOk && nowExpOk && moneyOk ? "PASS" : "FAIL";
-                Verdict($"{w.Name}: hộp kết quả so với server {v}: EXP hộp {rw.Exp} / server +{dExp} (cấp {before.level}→{after.level}); điểm thanh vàng hộp {rw.Money} / thanh {rw.Before.Points}→{rw.Now.Points} (mức đầy {rw.Now.PointsMax}, server đã đổi {traded}); server Xu +{dXu}, Xu khóa +{dXuKhoa}; " +
+                Verdict($"{w.Name}: hộp kết quả so với server {v}: EXP hộp {rw.Exp} / server +{dExp} (cấp {before.level}→{after.level}); điểm thanh vàng hộp {rw.Money} / thanh {rw.Before.Points}→{rw.Now.Points} (mức đầy {rw.Now.PointsMax}, server đã đổi {traded}); server Xu +{dXu}; " +
                         $"HP hộp {rw.Now.Hp} / server {after.hp}; exp sau hộp {rw.Now.Exp} / server {after.exp}");
             }
             for (int i = 0; i < 4 && (world.Result != null || await CloseNotice(app)); i++)

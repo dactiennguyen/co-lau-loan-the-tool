@@ -55,8 +55,6 @@ pub struct GiftCode {
     #[serde(default)]
     pub xu: u64,
     #[serde(default)]
-    pub xu_khoa: u64,
-    #[serde(default)]
     pub kim: u64,
     /// `[mã vật phẩm, số lượng]` là món khoá (như thư quà của game gốc); `[mã, số lượng, false]` là món không khoá
     /// (project).
@@ -253,7 +251,7 @@ pub fn redeem(
     }
     let mut m = NewMail::system(text(&MailText::Sender), g.title.clone(), g.body.clone())
         .with_key(mail_key(&g.code));
-    (m.xu, m.xu_khoa, m.kim) = (g.xu, g.xu_khoa, g.kim);
+    (m.xu, m.kim) = (g.xu, g.kim);
     m.items = g
         .items
         .iter()
@@ -346,13 +344,10 @@ pub fn gift_problems(cat: &Catalog, at: &str, g: &GiftCode, out: &mut Vec<String
             out.push(format!("{at}: số lượng vật phẩm {id} phải lớn hơn 0"));
         }
     }
-    if [g.xu, g.xu_khoa, g.kim]
-        .iter()
-        .any(|&v| v > crate::data::XU_MAX)
-    {
+    if [g.xu, g.kim].iter().any(|&v| v > crate::data::XU_MAX) {
         out.push(format!("{at}: tiền tối đa {}", crate::data::XU_MAX));
     }
-    if g.xu == 0 && g.xu_khoa == 0 && g.kim == 0 && g.items.is_empty() {
+    if g.xu == 0 && g.kim == 0 && g.items.is_empty() {
         out.push(format!("{at}: mã không có quà"));
     }
 }

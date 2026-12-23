@@ -1,4 +1,4 @@
-//! Dòng tiền server (docs/rules/admin.md#dòng-tiền-server): mỗi ngày bao nhiêu Xu, Xu khóa, Kim được tạo ra và mất
+//! Dòng tiền server (docs/rules/admin.md#dòng-tiền-server): mỗi ngày bao nhiêu Xu, Kim được tạo ra và mất
 //! đi, theo nguồn của lịch sử đồ (`item_log`), và ai lãi, lỗ nhiều nhất. Đọc lịch sử đồ nên chỉ có `GAME_LOG_DAYS` ngày.
 
 use std::collections::BTreeMap;
@@ -27,12 +27,11 @@ pub(crate) fn window(now: u64, days: u64) -> (i64, u64) {
     (first, (first * DAY_MS - VN_MS).max(0) as u64)
 }
 
-/// `xu`, `xuKhoa`, `kim` (hay mã món 40, 41, 42).
+/// `xu`, `kim` (hay mã món 40, 42).
 pub(crate) fn currency(s: Option<&str>) -> Result<Currency, ApiError> {
     let s = s.map(str::trim).filter(|s| !s.is_empty()).unwrap_or("xu");
     let c = match s {
         "xu" | "40" => Some(Currency::Xu),
-        "xuKhoa" | "41" => Some(Currency::XuKhoa),
         "kim" | "42" => Some(Currency::Kim),
         _ => None,
     };
@@ -46,7 +45,6 @@ pub(crate) fn currency(s: Option<&str>) -> Result<Currency, ApiError> {
 pub(crate) fn currency_key(c: Currency) -> &'static str {
     match c {
         Currency::Xu => "xu",
-        Currency::XuKhoa => "xuKhoa",
         Currency::Kim => "kim",
     }
 }
@@ -56,7 +54,7 @@ pub(crate) fn currency_key(c: Currency) -> &'static str {
 pub(crate) struct EconomyQ {
     /// Số ngày gần nhất, tính cả hôm nay theo giờ Việt Nam (1–`GAME_LOG_DAYS`, mặc định 14).
     days: Option<u64>,
-    /// `xu` (mặc định), `xuKhoa`, `kim`.
+    /// `xu` (mặc định), `kim`.
     currency: Option<String>,
     /// Số người lãi, lỗ nhiều nhất (1–100, mặc định 20).
     top: Option<usize>,
@@ -128,9 +126,9 @@ pub struct EconomyOut {
     pub days: u64,
     /// ms Unix lúc bắt đầu ngày đầu tiên (giờ Việt Nam).
     pub since: u64,
-    /// `xu`, `xuKhoa`, `kim`.
+    /// `xu`, `kim`.
     pub currency: &'static str,
-    /// Mã món của tiền (40, 41, 42).
+    /// Mã món của tiền (40, 42).
     pub item: u32,
     pub name: String,
     pub totals: FlowTotals,

@@ -38,7 +38,7 @@ namespace Games.UI.Screens
 
     public sealed class MoneyState
     {
-        public long Xu, XuLock, Kim;
+        public long Xu, Kim;
     }
 
     /// <summary>Khu đang đứng và số người mỗi khu (cửa sổ Khu, mũi tên khu trên HUD).</summary>

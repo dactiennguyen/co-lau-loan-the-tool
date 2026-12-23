@@ -30,8 +30,8 @@ pub enum TacticEffect {
     None,
     /// +`bonus`% EXP trận thắng quái cho mọi thành viên (Luyện binh).
     MobExp,
-    /// +`bonus`% Xu khóa nhặt trên bản đồ cho mọi thành viên (Lương thảo).
-    MapXuKhoa,
+    /// +`bonus`% Xu nhặt trên bản đồ cho mọi thành viên (Lương thảo).
+    MapXu,
     /// +`bonus`% sinh lực và sát thương của thành viên trong trận ở ải Tiễu phỉ (Trận pháp).
     RaidPower,
     /// +`bonus` lượt Tiễu phỉ mỗi tuần (Tiếp tế).
@@ -347,7 +347,7 @@ pub fn drill_exp_percent(event_percent: u32, drill: u32) -> u32 {
     (event_percent as u64 * (PERCENT + drill as u64) / PERCENT).min(u32::MAX as u64) as u32
 }
 
-/// Lương thảo: Xu khóa thêm khi nhặt `qty` Xu khóa trên bản đồ với `bonus` % (làm tròn xuống).
+/// Lương thảo: Xu thêm khi nhặt `qty` Xu trên bản đồ với `bonus` % (làm tròn xuống).
 pub fn ration_extra(qty: u32, bonus: u32) -> u32 {
     (qty as u64 * bonus as u64 / PERCENT).min(u32::MAX as u64) as u32
 }

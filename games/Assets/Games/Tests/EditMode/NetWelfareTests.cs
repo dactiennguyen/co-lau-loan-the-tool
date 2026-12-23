@@ -21,7 +21,7 @@ namespace Games.Tests
     {
         static WelfareGift G(ulong xu, params (uint id, string name, int qty)[] items)
         {
-            var g = new WelfareGift { XuLock = xu };
+            var g = new WelfareGift { Xu = xu };
             foreach ((uint id, string name, int qty) in items) g.Items.Add(new WelfareGiftItem(id, name, qty));
             return g;
         }
@@ -172,7 +172,7 @@ namespace Games.Tests
                 "sang ngày mới game gốc vẫn giữ sql.k tới khi reset");
             Assert.AreEqual((2026, 11, 20, 30, 0x00040000), (s.Welfare.CheckinYear, s.Welfare.CheckinMonth, s.Welfare.CheckinDay, s.Welfare.CheckinDaysInMonth, s.Welfare.CheckinMask));
             Assert.AreEqual(2, s.Welfare.CheckinRewards.Count);
-            Assert.AreEqual((WelfareView.XuLockItem, 1500, false), (s.Welfare.CheckinRewards[0].ItemId, s.Welfare.CheckinRewards[0].Quantity, s.Welfare.CheckinRewards[0].Locked));
+            Assert.AreEqual((WelfareView.XuItem, 1500, false), (s.Welfare.CheckinRewards[0].ItemId, s.Welfare.CheckinRewards[0].Quantity, s.Welfare.CheckinRewards[0].Locked));
             Assert.AreEqual((416, "Đá cấp 6", 1, true), (s.Welfare.CheckinRewards[1].ItemId, s.Welfare.CheckinRewards[1].Name, s.Welfare.CheckinRewards[1].Quantity, s.Welfare.CheckinRewards[1].Locked));
             CollectionAssert.AreEqual(new long[] { 303, 307, 308, 309 }, s.Welfare.LevelUpMilestones.Select(m => m.Id).ToArray());
             CollectionAssert.AreEqual(new[] { 10, 51, 75, 101 }, s.Welfare.LevelUpMilestones.Select(m => m.Need).ToArray());

@@ -414,21 +414,21 @@ namespace Games.Tests
                 Assert.IsTrue(dialog.Open);
                 CollectionAssert.AreEqual(new[] { "Nâng cấp", "Luyện đá", "Tách đá" }, dialog.Options);
 
-                Button(dialog, 1).onClick.Invoke();
-                CollectionAssert.AreEqual(new[] { (npc, (byte)1) }, picked, "bấm nút gửi mã dòng của nút");
+                Button(dialog, 0).onClick.Invoke();
+                CollectionAssert.AreEqual(new[] { (npc, (byte)0) }, picked, "bấm nút gửi mã dòng của nút");
                 // Như com.mh.sqlf.g: ẩn hộp thoại trước khi gửi, rồi hiện "Vui lòng chờ..." tới khi server trả lời.
                 Assert.IsFalse(dialog.Open, "hộp thoại ẩn khi chờ server");
                 Assert.IsNotNull(UiWait.Current, "hộp chờ sau khi gửi");
                 Assert.AreEqual("Vui lòng chờ...", UiWait.Current.Message);
 
                 view.Entities.ShowSay(npc, "Pháp sư", "Cậu muốn ta giúp việc gì.",
-                    new[] { new NpcRow(0, "Luyện đá [Xu khóa]"), new NpcRow(1, "Luyện đá [Xu]") });
+                    new[] { new NpcRow(0, "Nâng cấp [Thường]"), new NpcRow(1, "Nâng cấp [Cẩn thận]") });
                 Assert.AreSame(dialog, view.Entities.Dialog, "menu con vẽ trong cùng hộp thoại");
                 Assert.IsTrue(dialog.Open);
                 Assert.IsNull(UiWait.Current, "NpcSay tắt hộp chờ");
-                CollectionAssert.AreEqual(new[] { "Luyện đá [Xu khóa]", "Luyện đá [Xu]" }, dialog.Options);
+                CollectionAssert.AreEqual(new[] { "Nâng cấp [Thường]", "Nâng cấp [Cẩn thận]" }, dialog.Options);
                 Assert.IsNull(Find(dialog.Root, "Option 2"), "nút cũ thứ ba đã bỏ");
-                Assert.AreEqual("Luyện đá [Xu]", Button(dialog, 1).GetComponentInChildren<UnityEngine.UI.Text>().text);
+                Assert.AreEqual("Nâng cấp [Cẩn thận]", Button(dialog, 1).GetComponentInChildren<UnityEngine.UI.Text>().text);
 
                 Button(dialog, 0).onClick.Invoke();
                 Assert.AreEqual((npc, (byte)0), picked[1]);

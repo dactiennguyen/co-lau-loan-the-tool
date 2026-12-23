@@ -25,7 +25,6 @@ const CHANGE_LABELS: Record<string, string> = {
   x: 'vị trí',
   y: 'vị trí',
   xu: 'Xu',
-  xuKhoa: 'Xu khóa',
   kim: 'Kim',
   quest: 'nhiệm vụ',
   fame: 'danh vọng',
@@ -44,7 +43,6 @@ interface Values {
   x: number
   y: number
   xu: number
-  xuKhoa: number
   kim: number
   fame: number
   /** Sổ danh hiệu: mỗi dòng một danh hiệu và hạn của nó. */
@@ -66,7 +64,7 @@ export function EditPlayerModal({ open, player, onClose }: { open: boolean; play
   const values = Form.useWatch([], form) as Values | undefined
   const kick = Form.useWatch('kick', form)
   const initial: Partial<Values> = {
-    level: c.level, map: c.map, x: c.x, y: c.y, xu: c.xu, xuKhoa: c.xuKhoa, kim: c.kim, fame: c.fame,
+    level: c.level, map: c.map, x: c.x, y: c.y, xu: c.xu, kim: c.kim, fame: c.fame,
     book: c.titles.map((t) => ({ title: t.title, until: dayjs(t.until) })), title: c.title, kick: false,
   }
   // Danh hiệu cấp được: `title` của các thẻ danh hiệu Đấu Trường (khoá cấu hình `arena`), server chỉ nhận các mã này;
@@ -92,7 +90,6 @@ export function EditPlayerModal({ open, player, onClose }: { open: boolean; play
     if (v.addExp) b.addExp = v.addExp
     if (v.map !== c.map || v.x !== c.x || v.y !== c.y) Object.assign(b, { map: v.map, x: v.x, y: v.y })
     if (v.xu !== c.xu) b.xu = v.xu
-    if (v.xuKhoa !== c.xuKhoa) b.xuKhoa = v.xuKhoa
     if (v.kim !== c.kim) b.kim = v.kim
     if (v.fame !== c.fame) b.fame = v.fame
     // Chỉ gửi phần đổi của sổ: dòng bỏ, dòng mới hay đổi hạn, danh hiệu đang đeo (lib/titleBook.ts).
@@ -129,7 +126,7 @@ export function EditPlayerModal({ open, player, onClose }: { open: boolean; play
       <InputNumber min={0} style={{ width: '100%' }} {...extra} />
     </Form.Item>
   )
-  // Sửa tiền là tặng tiền: cần thêm Tặng đồ/tiền (server từ chối 403 khi gửi xu, xuKhoa, kim mà thiếu quyền).
+  // Sửa tiền là tặng tiền: cần thêm Tặng đồ/tiền (server từ chối 403 khi gửi xu, kim mà thiếu quyền).
   const canGift = useCan('gift')
   const money = { ...numberInputProps, disabled: !canGift }
   const moneyHelp = canGift ? undefined : 'Cần quyền Tặng đồ/tiền để sửa tiền'
@@ -179,9 +176,8 @@ export function EditPlayerModal({ open, player, onClose }: { open: boolean; play
               <Typography.Text style={{ display: 'block', marginTop: -12, marginBottom: 12 }}>{levelText}</Typography.Text>
             </Col>
           )}
-          <Col xs={24} sm={8}>{num('xu', 'Xu', money)}</Col>
-          <Col xs={24} sm={8}>{num('xuKhoa', 'Xu khóa', money)}</Col>
-          <Col xs={24} sm={8}>{num('kim', 'Kim', money)}</Col>
+          <Col xs={24} sm={12}>{num('xu', 'Xu', money)}</Col>
+          <Col xs={24} sm={12}>{num('kim', 'Kim', money)}</Col>
           {moneyHelp && (
             <Col span={24}>
               <Typography.Text type="secondary" style={{ display: 'block', marginTop: -12, marginBottom: 12, fontSize: 12 }}>

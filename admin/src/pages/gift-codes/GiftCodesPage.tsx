@@ -38,7 +38,7 @@ import { GiftTimeCell } from './GiftTime'
 
 const CODE_MAX = 32
 
-const empty = (): GiftCode => ({ code: '', title: '', body: '', xu: 0, xu_khoa: 0, kim: 0, items: [], min_level: 0 })
+const empty = (): GiftCode => ({ code: '', title: '', body: '', xu: 0, kim: 0, items: [], min_level: 0 })
 
 function CodeModal({
   value,

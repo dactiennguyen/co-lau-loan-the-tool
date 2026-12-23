@@ -49,7 +49,7 @@ pub(crate) struct GoldBarExchangeOut {
     /// `first`: lần đầu của tài khoản trong kỳ; `next`: các lần sau.
     #[schema(example = "first")]
     tier: &'static str,
-    /// 0 Xu, 1 Xu khóa, 2 Kim.
+    /// 0 Xu, 2 Kim.
     currency: u8,
     amount: u64,
     /// Mức đầy đã dùng.

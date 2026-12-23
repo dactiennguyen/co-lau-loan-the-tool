@@ -31,8 +31,8 @@ export function FriendsTab({ id }: { id: number }) {
   )
 }
 
-function Gifts({ xu = 0, xuKhoa = 0, kim = 0, items }: { xu?: number; xuKhoa?: number; kim?: number; items: Item[] }) {
-  const money = [xu ? `${formatCount(xu)} Xu` : '', xuKhoa ? `${formatCount(xuKhoa)} Xu khóa` : '', kim ? `${formatCount(kim)} Kim` : ''].filter(Boolean)
+function Gifts({ xu = 0, kim = 0, items }: { xu?: number; kim?: number; items: Item[] }) {
+  const money = [xu ? `${formatCount(xu)} Xu` : '', kim ? `${formatCount(kim)} Kim` : ''].filter(Boolean)
   if (!money.length && !items.length) return <Typography.Text type="secondary">—</Typography.Text>
   return (
     <Space orientation="vertical" size={2}>
@@ -45,7 +45,7 @@ function Gifts({ xu = 0, xuKhoa = 0, kim = 0, items }: { xu?: number; xuKhoa?: n
 }
 
 function mailState(m: MailRow, now: number) {
-  const gift = m.xu || m.xuKhoa || m.kim || m.items.length
+  const gift = m.xu || m.kim || m.items.length
   if (m.expiresAt != null && now >= m.expiresAt) return <Tag>hết hạn</Tag>
   if (gift && m.claimed) return <Tag color="green">đã nhận quà</Tag>
   if (gift) return <Tag color="gold">chưa nhận quà</Tag>
@@ -84,7 +84,7 @@ export function MailsTab({ id }: { id: number }) {
                   { title: 'Người gửi', dataIndex: 'sender', width: 140 },
                   { title: 'Tiêu đề', dataIndex: 'title', render: (v: string) => <Typography.Text strong>{v}</Typography.Text> },
                   { title: 'Nội dung', dataIndex: 'body', render: body },
-                  { title: 'Quà', key: 'gift', render: (_, m) => <Gifts xu={m.xu} xuKhoa={m.xuKhoa} kim={m.kim} items={m.items} /> },
+                  { title: 'Quà', key: 'gift', render: (_, m) => <Gifts xu={m.xu} kim={m.kim} items={m.items} /> },
                   { title: 'Trạng thái', key: 'state', width: 130, render: (_, m) => mailState(m, now) },
                 ]}
               />

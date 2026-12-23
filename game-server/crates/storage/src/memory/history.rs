@@ -151,7 +151,7 @@ impl HistoryStore for MemoryStore {
 
     fn drop_stats(&self, since: u64) -> BoxFuture<'_, Result<Vec<DropStat>, StoreError>> {
         let h = self.history.lock().unwrap();
-        // (quái, % rơi, % Xu khóa) → (số trận, món → (tổng, tổng bình phương, số trận có)).
+        // (quái, % rơi, % Xu) → (số trận, món → (tổng, tổng bình phương, số trận có)).
         type Items = BTreeMap<u32, (u64, u64, u64)>;
         let mut groups: BTreeMap<(u32, u32, u32), (u64, Items)> = BTreeMap::new();
         for b in h
@@ -160,7 +160,7 @@ impl HistoryStore for MemoryStore {
             .filter(|b| b.at >= since && b.result == RESULT_WON && b.rolled)
         {
             let g = groups
-                .entry((b.mob_id, b.drop_percent, b.xu_khoa_percent))
+                .entry((b.mob_id, b.drop_percent, b.xu_percent))
                 .or_default();
             g.0 += 1;
             let mut per: BTreeMap<u32, u64> = BTreeMap::new();
@@ -177,10 +177,10 @@ impl HistoryStore for MemoryStore {
         let out = groups
             .into_iter()
             .map(
-                |((mob_id, drop_percent, xu_khoa_percent), (battles, items))| DropStat {
+                |((mob_id, drop_percent, xu_percent), (battles, items))| DropStat {
                     mob_id,
                     drop_percent,
-                    xu_khoa_percent,
+                    xu_percent,
                     battles,
                     items: items
                         .into_iter()
@@ -281,7 +281,6 @@ impl HistoryStore for MemoryStore {
                 rate_sq_sum: 0,
                 rated_success: 0,
                 xu: 0,
-                xu_khoa: 0,
                 kim: 0,
             });
             let ok = a.result == ActionResult::Success;
@@ -296,7 +295,6 @@ impl HistoryStore for MemoryStore {
                 g.rated_success += ok as u64;
             }
             g.xu += a.spent.xu;
-            g.xu_khoa += a.spent.xu_khoa;
             g.kim += a.spent.kim;
         }
         let out = groups.into_values().collect();

@@ -21,7 +21,7 @@ test('lỗi từng ô như server', () => {
   assert.deepEqual(e[0], { item: 'Món không có' })
   assert.deepEqual(Object.keys(e[1]).sort(), ['points', 'qty', 'slots', 'weekly'])
   assert.equal(e[2].item, 'Trùng món với dòng trên')
-  assert.equal(e[2].points, '1–100 (điểm cần)')
+  assert.equal(e[2].points, '1–100 (trần điểm tuần)')
   assert.equal(e[2].xu, '0–1.000.000.000.000')
   assert.equal(e[1].xu, undefined, 'thiếu xu là 0, hợp lệ')
   assert.equal(e[3].qty, '1–1', 'món không xếp chồng chỉ 1')

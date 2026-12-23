@@ -158,7 +158,7 @@ fun CraftRow(craft: Craft) = Panel {
         Text(craft.name, style = MaterialTheme.typography.titleSmall)
         TagRow {
             if (craft.level > 1) LevelTag(craft.level)
-            if (craft.xu > 0) Tag("${money(craft.xu)} ${if (craft.lockedXu) "Xu khóa" else "Xu"}")
+            if (craft.xu > 0) Tag("${money(craft.xu)} Xu")
         }
         FlowRow(
             Modifier.fillMaxWidth(),

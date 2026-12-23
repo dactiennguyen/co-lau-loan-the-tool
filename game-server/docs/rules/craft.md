@@ -31,17 +31,17 @@ client cũ gửi Craft 16 thì nhận "Không có công thức này".
 
 | Mã | Món | Nguyên liệu mỗi lần | Phí Bậc I / II / III | Cấp cần | Tỉ lệ | Món ra |
 |---|---|---|---|---|---|---|
-| 1–3 | Nón Bậc I, II, III | 24 Da + 24 Linh Thạch Bậc 1, 2, 3 | 1.710 Xu khóa hoặc Xu / 18.900 Xu / 64.300 Xu | 21, 51, 101 | 100% | một Nón ngẫu nhiên cấp 21, 51, 101 |
+| 1–3 | Nón Bậc I, II, III | 24 Da + 24 Linh Thạch Bậc 1, 2, 3 | 1.710 Xu / 18.900 Xu / 64.300 Xu | 21, 51, 101 | 100% | một Nón ngẫu nhiên cấp 21, 51, 101 |
 | 24 | Nón Bậc IV (project đặt) | 48 Da Bậc 4 + 48 Linh Thạch Bậc 4 | 300.000 Xu (chỉ Xu) | 151 | 100% | một Nón cấp 151 đúng giới của 6 bộ 151 (750–797) |
-| 4–6 | Áo Bậc I, II, III | 24 Da + 24 Gỗ | 1.890 Xu khóa hoặc Xu / 20.800 Xu / 70.700 Xu | như trên | 100% | một Áo |
+| 4–6 | Áo Bậc I, II, III | 24 Da + 24 Gỗ | 1.890 Xu / 20.800 Xu / 70.700 Xu | như trên | 100% | một Áo |
 | 29 | Áo Bậc IV (project đặt; mã 25 trước 12/12) | 48 Da Bậc 4 + 48 Gỗ Bậc 4 | 300.000 Xu (chỉ Xu) | 151 | 100% | một Áo cấp 151 đúng giới của 6 bộ 151 |
-| 7–9 | Vũ khí Bậc I, II, III | 24 Quặng + 24 Gỗ | 2.400 Xu khóa hoặc Xu / 26.500 Xu / 90.000 Xu | như trên | 100% | một Vũ khí |
+| 7–9 | Vũ khí Bậc I, II, III | 24 Quặng + 24 Gỗ | 2.400 Xu / 26.500 Xu / 90.000 Xu | như trên | 100% | một Vũ khí |
 | 23 | Vũ khí Bậc IV (project đặt 11/12; số theo admin production 13/12) | 48 Quặng Bậc 4 + 48 Gỗ Bậc 4 | 300.000 Xu (chỉ Xu) | 151 | 100% | một vũ khí ngẫu nhiên cấp 151 như Bậc I–III |
-| 10–12 | Nhẫn Bậc I, II, III | 24 Quặng + 24 Linh Thạch | 2.140 Xu khóa hoặc Xu / 23.700 Xu / 80.400 Xu | như trên | 100% | một Nhẫn |
+| 10–12 | Nhẫn Bậc I, II, III | 24 Quặng + 24 Linh Thạch | 2.140 Xu / 23.700 Xu / 80.400 Xu | như trên | 100% | một Nhẫn |
 | 26 | Nhẫn Bậc IV (project đặt) | 48 Quặng Bậc 4 + 48 Linh Thạch Bậc 4 | 300.000 Xu (chỉ Xu) | 151 | 100% | một Nhẫn cấp 151 của 6 bộ 151 (chung hai giới; không ra Nhẫn Luyện Ngục 748, 749) |
-| 17–19 | Giày Bậc I, II, III | 24 Da + 24 Gỗ | 1.890 Xu khóa hoặc Xu / 20.800 Xu / 70.700 Xu | như trên | 100% | một Giày |
+| 17–19 | Giày Bậc I, II, III | 24 Da + 24 Gỗ | 1.890 Xu / 20.800 Xu / 70.700 Xu | như trên | 100% | một Giày |
 | 27 | Giày Bậc IV (project đặt) | 48 Da Bậc 4 + 48 Gỗ Bậc 4 | 300.000 Xu (chỉ Xu) | 151 | 100% | một Giày cấp 151 đúng giới của 6 bộ 151 |
-| 20–22 | Dây chuyền Bậc I, II, III | 24 Quặng + 24 Linh Thạch | 2.140 Xu khóa hoặc Xu / 23.700 Xu / 80.400 Xu | như trên | 100% | một Dây chuyền |
+| 20–22 | Dây chuyền Bậc I, II, III | 24 Quặng + 24 Linh Thạch | 2.140 Xu / 23.700 Xu / 80.400 Xu | như trên | 100% | một Dây chuyền |
 | 28 | Dây chuyền Bậc IV (project đặt) | 48 Quặng Bậc 4 + 48 Linh Thạch Bậc 4 | 300.000 Xu (chỉ Xu) | 151 | 100% | một Dây Chuyền cấp 151 của 6 bộ 151 (chung hai giới) |
 | 13, 14 | Cánh Tiên, Cánh Quỷ | 1 Lông Vũ / Vuốt Quỷ + 100 Kim Thạch + 100 Huyết Thạch | không | | 100% (chủ game chọn; game gốc 50%) | Cánh Tiên / Cánh Quỷ |
 | 25 | Băng Kiếm (mã 15 trước 12/12, đổi theo admin production) | 50 Huyết Thạch + 50 Kim Thạch + 50 Băng Tâm (project đặt 12/12; trước đó 20 + 30 + 30) | không | | 100% | Băng Kiếm Sử Thi, hệ nhân vật, chỉ số cố định theo hệ (tấn công 32, chỉ số hệ 22, bốn chỉ số còn lại 1) |
@@ -53,11 +53,11 @@ Lông Vũ 13, Vuốt Quỷ 14, Băng Tâm 21.
   liệu Giày như Áo, Dây chuyền như Nhẫn. Cấp 51, 101 của Bậc II, III đo được khi chế (O1: "Cần đạt cấp 51 mới chế tạo được
   Áo Bậc II"); Bậc I chỉ có nhãn "Bậc I (Lv 21)" [Đo CR1], lời từ chối dưới cấp 21 chưa đo. Server lấy đúng 24 mỗi loại,
   cộng mọi chồng trong túi.
-- **Phí Bậc I**: "Xu khóa hoặc Xu" [Đo CR1 menu và cửa sổ]; Bậc II, III chỉ Xu. **Project đặt (OPEN)**: trả bằng Xu khóa
-  nếu Xu khóa đủ cả phí, không thì bằng Xu (như "khoá dùng trước" của cánh, Băng Kiếm); không trộn hai loại, nên thiếu
-  cả hai (mỗi loại không đủ một mình) thì từ chối. CR1 chưa chế nên chưa biết game gốc trả loại nào trước hay có trộn không.
-- **Khoá**: "Dùng Xu khóa thì trang bị chế ra khoá giao dịch" [Đo CR1 menu] → trả Xu khóa thì món ra khoá. Trả Xu thì món
-  ra chưa khoá [Đo O1, trước cập nhật]. Nguyên liệu trang bị đang khoá có làm món ra khoá không: chưa đo (OPEN, server: không).
+- **Phí**: mọi bậc chỉ trả Xu; thiếu Xu thì từ chối như thiếu nguyên liệu. Game gốc cho Bậc I trả bằng một loại tiền khoá
+  riêng (khi đó món ra khoá) hoặc Xu [Đo CR1 menu và cửa sổ]; bản này đã bỏ loại tiền đó.
+- **Khoá**: món ra khoá theo `lock_rate` (hay `locked`) của công thức, hoặc khi lấy phải bản khoá của nguyên liệu trong
+  `lock_from`; không có thì ra chưa khoá [Đo O1: trả Xu thì món ra chưa khoá]. Bậc I của world.toml đặt `lock_rate = 7000`
+  (chủ game). Nguyên liệu trang bị đang khoá có làm món ra khoá không: chưa đo (OPEN, server: không).
 - Món ra: một trang bị ngẫu nhiên của ô đó ở cấp mặc của bậc, **đúng giới tính** nhân vật [Đoán], hệ ngẫu nhiên, phẩm
   chất Hiếm 40%, Quý 40%, Sử Thi 20% cho Bậc I–III (`quality_weights = [0, 4000, 4000, 2000]`, chủ game chọn trong admin,
   world.toml theo từ 12/12; trước đó Quý [Đoán: một mẫu O1 Quý] hay 10% Sử Thi = `[0, 0, 90, 10]`), Bậc IV cũng vậy (cả
@@ -123,7 +123,7 @@ Craft, nên client (`games/…/Core/Craft/CraftBench.cs`) tự dựng chữ và 
 
 - Số ô [Đo CR1]: trang bị 2, cánh 5, Băng Kiếm 5.
 - Chữ lúc mở đếm **tổng mọi chồng** trong túi ("Nón Bậc II\nDa Bậc 2: 2997/24\nLinh Thạch Bậc 2: 3996/24\nXu: 18.900");
-  Bậc I ghi "Xu khóa hoặc Xu: 1.710". Sau khi đặt một chồng, nguyên liệu đó ghi số của **chồng đã đặt** ("Da Bậc 2:
+  Bậc I cũng ghi "Xu: 1.710". Sau khi đặt một chồng, nguyên liệu đó ghi số của **chồng đã đặt** ("Da Bậc 2:
   999/24"), nguyên liệu chưa đặt vẫn ghi tổng [Đo CR1, cửa sổ trang bị]. Cánh, Băng Kiếm dùng cùng cách (OPEN: CR1 chỉ
   đặt chồng ở cửa sổ trang bị).
 - Đặt thêm một chồng cùng loại khi các chồng đã đặt đủ số: "Đã đủ nguyên liệu cần thiết\n" + chữ cửa sổ [Đo CR1]. Khi chồng
@@ -131,9 +131,10 @@ Craft, nên client (`games/…/Core/Craft/CraftBench.cs`) tự dựng chữ và 
 - Cửa sổ Băng Kiếm: đặt Băng Tâm khi cả túi chưa đủ số công thức (50 từ 12/12) thì "Cần 50 Băng Tâm (đang có 2)" [Đo CR1
   lời, khi đó công thức cần 20] và không đặt
   (project đặt: CR1 chỉ thấy `s2c/1256`, không biết chồng có vào ô không).
-- Sẵn sàng: mỗi nguyên liệu có các chồng đã đặt cộng lại đủ số, và đủ phí (Bậc I: Xu khóa hoặc Xu, mỗi loại đủ một mình).
-- Lời menu một loại [Đo CR1]: "Chế tạo Nhẫn cần:\nBậc I: Quặng Bậc 1 x24, Linh Thạch Bậc 1 x24, 2.140 Xu khóa hoặc Xu\nBậc
-  II: … 23.700 Xu\nBậc III: … 80.400 Xu\nDùng Xu khóa thì trang bị chế ra khoá giao dịch". Menu mỗi loại thêm dòng Bậc IV
+- Sẵn sàng: mỗi nguyên liệu có các chồng đã đặt cộng lại đủ số, và đủ Xu cho phí.
+- Lời menu một loại [Đo CR1]: "Chế tạo Nhẫn cần:\nBậc I: Quặng Bậc 1 x24, Linh Thạch Bậc 1 x24, 2.140 …\nBậc
+  II: … 23.700 Xu\nBậc III: … 80.400 Xu" (game gốc ghi thêm cách trả Bậc I bằng tiền khoá và câu về đồ ra khoá; bản này bỏ,
+  Bậc I ghi "2.140 Xu"). Menu mỗi loại thêm dòng Bậc IV
   trước dòng cuối (Vũ khí "Bậc IV: Quặng Bậc 4 x48, Gỗ Bậc 4 x48, 300.000 Xu", Nhẫn "Bậc IV: Quặng Bậc 4 x48, Linh Thạch Bậc 4
   x48, 300.000 Xu"…) và nút "Bậc IV (Lv 151)"; cửa sổ ghi "Vũ khí Bậc IV\nQuặng Bậc 4: N/48\nGỗ Bậc 4: N/48\nXu: 300.000"
   (project đặt, cùng cách dựng chữ như các bậc đo được; test
@@ -149,8 +150,7 @@ id = 10
 group = 0                                  # 0 trang bị, 1 cánh, 2 Băng Kiếm
 name = "Nhẫn Bậc I"
 inputs = [[598, 24], [610, 24]]            # [mã, số] mỗi lần
-xu = 2140                                  # phí mỗi lần
-xu_khoa = true                             # phí trả Xu khóa hoặc Xu (Xu khóa thì món ra khoá)
+xu = 2140                                  # phí mỗi lần, trả Xu
 level = 21                                 # cấp nhân vật cần
 output = { slot = "ring", level = 21 }     # hay { item = 393, qty = 1 }, hay { item = 292, roll = true }
 quality_weights = [0, 0, 90, 10]           # trọng số Thường, Hiếm, Quý, Sử Thi (tỉ lệ = trọng số / tổng)
@@ -165,7 +165,7 @@ quality_weights = [0, 0, 90, 10]           # trọng số Thường, Hiếm, Qu�
   không cố định (server kiểm khi nạp cấu hình).
 - `lock_rate = 3000` (project đặt 10/12 theo yêu cầu người dùng): tỉ lệ món ra khoá, phần vạn (10 000 = luôn khoá, 0 =
   không khoá). Trống thì theo `locked`. Chỉ bốc khi tỉ lệ lưng chừng và chế thành công, nên công thức luôn khoá / không
-  khoá giữ nguyên chuỗi số ngẫu nhiên. Trả Xu khóa hay lấy phải bản khoá của `lock_from` thì vẫn luôn khoá.
+  khoá giữ nguyên chuỗi số ngẫu nhiên. Lấy phải bản khoá của `lock_from` thì vẫn luôn khoá.
 - `quality_weights = [Thường, Hiếm, Quý, Sử Thi]` (project đặt 10/12 theo yêu cầu người dùng): khi chế thành công, trang bị
   ra bốc phẩm chất theo trọng số, tỉ lệ = trọng số / tổng (admin lưu theo điểm phần vạn, 100% = 10 000). Bốc từ phẩm cao
   xuống bằng một số dưới tổng trọng số; chỉ lấy số ngẫu nhiên khi có hơn một phẩm chất. Toàn 0 (hay không khai): dùng bản cũ
@@ -195,7 +195,7 @@ quality_weights = [0, 0, 90, 10]           # trọng số Thường, Hiếm, Qu�
   chỉ số, bộ không trùng chỉ số; mọi số 1–100 000, `min` ≤ `max`. Admin: Chế tạo › Băng Kiếm › Món ra.
 
 Lúc khởi động server kiểm: mã không trùng, có tên, nhóm 0..=2, 1–8 nguyên liệu có thật (×1–999), phí ≤ `XU_MAX`,
-`xu_khoa` cần phí > 0, `lock_from` phải là nguyên liệu của công thức, tỉ lệ 1–100, phẩm chất 0..=3, món ra đúng một trong
+`lock_from` phải là nguyên liệu của công thức, tỉ lệ 1–100, phẩm chất 0..=3, món ra đúng một trong
 `item` (có thật) và `slot` (có trang bị không cố định của ô và cấp đó). Bản sửa `crafts` đã lưu từ trước bản CR1 (có
 trường `repeat`) không còn đọc được: server bỏ qua, chạy bảng của world.toml và báo ở `GET /config` (`invalid`).
 

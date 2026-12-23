@@ -71,7 +71,7 @@ export const ITEM_GROUPS_DEFAULT: ItemGroup[] = [
   { key: 'nguyen_lieu_3', name: 'Nguyên liệu Bậc 3', items: [594, 600, 606, 612] },
   { key: 'linh_chau', name: 'Linh Châu', items: [18, 19, 20] },
   { key: 'trung_thu', name: 'Trứng thú', items: [10003, 10004] },
-  { key: 'tien', name: 'Tiền', items: [41, 40] },
+  { key: 'tien', name: 'Tiền', items: [40] },
   { key: 'bao_ruong', name: 'Bảo rương', items: [720, 721, 722, 730, 642] },
 ]
 
@@ -84,7 +84,6 @@ export const AUTO_DEFAULT: AutoRules = {
 export const ACTIVITY_DEFAULT: ActivityRules = {
   "boss_level": 30,
   "boss_points": 3,
-  "cost_percent": 110,
   "items": [
     {
       "item": 415,
@@ -100,14 +99,12 @@ export const ACTIVITY_DEFAULT: ActivityRules = {
   "npc": 102,
   "quest_max": 3,
   "quest_points": 5,
-  "slots": 500,
   "win_points": 2,
   "win_steps": [
     10,
     20,
     30
-  ],
-  "xu_per_10_levels": 1000
+  ]
 }
 
 export const ARENA_DEFAULT: ArenaRules = {
@@ -154,7 +151,7 @@ export const ARENA_DEFAULT: ArenaRules = {
             3
           ]
         ],
-        "xu_khoa": 800
+        "xu": 800
       },
       {
         "items": [
@@ -163,7 +160,7 @@ export const ARENA_DEFAULT: ArenaRules = {
             3
           ]
         ],
-        "xu_khoa": 1300
+        "xu": 1300
       },
       {
         "items": [
@@ -172,7 +169,7 @@ export const ARENA_DEFAULT: ArenaRules = {
             3
           ]
         ],
-        "xu_khoa": 2000
+        "xu": 2000
       },
       {
         "items": [
@@ -181,7 +178,7 @@ export const ARENA_DEFAULT: ArenaRules = {
             3
           ]
         ],
-        "xu_khoa": 2800
+        "xu": 2800
       }
     ],
     "days": [
@@ -570,9 +567,9 @@ export const ARENA_DEFAULT: ArenaRules = {
     ]
   },
   "reward_label": "Thưởng",
-  "reward_text": "Thưởng ngày: đánh đủ 3 trận trong một phiên, hết phiên nhận qua thư:\n- Bậc 30-50: 800 Xu khóa, 3 Lệnh bài\n- Bậc 51-100: 1.300 Xu khóa, 3 Lệnh bài\n- Bậc 101-150: 2.000 Xu khóa, 3 Lệnh bài\n- Bậc 151+: 2.800 Xu khóa, 3 Lệnh bài\nMỗi ngày thêm 10 danh vọng.\n\nThưởng tuần: chốt sau phiên thứ Bảy, cần đủ 15 trận và gặp ít nhất 5 đối thủ khác nhau. Top 10 mỗi bậc nhận Xu theo hạng:\n- Bậc 30-50: hạng 1 30.000 Xu, hạng 2 25.000 Xu, hạng 3 20.000 Xu, hạng 4-5 15.000 Xu, hạng 6-10 10.000 Xu\n- Bậc 51-100: hạng 1 50.000 Xu, hạng 2 40.000 Xu, hạng 3 30.000 Xu, hạng 4-5 25.000 Xu, hạng 6-10 20.000 Xu\n- Bậc 101-150: hạng 1 80.000 Xu, hạng 2 60.000 Xu, hạng 3 50.000 Xu, hạng 4-5 40.000 Xu, hạng 6-10 30.000 Xu\n- Bậc 151+: hạng 1 100.000 Xu, hạng 2 80.000 Xu, hạng 3 70.000 Xu, hạng 4-5 60.000 Xu, hạng 6-10 50.000 Xu\nMọi bậc kèm Lệnh bài Lôi Đài và danh vọng:\n- Hạng 1: 40 Lệnh bài, 100 danh vọng\n- Hạng 2: 30 Lệnh bài, 60 danh vọng\n- Hạng 3: 20 Lệnh bài, 40 danh vọng\n- Hạng 4-5: 15 Lệnh bài, 30 danh vọng\n- Hạng 6-10: 10 Lệnh bài, 20 danh vọng\nHạng 1 đến 3 còn có Kim Thạch (từ bậc 51-100 thêm Huyết Thạch), hạng 1 thêm trứng, kèm thẻ danh hiệu Đấu trường 7 ngày.\nHạng k nhận Xu khi bậc có từ 2k người được xếp hạng, ít hơn thì nhận cùng số Xu khóa.\nLệnh bài đổi vật phẩm ở Thương nhân Lôi Đài.",
+  "reward_text": "Thưởng ngày: đánh đủ 3 trận trong một phiên, hết phiên nhận qua thư:\n- Bậc 30-50: 800 Xu, 3 Lệnh bài\n- Bậc 51-100: 1.300 Xu, 3 Lệnh bài\n- Bậc 101-150: 2.000 Xu, 3 Lệnh bài\n- Bậc 151+: 2.800 Xu, 3 Lệnh bài\nMỗi ngày thêm 10 danh vọng.\n\nThưởng tuần: chốt sau phiên thứ Bảy, cần đủ 15 trận và gặp ít nhất 5 đối thủ khác nhau. Top 10 mỗi bậc nhận Xu theo hạng:\n- Bậc 30-50: hạng 1 30.000 Xu, hạng 2 25.000 Xu, hạng 3 20.000 Xu, hạng 4-5 15.000 Xu, hạng 6-10 10.000 Xu\n- Bậc 51-100: hạng 1 50.000 Xu, hạng 2 40.000 Xu, hạng 3 30.000 Xu, hạng 4-5 25.000 Xu, hạng 6-10 20.000 Xu\n- Bậc 101-150: hạng 1 80.000 Xu, hạng 2 60.000 Xu, hạng 3 50.000 Xu, hạng 4-5 40.000 Xu, hạng 6-10 30.000 Xu\n- Bậc 151+: hạng 1 100.000 Xu, hạng 2 80.000 Xu, hạng 3 70.000 Xu, hạng 4-5 60.000 Xu, hạng 6-10 50.000 Xu\nMọi bậc kèm Lệnh bài Lôi Đài và danh vọng:\n- Hạng 1: 40 Lệnh bài, 100 danh vọng\n- Hạng 2: 30 Lệnh bài, 60 danh vọng\n- Hạng 3: 20 Lệnh bài, 40 danh vọng\n- Hạng 4-5: 15 Lệnh bài, 30 danh vọng\n- Hạng 6-10: 10 Lệnh bài, 20 danh vọng\nHạng 1 đến 3 còn có Kim Thạch (từ bậc 51-100 thêm Huyết Thạch), hạng 1 thêm trứng, kèm thẻ danh hiệu Đấu trường 7 ngày.\nLệnh bài đổi vật phẩm ở Thương nhân Lôi Đài.",
   "rules_label": "Luật",
-  "rules_text": "Trong Đấu Trường, từ cấp 10, chạm vào người chơi khác để khiêu chiến tự do. Trận cho xem sẽ được báo khắp nơi và hiện ở \"Danh sách trận đấu\".\nĐấu trường mở lúc 20:00-20:45 các ngày có phiên. Từ cấp 30, gặp Lôi Đài Quan để báo danh.\nGhép với người cùng bậc cấp (30-50, 51-100, 101-150, 151+), điểm gần nhau. Bậc theo cấp hiện tại: lên bậc giữa tuần thì điểm và số trận tuần tính lại từ đầu ở bậc mới.\nMỗi tuần bắt đầu 1.000 điểm, thắng cộng, thua trừ. Không dùng bình trong trận.\nKhông sẵn sàng hoặc treo máy là thua và ra khỏi hàng. Kết thúc sớm: bên thắng không được điểm.\nĐánh đủ 3 trận một phiên nhận Xu khóa và Lệnh bài. Đủ 15 trận một tuần được xếp hạng, top 10 mỗi bậc nhận thưởng.\nCần gặp ít nhất 5 đối thủ khác nhau trong tuần. Hạng k nhận Xu khi bậc có từ 2*k người được xếp hạng (Ví dụ để hạng 10 được nhận Xu thì phải có 2*10 = 20 người tham gia), ít hơn thì nhận Xu khóa.",
+  "rules_text": "Trong Đấu Trường, từ cấp 10, chạm vào người chơi khác để khiêu chiến tự do. Trận cho xem sẽ được báo khắp nơi và hiện ở \"Danh sách trận đấu\".\nĐấu trường mở lúc 20:00-20:45 các ngày có phiên. Từ cấp 30, gặp Lôi Đài Quan để báo danh.\nGhép với người cùng bậc cấp (30-50, 51-100, 101-150, 151+), điểm gần nhau. Bậc theo cấp hiện tại: lên bậc giữa tuần thì điểm và số trận tuần tính lại từ đầu ở bậc mới.\nMỗi tuần bắt đầu 1.000 điểm, thắng cộng, thua trừ. Không dùng bình trong trận.\nKhông sẵn sàng hoặc treo máy là thua và ra khỏi hàng. Kết thúc sớm: bên thắng không được điểm.\nĐánh đủ 3 trận một phiên nhận Xu và Lệnh bài. Đủ 15 trận một tuần được xếp hạng, top 10 mỗi bậc nhận thưởng.\nCần gặp ít nhất 5 đối thủ khác nhau trong tuần.",
   "titles": [
     {
       "days": 7,
@@ -772,14 +769,14 @@ export const CAMP_DEFAULT: CampRules = {
         400000,
         800000
       ],
-      "desc": "Tăng Xu khóa nhặt được trên bản đồ cho mọi thành viên.",
-      "effect": "map_xu_khoa",
+      "desc": "Tăng Xu nhặt được trên bản đồ cho mọi thành viên.",
+      "effect": "map_xu",
       "effects": [
-        "+1% Xu khóa nhặt trên bản đồ",
-        "+2% Xu khóa nhặt trên bản đồ",
-        "+3% Xu khóa nhặt trên bản đồ",
-        "+4% Xu khóa nhặt trên bản đồ",
-        "+5% Xu khóa nhặt trên bản đồ"
+        "+1% Xu nhặt trên bản đồ",
+        "+2% Xu nhặt trên bản đồ",
+        "+3% Xu nhặt trên bản đồ",
+        "+4% Xu nhặt trên bản đồ",
+        "+5% Xu nhặt trên bản đồ"
       ],
       "id": 4,
       "name": "Lương thảo"
@@ -835,14 +832,14 @@ export const CAMP_DEFAULT: CampRules = {
         400000,
         800000
       ],
-      "desc": "Tăng quân công và Xu khóa thưởng cuối lượt Tiễu phỉ.",
+      "desc": "Tăng quân công thưởng cuối lượt Tiễu phỉ.",
       "effect": "raid_merit",
       "effects": [
-        "+2% quân công và Xu khóa thưởng cuối Tiễu phỉ",
-        "+4% quân công và Xu khóa thưởng cuối Tiễu phỉ",
-        "+6% quân công và Xu khóa thưởng cuối Tiễu phỉ",
-        "+8% quân công và Xu khóa thưởng cuối Tiễu phỉ",
-        "+10% quân công và Xu khóa thưởng cuối Tiễu phỉ"
+        "+2% quân công thưởng cuối Tiễu phỉ",
+        "+4% quân công thưởng cuối Tiễu phỉ",
+        "+6% quân công thưởng cuối Tiễu phỉ",
+        "+8% quân công thưởng cuối Tiễu phỉ",
+        "+10% quân công thưởng cuối Tiễu phỉ"
       ],
       "id": 6,
       "name": "Hậu cần"
@@ -947,18 +944,18 @@ export const SIEGE_DEFAULT: SiegeRules = {
   win_merit: 10,
   check_secs: 5,
   chau: [
-    { id: 1, name: "Hồng Giang", map: 4, npc: 131, level: 20, xu_khoa_percent: 4, stone_percent: 0, raid_turns: 0, warlord_turns: 0 },
-    { id: 2, name: "Cửu Phong", map: 10, npc: 132, level: 30, xu_khoa_percent: 0, stone_percent: 0, raid_turns: 1, warlord_turns: 0 },
-    { id: 3, name: "Lạc Cốc", map: 5, npc: 133, level: 40, xu_khoa_percent: 4, stone_percent: 0, raid_turns: 0, warlord_turns: 0 },
-    { id: 4, name: "Bạch Nham", map: 8, npc: 134, level: 50, xu_khoa_percent: 0, stone_percent: 25, raid_turns: 0, warlord_turns: 0 },
-    { id: 5, name: "Phong Nguyên", map: 13, npc: 147, level: 60, xu_khoa_percent: 6, stone_percent: 0, raid_turns: 0, warlord_turns: 0 },
-    { id: 6, name: "Tiên Cốc", map: 11, npc: 117, level: 70, xu_khoa_percent: 0, stone_percent: 30, raid_turns: 0, warlord_turns: 0 },
-    { id: 7, name: "Tam Khê", map: 12, npc: 136, level: 80, xu_khoa_percent: 0, stone_percent: 0, raid_turns: 1, warlord_turns: 0 },
-    { id: 8, name: "Huyền Hồ", map: 14, npc: 137, level: 90, xu_khoa_percent: 0, stone_percent: 30, raid_turns: 0, warlord_turns: 0 },
-    { id: 9, name: "Nguyệt Đàm", map: 7, npc: 138, level: 100, xu_khoa_percent: 8, stone_percent: 0, raid_turns: 0, warlord_turns: 0 },
-    { id: 10, name: "Tân Trạch", map: 6, npc: 139, level: 110, xu_khoa_percent: 8, stone_percent: 0, raid_turns: 0, warlord_turns: 0 },
-    { id: 11, name: "Lam Lĩnh", map: 9, npc: 118, level: 120, xu_khoa_percent: 0, stone_percent: 0, raid_turns: 1, warlord_turns: 1 },
-    { id: 12, name: "Cổ Phong", map: 3, npc: 140, level: 130, xu_khoa_percent: 0, stone_percent: 35, raid_turns: 0, warlord_turns: 0 },
+    { id: 1, name: "Hồng Giang", map: 4, npc: 131, level: 20, xu_percent: 4, stone_percent: 0, raid_turns: 0, warlord_turns: 0 },
+    { id: 2, name: "Cửu Phong", map: 10, npc: 132, level: 30, xu_percent: 0, stone_percent: 0, raid_turns: 1, warlord_turns: 0 },
+    { id: 3, name: "Lạc Cốc", map: 5, npc: 133, level: 40, xu_percent: 4, stone_percent: 0, raid_turns: 0, warlord_turns: 0 },
+    { id: 4, name: "Bạch Nham", map: 8, npc: 134, level: 50, xu_percent: 0, stone_percent: 25, raid_turns: 0, warlord_turns: 0 },
+    { id: 5, name: "Phong Nguyên", map: 13, npc: 147, level: 60, xu_percent: 6, stone_percent: 0, raid_turns: 0, warlord_turns: 0 },
+    { id: 6, name: "Tiên Cốc", map: 11, npc: 117, level: 70, xu_percent: 0, stone_percent: 30, raid_turns: 0, warlord_turns: 0 },
+    { id: 7, name: "Tam Khê", map: 12, npc: 136, level: 80, xu_percent: 0, stone_percent: 0, raid_turns: 1, warlord_turns: 0 },
+    { id: 8, name: "Huyền Hồ", map: 14, npc: 137, level: 90, xu_percent: 0, stone_percent: 30, raid_turns: 0, warlord_turns: 0 },
+    { id: 9, name: "Nguyệt Đàm", map: 7, npc: 138, level: 100, xu_percent: 8, stone_percent: 0, raid_turns: 0, warlord_turns: 0 },
+    { id: 10, name: "Tân Trạch", map: 6, npc: 139, level: 110, xu_percent: 8, stone_percent: 0, raid_turns: 0, warlord_turns: 0 },
+    { id: 11, name: "Lam Lĩnh", map: 9, npc: 118, level: 120, xu_percent: 0, stone_percent: 0, raid_turns: 1, warlord_turns: 1 },
+    { id: 12, name: "Cổ Phong", map: 3, npc: 140, level: 130, xu_percent: 0, stone_percent: 35, raid_turns: 0, warlord_turns: 0 },
   ],
 }
 
@@ -1053,7 +1050,7 @@ export const MOB_AI_DEFAULT: MobAiRules = {
   boss: { piece: [1.558, 1.119, 0.766, 0.564, 0.028, 0.052, 0.045], cascade: -0.118, extra_turn: 4.199, first_found: 1.459 },
 }
 
-export const GROUND_DEFAULT: GroundRules = { protect_secs: 16, expire_secs: 600, max_per_map: 200, spacing: 32, xu_khoa_percent: 100 }
+export const GROUND_DEFAULT: GroundRules = { protect_secs: 16, expire_secs: 600, max_per_map: 200, spacing: 32, xu_percent: 100 }
 
 export const CLAN_RULES_DEFAULT: ClanRules = {
   "filter": {
@@ -1142,7 +1139,7 @@ export const CLAN_WAR_DEFAULT: WarRules = {
   stay_days: 3,
   min_merit: 1,
   join_merit: 1,
-  boss_prizes: [{ from: 1, to: 1, xu: 0, xu_khoa: 500_000, items: [[6, 1]] }],
+  boss_prizes: [{ from: 1, to: 1, xu: 500_000, items: [[6, 1]] }],
   pk_prizes: [],
   check_secs: 5,
   flush_secs: 10,

@@ -34,7 +34,7 @@ export function FuseTab({ cfg }: { cfg: ConfigDraft<SmithRules> }) {
         Gộp {s.fuse_min}–{s.fuse_max} viên (khác cấp được) thành 1 viên cấp cao hơn. Đá ra là cấp nhỏ nhất đủ chứa tổng giá trị;
         tỉ lệ = tổng giá trị ÷ giá trị viên ra. Ví dụ 4 Đá cấp 5 → 1 Đá cấp 6 <Rate pct={100} />, 3 viên <Rate pct={75} />, 2 viên{' '}
         <Rate pct={50} />. Tỉ lệ phải <b>trên {s.fuse_min_rate}%</b> mới cho luyện. Thất bại: mất phí và mọi viên, trả lại 1 viên
-        cấp cao nhất đã đặt. Phí ⌈0,4 × giá trị viên ra⌉ Xu khóa, cố định trong code.
+        cấp cao nhất đã đặt. Phí ⌈0,4 × giá trị viên ra⌉ Xu, cố định trong code.
       </Explain>
       <Row gutter={[16, 16]}>
         <Col xs={24} xl={8}>
@@ -67,7 +67,7 @@ export function FuseTab({ cfg }: { cfg: ConfigDraft<SmithRules> }) {
               dataSource={rows.map((t) => ({ t }))}
               columns={[
                 { title: 'Ra', render: (_, { t }) => <b>Đá cấp {t}</b> },
-                { title: 'Phí (Xu khóa)', render: (_, { t }) => <span className="num">{fmt(fuseFee(t))}</span> },
+                { title: 'Phí (Xu)', render: (_, { t }) => <span className="num">{fmt(fuseFee(t))}</span> },
                 ...[2, 3, 4].map((n) => ({ title: `${n} viên cấp dưới`, render: (_: unknown, { t }: { t: number }) => cell(t, n) })),
               ]}
             />

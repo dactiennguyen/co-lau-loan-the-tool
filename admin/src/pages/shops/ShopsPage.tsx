@@ -60,13 +60,11 @@ import {
   shortShopName,
   sortRows,
   weekEffect,
-  xuKhoaLeak,
   type RowSort,
 } from '@/lib/shops'
 
 const CURRENCIES: { value: Currency; label: string; color: string }[] = [
   { value: 0, label: 'Xu', color: 'gold' },
-  { value: 1, label: 'Xu khóa', color: 'green' },
   { value: 2, label: 'Kim', color: 'magenta' },
 ]
 const currencyOf = (c: number) => CURRENCIES.find((x) => x.value === c) ?? CURRENCIES[0]
@@ -387,7 +385,7 @@ function ShopEditor({
           />
           <Typography.Text>Luôn sắp theo giá</Typography.Text>
           <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-            (server tự xếp mỗi lần gửi cửa hàng: Xu, Xu khóa, Kim, vật phẩm; giá tăng dần)
+            (server tự xếp mỗi lần gửi cửa hàng: Xu, Kim, vật phẩm; giá tăng dần)
           </Typography.Text>
         </Space>
         <Space size={6}>
@@ -535,7 +533,6 @@ function ShopEditor({
                   rate={rowLock(shop, r)}
                   autoLabel="Theo tiền trả"
                   label={`Khóa giao dịch món mua về, ô ${r.slot}`}
-                  warning={xuKhoaLeak(shop, r) ? 'Trả Xu khóa mà ra đồ không khóa: người chơi đổi được Xu khóa ra đồ bán được' : null}
                   pins={pins}
                   pinKey={`shop-${shop.id}-lock-${r.slot}`}
                   onMode={(m) => set((s) => setLockMode(s.rows[i], m))}
@@ -618,8 +615,8 @@ function ShopEditor({
         />
       )}
       <Typography.Paragraph type="secondary" style={{ fontSize: 12.5, margin: 0 }}>
-        <b>Tiền</b>: "Như cửa hàng" theo ô Trả bằng ở trên; chọn Xu, Xu khóa hay Kim thì riêng dòng đó trả bằng tiền ấy (cả ở cửa hàng trả
-        bằng vật phẩm). <b>Khóa</b>: "Theo tiền trả" như game gốc (Xu khóa hay vật phẩm thì khóa, Xu hay Kim thì không); Ngẫu nhiên thì mỗi
+        <b>Tiền</b>: "Như cửa hàng" theo ô Trả bằng ở trên; chọn Xu hay Kim thì riêng dòng đó trả bằng tiền ấy (cả ở cửa hàng trả
+        bằng vật phẩm). <b>Khóa</b>: "Theo tiền trả" là trả bằng vật phẩm thì khóa, trả Xu hay Kim thì không; Ngẫu nhiên thì mỗi
         món bốc riêng theo %. <b>Vị trí</b>: kéo tay nắm hay gõ số; Sắp xếp xếp lại cả cửa hàng trong bản nháp. Giá trả bằng vật phẩm 1–
         {PAY_ITEM_PRICE_MAX}, lấy trong túi (chồng khóa trừ trước). Giới hạn tuần làm mới 0 giờ thứ Hai. Đổi cửa hàng lúc người chơi đang mở
         thì lần mua đó bị từ chối và họ nhận cửa hàng mới, nên không ai mua nhầm.
@@ -743,7 +740,7 @@ function ExchangeTab({ cfg }: { cfg: ConfigDraft<ExchangeRules> }) {
   const e = cfg.draft
   const set = (fn: (d: ExchangeRules) => void) => mutate(cfg, fn)
   if (!e) return null
-  const field = (key: 'kim' | 'xu' | 'xu_khoa', label: string, help: string) => (
+  const field = (key: 'kim' | 'xu', label: string, help: string) => (
     <Form.Item label={label} extra={help} style={{ marginBottom: 12 }}>
       <InputNumber
         min={0}
@@ -759,7 +756,7 @@ function ExchangeTab({ cfg }: { cfg: ConfigDraft<ExchangeRules> }) {
   return (
     <Space orientation="vertical" style={{ width: '100%' }} size={16}>
       <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
-        Đổi Kim lấy Xu hay Xu khóa ở một NPC. Số 0 là tắt lựa chọn đó; NPC 0 là tắt hẳn.
+        Đổi Kim lấy Xu ở một NPC. NPC 0 là tắt; có NPC thì số Kim và số Xu đều phải lớn hơn 0.
       </Typography.Paragraph>
       <ConfigBar cfg={cfg} />
       <Form layout="vertical" style={{ maxWidth: 520 }}>
@@ -772,18 +769,9 @@ function ExchangeTab({ cfg }: { cfg: ConfigDraft<ExchangeRules> }) {
           />
         </Form.Item>
         {field('kim', 'Số Kim mỗi lần đổi', 'Người chơi trả bấy nhiêu Kim')}
-        {field('xu', 'Nhận Xu', '0 là không cho đổi ra Xu')}
-        {field('xu_khoa', 'Nhận Xu khóa', '0 là không cho đổi ra Xu khóa')}
+        {field('xu', 'Nhận Xu', 'Người chơi nhận bấy nhiêu Xu')}
       </Form>
-      {e.kim > 0 && (e.xu > 0 || e.xu_khoa > 0) && (
-        <Alert
-          type="info"
-          showIcon
-          title={`1 Kim = ${[e.xu ? `${num(Math.round(e.xu / e.kim))} Xu` : '', e.xu_khoa ? `${num(Math.round(e.xu_khoa / e.kim))} Xu khóa` : '']
-            .filter(Boolean)
-            .join(' hay ')}`}
-        />
-      )}
+      {e.kim > 0 && e.xu > 0 && <Alert type="info" showIcon title={`1 Kim = ${num(Math.round(e.xu / e.kim))} Xu`} />}
     </Space>
   )
 }

@@ -6,10 +6,8 @@ import { Hint, IntInput } from '@/components/config/fields'
 import { itemName } from '@/lib/constants'
 import { formatCount } from '@/lib/format'
 import { SNOW_LIMITS, materialError, unreachableMilestone } from '@/lib/snowEvent'
-import { CURRENCIES } from '@/pages/open/openMath'
+import { CURRENCY_OPTIONS } from '@/pages/open/openMath'
 import type { ItemDef, SnowRecipe, SnowRules } from '@/types'
-
-export const CURRENCY_OPTIONS = CURRENCIES.map((label, value) => ({ value, label }))
 
 /** Các loại hộp chế ở NPC: nguyên liệu, phí, số chế tối đa mỗi người, % ra thêm Khối Tuyết lúc mở. Quà trong hộp ở `SnowBoxes`. */
 export function SnowRecipes({
@@ -87,7 +85,7 @@ export function SnowRecipes({
       <Button
         icon={<PlusOutlined />}
         disabled={list.length >= SNOW_LIMITS.recipesMax}
-        onClick={() => set((d) => void d.push({ item: 823, fee: 0, currency: 1, snow_percent: 5, limit: 1000, materials: [{ item: 819, qty: 1 }], gifts: [{ weight: 1, item: 41, min: 100, max: 100 }] }))}
+        onClick={() => set((d) => void d.push({ item: 823, fee: 0, currency: 0, snow_percent: 5, limit: 1000, materials: [{ item: 819, qty: 1 }], gifts: [{ weight: 1, item: 40, min: 100, max: 100 }] }))}
       >
         Thêm loại hộp
       </Button>

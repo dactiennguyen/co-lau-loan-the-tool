@@ -31,9 +31,9 @@ import { useCan } from '@/hooks/usePerms'
 
 const EVENTS_KEY = ['admin-events']
 const FIELDS: { key: keyof Percents; label: string; short: string; help: string }[] = [
-  { key: 'xuKhoaPercent', label: 'Xu khóa rơi', short: 'Xu khóa', help: 'Mỗi đống Xu khóa quái rơi' },
+  { key: 'xuPercent', label: 'Xu rơi', short: 'Xu', help: 'Mỗi đống Xu quái rơi' },
   { key: 'expPercent', label: 'EXP thắng trận', short: 'EXP', help: 'Sau mọi luật khác, kể cả x2 của Tăng Kinh Nghiệm' },
-  { key: 'dropPercent', label: 'Tỉ lệ rơi đồ', short: 'Tỉ lệ rơi', help: 'Tỉ lệ mỗi dòng rơi (chặn ở 100%), trừ dòng chỉ có Xu khóa' },
+  { key: 'dropPercent', label: 'Tỉ lệ rơi đồ', short: 'Tỉ lệ rơi', help: 'Tỉ lệ mỗi dòng rơi (chặn ở 100%), trừ dòng chỉ có Xu' },
 ]
 const STATUS: Record<ScheduledEvent['status'], { label: string; color: string }> = {
   active: { label: 'Đang chạy', color: 'green' },
@@ -62,12 +62,12 @@ function useSaveError() {
 
 const pctText = (p: number) => `${(p * 100).toLocaleString('vi-VN', { maximumFractionDigits: 2 })}%`
 
-/** Ví dụ trước → sau cho một hệ số (khi khác 100%): Xu khóa mỗi đống, EXP mỗi trận, tỉ lệ vài dòng rơi (chặn 100%). */
+/** Ví dụ trước → sau cho một hệ số (khi khác 100%): Xu mỗi đống, EXP mỗi trận, tỉ lệ vài dòng rơi (chặn 100%). */
 function PercentExample({ field, pct }: { field: keyof Percents; pct: number | null | undefined }) {
   if (pct == null || pct === 100) return null
   const style = { fontSize: 12, color: pct > 100 ? BRAND.success : BRAND.warning }
-  if (field === 'xuKhoaPercent')
-    return <div style={style}>Ví dụ: đống 100 Xu khóa → {Math.max(1, Math.floor(pct)).toLocaleString('vi-VN')} Xu khóa</div>
+  if (field === 'xuPercent')
+    return <div style={style}>Ví dụ: đống 100 Xu → {Math.max(1, Math.floor(pct)).toLocaleString('vi-VN')} Xu</div>
   if (field === 'expPercent') return <div style={style}>Ví dụ: trận 1.000 EXP → {(pct * 10).toLocaleString('vi-VN')} EXP</div>
   return (
     <div style={style}>
@@ -78,7 +78,7 @@ function PercentExample({ field, pct }: { field: keyof Percents; pct: number | n
           return `${pctText(b)} → ${pctText(v)}${b * pct > 100 ? ' (chặn)' : ''}`
         })
         .join(' · ')}
-      . Dòng chỉ Xu khóa và quái rơi một món không đổi.
+      . Dòng chỉ Xu và quái rơi một món không đổi.
     </div>
   )
 }
@@ -130,7 +130,7 @@ function BaseCard({ e }: { e?: Events }) {
   })
   const empty = !!value && FIELDS.some((f) => value[f.key] == null)
   const dirty = !!e && !!value && FIELDS.some((f) => value[f.key] !== e.base[f.key])
-  const defaults: Percents | null = e ? { xuKhoaPercent: e.xuKhoaDefault, expPercent: 100, dropPercent: 100 } : null
+  const defaults: Percents | null = e ? { xuPercent: e.xuDefault, expPercent: 100, dropPercent: 100 } : null
   const atDefault = !!value && !!defaults && FIELDS.every((f) => value[f.key] === defaults[f.key])
 
   function confirmSave() {
@@ -164,8 +164,8 @@ function BaseCard({ e }: { e?: Events }) {
     <Card title="Mức gốc">
       <Space orientation="vertical" size={12} style={{ width: '100%' }}>
         <Typography.Text type="secondary">
-          Dùng khi không có sự kiện nào trong giờ. 100% là bình thường, 200% là gấp đôi ({e?.min ?? 1}–{e?.max ?? 1000}%). Xu khóa
-          mặc định của world.toml là {e?.xuKhoaDefault ?? 100}%.
+          Dùng khi không có sự kiện nào trong giờ. 100% là bình thường, 200% là gấp đôi ({e?.min ?? 1}–{e?.max ?? 1000}%). Xu
+          mặc định của world.toml là {e?.xuDefault ?? 100}%.
         </Typography.Text>
         <Space orientation="vertical" size={10} style={{ width: '100%' }}>
           {FIELDS.map((f) => (
@@ -223,7 +223,7 @@ function BaseCard({ e }: { e?: Events }) {
 type FormValues = {
   name: string
   range: [Dayjs, Dayjs]
-  xuKhoaPercent?: number | null
+  xuPercent?: number | null
   expPercent?: number | null
   dropPercent?: number | null
 }
@@ -258,13 +258,13 @@ function ScheduleModal({
       form.setFieldsValue({
         name: editing.name,
         range: [dayjs(editing.startMs), dayjs(editing.endMs)],
-        xuKhoaPercent: editing.xuKhoaPercent,
+        xuPercent: editing.xuPercent,
         expPercent: editing.expPercent,
         dropPercent: editing.dropPercent,
       })
     else {
       const start = dayjs().add(1, 'hour').startOf('hour')
-      form.setFieldsValue({ name: '', range: [start, start.add(2, 'day')], xuKhoaPercent: 200, expPercent: null, dropPercent: null })
+      form.setFieldsValue({ name: '', range: [start, start.add(2, 'day')], xuPercent: 200, expPercent: null, dropPercent: null })
     }
   }, [open, editing, form])
 
@@ -285,7 +285,7 @@ function ScheduleModal({
             name: v.name.trim(),
             startMs: v.range[0].valueOf(),
             endMs: v.range[1].valueOf(),
-            xuKhoaPercent: v.xuKhoaPercent ?? null,
+            xuPercent: v.xuPercent ?? null,
             expPercent: v.expPercent ?? null,
             dropPercent: v.dropPercent ?? null,
             version: e?.version,
@@ -299,7 +299,7 @@ function ScheduleModal({
     >
       <Form form={form} layout="vertical">
         <Form.Item name="name" label="Tên (hiện trong thông báo cả server)" rules={[{ required: true, whitespace: true, max: 50, message: 'Tên 1–50 ký tự' }]}>
-          <Input placeholder="Ví dụ: Cuối tuần x2 Xu khóa" />
+          <Input placeholder="Ví dụ: Cuối tuần x2 Xu" />
         </Form.Item>
         <Form.Item
           name="range"
@@ -326,7 +326,7 @@ function ScheduleModal({
           {() => {
             const v = form.getFieldsValue()
             return FIELDS.every((f) => v[f.key] == null) ? (
-              <Alert type="warning" showIcon title="Cần ít nhất một mục (Xu khóa, EXP hay tỉ lệ rơi)" />
+              <Alert type="warning" showIcon title="Cần ít nhất một mục (Xu, EXP hay tỉ lệ rơi)" />
             ) : null
           }}
         </Form.Item>

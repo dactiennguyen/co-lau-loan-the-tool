@@ -51,7 +51,6 @@ interface Values {
   title: string
   body: string
   xu: number
-  xuKhoa: number
   kim: number
   dedupKey: string
 }
@@ -70,7 +69,6 @@ export function MailPage() {
     const recipients = v.all ? (await AdminPlayerService.list({ q: '', page: 1 })).total : v.to.length
     const gifts = [
       v.xu ? `${formatCount(v.xu)} Xu` : '',
-      v.xuKhoa ? `${formatCount(v.xuKhoa)} Xu khóa` : '',
       v.kim ? `${formatCount(v.kim)} Kim` : '',
       ...items.map((i) => `${i.name} ×${i.qty}`),
     ].filter(Boolean)
@@ -105,7 +103,6 @@ export function MailPage() {
             title: v.title.trim(),
             body: v.body ?? '',
             xu: v.xu ?? 0,
-            xuKhoa: v.xuKhoa ?? 0,
             kim: v.kim ?? 0,
             items: items.map(({ item, qty, locked, days }) => ({ item, qty, locked, ...(days ? { days } : {}) })),
             dedupKey: v.dedupKey,
@@ -124,7 +121,7 @@ export function MailPage() {
       form={form}
       layout="vertical"
       onFinish={onFinish}
-      initialValues={{ all: false, to: [], title: '', body: '', xu: 0, xuKhoa: 0, kim: 0, dedupKey: newKey() }}
+      initialValues={{ all: false, to: [], title: '', body: '', xu: 0, kim: 0, dedupKey: newKey() }}
     >
       <Row gutter={[16, 16]}>
         <Col xs={24} xl={12}>
@@ -146,9 +143,9 @@ export function MailPage() {
               </Form.Item>
             )}
             <Row gutter={12}>
-              {(['xu', 'xuKhoa', 'kim'] as const).map((k) => (
-                <Col xs={24} sm={8} key={k}>
-                  <Form.Item name={k} label={{ xu: 'Xu', xuKhoa: 'Xu khóa', kim: 'Kim' }[k]}>
+              {(['xu', 'kim'] as const).map((k) => (
+                <Col xs={24} sm={12} key={k}>
+                  <Form.Item name={k} label={{ xu: 'Xu', kim: 'Kim' }[k]}>
                     <InputNumber min={0} max={LIMITS.moneyMax} style={{ width: '100%' }} disabled={!canGift} {...numberInputProps} />
                   </Form.Item>
                 </Col>

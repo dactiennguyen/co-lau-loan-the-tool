@@ -25,7 +25,7 @@ fn milestone(id: u32, need: u32, items: Vec<MilestoneItem>) -> Milestone {
     }
 }
 
-/// Bảng một quà Đá cấp 5 (chồng được), đợt [START, END), mốc 3 lượt (Xu khóa + đá khoá) và mốc 12 lượt (đá không khoá
+/// Bảng một quà Đá cấp 5 (chồng được), đợt [START, END), mốc 3 lượt (Xu + đá khoá) và mốc 12 lượt (đá không khoá
 /// + Kim).
 fn cat_with(daily_max: u32) -> Catalog {
     let mut cat = Catalog::builtin();
@@ -47,15 +47,7 @@ fn cat_with(daily_max: u32) -> Catalog {
         milestone_seq: 0,
         milestones: vec![
             milestone(2, 12, vec![item(416, 2, false), item(42, 5, true)]),
-            milestone(
-                1,
-                3,
-                vec![
-                    item(41, 1000, true),
-                    item(415, 4, true),
-                    item(40, 500, false),
-                ],
-            ),
+            milestone(1, 3, vec![item(40, 1500, true), item(415, 4, true)]),
         ],
     };
     assert!(cat.problems().is_empty(), "{:?}", cat.problems());
@@ -140,7 +132,7 @@ fn milestone_mail_carries_money_and_items_with_their_lock() {
     assert_eq!(mail.title, r#"lucky.milestone_title [("need", "3")]"#);
     assert_eq!(mail.body, r#"lucky.milestone_body [("need", "3")]"#);
     // Tiền vào tiền của thư, khoá của tiền bị bỏ qua.
-    assert_eq!((mail.xu, mail.xu_khoa, mail.kim), (500, 1000, 0));
+    assert_eq!((mail.xu, mail.kim), (1500, 0));
     assert_eq!(mail.items.len(), 1);
     assert_eq!(
         (
@@ -152,7 +144,7 @@ fn milestone_mail_carries_money_and_items_with_their_lock() {
     );
 
     let mail = milestone_mail(&cat, START, &cat.lucky_flip.milestones[0], test_translate());
-    assert_eq!((mail.xu, mail.xu_khoa, mail.kim), (0, 0, 5));
+    assert_eq!((mail.xu, mail.kim), (0, 5));
     assert_eq!(
         (
             mail.items[0].item_id,
@@ -368,7 +360,7 @@ fn milestone_config_problems() {
     check(
         &|r| {
             r.milestones = (1..=21)
-                .map(|i| milestone(i, i, vec![item(41, 1, true)]))
+                .map(|i| milestone(i, i, vec![item(40, 1, true)]))
                 .collect()
         },
         "lucky_flip: tối đa 20 mốc",
@@ -414,7 +406,7 @@ fn settle_mails_milestones_lowered_or_added_mid_event() {
     cat.lucky_flip.milestones[0].need = 4;
     cat.lucky_flip
         .milestones
-        .push(milestone(3, 5, vec![item(41, 10, true)]));
+        .push(milestone(3, 5, vec![item(40, 10, true)]));
     assert!(settle_due(&cat.lucky_flip, &p.welfare, T + 1));
     let n = settle_event(&cat, &mut p, T + 1, test_translate());
     assert_eq!(n, reached(&[4, 5]));
@@ -593,7 +585,7 @@ fn milestone_seq_never_shrinks_and_reused_ids_warn() {
     let cur = next;
     let mut next = cur.clone();
     next.milestones
-        .push(milestone(2, 200, vec![item(41, 10, true)]));
+        .push(milestone(2, 200, vec![item(40, 10, true)]));
     carry(&cur, &mut next, T);
     assert_eq!(next.milestone_seq, 2);
     let w = save_warnings(&cur, &next, T);
@@ -602,7 +594,7 @@ fn milestone_seq_never_shrinks_and_reused_ids_warn() {
     // Id mới thật (3): không cảnh báo, seq lên 3.
     let mut next = cur.clone();
     next.milestones
-        .push(milestone(3, 200, vec![item(41, 10, true)]));
+        .push(milestone(3, 200, vec![item(40, 10, true)]));
     carry(&cur, &mut next, T);
     assert_eq!(next.milestone_seq, 3);
     assert!(save_warnings(&cur, &next, T).is_empty());
@@ -611,7 +603,7 @@ fn milestone_seq_never_shrinks_and_reused_ids_warn() {
     next.event_start = END + DAY_MS;
     next.event_end = END + 2 * DAY_MS;
     next.milestones
-        .push(milestone(2, 200, vec![item(41, 10, true)]));
+        .push(milestone(2, 200, vec![item(40, 10, true)]));
     carry(&cur, &mut next, END);
     assert!(save_warnings(&cur, &next, END).is_empty());
     // Bỏ đợt chưa kết thúc: cảnh báo; đợt đã hết thì không.

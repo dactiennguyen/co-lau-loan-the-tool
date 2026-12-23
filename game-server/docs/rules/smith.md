@@ -2,7 +2,7 @@
 
 Thay mục "Pháp sư" của README cũ. Luật thuần ở `crates/core/src/smith/` (test với mọi số đo ở `smith/tests.rs`), gói ở `crates/server/src/handlers/smith.rs` và `crates/server/src/packets/smith.rs`.
 
-Pháp sư (`[smith] npc = 161`, Làng Thanh Khê) làm bốn việc của game gốc ([16-upgrade](../../../docs/app/events/16-upgrade.md)): **Nâng cấp** [Thường] / [Cẩn thận], **Luyện đá** [Xu khóa] / [Xu], **Tách đá**, **Chuyển hoá**, và trong Chế tạo hai việc 2 ô **Đổi hệ trang bị**, **Ghép Nhẫn Luyện Ngục**. Project thêm **Ghép bùa** (21/12, [Ghép bùa](#ghép-bùa)). Phần còn lại của Chế tạo (trang bị, cánh, Băng Kiếm) ở [craft.md](craft.md).
+Pháp sư (`[smith] npc = 161`, Làng Thanh Khê) làm bốn việc của game gốc ([16-upgrade](../../../docs/app/events/16-upgrade.md)): **Nâng cấp** [Thường] / [Cẩn thận], **Luyện đá**, **Tách đá**, **Chuyển hoá**, và trong Chế tạo hai việc 2 ô **Đổi hệ trang bị**, **Ghép Nhẫn Luyện Ngục**. Project thêm **Ghép bùa** (21/12, [Ghép bùa](#ghép-bùa)). Phần còn lại của Chế tạo (trang bị, cánh, Băng Kiếm) ở [craft.md](craft.md).
 
 Nhãn: [Đo] đo trên game gốc (mã lần chụp J1, J2, J3, O1, LD1, LD2, ST1 ở 16-upgrade.md; O1 là một chiếc nhẫn bậc 21), [Cẩm nang], [Suy luận], [Đoán] chưa đo.
 
@@ -24,7 +24,7 @@ Nhãn: [Đo] đo trên game gốc (mã lần chụp J1, J2, J3, O1, LD1, LD2, ST
 
 ## Nâng cấp
 
-Tỉ lệ [Thường] = min(trần, ⌊100 × V / R⌋); [Cẩn thận] = min(100, ⌊1,5 × tỉ lệ Thường⌋), làm tròn xuống như game, và tốn thêm Kim [Đo J2, O1: Đá 1 ở +0 16% → 24%, hai viên 33% → 49%; trần Cẩn thận 97, 90, 82, 75 (= ⌊1,5 × 65, 60, 55, 50⌋)]. Phí trả bằng Xu khóa, thiếu thì lấy cả Xu ("không đủ sẽ sử dụng cả Xu"). Bảng `STEPS` (ô không ghi [Đo] là đoán):
+Tỉ lệ [Thường] = min(trần, ⌊100 × V / R⌋); [Cẩn thận] = min(100, ⌊1,5 × tỉ lệ Thường⌋), làm tròn xuống như game, và tốn thêm Kim [Đo J2, O1: Đá 1 ở +0 16% → 24%, hai viên 33% → 49%; trần Cẩn thận 97, 90, 82, 75 (= ⌊1,5 × 65, 60, 55, 50⌋)]. Phí trả bằng Xu, dòng báo giá "Cần: N Xu"; thiếu thì "Không đủ Xu để thực hiện" (game gốc trả phí Pháp sư bằng một loại tiền khoá riêng, thiếu thì lấy cả Xu; bản này đã bỏ loại tiền đó). Bảng `STEPS` (ô không ghi [Đo] là đoán):
 
 Phí từ 21/11 (open beta) chỉ theo loại món, mọi bậc cùng phí [Đo log app 21–27/11, 1.010 lần nâng]. +6→+7 đo 30/11 trên
 6 món bậc 51 [Đo MN1, [16-upgrade](../../../docs/app/events/16-upgrade.md#kết-quả-mn1)]: nhẫn, dây chuyền 1.625; nón, áo,
@@ -95,7 +95,7 @@ trang không bao giờ quá +16 (`GEAR_PLUS_MAX`, `slot_plus_max`), nhẫn Luy�
 - Mốc **+16** và **+18** (`fail_level`): thất bại không bùa ở +17 về +16, ở +19 về +18; ở +16 và +18 không tụt nên không cần bùa.
 - **Bùa bảo vệ thần cấp** (816, `charm = 20`) giữ cấp ở +17→+18 và +19→+20; bùa cũ chỉ tới +16. Lấy từ [Ghép bùa](#ghép-bùa)
   (21/12); Cửa hàng và quà thì chủ game thêm trong admin. Bùa thánh cấp (829, tới +18) đã bỏ ngày 20/12: có mốc +18 thì một loại bùa là đủ, mã 829 để trống.
-- Phí áo, nón, giày: 309.800, 464.700, 697.000, 1.045.600 Xu khóa; một viên Đá cấp 12 chạm trần ở mọi bước.
+- Phí áo, nón, giày: 309.800, 464.700, 697.000, 1.045.600 Xu; một viên Đá cấp 12 chạm trần ở mọi bước.
 - Production đã lưu khoá `smith` với `plus_cap` tới +16: sau khi deploy server phải sửa dòng cuối thành cấp 150 → +16 và cấp cao hơn →
   +20, không thì áo, nón, giày vẫn dừng ở +16 (vũ khí không cần vì khoá đó chưa có `weapon_plus_cap`).
 - Chỉ số: bảng `gear.plus` bậc 151 có 16 số, +17…+20 tự cộng tiếp bước +15→+16 (tấn công +39 mỗi cấp, thuộc tính +26, sinh lực +250, chí
@@ -113,7 +113,7 @@ trang không bao giờ quá +16 (`GEAR_PLUS_MAX`, `slot_plus_max`), nhẫn Luy�
 - Đá ra là cấp T nhỏ nhất có 4^(T−1) ≥ V; không quá Đá cấp 12.
 - Tỉ lệ ⌊100 × V / 4^(T−1)⌋, phải **trên 40%** ("Tỉ lệ trên 40% mới có thể thực hiện").
 - Phí ⌈0,4 × 4^(T−1)⌉ [Đo T = 2, 4, 5, 6, 7] (Đá 2: 2, Đá 3: 7, Đá 6: 410, Đá 7: 1.639).
-- Đá ra **chưa khoá** chỉ khi cửa sổ [Xu] và mọi viên chưa khoá (khi đó phí bằng Xu) [Đo J3]; không thì khoá, phí Xu khóa (thiếu lấy cả Xu). Ví dụ: 4 Đá 5 khoá trong cửa sổ [Xu] vẫn ra đá khoá, phí 410 Xu khóa [Đo J2].
+- Một kiểu Luyện đá duy nhất, phí luôn là Xu. Đá ra **chưa khoá** khi mọi viên đặt vào chưa khoá [Đo J3]; có viên khoá thì đá ra khoá. Ví dụ: 4 Đá 5 khoá ra Đá 6 khoá, phí 410 Xu [Đo J2]. Game gốc có hai cửa sổ ([Xu] và một cửa sổ trả bằng tiền khoá); bản này gộp thành kiểu [Xu], gói SmithFuse không còn byte cửa sổ (giao thức 20) và dòng "Luyện đá" của menu Pháp sư là dòng lá.
 - Thành công: mọi viên mất, một viên mới vào túi. **Thất bại**: mất phí và mọi viên, trừ **1 viên cấp cao nhất** đã đặt
   được trả lại, ở lại ô cũ, giữ cờ khoá [Đo MN1: 2 Đá 5 mất 1; 3 Đá 5 mất 2; 2 Đá 6 + 2 Đá 5 mất 2 Đá 5 và 1 Đá 6, trả
   1 Đá 6]. SmithResult kèm bản ghi ô đó, chữ "Luyện đá thất bại! Mất N viên đá, còn lại 1 Đá cấp K" (của project).
@@ -132,8 +132,9 @@ Luyện đá thường (`việc` 1), mỗi lần chờ gói túi sau kết quả
   Mỗi lần chọn T cao nhất không quá cấp đã chọn, lấy viên cấp cao trước (ít viên nhất); hết phần nào như vậy thì xong. Ví dụ 64 Đá 1
   lên Đá 4: 3 lần 16 viên ra Đá 3, rồi 3 Đá 3 + 16 Đá 1 ra Đá 4 (4 lần, phí 3 × 7 + 26).
 - Phí, đá ra, log, kiểm tra: y như bấm tay (server tính lại từng lần); không đổi kinh tế, chỉ đỡ bấm.
-- Cửa sổ **[Xu]** chỉ dùng đá không khoá (ra đá không khoá, phí Xu); cửa sổ **[Xu khóa]** chỉ dùng đá khoá (phí Xu khóa, thiếu lấy cả
-  Xu), để đá không khoá không bị ghép thành đá khoá. Không có đá đúng loại: "Không đủ đá khóa để ghép (cần 4 viên cùng cấp)…".
+- Mỗi lần ghép chỉ dùng đá cùng loại khoá (toàn đá không khoá, ra đá không khoá; hay toàn đá khoá), để đá không khoá không bị
+  ghép thành đá khoá. Cửa sổ Luyện đá chỉ còn một (từ giao thức 20), nên hộp Ghép nhiều có hai nút **Đá không khóa** / **Đá khóa**
+  để chọn loại, mở sẵn ở loại ghép được; không loại nào ghép được thì báo không đủ đá. Không có đá đúng loại: "Không đủ đá khóa để ghép (cần 4 viên cùng cấp)…".
 - Đang chạy: nút thành **Dừng** (lần đang chờ vẫn xong rồi mới dừng; bấm lần hai thì thôi chờ), Kết hợp và đặt món bị khoá, bảng
   chữ hiện "Đang ghép đá... n/tổng". Server từ chối (thiếu tiền, túi đổi…) hay mất kết nối thì dừng;
   chờ kết quả và gói túi quá **10 giây** (`SmithSpec.Batch.ReplyTimeoutSeconds`, 13/12) cũng coi như mất kết nối (rớt mạng làm client
@@ -160,7 +161,7 @@ cùng cấp**, tới số nhiều nhất của bậc (mặc định 5), thành c
 
 - **Admin sửa từng bậc** (`charm_steps`, Pháp sư › Ghép bùa): mở / tắt, % khi đặt 2, 3, 4… bùa, số bùa **trả lại khi thất bại** (mặc định
   1, ít hơn số bùa nhiều nhất, luôn mất ít nhất 1), phí
-  bằng Xu, Xu khóa (thiếu lấy cả Xu) hay Kim (`fee_currency` 0, 1, 2; mặc định Xu khóa, phí 0; mất cả khi thất bại; Kim tính vào Quà tri ân như
+  bằng Xu hay Kim (`fee_currency` 0 hay 2; mặc định 0 Xu, phí 0; mất cả khi thất bại; Kim tính vào Quà tri ân như
   Kim của Cẩn thận).
 - **Số bùa nhiều nhất** của mỗi bậc = số dòng `rates` + 1, từ 2 tới 20 (`CHARM_LIMIT`), và dừng ở tỉ lệ 100% đầu tiên: đủ 100% rồi thì đặt
   thêm chỉ phí bùa nên server từ chối "Tối đa n bùa mỗi lần ghép". Admin: ô "Mỗi bùa" điền cả dãy (20% → 40 / 60 / 80 / 100%, tối đa 5
@@ -220,7 +221,7 @@ Server dựng dòng hai từ `reelement` và các bậc trong `[[gear.kinds]]` (
 | Luật | Server |
 |---|---|
 | Món | 1 trang bị trong túi như Nâng cấp (không cánh, thú cưng) và **không phải món chỉ số cố định** (`fixed`: nhẫn Luyện Ngục…; Băng Kiếm đổi hệ được): "Vật phẩm không phù hợp" (project đặt) |
-| Linh Châu | 1–2 chồng Hỏa / Lôi / Thủy Linh Châu (18, 19, 20) **cùng loại**, để dùng chung chồng khoá và chồng không khoá (cửa sổ 3 ô, project đặt 11/12; trước đó 1 chồng); khác loại: "Linh Châu phải cùng loại (khoá và không khoá dùng chung được)". Số cần theo cấp mặc của món: dưới 51 là 1, 51–100 là 3, từ 101 là 10 [Đo CR1 lời]. Đếm tổng các chồng đã đặt (dòng "Lôi Linh Châu: có/cần" là tổng), lấy **chồng khoá trước** rồi mới tới chồng không khoá (như Xu khóa trả trước); thiếu: "Cần 3 Thủy Linh Châu (đang có 2)" |
+| Linh Châu | 1–2 chồng Hỏa / Lôi / Thủy Linh Châu (18, 19, 20) **cùng loại**, để dùng chung chồng khoá và chồng không khoá (cửa sổ 3 ô, project đặt 11/12; trước đó 1 chồng); khác loại: "Linh Châu phải cùng loại (khoá và không khoá dùng chung được)". Số cần theo cấp mặc của món: dưới 51 là 1, 51–100 là 3, từ 101 là 10 [Đo CR1 lời]. Đếm tổng các chồng đã đặt (dòng "Lôi Linh Châu: có/cần" là tổng), lấy **chồng khoá trước** rồi mới tới chồng không khoá; thiếu: "Cần 3 Thủy Linh Châu (đang có 2)" |
 | Hệ mới | Theo loại Linh Châu: Hỏa 1, Lôi 2, Thủy 4 (project đặt). Món đã là hệ đó: "Nhẫn Trơn +3 đã là hệ Hỏa" |
 | Tỉ lệ, phí | 100%, không tốn Xu (lời cửa sổ không ghi tỉ lệ hay phí, các cửa sổ khác đều ghi; project đặt) |
 | Giữ | Cấp +, phẩm chất, mã bốc chỉ số, độ bền; chỉ đổi hệ (project đặt). Món chế có chỉ số cố định theo hệ (Băng Kiếm từ 12/12, [craft.md](craft.md#công-thức)) đổi dòng theo hệ sang hệ mới, giữ dòng ngẫu nhiên (trừ dòng trùng chỉ số của hệ mới) |
@@ -417,7 +418,7 @@ Project đặt (chủ game, 21/12), game gốc không có. Pháp sư → Chế t
 
 | Trường | Mặc định | Ý nghĩa |
 |---|---|---|
-| `steps` | 20 dòng `{need, typed, need_armor, need_weapon, need_wing?, cap, fee_ring, fee_armor, fee_weapon, fee_wing?, kim}` | dòng N là lần nâng +N→+N+1: R, có nhân theo loại món không, R riêng của áo/nón/giày và vũ khí (0: theo `need`/`typed`), R riêng của cánh (0 hay không có: như áo), trần %, phí Xu khóa nhẫn/dây chuyền, áo/nón/giày, vũ khí, cánh (0 hay không có: như áo), Kim của Cẩn thận. `need_wing`, `fee_wing` bằng 0 thì không ghi ra nên bản đã lưu và dấu mặc định không đổi. Cải trang (16/12): `need_costume`, `fee_costume` cùng kiểu, 0 hay không có là như cánh |
+| `steps` | 20 dòng `{need, typed, need_armor, need_weapon, need_wing?, cap, fee_ring, fee_armor, fee_weapon, fee_wing?, kim}` | dòng N là lần nâng +N→+N+1: R, có nhân theo loại món không, R riêng của áo/nón/giày và vũ khí (0: theo `need`/`typed`), R riêng của cánh (0 hay không có: như áo), trần %, phí Xu của nhẫn/dây chuyền, áo/nón/giày, vũ khí, cánh (0 hay không có: như áo), Kim của Cẩn thận. `need_wing`, `fee_wing` bằng 0 thì không ghi ra nên bản đã lưu và dấu mặc định không đổi. Cải trang (16/12): `need_costume`, `fee_costume` cùng kiểu, 0 hay không có là như cánh |
 | `typed_weapon`, `typed_armor` | `[11, 4]`, `[16, 25]` | R của vũ khí, áo/nón/giày ở dòng `typed` = R × tử / mẫu |
 | `careful` | `[3, 2]` | Cẩn thận nhân tỉ lệ (tối đa 100%) |
 | `upgrade_stones` | 18 | số viên đá tối đa mỗi lần nâng (1–18: ô đá của client) |
@@ -427,19 +428,19 @@ Project đặt (chủ game, 21/12), game gốc không có. Pháp sư → Chế t
 | `split` | `ring`, `armor`, `weapon` 7 số; `wing` (không có hay trống: như `armor`), `costume` (không có hay trống: như `wing`) | giá trị Tách đá +1 … +7; quá bảng mỗi cấp cộng ⌈R/2⌉ (cánh theo R của cánh) |
 | `reelement` | `[{min_level 0, stones 1}, {51, 3}, {101, 10}]` | Đổi hệ: số Linh Châu theo cấp mặc của món (dòng cuối có `min_level` ≤ cấp) |
 | `linh_chau` | `[{item 18, element 1}, {19, 2}, {20, 4}]` | Linh Châu và hệ đổi ra |
-| `charm_steps` | 7 dòng `{from, to, open true, rates [40, 60, 80, 100], fee 0, keep 1, fee_currency?, lock_rate?}` | [Ghép bùa](#ghép-bùa): bùa đặt, bùa ra, đang mở, % khi đặt 2 / 3 / 4… bùa (1–19 số), phí Xu khóa, số bùa trả lại khi thất bại, loại tiền của phí (không có: Xu khóa), phần vạn bùa ra khoá (không có: theo bùa đặt vào). Bản admin đã lưu không có trường này thì dùng mặc định |
+| `charm_steps` | 7 dòng `{from, to, open true, rates [40, 60, 80, 100], fee 0, keep 1, fee_currency?, lock_rate?}` | [Ghép bùa](#ghép-bùa): bùa đặt, bùa ra, đang mở, % khi đặt 2 / 3 / 4… bùa (1–19 số), phí, số bùa trả lại khi thất bại, loại tiền của phí (0 Xu, 2 Kim; không có: Xu), phần vạn bùa ra khoá (không có: theo bùa đặt vào). Bản admin đã lưu không có trường này thì dùng mặc định |
 | `ring_tiers`, `ring_rate` | `[375, 402, 405, 408]`, 50 (world.toml thêm 748, 749 Tầng 5, 6 từ 12/12, [luyen-nguc](luyen-nguc.md#tầng-5-6)) | Ghép Nhẫn Luyện Ngục: các tầng theo thứ tự, % thành công |
 | `spirit` | `{pill 717, wash 718, keep 719, cost 1, max_level 8, line_max 4, step 3, pool …, release_refund 1}` | Linh thú: Khai Linh Đan, Tẩy Linh Phù, Định Linh Phù; số Khai Linh Đan mỗi lần; cấp + tối đa (1–8); số lần tối đa mỗi dòng (admin "Tối đa mỗi dòng"); % mỗi lần Khai Linh (mọi thú như nhau); bộ chỉ số `{stat, weight, pets}` (tối đa 15 dòng; `pets` rỗng là mọi thú); Phóng sinh trả bấy nhiêu Khai Linh Đan mỗi cấp + ([Linh thú](#linh-thú)) |
 | `gear_wash` | `{wing {item 831, cost 1}, costume {item 832, cost 1}}` | Tẩy cánh, cải trang: phù và số phù mỗi lần của từng loại; bản admin lưu trước khi có trường này lấy mặc định ([Tẩy cánh, cải trang](#tẩy-cánh-cải-trang)) |
 
-Kiểm lúc khởi động và khi sửa: đúng 20 dòng `steps`, `need` ≥ 1, trần 1–100% và không tăng theo cấp +, phí tối đa 10⁹, tử/mẫu 1–1000 và Cẩn thận không giảm tỉ lệ, `upgrade_stones` 1–18, `2 ≤ fuse_min ≤ fuse_max ≤ 24` (ô đá của client), `plus_cap`, `weapon_plus_cap` tăng dần và tối đa +20 (cánh, cải trang dừng ở +16), bảng tách đá không giảm, `reelement` dòng đầu `min_level` ≤ 1 và tăng dần với 1–999 viên, `linh_chau` hệ 1/2/4 không trùng món hay hệ, `ring_tiers` 0 hay từ 2 tầng không trùng (tầng của `[luyen_nguc].floors` không vượt số tầng này, [luyen-nguc.md](luyen-nguc.md)), `ring_rate` 1–100, `charm_steps` mỗi bùa một dòng, hai đầu cùng loại và cấp tăng, `rates` 1–19 số, % 1–100 không giảm theo số bùa, `keep` không quá số dòng `rates`, `lock_rate` tối đa 10 000, `fee_currency` 0–2, `gear_wash` 1–99 phù mỗi lần và phù có trong bảng món, không phải trang bị, `spirit.cost` 1–999, `spirit.max_level` 1–8, `spirit.line_max` ≥ 1 với 3 × `line_max` ≥ `max_level` và mọi thú đủ chỗ (số chỉ số thú ra được, tối đa 3, × `line_max` ≥ `max_level`), `spirit.step` 1–100, `spirit.pool` 1–15 dòng với trọng số > 0 và `pets` là thú cưng, thú nào cũng có ít nhất 1 dòng ra được, `spirit.release_refund` 0–99, hai món của `spirit` khác nhau và có thật (không phải trang bị), `[[gear.kinds]]` không có ô `pet`; khi có Pháp sư thì Linh Châu phải có thật (không phải trang bị) và các tầng phải là nhẫn. Cảnh báo (không chặn, `smith::split_warnings`) khi bản sửa làm Tách đá ở +p trả nhiều đá hơn số đá trung bình ít nhất để đập từ +0 lên +p (mỗi lần nâng R × mẫu / tử của `careful`, tức là dùng Cẩn thận; chưa tính lùi cấp), và so với mặc định thì lãi đá nhiều hơn, hay tổng phí Xu khóa, Kim Cẩn thận tới +p thấp hơn: người chơi đập rồi tách sẽ sinh đá dễ hơn game gốc. Số mặc định vốn đã lãi đá ở vài cấp (vũ khí +1…+6, nhẫn, dây chuyền +4…+6 khi dùng Cẩn thận), bù bằng phí, Kim và món bị mất, nên chỉ so với mặc định. Chỉ xét cấp + đạt được theo `plus_cap`. Client Online hỏi giá server (`c2s/110` việc 0), nên số mới hiện ngay ở lần hỏi giá sau; giữa hỏi giá và Bắt đầu mà số đổi thì Bắt đầu tính theo số mới. Vật phẩm có `charm` hay `transmute` (0..=16) không đi cùng `equip`, `use`, `stone`, và không vừa là bùa vừa là Chuyển hoá; server kiểm lúc khởi động.
+Kiểm lúc khởi động và khi sửa: đúng 20 dòng `steps`, `need` ≥ 1, trần 1–100% và không tăng theo cấp +, phí tối đa 10⁹, tử/mẫu 1–1000 và Cẩn thận không giảm tỉ lệ, `upgrade_stones` 1–18, `2 ≤ fuse_min ≤ fuse_max ≤ 24` (ô đá của client), `plus_cap`, `weapon_plus_cap` tăng dần và tối đa +20 (cánh, cải trang dừng ở +16), bảng tách đá không giảm, `reelement` dòng đầu `min_level` ≤ 1 và tăng dần với 1–999 viên, `linh_chau` hệ 1/2/4 không trùng món hay hệ, `ring_tiers` 0 hay từ 2 tầng không trùng (tầng của `[luyen_nguc].floors` không vượt số tầng này, [luyen-nguc.md](luyen-nguc.md)), `ring_rate` 1–100, `charm_steps` mỗi bùa một dòng, hai đầu cùng loại và cấp tăng, `rates` 1–19 số, % 1–100 không giảm theo số bùa, `keep` không quá số dòng `rates`, `lock_rate` tối đa 10 000, `fee_currency` 0–2, `gear_wash` 1–99 phù mỗi lần và phù có trong bảng món, không phải trang bị, `spirit.cost` 1–999, `spirit.max_level` 1–8, `spirit.line_max` ≥ 1 với 3 × `line_max` ≥ `max_level` và mọi thú đủ chỗ (số chỉ số thú ra được, tối đa 3, × `line_max` ≥ `max_level`), `spirit.step` 1–100, `spirit.pool` 1–15 dòng với trọng số > 0 và `pets` là thú cưng, thú nào cũng có ít nhất 1 dòng ra được, `spirit.release_refund` 0–99, hai món của `spirit` khác nhau và có thật (không phải trang bị), `[[gear.kinds]]` không có ô `pet`; khi có Pháp sư thì Linh Châu phải có thật (không phải trang bị) và các tầng phải là nhẫn. Cảnh báo (không chặn, `smith::split_warnings`) khi bản sửa làm Tách đá ở +p trả nhiều đá hơn số đá trung bình ít nhất để đập từ +0 lên +p (mỗi lần nâng R × mẫu / tử của `careful`, tức là dùng Cẩn thận; chưa tính lùi cấp), và so với mặc định thì lãi đá nhiều hơn, hay tổng phí Xu, Kim Cẩn thận tới +p thấp hơn: người chơi đập rồi tách sẽ sinh đá dễ hơn game gốc. Số mặc định vốn đã lãi đá ở vài cấp (vũ khí +1…+6, nhẫn, dây chuyền +4…+6 khi dùng Cẩn thận), bù bằng phí, Kim và món bị mất, nên chỉ so với mặc định. Chỉ xét cấp + đạt được theo `plus_cap`. Client Online hỏi giá server (`c2s/110` việc 0), nên số mới hiện ngay ở lần hỏi giá sau; giữa hỏi giá và Bắt đầu mà số đổi thì Bắt đầu tính theo số mới. Vật phẩm có `charm` hay `transmute` (0..=16) không đi cùng `equip`, `use`, `stone`, và không vừa là bùa vừa là Chuyển hoá; server kiểm lúc khởi động.
 
 ## Số đo open beta (log app 02–27/11)
 
 Từ log của app desktop (`cllt.db`, 1.010 lần nâng của 16 nick, 2.580 lần luyện) [Đo]. **Đã áp dụng** (30/11): phí nâng cấp theo loại món (bảng trên). Chưa áp dụng: tỉ lệ thật thấp hơn tỉ lệ hiện trên cửa sổ ở +2→+3 và +5→+6 (server giữ tỉ lệ hiện = tỉ lệ thật, project đặt).
 
-- **Phí nâng cấp từ 21/11** chỉ theo loại món (món cấp 21, 51, 101 cùng phí), Xu khóa, cho +0→+1 tới +5→+6: Nhẫn, Dây chuyền 10 / 23 / 83 / 395 / 500 / 800; Nón, Áo, Giày 8 / 18 / 50 / 210 / 290 / 405; Vũ khí 30 / 70 / 205 / 975 / 1.350 / 2.100. (Log 02/11 vẫn ra phí alpha 121, 356, 820.)
+- **Phí nâng cấp từ 21/11** chỉ theo loại món (món cấp 21, 51, 101 cùng phí), cho +0→+1 tới +5→+6: Nhẫn, Dây chuyền 10 / 23 / 83 / 395 / 500 / 800; Nón, Áo, Giày 8 / 18 / 50 / 210 / 290 / 405; Vũ khí 30 / 70 / 205 / 975 / 1.350 / 2.100. (Log 02/11 vẫn ra phí alpha 121, 356, 820.)
 - **Tỉ lệ thật khi đủ đá tới trần**: +0→+1 80,2% (n 96, trần hiện 80%), +1→+2 74,1% (112, 75%), +2→+3 **61,5%** (130, 70%), +3→+4 59,6% (109, 65%), +4→+5 60,9% (266, 60%), +5→+6 **43,6%** (188, 55%; z ≈ −3). Tỉ lệ hiện trên cửa sổ có thể cao hơn tỉ lệ thật ở +2→+3 và +5→+6.
 - **Thất bại**: +5→+6 lùi về +4 (106/106); dưới đó giữ cấp, mất đá.
-- **Luyện đá**: phí ⌈0,4 × 4^(T−1)⌉ Xu khóa đúng tới Đá cấp 10; đủ 4 viên cùng cấp luôn thành công (2.559/2.559); Đá 8 ở tỉ lệ 60%: thành công 13/20.
+- **Luyện đá**: phí ⌈0,4 × 4^(T−1)⌉ đúng tới Đá cấp 10; đủ 4 viên cùng cấp luôn thành công (2.559/2.559); Đá 8 ở tỉ lệ 60%: thành công 13/20.
 - **Chế tạo Bậc I** (02/11, 29/29 thành công): Nón 24 Da + 24 Linh Thạch Bậc 1 + 2.400 Xu; Áo Da + Gỗ; Vũ khí Quặng + Gỗ; món ra là một trang bị cấp 21 ngẫu nhiên của ô đó.

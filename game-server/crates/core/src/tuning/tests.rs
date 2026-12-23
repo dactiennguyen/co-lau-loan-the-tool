@@ -113,7 +113,7 @@ fn diff_matches_rows_by_their_id_not_their_position() {
 }
 
 #[test]
-fn shop_warnings_flag_big_price_jumps_and_cheap_xu_khoa() {
+fn shop_warnings_flag_big_price_jumps() {
     use crate::wallet::Currency;
     let c = cat();
     assert!(
@@ -136,12 +136,12 @@ fn shop_warnings_flag_big_price_jumps_and_cheap_xu_khoa() {
         "{w:?}"
     );
 
-    // Bán cùng món bằng Xu khóa rẻ hơn giá Xu.
+    // Dòng mới (không có trong world.toml) không có gì để so: không cảnh báo.
     let mut next = c.clone();
     let k = next
         .shops
         .iter_mut()
-        .find(|s| s.currency == Currency::XuKhoa as u8)
+        .find(|s| s.currency == Currency::Xu as u8)
         .unwrap();
     k.rows.push(crate::shops::ShopRowDef {
         slot: 9999,
@@ -152,11 +152,7 @@ fn shop_warnings_flag_big_price_jumps_and_cheap_xu_khoa() {
         lock_rate: None,
     });
     let w = warnings(SHOPS, &next, &c);
-    assert!(
-        w.iter().any(|x| x.contains("rẻ hơn mức thấp nhất")),
-        "{w:?}"
-    );
-    assert_eq!(w.len(), 1, "chỉ dòng mới: {w:?}");
+    assert!(w.is_empty(), "{w:?}");
     assert!(warnings(DROP_BANDS, &next, &c).is_empty());
 }
 
@@ -182,7 +178,7 @@ fn exported_toml_reads_back() {
     c.maps[0].name = "Bản đồ đổi tên".into();
     c.smith.steps[2].cap = 66;
     c.crafts[0].xu += 1;
-    c.welfare.day[0].xu_khoa += 1;
+    c.welfare.day[0].xu += 1;
     c.daily.per_day += 1;
     c.world_bosses[0].hp += 1;
     // Ô ngẫu nhiên của quà boss (bảng lồng trong mảng, `lock_rate` có và không): xuất ra đọc lại nguyên dạng.
@@ -203,7 +199,7 @@ fn exported_toml_reads_back() {
     c.opens[0].fee += 1;
     c.gear.shop_quality = 2;
     c.gear.plus[0].add[0] += 1;
-    c.level_mails[0].gift.xu_khoa += 1;
+    c.level_mails[0].gift.xu += 1;
     // Cấp 3 cần thêm 7 EXP: mọi mốc từ cấp 4 lên 7.
     for v in &mut c.level_exp[3..] {
         *v += 7;
@@ -498,7 +494,6 @@ fn world_lists_are_checked_against_each_other() {
         title: "Quà Tết".into(),
         body: String::new(),
         xu: 1_000,
-        xu_khoa: 0,
         kim: 0,
         items: Vec::new(),
         until: Some("2027-02-28".into()),
@@ -663,7 +658,7 @@ fn open_patch_replaces_the_tables_and_each_check_refuses() {
         ),
         (
             Box::new(|o| o[0].currency = 3),
-            "10003: currency 3 ngoài 0..=2".into(),
+            "10003: currency 3 phải là 0 (Xu) hay 2 (Kim)".into(),
         ),
         (
             Box::new(|o| o[0].fee = 1_000_000_001),
@@ -744,8 +739,8 @@ fn open_warnings_flag_rare_jumps_and_expected_value_above_fee() {
     next.opens[6].gifts.push(OpenGift::item(10, 418, 1, 1));
     let w = warnings(OPEN, &next, &def);
     assert!(w.iter().any(|x| x.contains("mặc định không có")), "{w:?}");
-    // Trứng Gà ra 1.000 Xu khóa mỗi lần: kỳ vọng 1.000 > phí 500.
-    next.opens[0].gifts = vec![OpenGift::item(1, 41, 1000, 1000)];
+    // Trứng Gà ra 1.000 Xu mỗi lần: kỳ vọng 1.000 > phí 500.
+    next.opens[0].gifts = vec![OpenGift::item(1, 40, 1000, 1000)];
     assert_eq!(expected_value(&next, &next.opens[0]), (1000.0, false));
     let w = warnings(OPEN, &next, &def);
     assert!(
@@ -763,24 +758,10 @@ fn open_warnings_flag_rare_jumps_and_expected_value_above_fee() {
         "Búa Sửa Chữa 100 Xu ở Dược phẩm"
     );
     assert_eq!(unit_value(&def, 416), None, "Đá cấp 6");
-    assert_eq!(unit_value(&def, 41), Some(1.0));
+    assert_eq!(unit_value(&def, 40), Some(1.0));
+    assert_eq!(unit_value(&def, 41), None, "mã 41 không còn là tiền");
     // Trứng Gà mặc định: có quà chưa có giá (đá, trứng) nên kỳ vọng là ước.
     assert!(expected_value(&def, &def.opens[0]).1);
-}
-
-#[test]
-fn open_warnings_flag_xu_khoa_boxes_that_may_give_unlocked_gifts() {
-    let def = measured_opens();
-    let mut next = def.clone();
-    // Trứng Gà trả Xu khóa: Búa 40% không khoá thì cảnh báo; Trứng Thần Ưng trả Xu thì không.
-    assert_eq!(next.opens[0].item, 10003);
-    next.opens[0].gifts[1].lock_rate = Some(6_000);
-    assert_eq!(next.opens[2].item, 5);
-    next.opens[2].gifts[1].lock_rate = Some(0);
-    let w = warnings(OPEN, &next, &def);
-    let leaks: Vec<&String> = w.iter().filter(|x| x.contains("không khoá")).collect();
-    assert_eq!(leaks.len(), 1, "{w:?}");
-    assert!(leaks[0].contains("Búa Sửa Chữa ra 40% không khoá"), "{w:?}");
 }
 
 /// `[gear]` trừ `drop_quality`: đổi số thì giữ phần khác, sai thì báo câu của `gear::problems`.
@@ -851,10 +832,10 @@ fn level_mail_patch_checks_levels_and_items() {
     use crate::welfare::Gift;
     let def = cat();
     assert!(!def.level_mails.is_empty());
-    let row = |level, xu_khoa, items: Vec<(u32, u16)>| LevelMail {
+    let row = |level, xu, items: Vec<(u32, u16)>| LevelMail {
         level,
         gift: Gift {
-            xu_khoa,
+            xu,
             items: items.into_iter().map(Into::into).collect(),
         },
     };
@@ -1132,7 +1113,7 @@ fn gold_bar_patch_replaces_the_rules_and_checks() {
     );
     v["cap"] = json!(100_000);
     v["period"] = json!("month");
-    v["next"] = json!({ "currency": 1, "amount": 500 });
+    v["next"] = json!({ "currency": 2, "amount": 500 });
     let next = patched(&def, &def, &Patch::from_json(GOLD_BAR, &v).unwrap()).unwrap();
     assert_eq!(
         (next.gold_bar.cap, next.gold_bar.period),
@@ -1140,7 +1121,7 @@ fn gold_bar_patch_replaces_the_rules_and_checks() {
     );
     assert_eq!(
         (next.gold_bar.next.currency, next.gold_bar.next.amount),
-        (1, 500)
+        (2, 500)
     );
     let d = diff(
         &Patch::current(GOLD_BAR, &def, &def).unwrap().to_json(),
@@ -1249,26 +1230,6 @@ fn mobs_patch_carries_a_mob_own_ai() {
     assert!(
         back.mob(id).unwrap().ai.is_none(),
         "bỏ ô ai thì về theo bậc"
-    );
-}
-
-#[test]
-fn shop_warnings_flag_xu_khoa_rows_that_may_sell_unlocked() {
-    use crate::wallet::Currency;
-    let c = cat();
-    let mut next = c.clone();
-    let s = next
-        .shops
-        .iter_mut()
-        .find(|s| s.pay_item == 0 && s.currency == Currency::XuKhoa as u8)
-        .unwrap();
-    s.rows[0].lock_rate = Some(7_000);
-    s.rows[1].lock_rate = Some(crate::shops::LOCK_SCALE);
-    let w = warnings(SHOPS, &next, &c);
-    assert_eq!(w.len(), 1, "{w:?}");
-    assert!(
-        w[0].contains("trả Xu khóa mà 30% món ra không khoá"),
-        "{w:?}"
     );
 }
 

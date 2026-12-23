@@ -138,10 +138,9 @@ namespace Games.Tests.EditMode
         }
 
         [Test]
-        public void Pick_kinds_split_drops_into_items_materials_stones_xu_and_locked_xu()
+        public void Pick_kinds_split_drops_into_items_materials_stones_and_xu()
         {
             Assert.AreEqual(AutoPickKind.Xu, AutoPickKinds.Of(40));
-            Assert.AreEqual(AutoPickKind.XuKhoa, AutoPickKinds.Of(41));
             Assert.AreEqual(AutoPickKind.Xu, AutoPickKinds.Of(42), "Kim tính vào ô Xu");
             Assert.AreEqual(AutoPickKind.Stone, AutoPickKinds.Of(411));
             Assert.AreEqual(AutoPickKind.Stone, AutoPickKinds.Of(422));
@@ -151,7 +150,7 @@ namespace Games.Tests.EditMode
                 Assert.AreEqual(AutoPickKind.Material, AutoPickKinds.Of(id), "nguyên liệu " + id);
             foreach (int id in new[] { 0, 5, 8, 35, 39, 432, 591, 616, 717 })
                 Assert.AreEqual(AutoPickKind.Item, AutoPickKinds.Of(id), "thuốc, trứng, bùa, vé, túi, chuyển hoá, linh thú vẫn là Đồ: " + id);
-            Assert.AreEqual(31, AutoFarmSpec.Window.PickKindsDefault, "mặc định nhặt mọi loại");
+            Assert.AreEqual(23, AutoFarmSpec.Window.PickKindsDefault, "mặc định nhặt mọi loại (bit 3 là loại tiền đã bỏ)");
             int noGear = AutoFarmSpec.Window.PickKindsDefault & ~AutoPickKinds.Bit(AutoPickKind.Item);
             Assert.IsTrue(AutoPickKinds.Allows(noGear, 592), "bỏ Đồ vẫn nhặt nguyên liệu");
             Assert.IsFalse(AutoPickKinds.Allows(noGear, 100));
@@ -159,7 +158,9 @@ namespace Games.Tests.EditMode
             Assert.AreEqual(14, AutoPickKinds.FromItemWithMaterial(14), "lựa chọn cũ bỏ Đồ: không nhặt nguyên liệu như trước");
             int noStones = AutoFarmSpec.Window.PickKindsDefault & ~AutoPickKinds.Bit(AutoPickKind.Stone);
             Assert.IsFalse(AutoPickKinds.Allows(noStones, 415));
-            Assert.IsTrue(AutoPickKinds.Allows(noStones, 41));
+            Assert.IsTrue(AutoPickKinds.Allows(noStones, 40));
+            Assert.IsTrue(AutoPickKinds.Allows(8 | AutoPickKinds.Bit(AutoPickKind.Xu), 40), "mặt nạ đã lưu còn bit 3: bỏ qua, các loại khác giữ nguyên");
+            Assert.IsFalse(AutoPickKinds.Allows(8, 40), "bit 3 một mình không nhặt gì");
             Assert.IsTrue(AutoPickKinds.Allows(noStones, 100));
         }
 

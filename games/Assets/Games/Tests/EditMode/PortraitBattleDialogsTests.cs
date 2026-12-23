@@ -118,13 +118,13 @@ namespace Games.Tests
             Assert.AreEqual(360, HudShopSpec.Portrait.ContentW(W));
             Assert.AreEqual(302, HudShopSpec.Portrait.InfoY);
             Assert.AreEqual(6, HudShopSpec.Portrait.Columns(360));
-            Assert.AreEqual(113, HudShopSpec.Portrait.MoneyW(360));
+            Assert.AreEqual(175, HudShopSpec.Portrait.MoneyW(360), "hai ô Xu, Kim chia đều: (360 − 10) / 2");
             Assert.AreEqual(560, HudShopSpec.Portrait.MoneyTop);
             // Buy button keeps the landscape formula: (w − 20 − 140, h − 14 − 42) inside the frame, below the money row.
             float buyTop = HudShopSpec.Portrait.FrameH - HudShopSpec.BuyBottom - HudShopSpec.BuyH;
             Assert.AreEqual(604, buyTop);
             Assert.Greater(buyTop, HudShopSpec.Portrait.MoneyTop + HudShopSpec.MoneyH);
-            Assert.LessOrEqual(HudShopSpec.MoneyX + 2 * (113 + 10) + 113, 400 - HudShopSpec.PadX);
+            Assert.LessOrEqual(HudShopSpec.MoneyX + (175 + 10) + 175, 400 - HudShopSpec.PadX);
             Assert.AreEqual(new Rect(82, 45, 904, 404), HudShopSpec.Frame(1068, 500), "landscape unchanged");
         }
 

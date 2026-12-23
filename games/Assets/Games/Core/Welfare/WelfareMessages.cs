@@ -3,10 +3,10 @@ using Games.Core.Net;
 
 namespace Games.Core.Welfare
 {
-    /// <summary>Một món quà của Phúc lợi: Xu khóa (trường riêng, u64) và các vật phẩm (mã server, tên, số lượng).</summary>
+    /// <summary>Một món quà của Phúc lợi: Xu (trường riêng, u64) và các vật phẩm (mã server, tên, số lượng).</summary>
     public sealed class WelfareGift
     {
-        public ulong XuLock;
+        public ulong Xu;
         public List<WelfareGiftItem> Items = new List<WelfareGiftItem>();
     }
 
@@ -106,7 +106,7 @@ namespace Games.Core.Welfare
         /// <summary>
         /// WelfareInfo (S2C 120): <c>str tháng, u8 hôm nay đã điểm danh, u8 ngày, u8 số ngày của tháng, u32 mặt nạ, u64 giờ reset,
         /// u8 n, n × quà, u8 m, m × {u8 phần, str tên, str kỳ, u32 tiến độ, u8 k, k × {u32 mã, u32 điều kiện, u8 trạng thái, quà}}</c>;
-        /// quà <c>u64 Xu khóa, u8 j, j × {u32 mã, str tên, u16 số lượng}</c>.
+        /// quà <c>u64 Xu, u8 j, j × {u32 mã, str tên, u16 số lượng}</c>.
         /// </summary>
         public static WelfareInfo Info(byte[] payload)
         {
@@ -179,7 +179,7 @@ namespace Games.Core.Welfare
 
         static WelfareGift Gift(PacketReader r)
         {
-            var g = new WelfareGift { XuLock = r.U64() };
+            var g = new WelfareGift { Xu = r.U64() };
             int n = r.U8();
             for (int i = 0; i < n; i++) g.Items.Add(new WelfareGiftItem(r.U32(), r.Str(), r.U16()));
             return g;
@@ -187,7 +187,7 @@ namespace Games.Core.Welfare
 
         static void Gift(PacketWriter w, WelfareGift g)
         {
-            w.U64(g.XuLock).U8(g.Items.Count);
+            w.U64(g.Xu).U8(g.Items.Count);
             foreach (WelfareGiftItem it in g.Items) w.U32(it.ItemId).Str(it.Name ?? "").U16(it.Quantity);
         }
     }

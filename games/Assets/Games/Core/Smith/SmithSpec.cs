@@ -149,8 +149,7 @@ namespace Games.Core.Smith
             public static string Careful => L.T("smith.window.careful");
             public static string Transmute => L.T("smith.window.transmute");
             public static string Split => L.T("smith.window.split");
-            public static string FuseLock => L.T("smith.window.fuse_lock");
-            public static string FuseXu => L.T("smith.window.fuse_xu");
+            public static string Fuse => L.T("smith.window.fuse");
 
             public static string UpgradePrompt => L.T("smith.window.upgrade_prompt");
             public static string TransmutePrompt => L.T("smith.window.transmute_prompt");
@@ -204,14 +203,13 @@ namespace Games.Core.Smith
             public static string Button => L.T("smith.batch.button");
             public static string Stop => L.T("common.button.stop");
             public static string Go => L.T("smith.batch.go");
-            public static string LabelLocked => L.T("smith.batch.label_locked");
-            public static string LabelUnlocked => L.T("smith.batch.label_unlocked");
-            public static string NoneLocked => L.T("smith.batch.none_locked");
-            public static string NoneUnlocked => L.T("smith.batch.none_unlocked");
+            public static string Label => L.T("smith.batch.label");
+            /// <summary>Nút chọn loại đá của đợt: đá không khoá hay đá khoá (một đợt không trộn hai loại).</summary>
+            public static string Kind(bool unlocked) => L.T(unlocked ? "smith.batch.kind_unlocked" : "smith.batch.kind_locked");
+            public static string None => L.T("smith.batch.none");
             public static string Nothing => L.T("smith.batch.nothing");
             public static string Busy => L.T("smith.batch.busy");
             public static string Xu => L.T("common.currency.xu");
-            public static string XuLocked => L.T("common.currency.xu_locked");
 
             public static string Summary(int steps, string fee, string currency) =>
                 L.F("smith.batch.summary", ("steps", steps), ("fee", fee), ("currency", currency));
@@ -296,7 +294,7 @@ namespace Games.Core.Smith
         /// <summary>Nhãn các nút của Pháp sư (NPC 161) mở cửa sổ (game-server data/world.toml, menu đo J1).</summary>
         public const int Npc = 161;
         public static readonly IReadOnlyList<string> MenuUpgrade = ServerTextSpec.Smith.MenuUpgrade;
-        public static readonly IReadOnlyList<string> MenuFuse = ServerTextSpec.Smith.MenuFuse;
+        public const string MenuFuse = ServerTextSpec.Smith.MenuFuse;
         public const string MenuSplit = ServerTextSpec.Smith.MenuSplit;
         public const string MenuCharm = ServerTextSpec.Smith.MenuCharm;
 

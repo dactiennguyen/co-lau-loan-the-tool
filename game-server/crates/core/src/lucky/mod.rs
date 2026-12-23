@@ -28,7 +28,7 @@ pub const CELLS: u8 = 9;
 pub const SINGLE: u8 = 0;
 pub const BATCH: u8 = 1;
 
-/// Một ô của lưới hay một món nhận được; tiền thì `item` là 40–42.
+/// Một ô của lưới hay một món nhận được; tiền thì `item` là 40 hay 42.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Card {
     pub item: u32,
@@ -138,7 +138,7 @@ fn card_name(cat: &Catalog, item: u32) -> Name {
     Currency::of_item(item).map_or_else(|| Name::Text(cat.item_name(item)), Name::Money)
 }
 
-/// "Đá cấp 5 x2, Xu khóa x1.500" (phần sau "Bạn nhận được: "): cùng tên thì gộp, cộng số lượng, theo thứ tự nhận
+/// "Đá cấp 5 x2, Xu x1.500" (phần sau "Bạn nhận được: "): cùng tên thì gộp, cộng số lượng, theo thứ tự nhận
 /// (`com.mh.s.sqs.a(String[], int[])`, số qua `com.mh.v.sqb.e`: dấu chấm ngăn nghìn). Không nhận gì thì rỗng.
 pub fn received_list(cat: &Catalog, rewards: &[Card]) -> List<LuckyRow> {
     let mut rows: Vec<(Name, u64)> = Vec::new();
@@ -199,7 +199,7 @@ pub fn mail_key(event: u64, id: u32) -> String {
     format!("lucky:{event}:{id}")
 }
 
-/// Thư Hệ Thống của mốc `m` trong đợt mã `event`: tiền 40–42 vào tiền của thư (bỏ qua khoá), món theo `locked`.
+/// Thư Hệ Thống của mốc `m` trong đợt mã `event`: tiền (40 Xu, 42 Kim) vào tiền của thư (bỏ qua khoá), món theo `locked`.
 pub fn milestone_mail(cat: &Catalog, event: u64, m: &Milestone, text: Translate) -> NewMail {
     let mut mail = NewMail::system(
         text(&MailText::Sender),
@@ -211,13 +211,12 @@ pub fn milestone_mail(cat: &Catalog, event: u64, m: &Milestone, text: Translate)
     mail.clamped()
 }
 
-/// Đính quà của một mốc vào thư: tiền 40–42 vào tiền của thư (bỏ qua khoá), món theo `locked`.
+/// Đính quà của một mốc vào thư: tiền (40 Xu, 42 Kim) vào tiền của thư (bỏ qua khoá), món theo `locked`.
 pub(crate) fn attach(cat: &Catalog, mail: &mut NewMail, items: &[MilestoneItem]) {
     for it in items {
         let qty = it.qty as u64;
         match Currency::of_item(it.item) {
             Some(Currency::Xu) => mail.xu = mail.xu.saturating_add(qty),
-            Some(Currency::XuKhoa) => mail.xu_khoa = mail.xu_khoa.saturating_add(qty),
             Some(Currency::Kim) => mail.kim = mail.kim.saturating_add(qty),
             None => {
                 let qty = it.qty.min(u16::MAX as u32) as u16;

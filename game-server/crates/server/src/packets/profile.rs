@@ -26,7 +26,7 @@ pub(crate) fn read(payload: &[u8]) -> Option<Request> {
     rd.done().then_some(req)
 }
 
-/// ProfileInfo: `u8 đổi tên bật, u8 tiền, u32 giá, u8 ngoại hình bật, u8 tiền, u32 giá` (tiền: 0 Xu, 1 Xu khóa, 2 Kim).
+/// ProfileInfo: `u8 đổi tên bật, u8 tiền, u32 giá, u8 ngoại hình bật, u8 tiền, u32 giá` (tiền: 0 Xu, 2 Kim).
 pub(crate) fn info_body(r: &ProfileRules) -> Vec<u8> {
     Writer::new()
         .u8(r.rename_enabled as u8)
@@ -71,7 +71,7 @@ pub mod client {
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub struct Info {
         pub rename_on: bool,
-        /// Số của `wallet::Currency` (0 Xu, 1 Xu khóa, 2 Kim).
+        /// Số của `wallet::Currency` (0 Xu, 2 Kim).
         pub rename_currency: u8,
         pub rename_price: u32,
         pub look_on: bool,

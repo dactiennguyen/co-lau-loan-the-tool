@@ -12,23 +12,23 @@ use crate::data::{Catalog, ID_MAX, REWARD_ITEMS_MAX, XU_MAX};
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Gift {
-    pub xu_khoa: u64,
+    pub xu: u64,
     /// `[mã vật phẩm, số lượng]` khoá giao dịch, `[mã, số lượng, false]` không khoá (`items::RewardItem`).
     pub items: Vec<crate::items::RewardItem>,
 }
 
 impl Gift {
     pub fn is_empty(&self) -> bool {
-        self.xu_khoa == 0 && self.items.is_empty()
+        self.xu == 0 && self.items.is_empty()
     }
 
-    /// "1.500 Xu khóa", "1 Đá cấp 6, 5 Hoàn Linh Dược": số và tên (tên tiền `names.currency.*`, tên món của world.toml),
+    /// "1.500 Xu", "1 Đá cấp 6, 5 Hoàn Linh Dược": số và tên (tên tiền `names.currency.*`, tên món của world.toml),
     /// là tham số `gift` của `WelfareNotice`.
     pub fn text(&self, cat: &Catalog) -> List<GiftPart> {
         use crate::wallet::{amount_text, Currency};
-        let money = (self.xu_khoa > 0).then(|| GiftPart::Money {
-            amount: amount_text(self.xu_khoa),
-            currency: Currency::XuKhoa,
+        let money = (self.xu > 0).then(|| GiftPart::Money {
+            amount: amount_text(self.xu),
+            currency: Currency::Xu,
         });
         money
             .into_iter()
@@ -89,8 +89,8 @@ fn gift_problems(cat: &Catalog, at: &str, g: &Gift, out: &mut Vec<String>) {
     if g.is_empty() {
         out.push(format!("{at}: quà rỗng"));
     }
-    if g.xu_khoa > XU_MAX {
-        out.push(format!("{at}: xu_khoa quá lớn (tối đa {XU_MAX})"));
+    if g.xu > XU_MAX {
+        out.push(format!("{at}: xu quá lớn (tối đa {XU_MAX})"));
     }
     if g.items.len() > REWARD_ITEMS_MAX {
         out.push(format!("{at}: tối đa {REWARD_ITEMS_MAX} món"));

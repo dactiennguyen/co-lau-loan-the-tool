@@ -36,7 +36,7 @@ test('itemGroupUses: mỗi bảng, mỗi rương một chỗ, không lặp', () 
 test('itemGroupsProblems: nhóm đang dùng, mã, tên, món', () => {
   const known = (id: number) => id < 1000
   const uses = new Map([['tien', ['drop_band 1–10 rương 2']]])
-  const ok: ItemGroup[] = [{ key: 'tien', name: 'Tiền', items: [41, 40] }]
+  const ok: ItemGroup[] = [{ key: 'tien', name: 'Tiền', items: [40] }]
   assert.deepEqual(itemGroupsProblems(ok, known, uses), [])
   assert.deepEqual(itemGroupsProblems([], known, uses), ['item_groups: nhóm tien đang được dùng ở drop_band 1–10 rương 2; không bỏ hay đổi mã được (đổi bảng rơi sang nhóm khác trước)'])
   assert.deepEqual(itemGroupsProblems([...ok, { key: 'Moi', name: ' ', items: [] }, { key: 'tien', name: 'X', items: [5000] }], known, uses), [

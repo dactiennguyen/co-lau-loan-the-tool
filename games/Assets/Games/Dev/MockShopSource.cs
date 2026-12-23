@@ -16,7 +16,6 @@ namespace Games.Dev
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Register() => OfflineMocks.Registered.Shop = new MockShopSource();
 
-        static readonly string[] MoneyNames = { "Xu", "Xu khóa", "Kim" };
 
         /// <summary>Cửa hàng Lôi Đài giả (Đấu Trường xếp hạng đợt 2): NPC, mã cửa hàng, tên, vật phẩm trả (Lệnh bài Lôi Đài).</summary>
         public const uint ArenaNpc = 169;
@@ -85,14 +84,13 @@ namespace Games.Dev
             if (quantity < 1 || quantity > System.Math.Max(1, stack)) return "Số lượng không chính xác!";
             long cost = (long)row.Price * quantity;
             if (row.Currency == ShopCurrency.Item) return BuyWithItem(s, tab, row, d, quantity, cost);
-            long have = row.Currency == ShopCurrency.XuLock ? s.Money.XuLock : row.Currency == ShopCurrency.Kim ? s.Money.Kim : s.Money.Xu;
-            string money = (int)row.Currency < MoneyNames.Length ? MoneyNames[(int)row.Currency] : "Xu";
+            long have = row.Currency == ShopCurrency.Kim ? s.Money.Kim : s.Money.Xu;
+            string money = row.Currency == ShopCurrency.Kim ? "Kim" : "Xu";
             if (have < cost) return "Không đủ " + money + " để thực hiện";
-            var it = new ItemStack { ItemId = (int)row.ItemId, Quantity = quantity, Locked = row.Currency == ShopCurrency.XuLock };
+            var it = new ItemStack { ItemId = (int)row.ItemId, Quantity = quantity };
             if (d != null && d.durability > 0) it.Durability = d.durability;
             if (!MockWorld.AddToBag(s, it)) return "Rương đã đầy. Vui lòng bỏ bớt đồ ra hoặc mua thêm ngăn chứa";
-            if (row.Currency == ShopCurrency.XuLock) s.Money.XuLock -= cost;
-            else if (row.Currency == ShopCurrency.Kim) s.Money.Kim -= cost;
+            if (row.Currency == ShopCurrency.Kim) s.Money.Kim -= cost;
             else s.Money.Xu -= cost;
             return "Bạn vừa mua thành công! " + quantity + " " + (d?.name ?? row.Name);
         }

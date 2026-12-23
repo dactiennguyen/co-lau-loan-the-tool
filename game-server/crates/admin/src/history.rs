@@ -33,7 +33,7 @@ pub struct DropOut {
     pub name: String,
     pub qty: u32,
     pub quality: u8,
-    /// Món khóa giao dịch: đồ nhặt lên không trúng dòng không khóa, và Xu khóa. Xu, Kim: `false`. Trận ghi trước 10/12/2026
+    /// Món khóa giao dịch: đồ nhặt lên không trúng dòng không khóa. Xu, Kim: `false`. Trận ghi trước 10/12/2026
     /// không lưu cờ không khóa nên đồ của các trận đó đều hiện là khóa.
     pub locked: bool,
 }
@@ -62,15 +62,12 @@ pub struct BattleOut {
     /// Có bốc đồ rơi (không: boss, chênh cấp).
     pub rolled: bool,
     pub drop_percent: u32,
-    pub xu_khoa_percent: u32,
+    pub xu_percent: u32,
 }
 
-/// Món rơi có khóa giao dịch không: tiền theo loại (chỉ Xu khóa), đồ thì ngược với cờ không khóa lúc rơi.
+/// Món rơi có khóa giao dịch không: tiền thì không, đồ thì ngược với cờ không khóa lúc rơi.
 pub(crate) fn drop_locked(d: &game_storage::DropRow) -> bool {
-    match game_core::wallet::Currency::of_item(d.item) {
-        Some(c) => c == game_core::wallet::Currency::XuKhoa,
-        None => !d.unlocked,
-    }
+    game_core::wallet::Currency::of_item(d.item).is_none() && !d.unlocked
 }
 
 fn result_name(r: u8) -> &'static str {
@@ -148,7 +145,7 @@ pub(crate) async fn battles(
                     .collect(),
                 rolled: b.rolled,
                 drop_percent: b.drop_percent,
-                xu_khoa_percent: b.xu_khoa_percent,
+                xu_percent: b.xu_percent,
             })
             .collect(),
         total: page.total,
@@ -165,7 +162,7 @@ pub(crate) struct ItemsLogQ {
     offset: Option<usize>,
     /// Lọc theo nguồn (`GET /history/sources`).
     source: Option<String>,
-    /// Lọc theo mã món (40 Xu, 41 Xu khóa, 42 Kim).
+    /// Lọc theo mã món (40 Xu, 42 Kim).
     item: Option<u32>,
 }
 
@@ -379,7 +376,7 @@ impl Acc {
         }
         if let Some(m) = cat.mob(s.mob_id) {
             let rates = Rates {
-                xu_khoa_percent: s.xu_khoa_percent,
+                xu_percent: s.xu_percent,
                 drop_percent: s.drop_percent,
             };
             for (item, per) in ground::per_item(&ground::expect(cat, m, rates), rates) {

@@ -514,12 +514,12 @@ fn selling_at_a_shop() {
     );
     p.bag[0].locked = true;
     sell(&cat, &mut p, 2, 0, 2, &mut Outcome::default()).unwrap();
-    assert_eq!((p.character.xu, p.character.xu_khoa), (120, 10));
-    p.character.xu_khoa = crate::data::XU_MAX;
+    assert_eq!(p.character.xu, 130, "đồ khoá cũng bán ra Xu");
+    p.character.xu = crate::data::XU_MAX;
     assert_eq!(
         sell(&cat, &mut p, 2, 0, 1, &mut Outcome::default()).unwrap_err(),
         GameError::from(CommonError::MoneyFull {
-            currency: crate::wallet::Currency::XuKhoa
+            currency: crate::wallet::Currency::Xu
         })
     );
     assert_eq!(items::count(&p.bag, 1), 4);

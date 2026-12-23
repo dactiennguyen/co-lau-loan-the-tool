@@ -1,5 +1,5 @@
 //! Lịch sử nhận, mất đồ của người chơi (docs/rules/admin.md#lịch-sử-trận-và-đồ): so đồ đang có trước và sau một thao
-//! tác, ra từng dòng được, mất. Túi đồ, kho đồ và đồ đang mặc tính chung (mặc, tháo, cất, lấy ra không ra dòng nào); Xu, Xu khóa, Kim
+//! tác, ra từng dòng được, mất. Túi đồ, kho đồ và đồ đang mặc tính chung (mặc, tháo, cất, lấy ra không ra dòng nào); Xu, Kim
 //! là món `wallet::MONEY_*`. Cùng chỗ: dòng Lịch sử đập, mở (`Action`), đăng nhập (`LoginResult`…), Nhật ký nhân vật
 //! (`journal`).
 
@@ -14,7 +14,7 @@ pub use login::*;
 use std::collections::BTreeMap;
 
 use crate::model::{BagItem, Character, Equipped, Player, Term};
-use crate::wallet::{MONEY_KIM, MONEY_XU, MONEY_XU_KHOA};
+use crate::wallet::{MONEY_KIM, MONEY_XU};
 
 /// Một dòng được (`qty > 0`) hay mất (`qty < 0`).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -53,11 +53,7 @@ impl Holdings {
         equipment: &[Equipped],
     ) -> Self {
         let mut items = BTreeMap::new();
-        for (id, v) in [
-            (MONEY_XU, c.xu),
-            (MONEY_XU_KHOA, c.xu_khoa),
-            (MONEY_KIM, c.kim),
-        ] {
+        for (id, v) in [(MONEY_XU, c.xu), (MONEY_KIM, c.kim)] {
             let v = v.min(i64::MAX as u64) as i64;
             items.insert((id, 0, 0, 0, 0, false), (v, Term::Forever));
         }

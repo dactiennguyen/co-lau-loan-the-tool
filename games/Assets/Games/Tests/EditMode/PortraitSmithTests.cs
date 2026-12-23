@@ -35,8 +35,8 @@ namespace Games.Tests
             Assert.AreEqual(new Rect(250, 44, 116, 32), SmithP.Tab(1, cw));
             Assert.AreEqual(new Rect(20, 76, 460, 400), SmithP.Stack(cw));
             Assert.AreEqual(new Rect(370, 530, 110, 40), SmithP.Start(cw));
-            // sqjf.draw: sqdn.a(Batch, 20, 74, 460); sqdn.a4: ô 146 ở 20 / 176 / 332; đỉnh 590 − 74 − 32 + 6.
-            Assert.AreEqual(146, SmithP.MoneyW(cw));
+            // sqjf.draw: sqdn.a(Batch, 20, 74, 460); game gốc ba ô 146 ở 20 / 176 / 332, bản làm lại hai ô Xu, Kim 225 ở 20 / 255; đỉnh 590 − 74 − 32 + 6.
+            Assert.AreEqual(225, SmithP.MoneyW(cw));
             Assert.AreEqual(490, SmithP.MoneyY);
             // sqbm(18, 460, 400, true): hàng ô 48 + 5, lưới 460 × 209, chữ 460 × 130 padTop 8.
             Assert.AreEqual(new Rect(0, 53, 460, 209), SmithP.UpgradeGrid(cw));
@@ -97,8 +97,8 @@ namespace Games.Tests
                 Assert.IsTrue(p.Portrait);
                 Assert.AreEqual(new Vector2(500, 590), new Vector2(p.W, p.H));
                 Assert.AreEqual(new Rect(464, 0, 36, 36), p.Close);
-                Assert.AreEqual(156, p.MoneyStep);
-                Assert.AreEqual(332, p.MoneyX + 2 * p.MoneyStep);
+                Assert.AreEqual(235, p.MoneyStep);
+                Assert.AreEqual(480, p.MoneyX + p.MoneyStep + p.MoneyW, "ô Kim tới mép phải nội dung");
                 Assert.LessOrEqual(p.MoneyY + HudSmithSpec.Money.H, p.Start.y);
             }
             finally

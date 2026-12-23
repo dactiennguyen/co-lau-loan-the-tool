@@ -81,7 +81,7 @@ pub struct TokenRule {
     /// Số bông mỗi nhiệm vụ ngày, và số nhiệm vụ được thưởng mỗi ngày.
     pub per_quest: u32,
     pub quests_per_day: u32,
-    /// Giá một bông; `currency` như gói tin (0 Xu, 1 Xu khóa, 2 Kim).
+    /// Giá một bông; `currency` như gói tin (0 Xu, 2 Kim).
     pub price: u64,
     pub currency: u8,
     /// 0: không bán.
@@ -112,7 +112,7 @@ pub struct Recipe {
     pub item: u32,
     #[serde(default)]
     pub fee: u64,
-    /// Như gói tin (0 Xu, 1 Xu khóa, 2 Kim).
+    /// Như gói tin (0 Xu, 2 Kim).
     #[serde(default)]
     pub currency: u8,
     /// % số lần mở hộp này ra thêm một Khối Tuyết.
@@ -132,7 +132,7 @@ impl Recipe {
     pub fn opening(&self) -> Option<OpenBox<'_>> {
         (!self.gifts.is_empty()).then(|| OpenBox {
             fee: 0,
-            currency: Currency::XuKhoa,
+            currency: Currency::Xu,
             level: 0,
             choose: false,
             gifts: &self.gifts,
@@ -144,7 +144,7 @@ impl Recipe {
         OpenDef {
             item: self.item,
             fee: 0,
-            currency: Currency::XuKhoa as u8,
+            currency: Currency::Xu as u8,
             level: 0,
             choose: false,
             gifts: self.gifts.clone(),
@@ -152,7 +152,7 @@ impl Recipe {
     }
 
     pub fn currency(&self) -> Currency {
-        Currency::from_u8(self.currency).unwrap_or(Currency::XuKhoa)
+        Currency::from_u8(self.currency).unwrap_or(Currency::Xu)
     }
 }
 
@@ -693,7 +693,10 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
         }
     }
     if Currency::from_u8(t.currency).is_none() {
-        out.push("snow_event: tiền mua Hoa Tuyết phải là 0 Xu, 1 Xu khóa hay 2 Kim".into());
+        out.push(format!(
+            "snow_event: tiền mua Hoa Tuyết phải là {}",
+            Currency::CODES
+        ));
     }
     if t.item != 0 && t.buy_per_day > 0 && (t.price == 0 || t.price > MONEY_MAX as u64) {
         out.push(format!("snow_event: giá Hoa Tuyết cần 1–{MONEY_MAX}"));
@@ -722,7 +725,8 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
         }
         if x.fee > MONEY_MAX as u64 || Currency::from_u8(x.currency).is_none() {
             out.push(format!(
-                "snow_event: {at}: phí tối đa {MONEY_MAX}, tiền 0 Xu, 1 Xu khóa hay 2 Kim"
+                "snow_event: {at}: phí tối đa {MONEY_MAX}, tiền phải là {}",
+                Currency::CODES
             ));
         }
         if x.materials.is_empty() || x.materials.len() > MATERIALS_MAX {

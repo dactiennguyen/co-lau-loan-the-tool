@@ -123,7 +123,7 @@ no_source = "Không có nguồn %{source}"
 days_range = "Số ngày cần 1–%{max}"
 history_range = "Lịch sử chỉ giữ %{days} ngày: khoảng thời gian cần nằm trong %{days} ngày gần nhất"
 bad_mob_list = "mobs: mã quái cách nhau dấu phẩy"
-bad_currency = "currency cần xu, xuKhoa hay kim (đã gửi %{value})"
+bad_currency = "currency cần xu hay kim (đã gửi %{value})"
 stat_range = "%{field} cần %{min}–%{max}"
 # Boss, sự kiện, mô phỏng
 no_boss = "Không có boss ở spawn %{spawn}"

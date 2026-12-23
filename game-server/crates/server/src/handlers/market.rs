@@ -162,7 +162,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
 
 /// Tiền rao bán được (Xu, Kim) theo mã trong gói; mã khác: `None`.
 fn sale_currency(code: u8) -> Option<Currency> {
-    Currency::from_u8(code).filter(|c| market::sellable(*c))
+    Currency::from_u8(code)
 }
 
 /// Lỗi database đóng kết nối; lời từ chối thành Notice (`None`).

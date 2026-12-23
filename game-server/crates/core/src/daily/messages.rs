@@ -78,10 +78,6 @@ impl Msg for DailyError {
 pub enum DailyNotice {
     Accepted,
     Cancelled,
-    RewardXuKhoa {
-        xu: u64,
-    },
-    /// Xu thường (mốc có `plain_xu`), dòng sau Xu khóa.
     RewardXu {
         xu: u64,
     },
@@ -104,7 +100,6 @@ impl Msg for DailyNotice {
         match self {
             Self::Accepted => "daily.accepted",
             Self::Cancelled => "daily.cancelled",
-            Self::RewardXuKhoa { .. } => "daily.reward_xu_khoa",
             Self::RewardXu { .. } => "daily.reward_xu",
             Self::Menu { .. } => "daily.menu",
             Self::AcceptLabel => "daily.accept_label",
@@ -116,7 +111,7 @@ impl Msg for DailyNotice {
 
     fn args(&self) -> Vec<(&'static str, String)> {
         match self {
-            Self::RewardXuKhoa { xu } | Self::RewardXu { xu } => vec![("xu", xu.to_string())],
+            Self::RewardXu { xu } => vec![("xu", xu.to_string())],
             Self::Menu { taken, per_day } => {
                 vec![
                     ("taken", taken.to_string()),

@@ -49,12 +49,9 @@ export const ALERT_RULES_DEFAULT: AlertRules = {
   high_multiple: 3,
   xu_hour: 5_000_000,
   xu_day: 30_000_000,
-  xu_khoa_hour: 2_000_000,
-  xu_khoa_day: 10_000_000,
   kim_hour: 1_000,
   kim_day: 5_000,
   transfer_xu_day: 20_000_000,
-  transfer_xu_khoa_day: 10_000_000,
   transfer_kim_day: 5_000,
   exp_window_minutes: 60,
   exp_percentile: 95,
@@ -229,7 +226,7 @@ function alertsPage(q: URLSearchParams): AlertsPage {
 
 function restore(id: number, req: RestoreRequest, itemLog: ItemLog[], actionLog: ActionLog[]): RestoreResult {
   const items: RestoreItem[] = [];
-  const money = { xu: 0, xuKhoa: 0, kim: 0 };
+  const money = { xu: 0, kim: 0 };
   let exact = true;
   let still: RestoreResult["stillHeld"] = null;
   let target: { restored: ItemLog["restored"] } | undefined;
@@ -242,7 +239,6 @@ function restore(id: number, req: RestoreRequest, itemLog: ItemLog[], actionLog:
     target = r;
     exact = r.element != null && r.locked != null;
     if (r.item === 40) money.xu = -r.qty;
-    else if (r.item === 41) money.xuKhoa = -r.qty;
     else if (r.item === 42) money.kim = -r.qty;
     else grant(r.item, r.name, -r.qty, r.plus, r.quality, r.element ?? 0, r.locked ?? true, r.roll);
   } else if (req.source === "action") {
@@ -255,7 +251,7 @@ function restore(id: number, req: RestoreRequest, itemLog: ItemLog[], actionLog:
       still = { place: "bag", slot: r.slot ?? 0, plus: r.plusAfter };
     }
     for (const m of r.materials) grant(m.item, m.name, m.qty, m.plus, m.quality);
-    if (req.refundCost) Object.assign(money, { xu: r.xu, xuKhoa: r.xuKhoa, kim: r.kim });
+    if (req.refundCost) Object.assign(money, { xu: r.xu, kim: r.kim });
   } else throw new Error(`source không có: ${req.source} (item, action)`);
   if (target?.restored) throw new Error(`Dòng này đã hoàn lúc ${new Date(target.restored.at).toLocaleString("vi-VN")} (${target.restored.actor})`);
   if (!req.dryRun && !(req.reason ?? "").trim()) throw new Error("Cần lý do hoàn");

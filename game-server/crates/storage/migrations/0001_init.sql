@@ -61,7 +61,6 @@ CREATE TABLE characters (
     p_inner smallint DEFAULT 0 NOT NULL,
     p_agility smallint DEFAULT 0 NOT NULL,
     exp_x2_until bigint DEFAULT 0 NOT NULL,
-    xu_khoa bigint DEFAULT 0 NOT NULL,
     kim bigint DEFAULT 0 NOT NULL,
     level_reached_at bigint DEFAULT (floor((EXTRACT(epoch FROM clock_timestamp()) * (1000)::numeric)))::bigint NOT NULL,
     equip_plus integer DEFAULT 0 NOT NULL,
@@ -105,7 +104,6 @@ CREATE TABLE characters (
     CONSTRAINT characters_points_check CHECK ((points >= 0)),
     CONSTRAINT characters_skill_points_check CHECK ((skill_points >= 0)),
     CONSTRAINT characters_xu_check CHECK ((xu >= 0)),
-    CONSTRAINT characters_xu_khoa_check CHECK ((xu_khoa >= 0)),
     CONSTRAINT pin_lock_whole CHECK (((pin_salt IS NULL) = (pin_hash IS NULL))),
     CONSTRAINT characters_one_per_account UNIQUE (username),
     CONSTRAINT characters_pkey PRIMARY KEY (id),
@@ -246,12 +244,10 @@ CREATE TABLE mails (
     read boolean DEFAULT false NOT NULL,
     claimed boolean DEFAULT false NOT NULL,
     xu bigint DEFAULT 0 NOT NULL,
-    xu_khoa bigint DEFAULT 0 NOT NULL,
     kim bigint DEFAULT 0 NOT NULL,
     dedup_key text,
     CONSTRAINT mails_kim_check CHECK ((kim >= 0)),
     CONSTRAINT mails_xu_check CHECK ((xu >= 0)),
-    CONSTRAINT mails_xu_khoa_check CHECK ((xu_khoa >= 0)),
     CONSTRAINT mails_pkey PRIMARY KEY (id),
     CONSTRAINT mails_character_id_fkey FOREIGN KEY (character_id) REFERENCES characters(id) ON DELETE CASCADE
 );
@@ -316,7 +312,6 @@ CREATE TABLE character_welfare (
     lucky_flips integer DEFAULT 0 NOT NULL,
     activity_week date,
     activity_points integer DEFAULT 0 NOT NULL,
-    activity_exchanged boolean DEFAULT false NOT NULL,
     activity_day date,
     activity_quests smallint DEFAULT 0 NOT NULL,
     activity_wins integer DEFAULT 0 NOT NULL,
@@ -379,7 +374,6 @@ CREATE TABLE character_welfare (
     CONSTRAINT character_welfare_pkey PRIMARY KEY (character_id),
     CONSTRAINT character_welfare_character_id_fkey FOREIGN KEY (character_id) REFERENCES characters(id) ON DELETE CASCADE
 );
-CREATE INDEX character_welfare_activity_exchanged ON character_welfare USING btree (activity_week) WHERE activity_exchanged;
 CREATE INDEX character_welfare_activity_items ON character_welfare USING btree (activity_week) WHERE (cardinality(activity_items) > 0);
 CREATE INDEX character_welfare_snow ON character_welfare USING btree (snow_event) WHERE (snow_event > 0);
 CREATE INDEX character_welfare_snow_rank ON character_welfare USING btree (snow_event, snow_built DESC, snow_built_at, character_id) WHERE (snow_built > 0);
@@ -497,7 +491,7 @@ CREATE TABLE battle_log (
     drops jsonb NOT NULL,
     rolled boolean NOT NULL,
     drop_percent integer NOT NULL,
-    xu_khoa_percent integer NOT NULL,
+    xu_percent integer NOT NULL,
     auto boolean,
     actions integer,
     react_min_ms integer,
@@ -654,7 +648,6 @@ CREATE TABLE action_log (
     rate smallint,
     roll smallint,
     xu bigint NOT NULL,
-    xu_khoa bigint NOT NULL,
     kim bigint NOT NULL,
     materials jsonb NOT NULL,
     received jsonb NOT NULL,
@@ -934,7 +927,7 @@ CREATE TABLE gold_bar_log (
     cap bigint NOT NULL,
     bar_before bigint NOT NULL,
     bar_after bigint NOT NULL,
-    CONSTRAINT gold_bar_log_currency_check CHECK ((currency = ANY (ARRAY[0, 1, 2]))),
+    CONSTRAINT gold_bar_log_currency_check CHECK ((currency = ANY (ARRAY[0, 2]))),
     CONSTRAINT gold_bar_log_tier_check CHECK ((tier = ANY (ARRAY[1, 2]))),
     CONSTRAINT gold_bar_log_pkey PRIMARY KEY (id)
 );

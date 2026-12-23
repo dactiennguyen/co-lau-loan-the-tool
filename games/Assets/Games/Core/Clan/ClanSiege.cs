@@ -153,13 +153,13 @@ namespace Games.Core.Clan
             return line;
         }
 
-        /// <summary>Quyền lợi riêng của châu (<c>sqc.d(id)</c>), dựng từ số server gửi theo câu của game gốc: "+4% Xu khóa nhặt được", "Đá rơi 25%
+        /// <summary>Quyền lợi riêng của châu (<c>sqc.d(id)</c>), dựng từ số server gửi theo câu của game gốc: "+4% Xu nhặt được", "Đá rơi 25%
         /// (thường 20%)", "+1 lượt Tiễu phỉ mỗi tuần", "+1 lượt Tiễu phỉ và +1 lượt Phỉ tướng mỗi tuần (sứ quân cấp 3 trở lên)"; chỉ Phỉ tướng
         /// thì "+1 lượt Phỉ tướng mỗi tuần (sứ quân cấp 3 trở lên)" [project đặt]. Nhiều quyền lợi nối bằng ", "; "" khi không có.</summary>
         public static string Perk(SiegeChau c)
         {
             var parts = new List<string>();
-            if (c.XuKhoaPercent > 0) parts.Add(L.F("clan.siege.perk.xu", ("n", c.XuKhoaPercent)));
+            if (c.XuPercent > 0) parts.Add(L.F("clan.siege.perk.xu", ("n", c.XuPercent)));
             if (c.StonePercent > 0) parts.Add(L.F("clan.siege.perk.stone", ("n", c.StonePercent), ("normal", NormalStonePercent)));
             if (c.RaidTurns > 0 && c.WarlordTurns > 0) parts.Add(L.F("clan.siege.perk.raid_warlord", ("raid", c.RaidTurns), ("warlord", c.WarlordTurns)));
             else if (c.RaidTurns > 0) parts.Add(L.F("clan.siege.perk.raid", ("n", c.RaidTurns)));

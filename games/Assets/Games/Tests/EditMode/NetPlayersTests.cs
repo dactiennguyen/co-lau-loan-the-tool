@@ -73,7 +73,7 @@ namespace Games.Tests
             router.Dispatch(new Frame(Opcodes.S2C.Zones, ZoneMessages.Zones(new[] { new ZoneRow(0, 1, 9, 20) })));
             Assert.AreEqual(9, players.Zones[0].Count);
 
-            var item = new GroundItemInfo { Id = 77, ItemId = 41, Name = "Xu khóa", Quantity = 5, X = 10, Y = 20 };
+            var item = new GroundItemInfo { Id = 77, ItemId = 40, Name = "Xu", Quantity = 5, X = 10, Y = 20 };
             router.Dispatch(new Frame(Opcodes.S2C.GroundList, GroundMessages.Items(2, new[] { item })));
             router.Dispatch(new Frame(Opcodes.S2C.GroundAdd, GroundMessages.Items(2, new[] { new GroundItemInfo { Id = 78, ItemId = 3, Name = "Kiếm" } })));
             Assert.AreEqual(2, players.Ground.Count);

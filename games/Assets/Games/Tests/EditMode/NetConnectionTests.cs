@@ -218,127 +218,29 @@ namespace Games.Tests
         }
 
         /// <summary>
-        /// Server trả Error thay cho Welcome vì lý do không phải số giao thức (bản game đã cũ, server đầy, quá nhiều kết nối): là lời từ
-        /// chối của server, không chào lại bằng số cũ (lần chào lại mà lọt thì phiên lặng lẽ chạy bằng giao thức cũ).
+        /// Server trả Error thay cho Welcome (bản game đã cũ, server chưa lên số giao thức của bản game, server đầy, quá nhiều kết nối): là
+        /// lời từ chối của server, client báo đúng lời đó và không chào lại bằng số khác (giao thức 20 đổi byte gói cũ nên không có
+        /// số cũ hơn nào còn chơi được).
         /// </summary>
-        [Test]
-        public void ErrorInsteadOfWelcomeIsARejection()
+        [TestCase("Phiên bản game đã cũ, vui lòng cập nhật bản mới (server dùng giao thức 3)")]
+        [TestCase(ServerTextSpec.Session.UnsupportedProtocol + " (server dùng 19)")]
+        public void ErrorInsteadOfWelcomeIsARejection(string refusal)
         {
             var hellos = new List<int>();
             using (var server = new FakeServer(async s =>
             {
                 Frame hello = await ReadFrame(s, new FrameDecoder(), new Queue<Frame>());
                 lock (hellos) hellos.Add(new PacketReader(hello.Payload).U16());
-                await Write(s, Opcodes.S2C.Error, new PacketWriter().Str("Phiên bản game đã cũ, vui lòng cập nhật bản mới (server dùng giao thức 3)").ToArray());
+                await Write(s, Opcodes.S2C.Error, new PacketWriter().Str(refusal).ToArray());
             }))
             using (var conn = new GameConnection())
             {
                 var e = Assert.Throws<ServerRejectedException>(() => Run(conn.ConnectAsync(server.Uri, Wait)));
-                StringAssert.Contains("Phiên bản game đã cũ", e.Message);
+                Assert.AreEqual(refusal, e.Message);
                 Assert.AreEqual(ConnectionState.Closed, conn.State);
                 Assert.AreEqual(CloseCause.Server, conn.Cause);
                 Run(server.Done);
                 CollectionAssert.AreEqual(new[] { Opcodes.ProtocolVersion }, hellos, "chỉ chào một lần");
-            }
-        }
-
-        /// <summary>
-        /// Server cũ từ chối số giao thức, rồi lần chào lại bằng số cũ không tới nơi (không nối được): đó là lỗi mạng như mọi lần nối
-        /// hỏng (tự nối lại còn thử tiếp), không phải lời từ chối của server.
-        /// </summary>
-        [Test]
-        public void AFailedSecondGreetingIsANetworkFailure()
-        {
-            Assert.Less(Opcodes.MinServerProtocol, Opcodes.ProtocolVersion, "khi hai số bằng nhau thì bỏ test này cùng đoạn chào lại");
-            const string refusal = ServerTextSpec.Session.UnsupportedProtocol + " (server dùng 18)";
-            FakeServer server = null;
-            server = new FakeServer(async s =>
-            {
-                await ReadFrame(s, new FrameDecoder(), new Queue<Frame>());
-                // Thôi nghe trước khi trả lời: lần nối lại của client chắc chắn không tới nơi.
-                server.Dispose();
-                await Write(s, Opcodes.S2C.Error, new PacketWriter().Str(refusal).ToArray());
-            });
-            // Địa chỉ đọc trước khi server thôi nghe.
-            ServerUri uri = server.Uri;
-            using (server)
-            using (var conn = new GameConnection())
-            {
-                Exception e = Assert.Catch(() => Run(conn.ConnectAsync(uri, Wait)));
-                Assert.IsNotInstanceOf<ServerRejectedException>(e);
-                Assert.AreEqual(ConnectionState.Closed, conn.State);
-                Assert.AreEqual(CloseCause.Transport, conn.Cause);
-                Run(server.Done);
-            }
-        }
-
-        /// <summary>Như trên khi lần chào lại nối được mà server im lặng: hai lần chào dùng chung một hạn nối, hết hạn thì báo hết giờ
-        /// nối.</summary>
-        [Test]
-        public void ASilentSecondGreetingTimesOutWithinOneBudget()
-        {
-            Assert.Less(Opcodes.MinServerProtocol, Opcodes.ProtocolVersion, "khi hai số bằng nhau thì bỏ test này cùng đoạn chào lại");
-            const string refusal = ServerTextSpec.Session.UnsupportedProtocol + " (server dùng 18)";
-            int greetings = 0;
-            var release = new TaskCompletionSource<bool>();
-            using (var server = new FakeServer(async s =>
-            {
-                await ReadFrame(s, new FrameDecoder(), new Queue<Frame>());
-                if (Interlocked.Increment(ref greetings) == 1)
-                {
-                    await Write(s, Opcodes.S2C.Error, new PacketWriter().Str(refusal).ToArray());
-                    return;
-                }
-                await release.Task.ConfigureAwait(false); // nhận Hello số cũ rồi im lặng
-            }, 2))
-            using (var conn = new GameConnection())
-            {
-                var watch = System.Diagnostics.Stopwatch.StartNew();
-                Assert.Throws<TimeoutException>(() => Run(conn.ConnectAsync(server.Uri, TimeSpan.FromSeconds(2))));
-                Assert.Less(watch.Elapsed.TotalSeconds, 6, "một hạn nối cho cả hai lần chào, không treo");
-                Assert.AreEqual(ConnectionState.Closed, conn.State);
-                Assert.AreEqual(CloseCause.Transport, conn.Cause);
-                Assert.AreEqual(2, Volatile.Read(ref greetings), "đã chào lại bằng số cũ");
-                release.SetResult(true);
-            }
-        }
-
-        /// <summary>
-        /// Server chưa lên số giao thức của bản game (đang chạy <see cref="Opcodes.MinServerProtocol"/>): từ chối Hello số mới bằng Error
-        /// rồi đóng; client nối lại, chào bằng số cũ và chơi tiếp với số đó (<see cref="GameConnection.ServerVersion"/>).
-        /// </summary>
-        [Test]
-        public void AnOlderServerIsGreetedAgainWithItsProtocol()
-        {
-            Assert.Less(Opcodes.MinServerProtocol, Opcodes.ProtocolVersion, "khi hai số bằng nhau thì bỏ test này cùng đoạn chào lại");
-            using (var server = new FakeServer(async s =>
-            {
-                var d = new FrameDecoder();
-                var q = new Queue<Frame>();
-                Frame hello = await ReadFrame(s, d, q);
-                int version = new PacketReader(hello.Payload).U16();
-                if (version > Opcodes.MinServerProtocol)
-                {
-                    // Câu accounts.unsupported_protocol của server, số ở cuối là số của server.
-                    await Write(s, Opcodes.S2C.Error, new PacketWriter().Str(ServerTextSpec.Session.UnsupportedProtocol + " (server dùng 18)").ToArray());
-                    return;
-                }
-                // Welcome nhắc lại đúng số client chào.
-                await Write(s, Opcodes.S2C.Welcome, new PacketWriter().U16(version).Str("Cũ").ToArray());
-                Frame ping = await ReadFrame(s, d, q);
-                await Write(s, Opcodes.S2C.Pong, ping.Payload);
-            }, 2))
-            using (var conn = new GameConnection())
-            {
-                Run(conn.ConnectAsync(server.Uri, Wait));
-                Assert.AreEqual(ConnectionState.Connected, conn.State);
-                Assert.AreEqual(Opcodes.MinServerProtocol, conn.ServerVersion);
-                Assert.AreEqual("Cũ", conn.ServerName);
-                Assert.IsNull(conn.CloseReason, "lời từ chối của lần chào đầu không còn");
-                uint nonce = conn.Ping();
-                Frame pong = Run(conn.WaitForAsync(Opcodes.S2C.Pong, Wait));
-                Assert.AreEqual(nonce, SessionMessages.Pong(pong.Payload));
-                Run(server.Done);
             }
         }
 

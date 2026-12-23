@@ -1,6 +1,6 @@
 //! Đổi tên, Ngoại hình ở nhóm "Nhân vật" của menu ba gạch (`docs/rules/profile.md`); luật ở `game_core::profile`.
 //!
-//! Đổi tên trừ tiền (Kim, Xu hay Xu khóa, `[profile]`) và ghi tên trong cùng một transaction của `act`: tên trùng người
+//! Đổi tên trừ tiền (Kim hay Xu, `[profile]`) và ghi tên trong cùng một transaction của `act`: tên trùng người
 //! khác thì database từ chối lúc ghi (chỉ mục `characters_name`), `act` bỏ cả transaction và báo "Tên nhân vật đã có người
 //! dùng", không mất tiền.
 

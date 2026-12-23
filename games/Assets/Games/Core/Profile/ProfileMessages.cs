@@ -15,7 +15,7 @@ namespace Games.Core.Profile
         Look = 2,
     }
 
-    /// <summary>Giá và bật/tắt của Đổi tên, Ngoại hình (ProfileInfo, S2C 340); loại tiền do quản trị chọn (Xu, Xu khóa, Kim).</summary>
+    /// <summary>Giá và bật/tắt của Đổi tên, Ngoại hình (ProfileInfo, S2C 340); loại tiền do quản trị chọn (Xu hay Kim).</summary>
     public sealed class ProfileInfo
     {
         public bool RenameOn;
@@ -66,7 +66,7 @@ namespace Games.Core.Profile
         static int Byte(int v) => Math.Max(0, Math.Min(byte.MaxValue, v));
 
         /// <summary>ProfileInfo: <c>u8 đổi tên bật, u8 loại tiền, u32 giá, u8 ngoại hình bật, u8 loại tiền, u32 giá</c>; loại tiền như gói Shop
-        /// (0 Xu, 1 Xu khóa, 2 Kim). Byte thêm phía sau (server mới hơn) bỏ qua.</summary>
+        /// (0 Xu, 2 Kim). Byte thêm phía sau (server mới hơn) bỏ qua.</summary>
         public static ProfileInfo Info(byte[] payload)
         {
             var r = new PacketReader(payload);

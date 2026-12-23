@@ -863,7 +863,7 @@ pub(crate) async fn finish<W: AsyncWrite + Unpin>(
     };
     let won = result == BattleResult::Won && boss.is_none() && !battle.no_reward;
     let rates = shared.events.rates();
-    // Ải Tiễu phỉ: không rơi đồ, không Xu khóa [Đo gói DP1]; quái thủ thành cũng vậy [project đặt].
+    // Ải Tiễu phỉ: không rơi đồ, không rơi tiền [Đo gói DP1]; quái thủ thành cũng vậy [project đặt].
     let rolled =
         won && !in_raid && game_core::ground::drops_allowed(&cat, spawn, &mob, battle.player.level);
     let mut drops = if rolled {
@@ -968,7 +968,7 @@ pub(crate) async fn finish<W: AsyncWrite + Unpin>(
             .collect(),
         rolled,
         drop_percent: rates.drop_percent,
-        xu_khoa_percent: rates.xu_khoa_percent,
+        xu_percent: rates.xu_percent,
         auto: Some(conn.auto.is_some()),
         pace: Fight::pace(&reacts, &floors, cat.alerts.too_early_margin_ms),
     });
@@ -1068,7 +1068,7 @@ pub(crate) async fn abandon(shared: &Shared, conn: &mut Conn, peer: SocketAddr) 
         drops: Vec::new(),
         rolled: false,
         drop_percent: rates.drop_percent,
-        xu_khoa_percent: rates.xu_khoa_percent,
+        xu_percent: rates.xu_percent,
         auto: Some(conn.auto.is_some()),
         pace: Fight::pace(&reacts, &floors, cat.alerts.too_early_margin_ms),
     });

@@ -77,11 +77,11 @@ fn notes(got: &[Frame]) -> Vec<String> {
         .collect()
 }
 
-fn xu_khoa(got: &[Frame]) -> u64 {
+fn xu(got: &[Frame]) -> u64 {
     client::character_info(find(got, s2c::CHARACTER_INFO))
         .unwrap()
         .character
-        .xu_khoa
+        .xu
 }
 
 async fn id_of(store: &dyn Store, user: &str) -> i64 {
@@ -202,12 +202,12 @@ async fn flow(
     assert_eq!(info(&got).part(wf::ONLINE).unwrap().progress, 30);
     assert_eq!(info(&got).statuses(wf::ONLINE), [1, 0, 0, 0]);
     assert_eq!(dots(&got), Some(DOT_ONLINE));
-    let before = st.character(user).await.unwrap().unwrap().xu_khoa;
+    let before = st.character(user).await.unwrap().unwrap().xu;
     let got = ask(&mut a, c2s::WELFARE_CLAIM, &welfare::claim(wf::ONLINE, ALL)).await;
     let r = result(&got);
     assert_eq!((r.ok, r.claimed.as_slice()), (true, &[47][..]));
     assert_eq!(notes(&got), ["Đã nhận 1 phần thưởng"]);
-    assert_eq!(xu_khoa(&got), before + 5_000);
+    assert_eq!(xu(&got), before + 5_000);
     assert_eq!(info(&got).statuses(wf::ONLINE), [2, 0, 0, 0]);
     assert_eq!(dots(&got), Some(0));
     let got = ask(&mut a, c2s::WELFARE_CLAIM, &welfare::claim(wf::ONLINE, ALL)).await;
@@ -221,7 +221,7 @@ async fn flow(
     assert_eq!(dots(&got), Some(DOT_LEVEL));
     // Hai gói Nhận liền nhau: chỉ gói đầu được. So phần tăng, không so tổng: quà điểm danh, quà online ở trên cũng vào
     // túi và ví (quà điểm danh theo mã nhân vật, `day_pick`; trên PostgreSQL mã đổi mỗi lần chạy).
-    let before = st.character(user).await.unwrap().unwrap().xu_khoa;
+    let before = st.character(user).await.unwrap().unwrap().xu;
     let (stones, eggs) = (count(st, me, 414).await, count(st, me, 10003).await);
     client::write_frame(
         &mut a.1,
@@ -239,9 +239,9 @@ async fn flow(
     assert_eq!(results[0].claimed, [303, 304, 305, 306, 307]);
     assert_eq!(results[0].text, "Đã nhận 5 phần thưởng");
     assert_eq!((results[1].ok, results[1].text.as_str()), (false, NOTHING));
-    // Mốc 303–307: 10.000 + 20.000 + 30.000 + 40.000 + 50.000 Xu khóa, Đá cấp 4 10 + 15 + 20, Trứng Gà 5 + 10 + 15 + 20.
+    // Mốc 303–307: 10.000 + 20.000 + 30.000 + 40.000 + 50.000 Xu, Đá cấp 4 10 + 15 + 20, Trứng Gà 5 + 10 + 15 + 20.
     let c = st.character(user).await.unwrap().unwrap();
-    assert_eq!(c.xu_khoa, before + 150_000);
+    assert_eq!(c.xu, before + 150_000);
     assert_eq!(count(st, me, 414).await, stones + 45);
     assert_eq!(count(st, me, 10003).await, eggs + 50);
 
@@ -373,7 +373,7 @@ async fn race(store: Arc<dyn Store>, id: i64) {
             id,
             Box::new(|p| {
                 p.character.level = 54;
-                p.character.xu_khoa = 0;
+                p.character.xu = 0;
                 p.bag.clear();
                 p.welfare.level_claimed.clear();
             }),
@@ -407,7 +407,7 @@ async fn race(store: Arc<dyn Store>, id: i64) {
         .update_player(id, Box::new(|q| p = q.clone()))
         .await
         .unwrap();
-    assert_eq!(p.character.xu_khoa, 150_000);
+    assert_eq!(p.character.xu, 150_000);
     assert_eq!(p.welfare.level_claimed, [303, 304, 305, 306, 307]);
     assert_eq!(game_core::items::count(&p.bag, 10003), 50);
 }

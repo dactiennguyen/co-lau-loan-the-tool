@@ -1,6 +1,6 @@
 import type { ComponentType, CSSProperties, ReactNode } from 'react'
 import { Space, Tag, Tooltip, Typography } from 'antd'
-import { DollarCircleFilled, GoldFilled, LockFilled } from '@ant-design/icons'
+import { DollarCircleFilled, GoldFilled } from '@ant-design/icons'
 import type { Item } from '@/types'
 import { ELEMENTS, EQUIP_SLOTS, QUALITY_NAMES, SPIRIT_LEVEL_MAX } from '@/lib/constants'
 import { formatCount, formatTime } from '@/lib/format'
@@ -144,12 +144,11 @@ export function ItemLinesCell({ it }: { it: Item }) {
   )
 }
 
-export type MoneyKind = 'xu' | 'xuKhoa' | 'kim'
+export type MoneyKind = 'xu' | 'kim'
 
-/** Ba loại tiền: cùng màu, cùng icon ở mọi trang. */
+/** Hai loại tiền: cùng màu, cùng icon ở mọi trang. */
 export const MONEY: Record<MoneyKind, { label: string; tone: string; icon: ComponentType<{ style?: CSSProperties }> }> = {
   xu: { label: 'Xu', tone: GAME.currency.xu, icon: DollarCircleFilled },
-  xuKhoa: { label: 'Xu khóa', tone: GAME.currency.xuKhoa, icon: LockFilled },
   kim: { label: 'Kim', tone: GAME.currency.kim, icon: GoldFilled },
 }
 

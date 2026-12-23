@@ -15,7 +15,7 @@ Nhãn: **[Code]** đọc từ binary client 1.1.2 (tĩnh, không chạy game), *
 | Nút | Chọn gửi `c2s/1189 u8 0, i32 ô`, Lật x10 gửi `u8 1, i32 ô`, rồi hiện màn chờ; client **không** kiểm số vé [Code] | LuckyFlip `u8 chế độ, u8 ô` |
 | Kết quả | `s2c/1189`: `u8 trạng thái, i32 ô, i32 n, n × {i32 món, i32, bool}` (9 thẻ), rồi nếu còn byte `i16 m, m × {i32 món, i32 số lượng, bool}` (quà); trạng thái ≠ 0 thì client bỏ qua cả gói, màn chờ không tắt [Code] | LuckyResult (bảng Giao thức); không được thì vẫn trả LuckyResult `u8 0` kèm lời để client tắt màn chờ |
 | Sau kết quả | Ô đã lật được chọn, nút Chọn đổi thành "Tiếp tục"; bấm "Tiếp tục" hay "Lật x10" lúc này chỉ đặt lại cửa sổ, không gửi gì [Code] | |
-| Chữ kết quả | "Bạn nhận được: " + "tên x số lượng" nối bằng ", ", cùng tên thì gộp và cộng số lượng, số có dấu chấm ngăn nghìn ("Xu khóa x1.500") [Code `com.mh.s.sqs.a(String[], int[])`, `com.mh.v.sqb.e`] | server gửi sẵn chữ này (cùng cách ghép) |
+| Chữ kết quả | "Bạn nhận được: " + "tên x số lượng" nối bằng ", ", cùng tên thì gộp và cộng số lượng, số có dấu chấm ngăn nghìn ("Xu x1.500") [Code `com.mh.s.sqs.a(String[], int[])`, `com.mh.v.sqb.e`] | server gửi sẵn chữ này (cùng cách ghép) |
 | Bảng quà | **chưa đo** | `[lucky_flip].prizes` (project chốt 03/12/2026, dưới đây) |
 | Chia lưới | **chưa đo**: 9 thẻ có trùng không | mỗi ô bốc độc lập theo `weight` (có thể trùng); quà là thẻ của ô đã chọn [Đoán] |
 | Lật x10 | **chưa đo** | `batch` (10) lượt liền trên cùng ô, mỗi lượt một lưới mới; trả lưới của lượt cuối và mọi quà [Đoán] |
@@ -39,7 +39,7 @@ Toàn bộ là **project đặt** (game gốc không có), chủ game chốt thi
 | Đợt | `[event_start, event_end)` (ms Unix) của `[lucky_flip]`; cả hai 0 là không đặt đợt. Thưởng mốc bật khi có đợt hợp lệ và có mốc; tắt thì trò lật chạy như cũ |
 | Đếm | chỉ lượt lật **thành công** có giờ của lần bấm trong đợt (Lật x10 dừng giữa chừng vì túi đầy chỉ đếm lượt đã lật thật; lần bấm bị từ chối không đếm); lưu theo nhân vật: đợt đang đếm (nhận diện bằng mã đợt, [dưới](#mã-đợt-và-mã-mốc)), số lượt trong đợt, id các mốc đã gửi (`character_welfare.lucky_event`, `lucky_event_flips`, `lucky_sent`, migration 0062) |
 | Đợt mới | mã đợt khác đợt nhân vật đang đếm: đếm lại từ 0, quên các mốc đã gửi |
-| Gửi quà | ngay trong lần lật làm số lượt vượt mốc (Lật x10 có thể vượt nhiều mốc), mọi mốc đủ lượt mà chưa gửi được gửi thư Hệ Thống (mốc thấp trước), người gửi "Hệ Thống", tiêu đề "Thưởng mốc N lượt Lật hình may mắn"; món theo `locked` của mốc, tiền 40–42 vào tiền của thư (bỏ qua khoá); thư không hết hạn. Đánh dấu đã gửi và thêm thư trong **cùng transaction** của lần lật (`Player::outbox`, [storage.md](storage.md#một-thao-tác-một-transaction)): không mất thư, không gửi trùng; thêm khoá thư `lucky:<mã đợt>:<id>` chống trùng một lớp nữa. Không bao giờ chặn lượt lật vì quà mốc (thư không cần chỗ trong túi) |
+| Gửi quà | ngay trong lần lật làm số lượt vượt mốc (Lật x10 có thể vượt nhiều mốc), mọi mốc đủ lượt mà chưa gửi được gửi thư Hệ Thống (mốc thấp trước), người gửi "Hệ Thống", tiêu đề "Thưởng mốc N lượt Lật hình may mắn"; món theo `locked` của mốc, tiền (40 Xu, 42 Kim) vào tiền của thư (bỏ qua khoá); thư không hết hạn. Đánh dấu đã gửi và thêm thư trong **cùng transaction** của lần lật (`Player::outbox`, [storage.md](storage.md#một-thao-tác-một-transaction)): không mất thư, không gửi trùng; thêm khoá thư `lucky:<mã đợt>:<id>` chống trùng một lớp nữa. Không bao giờ chặn lượt lật vì quà mốc (thư không cần chỗ trong túi) |
 | Sửa giữa đợt | đã gửi tính theo `id` của mốc: sửa `need` không gửi lại; hạ `need` xuống dưới số đã lật, hay thêm mốc mới đã đủ lượt, thì gửi sớm, không chờ lần lật kế tiếp: lúc vào game và khi client xin LuckyMilestones (mở cửa sổ), nếu đợt đang diễn ra (`lucky::settle_event`: cùng vòng lặp với lúc lật nhưng không cộng lượt). Vào game: server hỏi trước bằng `lucky::settle_due` (chỉ đọc) và chỉ mở transaction khi có mốc đến hạn; mở cửa sổ: gói vốn đã đọc nhân vật trong một transaction, không có mốc đến hạn thì transaction đó không ghi gì. Có mốc vừa gửi: Notice "Đạt mốc N lượt: quà đã gửi vào Hòm thư" mỗi mốc, LuckyMilestones theo trạng thái mới, rồi MailNew + MailUnread như dưới |
 | Chữ kết quả | chữ của LuckyResult thêm mỗi mốc vừa gửi một dòng sau `\n`: "Đạt mốc 20 lượt: quà đã gửi vào Hòm thư" |
 | Báo thư | sau khi transaction commit, server đọc lại từng thư mốc theo khoá chống trùng (`MailStore::mail_by_key`, bỏ thư cũ cùng khoá có giờ gửi khác) để có mã thư, gửi MailNew từng thư (Hòm thư đang mở tự thêm thư) rồi MailUnread (bật chấm đỏ Hòm thư); chung cho lúc lật, vào game và mở cửa sổ (`handlers::mail::send_outbox`) |
@@ -50,7 +50,7 @@ Toàn bộ là **project đặt** (game gốc không có), chủ game chốt thi
 | Hướng | Opcode | Tên | Dữ liệu |
 |---|---|---|---|
 | c2s | 201 | LuckyMilestones | rỗng; dùng được trong trận |
-| s2c | 201 | LuckyMilestones | `u8 trạng thái (0 tắt, 1 chưa bắt đầu, 2 đang diễn ra, 3 đã kết thúc), u64 bắt đầu, u64 kết thúc (ms Unix; 0 khi tắt), u32 đã lật trong đợt, u8 n, n × mốc` theo số lượt tăng dần; **mốc** `u32 mã, u32 số lượt cần, u8 đã gửi, u8 m, m × thẻ` (thẻ như LuckyResult: `u32 mã món (tiền 40–42), str tên, u32 số lượng, u8 khoá`; tiền luôn khoá 0) |
+| s2c | 201 | LuckyMilestones | `u8 trạng thái (0 tắt, 1 chưa bắt đầu, 2 đang diễn ra, 3 đã kết thúc), u64 bắt đầu, u64 kết thúc (ms Unix; 0 khi tắt), u32 đã lật trong đợt, u8 n, n × mốc` theo số lượt tăng dần; **mốc** `u32 mã, u32 số lượt cần, u8 đã gửi, u8 m, m × thẻ` (thẻ như LuckyResult: `u32 mã món (tiền: 40, 42), str tên, u32 số lượng, u8 khoá`; tiền luôn khoá 0) |
 
 Không gói cũ nào đổi byte (LuckyResult chỉ có thêm dòng trong `str chữ`).
 
@@ -77,7 +77,7 @@ ticket = 39          # món trừ mỗi lượt (Vé may mắn)
 batch = 10           # số lượt của Lật x10 (1–10: hai hàng quà của cửa sổ chứa 10 món)
 daily_max = 0        # lượt tối đa mỗi ngày, 0 là không giới hạn
 prizes = [
-  { weight = 300, item = 41, min = 1000, max = 3000 },   # 41: Xu khóa vào ví
+  { weight = 300, item = 40, min = 1000, max = 3000 },   # 40: Xu vào ví
   { weight = 20, item = 417 },                           # min, max mặc định 1, locked mặc định true
   { weight = 10, item = 418, lock_rate = 3000 },         # 30% ô ra khoá, 70% không (thay locked)
 ]
@@ -91,9 +91,9 @@ milestones = [
 ]
 ```
 
-Sửa lúc chạy: khoá cấu hình `lucky_flip` của trang quản trị ([admin.md](admin.md)). Lúc khởi động và khi sửa, server kiểm: `prizes` trống thì tắt (bỏ qua các kiểm khác); bật thì `ticket` là món có thật, `batch` 1–10, tối đa 100 quà, `weight` > 0, quà có thật (hay tiền 40–42), không khai trùng (món, min, max, tỉ lệ khoá), `lock_rate` 0–10000 và tiền không đặt `lock_rate`, `1 ≤ min ≤ max` (tối đa 999 với món, 1.000.000 với tiền).
+Sửa lúc chạy: khoá cấu hình `lucky_flip` của trang quản trị ([admin.md](admin.md)). Lúc khởi động và khi sửa, server kiểm: `prizes` trống thì tắt (bỏ qua các kiểm khác); bật thì `ticket` là món có thật, `batch` 1–10, tối đa 100 quà, `weight` > 0, quà có thật (hay tiền 40, 42), không khai trùng (món, min, max, tỉ lệ khoá), `lock_rate` 0–10000 và tiền không đặt `lock_rate`, `1 ≤ min ≤ max` (tối đa 999 với món, 1.000.000 với tiền).
 
-Đợt và mốc (kiểm cả khi trò lật tắt): đặt đợt thì `event_start > 0` và `event_end > event_start`; tối đa 20 mốc; `id` không trùng; `1 ≤ need ≤ 1.000.000`, không trùng; mỗi mốc 1–10 món; món có thật (hay tiền 40–42); `1 ≤ qty ≤ 999` với món, 1.000.000 với tiền; một mốc không khai trùng (món, khoá) (tiền: trùng mã là trùng). Cảnh báo (không chặn, `lucky::warnings`) khi `daily_max > 0` và một mốc cần nhiều lượt hơn số ngày lịch giờ Việt Nam của đợt (tính cả ngày đầu và ngày cuối) × `daily_max`. `data/world.toml` không đặt đợt (mốc tắt); chủ game đặt đợt và mốc ở trang quản trị.
+Đợt và mốc (kiểm cả khi trò lật tắt): đặt đợt thì `event_start > 0` và `event_end > event_start`; tối đa 20 mốc; `id` không trùng; `1 ≤ need ≤ 1.000.000`, không trùng; mỗi mốc 1–10 món; món có thật (hay tiền 40, 42); `1 ≤ qty ≤ 999` với món, 1.000.000 với tiền; một mốc không khai trùng (món, khoá) (tiền: trùng mã là trùng). Cảnh báo (không chặn, `lucky::warnings`) khi `daily_max > 0` và một mốc cần nhiều lượt hơn số ngày lịch giờ Việt Nam của đợt (tính cả ngày đầu và ngày cuối) × `daily_max`. `data/world.toml` không đặt đợt (mốc tắt); chủ game đặt đợt và mốc ở trang quản trị.
 
 ### Bảng quà project chốt (03/12/2026)
 
@@ -101,7 +101,7 @@ Sửa lúc chạy: khoá cấu hình `lucky_flip` của trang quản trị ([adm
 
 | Quà | Số lượng | weight |
 |---|---|---|
-| Xu khóa (41) | 1.000–3.000 | 300 |
+| Xu (40) | 1.000–3.000 | 300 |
 | Hoàn Linh Dược (0) | 3–5 | 150 |
 | Kim Đan Dược (10001) | 3–5 | 150 |
 | Búa Sửa Chữa (10002) | 2–3 | 100 |

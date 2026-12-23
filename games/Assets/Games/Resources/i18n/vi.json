@@ -22,8 +22,7 @@
     },
     "currency": {
       "kim": "Kim",
-      "xu": "Xu",
-      "xu_locked": "Xu khóa"
+      "xu": "Xu"
     },
     "element": {
       "fire": "Hỏa",
@@ -787,7 +786,7 @@
         "line": "- {text}"
       },
       "perk": {
-        "xu": "+{n}% Xu khóa nhặt được",
+        "xu": "+{n}% Xu nhặt được",
         "stone": "Đá rơi {n}% (thường {normal}%)",
         "raid": "+{n} lượt Tiễu phỉ mỗi tuần",
         "warlord": "+{n} lượt Phỉ tướng mỗi tuần (sứ quân cấp 3 trở lên)",
@@ -894,10 +893,6 @@
       "item_changed": "Vật phẩm đã thay đổi, vui lòng chọn lại.",
       "not_enough": "Chưa đủ nguyên liệu. Vui lòng thử lại!",
       "not_suitable": "Vật phẩm không phù hợp"
-    },
-    "fee": {
-      "locked_note": "Dùng Xu khóa thì trang bị chế ra khoá giao dịch",
-      "xu_or_locked": "Xu khóa hoặc Xu"
     },
     "menu": {
       "gear_ask": "Cậu muốn chế tạo món gì?",
@@ -1082,7 +1077,6 @@
       "ask_end": ". Bạn có muốn đập không?",
       "ask_mid": " mất ",
       "no_xu": "Bạn không đủ Xu để đập trứng, Bạn có muốn nạp không",
-      "no_xu_locked": "Bạn không đủ Xu khóa để đập trứng",
       "no_xu_no_topup": "Bạn không đủ Xu để đập trứng"
     },
     "open_many": {
@@ -1476,7 +1470,6 @@
       "name_chars": "Tên chỉ gồm chữ không dấu (hoa, thường) và số",
       "name_empty": "Chưa nhập tên mới",
       "name_length": "Tên mới từ {min} đến {max} ký tự",
-      "not_enough_xu_lock": "Không đủ Xu khóa để thực hiện",
       "off": "Tính năng đang tắt",
       "same_name": "Tên mới trùng tên đang dùng"
     },
@@ -1828,10 +1821,10 @@
       "done": "|2|Ghép xong {steps} lần, phí {fee} {currency}",
       "gets": "Nhận được: {list}",
       "go": "Ghép",
-      "label_locked": "Ghép đá khóa lên tới",
-      "label_unlocked": "Ghép đá không khóa lên tới",
-      "none_locked": "Không đủ đá khóa để ghép (cần 4 viên cùng cấp).\nĐá không khóa ghép ở Luyện đá [Xu].",
-      "none_unlocked": "Không đủ đá không khóa để ghép (cần 4 viên cùng cấp).\nĐá khóa ghép ở Luyện đá [Xu khóa].",
+      "kind_locked": "Đá khóa",
+      "kind_unlocked": "Đá không khóa",
+      "label": "Ghép lên tới",
+      "none": "Không đủ đá để ghép (cần 4 viên cùng cấp, cùng là đá khóa hay đá không khóa)",
       "nothing": "Không có đá nào ghép lên tới cấp này",
       "progress": "Đang ghép đá... {done}/{total}",
       "stopped": "|1|Đã dừng sau {steps} lần ghép, phí {fee} {currency}",
@@ -1924,9 +1917,8 @@
       "charm_received": "Vừa nhận được",
       "charm_count": "Đã đặt: {n}/{max} bùa",
       "charm_drop": "Bỏ",
-      "fuse_lock": "Luyện đá [Xu khóa]",
+      "fuse": "Luyện đá",
       "fuse_prompt": "Cần chọn đá số lượng 2 đến 24",
-      "fuse_xu": "Luyện đá [Xu]",
       "reelement": "Đổi hệ trang bị",
       "reelement_prompt": "Đổi hệ: 1 trang bị và Linh Châu",
       "ring_merge": "Ghép Nhẫn Luyện Ngục",

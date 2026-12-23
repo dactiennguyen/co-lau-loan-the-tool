@@ -168,7 +168,6 @@ fn refusals_change_nothing() {
             draft(&[(0, 1)]),
             Character {
                 xu: 999,
-                xu_khoa: 50_000,
                 ..Default::default()
             },
             0,

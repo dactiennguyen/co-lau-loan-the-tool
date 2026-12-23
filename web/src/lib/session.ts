@@ -58,7 +58,6 @@ export type Character = {
   element: string;
   gender: string;
   xu: number;
-  xuKhoa: number;
   kim: number;
   map: string;
   online: boolean;

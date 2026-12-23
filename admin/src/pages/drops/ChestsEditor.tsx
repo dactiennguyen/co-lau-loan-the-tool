@@ -661,7 +661,7 @@ function ChestCard({
             Tạch <span className="num">{pct(1 - c.chance)}</span>
           </Typography.Text>
           {Math.abs(eff - c.chance) > 1e-9 && (
-            <Tooltip title="Tỉ lệ ra sau % tỉ lệ rơi của sự kiện đang chọn (chưa tính % Luyện Ngục của từng tầng); nhóm chỉ có Xu khóa không nhân % sự kiện">
+            <Tooltip title="Tỉ lệ ra sau % tỉ lệ rơi của sự kiện đang chọn (chưa tính % Luyện Ngục của từng tầng); nhóm chỉ có Xu không nhân % sự kiện">
               <Tag color="gold">thực tế {pct(eff)}</Tag>
             </Tooltip>
           )}

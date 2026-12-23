@@ -158,7 +158,7 @@ namespace Games.UI.Screens
         }
 
         // docs/app/auto-fight-original.md#khác-với-bản-làm-lại
-        /// <summary>Các loại đồ "Tự nhặt" nhặt (bit theo <c>AutoPickKind</c>: Đồ, Đá, Xu, Xu khóa, Nguyên liệu; tệp <c>auto_pick_kinds_2</c>), mặc định
+        /// <summary>Các loại đồ "Tự nhặt" nhặt (bit theo <c>AutoPickKind</c>: Đồ, Đá, Xu, Nguyên liệu; tệp <c>auto_pick_kinds_2</c>), mặc định
         /// mọi loại. Chưa có tệp đó thì đọc <c>auto_pick_kinds</c> của bản cũ, hồi Nguyên liệu còn chung ô Đồ.</summary>
         public static int AutoPickKinds
         {

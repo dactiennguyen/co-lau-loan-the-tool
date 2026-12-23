@@ -17,7 +17,7 @@ pub struct RestoreRecord {
     pub reason: String,
     /// Mã thư đã gửi (điền khi ghi).
     pub mail_id: Option<u64>,
-    /// `{items, xu, xuKhoa, kim, refundCost}` đã gửi.
+    /// `{items, xu, kim, refundCost}` đã gửi.
     pub sent: serde_json::Value,
 }
 

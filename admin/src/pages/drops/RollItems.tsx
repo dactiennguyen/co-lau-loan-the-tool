@@ -88,7 +88,7 @@ export function RollItems({
   /** Đang mở "Sửa từng món" của dòng trang bị: chỗ gọi giữ theo dòng (xoá dòng phía trên không làm ô nhảy sang dòng khác). */
   editing: boolean
   setEditing: (v: boolean) => void
-  /** Cho chọn tiền (Xu, Xu khóa, Kim). */
+  /** Cho chọn tiền (Xu, Kim). */
   money?: boolean
   /** Tính % của từng món trong loại trang bị của nó (hộp chọn loại đồ), không phải trong cả dòng. */
   bySlot?: boolean
@@ -246,7 +246,7 @@ export function PerHundred({ roll, chance = roll.chance }: { roll: DropRoll; cha
   const p = perHundred(chance, roll.min, roll.max)
   const one = roll.min === 1 && roll.max === 1
   return (
-    <Tooltip title="Trung bình trên 100 trận thắng quái ở nhóm cấp này, theo tỉ lệ rơi đang chọn ở trên (chưa tính đồ rơi riêng của quái, % Xu khóa của sự kiện)">
+    <Tooltip title="Trung bình trên 100 trận thắng quái ở nhóm cấp này, theo tỉ lệ rơi đang chọn ở trên (chưa tính đồ rơi riêng của quái, % Xu của sự kiện)">
       <span className="num" style={{ fontSize: 12.5 }}>
         {n1(p.times)} lần{one ? '' : ` ≈ ${p.qty.toLocaleString('vi-VN', { maximumFractionDigits: 0 })} cái`}
       </span>

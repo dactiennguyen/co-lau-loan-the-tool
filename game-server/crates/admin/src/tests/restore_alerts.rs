@@ -7,7 +7,7 @@ use game_core::history::{
 };
 use game_core::mail::send::{Attach, Draft};
 use game_core::model::BagItem;
-use game_core::wallet::{MONEY_XU, MONEY_XU_KHOA};
+use game_core::wallet::MONEY_XU;
 use game_storage::{ActionRow, HistoryBatch, ItemRow, LoginRow};
 
 const HOUR: u64 = 3_600_000;
@@ -52,7 +52,7 @@ fn action(id: i64, at: u64, a: Action) -> ActionRow {
     }
 }
 
-/// Nâng Nhẫn Trơn +9 hỏng không Bùa: về +8 (mã bốc 77, khoá), tốn 3 Đá cấp 1 và 2 000 Xu khóa.
+/// Nâng Nhẫn Trơn +9 hỏng không Bùa: về +8 (mã bốc 77, khoá), tốn 3 Đá cấp 1 và 2 000 Xu.
 fn downgrade() -> Action {
     Action {
         result: ActionResult::Downgraded,
@@ -66,7 +66,7 @@ fn downgrade() -> Action {
         plus_after: 8,
         rate: Some(10),
         roll: Some(50),
-        spent: Spent::of(game_core::wallet::Currency::XuKhoa, 2_000),
+        spent: Spent::of(game_core::wallet::Currency::Xu, 2_000),
         materials: vec![ActionItem::plain(411, 3)],
         ..Action::new(ActionKind::Upgrade, 306)
     }
@@ -96,7 +96,7 @@ async fn an_item_row_is_restored_once_by_mail_with_the_same_item() {
                     ..item_row(a, 306, -1, "discard", t)
                 },
                 item_row(a, 306, 1, "pickup", t),
-                item_row(b, MONEY_XU_KHOA, -5_000, "shop", t),
+                item_row(b, MONEY_XU, -5_000, "shop", t),
             ],
             ..Default::default()
         })
@@ -253,10 +253,10 @@ async fn an_item_row_is_restored_once_by_mail_with_the_same_item() {
     .await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.text);
     assert_eq!(
-        (r.json()["xuKhoa"].clone(), r.json()["items"].clone()),
+        (r.json()["xu"].clone(), r.json()["items"].clone()),
         (json!(5_000), json!([]))
     );
-    assert_eq!(store.mails(b, 50).await.unwrap()[0].xu_khoa, 5_000);
+    assert_eq!(store.mails(b, 50).await.unwrap()[0].xu, 5_000);
 
     // Lịch sử thao tác: lần gửi, lần bị từ chối (thử trước thì không).
     let r = get(&app, "/api/v1/admin/logs?action=player.restore").await;
@@ -370,7 +370,7 @@ async fn a_downgrade_is_restored_at_the_old_plus_and_the_row_is_tagged() {
         p["stillHeld"],
         json!({ "place": "bag", "slot": 4, "plus": 8 })
     );
-    assert_eq!(p["xuKhoa"], 0, "không hoàn phí khi không chọn");
+    assert_eq!(p["xu"], 0, "không hoàn phí khi không chọn");
     let r = restore(
         &app,
         a,
@@ -378,7 +378,7 @@ async fn a_downgrade_is_restored_at_the_old_plus_and_the_row_is_tagged() {
     )
     .await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.text);
-    assert_eq!(r.json()["xuKhoa"], 2_000);
+    assert_eq!(r.json()["xu"], 2_000);
     let m = store.mails(a, 50).await.unwrap().remove(0);
     let got: Vec<_> = m
         .items
@@ -393,7 +393,7 @@ async fn a_downgrade_is_restored_at_the_old_plus_and_the_row_is_tagged() {
         got,
         [(306, 1, 9, 1, 2, 77, true), (411, 3, 0, 0, 0, 0, true)]
     );
-    assert_eq!(m.xu_khoa, 2_000);
+    assert_eq!(m.xu, 2_000);
     let r = get(&app, &format!("/api/v1/admin/players/{a}/actions")).await;
     assert_eq!(r.json()["items"][0]["restored"]["reason"], "Lỗi tụt cấp");
     assert_eq!(r.json()["items"][1]["restored"], Value::Null);
@@ -448,7 +448,7 @@ fn battle(id: i64, exp: i64, at: u64) -> game_storage::BattleRow {
         drops: Vec::new(),
         rolled: false,
         drop_percent: 100,
-        xu_khoa_percent: 100,
+        xu_percent: 100,
         auto: None,
         pace: None,
     }

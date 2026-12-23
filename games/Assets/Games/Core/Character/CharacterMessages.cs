@@ -29,7 +29,6 @@ namespace Games.Core.Character
             c.Accuracy = r.U32();
             c.Evasion = r.U32();
             c.Crit = r.U32();
-            c.XuLock = r.U64();
             c.Kim = r.U64();
             c.Aura = r.U8();
             c.HideHat = r.U8() == 1;
@@ -77,7 +76,7 @@ namespace Games.Core.Character
             foreach (int a in c.Allocated) w.U16(a);
             w.U32(c.SkillPoints);
             foreach (uint a in c.Attributes) w.U32(a);
-            return w.U32(c.Attack).U32(c.Defense).U32(c.Accuracy).U32(c.Evasion).U32(c.Crit).U64(c.XuLock).U64(c.Kim)
+            return w.U32(c.Attack).U32(c.Defense).U32(c.Accuracy).U32(c.Evasion).U32(c.Crit).U64(c.Kim)
                 .U8(c.Aura).U8(c.HideHat ? 1 : 0).U32(c.Fame).U16(c.Title).U64((ulong)c.TitleUntil).U64(c.GoldBar).U64(c.GoldBarCap).ToArray();
         }
 

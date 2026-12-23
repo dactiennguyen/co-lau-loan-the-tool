@@ -169,7 +169,7 @@ pub struct Requires {
 pub struct Reward {
     #[serde(default)]
     pub exp: u64,
-    /// Xu khóa, như hộp thưởng của game gốc ("630 Xu khóa").
+    /// Xu (game gốc trả Xu, loại tiền đã bỏ).
     #[serde(default)]
     pub xu: u64,
     /// `[mã vật phẩm, số lượng]`.

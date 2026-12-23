@@ -30,9 +30,9 @@ export function tierTag(tier: string): { label: string; color: string } {
   return tier === 'first' || tier === 'next' ? GOLD_BAR_TIERS[tier] : { label: tier, color: 'default' }
 }
 
-/** Loại tiền 0 Xu, 1 Xu khóa, 2 Kim thành khoá tiền của giao diện (`MONEY` ở GameCells); mã lạ thì `undefined`. */
-export function moneyKind(currency: number): 'xu' | 'xuKhoa' | 'kim' | undefined {
-  return (['xu', 'xuKhoa', 'kim'] as const)[currency]
+/** Loại tiền 0 Xu, 2 Kim thành khoá tiền của giao diện (`MONEY` ở GameCells); mã lạ thì `undefined`. */
+export function moneyKind(currency: number): 'xu' | 'kim' | undefined {
+  return currency === 0 ? 'xu' : currency === 2 ? 'kim' : undefined
 }
 
 export type GoldBarField = 'points_per_gold' | 'cap' | 'period' | 'first' | 'next'
@@ -42,7 +42,7 @@ const dots = (v: number) => v.toLocaleString('vi-VN')
 
 function rewardError(r: GoldBarReward | undefined): string | undefined {
   const L = GOLD_BAR_LIMITS
-  if (!r || ![0, 1, 2].includes(r.currency)) return 'Loại tiền phải là Xu, Xu khóa hay Kim'
+  if (!r || ![0, 2].includes(r.currency)) return 'Loại tiền phải là Xu hay Kim'
   if (!between(r.amount, L.amountMin, L.amountMax)) return `Số nguyên ${dots(L.amountMin)}–${dots(L.amountMax)}`
   return undefined
 }

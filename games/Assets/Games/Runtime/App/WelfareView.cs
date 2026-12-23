@@ -15,8 +15,8 @@ namespace Games
     /// </summary>
     public static class WelfareView
     {
-        /// <summary>Mã vật phẩm Xu khóa của game (#41), như quà tiền trong thư (<see cref="RemoteMailMarket.XuLockItem"/>).</summary>
-        public const int XuLockItem = RemoteMailMarket.XuLockItem;
+        /// <summary>Mã vật phẩm Xu của game (#40), như quà tiền trong thư (<see cref="RemoteMailMarket.XuItem"/>).</summary>
+        public const int XuItem = RemoteMailMarket.XuItem;
 
         static ItemCatalog Cat => ItemArt.Catalog;
 
@@ -80,19 +80,19 @@ namespace Games
         }
 
         /// <summary>
-        /// Ô quà: Xu khóa trước (món #41, không vẽ ổ khoá vì là tiền vào ví), rồi các món (mã client, tên server, đã khoá giao dịch như luật
+        /// Ô quà: Xu trước (món #40, không vẽ ổ khoá vì là tiền vào ví), rồi các món (mã client, tên server, đã khoá giao dịch như luật
         /// "Mọi món đã khoá giao dịch" của server).
         /// </summary>
         public static List<WelfareState.Reward> Rewards(WelfareGift g)
         {
             var list = new List<WelfareState.Reward>();
             if (g == null) return list;
-            if (g.XuLock > 0)
+            if (g.Xu > 0)
             {
-                ItemDef d = Cat?.Get(XuLockItem);
+                ItemDef d = Cat?.Get(XuItem);
                 list.Add(new WelfareState.Reward
                 {
-                    ItemId = XuLockItem, Icon = d?.icon ?? -1, Name = d?.name ?? L.T("common.currency.xu_locked"), Quantity = (int)Math.Min(g.XuLock, int.MaxValue), Locked = false,
+                    ItemId = XuItem, Icon = d?.icon ?? -1, Name = d?.name ?? L.T("common.currency.xu"), Quantity = (int)Math.Min(g.Xu, int.MaxValue), Locked = false,
                 });
             }
             foreach (WelfareGiftItem it in g.Items)

@@ -3,10 +3,10 @@ using Games.Core.Net;
 
 namespace Games.Core.Open
 {
-    /// <summary>Một dòng bảng phí đập (OpenFees, S2C 140). Loại tiền theo mã của server: 0 Xu, 1 Xu khóa, 2 Kim.</summary>
+    /// <summary>Một dòng bảng phí đập (OpenFees, S2C 140). Loại tiền theo mã của server: 0 Xu, 2 Kim.</summary>
     public readonly struct OpenFeeRow
     {
-        public const int Xu = 0, XuLock = 1, Kim = 2;
+        public const int Xu = 0, Kim = 2;
 
         public readonly uint Item;
         public readonly ulong Fee;
@@ -20,7 +20,7 @@ namespace Games.Core.Open
         }
     }
 
-    /// <summary>Kết quả một lần đập (OpenResult, S2C 141): món đã đập, quà (mã món hay tiền 40–42), số lượng, phí đã trả.</summary>
+    /// <summary>Kết quả một lần đập (OpenResult, S2C 141): món đã đập, quà (mã món hay tiền 40, 42), số lượng, phí đã trả.</summary>
     public readonly struct OpenResultRow
     {
         public readonly uint Item, Gift, Quantity;
@@ -37,7 +37,7 @@ namespace Games.Core.Open
         }
     }
 
-    /// <summary>Một dòng quà đã gộp của OpenBatch: quà (mã món hay tiền 40–42), tổng số lượng, cường hoá.</summary>
+    /// <summary>Một dòng quà đã gộp của OpenBatch: quà (mã món hay tiền 40, 42), tổng số lượng, cường hoá.</summary>
     public readonly struct OpenBatchGift
     {
         public readonly uint Gift, Quantity;

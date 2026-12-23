@@ -194,7 +194,6 @@ pub fn mails(done: &[Exchange], mut key: impl FnMut() -> String, text: Translate
             .with_key(key());
             match currency {
                 Currency::Xu => m.xu = amount,
-                Currency::XuKhoa => m.xu_khoa = amount,
                 Currency::Kim => m.kim = amount,
             }
             m

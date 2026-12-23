@@ -29,14 +29,14 @@ namespace Games.Tests
             Assert.AreEqual((116u, 0u, 3u), (daily.Quest.Id, daily.Quest.Progress, daily.Quest.Target));
             Send(router, new DailyNews { Kind = DailyNews.KindProgress, Progress = 2, Target = 3 });
             Assert.AreEqual(2u, daily.Quest.Progress);
-            Send(router, new DailyNews { Kind = DailyNews.KindDone, Name = "Nhặt xu", Rewards = new[] { "590 xu khóa" } });
+            Send(router, new DailyNews { Kind = DailyNews.KindDone, Name = "Nhặt xu", Rewards = new[] { "590 xu" } });
             Assert.IsNull(daily.Quest);
             Send(router, new DailyNews { Kind = DailyNews.KindProgress, Progress = 1, Target = 3 });
             Assert.IsNull(daily.Quest, "tiến độ khi không giữ nhiệm vụ: bỏ qua");
 
             CollectionAssert.AreEqual(new[]
             {
-                "changed 1", "changed 3", "changed 2", "Hoàn thành Nhặt xu: 590 xu khóa", "changed 3",
+                "changed 1", "changed 3", "changed 2", "Hoàn thành Nhặt xu: 590 xu", "changed 3",
             }, order);
         }
 

@@ -101,7 +101,6 @@ pub struct RestoreOut {
     pub dry_run: bool,
     pub items: Vec<RestoreItemOut>,
     pub xu: u64,
-    pub xu_khoa: u64,
     pub kim: u64,
     pub refund_cost: bool,
     /// Có đủ hệ, cờ khoá như lúc mất (dòng ghi trước migration 0046 thì không: hoàn không hệ, khoá).
@@ -294,7 +293,6 @@ async fn run(a: &Admin, actor: &Actor, id: i64, req: &RestoreReq) -> Result<Rest
         dry_run: req.dry_run,
         items: items_out(&cat, &plan),
         xu: plan.xu,
-        xu_khoa: plan.xu_khoa,
         kim: plan.kim,
         refund_cost: req.refund_cost && source == RestoreSource::Action,
         exact: plan.exact,
@@ -307,7 +305,6 @@ async fn run(a: &Admin, actor: &Actor, id: i64, req: &RestoreReq) -> Result<Rest
     }
     let mail = NewMail {
         xu: plan.xu,
-        xu_khoa: plan.xu_khoa,
         kim: plan.kim,
         items: plan.items.clone(),
         ..NewMail::system(
@@ -330,7 +327,7 @@ async fn run(a: &Admin, actor: &Actor, id: i64, req: &RestoreReq) -> Result<Rest
         mail_id: None,
         sent: json!({
             "items": serde_json::to_value(&out.items).unwrap_or_default(),
-            "xu": plan.xu, "xuKhoa": plan.xu_khoa, "kim": plan.kim, "refundCost": out.refund_cost,
+            "xu": plan.xu, "kim": plan.kim, "refundCost": out.refund_cost,
         }),
     };
     match a.shared.store.restore_send(rec, mail).await? {

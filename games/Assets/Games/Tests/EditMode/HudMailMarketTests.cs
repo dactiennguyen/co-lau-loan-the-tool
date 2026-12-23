@@ -73,7 +73,7 @@ namespace Games.Tests
             {
                 Header(7, "Quà Bạch Hổ", true, false, Now - 7 * 60_000), Header(5, "Bảo trì", false, false, Now - 30 * 3_600_000),
             }));
-            var content = new MailContent { Id = 7, Title = "Quà Bạch Hổ", Body = "Cảm ơn", Sender = "Hệ Thống", Xu = 1000, XuLock = 70_000 };
+            var content = new MailContent { Id = 7, Title = "Quà Bạch Hổ", Body = "Cảm ơn", Sender = "Hệ Thống", Xu = 1000, Kim = 70 };
             content.Items.Add(new MailItem { ItemId = 10002, Name = "Búa", Quantity = 3, Locked = true });
             rig.Push(Opcodes.S2C.MailContent, MailMessages.MailContent(content));
             rig.Push(Opcodes.S2C.MailUnread, MailMessages.Unread(true));
@@ -92,9 +92,9 @@ namespace Games.Tests
             Assert.IsFalse(s.Mail.Extras.ContainsKey(s.Mail.Inbox[1]), "thư chưa mở: chưa có nội dung (cửa sổ hiện Đang tải)");
             MailState.MailExtra extra = s.Mail.Extras[gift];
             Assert.AreEqual("Cảm ơn", extra.Body);
-            CollectionAssert.AreEqual(new[] { RemoteMailMarket.XuItem, RemoteMailMarket.XuLockItem, 2 }, extra.Items.Select(i => i.ItemId).ToArray(),
-                "tiền thành vật phẩm #40, #41; mã 10002 của server là mã 2 của game");
-            Assert.AreEqual((1000, 70_000, 3, true), (extra.Items[0].Quantity, extra.Items[1].Quantity, extra.Items[2].Quantity, extra.Items[2].Locked));
+            CollectionAssert.AreEqual(new[] { RemoteMailMarket.XuItem, RemoteMailMarket.KimItem, 2 }, extra.Items.Select(i => i.ItemId).ToArray(),
+                "tiền thành vật phẩm #40 (Xu), #42 (Kim); mã 10002 của server là mã 2 của game");
+            Assert.AreEqual((1000, 70, 3, true), (extra.Items[0].Quantity, extra.Items[1].Quantity, extra.Items[2].Quantity, extra.Items[2].Locked));
             Assert.AreEqual(1, s.Mail.Sent.Count);
             Assert.AreEqual(("Bạn", "Gửi đá", true, "Vừa xong"), (s.Mail.Sent[0].To, s.Mail.Sent[0].Title, s.Mail.Sent[0].Received, s.Mail.Sent[0].Time));
 
@@ -219,7 +219,7 @@ namespace Games.Tests
             Assert.AreEqual(1, s.Market.CategoryIndex, "chip sáng ngay");
             Assert.AreEqual("", rig.Source.SellingPage(s, 3));
             Assert.AreEqual("", rig.Source.Sell(s, 4, 2, 5000, MarketCurrency.Xu));
-            Assert.IsNull(rig.Source.Sell(s, 4, 2, 5000, 1), "Xu khóa không rao bán được: không gửi");
+            Assert.IsNull(rig.Source.Sell(s, 4, 2, 5000, 1), "mã tiền không phải Xu hay Kim: không gửi");
             var listing = new MarketState.MarketItem { Id = 501 };
             Assert.AreEqual("", rig.Source.Buy(s, listing));
             Assert.AreEqual("", rig.Source.Cancel(s, listing));

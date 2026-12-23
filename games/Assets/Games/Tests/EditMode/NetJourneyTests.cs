@@ -211,7 +211,7 @@ namespace Games.Tests
         void LogInfo()
         {
             CharacterInfo i = _char.Info;
-            Log($"Nhân vật: cấp {i.Character.Level}, EXP {i.Exp}/{i.ExpNext}, HP {i.Hp}/{i.MaxHp}, Xu {i.Xu}, Xu khóa {i.XuLock}, tiềm năng {i.Potential}, điểm kỹ năng {i.SkillPoints}, " +
+            Log($"Nhân vật: cấp {i.Character.Level}, EXP {i.Exp}/{i.ExpNext}, HP {i.Hp}/{i.MaxHp}, Xu {i.Xu}, tiềm năng {i.Potential}, điểm kỹ năng {i.SkillPoints}, " +
                 $"chỉ số [{string.Join(",", i.Attributes)}], công {i.Attack} thủ {i.Defense}, bản đồ {i.Map} ({i.X}, {i.Y})");
         }
 
@@ -447,46 +447,50 @@ namespace Games.Tests
             }
             finally { _shop.Received -= on; }
             ShopRow row = got.Find(MedicineShop)?.Rows.Where(r => r.ItemId == Hammer)
-                .OrderBy(r => r.Currency == ShopCurrency.XuLock && _char.Info.XuLock >= r.Price * (ulong)n ? 0 : r.Currency == ShopCurrency.Xu && _char.Info.Xu >= r.Price * (ulong)n ? 1 : 2).FirstOrDefault();
+                .OrderBy(r => r.Currency == ShopCurrency.Xu ? 0 : 1).FirstOrDefault();
             if (row == null)
             {
                 Issue($"Cửa hàng Dược phẩm không bán Búa Sửa Chữa ({string.Join(", ", got.Shops.Select(t => t.Id + " " + t.Name))})");
                 return false;
             }
-            ulong have = row.Currency == ShopCurrency.XuLock ? _char.Info.XuLock : _char.Info.Xu;
+            ulong have = Balance(row.Currency);
             int can = (int)Math.Min((ulong)n, row.Price == 0 ? (ulong)n : have / row.Price);
             if (can == 0)
             {
-                Issue($"Không đủ tiền mua búa: giá {row.Price} {(row.Currency == ShopCurrency.XuLock ? "Xu khóa" : "Xu")}, có Xu {_char.Info.Xu}, Xu khóa {_char.Info.XuLock}");
+                Issue($"Không đủ tiền mua búa: giá {row.Price} {CurrencyName(row.Currency)}, có Xu {_char.Info.Xu}, Kim {_char.Info.Kim}");
                 return false;
             }
             int before = Hammers, n0 = _notices.Count;
             _shop.Buy(Merchant, MedicineShop, row.Slot, can);
             TryUntil(() => Hammers > before || _notices.Count > n0, 5);
-            Log($"Mua {can} Búa Sửa Chữa giá {row.Price} {(row.Currency == ShopCurrency.XuLock ? "Xu khóa" : "Xu")}: búa {before} → {Hammers}" + (_notices.Count > n0 ? $" ({_notices[_notices.Count - 1]})" : ""));
+            Log($"Mua {can} Búa Sửa Chữa giá {row.Price} {CurrencyName(row.Currency)}: búa {before} → {Hammers}" + (_notices.Count > n0 ? $" ({_notices[_notices.Count - 1]})" : ""));
             _hammersBought += Hammers - before;
             BuyPotions(got);
             if (back != MapId) Travel(back, "quay lại sau khi mua búa");
             return Hammers > before;
         }
 
-        /// <summary>Đang đứng ở Lái Buôn: còn dưới 5 bình thì mua tới 10 (Xu trước; Xu khóa chỉ khi còn dư cho búa lần sau).</summary>
+        /// <summary>Đang đứng ở Lái Buôn: còn dưới 5 bình thì mua tới 10 bằng Xu, chừa lại 6.000 Xu cho búa lần sau.</summary>
         void BuyPotions(ShopList shop)
         {
             if (Potions >= 5) return;
             int want = 10 - Potions;
-            foreach (ShopRow row in shop.Find(MedicineShop)?.Rows.Where(r => r.ItemId == Potion).OrderBy(r => r.Currency) ?? Enumerable.Empty<ShopRow>())
+            foreach (ShopRow row in shop.Find(MedicineShop)?.Rows.Where(r => r.ItemId == Potion && r.Currency == ShopCurrency.Xu) ?? Enumerable.Empty<ShopRow>())
             {
-                ulong have = row.Currency == ShopCurrency.XuLock ? (_char.Info.XuLock > 6000 ? _char.Info.XuLock - 6000 : 0) : _char.Info.Xu;
+                ulong have = _char.Info.Xu > 6000 ? _char.Info.Xu - 6000 : 0;
                 int can = row.Price == 0 ? want : (int)Math.Min((ulong)want, have / row.Price);
                 if (can <= 0) continue;
                 int before = Potions, n0 = _notices.Count;
                 _shop.Buy(Merchant, MedicineShop, row.Slot, can);
                 TryUntil(() => Potions > before || _notices.Count > n0, 5);
-                Log($"Mua {can} Hoàn Linh Dược giá {row.Price} {(row.Currency == ShopCurrency.XuLock ? "Xu khóa" : "Xu")}: bình {before} → {Potions}");
+                Log($"Mua {can} Hoàn Linh Dược giá {row.Price} Xu: bình {before} → {Potions}");
                 return;
             }
         }
+
+        ulong Balance(ShopCurrency currency) => currency == ShopCurrency.Kim ? _char.Info.Kim : _char.Info.Xu;
+
+        static string CurrencyName(ShopCurrency currency) => currency == ShopCurrency.Kim ? "Kim" : "Xu";
 
         // ---------- Bản đồ, cổng ----------
 

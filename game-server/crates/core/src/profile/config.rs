@@ -14,7 +14,7 @@ pub const PRICE_MAX: u32 = 1_000_000_000;
 pub struct ProfileRules {
     /// Tắt: không đổi tên được; menu vẫn hiện, bấm thì báo đang tắt.
     pub rename_enabled: bool,
-    /// Tiền trả khi đổi tên: số của `wallet::Currency` (0 Xu, 1 Xu khóa, 2 Kim).
+    /// Tiền trả khi đổi tên: số của `wallet::Currency` (0 Xu, 2 Kim).
     pub rename_currency: u8,
     /// Giá mỗi lần đổi tên, theo `rename_currency`; 0 là miễn phí.
     pub rename_price: u32,
@@ -66,9 +66,7 @@ pub(crate) fn problems(cat: &Catalog, out: &mut Vec<String>) {
         ("look_currency", r.look_currency),
     ] {
         if Currency::from_u8(v).is_none() {
-            out.push(format!(
-                "profile: {name} phải là 0 (Xu), 1 (Xu khóa) hay 2 (Kim)"
-            ));
+            out.push(format!("profile: {name} phải là {}", Currency::CODES));
         }
     }
 }

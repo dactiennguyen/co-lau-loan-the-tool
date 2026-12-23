@@ -29,11 +29,11 @@ namespace Games.Tests
         static ItemStack Stack(ItemRow r) => r == null ? null : new ItemStack { ItemId = (int)r.ItemId, Quantity = r.Quantity, Locked = r.Locked };
 
         /// <summary>
-        /// Bảng công thức CR1 (21 dòng, không còn Đổi Băng Tâm), Giày Bậc I trả bằng Xu khóa thì ra khoá, Nhẫn Bậc I trả bằng Xu thì chưa
-        /// khoá, Bậc II thiếu cấp, Băng Kiếm thiếu Băng Tâm "Cần 50 Băng Tâm (đang có 2)".
+        /// Bảng công thức CR1 (21 dòng, không còn Đổi Băng Tâm), Giày Bậc I và Nhẫn Bậc I trả phí bằng Xu (món ra khoá hay không theo
+        /// <c>lock_rate</c> của công thức, không kiểm ở đây), Bậc II thiếu cấp, Băng Kiếm thiếu Băng Tâm "Cần 50 Băng Tâm (đang có 2)".
         /// </summary>
         [Test]
-        public void Craft_shoes_with_xu_khoa_and_a_ring_with_xu_on_the_server()
+        public void Craft_shoes_and_a_ring_with_xu_on_the_server()
         {
             ServerUri uri = NetKit.LiveUri();
             HttpClient http = NetSmithTests.Admin();
@@ -58,7 +58,7 @@ namespace Games.Tests
             Match m = Regex.Match(NetSmithTests.Send(http, HttpMethod.Get, "players?q=" + user), "\"id\"\\s*:\\s*(\\d+)");
             Assert.IsTrue(m.Success, "không thấy nhân vật vừa tạo");
             string id = m.Groups[1].Value;
-            NetSmithTests.Send(http, new HttpMethod("PATCH"), $"players/{id}", "{\"level\":31,\"map\":1,\"x\":712,\"y\":512,\"xu\":10000,\"xuKhoa\":1890,\"kick\":true}");
+            NetSmithTests.Send(http, new HttpMethod("PATCH"), $"players/{id}", "{\"level\":31,\"map\":1,\"x\":712,\"y\":512,\"xu\":10000,\"kick\":true}");
             NetSmithTests.Send(http, HttpMethod.Post, $"players/{id}/items", $"{{\"item\":{Ore},\"qty\":30,\"locked\":false,\"kick\":true}}");
             NetSmithTests.Send(http, HttpMethod.Post, $"players/{id}/items", $"{{\"item\":{Jade},\"qty\":24,\"locked\":false,\"kick\":true}}");
             NetSmithTests.Send(http, HttpMethod.Post, $"players/{id}/items", $"{{\"item\":{Leather},\"qty\":24,\"kick\":true}}");
@@ -78,7 +78,7 @@ namespace Games.Tests
                 Assert.AreEqual(1, NetKit.Run(net, () => auth.Characters(login.Session)).Count);
                 NetKit.Until(net, () => ch.Info != null && ch.Capacity > 0 && Find(ch, Ice) != null, "CharacterInfo và Bag sau EnterGame");
                 ulong xu0 = ch.Info.Xu;
-                Assert.AreEqual(1890UL, ch.Info.XuLock);
+                Assert.AreEqual(10000UL, xu0);
 
                 var crafted = new List<CraftResultRow>();
                 var refused = new List<string>();
@@ -90,42 +90,40 @@ namespace Games.Tests
                 Assert.IsFalse(craft.Recipes.Any(r => r.Id == 16), "Đổi Băng Tâm không còn");
                 CraftRecipe ring = craft.Recipes.First(r => r.Id == RingTier1);
                 Assert.AreEqual("Nhẫn Bậc I", ring.Name);
-                Assert.IsTrue(ring.XuKhoa);
+                Assert.AreEqual(2140UL, ring.Xu);
                 foreach (string type in CraftMenu.GearTypeRows.Select(r => r.Label))
                     CollectionAssert.AreEqual(new[] { "Bậc I (Lv 21)", "Bậc II (Lv 51)", "Bậc III (Lv 101)", "Bậc IV (Lv 151)" },
                         CraftMenu.TierRows(CraftMenu.Tiers(craft.Recipes, type), type).Select(r => r.Label), type + ": mọi loại có Bậc IV");
-                // Lời CR1 gear-type-4 cộng dòng Bậc IV (project đặt) trước dòng cuối.
-                Assert.AreEqual("Chế tạo Giày cần:\nBậc I: Da Bậc 1 x24, Gỗ Bậc 1 x24, 1.890 Xu khóa hoặc Xu\nBậc II: Da Bậc 2 x24, Gỗ Bậc 2 x24, 20.800 Xu\n"
-                    + "Bậc III: Da Bậc 3 x24, Gỗ Bậc 3 x24, 70.700 Xu\nBậc IV: Da Bậc 4 x48, Gỗ Bậc 4 x48, 300.000 Xu\nDùng Xu khóa thì trang bị chế ra khoá giao dịch",
+                // Lời theo CR1 gear-type-4 cộng dòng Bậc IV (project đặt); mọi bậc trả Xu.
+                Assert.AreEqual("Chế tạo Giày cần:\nBậc I: Da Bậc 1 x24, Gỗ Bậc 1 x24, 1.890 Xu\nBậc II: Da Bậc 2 x24, Gỗ Bậc 2 x24, 20.800 Xu\n"
+                    + "Bậc III: Da Bậc 3 x24, Gỗ Bậc 3 x24, 70.700 Xu\nBậc IV: Da Bậc 4 x48, Gỗ Bậc 4 x48, 300.000 Xu",
                     CraftMenu.TierText(CraftMenu.Tiers(craft.Recipes, "Giày"), "Giày"));
 
                 ItemStack At(int slot) => Stack(ch.Bag.FirstOrDefault(r => r.Slot == slot));
                 long Have(uint item) => ch.Bag.Where(r => r.ItemId == item).Sum(r => (long)r.Quantity);
 
-                // Giày Bậc I: có đủ 1.890 Xu khóa thì trả Xu khóa (project đặt), giày ra khoá giao dịch (CR1).
+                // Giày Bậc I: trả 1.890 Xu.
                 var shoes = new CraftBench(CraftKind.Gear, new[] { craft.Recipes.First(r => r.Id == ShoesTier1) });
                 shoes.Open(Have);
-                Assert.AreEqual("Giày Bậc I\nDa Bậc 1: 24/24\nGỗ Bậc 1: 24/24\nXu khóa hoặc Xu: 1.890", shoes.Text);
+                Assert.AreEqual("Giày Bậc I\nDa Bậc 1: 24/24\nGỗ Bậc 1: 24/24\nXu: 1.890", shoes.Text);
                 ItemRow leather = Find(ch, Leather), wood = Find(ch, Wood);
-                Assert.AreEqual(CraftError.None, shoes.Put(leather.Slot, At(leather.Slot), At, Have, (long)ch.Info.Xu, (long)ch.Info.XuLock).Error);
-                Assert.AreEqual(CraftError.None, shoes.Put(wood.Slot, At(wood.Slot), At, Have, (long)ch.Info.Xu, (long)ch.Info.XuLock).Error);
+                Assert.AreEqual(CraftError.None, shoes.Put(leather.Slot, At(leather.Slot), At, Have, (long)ch.Info.Xu).Error);
+                Assert.AreEqual(CraftError.None, shoes.Put(wood.Slot, At(wood.Slot), At, Have, (long)ch.Info.Xu).Error);
                 Assert.IsTrue(shoes.Ready);
                 Assert.IsTrue(craft.Craft(shoes.Recipe.Id, 1));
                 NetKit.Until(net, () => crafted.Count > 0, "CraftResult Giày Bậc I");
                 Assert.AreEqual(1, crafted[0].Successes);
                 uint madeShoes = crafted[0].Items[0];
-                NetKit.Until(net, () => Find(ch, (int)madeShoes) != null && ch.Info.XuLock == 0, "túi có giày, trừ 1.890 Xu khóa");
-                Assert.AreEqual(xu0, ch.Info.Xu, "Xu không đổi");
-                Assert.IsTrue(Find(ch, (int)madeShoes).Locked, "dùng Xu khóa thì trang bị chế ra khoá giao dịch");
+                NetKit.Until(net, () => Find(ch, (int)madeShoes) != null && ch.Info.Xu == xu0 - 1890, "túi có giày, trừ 1.890 Xu");
 
-                // Nhẫn Bậc I khi hết Xu khóa: trả Xu, nhẫn chưa khoá.
+                // Nhẫn Bậc I: trả 2.140 Xu.
                 var bench = new CraftBench(CraftKind.Gear, new[] { ring });
                 bench.Open(Have);
                 TestContext.Out.WriteLine("Lời cửa sổ: " + bench.Text.Replace("\n", " | "));
-                Assert.AreEqual("Nhẫn Bậc I\nQuặng Bậc 1: 30/24\nLinh Thạch Bậc 1: 24/24\nXu khóa hoặc Xu: 2.140", bench.Text);
+                Assert.AreEqual("Nhẫn Bậc I\nQuặng Bậc 1: 30/24\nLinh Thạch Bậc 1: 24/24\nXu: 2.140", bench.Text);
                 ItemRow ore = Find(ch, Ore), jade = Find(ch, Jade);
-                Assert.AreEqual(CraftError.None, bench.Put(ore.Slot, At(ore.Slot), At, Have, (long)ch.Info.Xu, (long)ch.Info.XuLock).Error);
-                Assert.AreEqual(CraftError.None, bench.Put(jade.Slot, At(jade.Slot), At, Have, (long)ch.Info.Xu, (long)ch.Info.XuLock).Error);
+                Assert.AreEqual(CraftError.None, bench.Put(ore.Slot, At(ore.Slot), At, Have, (long)ch.Info.Xu).Error);
+                Assert.AreEqual(CraftError.None, bench.Put(jade.Slot, At(jade.Slot), At, Have, (long)ch.Info.Xu).Error);
                 Assert.IsTrue(bench.Ready);
                 Assert.AreEqual(CraftError.None, bench.StartCheck());
                 Assert.IsTrue(craft.Craft(bench.Recipe.Id, 1));
@@ -135,10 +133,9 @@ namespace Games.Tests
                 bench.Result(crafted[1]);
                 Assert.AreEqual(Games.Core.Craft.CraftSpec.Ok, bench.Text);
                 uint made = crafted[1].Items[0];
-                NetKit.Until(net, () => Find(ch, (int)made) != null && Find(ch, Jade) == null && ch.Info.Xu == xu0 - 2140, "túi có nhẫn mới, hết Linh Thạch, trừ 2.140 Xu");
-                Assert.IsFalse(Find(ch, (int)made).Locked, "trả Xu: nhẫn chưa khoá");
+                NetKit.Until(net, () => Find(ch, (int)made) != null && Find(ch, Jade) == null && ch.Info.Xu == xu0 - 1890 - 2140, "túi có nhẫn mới, hết Linh Thạch, trừ thêm 2.140 Xu");
                 Assert.AreEqual(6, Find(ch, Ore).Quantity, "Quặng 30 − 24");
-                bench.Sync(At, (long)ch.Info.Xu, (long)ch.Info.XuLock);
+                bench.Sync(At, (long)ch.Info.Xu);
                 Assert.AreEqual(1, bench.Grid.Count, "lưới giữ chồng Quặng còn lại");
                 Assert.IsFalse(bench.Ready, "Quặng còn 6/24, hết Linh Thạch: hết sẵn sàng");
                 NetKit.Until(net, () => notices.Any(n => n.StartsWith("Bạn vừa nhận được ")), "Notice món mới");

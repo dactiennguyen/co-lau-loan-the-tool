@@ -610,14 +610,7 @@ async fn the_same_flow_on_postgres() {
     call(&mut r, &mut w, c2s::HELLO, &client::hello()).await;
     call(&mut r, &mut w, c2s::LOGIN, &client::login(&user, "secret1")).await;
     let (info, bag, quests) = enter_with_character(&mut r, &mut w).await;
-    assert_eq!(
-        (
-            info.character.level,
-            info.character.xu,
-            info.character.xu_khoa
-        ),
-        (2, 0, 500)
-    );
+    assert_eq!((info.character.level, info.character.xu), (2, 500));
     assert_eq!((info.character.x, info.character.y), (300, 400));
     assert_eq!(bag[0].qty, 15);
     assert_eq!(
@@ -663,15 +656,8 @@ async fn the_same_flow_on_postgres() {
     call(&mut r, &mut w, c2s::HELLO, &client::hello()).await;
     call(&mut r, &mut w, c2s::LOGIN, &client::login(&user, "secret1")).await;
     let (info, _, quests) = enter_with_character(&mut r, &mut w).await;
-    // Xu thưởng nhiệm vụ vào Xu khóa; 18 Xu là hai lần cộng tay ở trên.
-    assert_eq!(
-        (
-            info.character.level,
-            info.character.xu,
-            info.character.xu_khoa
-        ),
-        (3, 18, 1300)
-    );
+    // Xu thưởng nhiệm vụ vào Xu; 18 Xu là hai lần cộng tay ở trên.
+    assert_eq!((info.character.level, info.character.xu), (3, 1318));
     assert_eq!(quests[0].id, 3);
 }
 
@@ -739,7 +725,7 @@ async fn quest_flow(r: &mut OwnedReadHalf, w: &mut OwnedWriteHalf) {
             "Ngày Đầu Ở Làng".into(),
             vec![
                 "100 kinh nghiệm".into(),
-                "500 Xu khóa".into(),
+                "500 Xu".into(),
                 "5 Bình máu nhỏ".into()
             ]
         ))
@@ -750,13 +736,8 @@ async fn quest_flow(r: &mut OwnedReadHalf, w: &mut OwnedWriteHalf) {
     );
     let info = client::character_info(find(&got, s2c::CHARACTER_INFO)).unwrap();
     assert_eq!(
-        (
-            info.character.level,
-            info.character.exp,
-            info.character.xu,
-            info.character.xu_khoa
-        ),
-        (2, 50, 0, 500),
+        (info.character.level, info.character.exp, info.character.xu),
+        (2, 50, 500),
         "100 EXP: cấp 1 cần 50, dư 50"
     );
     assert_eq!(bag_at(&got, 0).unwrap().qty, 15);
@@ -1374,7 +1355,7 @@ async fn shops_gear_and_points() {
     )
     .await;
     enter_with_character(&mut r, &mut w).await;
-    // Xong nhiệm vụ 1: cấp 2, 500 Xu khóa, 15 bình máu, 4 điểm tiềm năng, 1 điểm kỹ năng; đứng cạnh Trưởng Làng.
+    // Xong nhiệm vụ 1: cấp 2, 500 Xu, 15 bình máu, 4 điểm tiềm năng, 1 điểm kỹ năng; đứng cạnh Trưởng Làng.
     quest_flow(&mut r, &mut w).await;
 
     let got = exchange(&mut r, &mut w, c2s::OPEN_SHOP, &2u32.to_be_bytes()).await;
@@ -1405,8 +1386,8 @@ async fn shops_gear_and_points() {
     let got = exchange(&mut r, &mut w, c2s::SELL, &client::sell(2, 0, 4)).await;
     let info = client::character_info(find(&got, s2c::CHARACTER_INFO)).unwrap();
     assert_eq!(
-        info.character.xu, 20,
-        "Xu thưởng nhiệm vụ ở Xu khóa: chỉ còn Xu bán đồ"
+        info.character.xu, 520,
+        "500 Xu thưởng nhiệm vụ cộng 20 Xu bán đồ"
     );
     assert_eq!(bag_at(&got, 0).unwrap().qty, 11);
     let got = exchange(&mut r, &mut w, c2s::BUY, &client::buy(2, shop, 1, 1)).await;
@@ -1425,7 +1406,7 @@ async fn shops_gear_and_points() {
     assert_eq!(
         client::notice(find(&got, s2c::NOTICE)).as_deref(),
         Some("Không đủ Xu để thực hiện"),
-        "30 bình × 20 Xu"
+        "30 bình × 20 Xu, có 520"
     );
     let got = exchange(&mut r, &mut w, c2s::BUY, &client::buy(4, shop, 1, 1)).await;
     assert_eq!(
@@ -1437,7 +1418,7 @@ async fn shops_gear_and_points() {
             .unwrap()
             .character
             .xu,
-        0
+        500
     );
 
     // Mặc Kiếm gỗ: Tấn công 13 → 15 (Thủy: ⌊1,3 × Nội Lực 10⌋ + 2).

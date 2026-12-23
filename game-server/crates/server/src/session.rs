@@ -54,7 +54,7 @@ pub struct Shared {
     /// Boss bản đồ máu chung (`[[map_boss]]`); `tasks::map_boss` đồng bộ theo cấu hình đang chạy.
     pub map_bosses: Arc<std::sync::Mutex<game_core::boss::MapBosses>>,
     pub ground: Arc<game_core::ground::Ground>,
-    /// Sự kiện đổi được lúc chạy (% Xu khóa rơi); mặc định theo `[ground]` của world.toml.
+    /// Sự kiện đổi được lúc chạy (% Xu rơi); mặc định theo `[ground]` của world.toml.
     pub events: Arc<crate::events::Events>,
     /// Top 100 của Bảng xếp hạng đã đọc, theo tab (`handlers/ranking.rs`).
     pub(crate) ranking: Arc<crate::handlers::ranking::Cache>,
@@ -103,7 +103,7 @@ impl Shared {
             )),
             map_bosses: crate::tasks::map_boss::fresh(&catalog),
             ground: Arc::new(game_core::ground::Ground::new(catalog.ground)),
-            events: Arc::new(crate::events::Events::new(catalog.ground.xu_khoa_percent)),
+            events: Arc::new(crate::events::Events::new(catalog.ground.xu_percent)),
             store,
             today,
             hashing: Arc::new(Semaphore::new(cpus)),
@@ -216,7 +216,7 @@ impl Shared {
         ));
         self.map_bosses = crate::tasks::map_boss::fresh(&catalog);
         self.ground = Arc::new(game_core::ground::Ground::new(catalog.ground));
-        self.events = Arc::new(crate::events::Events::new(catalog.ground.xu_khoa_percent));
+        self.events = Arc::new(crate::events::Events::new(catalog.ground.xu_percent));
         self.catalog = Arc::new(crate::CatalogCell::new(catalog));
         self
     }

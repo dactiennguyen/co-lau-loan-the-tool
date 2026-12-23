@@ -32,7 +32,8 @@ import type { SnowRules } from '@/types'
 import { SnowBoxes } from './SnowBoxes'
 import { SnowDrops } from './SnowDrops'
 import { SnowNpc } from './SnowNpc'
-import { CURRENCY_OPTIONS, SnowRecipes } from './SnowRecipes'
+import { CURRENCY_OPTIONS } from '@/pages/open/openMath'
+import { SnowRecipes } from './SnowRecipes'
 import { SnowStatsCard } from './SnowStatsCard'
 
 const PHASE_COLOR: Record<SnowPhase, string> = { off: 'default', upcoming: 'blue', running: 'green', cleanup: 'gold', ended: 'orange' }

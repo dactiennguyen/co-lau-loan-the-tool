@@ -16,7 +16,7 @@ fn code_tables() -> Catalog {
     cat
 }
 
-fn with_egg(_cat: &Catalog, xu_khoa: u64) -> Player {
+fn with_egg(_cat: &Catalog, xu: u64) -> Player {
     let mut p = Player {
         character: Character {
             level: 30,
@@ -31,7 +31,7 @@ fn with_egg(_cat: &Catalog, xu_khoa: u64) -> Player {
         locked: true,
         ..Default::default()
     });
-    p.character.xu_khoa = xu_khoa;
+    p.character.xu = xu;
     p
 }
 
@@ -46,8 +46,8 @@ fn the_builtin_eggs_cost_what_the_game_charges() {
     assert_eq!(
         fees,
         [
-            (10003, 500, Currency::XuKhoa),
-            (10004, 2000, Currency::XuKhoa),
+            (10003, 500, Currency::Xu),
+            (10004, 2000, Currency::Xu),
             (5, 5000, Currency::Xu),
             (6, 15000, Currency::Xu),
             (12, 35000, Currency::Xu),
@@ -80,16 +80,16 @@ fn an_egg_costs_its_fee_and_gives_exactly_one_gift() {
     let cat = code_tables();
     let mut p = with_egg(&cat, 1000);
     let mut out = Outcome::default();
-    // dice.0 = 0: phần quà đầu (Xu khóa 250–400), dice.1 = 77: 250 + 77.
+    // dice.0 = 0: phần quà đầu (Xu 250–400), dice.1 = 77: 250 + 77.
     let got = open(&cat, &mut p, 0, (0, 77, 0), &mut out).unwrap();
     assert_eq!(
         got,
         Opened {
             item: EGG,
-            gift: 41,
+            gift: 40,
             qty: 327,
             fee: 500,
-            currency: Currency::XuKhoa,
+            currency: Currency::Xu,
             plus: 0,
             element: 0,
             quality: 0,
@@ -103,23 +103,23 @@ fn an_egg_costs_its_fee_and_gives_exactly_one_gift() {
         (log.kind, log.result, log.item, log.slot),
         (ActionKind::Open, ActionResult::Success, EGG, Some(0))
     );
-    assert_eq!(log.spent, Spent::of(Currency::XuKhoa, 500));
+    assert_eq!(log.spent, Spent::of(Currency::Xu, 500));
     assert_eq!(log.materials, [ActionItem::plain(EGG, 1)]);
-    assert_eq!(log.received, [ActionItem::plain(41, 327)]);
+    assert_eq!(log.received, [ActionItem::plain(40, 327)]);
     assert_eq!((log.rate, log.roll), (None, None));
-    assert_eq!(p.character.xu_khoa, 1000 - 500 + 327);
+    assert_eq!(p.character.xu, 1000 - 500 + 327);
     assert_eq!(items::count(&p.bag, EGG), 1);
     assert_eq!(
         out.notices,
         [
             Notice::from(OpenNotice::ReceivedMoney {
                 amount: "327".into(),
-                currency: Currency::XuKhoa
+                currency: Currency::Xu
             }),
             Notice::from(OpenNotice::Smashed {
                 item: "Trứng Gà".into(),
                 fee: "500".into(),
-                currency: Currency::XuKhoa
+                currency: Currency::Xu
             })
         ]
     );
@@ -151,7 +151,7 @@ fn refusals_change_nothing() {
     assert_eq!(
         open(&cat, &mut p, 0, (0, 0, 0), &mut out).unwrap_err(),
         GameError::from(OpenError::LackFee {
-            currency: Currency::XuKhoa
+            currency: Currency::Xu
         })
     );
     assert_eq!(p, before);
@@ -195,7 +195,7 @@ fn a_thousand_eggs_give_the_measured_mix() {
         let (g, qty) = pick(o, (rng.next_u64(), rng.next_u64()));
         assert!((g.min..=g.max).contains(&qty));
         match g.item.unwrap() {
-            41 => {
+            40 => {
                 xu += 1;
                 xu_total += qty as u64;
             }
@@ -203,7 +203,7 @@ fn a_thousand_eggs_give_the_measured_mix() {
             _ => {}
         }
     }
-    // Đo 1.876 lần: Xu khóa 63,4% (250–400, trung bình 326,6), Búa 16,6%.
+    // Đo 1.876 lần: Xu 63,4% (250–400, trung bình 326,6), Búa 16,6%.
     let xu_share = xu as f64 / n as f64;
     let hammer_share = hammer as f64 / n as f64;
     assert!((0.61..=0.66).contains(&xu_share), "{xu_share}");
@@ -681,9 +681,9 @@ fn a_world_without_open_tables_falls_back_to_the_code_tables() {
 }
 
 /// Túi có `eggs` Trứng Gà ở ô 0 (thêm `more` ở ô 41) và `fill` ô Đá cấp 1 từ ô 1.
-fn eggs_bag(eggs: u16, more: u16, fill: u8, xu_khoa: u64) -> Player {
+fn eggs_bag(eggs: u16, more: u16, fill: u8, xu: u64) -> Player {
     let cat = Catalog::builtin();
-    let mut p = with_egg(&cat, xu_khoa);
+    let mut p = with_egg(&cat, xu);
     p.bag[0].qty = eggs;
     for s in 1..=fill {
         p.bag.push(BagItem {
@@ -710,20 +710,20 @@ fn opening_many_rolls_each_egg_and_sums_the_gifts() {
     // 2 quả ở ô 0, 2 quả ở ô 41: hết ô 0 thì lấy tiếp ô 41.
     let mut p = eggs_bag(2, 2, 0, 2_000);
     let mut out = Outcome::default();
-    // Xu khóa 250 + 77, Búa, Xu khóa 250 + 3, Búa.
+    // Xu 250 + 77, Búa, Xu 250 + 3, Búa.
     let dice = [(0, 77, 0), (634, 0, 0), (0, 3, 0), (700, 0, 0)];
     let b = open_many(&cat, &mut p, 0, &dice, &mut out).unwrap();
     assert_eq!((b.item, b.asked, b.opened.len()), (EGG, 4, 4));
     assert_eq!(b.spent(), 2_000);
     assert_eq!(items::count(&p.bag, EGG), 0);
-    // Trả hết 2.000 Xu khóa, nhận lại 327 + 253.
-    assert_eq!(p.character.xu_khoa, 327 + 253);
+    // Trả hết 2.000 Xu, nhận lại 327 + 253.
+    assert_eq!(p.character.xu, 327 + 253);
     assert_eq!(items::count(&p.bag, 10002), 2);
     assert_eq!(
         b.gifts(),
         [
             GiftSum {
-                gift: 41,
+                gift: 40,
                 qty: 580,
                 plus: 0,
                 quality: 0,
@@ -745,7 +745,7 @@ fn opening_many_rolls_each_egg_and_sums_the_gifts() {
                 list: vec![
                     OpenRow::Money {
                         amount: "580".into(),
-                        currency: Currency::XuKhoa
+                        currency: Currency::Xu
                     },
                     OpenRow::Item {
                         qty: "2".into(),
@@ -758,7 +758,7 @@ fn opening_many_rolls_each_egg_and_sums_the_gifts() {
                 count: 4,
                 item: "Trứng Gà".into(),
                 fee: "2.000".into(),
-                currency: Currency::XuKhoa
+                currency: Currency::Xu
             }),
         ]
     );
@@ -768,11 +768,11 @@ fn opening_many_rolls_each_egg_and_sums_the_gifts() {
         (log.kind, log.item, log.slot),
         (ActionKind::Open, EGG, Some(0))
     );
-    assert_eq!(log.spent, Spent::of(Currency::XuKhoa, 2_000));
+    assert_eq!(log.spent, Spent::of(Currency::Xu, 2_000));
     assert_eq!(log.materials, [ActionItem::plain(EGG, 4)]);
     assert_eq!(
         log.received,
-        [ActionItem::plain(41, 580), ActionItem::plain(10002, 2)]
+        [ActionItem::plain(40, 580), ActionItem::plain(10002, 2)]
     );
 }
 
@@ -785,7 +785,7 @@ fn opening_many_needs_the_whole_fee_first() {
     assert_eq!(
         open_many(&cat, &mut p, 0, &[(0, 0, 0); 3], &mut out).unwrap_err(),
         GameError::from(OpenError::LackFee {
-            currency: Currency::XuKhoa
+            currency: Currency::Xu
         })
     );
     assert_eq!(p, before);
@@ -801,7 +801,7 @@ fn a_full_bag_stops_opening_many_and_keeps_the_rest() {
     let b = open_many(&cat, &mut p, 0, &[(634, 0, 0); 5], &mut out).unwrap();
     assert_eq!((b.asked, b.opened.len()), (5, 1));
     assert_eq!(items::count(&p.bag, EGG), 4, "trứng chưa mở còn nguyên");
-    assert_eq!(p.character.xu_khoa, 10_000 - 500, "chỉ trừ phí quả đã mở");
+    assert_eq!(p.character.xu, 10_000 - 500, "chỉ trừ phí quả đã mở");
     assert_eq!(
         out.notices,
         [
@@ -816,7 +816,7 @@ fn a_full_bag_stops_opening_many_and_keeps_the_rest() {
                 count: 1,
                 item: "Trứng Gà".into(),
                 fee: "500".into(),
-                currency: Currency::XuKhoa
+                currency: Currency::Xu
             }),
             Notice::from(OpenNotice::Stopped {
                 reason: Box::new(OpenError::NeedRoom { slots: 3 }.into()),
@@ -954,7 +954,7 @@ fn startup_checks_the_gift_lock_rate() {
         over.iter().any(|p| p.contains("lock_rate 0–10000")),
         "{over:?}"
     );
-    let money = gear_open("{ weight = 1, item = 41, min = 1, max = 2, lock_rate = 0 }");
+    let money = gear_open("{ weight = 1, item = 40, min = 1, max = 2, lock_rate = 0 }");
     assert!(money.iter().any(|p| p.contains("là tiền")), "{money:?}");
 }
 
@@ -1172,7 +1172,7 @@ fn a_chooser_table_has_exactly_one_gear_gift() {
     let want = ["open 837: hộp chọn loại đồ cần đúng một phần quà gear"];
     cat.opens[at].gifts.push(good.gifts[0].clone());
     assert_eq!(problems(&cat), want);
-    cat.opens[at].gifts = vec![OpenGift::item(1, 41, 5, 5)];
+    cat.opens[at].gifts = vec![OpenGift::item(1, 40, 5, 5)];
     assert_eq!(problems(&cat), want);
     // Bảng cũ không có `choose` vẫn đọc được, và bảng thường viết ra không có khoá mới.
     let json = serde_json::to_value(&cat.opens[0]).unwrap();

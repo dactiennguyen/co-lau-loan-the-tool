@@ -30,7 +30,7 @@ fn rare() -> u8 {
     1
 }
 
-/// Một phần quà, chọn theo `weight`: hoặc `item` (hay tiền 40–42) với số lượng bốc đều trong `min..=max`, hoặc `gear`
+/// Một phần quà, chọn theo `weight`: hoặc `item` (hay tiền 40, 42) với số lượng bốc đều trong `min..=max`, hoặc `gear`
 /// (một trang bị theo cấp, giới tính và hệ của nhân vật).
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -45,7 +45,7 @@ pub struct OpenGift {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub gear: Option<GearGift>,
     /// Tỉ lệ quà ra khoá giao dịch, phần vạn ([`LOCK_SCALE`]: 10 000 luôn khoá, 0 không khoá, ở giữa thì bốc riêng từng
-    /// món) [project đặt 10/12 theo yêu cầu người dùng]. Không có: luôn khoá như trước. Quà tiền (40–42) vào ví, không có
+    /// món) [project đặt 10/12 theo yêu cầu người dùng]. Không có: luôn khoá như trước. Quà tiền (40, 42) vào ví, không có
     /// khoá.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lock_rate: Option<u16>,
@@ -127,7 +127,7 @@ impl GearGift {
 pub struct OpenDef {
     pub item: u32,
     pub fee: u64,
-    /// 0 Xu, 1 Xu khóa, 2 Kim (như loại tiền trong gói tin).
+    /// 0 Xu, 2 Kim (như loại tiền trong gói tin).
     pub currency: u8,
     /// Cấp nhân vật thấp nhất được mở (cấp mặc của món ở game gốc); 0 là không đòi.
     #[serde(default)]
@@ -141,7 +141,7 @@ pub struct OpenDef {
 
 impl OpenDef {
     pub fn currency(&self) -> Currency {
-        Currency::from_u8(self.currency).unwrap_or(Currency::XuKhoa)
+        Currency::from_u8(self.currency).unwrap_or(Currency::Xu)
     }
 
     pub fn total_weight(&self) -> u64 {
@@ -293,7 +293,7 @@ fn rare_shares(cat: &Catalog, o: &OpenDef) -> std::collections::BTreeMap<Rare, f
     out
 }
 
-/// Giá trị một đơn vị quà tính bằng Xu: Xu, Xu khóa tính thẳng, Kim theo Đổi Kim (`xu / kim`); món theo giá cửa
+/// Giá trị một đơn vị quà tính bằng Xu: Xu tính thẳng, Kim theo Đổi Kim (`xu / kim`); món theo giá cửa
 /// hàng mua lại (`sell`), không có thì giá rẻ nhất ở cửa hàng NPC (Kim đổi ra Xu như trên). `None`: món chưa có giá
 /// nào (đá, nguyên liệu, trứng…), kỳ vọng không tính được món đó.
 pub fn unit_value(cat: &Catalog, item: u32) -> Option<f64> {
@@ -405,19 +405,6 @@ pub(crate) fn table_warnings(
                 )),
             }
         }
-        // Trả Xu khóa mà quà ra có thể không khoá: người chơi đổi Xu khóa ra đồ bán được cho người khác.
-        if o.fee > 0 && o.currency() == Currency::XuKhoa {
-            for g in o.gifts.iter().filter(|g| g.lock() < LOCK_SCALE) {
-                let name = match (g.item, &g.gear) {
-                    (Some(id), _) => next.item_name(id),
-                    _ => "quà trang bị".to_string(),
-                };
-                out.push(format!(
-                    "{at}: phí Xu khóa mà {name} ra {}% không khoá: đổi được Xu khóa ra đồ giao dịch",
-                    (LOCK_SCALE - g.lock()) as f64 / 100.0
-                ));
-            }
-        }
         let fee = match o.currency() {
             Currency::Kim => o.fee as f64 * kim_value(next),
             _ => o.fee as f64,
@@ -451,7 +438,11 @@ pub(crate) fn def_problems(cat: &Catalog, o: &OpenDef, out: &mut Vec<String>) {
         out.push(format!("{at}: vật phẩm không có"));
     }
     if Currency::from_u8(o.currency).is_none() {
-        out.push(format!("{at}: currency {} ngoài 0..=2", o.currency));
+        out.push(format!(
+            "{at}: currency {} phải là {}",
+            o.currency,
+            Currency::CODES
+        ));
     }
     if o.fee > FEE_MAX {
         out.push(format!("{at}: phí quá {FEE_MAX}"));
@@ -561,10 +552,10 @@ pub fn defaults() -> Vec<OpenDef> {
         def(
             10003,
             500,
-            1,
+            0,
             0,
             vec![
-                item(634, 41, 250, 400), // Xu khóa
+                item(634, 40, 250, 400), // Xu
                 item(166, 10002, 1, 1),  // Búa Sửa Chữa
                 item(59, 10001, 1, 1),   // Kim Đan Dược
                 item(51, 0, 1, 1),       // Hoàn Linh Dược
@@ -579,10 +570,10 @@ pub fn defaults() -> Vec<OpenDef> {
         def(
             10004,
             2000,
-            1,
+            0,
             0,
             vec![
-                item(562, 41, 1302, 2195), // Xu khóa
+                item(562, 40, 1302, 2195), // Xu
                 item(107, 10002, 4, 4),    // Búa Sửa Chữa
                 item(83, 10002, 3, 3),     // Búa Sửa Chữa
                 item(66, 0, 2, 2),         // Hoàn Linh Dược

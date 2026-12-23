@@ -146,16 +146,16 @@ namespace Games.Dev
             ItemStack charm = At(q.Charm);
             if (!q.Start)
             {
-                string text = $"Cần: {Dots(fee)} Xu khóa (không đủ sẽ sử dụng cả Xu)\nCần: {kim} Kim\nTỉ lệ thành công: {rate}%";
+                string text = $"Cần: {Dots(fee)} Xu\nCần: {kim} Kim\nTỉ lệ thành công: {rate}%";
                 bool ready = v > 0;
                 if (!ready) text = SmithSpecText.NeedItem;
-                Quoted?.Invoke(new SmithQuote { Job = SmithJob.Upgrade, Ready = ready, Text = text, Rate = rate, Fee = (ulong)fee, FeeCurrency = 1, Kim = (ulong)kim });
+                Quoted?.Invoke(new SmithQuote { Job = SmithJob.Upgrade, Ready = ready, Text = text, Rate = rate, Fee = (ulong)fee, Kim = (ulong)kim });
                 Previewed?.Invoke(new SmithPreview { Place = 1, Slot = q.Item, ItemId = (uint)it.ItemId, Name = Name(it.ItemId), Quality = it.Quality, Plus = it.Plus + 1, Lines = StatLines(it) });
                 return null;
             }
             if (v <= 0) return SmithSpecText.NeedItem;
             if (_s.Money.Kim < kim) return "Không đủ Kim để thực hiện";
-            if (_s.Money.XuLock + _s.Money.Xu < fee) return "Không đủ Xu khóa và Xu để thực hiện";
+            if (_s.Money.Xu < fee) return NotEnoughXu;
             _s.Money.Kim -= kim;
             Pay(fee);
             foreach ((int slot, int qty) in q.Stones) Take(slot, qty);
@@ -189,21 +189,20 @@ namespace Games.Dev
             if (StoneValue(t) < v) return "Không luyện được đá cao hơn Đá cấp 12";
             int rate = (int)Math.Min(100, v * 100 / StoneValue(t));
             long fee = (StoneValue(t) * 2 + 4) / 5;
-            bool unlocked = q.XuMode && q.Stones.TrueForAll(s => !At(s.slot).Locked);
-            string text = $"Luyện thành Đá cấp {t}{(unlocked ? "" : " Khóa")}\nCần: {Dots(fee)} {(unlocked ? "Xu" : "Xu khóa (không đủ sẽ sử dụng cả Xu)")}\nTỉ lệ thành công: {rate}%";
+            bool unlocked = q.Stones.TrueForAll(s => !At(s.slot).Locked);
+            string text = $"Luyện thành Đá cấp {t}{(unlocked ? "" : " Khóa")}\nCần: {Dots(fee)} Xu\nTỉ lệ thành công: {rate}%";
             if (!q.Start)
             {
                 bool ready = rate > 40;
                 Quoted?.Invoke(new SmithQuote
                 {
                     Job = SmithJob.Fuse, Ready = ready, Text = ready ? text : text + "\nTỉ lệ trên 40% mới có thể thực hiện", Rate = rate, Fee = (ulong)fee,
-                    FeeCurrency = unlocked ? 0 : 1,
                 });
                 return null;
             }
             if (rate <= 40) return "Tỉ lệ trên 40% mới có thể thực hiện";
-            if (unlocked) { if (_s.Money.Xu < fee) return "Không đủ Xu để thực hiện"; _s.Money.Xu -= fee; }
-            else Pay(fee);
+            if (_s.Money.Xu < fee) return NotEnoughXu;
+            Pay(fee);
             (int slot, int qty) best = q.Stones[0];
             foreach ((int slot, int qty) s in q.Stones) if (At(s.slot).ItemId > At(best.slot).ItemId) best = s;
             ItemStack keep = At(best.slot).Clone();
@@ -722,12 +721,10 @@ namespace Games.Dev
             return null;
         }
 
-        void Pay(long fee)
-        {
-            long fromLock = Math.Min(_s.Money.XuLock, fee);
-            _s.Money.XuLock -= fromLock;
-            _s.Money.Xu -= fee - fromLock;
-        }
+        /// <summary>Lời server khi thiếu Xu trả phí.</summary>
+        const string NotEnoughXu = "Không đủ Xu để thực hiện";
+
+        void Pay(long fee) => _s.Money.Xu -= fee;
 
         void Take(int slot, int qty)
         {

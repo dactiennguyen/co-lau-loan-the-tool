@@ -230,7 +230,7 @@ pub fn upgrade_value_floor(s: &SmithRules, slot: EquipSlot, plus: u8) -> u64 {
         .sum()
 }
 
-/// Xu khóa và Kim (Cẩn thận) của các lần nâng từ +0 lên +`plus`.
+/// Xu và Kim (Cẩn thận) của các lần nâng từ +0 lên +`plus`.
 fn upgrade_costs(s: &SmithRules, slot: EquipSlot, plus: u8) -> (u64, u64) {
     (0..plus.min(PLUS_MAX)).fold((0, 0), |(xu, kim), k| {
         let kim_k = s.steps.get(k as usize).map_or(0, |st| st.kim);
@@ -239,7 +239,7 @@ fn upgrade_costs(s: &SmithRules, slot: EquipSlot, plus: u8) -> (u64, u64) {
 }
 
 /// Cảnh báo (không chặn) khi bản sửa làm "đập rồi tách" sinh đá dễ hơn mặc định: Tách đá ở +p trả nhiều hơn
-/// `upgrade_value_floor`, và so với `default` thì phần lãi đá lớn hơn hay phí Xu khóa, Kim tới +p thấp hơn. Số đo game
+/// `upgrade_value_floor`, và so với `default` thì phần lãi đá lớn hơn hay phí Xu, Kim tới +p thấp hơn. Số đo game
 /// gốc vốn đã lãi đá ở vài cấp (vũ khí +1…+6, nhẫn +4…+6 khi dùng Cẩn thận), bù bằng phí, Kim và món bị mất, nên chỉ
 /// so với mặc định. Chỉ xét cấp + đạt được theo `plus_cap`; mỗi loại món một dòng, ở cấp đầu tiên.
 pub fn split_warnings(next: &SmithRules, default: &SmithRules) -> Vec<String> {
@@ -285,7 +285,7 @@ pub fn split_warnings(next: &SmithRules, default: &SmithRules) -> Vec<String> {
                 ));
             }
             if xu < dxu {
-                r.push(format!("phí {xu} Xu khóa (mặc định {dxu})"));
+                r.push(format!("phí {xu} Xu (mặc định {dxu})"));
             }
             if kim < dkim {
                 r.push(format!("Kim Cẩn thận {kim} (mặc định {dkim})"));
@@ -360,7 +360,6 @@ pub struct Quote<T = Vec<QuoteLine>> {
     pub text: T,
     pub rate: u32,
     pub fee: u64,
-    /// Xu khóa thiếu thì lấy cả Xu.
     pub fee_currency: Currency,
     pub kim: u64,
     pub preview: Vec<Grant>,
@@ -376,7 +375,7 @@ impl Quote {
             text: vec![e.into()],
             rate: 0,
             fee: 0,
-            fee_currency: Currency::XuKhoa,
+            fee_currency: Currency::Xu,
             kim: 0,
             preview: Vec::new(),
             choices: Vec::new(),
@@ -542,12 +541,8 @@ fn take_stones(p: &mut Player, s: &Stones, keep: Option<u8>) -> Vec<ActionItem> 
     taken
 }
 
-fn fee_line(fee: u64, cur: Currency) -> QuoteLine {
-    match cur {
-        Currency::XuKhoa => SmithLine::FeeXuKhoa { fee },
-        c => SmithLine::Fee { fee, currency: c },
-    }
-    .into()
+fn fee_line(fee: u64, currency: Currency) -> QuoteLine {
+    SmithLine::Fee { fee, currency }.into()
 }
 
 fn afford(p: &Player, fee: u64, cur: Currency, kim: u64) -> Result<(), SmithError> {
@@ -555,38 +550,19 @@ fn afford(p: &Player, fee: u64, cur: Currency, kim: u64) -> Result<(), SmithErro
     if c.kim < kim {
         return Err(SmithError::NoKim);
     }
-    let have = match cur {
-        Currency::XuKhoa => c.xu_khoa.saturating_add(c.xu),
-        other => wallet::balance(c, other),
-    };
-    if have < fee {
-        return Err(match cur {
-            Currency::XuKhoa => SmithError::NoXu,
-            other => SmithError::NoCurrency { currency: other },
-        });
+    if wallet::balance(c, cur) < fee {
+        return Err(SmithError::NoCurrency { currency: cur });
     }
     Ok(())
 }
 
-/// Phí Xu khóa thiếu thì lấy cả Xu. Trả tiền đã trừ thật (lịch sử đập, mở).
+/// Trả tiền đã trừ (lịch sử đập, mở).
 fn pay(p: &mut Player, fee: u64, cur: Currency, kim: u64) -> Result<Spent, GameError> {
     afford(p, fee, cur, kim)?;
     let c = &mut p.character;
     wallet::pay(c, Currency::Kim, kim)?;
-    let mut spent = match cur {
-        Currency::XuKhoa => {
-            let (xu_khoa, xu) = wallet::pay_fee(c, fee)?;
-            Spent {
-                xu,
-                xu_khoa,
-                kim: 0,
-            }
-        }
-        other => {
-            wallet::pay(c, other, fee)?;
-            Spent::of(other, fee)
-        }
-    };
+    wallet::pay(c, cur, fee)?;
+    let mut spent = Spent::of(cur, fee);
     spent.kim += kim;
     Ok(spent)
 }
@@ -691,7 +667,7 @@ pub fn quote_upgrade(cat: &Catalog, p: &Player, r: &UpgradeRequest) -> Quote {
         Err(e) => return Quote::refused(e),
     };
     let mut text = vec![
-        fee_line(plan.fee, Currency::XuKhoa),
+        fee_line(plan.fee, Currency::Xu),
         SmithLine::Kim { kim: plan.kim }.into(),
         SmithLine::Rate { rate: plan.rate }.into(),
     ];
@@ -712,7 +688,7 @@ pub fn quote_upgrade(cat: &Catalog, p: &Player, r: &UpgradeRequest) -> Quote {
         text,
         rate: plan.rate,
         fee: plan.fee,
-        fee_currency: Currency::XuKhoa,
+        fee_currency: Currency::Xu,
         kim: plan.kim,
         preview: vec![after],
         choices: Vec::new(),
@@ -728,7 +704,7 @@ pub fn upgrade(
     out: &mut Outcome,
 ) -> Result<Done, GameError> {
     let plan = plan_upgrade(cat, p, r)?;
-    let spent = pay(p, plan.fee, Currency::XuKhoa, plan.kim)?;
+    let spent = pay(p, plan.fee, Currency::Xu, plan.kim)?;
     let mut materials = take_stones(p, &plan.stones, None);
     if let Some(slot) = plan.charm {
         if let Some(b) = items::at(&p.bag, slot) {
@@ -783,7 +759,6 @@ pub fn upgrade(
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FuseRequest {
-    pub xu_mode: bool,
     pub stones: Vec<(u8, u16)>,
 }
 
@@ -794,7 +769,7 @@ pub struct FusePlan {
     pub rate: u32,
     pub fee: u64,
     pub fee_currency: Currency,
-    /// Cửa sổ [Xu] và mọi viên đặt vào chưa khoá.
+    /// Mọi viên đặt vào chưa khoá: đá ra không khoá.
     pub unlocked: bool,
 }
 
@@ -815,16 +790,12 @@ pub fn plan_fuse(cat: &Catalog, p: &Player, r: &FuseRequest) -> Result<FusePlan,
         return Err(need_fuse_count(&cat.smith).into());
     }
     let target = fuse_target(stones.value).ok_or(SmithError::FuseTooHigh)?;
-    let unlocked = r.xu_mode && stones.all_unlocked;
+    let unlocked = stones.all_unlocked;
     Ok(FusePlan {
         target,
         rate: fuse_rate(stones.value, target),
         fee: fuse_fee(target),
-        fee_currency: if unlocked {
-            Currency::Xu
-        } else {
-            Currency::XuKhoa
-        },
+        fee_currency: Currency::Xu,
         unlocked,
         stones,
     })
@@ -1005,7 +976,7 @@ pub fn quote_split(cat: &Catalog, p: &Player, slot: u8) -> Quote {
         .into()],
         rate: 100,
         fee: 0,
-        fee_currency: Currency::XuKhoa,
+        fee_currency: Currency::Xu,
         kim: 0,
         preview: grants,
         choices: Vec::new(),
@@ -1137,7 +1108,7 @@ pub fn quote_transmute(cat: &Catalog, p: &Player, r: &TransmuteRequest) -> Quote
         text,
         rate: 100,
         fee: 0,
-        fee_currency: Currency::XuKhoa,
+        fee_currency: Currency::Xu,
         kim: 0,
         preview: vec![after],
         choices: Vec::new(),

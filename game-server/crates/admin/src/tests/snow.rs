@@ -33,7 +33,7 @@ async fn everything_of_the_event_is_saved_from_one_screen() {
         json!({ "item": 819, "weight": 40, "min": 1, "max": 3, "unlocked": 0.25 });
     value["token"]["price"] = json!(3);
     value["recipes"][0]["materials"][0]["qty"] = json!(2);
-    value["recipes"][0]["gifts"] = json!([{ "weight": 1, "item": 41, "min": 5, "max": 9, }]);
+    value["recipes"][0]["gifts"] = json!([{ "weight": 1, "item": 40, "min": 5, "max": 9, }]);
     value["build_milestones"][0]["items"] = json!([{ "item": 744, "qty": 1, "locked": false }]);
     let r = put(value.clone()).await;
     assert_eq!(r.json()["applied"], true, "{}", r.text);

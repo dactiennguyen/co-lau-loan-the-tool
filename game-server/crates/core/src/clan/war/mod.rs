@@ -737,7 +737,6 @@ pub fn reward_mail(cat: &Catalog, m: &WarMail, text: Translate) -> Option<NewMai
         text(&body),
     );
     mail.xu = prize.xu;
-    mail.xu_khoa = prize.xu_khoa;
     mail.items = prize
         .items
         .iter()

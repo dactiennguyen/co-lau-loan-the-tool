@@ -132,7 +132,7 @@ namespace Games.Core.AutoFarm
             public const int RepairMaskDefault = 127;
 
             /// <summary>Mặt nạ loại đồ nhặt khi chưa lưu (bit theo <see cref="AutoPickKind"/>): mọi loại.</summary>
-            public const int PickKindsDefault = (1 << AutoPickKinds.Count) - 1;
+            public const int PickKindsDefault = AutoPickKinds.All;
 
             /// <summary>Mặt nạ phẩm chất trang bị nhặt khi chưa lưu (<see cref="AutoPickGear.Bit"/>): cả bốn.</summary>
             public const int PickQualitiesDefault = 15;

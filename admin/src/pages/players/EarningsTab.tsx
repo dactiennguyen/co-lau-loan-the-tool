@@ -11,8 +11,8 @@ import { MONEY } from '@/components/GameCells'
 import { BRAND } from '@/theme'
 import type { EarningsRow, FlowTotals, SourceEarnings } from '@/types/stats'
 
-type MoneyKey = 'xu' | 'xuKhoa' | 'kim'
-const MONEY_KEYS: MoneyKey[] = ['xu', 'xuKhoa', 'kim']
+type MoneyKey = 'xu' | 'kim'
+const MONEY_KEYS: MoneyKey[] = ['xu', 'kim']
 /** Lịch sử giữ mặc định (`GAME_LOG_DAYS`) trước khi server trả `keepDays`. */
 const KEEP_DEFAULT = 60
 const PICK_FORMAT = 'HH:mm DD/MM/YYYY'
@@ -70,7 +70,7 @@ function Kpi({ label, value, hint, tone }: { label: string; value: string; hint?
 const toPicker = (ms: number) => dayjs(dayjs(ms).tz(VN_TZ).format('YYYY-MM-DD HH:mm'))
 const fromPicker = (d: Dayjs) => dayjs.tz(d.format('YYYY-MM-DD HH:mm'), VN_TZ).valueOf()
 
-/** Tab Thu nhập: Xu, Xu khóa, Kim và đồ được mất của một người chơi theo ngày (hay giờ), theo nguồn; trận và EXP. */
+/** Tab Thu nhập: Xu, Kim và đồ được mất của một người chơi theo ngày (hay giờ), theo nguồn; trận và EXP. */
 export function EarningsTab({ id }: { id: number }) {
   const [mode, setMode] = useState<QuickRange | 'custom'>('today')
   // `at`: lúc chọn khoảng, để kiểm khoảng tự chọn như server mà không đọc đồng hồ lúc vẽ.

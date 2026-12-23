@@ -82,7 +82,6 @@ pub struct NewMail {
     pub body: String,
     pub sender: String,
     pub xu: u64,
-    pub xu_khoa: u64,
     pub kim: u64,
     pub items: Vec<MailItem>,
     /// ms Unix; `None` là không hết hạn.
@@ -131,7 +130,6 @@ impl NewMail {
             read: false,
             claimed: false,
             xu: self.xu,
-            xu_khoa: self.xu_khoa,
             kim: self.kim,
             items: self.items,
         }
@@ -163,14 +161,13 @@ pub struct Mail {
     pub read: bool,
     pub claimed: bool,
     pub xu: u64,
-    pub xu_khoa: u64,
     pub kim: u64,
     pub items: Vec<MailItem>,
 }
 
 impl Mail {
     pub fn has_gift(&self) -> bool {
-        self.xu > 0 || self.xu_khoa > 0 || self.kim > 0 || !self.items.is_empty()
+        self.xu > 0 || self.kim > 0 || !self.items.is_empty()
     }
 
     pub fn expired(&self, now: u64) -> bool {
@@ -295,11 +292,7 @@ pub fn claim(
         }
         any = true;
         // Tiền vượt `XU_MAX` thì không nhận thư (nhận thì mất phần vượt).
-        let money = [
-            (Currency::Xu, m.xu),
-            (Currency::XuKhoa, m.xu_khoa),
-            (Currency::Kim, m.kim),
-        ];
+        let money = [(Currency::Xu, m.xu), (Currency::Kim, m.kim)];
         if let Some(&(cur, _)) = money.iter().find(|&&(cur, a)| !wallet::fits(c, cur, a)) {
             if matches!(pick, Pick::One(_)) {
                 out.refused = Some(wallet::over_cap(cur).into());

@@ -18,7 +18,7 @@ import { ChestsEditor, chestText, newChest, useChestCtx } from './ChestsEditor'
 import { Rate, RateLegend } from '@/components/config/Explain'
 import { PercentSlider } from '@/components/config/PercentSlider'
 import { eventChance } from '@/lib/odds'
-import { EventChance, EventDropControl, onlyXuKhoa, type EventDrop } from './EventDrop'
+import { EventChance, EventDropControl, onlyXu, type EventDrop } from './EventDrop'
 
 const QUALITY_OPTIONS = QUALITY_NAMES.map((label, value) => ({ value, label }))
 
@@ -64,7 +64,7 @@ function PercentNumber({ value, onChange }: { value: number; onChange: (v: numbe
 /** Tiêu đề cột "% không khóa" (Đồ rơi riêng, Bảng rơi theo cấp). */
 export function UnlockedTitle() {
   return (
-    <Tooltip title="Phần số lần dòng này ra mà món nhặt lên không khóa giao dịch (bán được ở Chợ trời). 0% là luôn khóa như trước. Tỉ lệ riêng của từng dòng, không cộng với dòng khác. Tiền (Xu, Xu khóa, Kim) bỏ qua.">
+    <Tooltip title="Phần số lần dòng này ra mà món nhặt lên không khóa giao dịch (bán được ở Chợ trời). 0% là luôn khóa như trước. Tỉ lệ riêng của từng dòng, không cộng với dòng khác. Tiền (Xu, Kim) bỏ qua.">
       <span>
         % không khóa <QuestionCircleOutlined style={{ opacity: 0.6 }} />
       </span>
@@ -108,7 +108,7 @@ function shiftOpen(open: Set<string>, band: number, roll: number | null): Set<st
 export function BandsEditor({ cfg, event }: { cfg: DraftOf<DropBand[]>; event?: EventDrop }) {
   const bands = cfg.draft ?? []
   const pct = event?.value ?? 100
-  const eff = (r: DropRoll) => eventChance(r.chance, pct, onlyXuKhoa(r.items))
+  const eff = (r: DropRoll) => eventChance(r.chance, pct, onlyXu(r.items))
   const [open, setOpen] = useState<Set<string>>(() => new Set())
   const names = useItemNames(bands.flatMap((b) => b.rolls.flatMap((r) => r.items)))
   const set = (fn: (d: DropBand[]) => void) => mutate(cfg, fn)
@@ -149,7 +149,7 @@ export function BandsEditor({ cfg, event }: { cfg: DraftOf<DropBand[]>; event?: 
         bằng “Trang bị theo cấp…”) không lưu danh sách: server lấy mọi trang bị thường của cấp đó, nên thêm trang bị cấp 51
         vào world.toml là món đó tự rơi ở dòng cấp 51. Món nhiều phần ra nhiều
         hơn (ví dụ Đá cấp 1 hai phần, Đá cấp 2 một phần = 67% / 33%). Cột “Mỗi 100 trận” là trung bình dòng đó ra trên 100
-        trận thắng. Xu khóa còn nhân % của sự kiện. Boss thế giới không rơi đồ theo bảng này.
+        trận thắng. Xu còn nhân % của sự kiện. Boss thế giới không rơi đồ theo bảng này.
       </Typography.Paragraph>
       <IndependentHint>
         Tỉ lệ từng dòng là độc lập: một trận có thể ra nhiều dòng hoặc không dòng nào, nên các tỉ lệ không cần cộng thành 100% và
@@ -444,7 +444,7 @@ export function BandsEditor({ cfg, event }: { cfg: DraftOf<DropBand[]>; event?: 
           set((d) => {
             const top = d.length ? Math.max(...d.map((x) => x.max_level)) : 0
             const money = newChest('Rương tiền')
-            money.groups = [{ name: 'Xu khóa', weight: 100, items: [41], min: 100, max: 150, quality: 1 }]
+            money.groups = [{ name: 'Xu', weight: 100, items: [40], min: 100, max: 150, quality: 1 }]
             d.push({ min_level: top + 1, max_level: top + 10, rolls: [], chests: [newChest('Rương đồ'), money] })
           })
         }

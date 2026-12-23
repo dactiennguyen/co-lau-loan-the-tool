@@ -136,7 +136,7 @@ async fn restore_flow(store: Arc<dyn Store>, tag: &str) {
             id,
             Box::new(|p| {
                 let c = &mut p.character;
-                (c.level, c.xu, c.xu_khoa) = (100, 1_000_000, 1_000_000);
+                (c.level, c.xu) = (100, 2_000_000);
                 p.bag = vec![bag_item(0, RING, 1, 7), bag_item(1, STONE, 3, 0)];
             }),
         )
@@ -319,7 +319,7 @@ fn battle(id: i64, exp: i64, at: u64) -> BattleRow {
         drops: Vec::new(),
         rolled: false,
         drop_percent: 100,
-        xu_khoa_percent: 100,
+        xu_percent: 100,
         auto: None,
         pace: None,
     }

@@ -22,25 +22,22 @@ WORLD = Path(__file__).resolve().parents[1] / 'data/world.toml'
 BEGIN = '# ---- Cửa hàng của game gốc: sinh bằng tools/shops-from-docs.py, đừng sửa tay. Bắt đầu ----'
 END = '# ---- Cửa hàng của game gốc: hết ----'
 
-# (mã cửa hàng, NPC, tên như dòng menu, bảng trong 15-shops.md, cột giá: 'xu', 'khoa' hay None = bảng vật phẩm).
-# Thứ tự như menu của NPC: Lái Buôn 106 → Vũ khí [Xu], [Xu khóa], Dược phẩm, Cửa hàng [Kim]; Bà Tư Hạnh 103 → Nón,
-# Giáp, Trang sức, mỗi loại [Xu] rồi [Xu khóa]. Giáp và Trang sức theo bảng open beta (đo 03/12: Giày trong Giáp, Dây
+# Game gốc có loại tiền thứ ba, tài liệu docs/app gọi là "Xu khóa" (mã tiền 1): mua bằng nó thì món bị khoá giao dịch. Bản
+# làm lại đã bỏ loại tiền đó, nên không sinh 6 cửa hàng trả bằng nó (mã 7, 9–13, cột giá 'khoa' của 15-shops.md) và các
+# dòng Dược phẩm trả bằng nó (ô 4, 5, 6).
+# (mã cửa hàng, NPC, tên như dòng menu, bảng trong 15-shops.md, cột giá: 'xu' hay None = bảng vật phẩm).
+# Thứ tự như menu của NPC: Lái Buôn 106 → Vũ khí [Xu], Dược phẩm, Cửa hàng [Kim]; Bà Tư Hạnh 103 → Nón,
+# Giáp, Trang sức. Giáp và Trang sức theo bảng open beta (đo 03/12: Giày trong Giáp, Dây
 # chuyền và Luyện Ngục Tầng 1 trong Trang sức, menu "Nhẫn" đổi tên "Trang sức"); Vũ khí, Nón vẫn bảng alpha.
 SHOPS = [
     (0, 106, 'Vũ khí [Xu]', 'Vũ Khí', 'xu'),
-    (7, 106, 'Vũ khí [Xu khóa]', 'Vũ Khí', 'khoa'),
     (6, 106, 'Dược phẩm', 'Vật Phẩm 6', None),
     (8, 106, 'Cửa hàng [Kim]', 'Vật Phẩm 8', None),
     (1, 103, 'Nón Nam [Xu]', 'Nón Nam', 'xu'),
-    (9, 103, 'Nón Nam [Xu khóa]', 'Nón Nam', 'khoa'),
     (2, 103, 'Nón Nữ [Xu]', 'Nón Nữ', 'xu'),
-    (10, 103, 'Nón Nữ [Xu khóa]', 'Nón Nữ', 'khoa'),
     (3, 103, 'Giáp Nam [Xu]', 'Giáp Nam, open beta', 'xu'),
-    (11, 103, 'Giáp Nam [Xu khóa]', 'Giáp Nam, open beta', 'khoa'),
     (4, 103, 'Giáp Nữ [Xu]', 'Giáp Nữ, open beta', 'xu'),
-    (12, 103, 'Giáp Nữ [Xu khóa]', 'Giáp Nữ, open beta', 'khoa'),
     (5, 103, 'Trang sức [Xu]', 'Trang sức, open beta', 'xu'),
-    (13, 103, 'Trang sức [Xu khóa]', 'Trang sức, open beta', 'khoa'),
 ]
 # Bảng trang bị -> (ô mặc, chỉ số chính) theo loại của bảng vật phẩm (items.json `type`: 0 nón, 1 áo, 2 vũ khí,
 # 3 nhẫn, 8 giày, 9 dây chuyền); bảng open beta trộn Áo với Giày, Nhẫn với Dây chuyền nên ô mặc theo từng món.
@@ -48,7 +45,13 @@ GEAR = ['Vũ Khí', 'Nón Nam', 'Nón Nữ', 'Giáp Nam, open beta', 'Giáp Nữ
 SLOTS = {0: ('hat', 'defense'), 1: ('armor', 'defense'), 2: ('weapon', 'attack'), 3: ('ring', 'attack'),
          8: ('shoes', 'defense'), 9: ('necklace', 'attack')}
 STAT_NAMES = {'sức tấn công': 'attack', 'phòng thủ': 'defense', 'sinh lực': 'hp'}
-CURRENCY = {'Xu': 0, 'Xu khóa': 1, 'Lượng': 2}      # chữ trong docs/app (game gốc gọi Kim là Lượng)
+# Chữ trong docs/app -> mã tiền của game gốc (game gốc gọi Kim là Lượng); mã 1 là loại tiền khoá đã bỏ, chỉ dùng trong
+# file này để biết dòng nào không sinh.
+CURRENCY = {'Xu': 0, 'Xu khóa': 1, 'Lượng': 2}
+OLD_LOCKED = 1
+# Mã tiền của game gốc -> currency ghi ra world.toml (0 Xu, 2 Kim).
+OUT_CURRENCY = {0: 0, OLD_LOCKED: 0, 2: 2}
+LOCK_ALWAYS = 10000
 # Mã của game -> mã trên server (hai món trùng mã bình mẫu 1, 2 thì lấy 10000 + mã game, xem world.toml).
 SERVER_ID = {1: 10001, 2: 10002}
 # Món server chưa có công dụng: Bình Huyết Linh (Rỗng) và Băng Tâm (Bạch Hổ, chế Băng Kiếm), Khai Linh,
@@ -60,8 +63,8 @@ SKIP = {16: 'Bình Huyết Linh (Rỗng)', 21: 'Băng Tâm', 727: 'Bùa Tự Đ�
 
 # Giá open beta [Đo], thay giá alpha của 15-shops.md (docs/rules/shops.md#giá-open-beta):
 #   - Cửa hàng [Kim]: đủ 23 dòng (ô, mã game, giá) của s2c/1190 đọc 30/11 (nick cấp 121), thứ tự như game.
-#   - Dược phẩm [Xu khóa] (log app 20–25/11): Hoàn Linh Dược, Kim Đan Dược 1.000; Búa Sửa Chữa 500.
-#   - Trang bị cấp 51 [Xu khóa] (log app 21–24/11, 48 lần): giá theo loại, mọi món cùng loại cùng giá.
+#   - Dược phẩm, dòng trả tiền khoá (log app 20–25/11): Hoàn Linh Dược, Kim Đan Dược 1.000; Búa Sửa Chữa 500. Không sinh.
+#   - Trang bị cấp 51 ở cửa hàng trả tiền khoá (log app 21–24/11, 48 lần): giá theo loại. Không sinh.
 BETA_KIM = [
     (3, 7, 7), (305, 47, 30), (488, 645, 30), (565, 717, 30), (568, 727, 1), (571, 731, 15), (572, 732, 50),
     (566, 718, 50), (301, 35, 10), (302, 36, 45), (303, 37, 75), (304, 38, 250), (306, 39, 5), (307, 432, 10),
@@ -149,11 +152,11 @@ def main():
     skipped = []
     shop_count = row_count = 0
     out += ['# Cửa hàng: id là mã cửa hàng của game gốc (byte đầu của s2c/1190), slot là ô cửa hàng (số gửi trong c2s/1190),',
-            '# currency 0 Xu, 1 Xu khóa (món mua bị khoá giao dịch), 2 Kim; dòng có currency riêng thì theo dòng.', '']
+            '# currency 0 Xu, 2 Kim; dòng có currency riêng thì theo dòng.', '']
     for code, npc, name, title, col in SHOPS:
         rows = []
         if col:
-            cur = 0 if col == 'xu' else 1
+            cur = 0 if col == 'xu' else OLD_LOCKED
             beta = title.endswith('open beta')
             for cells in t[title]:
                 iid = int(cells[1])
@@ -161,7 +164,7 @@ def main():
                 if slot == '—':
                     continue  # Luyện Ngục Tầng 1: chỉ bản [Xu]
                 price = num(price)
-                if cur == 1 and items[iid]['level'] == 51 and not beta:
+                if cur == OLD_LOCKED and items[iid]['level'] == 51 and not beta:
                     price = BETA_GEAR51_KHOA[SLOTS[items[iid]['type']][0]]
                 rows.append((int(slot), iid, price, cur))
         elif code == 8:
@@ -183,15 +186,18 @@ def main():
                     skipped.append(f'{iname} (ô {slot})')
                     continue
                 sid_ = SERVER_ID.get(iid, iid)
-                if CURRENCY[money] == 1 and sid_ in BETA_POTION_KHOA:
-                    price = BETA_POTION_KHOA[sid_]
+                if CURRENCY[money] == OLD_LOCKED:
+                    continue  # dòng trả bằng loại tiền khoá của game gốc: bản làm lại không bán
                 rows.append((slot, sid_, price, CURRENCY[money]))
             cur = max(set(r[3] for r in rows), key=lambda c: sum(r[3] == c for r in rows))
         out += [f'# {"Lái Buôn" if npc == 106 else "Bà Tư Hạnh"} {npc}: {name} (cửa hàng {code} của game gốc).',
-                '[[shop]]', f'id = {code}', f'npc = {npc}', f'name = {s(name)}', f'currency = {cur}', 'rows = [']
+                '[[shop]]', f'id = {code}', f'npc = {npc}', f'name = {s(name)}', f'currency = {OUT_CURRENCY[cur]}',
+                'rows = [']
+        # `cur`, `c` là mã tiền của game gốc: dòng của loại tiền khoá ghi ra là Xu kèm lock_rate luôn khoá.
         for slot, iid, price, c in rows:
-            own = f', currency = {c}' if c != cur else ''
-            out.append(f'  {{ slot = {slot}, item = {iid}, price = {price}{own} }},')
+            own = f', currency = {OUT_CURRENCY[c]}' if c != cur else ''
+            lock = f', lock_rate = {LOCK_ALWAYS}' if c == OLD_LOCKED else ''
+            out.append(f'  {{ slot = {slot}, item = {iid}{own}{lock}, price = {price} }},')
         out += [']', '']
         shop_count += 1
         row_count += len(rows)

@@ -32,13 +32,13 @@ namespace Games.Core.Mail
         public List<KeyValuePair<int, int>> Stats = new List<KeyValuePair<int, int>>();
     }
 
-    /// <summary>Nội dung một thư (MailContent): tiền ở ba trường riêng thay cho vật phẩm #40–#42 của game gốc.</summary>
+    /// <summary>Nội dung một thư (MailContent): tiền ở hai trường riêng (Xu, Kim) thay cho vật phẩm tiền của game gốc.</summary>
     public sealed class MailContent
     {
         public ulong Id;
         public string Title = "", Body = "", Sender = "";
         public bool Claimed, Expired;
-        public ulong Xu, XuLock, Kim;
+        public ulong Xu, Kim;
         public List<MailItem> Items = new List<MailItem>();
     }
 
@@ -143,7 +143,7 @@ namespace Games.Core.Mail
         static PacketWriter WriteItem(PacketWriter w, MailItem it) =>
             ItemStatLines.Write(w.U32(it.ItemId).Str(it.Name).U16(it.Quantity).U8(it.Locked ? 1 : 0).U8(it.Plus).U8(it.Element).U8((int)it.Quality), it.Stats);
 
-        /// <summary>MailContent 81: <c>u64 mã, str tiêu đề, str nội dung, str người gửi, u8 đã nhận, u8 hết hạn, u64 Xu, u64 Xu khóa,
+        /// <summary>MailContent 81: <c>u64 mã, str tiêu đề, str nội dung, str người gửi, u8 đã nhận, u8 hết hạn, u64 Xu,
         /// u64 Kim, u8 n</c>, n món <c>u32 mã, str tên, u16 số lượng, u8 khoá, u8 cấp cường hoá, u8 hệ, u8 phẩm chất</c> + chỉ số món
         /// (<see cref="ItemStatLines"/>).</summary>
         public static MailContent MailContent(byte[] payload)
@@ -152,7 +152,7 @@ namespace Games.Core.Mail
             var m = new MailContent
             {
                 Id = r.U64(), Title = r.Str(), Body = r.Str(), Sender = r.Str(), Claimed = r.U8() != 0, Expired = r.U8() != 0, Xu = r.U64(),
-                XuLock = r.U64(), Kim = r.U64(),
+                Kim = r.U64(),
             };
             for (int i = r.U8(); i > 0; i--) m.Items.Add(ReadItem(r));
             r.End();
@@ -162,7 +162,7 @@ namespace Games.Core.Mail
         public static byte[] MailContent(MailContent m)
         {
             PacketWriter w = new PacketWriter().U64(m.Id).Str(m.Title).Str(m.Body).Str(m.Sender).U8(m.Claimed ? 1 : 0).U8(m.Expired ? 1 : 0)
-                .U64(m.Xu).U64(m.XuLock).U64(m.Kim).U8(m.Items.Count);
+                .U64(m.Xu).U64(m.Kim).U8(m.Items.Count);
             foreach (MailItem it in m.Items) WriteItem(w, it);
             return w.ToArray();
         }

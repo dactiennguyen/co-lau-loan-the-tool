@@ -132,7 +132,7 @@ async fn send_mails(
     paid
 }
 
-/// Quyền lợi giữ châu của `character` lúc này (Xu khóa nhặt được, đá rơi), đọc bảng không khoá như `clan::bonus`.
+/// Quyền lợi giữ châu của `character` lúc này (Xu nhặt được, đá rơi), đọc bảng không khoá như `clan::bonus`.
 pub(crate) fn perks(shared: &Shared, character: i64) -> game_core::clan::SiegePerks {
     let cat = shared.cat();
     let now = (shared.clock)();

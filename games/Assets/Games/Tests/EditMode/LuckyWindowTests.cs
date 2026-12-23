@@ -17,7 +17,7 @@ namespace Games.Tests
         [Test]
         public void Offline_mock_spends_flips_and_pays_the_picked_cell()
         {
-            var s = new HudState { Welfare = { LuckyFlips = 3 }, Money = { XuLock = 0 } };
+            var s = new HudState { Welfare = { LuckyFlips = 3 }, Money = { Xu = 0 } };
             MockLuckyFlip.Seed(7);
             LuckyOutcome one = MockLuckyFlip.Flip(s, LuckyMessages.Single, 4, out string error);
             Assert.IsNotNull(one, error);
@@ -197,7 +197,7 @@ namespace Games.Tests
                     Text names = live.Select(t => t.GetComponent<Text>()).Last(t => t != null && t.name == "GiftNames");
                     Rect nameBox = Box(names.rectTransform), title = Box(live.First(t => t.name == "GiftTitle"));
                     Assert.LessOrEqual(names.preferredHeight / HudStageSpec.Scale, nameBox.height + 0.5f, $"{at}: tên quà vừa chỗ");
-                    StringAssert.StartsWith("Xu khóa x20.000", names.text, at);
+                    StringAssert.StartsWith("Xu x20.000", names.text, at);
                     foreach (Rect g in gift)
                     {
                         Assert.LessOrEqual(g.yMax, top + eps, $"{at}: khối quà ở trên cụm mốc");
@@ -226,7 +226,7 @@ namespace Games.Tests
         /// tên dài.</summary>
         static LuckyBoard.MilestoneEvent LongNamedEvent(int[] needs, int flips, int count = 10)
         {
-            var items = new List<LuckyBoard.Card> { new LuckyBoard.Card(41, "Xu khóa", 20000, false) };
+            var items = new List<LuckyBoard.Card> { new LuckyBoard.Card(40, "Xu", 20000, false) };
             for (int k = 1; k < count; k++)
                 items.Add(new LuckyBoard.Card(415, "Đá Cường Hoá Thượng Phẩm cấp " + k, 1000 + k, true));
             long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), day = 86_400_000L;
@@ -258,10 +258,10 @@ namespace Games.Tests
         public void Result_text_keeps_one_line_and_milestones_go_to_the_detail_panel()
         {
             var board = new LuckyBoard();
-            board.Result(true, 0, null, null, "Bạn nhận được: Xu khóa x1\n" + LuckyBoard.MailedLine(20) + "\n\n" + LuckyBoard.MailedLine(50));
-            Assert.AreEqual("Bạn nhận được: Xu khóa x1", board.Text);
+            board.Result(true, 0, null, null, "Bạn nhận được: Xu x1\n" + LuckyBoard.MailedLine(20) + "\n\n" + LuckyBoard.MailedLine(50));
+            Assert.AreEqual("Bạn nhận được: Xu x1", board.Text);
             CollectionAssert.AreEqual(new[] { LuckyBoard.MailedLine(20), LuckyBoard.MailedLine(50) }, board.MilestoneLines.ToArray());
-            board.Result(true, 0, null, null, "Bạn nhận được: Xu khóa x1");
+            board.Result(true, 0, null, null, "Bạn nhận được: Xu x1");
             Assert.AreEqual(0, board.MilestoneLines.Count, "lần lật sau không còn dòng mốc cũ");
             board.Result(true, 0, null, null, "a\n" + LuckyBoard.MailedLine(20));
             board.Reset();
@@ -289,8 +289,8 @@ namespace Games.Tests
                 Assert.DoesNotThrow(() => LuckyBoard.VnTime(long.MaxValue));
                 Assert.DoesNotThrow(() => LuckyBoard.VnTime(long.MinValue));
                 var cards = Enumerable.Range(0, LuckyBoard.Cells).Select(i => new LuckyBoard.Card(415, "Đá cấp 5", 2, true)).ToArray();
-                var rewards = Enumerable.Range(0, 10).Select(i => new LuckyBoard.Card(41, "Xu khóa", 1796, true)).ToArray();
-                const string received = "Bạn nhận được: Xu khóa x9.152, Đá cấp 5 x4, Vé may mắn x1, Hoàn Linh Dược x3, Búa Sửa Chữa x2";
+                var rewards = Enumerable.Range(0, 10).Select(i => new LuckyBoard.Card(40, "Xu", 1796, true)).ToArray();
+                const string received = "Bạn nhận được: Xu x9.152, Đá cấp 5 x4, Vé may mắn x1, Hoàn Linh Dược x3, Búa Sửa Chữa x2";
                 board.Result(true, 4, cards, rewards, received + "\n" + LuckyBoard.MailedLine(20) + "\n" + LuckyBoard.MailedLine(50));
                 hud.RefreshLucky();
 

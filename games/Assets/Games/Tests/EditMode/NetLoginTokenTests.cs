@@ -16,14 +16,13 @@ namespace Games.Tests
     /// <summary>
     /// Ghi nhớ máy (giao thức 19, game-server/docs/rules/remember.md, games/README.md#ghi-nhớ-đăng-nhập): sau lần đăng nhập đúng mật
     /// khẩu <see cref="RemoteAuthService"/> xin mã ghi nhớ và không giữ mật khẩu; tự nối lại và "Ghi nhớ đăng nhập" gửi mã; server từ
-    /// chối thì mã bị xoá và phải gõ mật khẩu; server giao thức 18 thì chào lại bằng 18 và chạy như trước.
+    /// chối thì mã bị xoá và phải gõ mật khẩu.
     /// </summary>
     public partial class NetConnectionTests
     {
         const string DeviceToken = "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f";
         const string NewerToken = "f0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f";
         const string DeviceHash = "0123456789abcdef0123456789abcdef";
-        const string OlderServerText = ServerTextSpec.Session.UnsupportedProtocol + " (server dùng 18)";
         /// <summary>Tài khoản máy đang ghi nhớ trước khi <see cref="User"/> đăng nhập.</summary>
         const string OtherUser = "tester02";
 
@@ -269,56 +268,6 @@ namespace Games.Tests
                 Assert.IsTrue(r.Ok, r.Error);
                 Assert.IsNull(HeldPassword(auth));
                 Assert.IsTrue(auth.CanRelogin && auth.UsesToken);
-                PingAndFinish(net, host);
-            }
-        }
-
-        [Test]
-        public void An_older_server_is_greeted_again_with_its_protocol_and_keeps_the_password_path()
-        {
-            using (var host = new FakeHost(
-                async c =>
-                {
-                    Frame hello = await c.Next();
-                    CollectionAssert.AreEqual(SessionMessages.Hello(Opcodes.ProtocolVersion), hello.Payload);
-                    await c.Send(Opcodes.S2C.Error, new PacketWriter().Str(OlderServerText).ToArray());
-                },
-                async c =>
-                {
-                    await Greet(c, Opcodes.MinServerProtocol);
-                    CollectionAssert.AreEqual(AuthMessages.Login(User, Pass), await c.NextLogin());
-                    await c.Send(Opcodes.S2C.LoginResult, LoginOk);
-                    // Không có RememberDevice: gói kế tiếp là Login của lần đăng nhập lại, vẫn bằng mật khẩu.
-                    CollectionAssert.AreEqual(AuthMessages.Login(User, Pass), await c.NextLogin());
-                    await c.Send(Opcodes.S2C.LoginResult, LoginOk);
-                    await c.NextIsPing("server 18: không gói ghi nhớ máy nào được gửi");
-                }))
-            using (var net = new NetClient(host.Uri))
-            {
-                var store = new MemoryLoginTokenStore();
-                RemoteAuthService auth = TokenAuth(net, store);
-                AuthResult r = NetKit.Run(net, () => auth.Login(User, Pass));
-                Assert.IsTrue(r.Ok, r.Error);
-                Assert.AreEqual(Opcodes.MinServerProtocol, net.ServerVersion, "chào lại bằng giao thức cũ nhất còn chơi được");
-                Assert.IsNull(store.Find(User));
-                Assert.IsFalse(auth.UsesToken);
-                Assert.AreEqual(Pass, HeldPassword(auth), "server cũ: giữ mật khẩu trong bộ nhớ của phiên như trước");
-                Assert.IsTrue(auth.CanRelogin);
-                Assert.IsTrue(auth.OlderServer);
-                Assert.IsFalse(auth.TokenServer);
-                Assert.AreEqual((User, Pass), RememberedLogin.Keep(true, User, Pass, auth.TokenServer), "server cũ: Ghi nhớ đăng nhập lưu mật khẩu như trước");
-                Assert.IsTrue(NetKit.Run(net, () => auth.Relogin()).Ok);
-
-                // Máy còn mã của lần trước (server vừa bị lùi bản): không gửi được, hỏi mật khẩu, không xoá mã, không báo mã hết hạn.
-                auth.ForgetLogin();
-                store.Save(User, DeviceToken);
-                Assert.IsTrue(auth.Remembers(User) && auth.OlderServer, "màn Đăng nhập: có mã nhưng server này không dùng được, hỏi mật khẩu");
-                AuthResult remembered = NetKit.Run(net, () => auth.LoginRemembered(User));
-                Assert.IsTrue(!remembered.Ok && remembered.PasswordNeeded);
-                Assert.AreEqual(L.T("auth.error.password_empty"), remembered.Error, "mã không hỏng: chỉ là phải gõ mật khẩu");
-                Assert.AreEqual(DeviceToken, store.Find(User));
-                auth.ForgetDevice(User);
-                Assert.IsNull(store.Find(User), "bỏ ghi nhớ: xoá ở máy, không gửi ForgetDevice cho server 18");
                 PingAndFinish(net, host);
             }
         }

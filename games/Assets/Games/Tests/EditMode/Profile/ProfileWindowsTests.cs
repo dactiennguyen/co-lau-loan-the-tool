@@ -207,26 +207,26 @@ namespace Games.Tests
         }
 
         [Test]
-        public void Rename_with_a_xu_lock_price_shows_and_checks_the_xu_lock_balance()
+        public void Rename_with_a_xu_price_shows_and_checks_the_xu_balance()
         {
             Build();
-            _hud.State.Money.XuLock = 99;
+            _hud.State.Money.Xu = 99;
             _hud.Open("rename");
-            _profile.Answer(Prices(ShopCurrency.XuLock));
+            _profile.Answer(Prices(ShopCurrency.Xu));
             _hud.ProfileUpdated();
             Assert.AreEqual(("100", "99"), (TextOf("Price").text, TextOf("Have").text));
-            Assert.AreEqual(ShopCurrency.XuLock, _hud.Windows.RenameView.PriceLine.Currency);
-            Assert.AreEqual(ShopCurrency.XuLock, _hud.Windows.RenameView.HaveLine.Currency);
+            Assert.AreEqual(ShopCurrency.Xu, _hud.Windows.RenameView.PriceLine.Currency);
+            Assert.AreEqual(ShopCurrency.Xu, _hud.Windows.RenameView.HaveLine.Currency);
             Assert.AreEqual(ProfileParts.ErrorInk, TextOf("Have").color, "thiếu tiền: dòng tiền đỏ");
             _hud.Windows.RenameView.Field.text = "TenMoi01";
             Press(L.T("profile.rename.button"));
-            Assert.AreEqual(ProfileErrorText.Of(ProfileError.NotEnoughXuLock), _hud.Windows.RenameView.StatusText.text, "đủ Kim nhưng thiếu Xu khóa");
+            Assert.AreEqual(ProfileErrorText.Of(ProfileError.NotEnoughXu), _hud.Windows.RenameView.StatusText.text, "đủ Kim nhưng thiếu Xu");
             Assert.IsNull(Find("Ask"));
 
-            _hud.State.Money.XuLock = 100;
+            _hud.State.Money.Xu = 100;
             _hud.ProfileUpdated();
             Press(L.T("profile.rename.button"));
-            Assert.AreEqual(L.F("profile.rename.ask", ("name", "TenMoi01"), ("price", "100"), ("currency", L.T("common.currency.xu_locked"))),
+            Assert.AreEqual(L.F("profile.rename.ask", ("name", "TenMoi01"), ("price", "100"), ("currency", L.T("common.currency.xu"))),
                 Find("Ask").Find("Body").GetComponent<Text>().text);
         }
 

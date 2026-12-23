@@ -15,14 +15,14 @@ pub struct ShopDef {
     pub id: u16,
     pub npc: u32,
     pub name: String,
-    /// 0 Xu, 1 Xu khóa, 2 Kim.
+    /// 0 Xu, 2 Kim.
     #[serde(default)]
     pub currency: u8,
     /// Mã vật phẩm dùng làm tiền (0: không, giá theo `currency`). Có thì mọi dòng trả bằng món này lấy trong túi, món mua
     /// về khoá giao dịch [Đo DS1: Cửa hàng Lôi Đài trả bằng 716 Lệnh bài Lôi Đài, cờ khoá 0].
     #[serde(default, skip_serializing_if = "is_zero_u32")]
     pub pay_item: u32,
-    /// Gửi các dòng theo loại tiền (Xu, Xu khóa, Kim, vật phẩm) rồi giá tăng dần thay cho thứ tự của `rows` [project đặt
+    /// Gửi các dòng theo loại tiền (Xu, Kim, vật phẩm) rồi giá tăng dần thay cho thứ tự của `rows` [project đặt
     /// 10/12 theo yêu cầu người dùng]: thêm dòng hay đổi giá không phải xếp lại tay.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub sort_price: bool,
@@ -49,8 +49,8 @@ pub struct ShopRowDef {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub currency: Option<u8>,
     /// Tỉ lệ món mua về khoá giao dịch, phần vạn ([`super::LOCK_SCALE`]: 10 000 luôn khoá, 0 không khoá, ở giữa thì bốc
-    /// riêng từng món) [project đặt 10/12 theo yêu cầu người dùng]. Không có: theo tiền trả (Xu khóa hay vật phẩm thì khoá,
-    /// Xu hay Kim thì không), như game gốc.
+    /// riêng từng món) [project đặt 10/12 theo yêu cầu người dùng]. Không có: theo tiền trả (vật phẩm thì khoá, Xu hay
+    /// Kim thì không).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lock_rate: Option<u16>,
     /// Mỗi nhân vật mua được bấy nhiêu món mỗi tuần (thứ Hai 00:00 giờ Việt Nam làm mới); 0: không giới hạn [Đo DT1, DS1:
@@ -59,14 +59,13 @@ pub struct ShopRowDef {
     pub week: u16,
 }
 
-/// `xu`, `xu_khoa` 0 là không có lựa chọn đó; `npc` 0 là không có.
+/// Đổi `kim` Kim lấy `xu` Xu; `npc` 0 là không có.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct ExchangeRules {
     pub npc: u32,
     pub kim: u64,
     pub xu: u64,
-    pub xu_khoa: u64,
 }
 
 /// Dòng `r` của cửa hàng `s` trả bằng gì: `currency` của dòng, không có thì `pay_item` của cửa hàng, rồi `currency` của
@@ -103,6 +102,10 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
         if s.pay_item != 0 && cat.item(s.pay_item).is_none() {
             out.push(format!("{at}: pay_item {} không có", s.pay_item));
         }
+        // Cửa hàng trả bằng vật phẩm: các dòng không đọc `currency` của cửa hàng, nên kiểm riêng ở đây.
+        if s.pay_item != 0 && Currency::from_u8(s.currency).is_none() {
+            out.push(format!("{at}: currency phải là {}", Currency::CODES));
+        }
         let mut slots = std::collections::HashSet::new();
         for r in &s.rows {
             let row = format!("{at}, ô {}", r.slot);
@@ -111,9 +114,7 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
             }
             let pay = pay_of(s, r);
             if pay.is_none() {
-                out.push(format!(
-                    "{row}: currency phải là 0 (Xu), 1 (Xu khóa) hay 2 (Kim)"
-                ));
+                out.push(format!("{row}: currency phải là {}", Currency::CODES));
             }
             if cat.item(r.item).is_none() {
                 out.push(format!("{row}: vật phẩm {} không có", r.item));
@@ -156,10 +157,10 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
         if cat.npc(e.npc).is_none() {
             out.push(format!("kim_exchange: NPC {} không có", e.npc));
         }
-        if e.kim == 0 || (e.xu == 0 && e.xu_khoa == 0) {
-            out.push("kim_exchange: cần kim và ít nhất một trong xu, xu_khoa".into());
+        if e.kim == 0 || e.xu == 0 {
+            out.push("kim_exchange: cần kim và xu".into());
         }
-        if [e.kim, e.xu, e.xu_khoa].iter().any(|&v| v > XU_MAX) {
+        if [e.kim, e.xu].iter().any(|&v| v > XU_MAX) {
             out.push(format!("kim_exchange: số tối đa {XU_MAX}"));
         }
     }

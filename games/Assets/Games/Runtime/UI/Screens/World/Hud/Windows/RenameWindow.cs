@@ -12,7 +12,7 @@ using static Games.UI.Screens.HudChrome;
 namespace Games.UI.Screens
 {
     /// <summary>
-    /// Đổi tên (Menu › Nhân vật; game gốc 1.2.1 <c>com.g.r.sqm</c>; tiền do quản trị chọn: Xu, Xu khóa hay Kim): tên hiện tại, ô tên mới, luật tên, hai dòng tiền có icon (giá, đang có), nút Đổi tên
+    /// Đổi tên (Menu › Nhân vật; game gốc 1.2.1 <c>com.g.r.sqm</c>; tiền do quản trị chọn: Xu hay Kim): tên hiện tại, ô tên mới, luật tên, hai dòng tiền có icon (giá, đang có), nút Đổi tên
     /// và Hủy. Mở thì hỏi giá; kiểm tên trên máy, hỏi xác nhận một lần rồi gửi. Server từ chối (tên trùng…) bằng Notice: cửa sổ giữ nguyên để sửa
     /// tên; đổi được (ProfileDone) thì đóng.
     /// </summary>

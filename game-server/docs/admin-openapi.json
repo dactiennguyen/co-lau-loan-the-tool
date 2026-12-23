@@ -8508,7 +8508,7 @@
         "tags": [
           "Dữ liệu"
         ],
-        "summary": "Cả bảng vật phẩm, ba loại tiền (40 Xu, 41 Xu khóa, 42 Kim) đứng đầu: ô chọn món của admin tải một lần rồi lọc,\ntìm trong trình duyệt (không giới hạn 50 món như `GET /items?q=`).",
+        "summary": "Cả bảng vật phẩm, hai loại tiền (40 Xu, 42 Kim) đứng đầu: ô chọn món của admin tải một lần rồi lọc,\ntìm trong trình duyệt (không giới hạn 50 món như `GET /items?q=`).",
         "operationId": "items_all",
         "responses": {
           "200": {
@@ -10962,7 +10962,7 @@
           {
             "name": "item",
             "in": "query",
-            "description": "Lọc theo mã món (40 Xu, 41 Xu khóa, 42 Kim).",
+            "description": "Lọc theo mã món (40 Xu, 42 Kim).",
             "required": false,
             "schema": {
               "type": "integer",
@@ -14005,7 +14005,7 @@
           {
             "name": "currency",
             "in": "query",
-            "description": "`xu` (mặc định), `xuKhoa`, `kim`.",
+            "description": "`xu` (mặc định), `kim`.",
             "required": false,
             "schema": {
               "type": "string"
@@ -14491,7 +14491,6 @@
           "rated",
           "ok",
           "xu",
-          "xuKhoa",
           "kim"
         ],
         "properties": {
@@ -14580,11 +14579,6 @@
             "type": "integer",
             "format": "int64",
             "minimum": 0
-          },
-          "xuKhoa": {
-            "type": "integer",
-            "format": "int64",
-            "minimum": 0
           }
         }
       },
@@ -14648,7 +14642,6 @@
           "plusBefore",
           "plusAfter",
           "xu",
-          "xuKhoa",
           "kim",
           "materials",
           "received"
@@ -14791,11 +14784,6 @@
             "minimum": 0
           },
           "xu": {
-            "type": "integer",
-            "format": "int64",
-            "minimum": 0
-          },
-          "xuKhoa": {
             "type": "integer",
             "format": "int64",
             "minimum": 0
@@ -17445,7 +17433,7 @@
                 "items": {
                   "$ref": "#/components/schemas/SourceEarnings"
                 },
-                "description": "Theo nguồn của lịch sử đồ, nhiều Xu và Xu khóa nhất trước (rồi Kim, rồi số món)."
+                "description": "Theo nguồn của lịch sử đồ, nhiều Xu nhất trước (rồi Kim, rồi số món)."
               },
               "characterId": {
                 "type": "integer",
@@ -17548,7 +17536,7 @@
               },
               "currency": {
                 "type": "string",
-                "description": "`xu`, `xuKhoa`, `kim`."
+                "description": "`xu`, `kim`."
               },
               "daily": {
                 "type": "array",
@@ -17579,7 +17567,7 @@
               "item": {
                 "type": "integer",
                 "format": "int32",
-                "description": "Mã món của tiền (40, 41, 42).",
+                "description": "Mã món của tiền (40, 42).",
                 "minimum": 0
               },
               "keepDays": {
@@ -17864,7 +17852,7 @@
               "base",
               "effective",
               "schedule",
-              "xuKhoaDefault",
+              "xuDefault",
               "min",
               "max",
               "version",
@@ -17907,10 +17895,10 @@
                 "description": "Mã dòng mới nhất trong `config_versions` (0 khi chưa lưu lần nào); gửi lại khi sửa.",
                 "minimum": 0
               },
-              "xuKhoaDefault": {
+              "xuDefault": {
                 "type": "integer",
                 "format": "int32",
-                "description": "% Xu khóa của world.toml.",
+                "description": "% Xu của world.toml.",
                 "minimum": 0
               }
             }
@@ -19138,7 +19126,6 @@
                     "plusBefore",
                     "plusAfter",
                     "xu",
-                    "xuKhoa",
                     "kim",
                     "materials",
                     "received"
@@ -19281,11 +19268,6 @@
                       "minimum": 0
                     },
                     "xu": {
-                      "type": "integer",
-                      "format": "int64",
-                      "minimum": 0
-                    },
-                    "xuKhoa": {
                       "type": "integer",
                       "format": "int64",
                       "minimum": 0
@@ -19487,7 +19469,7 @@
                     "drops",
                     "rolled",
                     "dropPercent",
-                    "xuKhoaPercent"
+                    "xuPercent"
                   ],
                   "properties": {
                     "at": {
@@ -19571,7 +19553,7 @@
                       "format": "int64",
                       "minimum": 0
                     },
-                    "xuKhoaPercent": {
+                    "xuPercent": {
                       "type": "integer",
                       "format": "int32",
                       "minimum": 0
@@ -20183,7 +20165,7 @@
                     "currency": {
                       "type": "integer",
                       "format": "int32",
-                      "description": "0 Xu, 1 Xu khóa, 2 Kim.",
+                      "description": "0 Xu, 2 Kim.",
                       "minimum": 0
                     },
                     "id": {
@@ -20857,7 +20839,6 @@
                     "online",
                     "element",
                     "xu",
-                    "xuKhoa",
                     "kim",
                     "goldBar",
                     "locked",
@@ -20936,11 +20917,6 @@
                       "type": "string"
                     },
                     "xu": {
-                      "type": "integer",
-                      "format": "int64",
-                      "minimum": 0
-                    },
-                    "xuKhoa": {
                       "type": "integer",
                       "format": "int64",
                       "minimum": 0
@@ -22129,7 +22105,6 @@
               "dryRun",
               "items",
               "xu",
-              "xuKhoa",
               "kim",
               "refundCost",
               "exact",
@@ -22193,11 +22168,6 @@
                 ]
               },
               "xu": {
-                "type": "integer",
-                "format": "int64",
-                "minimum": 0
-              },
-              "xuKhoa": {
                 "type": "integer",
                 "format": "int64",
                 "minimum": 0
@@ -25338,7 +25308,7 @@
               "null"
             ],
             "format": "int32",
-            "description": "% tỉ lệ rơi của mỗi dòng rơi (1–1000, chặn ở 100%; trừ dòng chỉ có Xu khóa).",
+            "description": "% tỉ lệ rơi của mỗi dòng rơi (1–1000, chặn ở 100%; trừ dòng chỉ có Xu).",
             "minimum": 0
           },
           "expPercent": {
@@ -25359,13 +25329,13 @@
             "description": "`version` lúc đọc; khác bản mới nhất thì 409.",
             "minimum": 0
           },
-          "xuKhoaPercent": {
+          "xuPercent": {
             "type": [
               "integer",
               "null"
             ],
             "format": "int32",
-            "description": "% Xu khóa mỗi đống (1–1000; 200 = gấp đôi). Bỏ trống thì giữ.",
+            "description": "% Xu mỗi đống (1–1000; 200 = gấp đôi). Bỏ trống thì giữ.",
             "example": 200,
             "minimum": 0
           }
@@ -25446,7 +25416,7 @@
           "drops",
           "rolled",
           "dropPercent",
-          "xuKhoaPercent"
+          "xuPercent"
         ],
         "properties": {
           "at": {
@@ -25530,7 +25500,7 @@
             "format": "int64",
             "minimum": 0
           },
-          "xuKhoaPercent": {
+          "xuPercent": {
             "type": "integer",
             "format": "int32",
             "minimum": 0
@@ -25970,7 +25940,6 @@
           "expToNext",
           "hp",
           "xu",
-          "xuKhoa",
           "kim",
           "map",
           "mapName",
@@ -26111,11 +26080,6 @@
             "minimum": 0
           },
           "xu": {
-            "type": "integer",
-            "format": "int64",
-            "minimum": 0
-          },
-          "xuKhoa": {
             "type": "integer",
             "format": "int64",
             "minimum": 0
@@ -26624,7 +26588,7 @@
       "CurvePoint": {
         "type": "object",
         "required": [
-          "xuKhoa",
+          "xu",
           "items"
         ],
         "properties": {
@@ -26633,10 +26597,10 @@
             "format": "double",
             "description": "Số món (không tính tiền) trung bình mỗi trận thắng."
           },
-          "xuKhoa": {
+          "xu": {
             "type": "number",
             "format": "double",
-            "description": "Xu khóa trung bình mỗi trận thắng."
+            "description": "Xu trung bình mỗi trận thắng."
           }
         }
       },
@@ -27250,7 +27214,7 @@
           },
           "locked": {
             "type": "boolean",
-            "description": "Món khóa giao dịch: đồ nhặt lên không trúng dòng không khóa, và Xu khóa. Xu, Kim: `false`. Trận ghi trước 10/12/2026\nkhông lưu cờ không khóa nên đồ của các trận đó đều hiện là khóa."
+            "description": "Món khóa giao dịch: đồ nhặt lên không trúng dòng không khóa. Xu, Kim: `false`. Trận ghi trước 10/12/2026\nkhông lưu cờ không khóa nên đồ của các trận đó đều hiện là khóa."
           },
           "name": {
             "type": "string"
@@ -27374,7 +27338,7 @@
             "items": {
               "$ref": "#/components/schemas/SourceEarnings"
             },
-            "description": "Theo nguồn của lịch sử đồ, nhiều Xu và Xu khóa nhất trước (rồi Kim, rồi số món)."
+            "description": "Theo nguồn của lịch sử đồ, nhiều Xu nhất trước (rồi Kim, rồi số món)."
           },
           "characterId": {
             "type": "integer",
@@ -27447,7 +27411,6 @@
         "description": "Tiền, đồ, trận trong một khoảng.",
         "required": [
           "xu",
-          "xuKhoa",
           "kim",
           "itemsIn",
           "itemsOut",
@@ -27496,9 +27459,6 @@
             "minimum": 0
           },
           "xu": {
-            "$ref": "#/components/schemas/FlowTotals"
-          },
-          "xuKhoa": {
             "$ref": "#/components/schemas/FlowTotals"
           }
         }
@@ -27567,7 +27527,7 @@
           },
           "currency": {
             "type": "string",
-            "description": "`xu`, `xuKhoa`, `kim`."
+            "description": "`xu`, `kim`."
           },
           "daily": {
             "type": "array",
@@ -27598,7 +27558,7 @@
           "item": {
             "type": "integer",
             "format": "int32",
-            "description": "Mã món của tiền (40, 41, 42).",
+            "description": "Mã món của tiền (40, 42).",
             "minimum": 0
           },
           "keepDays": {
@@ -27841,7 +27801,7 @@
           "base",
           "effective",
           "schedule",
-          "xuKhoaDefault",
+          "xuDefault",
           "min",
           "max",
           "version",
@@ -27884,10 +27844,10 @@
             "description": "Mã dòng mới nhất trong `config_versions` (0 khi chưa lưu lần nào); gửi lại khi sửa.",
             "minimum": 0
           },
-          "xuKhoaDefault": {
+          "xuDefault": {
             "type": "integer",
             "format": "int32",
-            "description": "% Xu khóa của world.toml.",
+            "description": "% Xu của world.toml.",
             "minimum": 0
           }
         }
@@ -27896,7 +27856,6 @@
         "type": "object",
         "required": [
           "rows",
-          "xuKhoa",
           "xu",
           "items",
           "anyItem",
@@ -27960,11 +27919,6 @@
           "xu": {
             "type": "number",
             "format": "double"
-          },
-          "xuKhoa": {
-            "type": "number",
-            "format": "double",
-            "description": "Xu khóa trung bình mỗi trận thắng."
           }
         }
       },
@@ -27984,7 +27938,7 @@
           "avgQty": {
             "type": "number",
             "format": "double",
-            "description": "Số lượng trung bình khi ra (Xu khóa đã nhân % sự kiện)."
+            "description": "Số lượng trung bình khi ra (Xu đã nhân % sự kiện)."
           },
           "chance": {
             "type": "number",
@@ -28291,7 +28245,6 @@
         "description": "Tiền và số món một lần nhập được (theo quà hiện tại của mã hay lô).",
         "required": [
           "xu",
-          "xuKhoa",
           "kim",
           "items"
         ],
@@ -28308,11 +28261,6 @@
             "minimum": 0
           },
           "xu": {
-            "type": "integer",
-            "format": "int64",
-            "minimum": 0
-          },
-          "xuKhoa": {
             "type": "integer",
             "format": "int64",
             "minimum": 0
@@ -28555,7 +28503,7 @@
           "currency": {
             "type": "integer",
             "format": "int32",
-            "description": "0 Xu, 1 Xu khóa, 2 Kim.",
+            "description": "0 Xu, 2 Kim.",
             "minimum": 0
           },
           "id": {
@@ -30198,7 +30146,6 @@
           "read",
           "claimed",
           "xu",
-          "xuKhoa",
           "kim",
           "items"
         ],
@@ -30251,11 +30198,6 @@
             "type": "integer",
             "format": "int64",
             "minimum": 0
-          },
-          "xuKhoa": {
-            "type": "integer",
-            "format": "int64",
-            "minimum": 0
           }
         }
       },
@@ -30294,11 +30236,6 @@
             "$ref": "#/components/schemas/Recipients"
           },
           "xu": {
-            "type": "integer",
-            "format": "int64",
-            "minimum": 0
-          },
-          "xuKhoa": {
             "type": "integer",
             "format": "int64",
             "minimum": 0
@@ -31245,7 +31182,7 @@
       "PercentsOut": {
         "type": "object",
         "required": [
-          "xuKhoaPercent",
+          "xuPercent",
           "expPercent",
           "dropPercent"
         ],
@@ -31260,7 +31197,7 @@
             "format": "int32",
             "minimum": 0
           },
-          "xuKhoaPercent": {
+          "xuPercent": {
             "type": "integer",
             "format": "int32",
             "minimum": 0
@@ -31496,7 +31433,6 @@
           "online",
           "element",
           "xu",
-          "xuKhoa",
           "kim",
           "goldBar",
           "locked",
@@ -31575,11 +31511,6 @@
             "type": "string"
           },
           "xu": {
-            "type": "integer",
-            "format": "int64",
-            "minimum": 0
-          },
-          "xuKhoa": {
             "type": "integer",
             "format": "int64",
             "minimum": 0
@@ -32475,7 +32406,7 @@
       "RatesOut": {
         "type": "object",
         "required": [
-          "xuKhoaPercent",
+          "xuPercent",
           "dropPercent"
         ],
         "properties": {
@@ -32484,7 +32415,7 @@
             "format": "int32",
             "minimum": 0
           },
-          "xuKhoaPercent": {
+          "xuPercent": {
             "type": "integer",
             "format": "int32",
             "minimum": 0
@@ -33015,7 +32946,6 @@
           "dryRun",
           "items",
           "xu",
-          "xuKhoa",
           "kim",
           "refundCost",
           "exact",
@@ -33079,11 +33009,6 @@
             ]
           },
           "xu": {
-            "type": "integer",
-            "format": "int64",
-            "minimum": 0
-          },
-          "xuKhoa": {
             "type": "integer",
             "format": "int64",
             "minimum": 0
@@ -33463,7 +33388,7 @@
           },
           "name": {
             "type": "string",
-            "example": "Cuối tuần x2 Xu khóa"
+            "example": "Cuối tuần x2 Xu"
           },
           "startMs": {
             "type": "integer",
@@ -33480,7 +33405,7 @@
             "description": "`version` lúc đọc; khác bản mới nhất thì 409.",
             "minimum": 0
           },
-          "xuKhoaPercent": {
+          "xuPercent": {
             "type": [
               "integer",
               "null"
@@ -33543,9 +33468,9 @@
           },
           "summary": {
             "type": "string",
-            "description": "\"Xu khóa ×2, EXP ×1,5\"."
+            "description": "\"Xu ×2, EXP ×1,5\"."
           },
-          "xuKhoaPercent": {
+          "xuPercent": {
             "type": [
               "integer",
               "null"
@@ -34151,7 +34076,6 @@
         "required": [
           "source",
           "xu",
-          "xuKhoa",
           "kim",
           "itemsIn",
           "itemsOut"
@@ -34175,9 +34099,6 @@
             "example": "battle"
           },
           "xu": {
-            "$ref": "#/components/schemas/FlowTotals"
-          },
-          "xuKhoa": {
             "$ref": "#/components/schemas/FlowTotals"
           }
         }
@@ -34573,7 +34494,6 @@
           "x",
           "y",
           "xu",
-          "xuKhoa",
           "kim",
           "fame",
           "title",
@@ -34640,11 +34560,6 @@
             "minimum": 0
           },
           "xu": {
-            "type": "integer",
-            "format": "int64",
-            "minimum": 0
-          },
-          "xuKhoa": {
             "type": "integer",
             "format": "int64",
             "minimum": 0
@@ -34803,11 +34718,6 @@
             "description": "Lúc kết thúc, `yyyy-MM-dd HH:mm` (hay `yyyy-MM-dd`: hết ngày đó); trống là vĩnh viễn."
           },
           "xu": {
-            "type": "integer",
-            "format": "int64",
-            "minimum": 0
-          },
-          "xu_khoa": {
             "type": "integer",
             "format": "int64",
             "minimum": 0

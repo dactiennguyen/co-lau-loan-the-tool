@@ -104,8 +104,8 @@ namespace Games.UI.Screens
                 ShopRow row = rows[i];
                 Items?.Remember((int)row.ItemId, row.Name, false);
                 int k = i;
-                // Ô có giới hạn tuần vẽ "z/A" / "Hết" thay số lượng (com.mh.t.sqt.a 0x1f72660); món mua bằng Xu khóa hay vật phẩm về
-                // túi bị khoá: ổ khoá lock2 góc trên-trái (ảnh máy shop5.png, cua-hang-loi-dai.png).
+                // Ô có giới hạn tuần vẽ "z/A" / "Hết" thay số lượng (com.mh.t.sqt.a 0x1f72660); món mua bằng vật phẩm về
+                // túi bị khoá: ổ khoá lock2 góc trên-trái (ảnh máy cua-hang-loi-dai.png).
                 var stack = new ItemStack { ItemId = (int)row.ItemId, Quantity = ShopRules.Weekly(row) ? 0 : 1, Locked = ShopRules.BuysLocked(row) };
                 Image cell = ItemSlot(grid, "Row " + row.Slot, stack, gx + HudShopSpec.Step * (i % cols), gy + HudShopSpec.Step * (i / cols), HudShopSpec.Cell, () => Select(k));
                 ShopWeekly(cell, row);
@@ -129,7 +129,7 @@ namespace Games.UI.Screens
                 if (!ShopRules.AsksQuantity(stack)) ShopSend(tab, row, 1);
                 else
                 {
-                    long money = ShopRules.Money(row.Currency, s.Money.Xu, s.Money.XuLock, s.Money.Kim, ShopRules.PayCount(s.Items.Bag, (int)tab.PayItem));
+                    long money = ShopRules.Money(row.Currency, s.Money.Xu, s.Money.Kim, ShopRules.PayCount(s.Items.Bag, (int)tab.PayItem));
                     ShopAsk(tab, row, d?.name ?? row.Name, ShopRules.MaxQuantity(row, stack, money));
                 }
             });
@@ -143,13 +143,13 @@ namespace Games.UI.Screens
                 // số trong túi, x, y), HudShopSpec.TokenItem).
                 int pay = (int)tab.PayItem;
                 live.Sources = new Func<long>[] { () => ShopRules.PayCount(s.Items.Bag, pay) };
-                live.Values = new[] { ShopMoneyBox(c, 0, HudShopSpec.MoneyX, moneyY, HudShopSpec.MoneyW, tab, ShopCurrency.Item) };
+                live.Values = new[] { ShopMoneyBox(c, 0, HudShopSpec.MoneyX, moneyY, HudShopSpec.MoneyTokenW, tab, ShopCurrency.Item) };
             }
             else
             {
-                live.Sources = new Func<long>[] { () => s.Money.Xu, () => s.Money.XuLock, () => s.Money.Kim };
-                live.Values = new Text[3];
-                ShopCurrency[] kinds = { ShopCurrency.Xu, ShopCurrency.XuLock, ShopCurrency.Kim };
+                live.Sources = new Func<long>[] { () => s.Money.Xu, () => s.Money.Kim };
+                ShopCurrency[] kinds = { ShopCurrency.Xu, ShopCurrency.Kim };
+                live.Values = new Text[kinds.Length];
                 for (int i = 0; i < kinds.Length; i++)
                     live.Values[i] = ShopMoneyBox(c, i, HudShopSpec.MoneyX + moneyStep * i, moneyY, moneyW, tab, kinds[i]);
             }
@@ -234,14 +234,13 @@ namespace Games.UI.Screens
         /// <summary>Cỡ icon của loại tiền; dòng trả vật phẩm: <see cref="HudShopSpec.TokenIconSize"/>.</summary>
         static Vector2 CoinSize(ShopCurrency currency, ShopTab tab) => currency switch
         {
-            ShopCurrency.XuLock => HudShopSpec.XuLockIcon,
             ShopCurrency.Kim => HudShopSpec.GoldIcon,
             ShopCurrency.Item => HudShopSpec.TokenIconSize,
             _ => HudShopSpec.XuIcon,
         };
 
         /// <summary>
-        /// Icon của loại tiền: m-xu, m-xu-lock, m-gold; trả vật phẩm thì <see cref="HudShopSpec.TokenIcon"/> với Lệnh bài Lôi Đài
+        /// Icon của loại tiền: m-xu, m-gold; trả vật phẩm thì <see cref="HudShopSpec.TokenIcon"/> với Lệnh bài Lôi Đài
         /// (<c>sqh.bZ</c>), icon của vật phẩm với vật phẩm khác [project đặt].
         /// </summary>
         static Image ShopCoinImage(Transform parent, string name, ShopCurrency currency, ShopTab tab, float x, float y)
@@ -251,7 +250,6 @@ namespace Games.UI.Screens
                 return ItemIcon(parent, name, pay.icon, x, y, sz.x);
             string key = currency switch
             {
-                ShopCurrency.XuLock => HudCommonSpec.XuLock,
                 ShopCurrency.Kim => HudCommonSpec.Gold,
                 ShopCurrency.Item => HudShopSpec.TokenIcon,
                 _ => HudCommonSpec.Xu,

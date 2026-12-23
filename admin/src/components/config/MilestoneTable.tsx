@@ -178,7 +178,7 @@ export function MilestoneTable({
                 size="small"
                 icon={<PlusOutlined />}
                 disabled={m.items.length >= MILESTONE_LIMITS.itemsMax}
-                onClick={() => setMs(i, (mm) => void mm.items.push({ item: 41, qty: 1_000, locked: true }))}
+                onClick={() => setMs(i, (mm) => void mm.items.push({ item: 40, qty: 1_000, locked: true }))}
               >
                 Thêm món
               </Button>

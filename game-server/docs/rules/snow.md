@@ -80,7 +80,7 @@ Khoá `snow_event` của trang quản trị, cả `[snow_event]` của `data/wor
 | `labels` | chữ các dòng hộp thoại, lời hướng dẫn | dòng 100 chữ, lời 1.000 chữ |
 | `map_drops`, `ln_drops` | `percent`, `per_day`, `items = [{ item, weight, min, max, unlocked }]` (ba trường sau bỏ được) | 20 món; số lượng 1–999 |
 | `token` | xem [Hoa Tuyết](#hoa-tuyết) | |
-| `recipes` | `item` (hộp), `fee`, `currency` (0 Xu, 1 Xu khóa, 2 Kim), `snow_percent`, `limit` (số hộp mỗi người chế được cả đợt, 0 không giới hạn), `materials = [{ item, qty }]`, `gifts` (như [Mở hộp](open.md#cấu-hình)) | 6 loại hộp, mỗi loại 6 nguyên liệu, 1–50 phần quà; `limit` tối đa 100.000 |
+| `recipes` | `item` (hộp), `fee`, `currency` (0 Xu, 2 Kim), `snow_percent`, `limit` (số hộp mỗi người chế được cả đợt, 0 không giới hạn), `materials = [{ item, qty }]`, `gifts` (như [Mở hộp](open.md#cấu-hình)) | 6 loại hộp, mỗi loại 6 nguyên liệu, 1–50 phần quà; `limit` tối đa 100.000 |
 | `box_milestones`, `build_milestones` | `id`, `need`, `items = [{ item, qty, locked }]`; mốc hộp thêm `item` (hộp mốc đếm, 0 mọi hộp) | như [Mốc tiêu Kim](spend.md#cấu-hình); `item` của mốc hộp phải là một hộp của `recipes`, của mốc đắp luôn 0; số cần không trùng trong một hộp; tối đa 20 mốc mỗi bảng (mỗi hộp một bảng) |
 
 `event_id`, `box_seq`, `build_seq`, `closed` do server đặt mỗi lần lưu (`snow::carry`). Sửa khi đợt chưa đóng là cùng đợt, người chơi giữ số đã làm; giờ mới sau khi đóng là đợt mới, đếm lại từ 0. Lưu xong người đang online thấy ngay.

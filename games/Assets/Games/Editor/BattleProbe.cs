@@ -499,7 +499,7 @@ namespace Games.EditorTools
         static string Status(GameApp app, WorldScreen world)
         {
             HudState s = world.Hud.State;
-            return $"cấp {app.Character?.level}, EXP {s.Character.ExpPercent:0.0}%, HP {s.Character.Hp}/{s.Character.MaxHp}, Xu {s.Money.Xu}, Xu khóa {s.Money.XuLock}";
+            return $"cấp {app.Character?.level}, EXP {s.Character.ExpPercent:0.0}%, HP {s.Character.Hp}/{s.Character.MaxHp}, Xu {s.Money.Xu}";
         }
 
         // ---------- đi tới quái và chém (như PlayJourney.Fight) ----------
@@ -619,8 +619,8 @@ namespace Games.EditorTools
                 return new Reply((int)r.StatusCode, await r.Content.ReadAsStringAsync());
             }
 
-            /// <summary>(cấp, exp, hp, xu, xuKhoa) của nhân vật theo database.</summary>
-            public async Task<(long level, long exp, long hp, long xu, long xuKhoa, string raw)> Char(long id)
+            /// <summary>(cấp, exp, hp, xu) của nhân vật theo database.</summary>
+            public async Task<(long level, long exp, long hp, long xu, string raw)> Char(long id)
             {
                 string s = await Call("GET", $"players/{id}", null);
                 long F(string k)
@@ -628,7 +628,7 @@ namespace Games.EditorTools
                     Match m = Regex.Match(s, "\"character\"\\s*:\\s*\\{[^}]*?\"" + k + "\"\\s*:\\s*(\\d+)");
                     return m.Success ? long.Parse(m.Groups[1].Value) : -1;
                 }
-                return (F("level"), F("exp"), F("hp"), F("xu"), F("xuKhoa"), s);
+                return (F("level"), F("exp"), F("hp"), F("xu"), s);
             }
         }
 

@@ -85,7 +85,7 @@ export const AdminConfigService = {
     const { data } = await http.get<ShopNpc[]>('/config/shops/npcs')
     return data
   },
-  /** Cả bảng vật phẩm, tiền (40–42) đầu: ô chọn món tải một lần rồi lọc trong trình duyệt. */
+  /** Cả bảng vật phẩm, tiền (40, 42) đầu: ô chọn món tải một lần rồi lọc trong trình duyệt. */
   async allItems(): Promise<ItemDef[]> {
     const { data } = await http.get<ItemDef[]>('/items/all')
     return data

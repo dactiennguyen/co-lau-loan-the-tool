@@ -26,9 +26,9 @@ namespace Games.Core.Net
     /// <summary>
     /// Một kết nối tới game server (games/README.md mục "Kết nối server").
     /// <list type="bullet">
-    /// <item><see cref="ConnectAsync"/>: mở transport, gửi Hello, đợi Welcome (server là chuẩn về phiên bản). Server cũ hơn bản game
-    /// từ chối Hello số mới bằng câu <see cref="ServerTextSpec.Session.UnsupportedProtocol"/>: nối lại một lần với
-    /// <see cref="Opcodes.MinServerProtocol"/>; số đã bắt tay ở <see cref="ServerVersion"/>. Error khác (server đầy…) không chào lại.</item>
+    /// <item><see cref="ConnectAsync"/>: mở transport, gửi Hello số <see cref="Opcodes.ProtocolVersion"/>, đợi Welcome (server là chuẩn
+    /// về phiên bản); số đã bắt tay ở <see cref="ServerVersion"/>. Server trả Error (khác số giao thức, server đầy…) thì báo lời đó,
+    /// không chào lại bằng số khác.</item>
     /// <item>Một luồng đọc riêng tách gói và đưa vào hàng đợi; luồng chính lấy ra bằng <see cref="TryReceive"/> hay
     /// <see cref="Pump"/> (Unity gọi mỗi khung hình) nên handler không bao giờ chạy trên luồng nền.</item>
     /// <item>Gửi bằng <see cref="Send"/>: an toàn khi gọi từ nhiều luồng, các gói đi đúng thứ tự gọi.</item>
@@ -171,30 +171,13 @@ namespace Games.Core.Net
                 }))
                 try
                 {
-                    int asked = Opcodes.ProtocolVersion;
-                    // Đang chào lại bằng số cũ. Lần chào lại không tới nơi (không nối được, hết giờ) là lỗi mạng như mọi lần nối hỏng,
-                    // không phải lời từ chối của server: tự nối lại còn thử tiếp.
-                    bool retried = false;
-                    FrameDecoder decoder;
-                    Frame first;
-                    while (true)
-                    {
-                        _stream = await _transport.ConnectAsync(uri, linked.Token).ConfigureAwait(false);
-                        byte[] hello = FrameCodec.Encode(Opcodes.C2S.Hello, SessionMessages.Hello(asked));
-                        await _stream.WriteAsync(hello, 0, hello.Length, linked.Token).ConfigureAwait(false);
+                    const int asked = Opcodes.ProtocolVersion;
+                    _stream = await _transport.ConnectAsync(uri, linked.Token).ConfigureAwait(false);
+                    byte[] hello = FrameCodec.Encode(Opcodes.C2S.Hello, SessionMessages.Hello(asked));
+                    await _stream.WriteAsync(hello, 0, hello.Length, linked.Token).ConfigureAwait(false);
 
-                        decoder = new FrameDecoder();
-                        first = await ReadOneAsync(decoder, linked.Token).ConfigureAwait(false);
-                        if (retried || asked <= Opcodes.MinServerProtocol || first.Opcode != Opcodes.S2C.Error) break;
-                        // Server chưa lên số giao thức của bản game này trả Error cho Hello số lạ rồi đóng (không cho biết lý do bằng mã,
-                        // chỉ có câu): nối lại một lần, chào bằng số cũ nhất còn chơi được. Error vì lý do khác (server đầy, quá nhiều kết
-                        // nối) thì không chào lại: lần chào lại mà lọt thì phiên lặng lẽ chạy bằng số cũ, mất các gói của số mới.
-                        string reason = SessionMessages.Reason(first.Payload);
-                        if (!reason.StartsWith(ServerTextSpec.Session.UnsupportedProtocol, StringComparison.Ordinal)) break;
-                        retried = true;
-                        asked = Opcodes.MinServerProtocol;
-                        try { _stream.Dispose(); } catch (Exception) { }
-                    }
+                    var decoder = new FrameDecoder();
+                    Frame first = await ReadOneAsync(decoder, linked.Token).ConfigureAwait(false);
                     if (first.Opcode == Opcodes.S2C.Error)
                         throw new ServerRejectedException(SessionMessages.Reason(first.Payload));
                     if (first.Opcode != Opcodes.S2C.Welcome)

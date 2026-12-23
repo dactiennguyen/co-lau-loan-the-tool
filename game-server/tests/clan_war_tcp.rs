@@ -155,7 +155,6 @@ fn catalog() -> Catalog {
         from: 1,
         to: 1,
         xu: 1_000,
-        xu_khoa: 0,
         items: Vec::new(),
     }];
     // Luồng chính đầu hàng ngay lượt đầu mà vẫn tính điểm: tắt luật bỏ trận sớm (0); luật đó có test riêng
@@ -326,11 +325,12 @@ async fn flow(
     .unwrap();
     let addr = start(store.clone(), catalog(), fixed_day, |s| s.with_clock(now)).await;
 
-    // Hello 16 (dưới MIN_PROTOCOL_VERSION) bị từ chối.
-    let (mut r16, mut w16) = connect(addr).await;
-    let f = call(&mut r16, &mut w16, c2s::HELLO, &16u16.to_be_bytes()).await;
-    assert_eq!(f.opcode, s2c::ERROR);
-    drop((r16, w16));
+    // Hello dưới MIN_PROTOCOL_VERSION bị từ chối (kể cả bản 17 từng vào được mà không có Tranh Bá).
+    for old in [16u16, 17, game_protocol::MIN_PROTOCOL_VERSION - 1] {
+        let (mut r16, mut w16) = connect(addr).await;
+        let f = call(&mut r16, &mut w16, c2s::HELLO, &old.to_be_bytes()).await;
+        assert_eq!(f.opcode, s2c::ERROR, "giao thức {old}");
+    }
 
     let mut a = back(addr, &users[0]).await;
     let mut c = back(addr, &users[2]).await;
@@ -368,14 +368,12 @@ async fn flow(
 
     // Giờ săn boss.
     clock.store(r.start_at(week) + MINUTE_MS, Ordering::SeqCst);
-    // Client giao thức 17 vào game được nhưng không vào Tranh Bá.
+    // Một phiên của B vào rồi ra trước khi vào chiến trường (trước giao thức 20 chỗ này thử bản game 17, nay bị từ chối ở
+    // Hello): phiên này xem được tab BXH Tranh Bá.
     {
-        let mut old = back_with(addr, &users[1], 17).await;
-        let got = npc_enter(&mut old).await;
-        assert_eq!(notice_of(&got), "Cập nhật game để tham gia Tranh Bá");
-        // Tab BXH Tranh Bá chỉ cho giao thức 18.
-        let got = ask(&mut old, c2s::RANKING_TAB, &[13]).await;
-        assert_eq!(notice_of(&got), "Không thể thực hiện");
+        let mut early = back(addr, &users[1]).await;
+        let got = ask(&mut early, c2s::RANKING_TAB, &[13]).await;
+        assert!(all(&got, s2c::NOTICE).is_empty(), "{:?}", opcodes(&got));
     }
     tokio::time::sleep(Duration::from_millis(100)).await;
     let mut b = back(addr, &users[1]).await;
@@ -830,7 +828,6 @@ async fn an_unsettled_week_settles_after_restart_from_the_eligibility_snapshot()
         from: 1,
         to: 1,
         xu: 500,
-        xu_khoa: 0,
         items: Vec::new(),
     }];
     let r = cat.clan_war.clone();

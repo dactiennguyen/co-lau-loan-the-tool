@@ -16,9 +16,9 @@ export function oneIn(p: number): string | null {
   return `1 trong ${n < 10 ? vi(n, 1) : vi(Math.round(n), 0)}`
 }
 
-/** Tỉ lệ một dòng rơi khi sự kiện "tỉ lệ rơi" là `dropPercent`%: nhân rồi chặn 100%, dòng chỉ Xu khóa không nhân (`ground::Rates::chance`). */
-export function eventChance(base: number, dropPercent: number, xuKhoaOnly: boolean): number {
-  if (dropPercent === 100 || xuKhoaOnly) return base
+/** Tỉ lệ một dòng rơi khi sự kiện "tỉ lệ rơi" là `dropPercent`%: nhân rồi chặn 100%, dòng chỉ Xu không nhân (`ground::Rates::chance`). */
+export function eventChance(base: number, dropPercent: number, xuOnly: boolean): number {
+  if (dropPercent === 100 || xuOnly) return base
   return Math.min(1, (base * dropPercent) / 100)
 }
 
@@ -49,7 +49,7 @@ export function inclusion(weights: number[], draws: number): number[] | null {
   return out
 }
 
-/** Một lần nâng +p → +p+1: tỉ lệ (0..1), thất bại về +`fail`, và chi phí mỗi lần thử (vector, ví dụ [lần, đá, Xu khóa]). */
+/** Một lần nâng +p → +p+1: tỉ lệ (0..1), thất bại về +`fail`, và chi phí mỗi lần thử (vector, ví dụ [lần, đá, Xu]). */
 export type ClimbStep = { rate: number; fail: number; cost: number[] }
 
 /**

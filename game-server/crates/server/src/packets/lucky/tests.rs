@@ -23,8 +23,8 @@ fn result_reads_back() {
         mode: BATCH,
         cell: 4,
         board: board.clone(),
-        rewards: vec![c(41, 1500), c(415, 2)],
-        text: "Bạn nhận được: Xu khóa x1.500, Đá cấp 5 x2".into(),
+        rewards: vec![c(40, 1500), c(415, 2)],
+        text: "Bạn nhận được: Xu x1.500, Đá cấp 5 x2".into(),
         milestones: Vec::new(),
     };
     let r = lucky_result(&result_body(&cat, &f)).unwrap();
@@ -35,7 +35,7 @@ fn result_reads_back() {
     assert_eq!(
         r.rewards,
         [
-            (41, "Xu khóa".to_string(), 1500, true),
+            (40, "Xu".to_string(), 1500, true),
             (415, "Đá cấp 5".to_string(), 2, true)
         ]
     );
@@ -93,7 +93,7 @@ fn milestones_read_back() {
                 id: 3,
                 need: 10,
                 item: 0,
-                items: vec![item(41, 5000, true), item(415, 1, true)],
+                items: vec![item(40, 5000, true), item(415, 1, true)],
             },
         ],
         ..Default::default()
@@ -118,7 +118,7 @@ fn milestones_read_back() {
                 sent: true,
                 // Tiền luôn ghi khoá 0.
                 items: vec![
-                    (41, "Xu khóa".to_string(), 5000, false),
+                    (40, "Xu".to_string(), 5000, false),
                     (415, "Đá cấp 5".to_string(), 1, true)
                 ],
             },

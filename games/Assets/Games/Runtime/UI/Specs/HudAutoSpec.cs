@@ -169,14 +169,13 @@ namespace Games.UI.Specs
             public static string After => L.T("auto.loss.after");
         }
 
-        /// <summary>Bốn ô loại đồ dưới "Tự nhặt" (phần thêm của bản làm lại), một hàng, cùng cột với ô sửa đồ.</summary>
+        /// <summary>Các ô loại đồ dưới "Tự nhặt" (phần thêm của bản làm lại), một hàng, cùng cột với ô sửa đồ.</summary>
         public static class PickKinds
         {
             public static string Item => L.T("auto.pick.item");
             public static string Material => L.T("auto.pick.material");
             public static string Stone => L.T("auto.pick.stone");
             public static string Xu => L.T("common.currency.xu");
-            public static string XuKhoa => L.T("common.currency.xu_locked");
         }
 
         /// <summary>Khối ô loại đồ nhặt, khối ô sửa đồ trượt xuống khi tích, thu lên khi bỏ (giây, chậm dần cuối); các hàng dưới dời theo.</summary>

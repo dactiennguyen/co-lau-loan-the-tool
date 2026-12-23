@@ -339,7 +339,7 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
 }
 
 /// Quái `mob` mang cấp `level` của người đánh: chỉ số khai ở `base_level` nhân `(level / base_level)^pow`; không Xu
-/// gốc, không rơi đồ (DP1: 12 trận không có `s2c/1182`, không Xu khóa).
+/// gốc, không rơi đồ (DP1: 12 trận không có `s2c/1182`, không rơi tiền).
 pub fn mob_for(r: &RaidRules, mob: &MobDef, level: u16) -> MobDef {
     let k = level.max(1) as f64 / r.base_level.max(1) as f64;
     let scale = |v: u32, p: f64| (v as f64 * k.powf(p)).round().min(u32::MAX as f64) as u32;

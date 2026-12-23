@@ -32,15 +32,15 @@ export function rowPay(s: ShopDef, r: ShopRowDef): RowPay {
   return { kind: 'wallet', currency: s.currency }
 }
 
-/** Mã loại tiền trên gói Shop (core `Pay::wire_id`): 0 Xu, 1 Xu khóa, 2 Kim, 3 vật phẩm. */
+/** Mã loại tiền trên gói Shop (core `Pay::wire_id`): 0 Xu, 2 Kim, 3 vật phẩm. */
 const wireOf = (p: RowPay) => (p.kind === 'item' ? 3 : p.currency)
 
 export { LOCK_SCALE, lockMode, setLockMode, setLockRate, type LockMode } from './lock.ts'
 
-/** Phần vạn món ra khoá khi dòng không đặt `lock_rate` (core `Pay::default_lock`): Xu khóa hay vật phẩm thì khoá. */
+/** Phần vạn món ra khoá khi dòng không đặt `lock_rate` (core `Pay::default_lock`): trả bằng vật phẩm thì khoá. */
 export const defaultLock = (s: ShopDef, r: ShopRowDef) => {
   const p = rowPay(s, r)
-  return p.kind === 'item' || p.currency === 1 ? LOCK_SCALE : 0
+  return p.kind === 'item' ? LOCK_SCALE : 0
 }
 
 /** Phần vạn món mua về khoá như server (`Row::lock`). */
@@ -48,12 +48,6 @@ export const rowLock = (s: ShopDef, r: ShopRowDef) => lockOf(r, defaultLock(s, r
 
 /** Câu ngắn của khoá: "Khóa", "Không khóa", "Khóa 30%". */
 export const lockEffect = (s: ShopDef, r: ShopRowDef) => lockText(rowLock(s, r))
-
-/** Dòng trả Xu khóa mà món ra có thể không khoá: đổi được Xu khóa ra đồ giao dịch (server cảnh báo khi Áp dụng). */
-export const xuKhoaLeak = (s: ShopDef, r: ShopRowDef) => {
-  const p = rowPay(s, r)
-  return p.kind === 'wallet' && p.currency === 1 && rowLock(s, r) < LOCK_SCALE
-}
 
 /** Các dòng theo thứ tự người chơi thấy: `sort_price` thì theo loại tiền rồi giá tăng (ổn định), như core `of_npc`. */
 export function gameOrder(s: ShopDef): ShopRowDef[] {
@@ -68,7 +62,7 @@ export function gameOrder(s: ShopDef): ShopRowDef[] {
 export type RowSort = 'price-asc' | 'price-desc' | 'level' | 'name' | 'default'
 
 /**
- * Các dòng xếp lại (bản mới, không đổi `s`): giá thì gom theo loại tiền trước (Xu, Xu khóa, Kim, vật phẩm) vì giá khác tiền không
+ * Các dòng xếp lại (bản mới, không đổi `s`): giá thì gom theo loại tiền trước (Xu, Kim, vật phẩm) vì giá khác tiền không
  * so được; `default` theo thứ tự của world.toml (`defaults`, so theo ô), dòng mới đứng cuối; cùng khoá thì giữ thứ tự cũ.
  */
 export function sortRows(
@@ -105,7 +99,7 @@ export function moveRow(s: ShopDef, from: number, to: number) {
 /** Ô cho dòng mới: lớn hơn mọi ô đang có (ô là số gửi khi mua, không phải mã món). */
 export const nextSlot = (s: ShopDef) => s.rows.reduce((m, r) => Math.max(m, r.slot), 0) + 1
 
-/** Tên cửa hàng bỏ đuôi "[Xu]", "[Xu khóa]", "[Kim]" khi thẻ tiền bên cạnh đã ghi (chỉ để hiện, tên thật giữ nguyên). */
+/** Tên cửa hàng bỏ đuôi "[Xu]", "[Kim]" khi thẻ tiền bên cạnh đã ghi (chỉ để hiện, tên thật giữ nguyên). */
 export const shortShopName = (name: string, currencyLabel: string) => {
   const tail = ` [${currencyLabel}]`
   return name.endsWith(tail) ? name.slice(0, -tail.length) : name
@@ -126,8 +120,7 @@ export function rowProblems(s: ShopDef, r: ShopRowDef, lookup: Lookup, exists?: 
   if (lock) out.push(lock)
   const pay = rowPay(s, r)
   if (pay.kind === 'item' && r.price > PAY_ITEM_PRICE_MAX) out.push(`giá bằng vật phẩm tối đa ${PAY_ITEM_PRICE_MAX}`)
-  if (pay.kind === 'wallet' && pay.currency !== 0 && pay.currency !== 1 && pay.currency !== 2)
-    out.push('currency phải là 0 (Xu), 1 (Xu khóa) hay 2 (Kim)')
+  if (pay.kind === 'wallet' && pay.currency !== 0 && pay.currency !== 2) out.push('currency phải là 0 (Xu) hay 2 (Kim)')
   // Mua bằng Xu rẻ hơn giá NPC mua lại thì mua bán vòng sinh Xu mãi (không so khi trả bằng vật phẩm).
   const sell = lookup(r.item)?.sell ?? 0
   if (pay.kind === 'wallet' && pay.currency === 0 && r.price < sell) out.push(`giá ${r.price} thấp hơn giá cửa hàng mua lại (${sell})`)

@@ -26,7 +26,7 @@ export function duration(secs: number): string {
 
 /**
  * Đồ rơi trên đất (khoá `ground`, `[ground]` của world.toml): giữ cho người đánh, hạn, số đống mỗi bản đồ, khoảng cách. Tab
- * "Trên đất" của Quái & đồ rơi; bản nháp nằm ở `MobsDropsPage` như các tab khác. `xu_khoa_percent` chỉ hiện: mức Xu khóa đang
+ * "Trên đất" của Quái & đồ rơi; bản nháp nằm ở `MobsDropsPage` như các tab khác. `xu_percent` chỉ hiện: mức Xu đang
  * chạy do trang Sự kiện sửa.
  */
 export function GroundEditor({ cfg }: { cfg: ConfigDraft<GroundRules> }) {
@@ -71,21 +71,21 @@ export function GroundEditor({ cfg }: { cfg: ConfigDraft<GroundRules> }) {
         title="Sửa ở trang Sự kiện"
         rows={[
           {
-            label: '% Xu khóa mỗi đống (world.toml)',
-            value: `${num(g.xu_khoa_percent, 0)}%`,
+            label: '% Xu mỗi đống (world.toml)',
+            value: `${num(g.xu_percent, 0)}%`,
             why: 'Chỉ là mức gốc khi server chưa lưu cấu hình sự kiện. Mức đang chạy do trang Sự kiện sửa, nên không sửa ở đây để khỏi có hai chỗ cùng một số.',
           },
         ]}
       />
       <Descriptions size="small" bordered column={1}>
-        <Descriptions.Item label="Xu khóa đang chạy">
+        <Descriptions.Item label="Xu đang chạy">
           {events.known ? (
             <Space size={8} wrap>
               <Typography.Text strong className="num">
-                {num(events.xuKhoa, 0)}%
+                {num(events.xu, 0)}%
               </Typography.Text>
               <Typography.Text type="secondary">
-                mỗi đống Xu khóa của bảng rơi theo cấp nhân {num(events.xuKhoa / 100)} (ví dụ đống 200 thành {num(Math.max(1, Math.floor((200 * events.xuKhoa) / 100)), 0)})
+                mỗi đống Xu của bảng rơi theo cấp nhân {num(events.xu / 100)} (ví dụ đống 200 thành {num(Math.max(1, Math.floor((200 * events.xu) / 100)), 0)})
               </Typography.Text>
               <Link to="/events">Sửa ở trang Sự kiện</Link>
             </Space>

@@ -166,7 +166,7 @@ namespace Games.Tests
         [Test]
         public void An_old_server_still_refuses_by_notice_and_timing()
         {
-            var rig = new Rig(Opcodes.MinServerProtocol);
+            var rig = new Rig(Opcodes.RefusedProtocol - 1);
             rig.Smith.Send(Upgrade(true));
             rig.Notice(NoXu);
             rig.Smith.Tick(CraftSpec.RejectWait / 2);

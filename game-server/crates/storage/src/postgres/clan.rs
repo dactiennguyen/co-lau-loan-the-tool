@@ -76,10 +76,9 @@ impl ClanStore for PgStore {
                 if let Err(e) = wallet::pay(&mut c, charge.currency, charge.amount) {
                     return Ok(Err(e.into()));
                 }
-                sqlx::query("UPDATE characters SET xu = $2, xu_khoa = $3, kim = $4 WHERE id = $1")
+                sqlx::query("UPDATE characters SET xu = $2, kim = $3 WHERE id = $1")
                     .bind(id)
                     .bind(big(c.xu))
-                    .bind(big(c.xu_khoa))
                     .bind(big(c.kim))
                     .execute(&mut *tx)
                     .await

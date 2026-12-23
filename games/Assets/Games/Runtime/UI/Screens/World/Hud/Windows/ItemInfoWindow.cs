@@ -150,12 +150,12 @@ namespace Games.UI.Screens
                 }
                 bool listed = s.Items.OpenFees.TryGetValue(it.ItemId, out ItemState.OpenFee fee);
                 int amount = listed ? fee.Fee : -1, currency = listed ? fee.Currency : -1;
-                int check = ItemSlotRules.OpenCheck(amount, currency, s.Money.Xu, s.Money.XuLock);
+                int check = ItemSlotRules.OpenCheck(amount, currency, s.Money.Xu);
                 // Bản làm lại: có từ 2 món cùng mã và đủ phí cho từ 2 món thì hộp chọn số món thay cho câu hỏi "Đập 1 …".
                 int have = 0;
                 foreach (ItemStack b in s.Items.Bag)
                     if (b != null && b.ItemId == it.ItemId) have += b.Quantity;
-                int max = OpenBatch.Max(have, amount, currency, s.Money.Xu, s.Money.XuLock);
+                int max = OpenBatch.Max(have, amount, currency, s.Money.Xu);
                 if ((check == ActionSpec.OpenFee.Enough || check == ActionSpec.OpenFee.Free) && max > 1)
                 {
                     Host.OpenQuantity(d.name, have, max, amount, currency, SendOpenMany);
@@ -164,11 +164,8 @@ namespace Games.UI.Screens
                 switch (check)
                 {
                     case ActionSpec.OpenFee.Enough:
-                        Ask(ItemSlotRules.OpenAsk(d.name, amount, currency), SendOpen,
+                        Ask(ItemSlotRules.OpenAsk(d.name, amount), SendOpen,
                             ActionSpec.OpenFee.Yes, ActionSpec.OpenFee.No);
-                        break;
-                    case ActionSpec.OpenFee.NoXuLock:
-                        UiKit.Notice(CurrentRoot, ActionSpec.OpenFee.NoXuLockText);
                         break;
                     case ActionSpec.OpenFee.NoXu when s.TopUp.Enabled:
                         Ask(ActionSpec.OpenFee.NoXuText, Host.TopUp, ActionSpec.OpenFee.Yes, ActionSpec.OpenFee.No);
