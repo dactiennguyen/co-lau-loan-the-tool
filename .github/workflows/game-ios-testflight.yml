@@ -17,7 +17,7 @@ name: Game iOS TestFlight
 # Secret: UNITY_LICENSE, UNITY_EMAIL, UNITY_PASSWORD, GAME_CONTENT_KEY, GAME_FIREBASE_IOS_PLIST_VN, GAME_PUBLIC_RELEASE_TOKEN;
 # APPLE_TEAM_ID, APPSTORE_KEY_ID, APPSTORE_ISSUER_ID, APPSTORE_KEY_P8 (App Store Connect API key, vai trò Admin);
 # IOS_DIST_P12_B64 + IOS_DIST_P12_PASSWORD (chứng chỉ Apple Distribution kèm khoá), IOS_PROFILE_B64 (profile App Store của
-# bundle id). Bundle id iOS là com.anh.hung.loan.the.org.vn từ 10/12/2026 (app cũ không đuôi .vn): TestFlight cần app mới
+# bundle id). Bundle id iOS là com.thapnhi.suquan.vn.org từ 23/12/2026 (trước: com.anh.hung.loan.the.org.vn): TestFlight cần app mới
 # trên App Store Connect, profile App Store mới đặt vào IOS_PROFILE_B64 và GoogleService-Info.plist của app iOS mới trong Firebase
 # (app 1:671538982762:ios:cf727c28095ccb5d68ff13, đặt vào GAME_FIREBASE_IOS_PLIST_VN từ 13/12; thiếu thì dùng tạm
 # GAME_FIREBASE_IOS_PLIST của app cũ, mà job ios của game.yml vẫn cần). Chứng chỉ và profile hết hạn 12/2027: tạo lại bằng
@@ -49,7 +49,7 @@ permissions:
 env:
   VERSION: ${{ inputs.version }}
   ARTIFACT: AnhHungLoanThe
-  BUNDLE_ID: com.anh.hung.loan.the.org.vn
+  BUNDLE_ID: com.thapnhi.suquan.vn.org
 
 jobs:
   project:

@@ -187,8 +187,8 @@ jobs:
           set -euo pipefail
           if [ -z "$PLIST" ]; then echo "::error::Chưa có secret GAME_FIREBASE_IOS_PLIST: xcodebuild sẽ lỗi ở Crashlytics Run Script"; exit 1; fi
           printf '%s' "$PLIST" > games/Assets/GoogleService-Info.plist
-          grep -A1 '<key>BUNDLE_ID</key>' games/Assets/GoogleService-Info.plist | grep -q '<string>com.anh.hung.loan.the.org</string>' \
-            || { echo "GoogleService-Info.plist không phải của app com.anh.hung.loan.the.org"; exit 1; }
+          grep -A1 '<key>BUNDLE_ID</key>' games/Assets/GoogleService-Info.plist | grep -q '<string>com.thapnhi.suquan.vn.org</string>' \
+            || { echo "GoogleService-Info.plist không phải của app com.thapnhi.suquan.vn.org"; exit 1; }
 
       - name: Build
         # GameCI build iOS ngay trên Linux: ra project Xcode (build/iOS/<ARTIFACT>), job ios biên dịch tiếp trên macOS.

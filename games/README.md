@@ -515,9 +515,12 @@ Workflow `.github/workflows/game.yml` ("Game" trong tab Actions) chạy khi push
 
 Người chơi iOS không cài được file tự do như APK: bản iOS phát qua **TestFlight** (app TestFlight trên iPhone, link mời
 công khai tối đa 10.000 người; nút iOS trên web trỏ vào link đó: `IOS_URL` trong `web/src/lib/game.ts`, hiện là https://testflight.apple.com/join/CYZF2RXP). App trong App Store Connect:
-"Anh Hùng Loạn Thế", bundle id `com.anh.hung.loan.the.org`, SKU `anh-hung-loan-the`.
+"Anh Hùng Loạn Thế", bundle id `com.anh.hung.loan.the.org`, SKU `anh-hung-loan-the` (app cũ).
 
-**Bundle id iOS đổi thành `com.anh.hung.loan.the.org.vn` (chủ game, 10/12/2026)**, Android và PC giữ id cũ (`CiBuild.IosBundleId`,
+**Bundle id của game đổi thành `com.thapnhi.suquan.vn.org` trên mọi nền tảng (chủ game, 23/12/2026)**; bản Dev thêm đuôi `.dev`. App Cẩm nang Android (`android-games/`) dùng
+chung mã này theo lựa chọn của chủ game: trên Android hai app không cài song song được. Trước đó Android và PC là
+`com.anh.hung.loan.the.org`, iOS là `com.anh.hung.loan.the.org.vn` (đổi 10/12/2026). Id mới cần app Android và app iOS mới trong Firebase (hai file
+cấu hình trong secret của CI), app mới trên App Store Connect và profile App Store mới; phần dưới đây tả lần đổi 10/12 (`CiBuild.IosBundleId`,
 dòng `iPhone` của ProjectSettings). Apple không đổi bundle id của app đã có, nên bản TestFlight với id mới cần: app mới trên App
 Store Connect, App ID + profile App Store mới (đặt `IOS_PROFILE_B64`), app iOS mới trong Firebase (đặt
 `GAME_FIREBASE_IOS_PLIST`); người thử phải cài lại từ link mời mới. Chưa có các thứ đó thì chỉ chạy được bản IPA chưa ký
@@ -558,7 +561,7 @@ Store Connect, App ID + profile App Store mới (đặt `IOS_PROFILE_B64`), app 
 
 `CiBuild` (`Assets/Games/Editor/CiBuild.cs`) chỉ đặt cho lần build trên CI, không đổi ProjectSettings trên máy:
 
-- tên game `Anh Hùng Loạn Thế`, bundle id `com.anh.hung.loan.the.org` (Android, Standalone; iOS `com.anh.hung.loan.the.org.vn`; ProjectSettings đặt đúng các id này nên build trên máy cùng id), phiên bản `0.1.<số lần chạy workflow>`; bản dev thêm
+- tên game `Anh Hùng Loạn Thế`, bundle id `com.thapnhi.suquan.vn.org` (Android, Standalone, iOS; ProjectSettings đặt đúng các id này nên build trên máy cùng id), phiên bản `0.1.<số lần chạy workflow>`; bản dev thêm
   hậu tố ` Dev` / `.dev` và define `CLLT_MOCK`;
 - `-flavor dev|production`, `-serverUri tcp://host:port` (qua `customParameters`): ghi `Resources/NetConfig.json`;
 - Android: IL2CPP, ARM64 + ARMv7, API 24 (Android 7.0) trở lên vì Firebase, APK, versionCode = số lần chạy, ký bằng
@@ -689,7 +692,7 @@ Settings › Licenses › Add › Get a free personal license; hạn ghi trong f
 ## Báo crash
 
 Bản thường trên Android gửi crash về **Firebase Crashlytics** (project Firebase `anh-hung-loan-the`, app
-`com.anh.hung.loan.the.org`). Editor, bản Dev và bản Windows/macOS không gửi (Crashlytics không chạy trên PC; bundle id
+`com.thapnhi.suquan.vn.org`). Editor, bản Dev và bản Windows/macOS không gửi (Crashlytics không chạy trên PC; bundle id
 `.dev` chưa đăng ký trong Firebase).
 
 - Gói: Firebase Unity SDK 14.2.0 (`com.google.firebase.app`, `com.google.firebase.crashlytics`) và EDM4U 1.2.190
@@ -715,7 +718,7 @@ Bản thường trên Android gửi crash về **Firebase Crashlytics** (project
   chính treo. `app` là bộ nhớ thật của tiến trình (iOS `phys_footprint`, con số iOS xét để giết app; Android `VmRSS`).
   `free` là phần còn lại trước khi iOS giết (iOS 13+). `Unity` (Profiler) không đếm ảnh GPU. Số iOS đọc qua
   `Assets/Plugins/iOS/CrashReportsNative.mm`. App ở nền thì không lưu bước, vì bị tắt lúc đó không phải văng.
-- Thử đường gửi mà không làm game crash: `adb shell am start -n com.anh.hung.loan.the.org/com.unity3d.player.UnityPlayerActivity --es crashlytics_test 1`
+- Thử đường gửi mà không làm game crash: `adb shell am start -n com.thapnhi.suquan.vn.org/com.unity3d.player.UnityPlayerActivity --es crashlytics_test 1`
   gửi một lỗi non-fatal "Crashlytics test"; Firebase console › Crashlytics thấy sau vài phút.
 - Symbols: `CiBuild` xuất `*.symbols.zip` (IL2CPP, public) cạnh APK; CI tải lên bằng `firebase crashlytics:symbols:upload`
   nếu có secret `GAME_FIREBASE_SERVICE_ACCOUNT` (khoá JSON của service account có vai trò Firebase Crashlytics Admin),

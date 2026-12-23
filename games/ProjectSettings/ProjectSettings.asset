@@ -163,9 +163,9 @@ PlayerSettings:
   androidSupportedAspectRatio: 1
   androidMaxAspectRatio: 2.1
   applicationIdentifier:
-    Android: com.anh.hung.loan.the.org
-    Standalone: com.anh.hung.loan.the.org
-    iPhone: com.anh.hung.loan.the.org.vn
+    Android: com.thapnhi.suquan.vn.org
+    Standalone: com.thapnhi.suquan.vn.org
+    iPhone: com.thapnhi.suquan.vn.org
   buildNumber:
     Standalone: 0
     VisionOS: 0

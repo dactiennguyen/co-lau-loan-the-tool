@@ -20,7 +20,7 @@ Workflow "Cẩm nang Android" ([android-guide.yml](../.github/workflows/android-
 main, hoặc bấm tay: Actions › Cẩm nang Android › Run workflow. Dữ liệu game đổi (`world.toml`, hình) thì bấm tay.
 
 - Ra artifact `CamNang-Android`, bên trong là APK bản phát hành. Phiên bản `1.0.<số lần chạy>`. Không tự đăng đi đâu.
-- Mã gói `com.thapnhi.suquan.vn.org`, khác mã của game nên cài song song được. Đã phát cho người chơi thì không đổi nữa.
+- Mã gói `com.thapnhi.suquan.vn.org`, **trùng với mã của game** (chủ game chọn 23/12/2026): trên Android không cài song song với game được, và Google Play chỉ nhận một trong hai app dưới mã này. Đã phát cho người chơi thì không đổi nữa.
 - Khoá ký lấy từ bốn secret `CAMNANG_ANDROID_KEYSTORE_B64`, `CAMNANG_ANDROID_KEYSTORE_PASSWORD`, `CAMNANG_ANDROID_KEY_ALIAS`,
   `CAMNANG_ANDROID_KEY_PASSWORD` (đã đặt 20/12/2026). Vân tay SHA-256 của khoá: `4266c17b…68e3e9`. Mất khoá là người chơi phải gỡ
   app mới cài được bản sau, nên giữ một bản sao. Nếu thiếu secret thì APK ký bằng khoá debug, tên có `-thu`: chỉ để cài thử.

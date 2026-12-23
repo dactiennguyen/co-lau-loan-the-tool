@@ -36,9 +36,9 @@ namespace Games.EditorTools
     {
         public const string ProductName = "Anh Hùng Loạn Thế";
         public const string CompanyName = "Anh Hung Loan The";
-        public const string BundleId = "com.anh.hung.loan.the.org";
-        /// <summary>Bundle id riêng của iOS (chủ game đổi 10/12/2026): app mới trên App Store Connect, khác app cũ không đuôi.</summary>
-        public const string IosBundleId = BundleId + ".vn";
+        public const string BundleId = "com.thapnhi.suquan.vn.org";
+        /// <summary>Bundle id của iOS: cùng id với Android và PC từ 23/12/2026 (chủ game đổi; trước là com.anh.hung.loan.the.org.vn).</summary>
+        public const string IosBundleId = BundleId;
         public const string NetConfigPath = "Assets/Games/Resources/NetConfig.json";
 
         public static void Build()
