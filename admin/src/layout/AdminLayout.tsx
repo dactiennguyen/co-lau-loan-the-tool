@@ -142,7 +142,7 @@ export function AdminLayout() {
             borderRadius: 6,
           }}
         >
-          AH
+          TN
         </Avatar>
         {(mobile || !collapsed) && (
           <div style={{ lineHeight: 1.2, minWidth: 0 }}>
