@@ -2,13 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
-import { copyText } from "@/lib/donate";
+import { copyText } from "@/lib/copy";
 import { enterReferral, getReferral, LOGIN_PATH, markLoggedIn, type Referral } from "@/lib/session";
 import { FieldError } from "./FormBits";
 
 /**
  * Thẻ Mã giới thiệu ở trang Tài khoản (game-server/docs/rules/referral.md#trên-web): mã của mình để gửi bạn bè, ô nhập mã
- * của người mời mình. Máy chủ tắt thì không hiện thẻ. Không nói Kim hay tỉ lệ, như trang Donate.
+ * của người mời mình. Máy chủ tắt thì không hiện thẻ. Không nói Kim hay tỉ lệ.
  */
 export function ReferralCard() {
   const id = useId();
@@ -83,7 +83,7 @@ export function ReferralCard() {
       <p className="acc-char-sub" role="status" aria-live="polite">
         {copied}
       </p>
-      <p className="register-note">Gửi mã này cho bạn bè. Khi họ nhập mã, mỗi lần họ donate bạn nhận quà trong game.</p>
+      <p className="register-note">Gửi mã này cho bạn bè để họ nhập ở trang Tài khoản của họ.</p>
       <dl className="acc-list">
         <div className="acc-row">
           <dt>Đã giới thiệu</dt>

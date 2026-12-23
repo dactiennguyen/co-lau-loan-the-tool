@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function AccountPage() {
   return (
-    <AuthShell kicker="Tài khoản" title="Tài khoản của bạn" lead="Thông tin tài khoản và nhân vật, cập nhật mỗi lần mở trang." wide>
+    <AuthShell kicker="Tài khoản" title="Tài khoản của bạn" lead="Tài khoản, nhân vật và Gmail của bạn. Số liệu lấy mới mỗi lần mở trang." wide>
       <AccountView />
     </AuthShell>
   );

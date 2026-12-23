@@ -1,11 +1,14 @@
 /**
- * Nội dung trang giới thiệu. Số liệu lấy từ game-server/data/world.toml (13 bản đồ, 13 boss bản đồ,
- * 82 loại quái, 44 nhiệm vụ chính, 27 kỹ năng, 326 vật phẩm) và luật trong game-server/docs/rules/.
+ * Nội dung trang giới thiệu: chỉ nói game là gì, không ghi số liệu. Tên 12 châu lấy từ game-server/data/world.toml, phần
+ * Sứ quân và các tính năng viết theo luật trong game-server/docs/rules/.
  */
 
 export const GAME = {
-  name: "Anh Hùng Loạn Thế",
-  tagline: "Quay lại tuổi thơ",
+  name: "Thập Nhị Sứ Quân",
+  /** Tên chia hai dòng cho tiêu đề lớn ở hero. */
+  nameLines: ["Thập Nhị", "Sứ Quân"],
+  /** Khẩu hiệu: dòng duy nhất dưới tên game ở hero. */
+  tagline: "Mười hai sứ quân, một cõi giang sơn",
 };
 
 /** Link mời TestFlight của app iOS (bundle id .vn từ 10/12/2026). `NEXT_PUBLIC_IOS_URL` đặt thì thay link này. */
@@ -38,7 +41,7 @@ export const ZALO_URL = "https://zalo.me/g/5srpns85fsdwmrxpvw1m";
 export const FACEBOOK_URL = "https://www.facebook.com/profile.php?id=61597261376428";
 
 export type SocialKey = "zalo" | "facebook";
-/** Zalo đứng đầu: kênh ưu tiên (nút nổi dưới cùng, hộp mời khi mới vào trang). */
+/** Zalo đứng đầu: kênh ưu tiên. */
 export const SOCIALS: { key: SocialKey; name: string; url: string }[] = [
   // `||`, không `??`: CI truyền chuỗi rỗng khi biến của repo chưa đặt.
   { key: "zalo", name: "Nhóm Zalo", url: process.env.NEXT_PUBLIC_ZALO_URL || ZALO_URL },
@@ -61,71 +64,37 @@ export const GUIDE_PRIVACY_PATH = `${PRIVACY_PATH}/cam-nang`;
 /** Trang đăng ký tài khoản trên web (form gọi API công khai của game-server, game-server/docs/rules/public-api.md). */
 export const REGISTER_PATH = "/dang-ky";
 
-/** Nút "Nhận mã quà": mã đăng ở nhóm Zalo. */
-export const GIFT_URL = SOCIALS[0].url;
-
-/** Game miễn phí, phi thương mại: không có nạp tiền (server không có cổng nạp; Kim đến từ Thanh vàng và thư quà). */
-export const FREE_TAGS = ["Miễn phí 100%", "Không nạp tiền", "Phi thương mại"];
-
-export type PledgeIcon = "no-pay" | "no-ads" | "gift" | "fair";
-export const PLEDGES: { icon: PledgeIcon; title: string; text: string }[] = [
-  { icon: "no-pay", title: "Không nạp tiền", text: "Không có cổng nạp." },
-  { icon: "no-ads", title: "Không quảng cáo", text: "Không chen quảng cáo vào trận đấu hay trên trang. Bạn vào game chỉ để chơi." },
-  {
-    icon: "gift",
-    title: "Kim có trong game",
-    text: "Đánh quái nhặt thỏi vàng, đầy Thanh vàng được thưởng Kim. Kim còn được tặng qua thư: mã quà tặng và quà ban quản trị gửi trong các dịp sự kiện. Phúc lợi hằng ngày tặng thêm Xu khóa và vật phẩm.",
-  },
-  { icon: "fair", title: "Ai cũng như nhau", text: "Không VIP, không đặc quyền mua bằng tiền. Mạnh lên nhờ luyện cấp, cường hoá và bạn đồng hành." },
-];
-
 export const FAQ: { id: string; q: string; a: string }[] = [
   {
-    id: "hoi-mien-phi",
-    q: "Vì sao game miễn phí?",
-    a: "Anh Hùng Loạn Thế là dự án phi thương mại, làm vì yêu thích một tựa game tuổi thơ.",
-  },
-  {
     id: "hoi-kim",
-    q: "Không nạp thì lấy Kim ở đâu?",
-    a: "Đánh quái nhặt thỏi vàng: đầy Thanh vàng được thưởng Kim. Kim còn đến qua hòm thư trong game: nhập mã quà tặng, hoặc nhận quà ban quản trị gửi trong các dịp sự kiện. Kim dùng ở cửa hàng Kim, nâng cấp trang bị và đổi ra Xu.",
+    q: "Kim kiếm bằng cách nào?",
+    a: "Nhặt thỏi vàng khi đánh quái: Thanh vàng đầy thì được thưởng Kim. Kim còn tới qua hòm thư, từ mã quà tặng hay quà ban quản trị gửi dịp sự kiện. Kim tiêu ở cửa hàng Kim, khi nâng cấp trang bị, hoặc đổi sang Xu.",
   },
   {
     id: "hoi-ma-qua",
-    q: "Mã quà tặng lấy ở đâu?",
-    a: "Mã được đăng trong nhóm Zalo của game. Cần có tài khoản và nhân vật: đăng ký ngay trên trang này (nút Đăng ký ở đầu trang) hoặc trong game, rồi nhập mã ở NPC, quà gửi vào hòm thư; mỗi nhân vật nhận mỗi mã một lần. Mã quà luôn miễn phí: ai bán mã là lừa đảo.",
+    q: "Tôi lấy mã quà tặng ở đâu?",
+    a: "Mã được phát trong nhóm Zalo của game. Bạn cần có tài khoản và một nhân vật, sau đó tới NPC nhập mã; quà sẽ nằm trong hòm thư. Mỗi nhân vật chỉ dùng mỗi mã một lần. Không ai bán mã quà cả: gặp người rao bán thì đó là lừa đảo.",
   },
   {
     id: "hoi-dang-ky",
-    q: "Đăng ký tài khoản ở đâu?",
-    a: "Ngay trên trang này (nút Đăng ký) hoặc ở màn đăng nhập trong game; cả hai tạo cùng một loại tài khoản, dùng chung cho Android, iOS, Windows và macOS. Cần tên đăng nhập, mật khẩu, họ và tên, ngày sinh và một địa chỉ Gmail.",
+    q: "Lập tài khoản ở đâu?",
+    a: "Bấm Đăng ký trên trang này, hoặc lập ngay ở màn đăng nhập của game. Hai cách cho cùng một loại tài khoản, chơi được trên Android, iOS, Windows và macOS. Bạn cần chuẩn bị tên đăng nhập, mật khẩu, họ tên, ngày sinh và một địa chỉ Gmail.",
   },
   {
     id: "hoi-mua-ban",
-    q: "Mua bán vật phẩm, tài khoản bằng tiền thật có được không?",
-    a: "Không nên. Chợ trời trong game chỉ dùng tiền trong game. Giao dịch bằng tiền thật ở bên ngoài không được ban quản trị hỗ trợ, và là cách kẻ gian hay dùng để lừa người chơi.",
-  },
-  {
-    id: "hoi-may-chu",
-    q: "Ai trả tiền máy chủ?",
-    a: "Nhóm phát triển tự lo chi phí máy chủ.",
+    q: "Có nên mua bán đồ hay tài khoản bằng tiền thật?",
+    a: "Không. Chợ trời trong game chỉ nhận tiền trong game. Mọi giao dịch tiền thật bên ngoài đều không được ban quản trị bảo vệ, và kẻ gian thường lợi dụng đúng chỗ này.",
   },
 ];
 
 /** Phân loại độ tuổi hiển thị trên trang (game gốc ghi 18+); đổi theo kết quả phân loại khi phát hành. */
 export const AGE_RATING = 18;
 
-export const STATS = [
-  { value: "13", label: "vùng đất" },
-  { value: "82", label: "loại quái" },
-  { value: "44", label: "nhiệm vụ chính" },
-  { value: "326", label: "vật phẩm" },
-];
-
-export const MAPS = [
-  "Làng Thanh Khê",
-  "Trại Vân Sơn",
-  "Rìa Hồng Giang",
+/**
+ * 12 châu của Công thành (`[[clan_siege.chau]]` của world.toml, đúng thứ tự mã châu). Lá cờ thứ i là ô i của
+ * `public/art/flags.webp` (12 ô xếp ngang); màu cờ chỉ để trang trí, trong game châu không có màu riêng.
+ */
+export const CHAU = [
   "Hồng Giang",
   "Cửu Phong",
   "Lạc Cốc",
@@ -134,15 +103,41 @@ export const MAPS = [
   "Tiên Cốc",
   "Tam Khê",
   "Huyền Hồ",
-  "Tân Trạch",
   "Nguyệt Đàm",
+  "Tân Trạch",
+  "Lam Lĩnh",
+  "Cổ Phong",
+];
+
+/** Việc của sứ quân (game-server/docs/rules/clan.md). Không ghi giờ, số lượt hay quà: quản trị chỉnh được. */
+export const CLAN: { no: string; title: string; text: string }[] = [
+  {
+    no: "01",
+    title: "Lập sứ quân, dựng Doanh Trại",
+    text: "Tụ họp bằng hữu dưới một lá cờ. Mỗi sứ quân có Doanh Trại riêng, kênh chat riêng, các chức Chủ soái, Quân sư, Thống lĩnh, cùng Binh pháp và Quân nhu để cả quân mạnh lên.",
+  },
+  {
+    no: "02",
+    title: "Tiễu phỉ, hạ Phỉ tướng",
+    text: "Thống lĩnh khởi binh, cả sứ quân kéo vào Sơn Trại phá từng ải của bọn phỉ. Sứ quân đủ cấp còn được gọi quân đánh Phỉ tướng.",
+  },
+  {
+    no: "03",
+    title: "Công thành, giữ châu",
+    text: "Mỗi tuần Chủ soái chọn một trong mười hai châu để khởi binh. Tới giờ Công thành, sứ quân ghi nhiều điểm nhất giữ châu một tuần, thu thuế châu và hưởng quyền lợi riêng của châu đó.",
+  },
+  {
+    no: "04",
+    title: "Tranh Bá Sứ Quân",
+    text: "Mỗi tuần một buổi ở chiến trường riêng: các sứ quân đua sát thương lên Đại Thú Vương, rồi bước vào giờ Tàn Sát, thắng liên tiếp càng nhiều điểm càng cao.",
+  },
 ];
 
 export type ElementKey = "fire" | "thunder" | "water";
 
 /**
- * Chỉ nêu điều có trong dữ liệu: chỉ số tính sức đánh (`attack_stat`, `attack_mul` của `[[element]]`) và công thức viên
- * (docs/rules/battle.md). Tiêu đề thẻ theo web/CONCEPT.md.
+ * Chỉ nêu điều có trong dữ liệu: chỉ số tính sức đánh (`attack_stat`, `attack_mul` của `[[element]]`) và việc Cường Lực,
+ * Nội Lực làm viên đào, viên âm dương cho thêm nộ, nội lực (docs/rules/battle.md).
  */
 export const ELEMENTS: {
   key: ElementKey;
@@ -155,78 +150,43 @@ export const ELEMENTS: {
   {
     key: "fire",
     name: "Hỏa",
-    title: "Rực lửa giữa giang hồ",
+    title: "Lửa cháy đầu trận",
     stat: "Cường Lực",
-    text: "Sức đánh tính từ Cường Lực. Cường Lực còn làm mỗi viên đào thêm nhiều nộ hơn, mà nộ đầy thì đòn kiếm mạnh gấp đôi.",
-    art: "/art/realm-fire.png",
+    text: "Càng nhiều Cường Lực, đòn càng nặng và nộ càng mau đầy. Nộ đầy thì đòn đánh mạnh gấp đôi.",
+    art: "/art/realm-fire.webp",
   },
   {
     key: "thunder",
     name: "Lôi",
-    title: "Sấm động tầng mây",
+    title: "Sấm rền trên đỉnh núi",
     stat: "Thân Pháp",
-    text: "Sức đánh tính chủ yếu từ Thân Pháp, cộng thêm một phần Cường Lực: cộng điểm linh hoạt giữa hai chỉ số.",
-    art: "/art/realm-thunder.png",
+    text: "Lấy Thân Pháp làm gốc, mượn thêm một phần Cường Lực. Hợp với người thích chia điểm cho cả hai.",
+    art: "/art/realm-thunder.webp",
   },
   {
     key: "water",
     name: "Thủy",
-    title: "Sắc xanh giữa băng hồ",
+    title: "Nước lặng mà sâu",
     stat: "Nội Lực",
-    text: "Sức đánh tính từ Nội Lực với hệ số cao nhất trong ba hệ. Nội Lực còn làm mỗi viên âm dương thêm nhiều nội lực hơn.",
-    art: "/art/realm-water.png",
+    text: "Dồn điểm vào Nội Lực: hệ số sức đánh cao nhất trong ba hệ, nội lực lại hồi nhanh hơn.",
+    art: "/art/realm-water.webp",
   },
-];
-
-/** Tấm viên `chess_piece_i.png`: 7 khung 42×42 xếp ngang, khung 0 đứng yên, 1–6 là lúc nổ. */
-export const PIECES = [
-  { id: 0, name: "Kiếm", effect: "gây sát thương", color: "#e8edf5" },
-  { id: 1, name: "Tim", effect: "hồi máu", color: "#ff6b7d" },
-  { id: 2, name: "Âm dương", effect: "thêm nội lực", color: "#5fd4d9" },
-  { id: 3, name: "Đào", effect: "thêm nộ", color: "#ffb36b" },
-  { id: 4, name: "Giọt nước", effect: "thêm kinh nghiệm", color: "#b48cff" },
-  { id: 5, name: "Sao", effect: "thêm kinh nghiệm", color: "#7be36b" },
-] as const;
-
-/**
- * Dải khung quái do scripts/sprite-strips.mjs cắt từ game-assets/mobs: `frames` ô `cellW × cellH` xếp ngang, chân
- * đứng cùng một chỗ.
- */
-export type MobSheet = {
-  src: string;
-  /** Vai trò, tả theo hình (chưa nối được hình với tên quái trong world.toml). */
-  role: string;
-  note: string;
-  frames: number;
-  cellW: number;
-  cellH: number;
-};
-
-export const MOBS: MobSheet[] = [
-  { src: "/game/mobs/101018.png", role: "Thú vương", note: "Thân to, đòn nặng: cần cả đội vây đánh", frames: 6, cellW: 204, cellH: 220 },
-  { src: "/game/mobs/100228.png", role: "Pháp sư", note: "Cầm trượng ngọc, tung chiêu từ xa", frames: 9, cellW: 179, cellH: 220 },
-  { src: "/game/mobs/100298.png", role: "Đao khách", note: "Gấu đeo đao băng, hay rình ở bìa rừng", frames: 8, cellW: 221, cellH: 220 },
-  { src: "/game/mobs/101028.png", role: "Linh điểu", note: "Hạc lông băng, chạy nhanh khó bắt", frames: 4, cellW: 193, cellH: 220 },
 ];
 
 /** Chỉ tính năng server đã có (game-server/docs/rules/), không hứa quà hay lịch cụ thể. */
 export const FEATURES = [
-  { icon: "/game/icons/icon_menu_map.png", title: "Boss bản đồ", text: "13 thủ lĩnh trấn giữ 13 vùng đất. Máu chung cho mọi người trong khu: cùng vây đánh, hạ xong lại hồi sinh." },
-  { icon: "/game/icons/sq_act_boss.png", title: "Boss thế giới", text: "Tới giờ, boss xuất hiện cho cả server cùng thử sức." },
-  { icon: "/game/icons/icon_menu_friend.png", title: "Bằng hữu", text: "Kết bạn để hành trình giang hồ có thêm những gương mặt thân quen." },
-  { icon: "/game/icons/icon_menu_mail.png", title: "Hòm thư", text: "Gửi thư kèm vật phẩm cho người chơi khác; quà từ mã quà tặng cũng về hòm thư." },
-  { icon: "/game/icons/ic_action_trade.png", title: "Chợ trời", text: "Bày bán món mình dư, tìm mua món mình cần từ người chơi khác." },
-  { icon: "/game/icons/icon_menu_rank.png", title: "Bảng xếp hạng", text: "Cao thủ, Cường hoá và ba bảng theo hệ, mỗi bảng 100 người: đặt mục tiêu cho chặng tiếp theo." },
-  { icon: "/game/icons/gift_ic_ma_qua_big.png", title: "Mã quà tặng", text: "Nhập mã hợp lệ ở NPC để nhận quà theo điều kiện của mã; mỗi nhân vật nhận một lần." },
-  { icon: "/game/icons/gift_ic_diem_danh.png", title: "Phúc lợi", text: "Điểm danh mỗi ngày, quà theo cấp và quà thời gian online." },
+  { icon: "/game/icons/icon_menu_friend.png", title: "Bằng hữu", text: "Kết bạn để giữ liên lạc với những người mình gặp trên đường." },
+  { icon: "/game/icons/icon_menu_mail.png", title: "Hòm thư", text: "Gửi thư cho người chơi khác, kèm được cả vật phẩm. Quà từ mã quà tặng cũng về đây." },
+  { icon: "/game/icons/ic_action_trade.png", title: "Chợ trời", text: "Đem món mình không dùng ra bày bán, lùng món mình đang thiếu từ người khác." },
+  { icon: "/game/icons/icon_menu_rank.png", title: "Bảng xếp hạng", text: "Bảng Cao thủ, bảng Cường hoá và bảng riêng của từng hệ, mỗi bảng ghi tên một trăm người." },
+  { icon: "/game/icons/gift_ic_ma_qua_big.png", title: "Mã quà tặng", text: "Có mã thì đem tới NPC để đổi quà. Mỗi nhân vật dùng mỗi mã một lần." },
+  { icon: "/game/icons/gift_ic_diem_danh.png", title: "Phúc lợi", text: "Quà điểm danh hằng ngày, quà khi lên cấp và quà theo thời gian online." },
 ];
 
 export const NAV = [
-  { href: "#the-gioi", label: "Thế giới" },
+  { href: "#gioi-thieu", label: "Giới thiệu" },
+  { href: "#su-quan", label: "Sứ quân" },
   { href: "#he-phai", label: "Hệ phái" },
-  { href: "#loi-choi", label: "Lối chơi" },
-  { href: "#boss", label: "Boss" },
   { href: "#tinh-nang", label: "Tính năng" },
-  { href: "#cam-ket", label: "Miễn phí" },
   { href: "#hoi-dap", label: "Hỏi đáp" },
 ];

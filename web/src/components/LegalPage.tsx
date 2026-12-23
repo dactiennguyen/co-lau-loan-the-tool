@@ -1,36 +1,29 @@
-import Link from "next/link";
+import Image from "next/image";
 import type { ReactNode } from "react";
-import { GameIcon } from "@/components/GameIcon";
-import { CONTACT_EMAIL, GAME, SOCIALS } from "@/lib/game";
+import { CONTACT_EMAIL, SOCIALS } from "@/lib/game";
+import { Footer } from "./Sections";
+import { SiteNav } from "./SiteNav";
 
-/** Khung chung của các trang pháp lý: đầu trang, tiêu đề, ngày cập nhật, chân trang. */
+/** Khung chung của các trang pháp lý: điều hướng như trang chủ, dải tranh mang tiêu đề và ngày cập nhật, nội dung trên trang giấy. */
 export function LegalPage({ title, updated, children }: { title: string; updated: string; children: ReactNode }) {
   return (
     <>
-      <header className="legal-header">
-        <div className="wrap legal-header-row">
-          <Link href="/" className="brand" aria-label={`${GAME.name}, về trang chủ`}>
-            <GameIcon size={40} className="brand-icon" />
-            <span className="brand-name">{GAME.name}</span>
-          </Link>
-          <Link href="/" className="btn-ghost legal-home">
-            Về trang chủ
-          </Link>
+      <a href="#main" className="skip-link">
+        Bỏ qua tới nội dung
+      </a>
+      <SiteNav />
+      <main id="main" className="sheet">
+        <div className="sheet-banner">
+          <Image src="/art/night.webp" alt="" fill sizes="100vw" className="section-bg" priority />
+          <div className="wrap sheet-head is-text">
+            <p className="kicker">Pháp lý</p>
+            <h1>{title}</h1>
+            <p className="lead">Cập nhật lần cuối: {updated}</p>
+          </div>
         </div>
-      </header>
-
-      <main id="main" className="wrap legal">
-        <p className="kicker">Pháp lý</p>
-        <h1 className="title-gold">{title}</h1>
-        <p className="legal-updated">Cập nhật lần cuối: {updated}</p>
-        {children}
+        <div className="wrap sheet-body is-text legal">{children}</div>
       </main>
-
-      <footer className="footer">
-        <p className="wrap footer-legal">
-          © {GAME.name}. Dự án phi thương mại.
-        </p>
-      </footer>
+      <Footer slim />
     </>
   );
 }

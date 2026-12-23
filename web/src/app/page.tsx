@@ -1,7 +1,6 @@
-import { Faq, Pledge } from "@/components/FreePlay";
-import { SiteHeader } from "@/components/SiteHeader";
-import { ZaloInvite } from "@/components/ZaloInvite";
-import { Bosses, Download, Features, Footer, Gameplay, Hero, Realms, World } from "@/components/Sections";
+import { Faq } from "@/components/Notes";
+import { SiteNav } from "@/components/SiteNav";
+import { Clans, Download, Features, Footer, GetBar, Hero, Intro, Realms } from "@/components/Sections";
 
 export default function Home() {
   return (
@@ -9,20 +8,18 @@ export default function Home() {
       <a href="#main" className="skip-link">
         Bỏ qua tới nội dung
       </a>
-      <SiteHeader />
+      <SiteNav home />
       <main id="main">
         <Hero />
-        <World />
+        <GetBar />
+        <Intro />
+        <Clans />
         <Realms />
-        <Gameplay />
-        <Bosses />
         <Features />
-        <Pledge />
         <Faq />
         <Download />
       </main>
       <Footer />
-      <ZaloInvite />
     </>
   );
 }

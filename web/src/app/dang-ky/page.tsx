@@ -11,7 +11,7 @@ import { LOGIN_PATH } from "@/lib/session";
  */
 export const metadata: Metadata = {
   title: `Đăng ký tài khoản | ${GAME.name}`,
-  description: `Tạo tài khoản ${GAME.name} ngay trên web, rồi tải game và đăng nhập trên Android, iOS, Windows hay macOS.`,
+  description: `Lập tài khoản ${GAME.name} trên web, dùng để đăng nhập game trên Android, iOS, Windows và macOS.`,
   alternates: { canonical: REGISTER_PATH },
 };
 
@@ -20,8 +20,7 @@ export default function RegisterPage() {
     <AuthShell
       kicker="Tài khoản"
       title="Đăng ký tài khoản"
-      lead="Tạo tài khoản ngay trên web, rồi tải game và đăng nhập. Một tài khoản dùng chung cho mọi nền tảng, miễn phí hoàn toàn."
-      art
+      lead="Lập tài khoản ở đây rồi vào game đăng nhập. Một tài khoản chơi được trên mọi nền tảng."
     >
       <div className="register-card">
         <RegisterForm />

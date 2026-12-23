@@ -108,7 +108,7 @@ export function StoreButtons({ className = "" }: { className?: string }) {
   );
 }
 
-/** Các ô kim cương mạng xã hội; chưa có link thì mờ đi, rê chuột thấy "sắp cập nhật". */
+/** Các ô mạng xã hội; chưa có link thì mờ đi, rê chuột thấy "sắp cập nhật". */
 export function SocialLinks({ className = "" }: { className?: string }) {
   return (
     <ul className={`social-row ${className}`} aria-label="Cộng đồng">

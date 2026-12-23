@@ -10,7 +10,7 @@ import { FORGOT_PATH } from "@/lib/session";
  */
 export const metadata: Metadata = {
   title: `Quên mật khẩu | ${GAME.name}`,
-  description: `Lấy lại mật khẩu tài khoản ${GAME.name} bằng mã gửi tới Gmail đã đăng ký.`,
+  description: `Đặt lại mật khẩu ${GAME.name} bằng mã gửi về Gmail của tài khoản.`,
   alternates: { canonical: FORGOT_PATH },
 };
 
@@ -19,8 +19,7 @@ export default function ForgotPage() {
     <AuthShell
       kicker="Tài khoản"
       title="Quên mật khẩu"
-      lead="Nhận mã 6 số qua Gmail đã đăng ký của tài khoản, rồi đặt mật khẩu mới. Mật khẩu mới dùng cho cả web và game."
-      art
+      lead="Mã 6 số sẽ gửi về Gmail của tài khoản. Nhập mã rồi đặt mật khẩu mới, dùng chung cho game và web."
     >
       <div className="register-card">
         <ForgotForm />

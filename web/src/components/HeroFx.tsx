@@ -1,4 +1,4 @@
-/** Cánh hoa đào bay ngang và ánh lấp lánh bay lên trên nền hero: chỉ CSS, vị trí cố định theo hạt giống để server và client giống nhau. */
+/** Bông lau bay ngang và tàn lửa bay lên trên nền hero: chỉ CSS, vị trí cố định theo hạt giống để server và client giống nhau. */
 function rand(seed: number) {
   let s = seed;
   return () => {
@@ -7,19 +7,19 @@ function rand(seed: number) {
   };
 }
 
-const r = rand(1987);
-const FLUFF = Array.from({ length: 14 }, () => ({
-  top: 30 + r() * 60,
-  size: 6 + r() * 10,
-  time: 14 + r() * 12,
-  delay: -r() * 26,
+const r = rand(968);
+const FLUFF = Array.from({ length: 16 }, () => ({
+  top: 22 + r() * 66,
+  size: 7 + r() * 9,
+  time: 16 + r() * 14,
+  delay: -r() * 30,
   sway: 20 + r() * 50,
 }));
-const EMBERS = Array.from({ length: 18 }, () => ({
-  left: r() * 100,
-  size: 3 + r() * 4,
-  time: 7 + r() * 8,
-  delay: -r() * 15,
+const EMBERS = Array.from({ length: 10 }, () => ({
+  left: 45 + r() * 55,
+  size: 3 + r() * 3,
+  time: 8 + r() * 8,
+  delay: -r() * 16,
 }));
 
 export function HeroFx() {

@@ -1,14 +1,11 @@
 import Image, { getImageProps } from "next/image";
 import Link from "next/link";
-import { ELEMENTS, FEATURES, GAME, GIFT_URL, MAPS, MOBS, PRIVACY_PATH, REGISTER_PATH, STATS } from "@/lib/game";
-import { CountUp } from "./CountUp";
+import { CHAU, CLAN, ELEMENTS, FEATURES, GAME, PRIVACY_PATH, REGISTER_PATH } from "@/lib/game";
 import { ElementIcon } from "./ElementIcon";
 import { GameIcon } from "./GameIcon";
-import { FreeTags, GiftIcon, ScamNotice } from "./FreePlay";
-import { GemBoard } from "./GemBoard";
+import { ScamNotice } from "./Notes";
 import { HeroFx } from "./HeroFx";
 import { AgeBadge, SocialLinks, StoreButtons } from "./InfoIcons";
-import { MobSprite } from "./MobSprite";
 
 function Heading({ id, kicker, title, children }: { id: string; kicker: string; title: string; children?: React.ReactNode }) {
   return (
@@ -20,17 +17,25 @@ function Heading({ id, kicker, title, children }: { id: string; kicker: string; 
   );
 }
 
-/** Hero: key art Codex vẽ (bình minh nơi sơn môn, bảy nhân vật ghép từ sprite trong game-assets/characters), bản ngang trên màn rộng và bản dọc trên điện thoại. */
-const [HERO_W, HERO_H, HERO_PW, HERO_PH] = [1664, 936, 936, 1664];
+/** Huy hiệu mặt trống đồng với hai ngọn giáo bắt chéo (Codex vẽ), dùng làm dấu trang trí. */
+export function Crest({ size, className = "" }: { size: number; className?: string }) {
+  return <Image src="/art/crest.webp" alt="" width={size} height={size} className={`crest ${className}`} />;
+}
+
+/**
+ * Hero: chỉ có tên game và một dòng khẩu hiệu trên tranh Codex vẽ (bảy nhân vật của game trên mỏm đá nhìn xuống thung lũng
+ * có các trại sứ quân); bản ngang trên màn rộng (nhân vật bên phải, tên bên trái), bản dọc trên điện thoại (tên ở trên).
+ */
+const [HERO_W, HERO_H, HERO_PW, HERO_PH] = [1664, 936, 936, 1872];
 
 function HeroArt() {
   const common = { alt: "", sizes: "100vw", fetchPriority: "high" as const };
   const {
     props: { srcSet: wide },
-  } = getImageProps({ ...common, src: "/art/hero-game.png", width: HERO_W, height: HERO_H });
+  } = getImageProps({ ...common, src: "/art/hero.webp", width: HERO_W, height: HERO_H });
   const {
     props: { srcSet: tall, ...rest },
-  } = getImageProps({ ...common, src: "/art/hero-game-portrait.png", width: HERO_PW, height: HERO_PH });
+  } = getImageProps({ ...common, src: "/art/hero-tall.webp", width: HERO_PW, height: HERO_PH });
   return (
     <picture>
       <source media="(min-width: 760px)" srcSet={wide} />
@@ -47,145 +52,86 @@ export function Hero() {
       <div className="hero-veil" aria-hidden />
       <HeroFx />
       <div className="wrap hero-inner">
-        <GameIcon size={112} className="hero-icon rise" preload />
-        <h1 id="hero-title" className="title-gold hero-title rise" style={{ "--i": 1 } as React.CSSProperties}>
-          {GAME.name}
-        </h1>
-        <p className="hero-tagline rise" style={{ "--i": 2 } as React.CSSProperties}>
-          <span aria-hidden className="tag-line" />
-          {GAME.tagline}
-          <span aria-hidden className="tag-line" />
-        </p>
-        <div className="rise" style={{ "--i": 2.5 } as React.CSSProperties}>
-          <FreeTags />
-        </div>
-        <p className="hero-sub rise" style={{ "--i": 3 } as React.CSSProperties}>
-          Bước vào giang hồ chibi, nơi những trận chiến diễn ra trên bàn xếp kim cương. Chọn một trong ba hệ Hỏa, Lôi, Thủy và thử
-          sức trước những boss đầy thách thức.
-        </p>
-        <div className="rise" style={{ "--i": 4 } as React.CSSProperties}>
-          <StoreButtons className="hero-stores" />
-        </div>
-        <div className="hero-cta rise" style={{ "--i": 5 } as React.CSSProperties}>
-          <a href={GIFT_URL} className="btn-gold gift-btn" {...(GIFT_URL.startsWith("#") ? {} : { target: "_blank", rel: "noopener noreferrer" })}>
-            <GiftIcon size={20} />
-            Nhận mã quà
-          </a>
-          <a href="#loi-choi" className="btn-ghost">
-            Chơi thử bàn cờ ngay trên web
-          </a>
-        </div>
-      </div>
-      <AgeBadge className="hero-age rise" />
-      <a href="#the-gioi" className="scroll-cue" aria-label="Cuộn xuống phần Thế giới">
-        <span aria-hidden />
-      </a>
-    </section>
-  );
-}
-
-export function World() {
-  return (
-    <section id="the-gioi" className="section world" aria-labelledby="world-title">
-      <Image src="/art/world-day.png" alt="" fill sizes="100vw" className="section-bg" />
-      <div className="world-veil" aria-hidden />
-      <div className="wrap world-inner">
-        <div className="world-card reveal">
-          <p className="kicker">Thế giới</p>
-          <h2 id="world-title">Qua cầu đỏ, mở lối giang hồ</h2>
-          <p className="lead">
-            Từ Làng Thanh Khê tới Nguyệt Đàm, mười ba vùng đất nối nhau bằng cổng và đường mòn. Sơn tặc, yêu thú và tướng lĩnh các phe
-            chờ bạn trên đường. Nhận nhiệm vụ từ dân làng, luyện cấp, học kỹ năng, đi xa hơn để thành danh giữa thời loạn.
-          </p>
-          <dl className="stats">
-            {STATS.map((s) => (
-              <div key={s.label}>
-                <dt>{s.label}</dt>
-                <dd>
-                  <CountUp value={Number(s.value)} />
-                </dd>
-              </div>
+        <div className="hero-copy">
+          <h1 id="hero-title" className="logo rise" aria-label={GAME.name}>
+            {GAME.nameLines.map((line) => (
+              <span key={line} data-text={line} aria-hidden>
+                {line}
+              </span>
             ))}
-          </dl>
-        </div>
-      </div>
-      <div className="marquee" aria-label="Các vùng đất">
-        <div className="marquee-track">
-          {[...MAPS, ...MAPS].map((m, i) => (
-            <span key={i} aria-hidden={i >= MAPS.length}>
-              {m}
-            </span>
-          ))}
+          </h1>
+          <p className="hero-tagline rise" style={{ "--i": 1.5 } as React.CSSProperties}>
+            {GAME.tagline}
+          </p>
         </div>
       </div>
     </section>
   );
 }
 
-export function Realms() {
+/** Dải tải game nằm vắt giữa hero và phần kế: bốn nền tảng trên một hàng, kèm nhãn tuổi. */
+export function GetBar() {
   return (
-    <section id="he-phai" className="section realms" aria-labelledby="realms-title">
-      <div className="wrap">
-        <Heading id="realms-title" kicker="Ba hệ phái" title="Ba hệ tỏa sắc, giang hồ bừng sáng">
-          Chọn hệ khi tạo nhân vật. Mỗi hệ tính sức đánh từ một chỉ số khác nhau và có bộ kỹ năng riêng.
-        </Heading>
-        <div className="realm-grid">
-          {ELEMENTS.map((e) => (
-            <article key={e.key} className={`realm realm-${e.key} reveal`}>
-              <div className="realm-frame">
-                <Image src={e.art} alt="" fill sizes="(min-width: 900px) 33vw, 100vw" className="realm-art" />
-                <ElementIcon kind={e.key} />
-              </div>
-              <div className="realm-body">
-                <p className="realm-name">{e.name}</p>
-                <h3>{e.title}</h3>
-                <p className="realm-stat">
-                  Sức đánh theo <strong>{e.stat}</strong>
-                </p>
-                <p>{e.text}</p>
-              </div>
-            </article>
-          ))}
-        </div>
+    <section className="getbar" aria-label="Tải game">
+      <div className="wrap getbar-card rise" style={{ "--i": 5 } as React.CSSProperties}>
+        <p className="getbar-title">Tải game</p>
+        <StoreButtons className="getbar-stores" />
+        <AgeBadge className="getbar-age" />
       </div>
     </section>
   );
 }
 
-export function Gameplay() {
+/** Giới thiệu: vài câu nói game là gì, không số liệu. */
+export function Intro() {
   return (
-    <section id="loi-choi" className="section gameplay" aria-labelledby="play-title">
-      <div className="wrap">
-        <Heading id="play-title" kicker="Lối chơi" title="Đánh trận bằng bàn xếp kim cương">
-          Mỗi lượt, đổi chỗ hai viên cạnh nhau để có ba viên thẳng hàng. Kiếm gây sát thương, tim hồi máu, âm dương thêm nội lực, đào
-          tích nộ: nộ đầy thì đòn kiếm mạnh gấp đôi. Viên rơi xuống thành hàng cũng được tính, nên một nước có thể ăn liên hoàn.
-        </Heading>
+    <section id="gioi-thieu" className="section intro paper" aria-labelledby="intro-title">
+      <div className="wrap intro-grid">
         <div className="reveal">
-          <GemBoard />
+          <p className="kicker">Giới thiệu</p>
+          <h2 id="intro-title">Thời loạn, ai cũng có thể dựng cờ</h2>
         </div>
-        <p className="note">Minh họa trên web: bàn thật trong game rộng 8 × 8 và có thêm kiếm lửa, vàng, cùng lượt của đối thủ.</p>
+        <div className="intro-text reveal">
+          <p className="lead">
+            {GAME.name} là game nhập vai lấy bối cảnh thời mười hai sứ quân. Bạn khởi đầu ở một ngôi làng nhỏ, tự chọn hệ cho
+            nhân vật, rồi lớn dần qua từng nhiệm vụ và từng món trang bị.
+          </p>
+          <p>
+            Đi một mình cũng được, nhưng thời loạn là thời của những lá cờ. Kết bằng hữu, lập sứ quân, dựng doanh trại, rồi
+            cùng nhau giành lấy một châu và giữ cho bằng được.
+          </p>
+        </div>
       </div>
     </section>
   );
 }
 
-export function Bosses() {
+export function Clans() {
   return (
-    <section id="boss" className="section bosses" aria-labelledby="boss-title">
-      <Image src="/game/bg/ice-cave.png" alt="" fill sizes="100vw" className="section-bg bosses-bg" />
+    <section id="su-quan" className="section clans" aria-labelledby="clans-title">
+      <Image src="/art/camp.webp" alt="" fill sizes="100vw" className="section-bg" />
+      <div className="clans-veil" aria-hidden />
       <div className="wrap">
-        <Heading id="boss-title" kicker="Quái và boss" title="Yêu thú khắp mười ba vùng đất">
-          Mỗi vùng đất có quái riêng và một thủ lĩnh trấn giữ. Boss bản đồ máu chung cho cả khu: mọi người cùng vây đánh, hạ xong
-          lại hồi sinh.
+        <Heading id="clans-title" kicker="Sứ quân" title="Tụ nghĩa dưới cờ, tranh mười hai châu">
+          Một mình luyện cấp thì nhanh, có sứ quân thì đi xa. Lập sứ quân hay xin vào một sứ quân đã có, rồi cùng nhau làm những
+          việc một người không làm nổi.
         </Heading>
-        <ul className="mob-grid">
-          {MOBS.map((m) => (
-            <li key={m.src} className="mob-card reveal">
-              <div className="mob-stage">
-                <MobSprite sheet={m} height={190} label={`${m.role}: ${m.note}`} />
-              </div>
-              <h3>{m.role}</h3>
-              <p>{m.note}</p>
+        <ol className="clan-grid">
+          {CLAN.map((c) => (
+            <li key={c.no} className="clan-card reveal">
+              <span className="clan-no" aria-hidden>
+                {c.no}
+              </span>
+              <h3>{c.title}</h3>
+              <p>{c.text}</p>
+            </li>
+          ))}
+        </ol>
+        <ul className="chau-row reveal" aria-label="Mười hai châu">
+          {CHAU.map((name, i) => (
+            <li key={name} style={{ "--i": i } as React.CSSProperties}>
+              <span className="flag" style={{ "--flag": i } as React.CSSProperties} aria-hidden />
+              {name}
             </li>
           ))}
         </ul>
@@ -194,17 +140,57 @@ export function Bosses() {
   );
 }
 
+/** Ba hệ: ba tấm tranh đứng cạnh nhau, tấm đang chọn mở rộng và hiện lời tả. Chọn bằng radio, không cần JS. */
+export function Realms() {
+  return (
+    <section id="he-phai" className="section realms paper" aria-labelledby="realms-title">
+      <div className="wrap">
+        <Heading id="realms-title" kicker="Ba hệ phái" title="Hỏa, Lôi, Thủy: chọn một lối đánh">
+          Hệ được chọn lúc lập nhân vật. Ba hệ dựa vào ba chỉ số khác nhau, và mỗi hệ có bộ kỹ năng của riêng mình.
+        </Heading>
+        <div className="realm-row reveal" role="radiogroup" aria-labelledby="realms-title">
+          {ELEMENTS.map((e, i) => (
+            <label key={e.key} className={`realm realm-${e.key}`}>
+              <input type="radio" name="realm" className="sr-only" defaultChecked={i === 0} aria-label={`Hệ ${e.name}`} />
+              <Image src={e.art} alt="" fill sizes="(min-width: 900px) 60vw, 100vw" className="realm-art" />
+              <span className="realm-tab">
+                <ElementIcon kind={e.key} />
+                <span className="realm-name">{e.name}</span>
+              </span>
+              <span className="realm-body">
+                <strong className="realm-title">{e.title}</strong>
+                <span className="realm-stat">
+                  Chỉ số chính: <b>{e.stat}</b>
+                </span>
+                <span className="realm-text">{e.text}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** Tính năng: một trang sổ hai cột, mỗi dòng một việc; không đóng thẻ. */
 export function Features() {
   return (
-    <section id="tinh-nang" className="section features" aria-labelledby="features-title">
-      <div className="wrap">
-        <Heading id="features-title" kicker="Tính năng" title="Giang hồ không bao giờ một mình" />
-        <ul className="feature-grid">
-          {FEATURES.map((f) => (
-            <li key={f.title} className="feature reveal">
-              <Image src={f.icon} alt="" width={64} height={64} className="feature-icon" />
-              <h3>{f.title}</h3>
-              <p>{f.text}</p>
+    <section id="tinh-nang" className="section features paper" aria-labelledby="features-title">
+      <div className="wrap features-grid">
+        <Heading id="features-title" kicker="Tính năng" title="Ngoài trận mạc còn có phố chợ">
+          Đánh xong một trận, vẫn còn thư để đọc, hàng để bán và bảng vàng để leo.
+        </Heading>
+        <ul className="ledger">
+          {FEATURES.map((f, i) => (
+            <li key={f.title} className="reveal">
+              <span className="ledger-no" aria-hidden>
+                {String(i + 1).padStart(2, "0")}
+              </span>
+              <Image src={f.icon} alt="" width={56} height={56} className="ledger-icon" />
+              <div>
+                <h3>{f.title}</h3>
+                <p>{f.text}</p>
+              </div>
             </li>
           ))}
         </ul>
@@ -216,46 +202,48 @@ export function Features() {
 export function Download() {
   return (
     <section id="tai-game" className="section download" aria-labelledby="download-title">
-      <Image src="/art/hero-night.png" alt="" fill sizes="100vw" className="section-bg" />
+      <Image src="/art/night.webp" alt="" fill sizes="100vw" className="section-bg" />
       <div className="download-veil" aria-hidden />
-      <div className="wrap download-inner">
-        <Image
-          src="/game/bg/avatardownloadscreen.png"
-          alt="Nữ hiệp hệ Thủy cầm trượng trăng khuyết"
-          width={700}
-          height={400}
-          className="download-art reveal"
-        />
-        <div className="reveal">
-          <p className="kicker">Tải game</p>
-          <h2 id="download-title" className="title-gold">
-            Bước vào giang hồ
-          </h2>
-          <p className="lead">Giang hồ đang đợi nước đi của bạn. Bắt đầu hành trình và khám phá những trận chiến trên bàn kim cương.</p>
-          <StoreButtons className="download-stores" />
-          <p className="download-register">
-            Chưa có tài khoản?
-            <Link href={REGISTER_PATH} className="btn-ghost">
-              Đăng ký ngay trên web
-            </Link>
-          </p>
-          <div className="download-social">
-            <span>Theo dõi tin mới</span>
-            <SocialLinks />
-          </div>
+      <div className="wrap download-inner reveal">
+        <Crest size={96} className="download-crest" />
+        <p className="kicker">Tải game</p>
+        <h2 id="download-title">Đêm nay dựng trại, mai lên đường</h2>
+        <p className="lead">Chọn bản hợp với máy của bạn, lập nhân vật và tìm một lá cờ để đứng cùng.</p>
+        <StoreButtons className="download-stores" />
+        <p className="download-register">
+          Chưa có tài khoản thì
+          <Link href={REGISTER_PATH} className="btn-ghost">
+            lập ngay trên web
+          </Link>
+        </p>
+        <div className="download-social">
+          <span>Cộng đồng</span>
+          <SocialLinks />
         </div>
       </div>
     </section>
   );
 }
 
-export function Footer() {
+export function Footer({ slim = false }: { slim?: boolean }) {
+  if (slim) {
+    return (
+      <footer className="footer footer-slim">
+        <p className="wrap footer-legal">
+          © {GAME.name} · <Link href={PRIVACY_PATH}>Chính sách quyền riêng tư</Link>
+        </p>
+      </footer>
+    );
+  }
   return (
     <footer className="footer">
       <div className="wrap footer-row">
-        <div>
-          <p className="brand-name">{GAME.name}</p>
-          <p>Giang hồ chibi, đấu trí từng nước. Hẹn gặp bạn trong {GAME.name}.</p>
+        <div className="footer-brand">
+          <GameIcon size={52} />
+          <div>
+            <p className="brand-name">{GAME.name}</p>
+            <p>{GAME.tagline}. Hẹn gặp bạn dưới cờ.</p>
+          </div>
         </div>
         <SocialLinks />
       </div>
@@ -264,8 +252,7 @@ export function Footer() {
         <ScamNotice compact />
       </div>
       <p className="wrap footer-legal">
-        {GAME.name} là dự án phi thương mại. Hình ảnh và tài nguyên game thuộc
-        quyền sở hữu của chủ dự án. <Link href={PRIVACY_PATH}>Chính sách quyền riêng tư</Link>
+        Tranh, hình và tài nguyên trên trang này thuộc về chủ dự án {GAME.name}. <Link href={PRIVACY_PATH}>Chính sách quyền riêng tư</Link>
       </p>
     </footer>
   );

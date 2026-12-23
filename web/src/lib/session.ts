@@ -29,7 +29,7 @@ export const FORGOT_PATH = "/quen-mat-khau";
 const FLAG = "tnsq_logged_in";
 
 /**
- * Trang về sau khi đăng nhập (`/dang-nhap?next=/donate`): chỉ nhận đường tương đối cùng trang (bắt đầu bằng một `/`),
+ * Trang về sau khi đăng nhập (`/dang-nhap?next=/tai-khoan`): chỉ nhận đường tương đối cùng trang (bắt đầu bằng một `/`),
  * không nhận `//host`, `/\host`, `http:`…, kể cả sau khi gộp `.`/`..` (`/.//host`), không nhận ký tự điều khiển; sai thì
  * `null` (đi Tài khoản như cũ).
  */
@@ -50,11 +50,6 @@ export function safeNext(raw: string | null | undefined): string | null {
   } catch {
     return null;
   }
-}
-
-/** Đường tới trang Đăng nhập, xong thì quay về `next`. */
-export function loginPathFor(next: string): string {
-  return `${LOGIN_PATH}?next=${encodeURIComponent(next)}`;
 }
 
 export type Character = {
