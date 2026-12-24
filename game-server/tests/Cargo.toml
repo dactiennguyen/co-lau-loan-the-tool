@@ -278,6 +278,10 @@ name = "title_book_store"
 path = "title_book_store.rs"
 
 [[test]]
+name = "email_settings_store"
+path = "email_settings_store.rs"
+
+[[test]]
 name = "device_tcp"
 path = "device_tcp.rs"
 

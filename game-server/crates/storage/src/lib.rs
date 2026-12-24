@@ -51,7 +51,8 @@ pub use donate::{
     Donor, MilestoneGrant, NewDonation, WalletCredit, WebhookKeyRow, GIFTED,
 };
 pub use email::{
-    EmailSettingsRow, EmailStore, VerifiedGmail, VerifyCounts, VerifySaved, VerifySettingsRow,
+    EmailSettingsRow, EmailStore, ProviderRow, VerifiedGmail, VerifyCounts, VerifySaved,
+    VerifySettingsRow,
 };
 pub use friends::FriendStore;
 pub use game_core::model::name_key;

@@ -77,7 +77,8 @@ fn status_of(e: &RecoverError) -> (StatusCode, Option<ResetField>) {
         // Lỗi của trang quản trị, không có ở đây.
         RecoverError::ApiKeyLength { .. }
         | RecoverError::ApiKeyChars
-        | RecoverError::NoApiKey
+        | RecoverError::NoApiKey { .. }
+        | RecoverError::NoProvider
         | RecoverError::FromInvalid
         | RecoverError::TestToInvalid => (StatusCode::BAD_REQUEST, None),
     }

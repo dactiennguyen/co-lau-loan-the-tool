@@ -326,11 +326,12 @@ fn issue(
     Ok(code)
 }
 
-/// Gửi thư, chờ Resend tối đa `SEND_WAIT`.
+/// Gửi thư, chờ các dịch vụ gửi thư tối đa `SEND_WAIT` (tính cả lúc chuyển sang dịch vụ thứ hai).
 async fn deliver(shared: &Shared, mail: &OutMail) -> Result<(), String> {
-    tokio::time::timeout(SEND_WAIT, shared.email.deliver(mail))
+    tokio::time::timeout(SEND_WAIT, shared.email.deliver(mail, (shared.clock)()))
         .await
-        .unwrap_or_else(|_| Err("Resend trả lời quá chậm".into()))
+        .unwrap_or_else(|_| Err("dịch vụ gửi thư trả lời quá chậm".into()))
+        .map(|_| ())
 }
 
 /// Nhập mã: đúng thì ghi dấu đã xác minh. Lỗi database sau khi mã đã đúng thì trả mã lại để gõ lại được.

@@ -1,7 +1,9 @@
 use std::sync::{Arc, Mutex};
 
 use game_core::common::Date;
-use game_core::recover::{RecoverError, CODE_TTL_MS, RESEND_MS, WRONG_MAX};
+use game_core::recover::{
+    MailProvider, RecoverError, CODE_TTL_MS, PROVIDER_PAUSE_MS, RESEND_MS, WRONG_MAX,
+};
 use game_core::rules::RegisterForm;
 use game_storage::{MemoryStore, Store};
 
@@ -113,7 +115,9 @@ async fn forgot_is_off_until_the_admin_turns_it_on_with_a_key_and_sender() {
     );
     // Bật khi chưa có key: từ chối.
     match set_settings(&shared, true, FROM, KeyChange::Keep, "admin").await {
-        Err(SettingsError::Invalid(RecoverError::NoApiKey)) => {}
+        Err(SettingsError::Invalid(RecoverError::NoApiKey {
+            provider: MailProvider::Resend,
+        })) => {}
         other => panic!("{other:?}"),
     }
     match set_settings(&shared, true, "no-reply", KeyChange::Set(KEY.into()), "a").await {
@@ -124,8 +128,11 @@ async fn forgot_is_off_until_the_admin_turns_it_on_with_a_key_and_sender() {
     let st = set_settings(&shared, false, FROM, KeyChange::Set(KEY.into()), "admin")
         .await
         .unwrap();
-    assert!(!st.enabled && st.has_key);
-    assert_eq!(st.key_hint.as_deref(), Some("6789"));
+    let resend = st.provider(MailProvider::Resend).unwrap();
+    assert!(!st.enabled && resend.enabled && resend.has_key);
+    assert_eq!(resend.key_hint.as_deref(), Some("6789"));
+    let brevo = st.provider(MailProvider::Brevo).unwrap();
+    assert!(!brevo.enabled && !brevo.has_key && brevo.key_hint.is_none());
     assert!(!shared.email.enabled());
     // Bật, giữ key cũ.
     let st = set_settings(&shared, true, FROM, KeyChange::Keep, "admin")
@@ -325,17 +332,27 @@ async fn unknown_accounts_old_phone_numbers_and_send_failures_are_reported() {
 async fn the_admin_test_mail_uses_the_saved_key_even_when_switched_off() {
     let (shared, fake) = setup("nguyenvanan@gmail.com").await;
     assert_eq!(
-        send_test(&shared, "admin@gmail.com").await,
-        Err(RecoverError::NoApiKey.into())
+        send_test(&shared, "admin@gmail.com", None).await,
+        Err(RecoverError::NoProvider.into())
+    );
+    assert_eq!(
+        send_test(&shared, "admin@gmail.com", Some(MailProvider::Brevo)).await,
+        Err(RecoverError::NoApiKey {
+            provider: MailProvider::Brevo
+        }
+        .into())
     );
     set_settings(&shared, false, FROM, KeyChange::Set(KEY.into()), "admin")
         .await
         .unwrap();
     assert_eq!(
-        send_test(&shared, "not-an-address").await,
+        send_test(&shared, "not-an-address", None).await,
         Err(RecoverError::TestToInvalid.into())
     );
-    send_test(&shared, " admin@gmail.com ").await.unwrap();
+    assert_eq!(
+        send_test(&shared, " admin@gmail.com ", None).await,
+        Ok(MailProvider::Resend)
+    );
     {
         let mails = fake.sent.lock().unwrap();
         assert_eq!(mails[0].2.to, "admin@gmail.com");
@@ -344,7 +361,14 @@ async fn the_admin_test_mail_uses_the_saved_key_even_when_switched_off() {
     // Resend từ chối: quản trị viên thấy lời Resend trả.
     fake.fail.store(true, std::sync::atomic::Ordering::Relaxed);
     assert_eq!(
-        send_test(&shared, "admin@gmail.com").await,
+        send_test(&shared, "admin@gmail.com", None).await,
+        Err(TestFailed {
+            error: RecoverError::SendFailed,
+            detail: Some("Resend: 422".into()),
+        })
+    );
+    assert_eq!(
+        send_test(&shared, "admin@gmail.com", Some(MailProvider::Resend)).await,
         Err(TestFailed {
             error: RecoverError::SendFailed,
             detail: Some("422".into()),
@@ -614,4 +638,263 @@ async fn wrong_codes_and_sends_are_capped_per_day() {
     );
     assert_eq!(fake.count(), SENDS_PER_DAY as usize);
     request_code(&shared, "tester_01", next).await.unwrap();
+}
+
+const BREVO_KEY: &str = "xkeysib-test-abcdef";
+
+/// Cấu hình cả hai dịch vụ, mỗi dịch vụ một bản giả riêng: `(Resend, Brevo)`.
+async fn both_on(shared: &Shared) -> (Arc<Fake>, Arc<Fake>) {
+    let (resend, brevo) = (Arc::new(Fake::default()), Arc::new(Fake::default()));
+    shared
+        .email
+        .set_provider_sender(MailProvider::Resend, resend.clone());
+    shared
+        .email
+        .set_provider_sender(MailProvider::Brevo, brevo.clone());
+    let change = SettingsChange {
+        enabled: true,
+        sender: FROM.into(),
+        providers: vec![
+            (
+                MailProvider::Resend,
+                ProviderChange {
+                    enabled: true,
+                    key: KeyChange::Set(KEY.into()),
+                },
+            ),
+            (
+                MailProvider::Brevo,
+                ProviderChange {
+                    enabled: true,
+                    key: KeyChange::Set(BREVO_KEY.into()),
+                },
+            ),
+        ],
+    };
+    save_settings(shared, change, "admin").await.unwrap();
+    (resend, brevo)
+}
+
+fn only(
+    provider: MailProvider,
+    enabled: bool,
+    key: KeyChange,
+) -> Vec<(MailProvider, ProviderChange)> {
+    vec![(provider, ProviderChange { enabled, key })]
+}
+
+#[tokio::test]
+async fn two_providers_share_the_mails_in_turn_each_with_its_own_key() {
+    let (shared, _) = setup("nguyenvanan@gmail.com").await;
+    let (resend, brevo) = both_on(&shared).await;
+    let mail = test_mail("a@gmail.com");
+    let mut via = Vec::new();
+    for _ in 0..4 {
+        via.push(shared.email.deliver(&mail, 0).await.unwrap());
+    }
+    use MailProvider::{Brevo, Resend};
+    assert_eq!(via, vec![Resend, Brevo, Resend, Brevo]);
+    assert_eq!((resend.count(), brevo.count()), (2, 2));
+    assert!(resend
+        .sent
+        .lock()
+        .unwrap()
+        .iter()
+        .all(|m| m.0 == KEY && m.1 == FROM));
+    assert!(brevo
+        .sent
+        .lock()
+        .unwrap()
+        .iter()
+        .all(|m| m.0 == BREVO_KEY && m.1 == FROM));
+}
+
+#[tokio::test]
+async fn a_failing_provider_hands_the_mail_to_the_other_and_waits_at_the_back() {
+    let (shared, _) = setup("nguyenvanan@gmail.com").await;
+    let (resend, brevo) = both_on(&shared).await;
+    resend
+        .fail
+        .store(true, std::sync::atomic::Ordering::Relaxed);
+    // Thư đầu tới lượt Resend: Resend từ chối, Brevo nhận; người chơi vẫn có mã.
+    request_code(&shared, "tester_01", 0).await.unwrap();
+    assert_eq!((resend.count(), brevo.count()), (0, 1));
+    let st = shared.email.status(1_000);
+    let r = st.provider(MailProvider::Resend).unwrap();
+    assert_eq!(r.paused_secs, (PROVIDER_PAUSE_MS - 1_000) / 1_000);
+    assert_eq!(r.last_error.as_deref(), Some("422"));
+    let b = st.provider(MailProvider::Brevo).unwrap();
+    assert_eq!((b.paused_secs, b.last_error.clone()), (0, None));
+    // Trong lúc Resend bị xếp sau, thư nào cũng đi thẳng Brevo.
+    let mail = test_mail("a@gmail.com");
+    for _ in 0..3 {
+        assert_eq!(
+            shared.email.deliver(&mail, 60_000).await,
+            Ok(MailProvider::Brevo)
+        );
+    }
+    assert_eq!((resend.count(), brevo.count()), (0, 4));
+    // Hết thời gian xếp sau, Resend đã chạy lại: thư lại chia lần lượt và lỗi cũ được xoá.
+    resend
+        .fail
+        .store(false, std::sync::atomic::Ordering::Relaxed);
+    let later = PROVIDER_PAUSE_MS + 1;
+    let mut via = Vec::new();
+    for _ in 0..2 {
+        via.push(shared.email.deliver(&mail, later).await.unwrap());
+    }
+    via.sort_by_key(|p| p.index());
+    assert_eq!(via, vec![MailProvider::Resend, MailProvider::Brevo]);
+    let st = shared.email.status(later);
+    assert!(st
+        .providers
+        .iter()
+        .all(|p| p.paused_secs == 0 && p.last_error.is_none()));
+}
+
+#[tokio::test]
+async fn the_mail_fails_only_when_every_provider_refuses() {
+    let (shared, _) = setup("nguyenvanan@gmail.com").await;
+    let (resend, brevo) = both_on(&shared).await;
+    resend
+        .fail
+        .store(true, std::sync::atomic::Ordering::Relaxed);
+    brevo.fail.store(true, std::sync::atomic::Ordering::Relaxed);
+    assert_eq!(
+        shared.email.deliver(&test_mail("a@gmail.com"), 0).await,
+        Err("Resend: 422 | Brevo: 422".into())
+    );
+    assert_eq!(
+        recover_err(request_code(&shared, "tester_01", 0).await),
+        RecoverError::SendFailed
+    );
+    // Cả hai đang bị xếp sau mà Brevo chạy lại: thư vẫn tới được qua Brevo.
+    brevo
+        .fail
+        .store(false, std::sync::atomic::Ordering::Relaxed);
+    assert_eq!(
+        shared.email.deliver(&test_mail("a@gmail.com"), 1).await,
+        Ok(MailProvider::Brevo)
+    );
+}
+
+#[tokio::test]
+async fn each_provider_needs_its_key_and_sending_needs_one_provider_on() {
+    let (shared, fake) = setup("nguyenvanan@gmail.com").await;
+    let save = |enabled: bool, providers| {
+        let change = SettingsChange {
+            enabled,
+            sender: FROM.into(),
+            providers,
+        };
+        save_settings(&shared, change, "admin")
+    };
+    // Bật Brevo khi chưa có key của Brevo.
+    match save(false, only(MailProvider::Brevo, true, KeyChange::Keep)).await {
+        Err(SettingsError::Invalid(RecoverError::NoApiKey {
+            provider: MailProvider::Brevo,
+        })) => {}
+        other => panic!("{other:?}"),
+    }
+    // Lưu key Brevo nhưng chưa bật dịch vụ nào: công tắc chung chưa bật được.
+    save(
+        false,
+        only(MailProvider::Brevo, false, KeyChange::Set(BREVO_KEY.into())),
+    )
+    .await
+    .unwrap();
+    match save(true, vec![]).await {
+        Err(SettingsError::Invalid(RecoverError::NoProvider)) => {}
+        other => panic!("{other:?}"),
+    }
+    // Chỉ bật Brevo: gửi thư chạy, mọi thư qua Brevo bằng key của Brevo. Danh sách trống thì giữ nguyên từng dịch vụ.
+    save(false, only(MailProvider::Brevo, true, KeyChange::Keep))
+        .await
+        .unwrap();
+    let st = save(true, vec![]).await.unwrap();
+    assert!(shared.email.enabled());
+    let b = st.provider(MailProvider::Brevo).unwrap();
+    assert!(b.enabled && b.key_hint.as_deref() == Some("cdef"));
+    assert!(!st.provider(MailProvider::Resend).unwrap().enabled);
+    request_code(&shared, "tester_01", 0).await.unwrap();
+    assert_eq!(fake.sent.lock().unwrap()[0].0, BREVO_KEY);
+    // Gửi thử qua Resend: chưa có key Resend. Tắt Brevo đi thì key vẫn còn, thử riêng Brevo vẫn được.
+    assert_eq!(
+        send_test(&shared, "admin@gmail.com", Some(MailProvider::Resend)).await,
+        Err(RecoverError::NoApiKey {
+            provider: MailProvider::Resend
+        }
+        .into())
+    );
+    match save(true, only(MailProvider::Brevo, false, KeyChange::Keep)).await {
+        Err(SettingsError::Invalid(RecoverError::NoProvider)) => {}
+        other => panic!("{other:?}"),
+    }
+    save(false, only(MailProvider::Brevo, false, KeyChange::Keep))
+        .await
+        .unwrap();
+    assert!(!shared.email.enabled());
+    assert_eq!(
+        send_test(&shared, "admin@gmail.com", Some(MailProvider::Brevo)).await,
+        Ok(MailProvider::Brevo)
+    );
+    // Đã lưu xuống database: nạp lại thấy y vậy.
+    let before = shared.email.status(0);
+    shared.email.set_row(None);
+    load_settings(&shared).await.unwrap();
+    assert_eq!(shared.email.status(0), before);
+}
+
+#[tokio::test]
+async fn saving_a_provider_again_clears_its_pause() {
+    let (shared, _) = setup("nguyenvanan@gmail.com").await;
+    let (resend, _brevo) = both_on(&shared).await;
+    resend
+        .fail
+        .store(true, std::sync::atomic::Ordering::Relaxed);
+    let now = (shared.clock)();
+    shared
+        .email
+        .deliver(&test_mail("a@gmail.com"), now)
+        .await
+        .unwrap();
+    assert!(
+        shared
+            .email
+            .status(now)
+            .provider(MailProvider::Resend)
+            .unwrap()
+            .paused_secs
+            > 0
+    );
+    // Quản trị viên nhập key mới cho Resend: hết bị xếp sau ngay, không phải chờ.
+    let change = SettingsChange {
+        enabled: true,
+        sender: FROM.into(),
+        providers: only(
+            MailProvider::Resend,
+            true,
+            KeyChange::Set("re_new_987654321".into()),
+        ),
+    };
+    let st = save_settings(&shared, change, "admin").await.unwrap();
+    let r = st.provider(MailProvider::Resend).unwrap();
+    assert_eq!((r.paused_secs, r.last_error.clone()), (0, None));
+}
+
+#[test]
+fn brevo_takes_the_sender_as_name_and_address() {
+    let mail = test_mail("a@gmail.com");
+    let body = brevo_body(FROM, &mail);
+    assert_eq!(body["sender"]["name"], "Thập Nhị Sứ Quân");
+    assert_eq!(body["sender"]["email"], "no-reply@thapnhisuquan.com");
+    assert_eq!(body["to"], serde_json::json!([{ "email": "a@gmail.com" }]));
+    assert_eq!(body["subject"], mail.subject);
+    assert_eq!(body["textContent"], mail.text);
+    assert_eq!(body["htmlContent"], mail.html);
+    let plain = brevo_body("no-reply@thapnhisuquan.com", &mail);
+    assert_eq!(
+        plain["sender"],
+        serde_json::json!({ "email": "no-reply@thapnhisuquan.com" })
+    );
 }

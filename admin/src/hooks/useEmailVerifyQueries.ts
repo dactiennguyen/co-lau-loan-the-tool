@@ -1,7 +1,9 @@
+import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { App } from 'antd'
 import { AdminEmailVerifyService } from '@/services/adminEmailVerify.service'
 import { errorMessage } from '@/lib/apiError'
+import { sameRules, verifyProblem } from '@/lib/emailVerify'
 import type { AccountVerify, EmailVerifyRules, EmailVerifySettings } from '@/types/emailVerify'
 
 const SETTINGS_KEY = ['admin-email-verify']
@@ -24,6 +26,30 @@ export function useSaveEmailVerify() {
     onError: (e) => message.error(errorMessage(e, 'Không lưu được')),
     onSettled: () => void qc.invalidateQueries({ queryKey: ['admin-audit'] }),
   })
+}
+
+/**
+ * Bản nháp luật xác minh Gmail. Hai tab sửa chung bảng luật này: tab Đăng nhập sửa công tắc và Chỉ nhắc / Bắt buộc, tab
+ * Xác minh Gmail sửa các giới hạn. Nháp chỉ giữ các ô đã đổi nên lưu ở tab này không ghi đè ô vừa lưu ở tab kia. Không tự
+ * hỏi khi rời trang: tab gọi `useLeaveGuard` một lần cho mọi nháp của mình.
+ */
+export function useVerifyDraft() {
+  const q = useEmailVerify()
+  const save = useSaveEmailVerify()
+  const s = q.data
+  const [patch, setPatch] = useState<Partial<EmailVerifyRules>>({})
+  const rules = s ? { ...s.rules, ...patch } : undefined
+  return {
+    error: q.error,
+    s,
+    rules,
+    dirty: !!s && !!rules && !sameRules(rules, s.rules),
+    problem: s && rules ? verifyProblem(rules, s) : null,
+    saving: save.isPending,
+    change: (p: Partial<EmailVerifyRules>) => setPatch((old) => ({ ...old, ...p })),
+    reset: () => setPatch({}),
+    submit: () => rules && save.mutate(rules, { onSuccess: () => setPatch({}) }),
+  }
 }
 
 /** Gmail đầy đủ và dấu xác minh của một tài khoản; `username` null (chưa tra, hay thiếu quyền Lệnh) thì không gọi. */

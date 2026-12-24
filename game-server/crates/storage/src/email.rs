@@ -1,31 +1,53 @@
-//! Cấu hình gửi email (migration 0066, docs/rules/recover.md) và xác minh Gmail (migration 0070, docs/rules/verify.md):
+//! Cấu hình gửi email (bảng `email_settings`, docs/rules/recover.md) và xác minh Gmail (migration 0070, docs/rules/verify.md):
 //! mỗi thứ một dòng đặt trên trang quản trị, cộng dấu đã xác minh của từng tài khoản.
 
+use game_core::recover::MailProvider;
 use game_core::verify::VerifyRules;
 
 use crate::{BoxFuture, StoreError};
 
-/// Không derive `Debug`: có key Resend.
+/// Công tắc và key của một dịch vụ gửi thư. Không derive `Debug`: có key.
 #[derive(Clone, PartialEq, Eq, Default)]
-pub struct EmailSettingsRow {
+pub struct ProviderRow {
     pub enabled: bool,
-    /// Key Resend nguyên văn; rỗng: chưa đặt.
+    /// Key nguyên văn; rỗng: chưa đặt.
     pub api_key: String,
-    /// Địa chỉ gửi (`core::recover::check_from`).
+}
+
+impl std::fmt::Debug for ProviderRow {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ProviderRow")
+            .field("enabled", &self.enabled)
+            .field("api_key", &(!self.api_key.is_empty()).then_some("…"))
+            .finish()
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct EmailSettingsRow {
+    /// Công tắc chung của Quên mật khẩu.
+    pub enabled: bool,
+    /// Địa chỉ gửi (`core::recover::check_from`), chung cho mọi dịch vụ.
     pub sender: String,
+    pub resend: ProviderRow,
+    pub brevo: ProviderRow,
     pub updated_at: u64,
     pub updated_by: String,
 }
 
-impl std::fmt::Debug for EmailSettingsRow {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("EmailSettingsRow")
-            .field("enabled", &self.enabled)
-            .field("api_key", &(!self.api_key.is_empty()).then_some("…"))
-            .field("sender", &self.sender)
-            .field("updated_at", &self.updated_at)
-            .field("updated_by", &self.updated_by)
-            .finish()
+impl EmailSettingsRow {
+    pub fn provider(&self, p: MailProvider) -> &ProviderRow {
+        match p {
+            MailProvider::Resend => &self.resend,
+            MailProvider::Brevo => &self.brevo,
+        }
+    }
+
+    pub fn provider_mut(&mut self, p: MailProvider) -> &mut ProviderRow {
+        match p {
+            MailProvider::Resend => &mut self.resend,
+            MailProvider::Brevo => &mut self.brevo,
+        }
     }
 }
 

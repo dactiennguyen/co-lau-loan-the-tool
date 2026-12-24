@@ -1,34 +1,28 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Alert, Button, Card, Col, Descriptions, Form, Input, Radio, Row, Space, Switch, Tag, Typography } from 'antd'
+import { Alert, Button, Card, Col, Descriptions, Form, Input, Row, Space, Tag, Typography } from 'antd'
 import { CheckCircleOutlined, SaveOutlined, SearchOutlined, StopOutlined } from '@ant-design/icons'
 import { AccountVerifyCell } from '@/components/AccountVerifyCell'
 import { Hint, IntInput } from '@/components/config/fields'
 import { useLeaveGuard } from '@/hooks/useConfigDraft'
-import { useAccountVerify, useEmailVerify, useSaveEmailVerify } from '@/hooks/useEmailVerifyQueries'
+import { useAccountVerify, useVerifyDraft } from '@/hooks/useEmailVerifyQueries'
 import { errorMessage } from '@/lib/apiError'
-import { VERIFY_FIELDS, numberProblem, sameRules, verifyProblem } from '@/lib/emailVerify'
+import { VERIFY_FIELDS, numberProblem } from '@/lib/emailVerify'
 import { formatCount, formatTime } from '@/lib/format'
-import type { EmailVerifyRules } from '@/types/emailVerify'
 
 /**
- * Hệ thống › Bảo vệ tài khoản › Xác minh Gmail (docs/rules/admin.md#xác-minh-gmail): hỏi mã 6 số gửi tới Gmail khi tài
- * khoản chưa xác minh đăng nhập game. Thư đi qua tab Gửi email nên phần đó phải đang chạy mới bật được. Chỉ Super admin.
+ * Hệ thống › Bảo vệ tài khoản › Xác minh Gmail (docs/rules/admin.md#xác-minh-gmail): giới hạn của mã 6 số gửi tới Gmail,
+ * số nick mỗi Gmail, tra và sửa Gmail của một tài khoản. Công tắc bật xác minh và Chỉ nhắc / Bắt buộc nằm ở tab Đăng nhập
+ * (cùng bảng luật `email-verify`, `useVerifyDraft`). Chỉ Super admin.
  */
 export function EmailVerifyPage() {
-  const q = useEmailVerify()
-  const save = useSaveEmailVerify()
-  const s = q.data
-  const [draft, setDraft] = useState<EmailVerifyRules | null>(null)
+  const v = useVerifyDraft()
+  const { s, rules, dirty, problem, change } = v
   const [typed, setTyped] = useState('')
   const [username, setUsername] = useState<string | null>(null)
   const account = useAccountVerify(username)
 
-  const rules = draft ?? s?.rules
-  const dirty = !!s && !!draft && !sameRules(draft, s.rules)
   useLeaveGuard(dirty)
-  const problem = s && rules ? verifyProblem(rules, s) : null
-  const change = (patch: Partial<EmailVerifyRules>) => rules && setDraft({ ...rules, ...patch })
   const search = () => {
     const u = typed.trim().toLowerCase()
     if (!u) return
@@ -40,11 +34,11 @@ export function EmailVerifyPage() {
     <Card>
       <Space orientation="vertical" size={12} style={{ width: '100%' }}>
         <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
-          Khi bật, tài khoản chưa xác minh đăng nhập game sẽ thấy hộp nhập mã. Mã gửi tới Gmail lúc
-          đăng ký; người chơi không tự đổi được Gmail, chỉ quản trị viên đổi. Mỗi Gmail chỉ lập
-          được số nick đặt ở dưới: áp dụng lúc tạo nick, cả khi công tắc tắt. Lưu có hiệu lực từ lần đăng nhập sau, không đẩy người đang chơi ra.
+          Giới hạn của mã xác minh Gmail và việc tra, sửa Gmail của từng tài khoản. Công tắc bật xác minh nằm ở tab Đăng nhập. Mã
+          gửi tới Gmail lúc đăng ký; người chơi không tự đổi được Gmail, chỉ quản trị viên đổi. Mỗi Gmail chỉ lập được số nick đặt
+          ở dưới: áp dụng lúc tạo nick, cả khi xác minh đang tắt. Lưu có hiệu lực từ lần đăng nhập sau, không đẩy người đang chơi ra.
         </Typography.Paragraph>
-        {q.error && <Alert type="error" showIcon title={errorMessage(q.error, 'Không đọc được cấu hình xác minh')} />}
+        {v.error && <Alert type="error" showIcon title={errorMessage(v.error, 'Không đọc được cấu hình xác minh')} />}
         {s && rules && (
           <Row gutter={[16, 12]}>
             <Col xs={24} xl={14}>
@@ -80,33 +74,12 @@ export function EmailVerifyPage() {
                       }
                     />
                   )}
-                  <Space size={10} align="center">
-                    <Switch
-                      checked={rules.enabled}
-                      disabled={!rules.enabled && !s.emailActive}
-                      onChange={(enabled) => change({ enabled })}
-                    />
-                    <Typography.Text strong>Bật xác minh Gmail khi đăng nhập</Typography.Text>
-                    {rules.enabled !== s.rules.enabled && <Tag color="processing">chưa lưu</Tag>}
+                  <Space size={8} wrap>
+                    {s.rules.enabled && <Tag>{s.rules.required ? 'Bắt buộc' : 'Chỉ nhắc'}</Tag>}
+                    <Hint>
+                      Bật, tắt và chọn Chỉ nhắc hay Bắt buộc ở tab <Link to="/account-guard/login">Đăng nhập</Link>.
+                    </Hint>
                   </Space>
-                  <Radio.Group value={rules.required} onChange={(e) => change({ required: e.target.value as boolean })}>
-                    <Space orientation="vertical" size={6}>
-                      <Radio value={false}>
-                        Chỉ nhắc <Hint>(có nút Để sau, vẫn vào được game)</Hint>
-                      </Radio>
-                      <Radio value={true}>
-                        Bắt buộc <Hint>(chưa xác minh thì không vào được game)</Hint>
-                      </Radio>
-                    </Space>
-                  </Radio.Group>
-                  {rules.enabled && rules.required && s.verified < s.accounts && (
-                    <Alert
-                      type="warning"
-                      showIcon
-                      title={`${formatCount(s.accounts - s.verified)} tài khoản sẽ bị hỏi mã ở lần đăng nhập sau`}
-                      description="Người chơi cần bản game có hộp xác minh; bản cũ chỉ hiện câu báo phải cập nhật. Nên để Chỉ nhắc vài ngày trước, và xem hạn mức thư mỗi ngày của Resend."
-                    />
-                  )}
                   {s.stuck > 0 && (
                     <Alert
                       type="warning"
@@ -148,12 +121,12 @@ export function EmailVerifyPage() {
                   type="primary"
                   icon={<SaveOutlined />}
                   disabled={!dirty || !!problem}
-                  loading={save.isPending}
-                  onClick={() => save.mutate(rules, { onSuccess: () => setDraft(null) })}
+                  loading={v.saving}
+                  onClick={v.submit}
                 >
                   Lưu
                 </Button>
-                <Button disabled={!dirty || save.isPending} onClick={() => setDraft(null)}>
+                <Button disabled={!dirty || v.saving} onClick={v.reset}>
                   Bỏ thay đổi
                 </Button>
                 {problem && <Hint danger>{problem}</Hint>}

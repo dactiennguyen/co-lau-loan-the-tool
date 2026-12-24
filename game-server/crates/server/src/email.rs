@@ -1,25 +1,33 @@
-//! Gửi email qua Resend và Quên mật khẩu (docs/rules/recover.md). Cấu hình (công tắc, key Resend, địa chỉ gửi) đặt trên
-//! trang quản trị, lưu một dòng `email_settings`, dùng ngay khi đổi. Luật mã, hạn, giới hạn gửi lại: `core::recover`.
-//! API công khai (`crates/public`) gọi `ask_code` và `reset`; trang quản trị gọi `set_settings` và `send_test`.
+//! Gửi email qua Resend, Brevo và Quên mật khẩu (docs/rules/recover.md). Cấu hình (công tắc chung, địa chỉ gửi, công
+//! tắc và key của từng dịch vụ) đặt trên trang quản trị, lưu một dòng `email_settings`, dùng ngay khi đổi. Bật nhiều dịch
+//! vụ thì thư chia lần lượt, dịch vụ lỗi thì thư chuyển sang dịch vụ kia (`Email::deliver`). Luật mã, hạn, giới hạn gửi
+//! lại, thứ tự thử: `core::recover`. API công khai (`crates/public`) gọi `ask_code` và `reset`; trang quản trị gọi
+//! `save_settings` và `send_test`.
 
 use std::net::IpAddr;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
 use std::time::Duration;
 
 use game_core::action::Msg;
 use game_core::common::time::{HOUR_MS, MINUTE_MS, SECOND_MS};
-use game_core::recover::{self, CodeLimits, Codes, RecoverError, RecoverMail};
+use game_core::recover::{self, CodeLimits, Codes, MailProvider, RecoverError, RecoverMail};
 use game_core::register_guard::ip_key;
 use game_core::rules::{self, AccountError};
 use game_core::verify::HourlySends;
-use game_storage::{BoxFuture, EmailSettingsRow, StoreError};
+use game_storage::{BoxFuture, EmailSettingsRow, ProviderRow, StoreError};
 
 use crate::Shared;
 
 /// Địa chỉ API gửi thư của Resend (https://resend.com/docs/api-reference/emails/send-email).
 pub const RESEND_URL: &str = "https://api.resend.com/emails";
-/// Chờ Resend trả lời tối đa chừng này.
+/// Địa chỉ API gửi thư của Brevo (https://developers.brevo.com/reference/send-transac-email).
+pub const BREVO_URL: &str = "https://api.brevo.com/v3/smtp/email";
+/// Chờ một dịch vụ trả lời tối đa chừng này.
 pub const SEND_TIMEOUT: Duration = Duration::from_secs(15);
+/// Còn dịch vụ khác để thử thì chỉ chờ dịch vụ đang thử chừng này rồi chuyển, để người chơi không chờ lâu (xác minh
+/// Gmail chờ cả lượt gửi tối đa 8 giây).
+pub const FALLBACK_AFTER: Duration = Duration::from_secs(4);
 
 /// Một thư gửi đi.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -139,16 +147,35 @@ fn escape(s: &str) -> String {
         .replace('\'', "&#39;")
 }
 
-/// Cách gửi thư: Resend thật, hay bản giả trong test.
+/// Cách gửi thư qua một dịch vụ: Resend, Brevo thật, hay bản giả trong test.
 pub trait MailSender: Send + Sync {
-    /// `Err`: mã HTTP và câu Resend trả (hay lỗi mạng), nguyên văn: ghi log, và trang quản trị hiện khi gửi thư thử
-    /// (`details.resend`); không gửi cho người chơi.
+    /// `from`: địa chỉ gửi đã qua `recover::check_from`. `Err`: mã HTTP và câu dịch vụ trả (hay lỗi mạng), nguyên văn:
+    /// ghi log, và trang quản trị hiện khi gửi thư thử (`details.reply`); không gửi cho người chơi.
     fn send<'a>(
         &'a self,
         api_key: &'a str,
         from: &'a str,
         mail: &'a OutMail,
     ) -> BoxFuture<'a, Result<(), String>>;
+}
+
+fn http_client() -> reqwest::Client {
+    reqwest::Client::builder()
+        .timeout(SEND_TIMEOUT)
+        .build()
+        .unwrap_or_default()
+}
+
+/// 2xx là đã nhận thư; còn lại trả mã HTTP và tối đa 300 ký tự đầu của lời dịch vụ.
+async fn reply(res: Result<reqwest::Response, reqwest::Error>) -> Result<(), String> {
+    let res = res.map_err(|e| e.to_string())?;
+    let status = res.status();
+    if status.is_success() {
+        return Ok(());
+    }
+    let text = res.text().await.unwrap_or_default();
+    let text: String = text.chars().take(300).collect();
+    Err(format!("{status} {text}"))
 }
 
 /// Gửi qua API HTTP của Resend.
@@ -159,10 +186,7 @@ pub struct Resend {
 impl Default for Resend {
     fn default() -> Self {
         Self {
-            client: reqwest::Client::builder()
-                .timeout(SEND_TIMEOUT)
-                .build()
-                .unwrap_or_default(),
+            client: http_client(),
         }
     }
 }
@@ -182,23 +206,82 @@ impl MailSender for Resend {
                 "text": mail.text,
                 "html": mail.html,
             });
-            let res = self
-                .client
-                .post(RESEND_URL)
-                .bearer_auth(api_key)
-                .json(&body)
-                .send()
-                .await
-                .map_err(|e| e.to_string())?;
-            let status = res.status();
-            if status.is_success() {
-                return Ok(());
-            }
-            let text = res.text().await.unwrap_or_default();
-            let text: String = text.chars().take(300).collect();
-            Err(format!("{status} {text}"))
+            reply(
+                self.client
+                    .post(RESEND_URL)
+                    .bearer_auth(api_key)
+                    .json(&body)
+                    .send()
+                    .await,
+            )
+            .await
         })
     }
+}
+
+/// Thân yêu cầu gửi thư của Brevo: người gửi tách thành tên và địa chỉ (`recover::split_from`).
+pub fn brevo_body(from: &str, mail: &OutMail) -> serde_json::Value {
+    let (name, address) = recover::split_from(from);
+    let mut sender = serde_json::json!({ "email": address });
+    if let Some(name) = name {
+        sender["name"] = name.into();
+    }
+    serde_json::json!({
+        "sender": sender,
+        "to": [{ "email": mail.to }],
+        "subject": mail.subject,
+        "textContent": mail.text,
+        "htmlContent": mail.html,
+    })
+}
+
+/// Gửi qua API HTTP của Brevo (key nằm ở header `api-key`).
+pub struct Brevo {
+    client: reqwest::Client,
+}
+
+impl Default for Brevo {
+    fn default() -> Self {
+        Self {
+            client: http_client(),
+        }
+    }
+}
+
+impl MailSender for Brevo {
+    fn send<'a>(
+        &'a self,
+        api_key: &'a str,
+        from: &'a str,
+        mail: &'a OutMail,
+    ) -> BoxFuture<'a, Result<(), String>> {
+        Box::pin(async move {
+            reply(
+                self.client
+                    .post(BREVO_URL)
+                    .header("api-key", api_key)
+                    .header("accept", "application/json")
+                    .json(&brevo_body(from, mail))
+                    .send()
+                    .await,
+            )
+            .await
+        })
+    }
+}
+
+/// Một dịch vụ gửi thư trong cấu hình đang dùng (không có key gốc).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProviderStatus {
+    pub provider: MailProvider,
+    pub enabled: bool,
+    pub has_key: bool,
+    /// Vài ký tự cuối của key.
+    pub key_hint: Option<String>,
+    /// Giây còn bị xếp sau vì vừa lỗi; 0: đang gửi bình thường.
+    pub paused_secs: u64,
+    /// Lời dịch vụ trả ở lần lỗi gần nhất; gửi được một thư thì xoá.
+    pub last_error: Option<String>,
 }
 
 /// Cấu hình đang dùng, để trang quản trị hiện (không có key gốc).
@@ -206,11 +289,16 @@ impl MailSender for Resend {
 pub struct EmailStatus {
     pub enabled: bool,
     pub sender: String,
-    pub has_key: bool,
-    /// Vài ký tự cuối của key.
-    pub key_hint: Option<String>,
+    /// Theo thứ tự `MailProvider::ALL`.
+    pub providers: Vec<ProviderStatus>,
     pub updated_at: Option<u64>,
     pub updated_by: Option<String>,
+}
+
+impl EmailStatus {
+    pub fn provider(&self, p: MailProvider) -> Option<&ProviderStatus> {
+        self.providers.iter().find(|s| s.provider == p)
+    }
 }
 
 /// Key đổi thế nào khi lưu trên trang quản trị.
@@ -221,13 +309,28 @@ pub enum KeyChange {
     Set(String),
 }
 
+/// Sức khoẻ của một dịch vụ, chỉ trong bộ nhớ (khởi động lại thì mọi dịch vụ lại bình thường).
+#[derive(Debug, Clone, Default)]
+struct Health {
+    /// Xếp sau các dịch vụ khác tới lúc này (`recover::PROVIDER_PAUSE_MS` sau lần lỗi gần nhất).
+    paused_until: u64,
+    last_error: Option<String>,
+}
+
+/// Thư đã gửi được, qua dịch vụ nào.
+pub type Delivered = MailProvider;
+
 /// Cấu hình, mã đặt lại và cách gửi của cả server.
 pub struct Email {
     settings: RwLock<Option<EmailSettingsRow>>,
     codes: Mutex<Codes>,
     /// Lần xin mã đặt lại trong giờ qua theo IP (`ip_key`), tên nào cũng tính (`recover::SENDS_PER_IP_HOUR`).
     ip_asks: Mutex<HourlySends<IpAddr>>,
-    sender: RwLock<Arc<dyn MailSender>>,
+    /// Cách gửi của từng dịch vụ, theo `MailProvider::index`.
+    senders: RwLock<[Arc<dyn MailSender>; 2]>,
+    /// Số thư đã đưa đi gửi, để xoay vòng dịch vụ (`recover::send_order`).
+    turn: AtomicUsize,
+    health: Mutex<[Health; 2]>,
 }
 
 impl Default for Email {
@@ -238,22 +341,26 @@ impl Default for Email {
             settings: RwLock::new(None),
             codes: Mutex::new(codes),
             ip_asks: Mutex::default(),
-            sender: RwLock::new(Arc::new(Resend::default())),
+            senders: RwLock::new([Arc::new(Resend::default()), Arc::new(Brevo::default())]),
+            turn: AtomicUsize::new(0),
+            health: Mutex::default(),
         }
     }
 }
 
 impl Email {
-    /// Đổi cách gửi (test dùng bản giả).
+    /// Đổi cách gửi của mọi dịch vụ (test dùng bản giả; bản giả phân biệt dịch vụ bằng key nhận được).
     pub fn set_sender(&self, sender: Arc<dyn MailSender>) {
-        *self.sender.write().unwrap_or_else(|e| e.into_inner()) = sender;
+        *self.senders.write().unwrap_or_else(|e| e.into_inner()) = [sender.clone(), sender];
     }
 
-    fn sender(&self) -> Arc<dyn MailSender> {
-        self.sender
-            .read()
-            .unwrap_or_else(|e| e.into_inner())
-            .clone()
+    /// Đổi cách gửi của một dịch vụ.
+    pub fn set_provider_sender(&self, provider: MailProvider, sender: Arc<dyn MailSender>) {
+        self.senders.write().unwrap_or_else(|e| e.into_inner())[provider.index()] = sender;
+    }
+
+    fn sender(&self, provider: MailProvider) -> Arc<dyn MailSender> {
+        self.senders.read().unwrap_or_else(|e| e.into_inner())[provider.index()].clone()
     }
 
     fn row(&self) -> Option<EmailSettingsRow> {
@@ -271,44 +378,154 @@ impl Email {
         self.codes.lock().unwrap_or_else(|e| e.into_inner())
     }
 
+    fn health(&self) -> std::sync::MutexGuard<'_, [Health; 2]> {
+        self.health.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
     /// Bỏ mã đang chờ và các lần gửi của tài khoản: mật khẩu vừa được đổi (quản trị viên đặt lại, hay người chơi đổi
     /// trên web), mã gửi trước đó hết dùng.
     pub fn forget_codes(&self, username: &str) {
         self.codes().forget(username);
     }
 
-    pub fn status(&self) -> EmailStatus {
-        match self.row() {
-            None => EmailStatus::default(),
+    pub fn status(&self, now: u64) -> EmailStatus {
+        let row = self.row();
+        let health = self.health().clone();
+        let providers = MailProvider::ALL
+            .into_iter()
+            .map(|p| {
+                let r = row
+                    .as_ref()
+                    .map(|r| r.provider(p).clone())
+                    .unwrap_or_default();
+                let h = &health[p.index()];
+                ProviderStatus {
+                    provider: p,
+                    enabled: r.enabled,
+                    has_key: !r.api_key.is_empty(),
+                    key_hint: (!r.api_key.is_empty()).then(|| recover::api_key_hint(&r.api_key)),
+                    paused_secs: h.paused_until.saturating_sub(now).div_ceil(SECOND_MS),
+                    last_error: h.last_error.clone(),
+                }
+            })
+            .collect();
+        match row {
+            None => EmailStatus {
+                providers,
+                ..EmailStatus::default()
+            },
             Some(r) => EmailStatus {
                 enabled: r.enabled,
-                has_key: !r.api_key.is_empty(),
-                key_hint: (!r.api_key.is_empty()).then(|| recover::api_key_hint(&r.api_key)),
                 sender: r.sender,
+                providers,
                 updated_at: Some(r.updated_at),
                 updated_by: Some(r.updated_by),
             },
         }
     }
 
-    /// Key và địa chỉ gửi khi có đủ (không xét công tắc).
-    fn credentials(&self) -> Option<(String, String)> {
+    /// Địa chỉ gửi khi đã đặt đúng (không xét công tắc).
+    fn from(&self) -> Option<String> {
         self.row()
-            .filter(|r| !r.api_key.is_empty() && recover::check_from(&r.sender).is_ok())
-            .map(|r| (r.api_key, r.sender))
+            .map(|r| r.sender)
+            .filter(|s| recover::check_from(s).is_ok())
     }
 
-    /// Gửi một thư bằng cấu hình đang lưu. `Err`: lời Resend trả, chỉ để ghi log.
-    pub(crate) async fn deliver(&self, mail: &OutMail) -> Result<(), String> {
-        let Some((key, from)) = self.credentials() else {
-            return Err("chưa có key hay địa chỉ gửi".into());
+    /// Key của một dịch vụ khi đã đặt (không xét công tắc nào).
+    fn key(&self, provider: MailProvider) -> Option<String> {
+        self.row()
+            .map(|r| r.provider(provider).api_key.clone())
+            .filter(|k| !k.is_empty())
+    }
+
+    /// Các dịch vụ dùng được: đang bật và có key, theo thứ tự `MailProvider::ALL`.
+    fn usable(&self) -> Vec<(MailProvider, String)> {
+        let Some(row) = self.row() else {
+            return Vec::new();
         };
-        self.sender().send(&key, &from, mail).await
+        MailProvider::ALL
+            .into_iter()
+            .map(|p| (p, row.provider(p).clone()))
+            .filter(|(_, r)| r.enabled && !r.api_key.is_empty())
+            .map(|(p, r)| (p, r.api_key))
+            .collect()
     }
 
-    /// Gửi thư đang bật (Quên mật khẩu; xác minh Gmail cũng cần): công tắc bật và có đủ key, địa chỉ gửi.
+    /// Gửi qua đúng một dịch vụ, chờ tối đa `wait`, và ghi sức khoẻ của nó: lỗi hay không trả lời kịp thì xếp sau
+    /// `PROVIDER_PAUSE_MS`, được thì về bình thường.
+    async fn send_via(
+        &self,
+        provider: MailProvider,
+        route: (&str, &str),
+        mail: &OutMail,
+        wait: Duration,
+        now: u64,
+    ) -> Result<(), String> {
+        let (key, from) = route;
+        let r = tokio::time::timeout(wait, self.sender(provider).send(key, from, mail))
+            .await
+            .unwrap_or_else(|_| Err(format!("không trả lời trong {} giây", wait.as_secs())));
+        let mut health = self.health();
+        let h = &mut health[provider.index()];
+        match &r {
+            Ok(()) => *h = Health::default(),
+            Err(e) => {
+                h.paused_until = now + recover::PROVIDER_PAUSE_MS;
+                h.last_error = Some(e.clone());
+            }
+        }
+        r
+    }
+
+    /// Gửi một thư bằng cấu hình đang lưu (không xét công tắc chung): thử lần lượt các dịch vụ dùng được theo
+    /// `recover::send_order`, dịch vụ đầu tiên nhận thư là xong. `Err`: lời từng dịch vụ đã thử, chỉ để ghi log và
+    /// hiện cho quản trị viên.
+    pub(crate) async fn deliver(&self, mail: &OutMail, now: u64) -> Result<Delivered, String> {
+        let Some(from) = self.from() else {
+            return Err("chưa có địa chỉ gửi".into());
+        };
+        let usable = self.usable();
+        if usable.is_empty() {
+            return Err("chưa bật dịch vụ gửi thư nào có key".into());
+        }
+        let providers: Vec<MailProvider> = usable.iter().map(|(p, _)| *p).collect();
+        let paused: Vec<bool> = {
+            let health = self.health();
+            MailProvider::ALL
+                .iter()
+                .map(|p| health[p.index()].paused_until > now)
+                .collect()
+        };
+        let turn = self.turn.fetch_add(1, Ordering::Relaxed);
+        let order = recover::send_order(&providers, turn, |p| paused[p.index()]);
+        let mut errors = Vec::new();
+        for (i, p) in order.iter().copied().enumerate() {
+            let Some((_, key)) = usable.iter().find(|(u, _)| *u == p) else {
+                continue;
+            };
+            let wait = if i + 1 < order.len() {
+                FALLBACK_AFTER
+            } else {
+                SEND_TIMEOUT
+            };
+            match self.send_via(p, (key, &from), mail, wait, now).await {
+                Ok(()) => return Ok(p),
+                Err(e) => {
+                    tracing::warn!(
+                        "[email] {} không gửi được thư, thử dịch vụ khác nếu có: {e}",
+                        p.name()
+                    );
+                    errors.push(format!("{}: {e}", p.name()));
+                }
+            }
+        }
+        Err(errors.join(" | "))
+    }
+
+    /// Gửi thư đang bật (Quên mật khẩu; xác minh Gmail cũng cần): công tắc chung bật, có địa chỉ gửi đúng và ít nhất
+    /// một dịch vụ đang bật có key.
     pub fn enabled(&self) -> bool {
-        self.row().is_some_and(|r| r.enabled) && self.credentials().is_some()
+        self.row().is_some_and(|r| r.enabled) && self.from().is_some() && !self.usable().is_empty()
     }
 }
 
@@ -332,7 +549,80 @@ impl From<StoreError> for SettingsError {
     }
 }
 
-/// Lưu cấu hình trên trang quản trị rồi dùng ngay. Bật thì phải có key và địa chỉ gửi đúng.
+/// Công tắc và key của một dịch vụ khi lưu.
+#[derive(Clone, PartialEq, Eq)]
+pub struct ProviderChange {
+    pub enabled: bool,
+    pub key: KeyChange,
+}
+
+/// Một lần lưu trên trang quản trị. `providers`: dịch vụ không có trong danh sách thì giữ nguyên.
+#[derive(Clone, PartialEq, Eq)]
+pub struct SettingsChange {
+    pub enabled: bool,
+    pub sender: String,
+    pub providers: Vec<(MailProvider, ProviderChange)>,
+}
+
+/// Lưu cấu hình trên trang quản trị rồi dùng ngay. Dịch vụ bật thì phải có key; công tắc chung bật thì phải có địa chỉ
+/// gửi đúng và ít nhất một dịch vụ bật. Dịch vụ vừa đổi key hay vừa bật lại thì hết bị xếp sau.
+pub async fn save_settings(
+    shared: &Shared,
+    change: SettingsChange,
+    by: &str,
+) -> Result<EmailStatus, SettingsError> {
+    let sender = change.sender.trim().to_string();
+    if !sender.is_empty() || change.enabled {
+        recover::check_from(&sender).map_err(SettingsError::Invalid)?;
+    }
+    let old = shared.email.row().unwrap_or_default();
+    let mut row = EmailSettingsRow {
+        enabled: change.enabled,
+        sender,
+        updated_at: (shared.clock)(),
+        updated_by: by.to_string(),
+        ..old.clone()
+    };
+    for (p, c) in change.providers {
+        let api_key = match c.key {
+            KeyChange::Keep => old.provider(p).api_key.clone(),
+            KeyChange::Clear => String::new(),
+            KeyChange::Set(k) => {
+                let k = k.trim().to_string();
+                recover::check_api_key(&k).map_err(SettingsError::Invalid)?;
+                k
+            }
+        };
+        *row.provider_mut(p) = ProviderRow {
+            enabled: c.enabled,
+            api_key,
+        };
+    }
+    for p in MailProvider::ALL {
+        let r = row.provider(p);
+        if r.enabled && r.api_key.is_empty() {
+            return Err(SettingsError::Invalid(RecoverError::NoApiKey {
+                provider: p,
+            }));
+        }
+    }
+    if row.enabled && !MailProvider::ALL.iter().any(|p| row.provider(*p).enabled) {
+        return Err(SettingsError::Invalid(RecoverError::NoProvider));
+    }
+    shared.store.email_settings_set(row.clone()).await?;
+    {
+        let mut health = shared.email.health();
+        for p in MailProvider::ALL {
+            if row.provider(p) != old.provider(p) {
+                health[p.index()] = Health::default();
+            }
+        }
+    }
+    shared.email.set_row(Some(row));
+    Ok(shared.email.status((shared.clock)()))
+}
+
+/// Lưu cấu hình chỉ dùng Resend (Resend bật, Brevo giữ nguyên): cách gọi gọn của test và các chỗ chỉ cần một dịch vụ.
 pub async fn set_settings(
     shared: &Shared,
     enabled: bool,
@@ -340,40 +630,19 @@ pub async fn set_settings(
     key: KeyChange,
     by: &str,
 ) -> Result<EmailStatus, SettingsError> {
-    let sender = sender.trim().to_string();
-    if !sender.is_empty() || enabled {
-        recover::check_from(&sender).map_err(SettingsError::Invalid)?;
-    }
-    let old_key = shared.email.row().map(|r| r.api_key).unwrap_or_default();
-    let api_key = match key {
-        KeyChange::Keep => old_key,
-        KeyChange::Clear => String::new(),
-        KeyChange::Set(k) => {
-            let k = k.trim().to_string();
-            recover::check_api_key(&k).map_err(SettingsError::Invalid)?;
-            k
-        }
-    };
-    if enabled && api_key.is_empty() {
-        return Err(SettingsError::Invalid(RecoverError::NoApiKey));
-    }
-    let row = EmailSettingsRow {
+    let change = SettingsChange {
         enabled,
-        api_key,
-        sender,
-        updated_at: (shared.clock)(),
-        updated_by: by.to_string(),
+        sender: sender.to_string(),
+        providers: vec![(MailProvider::Resend, ProviderChange { enabled: true, key })],
     };
-    shared.store.email_settings_set(row.clone()).await?;
-    shared.email.set_row(Some(row));
-    Ok(shared.email.status())
+    save_settings(shared, change, by).await
 }
 
 /// Thư thử không gửi được.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TestFailed {
     pub error: RecoverError,
-    /// Lời Resend trả (mã HTTP, câu báo), để quản trị viên sửa key hay tên miền; không có key trong đó.
+    /// Lời dịch vụ trả (mã HTTP, câu báo), để quản trị viên sửa key hay tên miền; không có key trong đó.
     pub detail: Option<String>,
 }
 
@@ -425,36 +694,53 @@ pub fn test_mail(to: &str) -> OutMail {
     )
 }
 
-/// Gửi một thư thử tới `to` bằng cấu hình đang lưu (không xét công tắc), để quản trị viên kiểm key và tên miền.
-pub async fn send_test(shared: &Shared, to: &str) -> Result<(), TestFailed> {
+/// Gửi một thư thử tới `to` bằng cấu hình đang lưu (không xét công tắc chung), để quản trị viên kiểm key và tên miền.
+/// `provider`: gửi qua đúng dịch vụ đó (có key là được, không cần đang bật); `None`: đi như thư thật, qua các dịch vụ
+/// đang bật. Trả dịch vụ đã nhận thư.
+pub async fn send_test(
+    shared: &Shared,
+    to: &str,
+    provider: Option<MailProvider>,
+) -> Result<Delivered, TestFailed> {
     let to = to.trim();
     if !recover::is_address(to) {
         return Err(RecoverError::TestToInvalid.into());
     }
-    let Some((key, from)) = shared.email.credentials() else {
-        let has_key = shared.email.status().has_key;
-        return Err(if has_key {
-            RecoverError::FromInvalid
-        } else {
-            RecoverError::NoApiKey
-        }
-        .into());
-    };
+    let email = &shared.email;
     let mail = test_mail(to);
-    shared
-        .email
-        .sender()
-        .send(&key, &from, &mail)
-        .await
-        .map_err(|e| {
-            tracing::warn!("[email] thư thử tới {to} không gửi được: {e}");
-            TestFailed {
-                error: RecoverError::SendFailed,
-                detail: Some(e),
+    let now = (shared.clock)();
+    let sent = match provider {
+        Some(p) => {
+            let Some(key) = email.key(p) else {
+                return Err(RecoverError::NoApiKey { provider: p }.into());
+            };
+            let Some(from) = email.from() else {
+                return Err(RecoverError::FromInvalid.into());
+            };
+            email
+                .send_via(p, (&key, &from), &mail, SEND_TIMEOUT, now)
+                .await
+                .map(|()| p)
+        }
+        None => {
+            if email.usable().is_empty() {
+                return Err(RecoverError::NoProvider.into());
             }
-        })?;
-    tracing::info!("[email] đã gửi thư thử tới {to}");
-    Ok(())
+            if email.from().is_none() {
+                return Err(RecoverError::FromInvalid.into());
+            }
+            email.deliver(&mail, now).await
+        }
+    };
+    let via = sent.map_err(|e| {
+        tracing::warn!("[email] thư thử tới {to} không gửi được: {e}");
+        TestFailed {
+            error: RecoverError::SendFailed,
+            detail: Some(e),
+        }
+    })?;
+    tracing::info!("[email] đã gửi thư thử tới {to} qua {}", via.name());
+    Ok(via)
 }
 
 /// Đã gửi mã.
@@ -531,7 +817,7 @@ pub fn ask_code(
     tokio::spawn(async move {
         match request_code(&shared, &name, now).await {
             Ok(_) => {}
-            // `request_code` đã ghi log khi Resend lỗi.
+            // `request_code` đã ghi log khi các dịch vụ gửi thư lỗi.
             Err(ForgotError::Recover(RecoverError::SendFailed)) => {}
             Err(ForgotError::Recover(e)) => {
                 tracing::info!("[quên mật khẩu] không gửi mã cho {name}: {e:?}");
@@ -547,21 +833,16 @@ pub fn ask_code(
     })
 }
 
-/// Gửi mã mới tới Gmail của tài khoản. Lần gửi tính vào giới hạn cả khi Resend lỗi (không cho gọi dồn). Trang web gọi
+/// Gửi mã mới tới Gmail của tài khoản. Lần gửi tính vào giới hạn cả khi gửi lỗi (không cho gọi dồn). Trang web gọi
 /// qua `ask_code` (không trả kết quả này cho người gọi).
 pub async fn request_code(
     shared: &Shared,
     username: &str,
     now: u64,
 ) -> Result<CodeSent, ForgotError> {
-    let Some((key, from)) = shared
-        .email
-        .enabled()
-        .then(|| shared.email.credentials())
-        .flatten()
-    else {
+    if !shared.email.enabled() {
         return Err(RecoverError::Off.into());
-    };
+    }
     let user = rules::normalize_username(username);
     if user.is_empty() {
         return Err(RecoverError::UsernameEmpty.into());
@@ -582,11 +863,13 @@ pub async fn request_code(
         codes.issue(&user, code_hash(&code), now)?;
     }
     let mail = code_mail(&email, &user, &code);
-    if let Err(e) = shared.email.sender().send(&key, &from, &mail).await {
-        tracing::warn!("[quên mật khẩu] không gửi được mã cho {user}: {e}");
-        return Err(RecoverError::SendFailed.into());
+    match shared.email.deliver(&mail, now).await {
+        Ok(via) => tracing::info!("[quên mật khẩu] đã gửi mã cho {user} qua {}", via.name()),
+        Err(e) => {
+            tracing::warn!("[quên mật khẩu] không gửi được mã cho {user}: {e}");
+            return Err(RecoverError::SendFailed.into());
+        }
     }
-    tracing::info!("[quên mật khẩu] đã gửi mã cho {user}");
     Ok(CodeSent {
         username: user,
         email: recover::mask_email(&email),

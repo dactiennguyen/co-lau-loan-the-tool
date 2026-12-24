@@ -30,16 +30,17 @@ export function useSaveRegisterGuard() {
 
 /**
  * Bản nháp của một tab (Đăng ký, Đăng nhập): hai tab sửa chung một bảng luật, mỗi tab vài ô. Nháp chỉ giữ các ô đã đổi,
- * nên lưu ở tab này không ghi đè ô vừa lưu ở tab kia.
+ * nên lưu ở tab này không ghi đè ô vừa lưu ở tab kia. `alsoDirty`: tab còn bản nháp khác (tab Đăng nhập có thêm nháp xác
+ * minh Gmail) thì truyền vào, vì router chỉ hỏi một lần khi rời trang.
  */
-export function useGuardDraft() {
+export function useGuardDraft(alsoDirty = false) {
   const q = useRegisterGuard()
   const save = useSaveRegisterGuard()
   const s = q.data
   const [patch, setPatch] = useState<Partial<RegisterGuardRules>>({})
   const rules = s ? { ...s.rules, ...patch } : undefined
   const dirty = !!s && !!rules && !sameGuardRules(rules, s.rules)
-  useLeaveGuard(dirty)
+  useLeaveGuard(dirty || alsoDirty)
   return {
     error: q.error,
     s,

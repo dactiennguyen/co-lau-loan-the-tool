@@ -316,3 +316,55 @@ fn accounts_with_todays_counts_stay_in_a_full_table() {
     plain.forget("nobody");
     assert!(plain.is_empty());
 }
+
+#[test]
+fn providers_have_stable_codes_and_names() {
+    for p in MailProvider::ALL {
+        assert_eq!(MailProvider::from_code(p.code()), Some(p));
+        assert_eq!(MailProvider::ALL[p.index()], p);
+    }
+    assert_eq!(MailProvider::Resend.code(), "resend");
+    assert_eq!(MailProvider::Brevo.name(), "Brevo");
+    assert_eq!(MailProvider::from_code("sendgrid"), None);
+}
+
+#[test]
+fn mails_rotate_over_the_usable_providers_and_a_failing_one_goes_last() {
+    use MailProvider::{Brevo, Resend};
+    let none = |_: MailProvider| false;
+    assert_eq!(send_order(&[], 3, none), vec![]);
+    // Một dịch vụ: thư nào cũng qua nó, kể cả khi nó đang bị xếp sau.
+    assert_eq!(send_order(&[Brevo], 0, none), vec![Brevo]);
+    assert_eq!(send_order(&[Brevo], 7, |_| true), vec![Brevo]);
+    // Hai dịch vụ: thư chẵn bắt đầu từ Resend, thư lẻ từ Brevo; dịch vụ kia là đường dự phòng.
+    assert_eq!(send_order(&[Resend, Brevo], 0, none), vec![Resend, Brevo]);
+    assert_eq!(send_order(&[Resend, Brevo], 1, none), vec![Brevo, Resend]);
+    assert_eq!(send_order(&[Resend, Brevo], 2, none), vec![Resend, Brevo]);
+    // Resend vừa lỗi: mọi thư thử Brevo trước, Resend vẫn còn đó làm dự phòng.
+    let resend_down = |p: MailProvider| p == Resend;
+    assert_eq!(
+        send_order(&[Resend, Brevo], 0, resend_down),
+        vec![Brevo, Resend]
+    );
+    assert_eq!(
+        send_order(&[Resend, Brevo], 1, resend_down),
+        vec![Brevo, Resend]
+    );
+    // Cả hai cùng lỗi: lại xoay vòng như thường.
+    assert_eq!(
+        send_order(&[Resend, Brevo], 1, |_| true),
+        vec![Brevo, Resend]
+    );
+}
+
+#[test]
+fn the_sender_splits_into_name_and_address() {
+    assert_eq!(
+        split_from("Thập Nhị Sứ Quân <no-reply@thapnhisuquan.com>"),
+        (Some("Thập Nhị Sứ Quân"), "no-reply@thapnhisuquan.com")
+    );
+    assert_eq!(
+        split_from(" no-reply@thapnhisuquan.com "),
+        (None, "no-reply@thapnhisuquan.com")
+    );
+}

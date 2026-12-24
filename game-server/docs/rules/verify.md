@@ -10,7 +10,8 @@ Code: luật ở `crates/core/src/verify/`, giữ mã và gửi thư ở `crates
 
 ## Cấu hình
 
-Tab riêng Hệ thống › Bảo vệ tài khoản › Xác minh Gmail, lưu một dòng `email_verify_settings` (migration 0070, JSON `VerifyRules`). Lưu có hiệu lực
+Trang quản trị Hệ thống › Bảo vệ tài khoản (công tắc và Chỉ nhắc / Bắt buộc ở tab Đăng nhập, các giới hạn và tra tài khoản ở tab
+Xác minh Gmail), lưu một dòng `email_verify_settings` (migration 0070, JSON `VerifyRules`). Lưu có hiệu lực
 ngay với lần đăng nhập sau; người đang chơi không bị đẩy ra.
 
 | Ô | Mặc định | Ngưỡng | |
@@ -100,9 +101,9 @@ Không đổi số giao thức.
   (`còn mã đã gửi` = 1). Server khởi động lại thì mã cũ mất, gửi mã mới.
 - Đăng ký trong game khi đang bắt buộc: tài khoản tạo xong nhưng kết nối chưa được vào game; người chơi đăng nhập và nhập mã.
 - Lần gửi bị từ chối (chưa hết giờ chờ, IP hay hòm đã đủ thư) không trừ lượt nào.
-- Resend lỗi hay hết hạn mức ngày thì người chưa xác minh không vào được khi đang Bắt buộc (log `[xác minh Gmail] không gửi được mã`):
+- Mọi dịch vụ gửi thư đang bật cùng lỗi hay hết hạn mức ngày (một bên lỗi thì thư tự chuyển sang bên kia: [recover.md](recover.md#dịch-vụ-gửi-thư)) thì người chưa xác minh không vào được khi đang Bắt buộc (log `[xác minh Gmail] không gửi được mã`):
   chuyển sang Chỉ nhắc hay đánh dấu tay tới khi gửi được.
-- Chờ Resend tối đa 8 giây vì client chỉ chờ 10 giây.
+- Chờ gửi thư tối đa 8 giây (tính cả lúc chuyển sang dịch vụ thứ hai) vì client chỉ chờ 10 giây.
 - EnterGame kiểm lại: bật bắt buộc, bỏ dấu hay đổi Gmail sau lúc đăng nhập thì kết nối đó cũng không vào được (Error "Hãy đăng nhập
   lại rồi nhập mã").
 - Lịch sử đăng nhập ghi kết quả `unverified` khi bị chặn.

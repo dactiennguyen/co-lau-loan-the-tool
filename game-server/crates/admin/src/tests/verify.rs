@@ -18,7 +18,11 @@ async fn the_page_needs_the_mail_settings_and_checks_numbers() {
     assert_eq!(r.status, StatusCode::BAD_REQUEST, "{}", r.text);
     assert!(r.text.contains("Gửi email"), "{}", r.text);
 
-    let mail = json!({ "enabled": true, "sender": "no-reply@thapnhisuquan.com", "apiKey": "re_test_123456789" });
+    let mail = json!({
+        "enabled": true,
+        "sender": "no-reply@thapnhisuquan.com",
+        "providers": [{ "provider": "resend", "enabled": true, "apiKey": "re_test_123456789" }],
+    });
     let r = put(&app, "/api/v1/admin/email-settings", mail).await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.text);
     let r = put(&app, PAGE, rules.clone()).await;

@@ -166,7 +166,7 @@ Gmail: [verify.md](verify.md#trên-web). Mọi đường dẫn cần cookie phi�
 | 409 | `verify*` khi đã xác minh rồi, hay Gmail đang dùng đã đủ số nick đã xác minh, hay tài khoản không có Gmail | — |
 | 429 | chưa hết `resendSecs` (`Retry-After`), hòm hay IP đủ thư mỗi giờ (`Retry-After`), sai mã quá nhiều, bảng mã đầy | — |
 | 429 | `email*` trong 24 giờ sau lần xác minh hay đổi gần nhất; `Retry-After` = số giờ còn lại × 3600 | — |
-| 502 | Resend không gửi được (tối đa chờ 8 giây) | — |
+| 502 | Mọi dịch vụ gửi thư đang bật đều không gửi được (tối đa chờ 8 giây) | — |
 | 503 | `verify*` khi xác minh đang tắt; `email*` khi Gửi email đang tắt | — |
 
 Đổi xong: phiên web giữ nguyên (token ký theo mật khẩu, không theo Gmail), Gmail mới là đã xác minh, mã cũ gửi tới hòm cũ hết

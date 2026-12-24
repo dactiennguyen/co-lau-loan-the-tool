@@ -4,6 +4,8 @@ use strum::EnumIter;
 
 use crate::action::Msg;
 
+use super::MailProvider;
+
 /// Lỗi cho người chơi (trang web) và cho quản trị viên (trang Gửi email).
 #[derive(Debug, Clone, PartialEq, Eq, EnumIter)]
 pub enum RecoverError {
@@ -19,7 +21,7 @@ pub enum RecoverError {
     },
     /// Bảng mã đầy (`CODES_MAX` tài khoản xin mã trong giờ): không nhận tài khoản mới cho tới khi có dòng hết hạn.
     Busy,
-    /// Resend từ chối hay không trả lời.
+    /// Mọi dịch vụ gửi thư đang bật đều từ chối hay không trả lời.
     SendFailed,
     CodeEmpty,
     CodeWrong,
@@ -37,8 +39,12 @@ pub enum RecoverError {
         max: usize,
     },
     ApiKeyChars,
-    /// Bật gửi khi chưa có key.
-    NoApiKey,
+    /// Bật một dịch vụ (hay gửi thử qua nó) khi chưa có key của nó.
+    NoApiKey {
+        provider: MailProvider,
+    },
+    /// Bật gửi thư (hay gửi thử) khi chưa bật dịch vụ nào.
+    NoProvider,
     FromInvalid,
     /// Gửi thử tới địa chỉ sai.
     TestToInvalid,
@@ -62,7 +68,8 @@ impl Msg for RecoverError {
             Self::Busy => "recover.busy",
             Self::ApiKeyLength { .. } => "recover.api_key_length",
             Self::ApiKeyChars => "recover.api_key_chars",
-            Self::NoApiKey => "recover.no_api_key",
+            Self::NoApiKey { .. } => "recover.no_api_key",
+            Self::NoProvider => "recover.no_provider",
             Self::FromInvalid => "recover.from_invalid",
             Self::TestToInvalid => "recover.test_to_invalid",
         }
@@ -75,6 +82,7 @@ impl Msg for RecoverError {
             Self::ApiKeyLength { min, max } => {
                 vec![("min", min.to_string()), ("max", max.to_string())]
             }
+            Self::NoApiKey { provider } => vec![("provider", provider.name().to_string())],
             _ => vec![],
         }
     }

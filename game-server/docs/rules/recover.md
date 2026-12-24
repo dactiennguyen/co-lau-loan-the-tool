@@ -1,7 +1,8 @@
 # Quên mật khẩu qua Gmail
 
 Người chơi quên mật khẩu tự lấy lại trên trang web (`/quen-mat-khau`): nhập tên tài khoản, nhận mã 6 số ở Gmail đã khai lúc
-đăng ký, nhập mã cùng mật khẩu mới. Game gốc không có; chủ game chọn (12/12), gửi thư qua [Resend](https://resend.com).
+đăng ký, nhập mã cùng mật khẩu mới. Game gốc không có; chủ game chọn (12/12), gửi thư qua [Resend](https://resend.com); từ 24/12 thêm [Brevo](https://www.brevo.com) làm
+dịch vụ thứ hai ([Dịch vụ gửi thư](#dịch-vụ-gửi-thư)).
 Chữ "Quên mật khẩu?" ở màn Đăng nhập trong game mở trang này (`NetConfig.WebBase + ForgotPath`: bản production mở
 `https://thapnhisuquan.com/quen-mat-khau`, bản dev và Editor mở `https://dev.thapnhisuquan.com/quen-mat-khau`).
 
@@ -11,20 +12,44 @@ quản trị ở `crates/admin/src/email.rs` ([admin.md](admin.md#gửi-email)).
 
 ## Cấu hình (trang quản trị)
 
-Menu Hệ thống → Gửi email, chỉ Super admin (quyền `accounts`):
+Menu Hệ thống → Bảo vệ tài khoản → tab Gửi email, chỉ Super admin (quyền `accounts`):
 
-- **Công tắc** bật/tắt Quên mật khẩu. Tắt thì trang web báo "Chức năng quên mật khẩu đang tắt, hãy liên hệ quản trị viên"
-  (503); mã đã gửi trước đó vẫn đặt lại được tới hết hạn.
-- **Key Resend** (`re_…`, 10–200 ký tự ASCII không dấu cách). Server phải giữ key nguyên văn để gọi Resend (khác khoá
-  webhook ủng hộ chỉ giữ băm); trang quản trị và lịch sử thao tác chỉ thấy 4 ký tự cuối. Để trống khi lưu là giữ key cũ.
-- **Địa chỉ gửi**: `no-reply@tên-miền` hay `Tên <no-reply@tên-miền>`; tên miền phải đã xác minh trên Resend (bản ghi DNS do
-  chủ game tự thêm).
-- **Gửi thử** tới một địa chỉ bằng key và địa chỉ gửi đang lưu, cả khi công tắc tắt. Resend từ chối thì trang hiện lời
-  Resend trả (mã HTTP, câu báo; ví dụ tên miền chưa xác minh).
-- Bật cần có key và địa chỉ gửi đúng. Lưu có hiệu lực ngay, không cần khởi động lại.
+- **Công tắc chung** bật/tắt Quên mật khẩu. Tắt thì trang web báo "Chức năng quên mật khẩu đang tắt, hãy liên hệ quản trị
+  viên" (503); mã đã gửi trước đó vẫn đặt lại được tới hết hạn.
+- **Địa chỉ gửi**, chung cho mọi dịch vụ: `no-reply@tên-miền` hay `Tên <no-reply@tên-miền>`; tên miền phải đã xác minh
+  trên từng dịch vụ đang bật (bản ghi DNS do chủ game tự thêm; hai dịch vụ dùng chung một tên miền được vì mỗi bên ký thư
+  bằng bản ghi riêng).
+- **Dịch vụ gửi thư**: Resend và Brevo, mỗi dịch vụ một **công tắc** và một **key** (10–200 ký tự ASCII không dấu cách;
+  key Resend dạng `re_…`, key Brevo dạng `xkeysib-…`). Server phải giữ key nguyên văn để gọi dịch vụ (khác khoá webhook
+  ủng hộ chỉ giữ băm); trang quản trị và lịch sử thao tác chỉ thấy 4 ký tự cuối. Để trống khi lưu là giữ key cũ. Tắt
+  công tắc của một dịch vụ thì key của nó vẫn giữ.
+- **Gửi thử** tới một địa chỉ bằng key và địa chỉ gửi đang lưu, cả khi công tắc chung tắt: qua đúng một dịch vụ (có key là
+  thử được, không cần đang bật) hay đi như thư thật. Dịch vụ từ chối thì trang hiện lời nó trả (mã HTTP, câu báo; ví dụ
+  tên miền chưa xác minh).
+- Dịch vụ bật cần có key của nó (`NoApiKey {provider}`); công tắc chung bật cần địa chỉ gửi đúng và ít nhất một dịch vụ
+  bật (`NoProvider`). Lưu có hiệu lực ngay, không cần khởi động lại.
 
-Lưu một dòng bảng `email_settings` (migration 0066: `enabled, api_key, sender, updated_at, updated_by`), nạp lúc khởi
-động (`Shared::apply_saved`). Không có dòng là chưa cấu hình (tắt). Không nằm trong khoá cấu hình (`/config`) nên không
+### Dịch vụ gửi thư
+
+Gửi thư chạy khi công tắc chung bật, có địa chỉ gửi đúng và ít nhất một dịch vụ đang bật có key (`Email::enabled`). Mỗi
+thư (mã Quên mật khẩu, mã xác minh Gmail, thư thử "như thư thật") đi qua `Email::deliver`:
+
+1. **Chia lần lượt.** Bật một dịch vụ thì mọi thư qua nó. Bật cả hai thì thư xoay vòng: thư này bắt đầu từ Resend, thư
+   sau từ Brevo (`recover::send_order`), để hạn mức miễn phí của hai bên cùng được dùng.
+2. **Lỗi thì chuyển.** Dịch vụ được thử trước từ chối (hết hạn mức, sai key, tên miền chưa xác minh) hay không trả lời
+   trong 4 giây (`FALLBACK_AFTER`) thì thư đó gửi lại ngay qua dịch vụ còn lại (dịch vụ thử cuối được chờ tới 15 giây).
+   Người chơi chỉ nhận lỗi `SendFailed` khi **mọi** dịch vụ đang bật đều không nhận thư.
+   Dịch vụ trả lời chậm hơn 4 giây mà thật ra đã nhận thư thì người chơi nhận hai thư cùng một mã: không sao, mã vẫn dùng
+   được một lần.
+3. **Dịch vụ vừa lỗi bị xếp sau 10 phút** (`PROVIDER_PAUSE_MS`): trong lúc đó thư nào cũng thử dịch vụ kia trước, nên
+   không tốn một lượt gọi hỏng cho mỗi thư khi một bên đã hết hạn mức. Nó vẫn là đường dự phòng: dịch vụ kia lỗi thì thử
+   lại nó. Gửi được một thư qua nó, hay quản trị viên lưu lại công tắc hoặc key của nó, thì nó về bình thường.
+
+Trạng thái xếp sau và lời lỗi gần nhất của từng dịch vụ chỉ nằm trong bộ nhớ (khởi động lại thì mọi dịch vụ lại bình
+thường) và hiện trên trang quản trị. Server không đếm hạn mức của dịch vụ: nó chỉ biết dịch vụ từ chối.
+
+Lưu một dòng bảng `email_settings` (`enabled, sender, resend_enabled, resend_api_key, brevo_enabled, brevo_api_key,
+updated_at, updated_by`), nạp lúc khởi động (`Shared::apply_saved`). Không có dòng là chưa cấu hình (tắt). Không nằm trong khoá cấu hình (`/config`) nên không
 có trong bản xuất TOML hay lịch sử phiên bản cấu hình.
 
 ## Xin mã
@@ -36,7 +61,7 @@ ngay, luôn là `{username, resendAfter}` (200):
 2. Tên chuẩn hoá như đăng nhập (chữ thường, bỏ khoảng trắng hai đầu); rỗng → `UsernameEmpty`.
 3. Mỗi IP xin tối đa 5 lần mỗi giờ (`SENDS_PER_IP_HOUR`; IPv6 tính theo /64; tên nào cũng tính, có tài khoản hay không;
    loopback không tính) → `IpLimited {minutes}` (429, header `Retry-After`). Một máy vì vậy không đốt hết số thư của
-   Resend. Bảng đếm giữ tối đa 10.000 IP còn lượt trong giờ; bảng **đầy** (có kẻ đổi IP liên tục) mà IP đang gọi chưa
+   dịch vụ gửi thư. Bảng đếm giữ tối đa 10.000 IP còn lượt trong giờ; bảng **đầy** (có kẻ đổi IP liên tục) mà IP đang gọi chưa
    có dòng thì cũng `IpLimited {60}`: không gửi thư nào mà không đếm được. IP đã có dòng vẫn theo số lượt của mình; qua
    một giờ bảng tự dọn.
 
@@ -52,10 +77,10 @@ nhau theo tài khoản (mục [Còn hở](#còn-hở)).
 6. Giới hạn mỗi tài khoản: hai lần gửi cách nhau ít nhất 60 giây (`RESEND_MS`), tối đa 5 thư mỗi giờ (`SENDS_PER_HOUR`) →
    `TooSoon {secs}` (log; mã đã gửi còn dùng được tới hết hạn). Tối đa 10 mã mỗi ngày (`SENDS_PER_DAY`), và tài khoản đã
    nhập sai mã 20 lần trong ngày (`WRONG_PER_DAY`, mục Đặt lại) thì không được gửi mã nữa → `DayLimit` (log). Ngày tính
-   theo giờ Việt Nam (`vn_day`), sang ngày thì đếm lại. Lần gửi lỗi vẫn tính, để không gọi dồn Resend.
+   theo giờ Việt Nam (`vn_day`), sang ngày thì đếm lại. Lần gửi lỗi vẫn tính, để không gọi dồn dịch vụ gửi thư.
 7. Mã 6 số ngẫu nhiên đều (`recover::new_code`, bỏ phần đuôi lệch), mã mới thay mã cũ. Thư gửi tới Gmail của tài khoản:
    tiêu đề "Mã đặt lại mật khẩu Thập Nhị Sứ Quân", thân có tên tài khoản, mã, hạn 15 phút, câu "bỏ qua nếu không xin".
-   Resend lỗi hay không trả lời trong 15 giây → `SendFailed` (log).
+   Mọi dịch vụ đang bật đều lỗi hay không trả lời ([Dịch vụ gửi thư](#dịch-vụ-gửi-thư)) → `SendFailed` (log).
 
 Trang web báo "Nếu tài khoản … có Gmail đã đăng ký, mã 6 số đã được gửi tới Gmail đó", tự đếm `resendAfter` giây trước khi
 cho bấm Gửi lại mã, và nhắc xem Thư rác, kiểm lại tên tài khoản.
@@ -139,5 +164,5 @@ Trang quản trị: `ApiKeyLength`, `ApiKeyChars`, `NoApiKey` (bật khi chưa c
 ## Số [project đặt]
 
 Mã 6 số, hạn 15 phút, gửi lại sau 60 giây, 5 thư mỗi giờ và 10 thư mỗi ngày mỗi tài khoản, sai 5 lần thì bỏ mã, sai 20
-lần trong ngày thì khoá đặt lại tới hôm sau, mỗi IP xin 5 lần mỗi giờ, chờ Resend 15 giây. Là hằng số trong
+lần trong ngày thì khoá đặt lại tới hôm sau, mỗi IP xin 5 lần mỗi giờ, chờ dịch vụ gửi thư 15 giây (4 giây khi còn dịch vụ khác để chuyển). Là hằng số trong
 `crates/core/src/recover/mod.rs` (không sửa trên trang quản trị, như các số cũ).

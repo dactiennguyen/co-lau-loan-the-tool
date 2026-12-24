@@ -236,22 +236,28 @@ Người chơi có Gmail tự lấy lại mật khẩu trên web ([Quên mật k
 
 ## Gửi email
 
-Menu Hệ thống → Bảo vệ tài khoản → tab Gửi email (chỉ Super admin, quyền `accounts`): công tắc Quên mật khẩu, key Resend, địa chỉ gửi, gửi thư
-thử ([recover.md](recover.md#cấu-hình-trang-quản-trị)).
+Menu Hệ thống → Bảo vệ tài khoản → tab Gửi email (chỉ Super admin, quyền `accounts`): công tắc Quên mật khẩu, địa chỉ gửi, hai dịch vụ gửi thư Resend và
+Brevo (mỗi dịch vụ một công tắc và một key), gửi thư thử ([recover.md](recover.md#cấu-hình-trang-quản-trị)). Bật cả hai thì
+thư chia lần lượt và dịch vụ lỗi thì chuyển sang dịch vụ kia ([recover.md](recover.md#dịch-vụ-gửi-thư)).
 
 | | Request | `data` |
 |---|---|---|
-| `GET /email-settings` | | `{enabled, active, sender, hasKey, keyHint, updatedAt, updatedBy, keyMin, keyMax, codeMinutes, resendSecs, sendsPerHour}`; `active` = công tắc bật và có đủ key, địa chỉ gửi; key không bao giờ trả về, chỉ `keyHint` (4 ký tự cuối) |
-| `PUT /email-settings` | `{enabled, sender, apiKey?}` (`apiKey` không gửi hay null: giữ key cũ; `""`: xoá) | như trên; 400 khi bật mà chưa có key, địa chỉ gửi sai dạng, key sai độ dài hay có dấu cách. Có hiệu lực ngay |
-| `POST /email-settings/test` | `{to}` | `{to}`; gửi thư thử bằng cấu hình đang lưu, cả khi công tắc tắt; 400 khi chưa có key, địa chỉ sai, Resend từ chối (`details.resend`: mã HTTP và lời Resend trả) |
+| `GET /email-settings` | | `{enabled, active, sender, providers, pauseMinutes, updatedAt, updatedBy, keyMin, keyMax, codeMinutes, resendSecs, sendsPerHour}`; `providers` luôn đủ hai dòng theo thứ tự Resend, Brevo: `{provider, name, enabled, hasKey, keyHint, pausedSecs, lastError}` (`provider` là `resend` hay `brevo`; `pausedSecs` > 0: vừa lỗi, đang bị xếp sau; `lastError`: lời dịch vụ trả ở lần lỗi gần nhất); `active` = công tắc chung bật, có địa chỉ gửi và ít nhất một dịch vụ bật có key; key không bao giờ trả về, chỉ `keyHint` (4 ký tự cuối) |
+| `PUT /email-settings` | `{enabled, sender, providers?: [{provider, enabled, apiKey?}]}` (`apiKey` không gửi hay null: giữ key cũ; `""`: xoá; dịch vụ không có trong `providers` thì giữ nguyên) | như trên; 400 khi bật một dịch vụ chưa có key, bật công tắc chung mà chưa bật dịch vụ nào, địa chỉ gửi sai dạng, key sai độ dài hay có dấu cách. Có hiệu lực ngay |
+| `POST /email-settings/test` | `{to, provider?}` (`provider` không gửi hay null: đi như thư thật) | `{to, provider}` (dịch vụ đã nhận thư); gửi thư thử bằng cấu hình đang lưu, cả khi công tắc chung tắt, và qua một dịch vụ đang tắt nếu nó có key; 400 khi chưa có key, chưa bật dịch vụ nào, địa chỉ sai, dịch vụ từ chối (`details.reply`: mã HTTP và lời dịch vụ trả) |
 
-Lịch sử thao tác: `email.settings` (`request.apiKey` là `keep`, `clear`, `invalid` hay `{hint}`: không ghi key) và
-`email.test` (`{to}`).
+Lịch sử thao tác: `email.settings` (`request.providers[].apiKey` là `keep`, `clear`, `invalid` hay `{hint}`: không ghi
+key) và `email.test` (`{to, provider}`).
 
 ## Xác minh Gmail
 
-Menu Hệ thống → Bảo vệ tài khoản → tab Xác minh Gmail (chỉ Super admin, quyền `accounts`): luật hỏi mã lúc đăng nhập game ([verify.md](verify.md)), tra
-và đánh dấu một tài khoản.
+Menu Hệ thống → Bảo vệ tài khoản (chỉ Super admin, quyền `accounts`), luật hỏi mã lúc đăng nhập game ([verify.md](verify.md))
+chia hai tab, chung một bảng luật `email-verify` (nháp mỗi tab chỉ giữ ô vừa đổi, như hai tab của Chống lập nick):
+
+- Tab **Đăng nhập**: công tắc "Bật xác minh Gmail khi đăng nhập" (`enabled`) và Chỉ nhắc / Bắt buộc (`required`), nằm cùng
+  captcha đăng nhập và chặn dò mật khẩu. Nút Lưu của tab gửi bảng nào có ô đổi (`email-verify`, `register-guard`, hay cả hai).
+- Tab **Xác minh Gmail**: các giới hạn (số nick mỗi Gmail, hạn mã, số lần sai, gửi lại, số thư mỗi giờ), tra và đánh dấu
+  một tài khoản.
 
 | | Request | `data` |
 |---|---|---|
@@ -270,8 +276,9 @@ ghi đè ô vừa lưu ở tab kia. Tab Đăng ký: Captcha khi đăng ký, Ản
 Giới hạn nick mới; cột phải có số nick lập trong 1 giờ qua và số nick mỗi Gmail (sửa ở tab Xác minh Gmail). Tab Đăng nhập:
 Captcha khi đăng nhập (`captchaLoginGame`, `captchaLoginWeb`, `loginWhen`, `loginFailsAfter`; mặc định tắt), Ảnh mã, Chặn dò
 mật khẩu (`loginIpFails`, `loginAccountFails`, `loginLockMinutes`; mặc định 30 lần sai mỗi IP, 10 lần sai mỗi tài khoản
-trong 15 phút, luôn chạy, 0 là tắt giới hạn đó: [register-guard.md](register-guard.md#chặn-dò-mật-khẩu)); cột phải nhắc
-bước mã Gmail khi đăng nhập đang bật hay tắt. Ảnh mã (số ký tự, hạn) dùng chung nên hiện ở cả hai tab. Lịch sử thao tác:
+trong 15 phút, luôn chạy, 0 là tắt giới hạn đó: [register-guard.md](register-guard.md#chặn-dò-mật-khẩu)); đứng đầu tab là thẻ
+Xác minh Gmail khi đăng nhập game (công tắc và Chỉ nhắc / Bắt buộc của [Xác minh Gmail](#xác-minh-gmail)), cột phải có
+số tài khoản đã xác minh. Ảnh mã (số ký tự, hạn) dùng chung nên hiện ở cả hai tab. Lịch sử thao tác:
 `register_guard.settings`.
 
 | | Request | `data` |

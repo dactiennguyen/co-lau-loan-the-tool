@@ -1,18 +1,20 @@
-//! Cấu hình gửi email của `PgStore` (`crate::email`, migration 0066) và xác minh Gmail (migration 0070).
+//! Cấu hình gửi email của `PgStore` (`crate::email`, bảng `email_settings`) và xác minh Gmail (`email_verify_settings`).
 
 use sqlx::Row as _;
 
 use super::{add_account, backend, big, PgStore};
 use crate::{
-    BoxFuture, EmailSettingsRow, EmailStore, StoreError, VerifiedGmail, VerifyCounts, VerifySaved,
-    VerifySettingsRow,
+    BoxFuture, EmailSettingsRow, EmailStore, ProviderRow, StoreError, VerifiedGmail, VerifyCounts,
+    VerifySaved, VerifySettingsRow,
 };
 
 impl EmailStore for PgStore {
     fn email_settings(&self) -> BoxFuture<'_, Result<Option<EmailSettingsRow>, StoreError>> {
         Box::pin(async move {
             let Some(r) = sqlx::query(
-                "SELECT enabled, api_key, sender, updated_at, updated_by FROM email_settings WHERE id = 1",
+                "SELECT enabled, sender, resend_enabled, resend_api_key, brevo_enabled, brevo_api_key,
+                        updated_at, updated_by
+                 FROM email_settings WHERE id = 1",
             )
             .fetch_optional(self.pool())
             .await
@@ -22,8 +24,15 @@ impl EmailStore for PgStore {
             };
             Ok(Some(EmailSettingsRow {
                 enabled: r.try_get("enabled").map_err(backend)?,
-                api_key: r.try_get("api_key").map_err(backend)?,
                 sender: r.try_get("sender").map_err(backend)?,
+                resend: ProviderRow {
+                    enabled: r.try_get("resend_enabled").map_err(backend)?,
+                    api_key: r.try_get("resend_api_key").map_err(backend)?,
+                },
+                brevo: ProviderRow {
+                    enabled: r.try_get("brevo_enabled").map_err(backend)?,
+                    api_key: r.try_get("brevo_api_key").map_err(backend)?,
+                },
                 updated_at: r.try_get::<i64, _>("updated_at").map_err(backend)?.max(0) as u64,
                 updated_by: r.try_get("updated_by").map_err(backend)?,
             }))
@@ -33,15 +42,20 @@ impl EmailStore for PgStore {
     fn email_settings_set(&self, row: EmailSettingsRow) -> BoxFuture<'_, Result<(), StoreError>> {
         Box::pin(async move {
             sqlx::query(
-                "INSERT INTO email_settings (id, enabled, api_key, sender, updated_at, updated_by)
-                 VALUES (1, $1, $2, $3, $4, $5)
-                 ON CONFLICT (id) DO UPDATE SET enabled = EXCLUDED.enabled, api_key = EXCLUDED.api_key,
-                     sender = EXCLUDED.sender, updated_at = EXCLUDED.updated_at,
-                     updated_by = EXCLUDED.updated_by",
+                "INSERT INTO email_settings (id, enabled, sender, resend_enabled, resend_api_key,
+                     brevo_enabled, brevo_api_key, updated_at, updated_by)
+                 VALUES (1, $1, $2, $3, $4, $5, $6, $7, $8)
+                 ON CONFLICT (id) DO UPDATE SET enabled = EXCLUDED.enabled, sender = EXCLUDED.sender,
+                     resend_enabled = EXCLUDED.resend_enabled, resend_api_key = EXCLUDED.resend_api_key,
+                     brevo_enabled = EXCLUDED.brevo_enabled, brevo_api_key = EXCLUDED.brevo_api_key,
+                     updated_at = EXCLUDED.updated_at, updated_by = EXCLUDED.updated_by",
             )
             .bind(row.enabled)
-            .bind(&row.api_key)
             .bind(&row.sender)
+            .bind(row.resend.enabled)
+            .bind(&row.resend.api_key)
+            .bind(row.brevo.enabled)
+            .bind(&row.brevo.api_key)
             .bind(big(row.updated_at))
             .bind(&row.updated_by)
             .execute(self.pool())

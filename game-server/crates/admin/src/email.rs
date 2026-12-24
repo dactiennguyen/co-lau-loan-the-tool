@@ -1,13 +1,17 @@
-//! Gửi email (Resend) cho Quên mật khẩu (docs/rules/recover.md, docs/rules/admin.md#gửi-email): công tắc, key, địa chỉ
-//! gửi, gửi thử. Key không bao giờ trả về (chỉ vài ký tự cuối), lịch sử thao tác cũng chỉ ghi vài ký tự cuối.
+//! Gửi email (Resend, Brevo) cho Quên mật khẩu và xác minh Gmail (docs/rules/recover.md, docs/rules/admin.md#gửi-email):
+//! công tắc chung, địa chỉ gửi, công tắc và key của từng dịch vụ, gửi thử. Key không bao giờ trả về (chỉ vài ký tự cuối),
+//! lịch sử thao tác cũng chỉ ghi vài ký tự cuối.
 
 use axum::extract::State;
 use axum::{Extension, Json};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
-use game_core::recover::{self, RecoverError};
-use game_server::email::{self, EmailStatus, KeyChange, SettingsError};
+use game_core::common::time::MINUTE_MS;
+use game_core::recover::{self, MailProvider, RecoverError};
+use game_server::email::{
+    self, EmailStatus, KeyChange, ProviderChange, SettingsChange, SettingsError,
+};
 
 use super::actions::done;
 use super::api::{ApiErrorBody, ApiResponse};
@@ -19,18 +23,63 @@ fn err(e: RecoverError) -> ApiError {
     ApiError::new(ErrorCode::Invalid, &e)
 }
 
+/// Mã dịch vụ gửi thư trong API (`core::recover::MailProvider`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum ProviderCode {
+    Resend,
+    Brevo,
+}
+
+impl From<ProviderCode> for MailProvider {
+    fn from(c: ProviderCode) -> Self {
+        match c {
+            ProviderCode::Resend => Self::Resend,
+            ProviderCode::Brevo => Self::Brevo,
+        }
+    }
+}
+
+impl From<MailProvider> for ProviderCode {
+    fn from(p: MailProvider) -> Self {
+        match p {
+            MailProvider::Resend => Self::Resend,
+            MailProvider::Brevo => Self::Brevo,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
-pub struct EmailSettingsOut {
-    /// Công tắc gửi thư.
+pub struct EmailProviderOut {
+    pub provider: ProviderCode,
+    /// Tên riêng của dịch vụ.
+    #[schema(example = "Resend")]
+    pub name: String,
+    /// Công tắc của dịch vụ.
     pub enabled: bool,
-    /// Quên mật khẩu đang chạy thật: công tắc bật và có đủ key, địa chỉ gửi.
-    pub active: bool,
-    #[schema(example = "Thập Nhị Sứ Quân <no-reply@thapnhisuquan.com>")]
-    pub sender: String,
     pub has_key: bool,
     /// Vài ký tự cuối của key (server không trả key).
     pub key_hint: Option<String>,
+    /// Giây còn bị xếp sau các dịch vụ khác vì vừa lỗi; 0: đang gửi bình thường.
+    pub paused_secs: u64,
+    /// Lời dịch vụ trả ở lần lỗi gần nhất (không có key); gửi được một thư thì hết.
+    pub last_error: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct EmailSettingsOut {
+    /// Công tắc chung của gửi thư.
+    pub enabled: bool,
+    /// Gửi thư đang chạy thật: công tắc chung bật, có địa chỉ gửi và ít nhất một dịch vụ đang bật có key.
+    pub active: bool,
+    #[schema(example = "Thập Nhị Sứ Quân <no-reply@thapnhisuquan.com>")]
+    pub sender: String,
+    /// Mọi dịch vụ, theo thứ tự cố định. Bật nhiều dịch vụ thì thư chia lần lượt, dịch vụ lỗi thì chuyển sang dịch vụ kia.
+    pub providers: Vec<EmailProviderOut>,
+    /// Dịch vụ vừa lỗi bị xếp sau trong chừng này phút.
+    pub pause_minutes: u64,
     pub updated_at: Option<u64>,
     pub updated_by: Option<String>,
     pub key_min: usize,
@@ -46,8 +95,20 @@ fn out(a: &Admin, s: EmailStatus) -> EmailSettingsOut {
         active: a.shared.email.enabled(),
         enabled: s.enabled,
         sender: s.sender,
-        has_key: s.has_key,
-        key_hint: s.key_hint,
+        providers: s
+            .providers
+            .into_iter()
+            .map(|p| EmailProviderOut {
+                provider: p.provider.into(),
+                name: p.provider.name().to_string(),
+                enabled: p.enabled,
+                has_key: p.has_key,
+                key_hint: p.key_hint,
+                paused_secs: p.paused_secs,
+                last_error: p.last_error,
+            })
+            .collect(),
+        pause_minutes: recover::PROVIDER_PAUSE_MS / MINUTE_MS,
         updated_at: s.updated_at,
         updated_by: s.updated_by,
         key_min: recover::API_KEY_MIN,
@@ -62,54 +123,87 @@ fn out(a: &Admin, s: EmailStatus) -> EmailSettingsOut {
 #[utoipa::path(get, path = "/email-settings", tag = "Hệ thống",
     responses((status = 200, body = ApiResponse<EmailSettingsOut>)))]
 pub(crate) async fn get(State(a): State<Admin>) -> ApiResult<EmailSettingsOut> {
-    Ok(Json(out(&a, a.shared.email.status())))
+    let now = (a.shared.clock)();
+    Ok(Json(out(&a, a.shared.email.status(now))))
+}
+
+#[derive(Deserialize, ToSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub(crate) struct EmailProviderReq {
+    provider: ProviderCode,
+    enabled: bool,
+    /// Key mới; không gửi hay null: giữ key cũ; chuỗi rỗng: xoá key.
+    #[serde(default)]
+    api_key: Option<String>,
 }
 
 #[derive(Deserialize, ToSchema)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub(crate) struct EmailSettingsReq {
     enabled: bool,
-    /// `no-reply@tên-miền` hay `Tên <no-reply@tên-miền>`; tên miền phải đã xác minh trên Resend.
+    /// `no-reply@tên-miền` hay `Tên <no-reply@tên-miền>`; tên miền phải đã xác minh trên mọi dịch vụ đang bật.
     #[serde(default)]
     sender: String,
-    /// Key mới; không gửi hay null: giữ key cũ; chuỗi rỗng: xoá key.
+    /// Dịch vụ không có trong danh sách thì giữ nguyên công tắc và key.
     #[serde(default)]
-    api_key: Option<String>,
+    providers: Vec<EmailProviderReq>,
 }
 
-/// Lưu cấu hình; có hiệu lực ngay. Bật cần có key và địa chỉ gửi đúng.
+/// Lưu cấu hình; có hiệu lực ngay. Dịch vụ bật cần có key; công tắc chung bật cần địa chỉ gửi đúng và ít nhất một dịch vụ bật.
 #[utoipa::path(put, path = "/email-settings", tag = "Hệ thống",
     request_body = EmailSettingsReq,
     responses(
         (status = 200, body = ApiResponse<EmailSettingsOut>),
-        (status = 400, description = "Key hay địa chỉ gửi sai, bật khi chưa có key", body = ApiErrorBody),
+        (status = 400, description = "Key hay địa chỉ gửi sai, bật dịch vụ chưa có key, bật gửi thư khi chưa bật dịch vụ nào", body = ApiErrorBody),
     ))]
 pub(crate) async fn set(
     State(a): State<Admin>,
     Extension(actor): Extension<Actor>,
     Body(req): Body<EmailSettingsReq>,
 ) -> ApiResult<EmailSettingsOut> {
-    let key = match req.api_key.as_deref().map(str::trim) {
-        None => KeyChange::Keep,
-        Some("") => KeyChange::Clear,
-        Some(k) => KeyChange::Set(k.to_string()),
-    };
-    // Không ghi key vào lịch sử thao tác, chỉ vài ký tự cuối khi key hợp lệ.
-    let key_log = match &key {
-        KeyChange::Keep => serde_json::json!("keep"),
-        KeyChange::Clear => serde_json::json!("clear"),
-        KeyChange::Set(k) if recover::check_api_key(k).is_ok() => {
-            serde_json::json!({ "hint": recover::api_key_hint(k) })
-        }
-        KeyChange::Set(_) => serde_json::json!("invalid"),
-    };
+    let mut providers = Vec::new();
+    let mut log = Vec::new();
+    for p in req.providers {
+        let key = match p.api_key.as_deref().map(str::trim) {
+            None => KeyChange::Keep,
+            Some("") => KeyChange::Clear,
+            Some(k) => KeyChange::Set(k.to_string()),
+        };
+        // Không ghi key vào lịch sử thao tác, chỉ vài ký tự cuối khi key hợp lệ.
+        let key_log = match &key {
+            KeyChange::Keep => serde_json::json!("keep"),
+            KeyChange::Clear => serde_json::json!("clear"),
+            KeyChange::Set(k) if recover::check_api_key(k).is_ok() => {
+                serde_json::json!({ "hint": recover::api_key_hint(k) })
+            }
+            KeyChange::Set(_) => serde_json::json!("invalid"),
+        };
+        let provider: MailProvider = p.provider.into();
+        log.push(serde_json::json!({
+            "provider": provider.code(),
+            "enabled": p.enabled,
+            "apiKey": key_log,
+        }));
+        providers.push((
+            provider,
+            ProviderChange {
+                enabled: p.enabled,
+                key,
+            },
+        ));
+    }
     let request = serde_json::json!({
         "enabled": req.enabled,
         "sender": req.sender.trim(),
-        "apiKey": key_log,
+        "providers": log,
     });
+    let change = SettingsChange {
+        enabled: req.enabled,
+        sender: req.sender,
+        providers,
+    };
     let r = async {
-        match email::set_settings(&a.shared, req.enabled, &req.sender, key, &actor.0).await {
+        match email::save_settings(&a.shared, change, &actor.0).await {
             Ok(s) => Ok(out(&a, s)),
             Err(SettingsError::Invalid(e)) => Err(err(e)),
             Err(SettingsError::Store(e)) => Err(e.into()),
@@ -124,19 +218,24 @@ pub(crate) async fn set(
 pub(crate) struct EmailTestReq {
     /// Địa chỉ nhận thư thử.
     to: String,
+    /// Gửi qua đúng dịch vụ này (có key là được, không cần đang bật); không gửi hay null: đi như thư thật.
+    #[serde(default)]
+    provider: Option<ProviderCode>,
 }
 
 #[derive(Debug, Clone, Serialize, ToSchema)]
 pub struct EmailTestOut {
     pub to: String,
+    /// Dịch vụ đã nhận thư.
+    pub provider: ProviderCode,
 }
 
-/// Gửi một thư thử bằng key và địa chỉ gửi đang lưu (cả khi công tắc tắt), để kiểm key và tên miền trên Resend.
+/// Gửi một thư thử bằng key và địa chỉ gửi đang lưu (cả khi công tắc chung tắt), để kiểm key và tên miền của từng dịch vụ.
 #[utoipa::path(post, path = "/email-settings/test", tag = "Hệ thống",
     request_body = EmailTestReq,
     responses(
         (status = 200, body = ApiResponse<EmailTestOut>),
-        (status = 400, description = "Chưa có key, địa chỉ sai, Resend từ chối (`details.resend`: lời Resend trả)", body = ApiErrorBody),
+        (status = 400, description = "Chưa có key, chưa bật dịch vụ nào, địa chỉ sai, dịch vụ từ chối (`details.reply`: lời dịch vụ trả)", body = ApiErrorBody),
     ))]
 pub(crate) async fn test(
     State(a): State<Admin>,
@@ -144,12 +243,16 @@ pub(crate) async fn test(
     Body(req): Body<EmailTestReq>,
 ) -> ApiResult<EmailTestOut> {
     let to = req.to.trim().to_string();
-    let r = match email::send_test(&a.shared, &to).await {
-        Ok(()) => Ok(EmailTestOut { to: to.clone() }),
+    let provider: Option<MailProvider> = req.provider.map(Into::into);
+    let r = match email::send_test(&a.shared, &to, provider).await {
+        Ok(via) => Ok(EmailTestOut {
+            to: to.clone(),
+            provider: via.into(),
+        }),
         Err(f) => {
             let e = err(f.error);
             Err(match f.detail {
-                Some(d) => e.with_details(serde_json::json!({ "resend": d })),
+                Some(d) => e.with_details(serde_json::json!({ "reply": d })),
                 None => e,
             })
         }
@@ -159,7 +262,7 @@ pub(crate) async fn test(
         &actor,
         "email.test",
         None,
-        serde_json::json!({ "to": to }),
+        serde_json::json!({ "to": to, "provider": provider.map(MailProvider::code) }),
         r,
     )
     .await

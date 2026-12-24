@@ -6428,7 +6428,7 @@
         "tags": [
           "Hệ thống"
         ],
-        "summary": "Lưu cấu hình; có hiệu lực ngay. Bật cần có key và địa chỉ gửi đúng.",
+        "summary": "Lưu cấu hình; có hiệu lực ngay. Dịch vụ bật cần có key; công tắc chung bật cần địa chỉ gửi đúng và ít nhất một dịch vụ bật.",
         "operationId": "set",
         "requestBody": {
           "content": {
@@ -6452,7 +6452,7 @@
             }
           },
           "400": {
-            "description": "Key hay địa chỉ gửi sai, bật khi chưa có key",
+            "description": "Key hay địa chỉ gửi sai, bật dịch vụ chưa có key, bật gửi thư khi chưa bật dịch vụ nào",
             "content": {
               "application/json": {
                 "schema": {
@@ -6509,7 +6509,7 @@
         "tags": [
           "Hệ thống"
         ],
-        "summary": "Gửi một thư thử bằng key và địa chỉ gửi đang lưu (cả khi công tắc tắt), để kiểm key và tên miền trên Resend.",
+        "summary": "Gửi một thư thử bằng key và địa chỉ gửi đang lưu (cả khi công tắc chung tắt), để kiểm key và tên miền của từng dịch vụ.",
         "operationId": "test",
         "requestBody": {
           "content": {
@@ -6533,7 +6533,7 @@
             }
           },
           "400": {
-            "description": "Chưa có key, địa chỉ sai, Resend từ chối (`details.resend`: lời Resend trả)",
+            "description": "Chưa có key, chưa bật dịch vụ nào, địa chỉ sai, dịch vụ từ chối (`details.reply`: lời dịch vụ trả)",
             "content": {
               "application/json": {
                 "schema": {
@@ -17694,7 +17694,8 @@
               "enabled",
               "active",
               "sender",
-              "hasKey",
+              "providers",
+              "pauseMinutes",
               "keyMin",
               "keyMax",
               "codeMinutes",
@@ -17704,7 +17705,7 @@
             "properties": {
               "active": {
                 "type": "boolean",
-                "description": "Quên mật khẩu đang chạy thật: công tắc bật và có đủ key, địa chỉ gửi."
+                "description": "Gửi thư đang chạy thật: công tắc chung bật, có địa chỉ gửi và ít nhất một dịch vụ đang bật có key."
               },
               "codeMinutes": {
                 "type": "integer",
@@ -17714,17 +17715,7 @@
               },
               "enabled": {
                 "type": "boolean",
-                "description": "Công tắc gửi thư."
-              },
-              "hasKey": {
-                "type": "boolean"
-              },
-              "keyHint": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "description": "Vài ký tự cuối của key (server không trả key)."
+                "description": "Công tắc chung của gửi thư."
               },
               "keyMax": {
                 "type": "integer",
@@ -17733,6 +17724,19 @@
               "keyMin": {
                 "type": "integer",
                 "minimum": 0
+              },
+              "pauseMinutes": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Dịch vụ vừa lỗi bị xếp sau trong chừng này phút.",
+                "minimum": 0
+              },
+              "providers": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/EmailProviderOut"
+                },
+                "description": "Mọi dịch vụ, theo thứ tự cố định. Bật nhiều dịch vụ thì thư chia lần lượt, dịch vụ lỗi thì chuyển sang dịch vụ kia."
               },
               "resendSecs": {
                 "type": "integer",
@@ -17802,9 +17806,14 @@
           "data": {
             "type": "object",
             "required": [
-              "to"
+              "to",
+              "provider"
             ],
             "properties": {
+              "provider": {
+                "$ref": "#/components/schemas/ProviderCode",
+                "description": "Dịch vụ đã nhận thư."
+              },
               "to": {
                 "type": "string"
               }
@@ -27673,33 +27682,19 @@
           }
         }
       },
-      "EmailSettingsOut": {
+      "EmailProviderOut": {
         "type": "object",
         "required": [
+          "provider",
+          "name",
           "enabled",
-          "active",
-          "sender",
           "hasKey",
-          "keyMin",
-          "keyMax",
-          "codeMinutes",
-          "resendSecs",
-          "sendsPerHour"
+          "pausedSecs"
         ],
         "properties": {
-          "active": {
-            "type": "boolean",
-            "description": "Quên mật khẩu đang chạy thật: công tắc bật và có đủ key, địa chỉ gửi."
-          },
-          "codeMinutes": {
-            "type": "integer",
-            "format": "int64",
-            "description": "Mã dùng được trong chừng này phút; gửi lại sau chừng này giây; tối đa chừng này thư mỗi giờ mỗi tài khoản.",
-            "minimum": 0
-          },
           "enabled": {
             "type": "boolean",
-            "description": "Công tắc gửi thư."
+            "description": "Công tắc của dịch vụ."
           },
           "hasKey": {
             "type": "boolean"
@@ -27711,6 +27706,81 @@
             ],
             "description": "Vài ký tự cuối của key (server không trả key)."
           },
+          "lastError": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Lời dịch vụ trả ở lần lỗi gần nhất (không có key); gửi được một thư thì hết."
+          },
+          "name": {
+            "type": "string",
+            "description": "Tên riêng của dịch vụ.",
+            "example": "Resend"
+          },
+          "pausedSecs": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Giây còn bị xếp sau các dịch vụ khác vì vừa lỗi; 0: đang gửi bình thường.",
+            "minimum": 0
+          },
+          "provider": {
+            "$ref": "#/components/schemas/ProviderCode"
+          }
+        }
+      },
+      "EmailProviderReq": {
+        "type": "object",
+        "required": [
+          "provider",
+          "enabled"
+        ],
+        "properties": {
+          "apiKey": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Key mới; không gửi hay null: giữ key cũ; chuỗi rỗng: xoá key."
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "provider": {
+            "$ref": "#/components/schemas/ProviderCode"
+          }
+        },
+        "additionalProperties": false
+      },
+      "EmailSettingsOut": {
+        "type": "object",
+        "required": [
+          "enabled",
+          "active",
+          "sender",
+          "providers",
+          "pauseMinutes",
+          "keyMin",
+          "keyMax",
+          "codeMinutes",
+          "resendSecs",
+          "sendsPerHour"
+        ],
+        "properties": {
+          "active": {
+            "type": "boolean",
+            "description": "Gửi thư đang chạy thật: công tắc chung bật, có địa chỉ gửi và ít nhất một dịch vụ đang bật có key."
+          },
+          "codeMinutes": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Mã dùng được trong chừng này phút; gửi lại sau chừng này giây; tối đa chừng này thư mỗi giờ mỗi tài khoản.",
+            "minimum": 0
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "Công tắc chung của gửi thư."
+          },
           "keyMax": {
             "type": "integer",
             "minimum": 0
@@ -27718,6 +27788,19 @@
           "keyMin": {
             "type": "integer",
             "minimum": 0
+          },
+          "pauseMinutes": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Dịch vụ vừa lỗi bị xếp sau trong chừng này phút.",
+            "minimum": 0
+          },
+          "providers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmailProviderOut"
+            },
+            "description": "Mọi dịch vụ, theo thứ tự cố định. Bật nhiều dịch vụ thì thư chia lần lượt, dịch vụ lỗi thì chuyển sang dịch vụ kia."
           },
           "resendSecs": {
             "type": "integer",
@@ -27754,19 +27837,19 @@
           "enabled"
         ],
         "properties": {
-          "apiKey": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Key mới; không gửi hay null: giữ key cũ; chuỗi rỗng: xoá key."
-          },
           "enabled": {
             "type": "boolean"
           },
+          "providers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmailProviderReq"
+            },
+            "description": "Dịch vụ không có trong danh sách thì giữ nguyên công tắc và key."
+          },
           "sender": {
             "type": "string",
-            "description": "`no-reply@tên-miền` hay `Tên <no-reply@tên-miền>`; tên miền phải đã xác minh trên Resend."
+            "description": "`no-reply@tên-miền` hay `Tên <no-reply@tên-miền>`; tên miền phải đã xác minh trên mọi dịch vụ đang bật."
           }
         },
         "additionalProperties": false
@@ -27774,9 +27857,14 @@
       "EmailTestOut": {
         "type": "object",
         "required": [
-          "to"
+          "to",
+          "provider"
         ],
         "properties": {
+          "provider": {
+            "$ref": "#/components/schemas/ProviderCode",
+            "description": "Dịch vụ đã nhận thư."
+          },
           "to": {
             "type": "string"
           }
@@ -27788,6 +27876,17 @@
           "to"
         ],
         "properties": {
+          "provider": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ProviderCode",
+                "description": "Gửi qua đúng dịch vụ này (có key là được, không cần đang bật); không gửi hay null: đi như thư thật."
+              }
+            ]
+          },
           "to": {
             "type": "string",
             "description": "Địa chỉ nhận thư thử."
@@ -31683,6 +31782,14 @@
             "minimum": 0
           }
         }
+      },
+      "ProviderCode": {
+        "type": "string",
+        "description": "Mã dịch vụ gửi thư trong API (`core::recover::MailProvider`).",
+        "enum": [
+          "resend",
+          "brevo"
+        ]
       },
       "PvpOut": {
         "type": "object",

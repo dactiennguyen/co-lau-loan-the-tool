@@ -1,28 +1,47 @@
 import { Link } from 'react-router-dom'
-import { Alert, Card, Form, Radio, Space, Tag, Typography } from 'antd'
+import { Alert, Card, Form, Radio, Space, Switch, Tag, Typography } from 'antd'
 import { CheckCircleOutlined, StopOutlined } from '@ant-design/icons'
 import { Hint } from '@/components/config/fields'
-import { useEmailVerify } from '@/hooks/useEmailVerifyQueries'
+import { useVerifyDraft } from '@/hooks/useEmailVerifyQueries'
+import { errorMessage } from '@/lib/apiError'
 import { useGuardDraft } from '@/hooks/useRegisterGuardQueries'
+import { formatCount } from '@/lib/format'
 import { LOGIN_FAILS_FIELD, LOGIN_LOCK_FIELDS } from '@/lib/registerGuard'
 import type { LoginWhen } from '@/types/registerGuard'
 import { CaptchaImageCard, GUARD_FORM, GuardShell, NumberRow, OnTag, SwitchRow } from './guardParts'
 
 /**
- * Hệ thống › Bảo vệ tài khoản › Đăng nhập (docs/rules/admin.md#chống-lập-nick): captcha khi đăng nhập (trong game,
- * trên web) và chặn dò mật khẩu theo IP, theo tài khoản. Cùng bảng luật với tab Đăng ký. Cột phải nhắc bước mã Gmail
- * (tab Xác minh Gmail) để thấy đủ các bước người chơi bị hỏi lúc đăng nhập. Chỉ Super admin.
+ * Hệ thống › Bảo vệ tài khoản › Đăng nhập: mọi thứ người chơi bị hỏi lúc đăng nhập. Xác minh Gmail (công tắc, Chỉ nhắc hay
+ * Bắt buộc: bảng luật `email-verify`, docs/rules/admin.md#xác-minh-gmail), captcha khi đăng nhập và chặn dò mật khẩu (bảng
+ * luật `register-guard`, chung với tab Đăng ký: docs/rules/admin.md#chống-lập-nick). Một nút Lưu cho cả hai bảng: bảng nào
+ * có ô đổi thì gửi bảng đó. Giới hạn mã Gmail và tra tài khoản ở tab Xác minh Gmail. Chỉ Super admin.
  */
 export function LoginGuardPage() {
-  const g = useGuardDraft()
-  const verify = useEmailVerify().data
+  const v = useVerifyDraft()
+  const guard = useGuardDraft(v.dirty)
+  const verify = v.s
+  // Thanh Lưu của tab lo cả hai bản nháp.
+  const g = {
+    ...guard,
+    dirty: guard.dirty || v.dirty,
+    problem: guard.problem ?? (v.dirty ? v.problem : null),
+    saving: guard.saving || v.saving,
+    submit: () => {
+      if (guard.dirty) guard.submit()
+      if (v.dirty) v.submit()
+    },
+    reset: () => {
+      guard.reset()
+      v.reset()
+    },
+  }
   return (
     <GuardShell
       g={g}
       intro={
         <>
-          Chặn dò mật khẩu: hỏi mã captcha lúc đăng nhập và giới hạn số lần đăng nhập sai. Giới hạn luôn chạy, cả khi captcha
-          tắt. Lưu có hiệu lực từ lần đăng nhập sau, không đẩy người đang chơi ra.
+          Các bước người chơi gặp lúc đăng nhập: mã captcha, giới hạn số lần đăng nhập sai (luôn chạy, cả khi captcha tắt) và mã
+          6 số gửi tới Gmail cho tài khoản chưa xác minh. Lưu có hiệu lực từ lần đăng nhập sau, không đẩy người đang chơi ra.
         </>
       }
       side={(s) => (
@@ -47,7 +66,7 @@ export function LoginGuardPage() {
             </Space>
           </Card>
           {verify && (
-            <Card size="small" title="Mã Gmail khi đăng nhập game" style={{ marginBottom: 12 }}>
+            <Card size="small" title="Xác minh Gmail" style={{ marginBottom: 12 }}>
               <Space orientation="vertical" size={6}>
                 <Space size={8} wrap>
                   {verify.active ? (
@@ -62,10 +81,11 @@ export function LoginGuardPage() {
                   {verify.rules.enabled && <Tag>{verify.rules.required ? 'Bắt buộc' : 'Chỉ nhắc'}</Tag>}
                 </Space>
                 <Typography.Text type="secondary">
-                  Tài khoản chưa xác minh Gmail bị hỏi mã 6 số sau khi nhập đúng mật khẩu.
+                  <span className="num">{formatCount(verify.verified)}</span> / <span className="num">{formatCount(verify.accounts)}</span> tài
+                  khoản đã xác minh
                 </Typography.Text>
                 <Hint>
-                  Bật, tắt ở tab <Link to="/account-guard/gmail">Xác minh Gmail</Link>.
+                  Giới hạn mã, số nick mỗi Gmail và tra một tài khoản ở tab <Link to="/account-guard/gmail">Xác minh Gmail</Link>.
                 </Hint>
               </Space>
             </Card>
@@ -77,6 +97,59 @@ export function LoginGuardPage() {
         const loginOn = rules.captchaLoginGame || rules.captchaLoginWeb
         return (
           <>
+            {v.error && <Alert type="error" showIcon title={errorMessage(v.error, 'Không đọc được cấu hình xác minh Gmail')} style={{ marginBottom: 12 }} />}
+            {verify && v.rules && (
+              <Card size="small" title="Xác minh Gmail khi đăng nhập game" style={{ marginBottom: 12 }}>
+                <Space orientation="vertical" size={12} style={{ width: '100%' }}>
+                  <Hint>
+                    Tài khoản chưa xác minh Gmail, sau khi nhập đúng mật khẩu, thấy hộp nhập mã 6 số gửi tới Gmail lúc đăng ký. Xác
+                    minh một lần là xong, lần sau không hỏi nữa.
+                  </Hint>
+                  {!verify.emailActive && (
+                    <Alert
+                      type={verify.rules.enabled ? 'warning' : 'info'}
+                      showIcon
+                      title="Gửi email chưa chạy"
+                      description={
+                        <>
+                          {verify.rules.enabled
+                            ? 'Xác minh tạm ngừng: không gửi được mã nên không ai bị hỏi. '
+                            : 'Cần bật phần gửi thư trước rồi mới bật được xác minh. '}
+                          <Link to="/account-guard/email">Mở tab Gửi email</Link>
+                        </>
+                      }
+                    />
+                  )}
+                  <Space size={10} align="center">
+                    <Switch
+                      checked={v.rules.enabled}
+                      disabled={!v.rules.enabled && !verify.emailActive}
+                      onChange={(enabled) => v.change({ enabled })}
+                    />
+                    <Typography.Text strong>Bật xác minh Gmail khi đăng nhập</Typography.Text>
+                    {v.rules.enabled !== verify.rules.enabled && <Tag color="processing">chưa lưu</Tag>}
+                  </Space>
+                  <Radio.Group value={v.rules.required} onChange={(e) => v.change({ required: e.target.value as boolean })}>
+                    <Space orientation="vertical" size={6}>
+                      <Radio value={false}>
+                        Chỉ nhắc <Hint>(có nút Để sau, vẫn vào được game)</Hint>
+                      </Radio>
+                      <Radio value={true}>
+                        Bắt buộc <Hint>(chưa xác minh thì không vào được game)</Hint>
+                      </Radio>
+                    </Space>
+                  </Radio.Group>
+                  {v.rules.enabled && v.rules.required && verify.verified < verify.accounts && (
+                    <Alert
+                      type="warning"
+                      showIcon
+                      title={`${formatCount(verify.accounts - verify.verified)} tài khoản sẽ bị hỏi mã ở lần đăng nhập sau`}
+                      description="Người chơi cần bản game có hộp xác minh; bản cũ chỉ hiện câu báo phải cập nhật. Nên để Chỉ nhắc vài ngày trước, và xem hạn mức thư mỗi ngày của dịch vụ gửi thư (tab Gửi email)."
+                    />
+                  )}
+                </Space>
+              </Card>
+            )}
             <Card size="small" title="Captcha khi đăng nhập" style={{ marginBottom: 12 }}>
               <Space orientation="vertical" size={12} style={{ width: '100%' }}>
                 <SwitchRow

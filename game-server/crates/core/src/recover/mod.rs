@@ -12,6 +12,71 @@ mod tests;
 
 pub use messages::{RecoverError, RecoverMail};
 
+/// Dịch vụ gửi thư (docs/rules/recover.md#dịch-vụ-gửi-thư). Mỗi dịch vụ một công tắc và một key trên trang quản trị; bật
+/// nhiều dịch vụ thì thư chia lần lượt, dịch vụ lỗi thì thư đó chuyển sang dịch vụ kia (`send_order`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, strum::EnumIter)]
+pub enum MailProvider {
+    #[default]
+    Resend,
+    Brevo,
+}
+
+impl MailProvider {
+    pub const ALL: [Self; 2] = [Self::Resend, Self::Brevo];
+
+    /// Mã trong API quản trị và lịch sử thao tác.
+    pub fn code(self) -> &'static str {
+        match self {
+            Self::Resend => "resend",
+            Self::Brevo => "brevo",
+        }
+    }
+
+    pub fn from_code(code: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|p| p.code() == code)
+    }
+
+    /// Tên riêng của dịch vụ, không dịch.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Resend => "Resend",
+            Self::Brevo => "Brevo",
+        }
+    }
+
+    /// Vị trí trong các mảng theo dịch vụ.
+    pub fn index(self) -> usize {
+        match self {
+            Self::Resend => 0,
+            Self::Brevo => 1,
+        }
+    }
+}
+
+/// Dịch vụ vừa lỗi (hết hạn mức, sai key, không trả lời) bị xếp sau các dịch vụ khác trong chừng này.
+pub const PROVIDER_PAUSE_MS: u64 = 10 * MINUTE_MS;
+
+/// Thứ tự thử của thư thứ `turn` trong các dịch vụ dùng được `usable` (đang bật, có key): xoay vòng theo `turn` để chia
+/// đều hạn mức, rồi dịch vụ đang bị xếp sau (`paused`) đứng cuối. Dịch vụ xếp sau vẫn được thử khi các dịch vụ khác đều
+/// lỗi, nên không thư nào bị bỏ khi còn một đường gửi được.
+pub fn send_order(
+    usable: &[MailProvider],
+    turn: usize,
+    paused: impl Fn(MailProvider) -> bool,
+) -> Vec<MailProvider> {
+    if usable.is_empty() {
+        return Vec::new();
+    }
+    let start = turn % usable.len();
+    let mut order: Vec<MailProvider> = usable[start..]
+        .iter()
+        .chain(&usable[..start])
+        .copied()
+        .collect();
+    order.sort_by_key(|p| paused(*p));
+    order
+}
+
 /// Mã gồm chừng này chữ số [project đặt].
 pub const CODE_DIGITS: usize = 6;
 /// Mã dùng được trong chừng này sau khi gửi [project đặt].
@@ -71,7 +136,7 @@ pub fn mask_email(email: &str) -> String {
     format!("{shown}•••@{domain}")
 }
 
-/// Key Resend nằm trong header HTTP: chữ, số, ký hiệu ASCII thấy được, không dấu cách.
+/// Key của dịch vụ gửi thư nằm trong header HTTP: chữ, số, ký hiệu ASCII thấy được, không dấu cách.
 pub fn check_api_key(key: &str) -> Result<(), RecoverError> {
     let n = key.chars().count();
     if !(API_KEY_MIN..=API_KEY_MAX).contains(&n) {
@@ -106,7 +171,7 @@ pub fn is_address(s: &str) -> bool {
         && !domain.contains('@')
 }
 
-/// Địa chỉ gửi theo cách Resend nhận: `no-reply@tên-miền` hay `Tên <no-reply@tên-miền>`.
+/// Địa chỉ gửi: `no-reply@tên-miền` hay `Tên <no-reply@tên-miền>` (Resend nhận nguyên chuỗi, Brevo nhận `split_from`).
 pub fn check_from(from: &str) -> Result<(), RecoverError> {
     let from = from.trim();
     if from.is_empty() || from.chars().count() > FROM_MAX {
@@ -123,6 +188,18 @@ pub fn check_from(from: &str) -> Result<(), RecoverError> {
         return Err(RecoverError::FromInvalid);
     }
     Ok(())
+}
+
+/// Tách địa chỉ gửi đã qua `check_from` thành tên hiện (nếu có) và địa chỉ: Brevo nhận hai phần riêng.
+pub fn split_from(from: &str) -> (Option<&str>, &str) {
+    let from = from.trim();
+    match from
+        .strip_suffix('>')
+        .and_then(|rest| rest.rsplit_once('<'))
+    {
+        Some((name, addr)) => (Some(name.trim()).filter(|n| !n.is_empty()), addr.trim()),
+        None => (None, from),
+    }
 }
 
 /// Giới hạn của một bảng mã: Quên mật khẩu dùng các hằng ở trên (`CodeLimits::recover`), xác minh Gmail dùng số đặt trên

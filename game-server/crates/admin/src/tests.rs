@@ -44,6 +44,9 @@ mod pets;
 /// Trang Xác minh Gmail, dấu đã xác minh của tài khoản.
 mod verify;
 
+/// Trang Gửi email: hai dịch vụ gửi thư, mỗi dịch vụ một công tắc và một key.
+mod email;
+
 /// Giới hạn theo IP: thùng request, chặn đăng nhập sai theo tên trên từng IP, IP thật sau proxy.
 mod limits;
 

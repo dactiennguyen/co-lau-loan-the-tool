@@ -968,14 +968,17 @@ CREATE TABLE donate_webhook_key (
     CONSTRAINT donate_webhook_key_pkey PRIMARY KEY (id)
 );
 
--- Gửi email qua Resend (docs/rules/recover.md): cấu hình đặt trên trang quản trị, một dòng. Khác khoá webhook ủng hộ,
--- key Resend phải giữ nguyên văn vì server dùng nó để gọi Resend; trang quản trị chỉ hiện vài ký tự cuối.
--- Không có dòng: chưa cấu hình, quên mật khẩu tắt.
+-- Gửi email qua Resend và Brevo (docs/rules/recover.md): cấu hình đặt trên trang quản trị, một dòng; mỗi dịch vụ một công
+-- tắc và một key. Khác khoá webhook ủng hộ, key phải giữ nguyên văn vì server dùng nó để gọi dịch vụ; trang quản trị chỉ
+-- hiện vài ký tự cuối. Không có dòng: chưa cấu hình, quên mật khẩu tắt.
 CREATE TABLE email_settings (
     id smallint NOT NULL,
     enabled boolean NOT NULL,
-    api_key text NOT NULL,
     sender text NOT NULL,
+    resend_enabled boolean NOT NULL,
+    resend_api_key text NOT NULL,
+    brevo_enabled boolean NOT NULL,
+    brevo_api_key text NOT NULL,
     updated_at bigint NOT NULL,
     updated_by text NOT NULL,
     CONSTRAINT email_settings_id_check CHECK ((id = 1)),
