@@ -1,5 +1,5 @@
 """Đưa nền trận vào game: final/<cảnh>{,_doc}.png -> games/Assets/GameAssets/battle/scenes/*.jpg + .meta, Content/BattleScene*.asset, mục
-trong nhóm Addressables GameArt. Chạy lại được: GUID tính từ tên nên không đổi."""
+trong nhóm Addressables GameArt. Chạy lại được: GUID của file đã có đọc lại từ .meta của nó nên không đổi; file mới thì tính từ tên."""
 import hashlib, re
 from pathlib import Path
 from PIL import Image
@@ -7,25 +7,32 @@ W = Path(__file__).resolve().parents[1]; R = W.parents[2]/'games/Assets'
 SCENES = dict(langque='Village', cophong='Coast', honggiang='River', damngoc='Lagoon', nguyetdam='MoonLake', nuibay='CloudPeaks', thacnuoc='Waterfall',
     cuuphong='NinePeaks', huyenho='DarkLake', doanhtrai='Camp', sontrai='Stronghold', thienmon='HeavenGate', mauson='Highlands', tuyetlinh='Snow', hoadiemson='Volcano', luyennguc='Hell',
     luyennguc5='HellFire', luyennguc6='HellJade', bachho='TigerLair', dautruong_moi='Arena')
-guid = lambda s: hashlib.md5(('ahlt-battle-scene/'+s).encode()).hexdigest()
+fresh = lambda s: hashlib.md5(('tnsq-battle-scene/'+s).encode()).hexdigest()
+def kept(meta, pattern):  # giá trị đang ghi trong .meta (None: chưa có file)
+    m = re.search(pattern, meta.read_text(), re.M) if meta.exists() else None
+    return m[1] if m else None
+guid = lambda meta, s: kept(Path(meta), r'^guid: (\w+)') or fresh(s)
 def put(p, t): p.parent.mkdir(parents=True, exist_ok=True); p.write_text(t)
 folder = lambda g: f'fileFormatVersion: 2\nguid: {g}\nfolderAsset: yes\nDefaultImporter:\n  externalObjects: {{}}\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n'
 A = R/'GameAssets/battle/scenes'; A.mkdir(parents=True, exist_ok=True)
-put(R/'GameAssets/battle.meta', folder(guid('battle'))); put(R/'GameAssets/battle/scenes.meta', folder(guid('scenes')))
+for d in ('battle', 'battle/scenes'): put(R/f'GameAssets/{d}.meta', folder(guid(R/f'GameAssets/{d}.meta', d.split('/')[-1])))
 tpl = (A/'Village.jpg.meta').read_text()
-put(R/'Games/Runtime/UI/Specs/BattleSceneSpec.cs.meta', (R/'Games/Runtime/UI/Screens/Battle/BattleArt.cs.meta').read_text().replace('c37774775ca14ea3a650552286af8c83', guid('Spec.cs')))
-put(R/'Games/Runtime/UI/Screens/Battle/BattleSceneArt.cs.meta', (R/'Games/Runtime/UI/Screens/Battle/BattleArt.cs.meta').read_text().replace('c37774775ca14ea3a650552286af8c83', guid('Art.cs')))
+SPEC, ART = R/'Games/Runtime/UI/Specs/BattleSceneSpec.cs.meta', R/'Games/Runtime/UI/Screens/Battle/BattleSceneArt.cs.meta'
+art_guid = guid(ART, 'Art.cs')
+for m, g in ((SPEC, guid(SPEC, 'Spec.cs')), (ART, art_guid)):
+    put(m, (R/'Games/Runtime/UI/Screens/Battle/BattleArt.cs.meta').read_text().replace('c37774775ca14ea3a650552286af8c83', g))
 entries = {}
 for src, name in SCENES.items():
     ids = []
     for suf, size in (('', (2148, 1200)), ('_doc', (1024, 1024))):
-        f = A/f"{name}{'_v' if suf else ''}.jpg"; g = guid(f.name); ids.append(g); png = W/'final'/f'{src}{suf}.png'
+        f = A/f"{name}{'_v' if suf else ''}.jpg"; fm = Path(str(f)+'.meta'); g = guid(fm, f.name); ids.append(g); png = W/'final'/f'{src}{suf}.png'
         if png.exists(): # không có ảnh mới thì giữ jpg đang có
             im = Image.open(png).convert('RGB'); assert im.size == size, (src, im.size)
             im.save(f, quality=93, subsampling=0, optimize=True)
         assert f.exists(), f
-        t = re.sub(r'^guid: .*', 'guid: '+g, tpl, flags=re.M); t = re.sub(r'spriteID: \w+', 'spriteID: '+guid(f.name+'#sprite')[:16]+'0800000000000000', t); put(Path(str(f)+'.meta'), t)
-    key = 'BattleScene'+name; a = R/'Games/Content'/f'{key}.asset'; g = guid(key); entries[g] = key
+        sprite = kept(fm, r'spriteID: (\w+)') or fresh(f.name+'#sprite')[:16]+'0800000000000000'
+        t = re.sub(r'^guid: .*', 'guid: '+g, tpl, flags=re.M); t = re.sub(r'spriteID: \w+', 'spriteID: '+sprite, t); put(fm, t)
+    key = 'BattleScene'+name; a = R/'Games/Content'/f'{key}.asset'; g = guid(str(a)+'.meta', key); entries[g] = key
     put(a, f'''%YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
 --- !u!114 &11400000
@@ -37,7 +44,7 @@ MonoBehaviour:
   m_GameObject: {{fileID: 0}}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {{fileID: 11500000, guid: {guid('Art.cs')}, type: 3}}
+  m_Script: {{fileID: 11500000, guid: {art_guid}, type: 3}}
   m_Name: {key}
   m_EditorClassIdentifier: 
   wide: {{fileID: 21300000, guid: {ids[0]}, type: 3}}
