@@ -12,8 +12,8 @@ import { formatCount, formatTime } from '@/lib/format'
 import type { EmailVerifyRules } from '@/types/emailVerify'
 
 /**
- * Hệ thống › Xác minh Gmail (docs/rules/admin.md#xác-minh-gmail): hỏi mã 6 số gửi tới Gmail khi tài khoản chưa xác minh đăng
- * nhập game. Trang riêng, nhưng thư đi qua Gửi email nên phần đó phải đang chạy mới bật được. Chỉ Super admin.
+ * Hệ thống › Bảo vệ tài khoản › Xác minh Gmail (docs/rules/admin.md#xác-minh-gmail): hỏi mã 6 số gửi tới Gmail khi tài
+ * khoản chưa xác minh đăng nhập game. Thư đi qua tab Gửi email nên phần đó phải đang chạy mới bật được. Chỉ Super admin.
  */
 export function EmailVerifyPage() {
   const q = useEmailVerify()
@@ -75,7 +75,7 @@ export function EmailVerifyPage() {
                           {s.rules.enabled
                             ? 'Xác minh tạm ngừng: không gửi được mã nên không ai bị hỏi. '
                             : 'Cần bật phần gửi thư trước rồi mới bật được xác minh. '}
-                          <Link to="/email">Mở Gửi email</Link>
+                          <Link to="/account-guard/email">Mở tab Gửi email</Link>
                         </>
                       }
                     />

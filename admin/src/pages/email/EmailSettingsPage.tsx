@@ -25,7 +25,7 @@ function resendDetail(e: unknown): string | null {
 }
 
 /**
- * Hệ thống › Gửi email (docs/rules/admin.md#gửi-email): gửi mã Quên mật khẩu qua Resend. Công tắc, địa chỉ gửi, key (server
+ * Hệ thống › Bảo vệ tài khoản › Gửi email (docs/rules/admin.md#gửi-email): gửi mã Quên mật khẩu qua Resend. Công tắc, địa chỉ gửi, key (server
  * không trả key, chỉ 4 ký tự cuối) lưu riêng, không thuộc khoá cấu hình nào; gửi thử dùng bản đã lưu. Chỉ Super admin.
  */
 export function EmailSettingsPage() {
@@ -89,7 +89,7 @@ export function EmailSettingsPage() {
           </Typography.Link>{' '}
           rồi người chơi nhập mã để đặt mật khẩu mới. Lưu có hiệu lực ngay, không cần khởi động lại server. Key Resend chỉ nằm trên
           server: trang và lịch sử thao tác chỉ hiện 4 ký tự cuối. Tắt thì trang Quên mật khẩu báo “đang tắt, hãy liên hệ quản trị
-          viên”. Xác minh Gmail (trang bên cạnh) cũng gửi thư qua đây: tắt thì xác minh tạm ngừng.
+          viên”. Tab Xác minh Gmail cũng gửi thư qua đây: tắt thì xác minh tạm ngừng.
         </Typography.Paragraph>
         {q.error && <Alert type="error" showIcon title={errorMessage(q.error, 'Không đọc được cấu hình gửi email')} />}
         {s && (

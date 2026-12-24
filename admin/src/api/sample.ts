@@ -87,6 +87,7 @@ import { sampleClanWarLive, sampleClanWarMails, sampleClanWarWeeks } from "./sam
 import { DONATE_DEFAULT, DONATE_SAMPLE, sampleDonateFetch } from "./sampleDonate";
 import { sampleEmailFetch } from "./sampleEmail";
 import { sampleEmailVerifyFetch } from "./sampleEmailVerify";
+import { sampleRegisterGuardFetch } from "./sampleRegisterGuard";
 import { snowSample, snowStatsSample } from "./sampleSnow";
 import {
   ACTIVITY_DEFAULT,
@@ -2582,6 +2583,8 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
     accounts: rows.map((r) => ({ username: r.username, id: r.id, name: r.name })),
   });
   if (verify !== undefined) return verify;
+  const guard = sampleRegisterGuardFetch(method, p, body);
+  if (guard !== undefined) return guard;
   if (method === "POST" && p === "/auth/login") {
     const u = String((body as { username?: string } | undefined)?.username ?? "quantri").trim().toLowerCase();
     return { accessToken: "mau", tokenType: "Bearer", expiresIn: 900, expiresAt: Date.now() + 15 * 60_000, username: u };

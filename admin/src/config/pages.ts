@@ -41,7 +41,6 @@ import {
   ThunderboltOutlined,
   ToolOutlined,
   TrophyOutlined,
-  UserAddOutlined,
   WarningOutlined,
 } from '@ant-design/icons'
 import type { ConfigKey } from '@/types'
@@ -124,6 +123,7 @@ const ClanWarLivePage = lazyPage(() => import('@/pages/rules/ClanWarLivePage'), 
 const AdminAccountsPage = lazyPage(() => import('@/pages/admin-accounts/AdminAccountsPage'), 'AdminAccountsPage')
 const EmailVerifyPage = lazyPage(() => import('@/pages/email/EmailVerifyPage'), 'EmailVerifyPage')
 const RegisterGuardPage = lazyPage(() => import('@/pages/email/RegisterGuardPage'), 'RegisterGuardPage')
+const LoginGuardPage = lazyPage(() => import('@/pages/email/LoginGuardPage'), 'LoginGuardPage')
 const EmailSettingsPage = lazyPage(() => import('@/pages/email/EmailSettingsPage'), 'EmailSettingsPage')
 
 /**
@@ -482,9 +482,20 @@ export const MENU: MenuGroup[] = [
     icon: SettingOutlined,
     pages: [
       { path: '/admin-accounts', perm: 'accounts', label: 'Tài khoản quản trị', icon: SafetyOutlined, page: AdminAccountsPage },
-      { path: '/email', perm: 'accounts', label: 'Gửi email', title: 'Gửi email: quên mật khẩu (Resend)', icon: MailOutlined, page: EmailSettingsPage },
-      { path: '/email-verify', perm: 'accounts', label: 'Xác minh Gmail', title: 'Xác minh Gmail khi đăng nhập game', icon: SafetyCertificateOutlined, page: EmailVerifyPage },
-      { path: '/register-guard', perm: 'accounts', label: 'Chống lập nick', title: 'Chống lập nick: captcha khi đăng ký và giới hạn nick mới', icon: UserAddOutlined, page: RegisterGuardPage },
+      {
+        // Mọi thứ người chơi gặp lúc lập nick và lúc đăng nhập, xếp theo bước; Gửi email đứng cuối vì là hạ tầng của hai tab trước.
+        path: '/account-guard',
+        perm: 'accounts',
+        label: 'Bảo vệ tài khoản',
+        title: 'Bảo vệ tài khoản người chơi',
+        icon: SafetyCertificateOutlined,
+        tabs: [
+          { path: '/account-guard', label: 'Đăng ký', title: 'Đăng ký: captcha và giới hạn nick mới', page: RegisterGuardPage },
+          { path: '/account-guard/login', label: 'Đăng nhập', title: 'Đăng nhập: captcha và chặn dò mật khẩu', page: LoginGuardPage },
+          { path: '/account-guard/gmail', label: 'Xác minh Gmail', title: 'Xác minh Gmail khi đăng nhập game', page: EmailVerifyPage },
+          { path: '/account-guard/email', label: 'Gửi email', title: 'Gửi email: quên mật khẩu, mã Gmail (Resend)', page: EmailSettingsPage },
+        ],
+      },
     ],
   },
 ]
@@ -503,6 +514,9 @@ export const REDIRECTS: Record<string, string> = {
   '/stats/actions': '/history',
   '/stats/logins': '/history/logins',
   '/audit-logs': '/history/admin',
+  '/register-guard': '/account-guard',
+  '/email-verify': '/account-guard/gmail',
+  '/email': '/account-guard/email',
 }
 
 export interface PageMatch {

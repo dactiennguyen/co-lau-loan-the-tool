@@ -10,7 +10,7 @@ Code: luật ở `crates/core/src/verify/`, giữ mã và gửi thư ở `crates
 
 ## Cấu hình
 
-Trang riêng Hệ thống › Xác minh Gmail, lưu một dòng `email_verify_settings` (migration 0070, JSON `VerifyRules`). Lưu có hiệu lực
+Tab riêng Hệ thống › Bảo vệ tài khoản › Xác minh Gmail, lưu một dòng `email_verify_settings` (migration 0070, JSON `VerifyRules`). Lưu có hiệu lực
 ngay với lần đăng nhập sau; người đang chơi không bị đẩy ra.
 
 | Ô | Mặc định | Ngưỡng | |

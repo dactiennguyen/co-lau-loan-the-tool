@@ -236,7 +236,7 @@ Người chơi có Gmail tự lấy lại mật khẩu trên web ([Quên mật k
 
 ## Gửi email
 
-Menu Hệ thống → Gửi email (chỉ Super admin, quyền `accounts`): công tắc Quên mật khẩu, key Resend, địa chỉ gửi, gửi thư
+Menu Hệ thống → Bảo vệ tài khoản → tab Gửi email (chỉ Super admin, quyền `accounts`): công tắc Quên mật khẩu, key Resend, địa chỉ gửi, gửi thư
 thử ([recover.md](recover.md#cấu-hình-trang-quản-trị)).
 
 | | Request | `data` |
@@ -250,7 +250,7 @@ Lịch sử thao tác: `email.settings` (`request.apiKey` là `keep`, `clear`, `
 
 ## Xác minh Gmail
 
-Menu Hệ thống → Xác minh Gmail (chỉ Super admin, quyền `accounts`): luật hỏi mã lúc đăng nhập game ([verify.md](verify.md)), tra
+Menu Hệ thống → Bảo vệ tài khoản → tab Xác minh Gmail (chỉ Super admin, quyền `accounts`): luật hỏi mã lúc đăng nhập game ([verify.md](verify.md)), tra
 và đánh dấu một tài khoản.
 
 | | Request | `data` |
@@ -263,12 +263,16 @@ và đánh dấu một tài khoản.
 
 ## Chống lập nick
 
-Menu Hệ thống → Chống lập nick (chỉ Super admin, quyền `accounts`): captcha khi đăng ký và khi đăng nhập (trong game, trên
-web), giới hạn nick mới mỗi giờ và chặn dò mật khẩu ([register-guard.md](register-guard.md)). Các thẻ: Captcha khi đăng
-ký, Captcha khi đăng nhập (`captchaLoginGame`, `captchaLoginWeb`, `loginWhen`, `loginFailsAfter`; mặc định tắt), Ảnh mã (số
-ký tự, hạn: dùng chung), Chặn dò mật khẩu (`loginIpFails`, `loginAccountFails`, `loginLockMinutes`; mặc định 30 lần sai
-mỗi IP, 10 lần sai mỗi tài khoản trong 15 phút, luôn chạy, 0 là tắt giới hạn đó:
-[register-guard.md](register-guard.md#chặn-dò-mật-khẩu)), Giới hạn nick mới. Lịch sử thao tác: `register_guard.settings`.
+Menu Hệ thống → Bảo vệ tài khoản → hai tab Đăng ký và Đăng nhập (chỉ Super admin, quyền `accounts`): captcha khi đăng ký và khi đăng nhập (trong game, trên
+web), giới hạn nick mới mỗi giờ và chặn dò mật khẩu ([register-guard.md](register-guard.md)). Hai tab sửa chung một bảng
+luật: nháp của mỗi tab chỉ giữ các ô vừa đổi, lúc lưu ghép vào bảng luật mới nhất rồi gửi cả bảng, nên lưu tab này không
+ghi đè ô vừa lưu ở tab kia. Tab Đăng ký: Captcha khi đăng ký, Ảnh mã,
+Giới hạn nick mới; cột phải có số nick lập trong 1 giờ qua và số nick mỗi Gmail (sửa ở tab Xác minh Gmail). Tab Đăng nhập:
+Captcha khi đăng nhập (`captchaLoginGame`, `captchaLoginWeb`, `loginWhen`, `loginFailsAfter`; mặc định tắt), Ảnh mã, Chặn dò
+mật khẩu (`loginIpFails`, `loginAccountFails`, `loginLockMinutes`; mặc định 30 lần sai mỗi IP, 10 lần sai mỗi tài khoản
+trong 15 phút, luôn chạy, 0 là tắt giới hạn đó: [register-guard.md](register-guard.md#chặn-dò-mật-khẩu)); cột phải nhắc
+bước mã Gmail khi đăng nhập đang bật hay tắt. Ảnh mã (số ký tự, hạn) dùng chung nên hiện ở cả hai tab. Lịch sử thao tác:
+`register_guard.settings`.
 
 | | Request | `data` |
 |---|---|---|

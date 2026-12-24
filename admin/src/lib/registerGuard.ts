@@ -1,4 +1,4 @@
-// Luật trang Chống lập nick (Hệ thống › Chống lập nick).
+// Luật hai tab Đăng ký và Đăng nhập (Hệ thống › Bảo vệ tài khoản), chung bảng luật `register-guard`.
 import { numberProblem } from '@/lib/emailVerify'
 import type { GuardNumber, RegisterGuardRules, RegisterGuardSettings } from '@/types/registerGuard'
 

@@ -7,7 +7,7 @@ IP, vẽ ảnh, `FailWindow` đếm lần sai), `game_server::register_guard` (m
 
 ## Luật
 
-Đặt trên trang quản trị Hệ thống › Chống lập nick (quyền `accounts`), lưu ở bảng `register_guard_settings`. Chưa lưu lần
+Đặt trên trang quản trị Hệ thống › Bảo vệ tài khoản, tab Đăng ký và tab Đăng nhập (quyền `accounts`), lưu ở bảng `register_guard_settings`. Chưa lưu lần
 nào thì dùng mặc định: **tắt hết** (captcha tắt, không giới hạn nào đếm trong database). Giới hạn cũ
 `GAME_REGISTERS_PER_IP` (3 nick một IP mỗi giờ, trong bộ nhớ) vẫn chạy như trước.
 
@@ -81,7 +81,7 @@ nối (`MAX_LOGIN_FAILS`, nối lại là đếm lại từ 0), nên dò mật k
 | `loginAccountFails` | 10 | 0–1000 | Lần sai mật khẩu của một tài khoản (mọi IP cộng lại) trong `loginLockMinutes`; đủ thì tài khoản đó bị từ chối đăng nhập. 0: không giới hạn theo tài khoản |
 | `loginLockMinutes` | 15 | 1–1440 | Khoảng đếm (trượt) của hai giới hạn trên, phút |
 
-Ba ô nằm trong cùng bảng luật (`GuardRules`), sửa ở thẻ "Chặn dò mật khẩu" của trang Chống lập nick. Dòng luật lưu từ
+Ba ô nằm trong cùng bảng luật (`GuardRules`), sửa ở thẻ "Chặn dò mật khẩu" của tab Đăng nhập (Hệ thống › Bảo vệ tài khoản). Dòng luật lưu từ
 trước khi có ba ô này đọc ra số mặc định, nên giới hạn chạy ngay sau khi lên server mới.
 
 - Đếm: mỗi lần sai tên hay mật khẩu (`LoginError::Wrong`, `NoAccount`), game lẫn web, trong bộ nhớ (`FailWindow`), theo

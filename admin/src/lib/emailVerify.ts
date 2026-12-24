@@ -1,4 +1,4 @@
-// Luật trang Xác minh Gmail (game-server/docs/rules/verify.md).
+// Luật tab Xác minh Gmail (game-server/docs/rules/verify.md).
 import type { EmailVerifyRules, EmailVerifySettings, VerifyNumber } from '@/types/emailVerify'
 
 /** Các ô số theo thứ tự trên trang. */

@@ -1,4 +1,4 @@
-// Dữ liệu mẫu cho Hệ thống › Xác minh Gmail (chế độ xem mẫu, không gọi server).
+// Dữ liệu mẫu cho Hệ thống › Bảo vệ tài khoản › Xác minh Gmail (chế độ xem mẫu, không gọi server).
 import { ApiError } from "@/lib/apiError";
 import { verifyProblem } from "@/lib/emailVerify";
 import type { AccountVerify, EmailVerifyRules, EmailVerifySettings } from "@/types/emailVerify";
