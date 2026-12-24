@@ -19,11 +19,12 @@ build thiếu chúng thì dừng và nhắc chạy script.
 Workflow "Cẩm nang Android" ([android-guide.yml](../.github/workflows/android-guide.yml)) chạy khi `android-games/` đổi trên
 main, hoặc bấm tay: Actions › Cẩm nang Android › Run workflow. Dữ liệu game đổi (`world.toml`, hình) thì bấm tay.
 
-- Ra artifact `CamNang-Android`, bên trong là APK bản phát hành. Phiên bản `1.0.<số lần chạy>`. Không tự đăng đi đâu.
+- Ra artifact `CamNang-Android`, bên trong là APK (cài thẳng) và AAB (nộp Google Play) bản phát hành. Phiên bản `1.0.<số lần chạy>`. Không tự đăng đi đâu.
 - Mã gói `com.thapnhi.suquan.vn.org`, **trùng với mã của game** (chủ game chọn 23/12/2026): trên Android không cài song song với game được, và Google Play chỉ nhận một trong hai app dưới mã này. Đã phát cho người chơi thì không đổi nữa.
-- Khoá ký lấy từ bốn secret `CAMNANG_ANDROID_KEYSTORE_B64`, `CAMNANG_ANDROID_KEYSTORE_PASSWORD`, `CAMNANG_ANDROID_KEY_ALIAS`,
-  `CAMNANG_ANDROID_KEY_PASSWORD` (đã đặt 20/12/2026). Vân tay SHA-256 của khoá: `4266c17b…68e3e9`. Mất khoá là người chơi phải gỡ
-  app mới cài được bản sau, nên giữ một bản sao. Nếu thiếu secret thì APK ký bằng khoá debug, tên có `-thu`: chỉ để cài thử.
+- Khoá ký nằm ngay trong repo: [keys/camnang-release.jks](keys/camnang-release.jks), mật khẩu và alias ở
+  [keys/camnang-release.txt](keys/camnang-release.txt) (khoá mới tạo 24/12/2026, chủ game chọn để trong repo; repo public nên ai
+  cũng ký được APK mang khoá này). `app/build.gradle.kts` tự đọc, CI không cần secret. Đổi khoá là bản mới không cài đè được
+  bản cũ. Biến `CAMNANG_KEYSTORE` (+ `CAMNANG_KEYSTORE_PASSWORD`, `CAMNANG_KEY_ALIAS`, `CAMNANG_KEY_PASSWORD`) ghi đè khi cần.
 
 ## Đưa lên Google Play
 

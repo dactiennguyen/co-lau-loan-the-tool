@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -6,8 +8,16 @@ plugins {
 
 // CI đặt số này bằng số lần chạy: bản sau luôn cài đè được bản trước.
 val buildNumber = providers.gradleProperty("buildNumber").map(String::toInt).getOrElse(1)
-// Khoá ký của bản phát hành. Không có thì ký bằng khoá debug: cài thử được, không dùng để phát cho người chơi.
-val keystore = providers.environmentVariable("CAMNANG_KEYSTORE").orNull
+// Khoá ký của bản phát hành: mặc định keys/camnang-release.jks trong repo, mật khẩu ở keys/camnang-release.txt (chủ game
+// chọn để key trong repo, 24/12/2026). Biến CAMNANG_KEYSTORE (+ CAMNANG_KEYSTORE_PASSWORD, CAMNANG_KEY_ALIAS,
+// CAMNANG_KEY_PASSWORD) ghi đè khi muốn ký bằng khoá khác.
+val keyInfo = rootProject.file("keys/camnang-release.txt").takeIf { it.isFile }?.let { f ->
+    Properties().apply { f.inputStream().use { load(it) } }
+}
+val keystore: String? = providers.environmentVariable("CAMNANG_KEYSTORE").orNull
+    ?: keyInfo?.let { rootProject.file("keys/" + it.getProperty("storeFile")).path }
+fun keyValue(env: String, prop: String): String? =
+    if (System.getenv("CAMNANG_KEYSTORE") != null) System.getenv(env) else keyInfo?.getProperty(prop)
 
 android {
     namespace = "com.thapnhi.suquan.vn.org"
@@ -24,9 +34,9 @@ android {
         if (keystore != null) {
             create("release") {
                 storeFile = file(keystore)
-                storePassword = System.getenv("CAMNANG_KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("CAMNANG_KEY_ALIAS")
-                keyPassword = System.getenv("CAMNANG_KEY_PASSWORD")
+                storePassword = keyValue("CAMNANG_KEYSTORE_PASSWORD", "storePassword")
+                keyAlias = keyValue("CAMNANG_KEY_ALIAS", "keyAlias")
+                keyPassword = keyValue("CAMNANG_KEY_PASSWORD", "keyPassword")
             }
         }
     }

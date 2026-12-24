@@ -25,16 +25,12 @@ Sửa mô tả thì sửa cả `descriptions.txt` và `huong-dan-dien.html`.
 
 ## 3. Build file nộp
 
-Play nhận AAB, không nhận APK. Workflow "Cẩm nang Android" hiện chỉ ra APK, nên build AAB trên máy có khoá ký:
+Play nhận AAB, không nhận APK. Workflow "Cẩm nang Android" ra sẵn file `CamNang-1.0.<số lần chạy>.aab` trong artifact
+`CamNang-Android`. Build trên máy (khoá ký trong `keys/` được đọc tự động):
 
 ```sh
 cd android-games
 python3.13 tools/export_content.py
-khoa() { sed -n "s/^$1=//p" ~/.android-keys/camnang-release.properties; }
-CAMNANG_KEYSTORE=~/.android-keys/camnang-release.jks \
-CAMNANG_KEYSTORE_PASSWORD="$(khoa storePassword)" \
-CAMNANG_KEY_ALIAS="$(khoa keyAlias)" \
-CAMNANG_KEY_PASSWORD="$(khoa keyPassword)" \
 ./gradlew --no-configuration-cache :app:bundleRelease -PbuildNumber=2
 # file: app/build/outputs/bundle/release/app-release.aab
 ```

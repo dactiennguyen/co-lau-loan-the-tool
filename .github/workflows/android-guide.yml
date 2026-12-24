@@ -1,9 +1,8 @@
 name: Cẩm nang Android
 
 # Build app hướng dẫn chơi (android-games/, README.md mục "Build trên CI"). Riêng với game Unity: không cần Unity, không
-# đụng workflow "Game". Ra một APK ở artifact CamNang-Android, không tự đăng đi đâu.
-# Secret (không bắt buộc): CAMNANG_ANDROID_KEYSTORE_B64, CAMNANG_ANDROID_KEYSTORE_PASSWORD, CAMNANG_ANDROID_KEY_ALIAS,
-# CAMNANG_ANDROID_KEY_PASSWORD. Thiếu thì APK ký bằng khoá debug của lần chạy đó, chỉ để cài thử.
+# đụng workflow "Game". Ra APK (cài thẳng) và AAB (nộp Google Play) ở artifact CamNang-Android, không tự đăng đi đâu.
+# Khoá ký nằm trong repo: android-games/keys/camnang-release.jks + .txt (chủ game chọn, 24/12/2026), không cần secret.
 
 on:
   push:
@@ -62,30 +61,14 @@ jobs:
           pip install --quiet pillow==12.1.1
           python android-games/tools/export_content.py
 
-      - name: Khoá ký
-        env:
-          KEYSTORE_B64: ${{ secrets.CAMNANG_ANDROID_KEYSTORE_B64 }}
-        run: |
-          set -euo pipefail
-          if [ -z "$KEYSTORE_B64" ]; then
-            echo "::warning::Chưa có secret CAMNANG_ANDROID_KEYSTORE_B64: APK ký bằng khoá debug, chỉ để cài thử."
-            echo "SUFFIX=-thu" >> "$GITHUB_ENV"
-            exit 0
-          fi
-          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/camnang.jks"
-          echo "CAMNANG_KEYSTORE=$RUNNER_TEMP/camnang.jks" >> "$GITHUB_ENV"
-
       - name: Test, lint, build
         working-directory: android-games
-        env:
-          CAMNANG_KEYSTORE_PASSWORD: ${{ secrets.CAMNANG_ANDROID_KEYSTORE_PASSWORD }}
-          CAMNANG_KEY_ALIAS: ${{ secrets.CAMNANG_ANDROID_KEY_ALIAS }}
-          CAMNANG_KEY_PASSWORD: ${{ secrets.CAMNANG_ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          ./gradlew --no-daemon :app:testDebugUnitTest :app:lintRelease :app:assembleRelease -PbuildNumber=${{ github.run_number }}
+          ./gradlew --no-daemon :app:testDebugUnitTest :app:lintRelease :app:assembleRelease :app:bundleRelease -PbuildNumber=${{ github.run_number }}
           mkdir -p dist
-          cp app/build/outputs/apk/release/app-release.apk "dist/CamNang${SUFFIX:-}-1.0.${{ github.run_number }}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "dist/CamNang-1.0.${{ github.run_number }}.apk"
+          cp app/build/outputs/bundle/release/app-release.aab "dist/CamNang-1.0.${{ github.run_number }}.aab"
           ls -la dist
 
       - name: Báo cáo test và lint
@@ -101,6 +84,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: CamNang-Android
-          path: android-games/dist/*.apk
+          path: |
+            android-games/dist/*.apk
+            android-games/dist/*.aab
           if-no-files-found: error
           retention-days: 1
