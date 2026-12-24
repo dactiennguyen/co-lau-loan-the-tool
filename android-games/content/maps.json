@@ -226,5 +226,13 @@
    {"head": "Khiêu chiến", "text": "chạm vào một người chơi để mời đấu, từ cấp 10."},
    {"head": "Thương nhân Lôi Đài", "text": "đổi Lệnh bài lấy vật phẩm."}
   ]
+ },
+ "32": {
+  "note": "Chiến trường Tranh Bá Sứ Quân, mỗi tuần một buổi theo thông báo trong game. Cần có sứ quân, vào qua Vệ Binh Lê Dũng ở Làng Thanh Khê.",
+  "lines": [
+   {"head": "Đại Thú Vương", "text": "nửa đầu buổi, cả khu cùng đánh một con boss máu chung; sát thương tính điểm cho sứ quân."},
+   {"head": "Tàn Sát", "text": "nửa sau cả chiến trường là nơi PK: mời đấu người khác sứ quân là vào trận ngay, thắng được điểm, thắng liên tiếp được thêm."},
+   {"head": "Ra về", "text": "gặp Người Dẫn Đường để về Làng Thanh Khê; hết buổi thì mọi người được đưa về."}
+  ]
  }
 }
