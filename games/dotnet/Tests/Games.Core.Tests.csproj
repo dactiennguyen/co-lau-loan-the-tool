@@ -10,6 +10,10 @@
     <LangVersion>9.0</LangVersion>
     <IsPackable>false</IsPackable>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <!-- Máy 2 nhân (runner CI của repo riêng tư) chỉ có sẵn 2 luồng trong thread pool; cả hai bận thì .NET khoảng nửa giây
+         mới thêm một luồng, nên phần đọc socket và Task.Run của test bị trễ: client coi nước đi không có trả lời (hạn 375
+         tick của test là dưới 1 giây thật), test đo khoảng cách Ping lệch 450 ms. Có sẵn 32 luồng thì không phải chờ. -->
+    <ThreadPoolMinThreads>32</ThreadPoolMinThreads>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../Assets/Games/Tests/EditMode/**/*.cs" />
