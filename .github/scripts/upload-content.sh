@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Đăng dữ liệu tải sau của game Unity (games/README.md mục "Dữ liệu tải sau") vào release assets-<nền tảng>-<đời><hậu tố>
-# của repo tải game. Dùng chung cho game-publish.yml (bản thường), game.yml (bản dev, hậu tố -dev) và
+# của repo tải game. Dùng chung cho game-publish.yml (bản thường), game-build.yml (bản dev, hậu tố -dev) và
 # game-ios-testflight.yml (iOS).
 #   upload-content.sh <thư mục dữ liệu> <nền tảng> [hậu tố tag]
 # <thư mục dữ liệu> là ServerData/<nền tảng> của CiBuild: catalog_<đời>.json, catalog_<đời>.hash và các gói .bundle.

@@ -6,6 +6,11 @@ name: Game build
 #     content-<nền tảng>-<flavor> (bản thường đọc assets-<nền tảng>-<đời>, bản dev đọc assets-<nền tảng>-<đời>-dev: dữ liệu
 #     giống nhau nhưng danh mục ghi chỗ tải khác nhau), bản production thêm symbols-Android-production.
 #   - mac: ký ad-hoc bản macOS của flavor đó trên runner macOS; artifact game-macOS-signed-<flavor>.
+#   - Bản dev trên main không cần artifact: mỗi job build đăng thẳng dữ liệu tải sau (assets-<nền tảng>-<đời>-dev) và bản
+#     cài tên cố định (release game-dev) lên repo công khai songlonghatho/tnsq-release, job mac lấy bản macOS chưa ký từ
+#     release đó, ký rồi đăng lại. Lý do (24/12/2026): repo này riêng tư trên gói Free, dung lượng artifact của Actions
+#     chỉ 500 MB mỗi tháng, một lần build đã vượt; release của repo công khai thì không tính. Vì vậy bước artifact của
+#     flavor dev được phép lỗi. Bản dev đăng ngay khi build xong, không chờ job Net. Secret GAME_PUBLIC_RELEASE_TOKEN.
 # Secret lấy của workflow gọi (secrets: inherit). VERSION phải giống game.yml: cùng github.run_number của lần chạy gọi.
 
 on:
@@ -24,6 +29,9 @@ env:
   ARTIFACT: ThapNhiSuQuan
   # Hậu tố tên file và server theo flavor (biến GAME_SERVER_URI_PRODUCTION / GAME_SERVER_URI_DEV của repo).
   SUFFIX: ${{ inputs.flavor == 'dev' && '-Dev' || '' }}
+  PUBLIC_REPO: songlonghatho/tnsq-release
+  # Bản dev trên main: đăng thẳng lên repo tải game, không qua artifact.
+  DEV_PUBLISH: ${{ inputs.flavor == 'dev' && github.ref == 'refs/heads/main' }}
   SERVER_URI: ${{ inputs.flavor == 'dev' && (vars.GAME_SERVER_URI_DEV || 'tcp://server-dev.thapnhisuquan.com:39218') || (vars.GAME_SERVER_URI_PRODUCTION || 'tcp://server.thapnhisuquan.com:39217') }}
 
 jobs:
@@ -144,6 +152,21 @@ jobs:
           tar -C "games/ServerData/${{ matrix.platform }}" -cf "content/content-${{ matrix.platform }}${{ inputs.flavor == 'dev' && '-dev' || '' }}.tar" .
           ls -la "games/ServerData/${{ matrix.platform }}"
 
+      # Dữ liệu trước, bản cài sau: người tải bản cài mới về thì dữ liệu của nó đã có sẵn. Bản macOS ở đây còn là file
+      # -unsigned.tar, job mac ký rồi thay bằng file .zip.
+      - name: "Bản dev: đăng lên repo tải game"
+        if: env.DEV_PUBLISH == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GAME_PUBLIC_RELEASE_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::Chưa có secret GAME_PUBLIC_RELEASE_TOKEN: không đăng được bản dev lên $PUBLIC_REPO."
+            exit 1
+          fi
+          bash .github/scripts/upload-content.sh "games/ServerData/${{ matrix.platform }}" "${{ matrix.platform }}" -dev
+          bash .github/scripts/release-dev-upload.sh "$VERSION" dist/*
+
       - name: "Crashlytics: tải symbols"
         # File symbols IL2CPP (CiBuild, *.symbols.zip cạnh APK) lên Crashlytics để crash native có tên hàm. Cần secret
         # GAME_FIREBASE_SERVICE_ACCOUNT (khoá JSON của service account có quyền Firebase Crashlytics); chưa có thì bỏ qua.
@@ -175,6 +198,8 @@ jobs:
           retention-days: 1
 
       - name: Artifact
+        # Flavor dev: hết dung lượng artifact thì bỏ qua (bản dev đã đăng ở bước trên).
+        continue-on-error: ${{ inputs.flavor == 'dev' }}
         uses: actions/upload-artifact@v4
         with:
           name: game-${{ matrix.name }}-${{ inputs.flavor }}
@@ -184,6 +209,7 @@ jobs:
           retention-days: 1
 
       - name: "Artifact: dữ liệu tải sau"
+        continue-on-error: ${{ inputs.flavor == 'dev' }}
         uses: actions/upload-artifact@v4
         with:
           name: content-${{ matrix.platform }}-${{ inputs.flavor }}
@@ -198,8 +224,18 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/download-artifact@v4
+        if: env.DEV_PUBLISH != 'true'
         with:
           name: game-macOS-${{ inputs.flavor }}
+
+      - name: "Bản dev: lấy bản chưa ký từ repo tải game"
+        if: env.DEV_PUBLISH == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GAME_PUBLIC_RELEASE_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh release download game-dev -R "$PUBLIC_REPO" -p "$ARTIFACT-Dev-macOS-unsigned.tar"
+          ls -la
 
       - name: Ký và nén
         run: |
@@ -225,7 +261,24 @@ jobs:
           ditto -c -k --keepParent "$app" "dist/$ARTIFACT${{ env.SUFFIX }}-macOS-$VERSION.zip"
           ls -la dist
 
+      - uses: actions/checkout@v4
+        if: env.DEV_PUBLISH == 'true'
+        with:
+          sparse-checkout: .github/scripts
+          path: src
+
+      # Đăng file .zip đã ký rồi mới xoá file chưa ký: lúc nào release cũng có một bản macOS.
+      - name: "Bản dev: đăng bản đã ký lên repo tải game"
+        if: env.DEV_PUBLISH == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GAME_PUBLIC_RELEASE_TOKEN }}
+        run: |
+          set -euo pipefail
+          bash src/.github/scripts/release-dev-upload.sh "$VERSION" dist/*.zip
+          gh release delete-asset game-dev "$ARTIFACT-Dev-macOS-unsigned.tar" -R "$PUBLIC_REPO" --yes
+
       - uses: actions/upload-artifact@v4
+        continue-on-error: ${{ inputs.flavor == 'dev' }}
         with:
           name: game-macOS-signed-${{ inputs.flavor }}
           path: dist/*.zip

@@ -197,7 +197,7 @@ jobs:
         # production: tag latest; development (môi trường dev trên máy chủ): tag dev. Chỉ giữ hai tag này (job hub-cleanup).
         # Ngoài pull request chỉ các dòng của môi trường TARGET chạy (bước "Build không"), các dòng kia xong ngay.
         # tnsq-web dùng target production cho cả hai (next dev quá nặng cho máy chủ), khác địa chỉ trang (site) và nút tải:
-        # web dev tải bản game -Dev (game, release game-dev của repo công khai songlonghatho/tnsq-release, game.yml job publish-dev
+        # web dev tải bản game -Dev (game, release game-dev của repo công khai songlonghatho/tnsq-release, game-build.yml
         # đăng đè mỗi bản), web production theo biến của repo.
         include:
           - { name: tnsq-server, env: production, context: ., file: Dockerfile, target: production, latest: latest }
