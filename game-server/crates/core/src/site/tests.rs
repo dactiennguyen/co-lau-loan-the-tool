@@ -15,7 +15,9 @@ fn without_a_site_section_everything_is_open_and_nothing_is_announced() {
     let r = Catalog::measured().site;
     assert_eq!(r, SiteRules::default());
     assert!(r.login && r.register && r.downloads);
-    assert!(r.zalo_show && r.facebook_show);
+    assert!(r.zalo_show && r.facebook_show && r.telegram_show);
+    // Chưa có link nào: ba kênh cộng đồng vẫn hiện, ghi "Sắp ra mắt".
+    assert!(r.zalo_url.is_empty() && r.facebook_url.is_empty() && r.telegram_url.is_empty());
     assert_eq!(r.notice(), None);
     assert!(problems_of(|_| {}).is_empty());
 }
@@ -27,6 +29,8 @@ fn the_world_announces_the_open_beta_and_names_the_community_links() {
     assert_eq!(r.notice(), Some(("OPEN BETA", "Mở cửa lúc 12h ngày 27/12")));
     assert!(r.zalo_show && r.zalo_url.starts_with("https://zalo.me/"));
     assert!(r.facebook_show && r.facebook_url.starts_with("https://www.facebook.com/"));
+    // Telegram chưa có link: kênh hiện trên web với chữ "Sắp ra mắt" tới khi quản trị điền.
+    assert!(r.telegram_show && r.telegram_url.is_empty());
     // Link tải để trống: nút tải trên web ghi "Sắp ra mắt" tới khi quản trị điền.
     for url in [&r.android_url, &r.ios_url, &r.pc_url, &r.mac_url] {
         assert!(url.is_empty());
@@ -82,13 +86,14 @@ fn links_must_be_https() {
 #[test]
 fn every_link_field_is_checked() {
     type Field = fn(&mut SiteRules) -> &mut String;
-    let fields: [(&str, Field); 7] = [
+    let fields: [(&str, Field); 8] = [
         ("android_url", |r| &mut r.android_url),
         ("ios_url", |r| &mut r.ios_url),
         ("pc_url", |r| &mut r.pc_url),
         ("mac_url", |r| &mut r.mac_url),
         ("zalo_url", |r| &mut r.zalo_url),
         ("facebook_url", |r| &mut r.facebook_url),
+        ("telegram_url", |r| &mut r.telegram_url),
         ("notice_url", |r| &mut r.notice_url),
     ];
     for (name, field) in fields {

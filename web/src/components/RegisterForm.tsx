@@ -213,7 +213,7 @@ export function RegisterForm() {
   }
 
   if (done) {
-    const zalo = site.socials.find((s) => s.key === "zalo");
+    const zalo = site.socials.find((s) => s.key === "zalo" && s.url);
     return (
       <div className="register-done" role="status">
         <span className="register-done-mark" aria-hidden>

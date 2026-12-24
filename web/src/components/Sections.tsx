@@ -1,6 +1,6 @@
 import Image, { getImageProps } from "next/image";
 import Link from "next/link";
-import { CHAU, CLAN, ELEMENTS, FEATURES, GAME, PRIVACY_PATH, REGISTER_PATH } from "@/lib/game";
+import { CHAU, CLAN, ELEMENTS, FEATURES, GAME, PRIVACY_PATH } from "@/lib/game";
 import { getSite } from "@/lib/siteServer";
 import { ElementIcon } from "./ElementIcon";
 import { GameIcon } from "./GameIcon";
@@ -202,35 +202,26 @@ export function Features() {
   );
 }
 
-/** Phần cuối trang chủ: nút tải, lối sang Đăng ký, cộng đồng. Tắt mục tải game thì phần này chỉ còn lời mời vào cộng đồng. */
+/**
+ * Phần cuối trang chủ: nút tải. Không có lối sang Đăng ký (đã có ở điều hướng) và không có hàng cộng đồng (đã có ở thanh
+ * Cộng đồng ghim trên đầu trang và chân trang). Tắt mục tải game thì chỉ còn lời báo.
+ */
 export async function Download() {
-  const { downloads, register } = await getSite();
+  const { downloads } = await getSite();
   return (
     <section id="tai-game" className="section download" aria-labelledby="download-title">
       <Image src="/art/night.webp" alt="" fill sizes="100vw" className="section-bg" />
       <div className="download-veil" aria-hidden />
       <div className="wrap download-inner reveal">
         <Crest size={96} className="download-crest" />
-        <p className="kicker">{downloads ? "Tải game" : "Cộng đồng"}</p>
+        <p className="kicker">Tải game</p>
         <h2 id="download-title">Đêm nay dựng trại, mai lên đường</h2>
         <p className="lead">
           {downloads
             ? "Chọn bản hợp với máy của bạn, lập nhân vật và tìm một lá cờ để đứng cùng."
-            : "Bản tải game đang tạm đóng. Vào nhóm cộng đồng để nhận tin mới nhất."}
+            : "Bản tải game đang tạm đóng. Tin mới nhất có ở các kênh Cộng đồng trên đầu trang."}
         </p>
         <StoreButtons className="download-stores" />
-        {register && (
-          <p className="download-register">
-            Chưa có tài khoản thì
-            <Link href={REGISTER_PATH} className="btn-ghost">
-              lập ngay trên web
-            </Link>
-          </p>
-        )}
-        <div className="download-social">
-          <span>Cộng đồng</span>
-          <SocialLinks />
-        </div>
       </div>
     </section>
   );

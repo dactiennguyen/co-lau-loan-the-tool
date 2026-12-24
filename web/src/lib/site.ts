@@ -1,6 +1,6 @@
 /**
  * Cài đặt trang web do quản trị đặt (trang quản trị › Hệ thống › Trang web; game-server/docs/rules/site.md): bật tắt đăng nhập,
- * đăng ký và mục tải game, link tải từng nền tảng, link Zalo và Facebook, hộp thông báo khi vào trang chủ. File này chỉ có kiểu và
+ * đăng ký và mục tải game, link tải từng nền tảng, link Zalo, Facebook và Telegram, hộp thông báo khi vào trang chủ. File này chỉ có kiểu và
  * hàm thuần, dùng được ở cả server và trình duyệt; việc gọi API nằm ở `siteServer.ts`.
  */
 import { PLATFORMS, SOCIALS, type PlatformKey, type SocialKey } from "./game";
@@ -14,15 +14,15 @@ export type Site = {
   downloads: boolean;
   /** Bốn nền tảng theo thứ tự hiện; `url` trống: nút ghi "Sắp ra mắt". */
   platforms: { key: PlatformKey; top: string; name: string; url: string }[];
-  /** Các kênh cộng đồng đang hiện (đã bỏ kênh quản trị tắt và kênh chưa có link). */
-  socials: { key: SocialKey; name: string; url: string }[];
+  /** Các kênh cộng đồng đang hiện (đã bỏ kênh quản trị tắt); `url` trống: kênh ghi "Sắp ra mắt", không bấm được. */
+  socials: { key: SocialKey; name: string; short: string; url: string }[];
   /** Hộp thông báo hiện khi vào trang chủ (`NoticeModal`): tiêu đề, lời (trống được), link của nút chính (trống được); `null` khi không có. */
   notice: { title: string; text: string; url: string } | null;
 };
 
 /**
  * Không đọc được API (game-server tắt, lúc build): mọi thứ mở, nút tải nào cũng ghi "Sắp ra mắt" (chưa biết link), cộng đồng
- * dùng link dự phòng của `game.ts`, không có thông báo.
+ * dùng link dự phòng của `game.ts` (Telegram ghi "Sắp ra mắt"), không có thông báo.
  */
 export const DEFAULT_SITE: Site = {
   login: true,
@@ -57,7 +57,7 @@ const obj = (v: unknown): Record<string, unknown> => (typeof v === "object" && v
 
 /**
  * Đọc `data` của `GET /api/v1/site`. Công tắc thiếu hay sai kiểu thì coi như bật. Link là đúng link quản trị đặt: link tải
- * trống (hay không hợp lệ) thì nút ghi "Sắp ra mắt", link Zalo, Facebook trống thì kênh đó không hiện.
+ * hay link cộng đồng trống (hay không hợp lệ) thì chỗ đó ghi "Sắp ra mắt"; kênh quản trị tắt thì không có trong `socials`.
  */
 export function siteFrom(data: unknown): Site {
   const d = obj(data);
@@ -72,8 +72,7 @@ export function siteFrom(data: unknown): Site {
     platforms: PLATFORMS.map((p) => ({ ...p, url: safeUrl(urls[p.key]) })),
     socials: SOCIALS.flatMap((s) => {
       const c = obj(d[s.key]);
-      const url = safeUrl(c.url);
-      return flag(c.show, true) && url ? [{ ...s, url }] : [];
+      return flag(c.show, true) ? [{ ...s, url: safeUrl(c.url) }] : [];
     }),
     notice: title ? { title, text: line(noticeIn.text, NOTICE_MAX), url: safeUrl(noticeIn.url) } : null,
   };

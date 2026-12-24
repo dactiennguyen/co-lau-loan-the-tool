@@ -30,11 +30,11 @@ function remember(mark: string) {
 /**
  * Hộp thông báo của quản trị (trang quản trị › Hệ thống › Trang web) khi mới vào trang chủ: mỗi lần mở trang (tab) hiện một
  * lần cho mỗi thông báo. Đóng bằng nút Đóng, nút X, Esc hay bấm ra ngoài. Nút chính mở link quản trị đặt; không đặt thì
- * dẫn vào nhóm Zalo (khi nhóm đang hiện).
+ * dẫn vào nhóm Zalo (khi nhóm đang hiện và có link).
  */
 export function NoticeModal() {
   const { notice, socials } = useSite();
-  const zalo = socials.find((s) => s.key === "zalo");
+  const zalo = socials.find((s) => s.key === "zalo" && s.url);
   const mark = notice ? `${notice.title}\n${notice.text}\n${notice.url}` : "";
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);

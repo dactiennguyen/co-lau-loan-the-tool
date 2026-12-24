@@ -931,8 +931,8 @@ look_price = 50          # giá mỗi lần đổi ngoại hình; 0 là miễn p
 
 # Trang web (docs/rules/site.md): bật tắt đăng nhập, đăng ký và mục tải game, link tải từng nền tảng, link cộng đồng, hộp
 # thông báo khi vào trang chủ. Trang web đọc qua GET /api/v1/site và giữ bản đọc được 30 giây. Trang quản trị sửa được (khoá
-# site, Hệ thống › Trang web). Link phải là https://. Link tải để trống thì nút đó ghi "Sắp ra mắt";
-# link Zalo, Facebook để trống thì kênh đó không hiện.
+# site, Hệ thống › Trang web). Link phải là https://. Link tải hay link cộng đồng để trống thì chỗ đó ghi "Sắp ra mắt",
+# không bấm được. Ba kênh cộng đồng nằm ở thanh ghim trên đầu trang web; *_show = false thì kênh đó không hiện.
 [site]
 login = true             # false: ẩn Đăng nhập trên web, API từ chối đăng nhập mới
 register = true          # false: ẩn Đăng ký trên web, API từ chối đăng ký (đăng ký trong game không theo công tắc này)
@@ -945,10 +945,12 @@ zalo_show = true
 zalo_url = "https://zalo.me/g/5srpns85fsdwmrxpvw1m"
 facebook_show = true
 facebook_url = "https://www.facebook.com/profile.php?id=61597261376428"
+telegram_show = true
+telegram_url = ""        # link kênh hay nhóm Telegram
 notice_show = true       # hộp thông báo (modal) hiện khi vào trang chủ, mỗi lần mở trang một lần
 notice_title = "OPEN BETA"                    # tiêu đề lớn, tối đa 60 ký tự
 notice_text = "Mở cửa lúc 12h ngày 27/12"     # lời dưới tiêu đề, một đoạn, tối đa 300 ký tự; trống được
-notice_url = ""          # link của nút chính; trống: nút chính dẫn vào nhóm Zalo (khi nhóm đang hiện)
+notice_url = ""          # link của nút chính; trống: nút chính dẫn vào nhóm Zalo (khi nhóm đang hiện và có link)
 
 # Thanh vàng (docs/rules/gold-bar.md; khác game gốc): thỏi vàng ăn được trong trận thắng quái không trả Xu mà cộng điểm
 # vào thanh vàng của nhân vật; thanh đủ cap điểm thì tự đổi thưởng, trừ đúng cap, phần dư giữ lại. Lần đổi đầu tiên của

@@ -378,7 +378,7 @@ pub enum Patch {
     ClanWar(Box<crate::clan::WarRules>),
     /// Đổi tên, Ngoại hình (`[profile]`): bật tắt, loại tiền, giá.
     Profile(crate::profile::ProfileRules),
-    /// Trang web (`[site]`): bật tắt đăng nhập, đăng ký, tải game; link tải, Zalo, Facebook; hộp thông báo.
+    /// Trang web (`[site]`): bật tắt đăng nhập, đăng ký, tải game; link tải, Zalo, Facebook, Telegram; hộp thông báo.
     Site(crate::site::SiteRules),
     /// Độ khôn quái: bậc cấp (`[[ai_tier]]`) và boss (`[ai_boss]`).
     MobAi(MobAiRules),

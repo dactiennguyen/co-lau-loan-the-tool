@@ -26,16 +26,20 @@ export const PLATFORMS: { key: PlatformKey; top: string; name: string }[] = [
 /**
  * Link cộng đồng dự phòng, chỉ dùng khi trang không đọc được cài đặt của quản trị (game-server tắt): lúc đó người chơi vẫn
  * cần một chỗ để hỏi. Bình thường link và việc hiện hay ẩn theo trang quản trị › Hệ thống › Trang web; ô link để trống thì kênh
- * đó không hiện. Đổi link ở đây thì đổi cả `[site]` trong game-server/data/world.toml.
+ * đó ghi "Sắp ra mắt". Đổi link ở đây thì đổi cả `[site]` trong game-server/data/world.toml.
  */
 export const ZALO_URL = "https://zalo.me/g/5srpns85fsdwmrxpvw1m";
 export const FACEBOOK_URL = "https://www.facebook.com/profile.php?id=61597261376428";
 
-export type SocialKey = "zalo" | "facebook";
-/** Zalo đứng đầu: kênh ưu tiên. `url` là link dự phòng nói trên. */
-export const SOCIALS: { key: SocialKey; name: string; url: string }[] = [
-  { key: "zalo", name: "Nhóm Zalo", url: ZALO_URL },
-  { key: "facebook", name: "Facebook", url: FACEBOOK_URL },
+export type SocialKey = "zalo" | "facebook" | "telegram";
+/**
+ * Ba kênh cộng đồng theo thứ tự hiện, Zalo đứng đầu: kênh ưu tiên. `short` là tên ngắn ở thanh ghim trên đầu trang; `url` là
+ * link dự phòng nói trên (Telegram chưa có: ghi "Sắp ra mắt").
+ */
+export const SOCIALS: { key: SocialKey; name: string; short: string; url: string }[] = [
+  { key: "zalo", name: "Nhóm Zalo", short: "Zalo", url: ZALO_URL },
+  { key: "facebook", name: "Facebook", short: "Facebook", url: FACEBOOK_URL },
+  { key: "telegram", name: "Telegram", short: "Telegram", url: "" },
 ];
 
 /**

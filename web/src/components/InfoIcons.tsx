@@ -3,7 +3,7 @@
 import { AGE_RATING, type PlatformKey, type SocialKey } from "@/lib/game";
 import { useSite } from "./SiteContext";
 
-/* Biểu tượng tự vẽ (SVG), không dùng logo tải về; logo Zalo, Facebook vẽ lại theo màu và hình của hai hãng. */
+/* Biểu tượng tự vẽ (SVG), không dùng logo tải về; logo Zalo, Facebook, Telegram vẽ lại theo màu và hình của ba hãng. */
 
 function PlatformGlyph({ kind }: { kind: PlatformKey }) {
   switch (kind) {
@@ -39,7 +39,10 @@ function PlatformGlyph({ kind }: { kind: PlatformKey }) {
   }
 }
 
-/** Logo Zalo: ô vuông bo góc xanh Zalo, bong bóng chat trắng, chữ "Zalo". Facebook: ô xanh Facebook, chữ "f" trắng. */
+/**
+ * Logo Zalo: ô vuông bo góc xanh Zalo, bong bóng chat trắng, chữ "Zalo". Facebook: ô xanh Facebook, chữ "f" trắng. Telegram: ô
+ * xanh Telegram, máy bay giấy trắng.
+ */
 export function SocialGlyph({ kind }: { kind: SocialKey }) {
   switch (kind) {
     case "facebook":
@@ -50,6 +53,17 @@ export function SocialGlyph({ kind }: { kind: SocialKey }) {
             d="M32.6 48V30.4h5.9l.9-6.9h-6.8v-4.4c0-2 .6-3.3 3.4-3.3h3.6V9.6c-.6-.1-2.8-.3-5.3-.3-5.3 0-8.9 3.2-8.9 9.1v5.1h-5.9v6.9h5.9V48h7.2Z"
             fill="#fff"
           />
+        </svg>
+      );
+    case "telegram":
+      return (
+        <svg viewBox="0 0 48 48">
+          <rect width="48" height="48" rx="12" fill="#229ed9" />
+          <path
+            d="M37.6 11.9 8 23.4c-1.1.4-1 1.6.1 1.9l7.4 2.3 2.9 9c.3.9 1.4 1.1 2 .4l4.2-4.4 7.4 5.4c.8.6 1.9.2 2.1-.8l5.4-23.6c.3-1.2-.8-2.1-1.9-1.7Z"
+            fill="#fff"
+          />
+          <path d="m18.4 28.2 13.9-10.9c.4-.3.8.2.5.6L21.5 30.3l-.8 5.3-2.3-7.4Z" fill="#229ed9" />
         </svg>
       );
     case "zalo":
@@ -113,7 +127,10 @@ export function StoreButtons({ className = "" }: { className?: string }) {
   );
 }
 
-/** Các ô mạng xã hội đang hiện (quản trị tắt kênh nào thì không có kênh đó); không còn kênh nào thì không vẽ gì. */
+/**
+ * Các ô mạng xã hội đang hiện (quản trị tắt kênh nào thì không có kênh đó); kênh chưa có link thì mờ đi, ghi "Sắp ra mắt" và
+ * không bấm được. Không còn kênh nào thì không vẽ gì.
+ */
 export function SocialLinks({ className = "" }: { className?: string }) {
   const { socials } = useSite();
   if (socials.length === 0) return null;
@@ -121,9 +138,16 @@ export function SocialLinks({ className = "" }: { className?: string }) {
     <ul className={`social-row ${className}`} aria-label="Cộng đồng">
       {socials.map((s) => (
         <li key={s.key}>
-          <a className={`social social-${s.key}`} href={s.url} target="_blank" rel="noopener noreferrer" aria-label={s.name} title={s.name}>
-            <SocialGlyph kind={s.key} />
-          </a>
+          {s.url ? (
+            <a className={`social social-${s.key}`} href={s.url} target="_blank" rel="noopener noreferrer" aria-label={s.name} title={s.name}>
+              <SocialGlyph kind={s.key} />
+            </a>
+          ) : (
+            <span className={`social social-${s.key} is-soon`} role="img" aria-label={`${s.name}: sắp ra mắt`} title={`${s.name}: sắp ra mắt`}>
+              <SocialGlyph kind={s.key} />
+              <small aria-hidden>Sắp ra mắt</small>
+            </span>
+          )}
         </li>
       ))}
     </ul>

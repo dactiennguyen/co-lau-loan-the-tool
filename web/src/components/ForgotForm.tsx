@@ -222,7 +222,7 @@ export function ForgotForm() {
   }
 
   if (phase.kind === "off") {
-    const zalo = site.socials.find((s) => s.key === "zalo");
+    const zalo = site.socials.find((s) => s.key === "zalo" && s.url);
     return (
       <div>
         <div className="auth-info is-warn" role="status">

@@ -29,9 +29,9 @@ export function LegalPage({ title, updated, children }: { title: string; updated
   );
 }
 
-/** Email (khi đã đặt) và các kênh cộng đồng để hỏi về dữ liệu. */
+/** Email (khi đã đặt) và các kênh cộng đồng đã có link để hỏi về dữ liệu. */
 export async function LegalContact() {
-  const { socials } = await getSite();
+  const socials = (await getSite()).socials.filter((s) => s.url);
   if (!CONTACT_EMAIL && socials.length === 0) {
     return <p>Kênh liên hệ đang được cập nhật trên trang chủ.</p>;
   }

@@ -189,6 +189,7 @@ async fn the_site_settings_reach_the_web_and_close_login_and_register() {
             "macUrl": "",
             "zalo": { "show": true, "url": "" },
             "facebook": { "show": true, "url": "" },
+            "telegram": { "show": true, "url": "" },
             "notice": null,
         })
     );
@@ -209,7 +210,7 @@ async fn the_site_settings_reach_the_web_and_close_login_and_register() {
     assert_eq!(status, 200, "{body}");
     let session = cookie_of(&head);
 
-    // Quản trị đặt thông báo, link tải, ẩn Facebook, tắt mục tải game: lần gọi sau thấy ngay.
+    // Quản trị đặt thông báo, link tải, link Telegram, ẩn Facebook, tắt mục tải game: lần gọi sau thấy ngay.
     let (status, out) = save(api, |v| {
         v["notice_show"] = json!(true);
         v["notice_title"] = json!("  OPEN BETA  ");
@@ -219,6 +220,7 @@ async fn the_site_settings_reach_the_web_and_close_login_and_register() {
         v["ios_url"] = json!("https://testflight.apple.com/join/ABC");
         v["zalo_url"] = json!("https://zalo.me/g/abc");
         v["facebook_show"] = json!(false);
+        v["telegram_url"] = json!("https://t.me/abc");
         v["downloads"] = json!(false);
     })
     .await;
@@ -238,6 +240,10 @@ async fn the_site_settings_reach_the_web_and_close_login_and_register() {
         json!({ "show": true, "url": "https://zalo.me/g/abc" })
     );
     assert_eq!(d["facebook"]["show"], false);
+    assert_eq!(
+        d["telegram"],
+        json!({ "show": true, "url": "https://t.me/abc" })
+    );
     assert_eq!(d["downloads"], false);
     assert_eq!(
         (d["login"].clone(), d["register"].clone()),
@@ -248,6 +254,7 @@ async fn the_site_settings_reach_the_web_and_close_login_and_register() {
     for edit in [
         (|v: &mut Value| v["android_url"] = json!("javascript:alert(1)")) as fn(&mut Value),
         |v| v["facebook_url"] = json!("http://facebook.com/x"),
+        |v| v["telegram_url"] = json!("t.me/abc"),
         |v| v["notice_title"] = json!(""),
         |v| v["notice_title"] = json!("x".repeat(61)),
         |v| v["notice_text"] = json!("x".repeat(301)),

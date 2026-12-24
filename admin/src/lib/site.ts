@@ -24,14 +24,16 @@ export const SITE_DEFAULT: SiteRules = {
   zalo_url: 'https://zalo.me/g/5srpns85fsdwmrxpvw1m',
   facebook_show: true,
   facebook_url: 'https://www.facebook.com/profile.php?id=61597261376428',
+  telegram_show: true,
+  telegram_url: '',
   notice_show: true,
   notice_title: 'OPEN BETA',
   notice_text: 'Mở cửa lúc 12h ngày 27/12',
   notice_url: '',
 }
 
-export type SiteUrlKey = 'android_url' | 'ios_url' | 'pc_url' | 'mac_url' | 'zalo_url' | 'facebook_url' | 'notice_url'
-export const SITE_URL_KEYS: SiteUrlKey[] = ['android_url', 'ios_url', 'pc_url', 'mac_url', 'zalo_url', 'facebook_url', 'notice_url']
+export type SiteUrlKey = 'android_url' | 'ios_url' | 'pc_url' | 'mac_url' | 'zalo_url' | 'facebook_url' | 'telegram_url' | 'notice_url'
+export const SITE_URL_KEYS: SiteUrlKey[] = ['android_url', 'ios_url', 'pc_url', 'mac_url', 'zalo_url', 'facebook_url', 'telegram_url', 'notice_url']
 
 const hasControl = (s: string) => [...s].some((c) => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127)
 

@@ -1,7 +1,7 @@
 # Cài đặt trang web
 
 Những gì người chơi thấy trên trang web của game (`web/`) mà quản trị đổi được lúc chạy, không cần build lại web [project
-đặt]: có Đăng nhập, Đăng ký không; có mục tải game không; link tải từng nền tảng; link nhóm Zalo và trang Facebook; một
+đặt]: có Đăng nhập, Đăng ký không; có mục tải game không; link tải từng nền tảng; link Zalo, Facebook, Telegram ở thanh Cộng đồng ghim trên đầu trang; một
 hộp thông báo nổi giữa màn hình khi vào trang chủ (ví dụ "OPEN BETA", "Mở cửa lúc 12h ngày 27/12").
 
 Luật thuần ở `crates/core/src/site/` (`config.rs` khoá `[site]` và kiểm link, `tests.rs`); API cho web ở
@@ -16,14 +16,14 @@ Luật thuần ở `crates/core/src/site/` (`config.rs` khoá `[site]` và kiể
 |---|---|---|
 | `login` | `true` | `false`: trang web ẩn Đăng nhập, `POST /account/login` trả 403 "Đăng nhập trên web đang tạm đóng". Phiên đã đăng nhập vẫn dùng tới khi hết hạn (xem tài khoản, đổi mật khẩu). Đăng nhập trong game không đổi |
 | `register` | `true` | `false`: trang web ẩn Đăng ký, `POST /account/register` trả 403 "Đăng ký trên web đang tạm đóng". Đăng ký trong game không theo công tắc này (chặn đăng ký trong game: [register-guard.md](register-guard.md)) |
-| `downloads` | `true` | `false`: trang web ẩn mọi nút tải game; phần cuối trang chủ chỉ còn lời mời vào cộng đồng |
+| `downloads` | `true` | `false`: trang web ẩn mọi nút tải game; phần Tải game cuối trang chủ chỉ còn lời báo tạm đóng |
 | `android_url`, `ios_url`, `pc_url`, `mac_url` | trống | Link nút tải của từng nền tảng. Trống: nút đó ghi "Sắp ra mắt" và không bấm được. Trang web không còn lấy link tải từ biến `NEXT_PUBLIC_*` lúc build |
-| `zalo_show`, `facebook_show` | `true` | `false`: trang web không hiện kênh đó ở đâu cả (chân trang, phần cộng đồng, nút "Vào nhóm Zalo") |
-| `zalo_url`, `facebook_url` | link nhóm và trang của game | Trống: trang web không hiện kênh đó, như khi tắt công tắc |
+| `zalo_show`, `facebook_show`, `telegram_show` | `true` | `false`: trang web không hiện kênh đó ở đâu cả (thanh Cộng đồng ghim, chân trang, nút "Vào nhóm Zalo") |
+| `zalo_url`, `facebook_url`, `telegram_url` | link nhóm Zalo và trang Facebook của game; Telegram trống | Trống: kênh vẫn hiện nhưng mờ đi, ghi "Sắp ra mắt", không bấm được (trên điện thoại bấm vào thì hiện dòng "… sắp ra mắt"). Nút "Vào nhóm Zalo" (hộp thông báo, sau khi đăng ký, trang quên mật khẩu) và danh sách liên hệ của trang chính sách chỉ dùng kênh đã có link |
 | `notice_show` | `true` | Hiện hộp thông báo (modal) khi người chơi vào trang chủ |
 | `notice_title` | `OPEN BETA` | Tiêu đề lớn của hộp, tối đa 60 ký tự. Trống hay chỉ có khoảng trắng thì hộp không hiện |
 | `notice_text` | `Mở cửa lúc 12h ngày 27/12` | Lời dưới tiêu đề: một đoạn, tối đa 300 ký tự; trống được |
-| `notice_url` | trống | Nút chính của hộp ("Xem chi tiết") mở link này ở tab mới. Trống: nút chính là "Vào nhóm Zalo" khi nhóm đang hiện, không thì hộp chỉ có nút Đóng |
+| `notice_url` | trống | Nút chính của hộp ("Xem chi tiết") mở link này ở tab mới. Trống: nút chính là "Vào nhóm Zalo" khi nhóm đang hiện và có link, không thì hộp chỉ có nút Đóng |
 
 Không khai `[site]` (bản test): mọi thứ mở, mọi link trống, không có thông báo.
 
@@ -45,12 +45,20 @@ Không khai `[site]` (bản test): mọi thứ mở, mọi link trống, không 
   "androidUrl": "", "iosUrl": "", "pcUrl": "", "macUrl": "",
   "zalo": { "show": true, "url": "https://zalo.me/g/…" },
   "facebook": { "show": true, "url": "https://www.facebook.com/…" },
+  "telegram": { "show": true, "url": "" },
   "notice": { "title": "OPEN BETA", "text": "Mở cửa lúc 12h ngày 27/12", "url": "" }
 }
 ```
 
 `notice` là `null` khi tắt hay chưa có tiêu đề. Handler đọc catalog đang chạy trong bộ nhớ (không hỏi database), nên bản sửa ở
 trang quản trị có ngay ở lần gọi sau.
+
+## Thanh Cộng đồng trên web
+
+`web/src/components/CommunityPin.tsx`, ở mọi trang: thanh cố định góc trên phải, cuộn trang vẫn ở đó. Máy tính và máy tính
+bảng: chữ "Cộng đồng" rồi từng kênh có biểu tượng và tên ("Zalo", "Facebook", "Telegram"; chưa có link thì "Sắp ra mắt").
+Điện thoại: chỉ ba ô biểu tượng 44 px (38 px khi màn hẹp hơn 340 px) (tấm tên game góc trái xếp hai dòng để không chạm thanh). Quản trị ẩn cả ba kênh thì
+không có thanh.
 
 ## Hộp thông báo trên web
 
@@ -68,7 +76,7 @@ nút Đóng, nút X, Esc hay bấm ra ngoài; khi hộp mở, trang phía sau kh
   phút, và game-server chỉ nhận vài lần hỏi mỗi phút dù trang có bao nhiêu lượt xem. Tab đang mở sẵn giữ trang cũ tối đa 5
   phút khi bấm chuyển trang trong web; tải lại trang thì thấy ngay.
 - API tắt hay trả lỗi (kể cả lúc `next build`): trang web dùng bản mặc định (mọi thứ mở, nút tải nào cũng ghi "Sắp ra
-  mắt", Zalo và Facebook dùng link dự phòng trong `web/src/lib/game.ts`, không thông báo) và 30 giây sau thử lại.
+  mắt", Zalo và Facebook dùng link dự phòng trong `web/src/lib/game.ts`, Telegram ghi "Sắp ra mắt", không thông báo) và 30 giây sau thử lại.
 - Mỗi trang được dựng sẵn lúc `next build` với bản mặc định (lúc đó chưa có game-server) và chỉ làm mới khi có lượt xem.
   Kiểm tra sức khoẻ của container web (`web/Dockerfile`) gọi mọi trang 10 giây một lần, nên sau khi container lên chừng nửa
   phút mọi trang đã theo cài đặt của quản trị, và trang ít người xem cũng không bị cũ.
@@ -77,7 +85,7 @@ nút Đóng, nút X, Esc hay bấm ra ngoài; khi hộp mở, trang phía sau kh
 
 ## Trang quản trị
 
-**Hệ thống › Trang web** (`/site`, `admin/src/pages/site/SitePage.tsx`): bốn thẻ Tài khoản trên web, Tải game, Cộng đồng, Hộp
+**Hệ thống › Trang web** (`/site`, `admin/src/pages/site/SitePage.tsx`): bốn thẻ Tài khoản trên web, Tải game, Cộng đồng (Zalo, Facebook, Telegram), Hộp
 thông báo (có xem trước); ô link báo lỗi ngay dưới ô theo đúng luật của server. Lưu, lịch sử, quay lại bản cũ, Xuất
 TOML như mọi mục cấu hình ([admin.md](admin.md#cấu-hình)).
 

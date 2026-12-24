@@ -326,6 +326,138 @@ a {
   }
 }
 
+/* ---------- Thanh Cộng đồng ghim ở góc trên phải (components/CommunityPin.tsx): cuộn trang vẫn ở đó ---------- */
+.pin {
+  position: fixed;
+  top: calc(10px + env(safe-area-inset-top));
+  right: calc(12px + env(safe-area-inset-right));
+  z-index: 65;
+  display: flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 14px;
+  /* Gần như đặc: thanh nổi trên cả chữ của trang khi cuộn. */
+  background: rgba(6, 21, 23, 0.95);
+  border: 2px solid rgba(255, 233, 168, 0.45);
+  box-shadow: 0 10px 20px -10px rgba(0, 0, 0, 0.9);
+}
+.pin ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: 2px;
+}
+.pin-label,
+.pin-name {
+  display: none;
+}
+/* Màn hẹp: mỗi kênh một ô 44 px chỉ có biểu tượng. */
+.pin-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--cream);
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 160ms ease;
+}
+.pin-item svg {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+}
+.pin-item:hover {
+  background: rgba(255, 233, 168, 0.16);
+}
+/* Kênh chưa có link: biểu tượng mờ, chữ "Sắp ra mắt". */
+.pin-item.is-soon {
+  color: var(--text-muted);
+  cursor: default;
+}
+.pin-item.is-soon svg {
+  filter: grayscale(0.9);
+  opacity: 0.6;
+}
+.pin-tip {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: var(--gold-400);
+  border: 2px solid var(--ink);
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.5);
+  color: var(--ink);
+  font-size: 0.88rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.pin-tip:empty {
+  display: none;
+}
+/* Điện thoại: tên game ở tấm góc trái xếp hai dòng, để tấm tên không chạm thanh Cộng đồng. */
+@media (max-width: 439px) {
+  .rail-name {
+    flex-direction: column;
+    gap: 3px;
+    font-size: 1.05rem;
+  }
+}
+@media (max-width: 339px) {
+  .pin-item {
+    min-width: 38px;
+  }
+  .pin-item svg {
+    width: 30px;
+    height: 30px;
+  }
+}
+/* Từ máy tính bảng trở lên: thêm chữ "Cộng đồng" và tên từng kênh. */
+@media (min-width: 760px) {
+  .pin {
+    top: calc(14px + env(safe-area-inset-top));
+    right: calc(18px + env(safe-area-inset-right));
+    padding: 4px 5px 4px 14px;
+    gap: 8px;
+  }
+  .pin-label {
+    display: block;
+    padding-right: 12px;
+    border-right: 2px dashed rgba(255, 233, 168, 0.28);
+    font-family: var(--font-display), serif;
+    font-size: 1.08rem;
+    font-weight: 800;
+    line-height: 28px;
+    color: var(--gold-300);
+  }
+  .pin-name {
+    display: block;
+  }
+  .pin-item {
+    height: 40px;
+    padding: 0 12px 0 6px;
+  }
+  .pin-item svg {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+  }
+}
+
 /* ---------- Điều hướng: thanh đáy và bảng mục lục (màn hẹp) ---------- */
 @media (max-width: 1099px) {
   /* iPhone: chừa vạch home ở đáy, và tai thỏ ở hai bên khi xoay ngang. */
@@ -1232,23 +1364,6 @@ a {
   margin-top: 26px;
   width: 100%;
 }
-.download-register {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  margin-top: 22px;
-  color: var(--text-muted);
-}
-.download-social {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin-top: 22px;
-  color: var(--text-muted);
-  font-weight: 600;
-}
 
 /* ---------- Chân trang ---------- */
 .footer {
@@ -1634,10 +1749,6 @@ a.store-btn:active {
   }
   .flag {
     width: 40px;
-  }
-  .download-social {
-    flex-direction: column;
-    gap: 8px;
   }
 }
 @media (max-width: 560px) {

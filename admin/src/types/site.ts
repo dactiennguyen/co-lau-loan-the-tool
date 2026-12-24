@@ -11,16 +11,19 @@ export interface SiteRules {
   ios_url: string
   pc_url: string
   mac_url: string
+  /** Ba kênh ở thanh Cộng đồng ghim trên đầu trang web. `*_show` tắt: không hiện kênh; link trống: kênh ghi "Sắp ra mắt". */
   zalo_show: boolean
   zalo_url: string
   facebook_show: boolean
   facebook_url: string
+  telegram_show: boolean
+  telegram_url: string
   /** Hộp thông báo (modal) hiện khi vào trang chủ, mỗi lần mở trang một lần. */
   notice_show: boolean
   /** Tiêu đề lớn của hộp. */
   notice_title: string
   /** Lời dưới tiêu đề; trống được. */
   notice_text: string
-  /** Link của nút chính; trống: nút chính dẫn vào nhóm Zalo (khi nhóm đang hiện). */
+  /** Link của nút chính; trống: nút chính dẫn vào nhóm Zalo (khi nhóm đang hiện và có link). */
   notice_url: string
 }

@@ -5,8 +5,8 @@ giọng văn, bảng màu, cách vẽ khung và đặc tả tranh: [CONCEPT.md](
 là `tnsq-web`, các khoá lưu trên trình duyệt là `tnsq_*`.
 
 Trang chủ chỉ giới thiệu game: hero (chỉ có tên game và một dòng khẩu hiệu), dải tải game, Giới thiệu, Sứ quân (kèm mười hai lá cờ mang tên mười hai châu), Ba hệ,
-Tính năng, Hỏi đáp, Tải game. Không có số liệu, bản đồ, quái hay bàn chơi thử; không có nút nổi Zalo / Facebook, không có trang hay nút Donate và không có hộp mời vào nhóm Zalo
-(link cộng đồng nằm ở phần Tải game và chân trang). Chữ trên trang viết mới, không dùng lại câu của web cũ.
+Tính năng, Hỏi đáp, Tải game. Không có số liệu, bản đồ, quái hay bàn chơi thử; không có trang hay nút Donate và không có hộp mời vào nhóm Zalo. Link cộng đồng (Zalo, Facebook, Telegram) nằm ở thanh
+Cộng đồng ghim góc trên phải (`CommunityPin.tsx`, cuộn vẫn thấy) và chân trang; phần Tải game cuối trang chỉ có nút tải. Chữ trên trang viết mới, không dùng lại câu của web cũ.
 
 Điều hướng (`src/components/SiteNav.tsx`, dùng ở mọi trang): màn từ 1100 px là một cột dọc cố định ở mép trái (tên game, mục
 lục, Đăng nhập / Đăng ký hay Tài khoản, Tải game); màn hẹp hơn là một thanh cố định ở đáy (Trang chủ, Mục lục, Tải
@@ -36,11 +36,11 @@ Biến `NEXT_PUBLIC_*` được nhúng lúc `npm run build`, đổi thì phải 
 
 ### Cài đặt từ trang quản trị
 
-Quản trị đổi được lúc chạy, không build lại (trang quản trị › Hệ thống › Trang web, `game-server/docs/rules/site.md`): bật tắt Đăng nhập, Đăng ký, mục tải game; link tải Android, iOS, Windows, macOS; hiện hay ẩn và link của nhóm Zalo, trang Facebook; hộp thông báo nổi giữa màn hình khi vào trang chủ (`NoticeModal`, mỗi lần mở trang hiện một lần). Link tải nào để trống thì nút đó ghi "Sắp ra mắt" và không bấm được; link Zalo, Facebook để trống thì kênh đó không hiện.
+Quản trị đổi được lúc chạy, không build lại (trang quản trị › Hệ thống › Trang web, `game-server/docs/rules/site.md`): bật tắt Đăng nhập, Đăng ký, mục tải game; link tải Android, iOS, Windows, macOS; hiện hay ẩn và link của nhóm Zalo, trang Facebook, kênh Telegram; hộp thông báo nổi giữa màn hình khi vào trang chủ (`NoticeModal`, mỗi lần mở trang hiện một lần). Link tải nào để trống thì nút đó ghi "Sắp ra mắt" và không bấm được; link cộng đồng để trống thì kênh đó vẫn hiện, mờ đi và ghi "Sắp ra mắt".
 
-- `src/lib/siteServer.ts` (`getSite`, `use cache`): server của Next gọi `GET /api/v1/site` tới `PUBLIC_API_UPSTREAM` **lúc chạy** (compose đặt `http://game-server:7781`), giữ bản đọc được 30 giây rồi làm mới ở nền. Không gọi được (lúc build, game-server tắt) thì dùng bản mặc định: mọi thứ mở, nút tải nào cũng ghi "Sắp ra mắt", cộng đồng dùng link dự phòng trong `src/lib/game.ts`, không thông báo.
+- `src/lib/siteServer.ts` (`getSite`, `use cache`): server của Next gọi `GET /api/v1/site` tới `PUBLIC_API_UPSTREAM` **lúc chạy** (compose đặt `http://game-server:7781`), giữ bản đọc được 30 giây rồi làm mới ở nền. Không gọi được (lúc build, game-server tắt) thì dùng bản mặc định: mọi thứ mở, nút tải nào cũng ghi "Sắp ra mắt", cộng đồng dùng link dự phòng trong `src/lib/game.ts` (Telegram ghi "Sắp ra mắt"), không thông báo.
 - `src/lib/site.ts`: kiểu `Site`, `siteFrom` (đọc response, link chỉ nhận `https://`), dùng được ở cả server và trình duyệt.
-- `src/app/layout.tsx` đưa bản đọc được vào `SiteProvider`; thành phần chạy trong trình duyệt đọc bằng `useSite()` (`SiteNav`, `StoreButtons`, `SocialLinks`, `NoticeModal`, các form), thành phần server gọi thẳng `getSite()` (`GetBar`, `Download`, `Faq`, trang `/dang-nhap`, `/dang-ky`).
+- `src/app/layout.tsx` đưa bản đọc được vào `SiteProvider`; thành phần chạy trong trình duyệt đọc bằng `useSite()` (`SiteNav`, `CommunityPin`, `StoreButtons`, `SocialLinks`, `NoticeModal`, các form), thành phần server gọi thẳng `getSite()` (`GetBar`, `Download`, `Faq`, trang `/dang-nhap`, `/dang-ky`).
 - Đóng Đăng nhập hay Đăng ký: trang tương ứng thay form bằng lời báo, các nút dẫn tới đó biến mất; API cũng từ chối (403).
 
 

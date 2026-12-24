@@ -17,6 +17,8 @@ test('site: mặc định hợp lệ, mở hết và báo OPEN BETA', () => {
   assert.deepEqual(siteProblems(SITE_DEFAULT), [])
   assert.ok(SITE_DEFAULT.login && SITE_DEFAULT.register && SITE_DEFAULT.downloads)
   assert.deepEqual(shownNotice(SITE_DEFAULT), { title: 'OPEN BETA', text: 'Mở cửa lúc 12h ngày 27/12' })
+  // Telegram chưa có link: kênh vẫn hiện trên web, ghi "Sắp ra mắt".
+  assert.ok(SITE_DEFAULT.telegram_show && SITE_DEFAULT.telegram_url === '')
 })
 
 test('site: link trống hay https thì được, còn lại là lỗi như server', () => {

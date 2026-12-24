@@ -190,24 +190,37 @@ a.social:hover::before {
 a.social:hover svg {
   scale: 1.18;
 }
+/* Kênh chưa có link: biểu tượng mờ, đứng yên, dòng "Sắp ra mắt" ngay dưới. */
 .social.is-soon {
-  opacity: 0.6;
+  animation: none;
 }
-.social-zalo::before {
+.social.is-soon svg {
+  filter: grayscale(0.9);
+  opacity: 0.55;
+}
+.social.is-soon small {
+  position: absolute;
+  top: calc(100% + 5px);
+  left: 50%;
+  translate: -50%;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--fg-muted);
+}
+/* Hàng có kênh "Sắp ra mắt": chừa chỗ cho dòng chữ dưới biểu tượng. */
+.social-row:has(.is-soon) {
+  padding-bottom: 18px;
+}
+.social-zalo::before,
+.social-facebook::before,
+.social-telegram::before {
   content: none;
 }
-.social-zalo svg {
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
-  box-shadow:
-    0 0 0 2px var(--gold-400),
-    0 6px 14px -6px rgba(0, 0, 0, 0.8);
-}
-.social-facebook::before {
-  content: none;
-}
-.social-facebook svg {
+.social-zalo svg,
+.social-facebook svg,
+.social-telegram svg {
   width: 38px;
   height: 38px;
   border-radius: 10px;

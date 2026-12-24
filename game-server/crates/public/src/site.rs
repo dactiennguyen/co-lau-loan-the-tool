@@ -1,5 +1,6 @@
 //! `GET /api/v1/site` (`docs/rules/public-api.md#cài-đặt-trang-web`, luật: docs/rules/site.md): cài đặt trang web do quản
-//! trị đặt ở mục cấu hình `site`: bật tắt đăng nhập, đăng ký, mục tải game; link tải từng nền tảng; link Zalo, Facebook;
+//! trị đặt ở mục cấu hình `site`: bật tắt đăng nhập, đăng ký, mục tải game; link tải từng nền tảng; link Zalo, Facebook,
+//! Telegram;
 //! hộp thông báo. Đọc thẳng catalog đang chạy trong bộ nhớ (không hỏi database), nên bản sửa ở trang quản trị có ngay
 //! ở lần gọi sau. Response cho cache `SITE_CACHE_SECS` giây: trang web hỏi lại thưa hơn nhiều so với số lượt xem trang.
 
@@ -21,7 +22,7 @@ pub const SITE_CACHE_SECS: u32 = 30;
 #[derive(Serialize)]
 struct LinkOut {
     show: bool,
-    /// Trống: trang web không hiện kênh này.
+    /// Trống: kênh vẫn hiện trên web nhưng ghi "Sắp ra mắt", không bấm được.
     url: String,
 }
 
@@ -30,7 +31,7 @@ struct NoticeOut {
     title: String,
     /// Trống: hộp chỉ có tiêu đề.
     text: String,
-    /// Link của nút chính; trống: trang web dẫn vào nhóm Zalo hay chỉ có nút Đóng.
+    /// Link của nút chính; trống: trang web dẫn vào nhóm Zalo (khi nhóm có link) hay chỉ có nút Đóng.
     url: String,
 }
 
@@ -47,6 +48,7 @@ pub(crate) struct SiteOut {
     mac_url: String,
     zalo: LinkOut,
     facebook: LinkOut,
+    telegram: LinkOut,
     /// `null` khi tắt hay chưa có tiêu đề.
     notice: Option<NoticeOut>,
 }
@@ -67,6 +69,10 @@ fn out(r: &SiteRules) -> SiteOut {
         facebook: LinkOut {
             show: r.facebook_show,
             url: r.facebook_url.clone(),
+        },
+        telegram: LinkOut {
+            show: r.telegram_show,
+            url: r.telegram_url.clone(),
         },
         notice: r.notice().map(|(title, text)| NoticeOut {
             title: title.to_string(),

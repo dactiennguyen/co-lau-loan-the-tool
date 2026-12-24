@@ -27,9 +27,16 @@ const PLATFORMS: { key: SiteUrlKey; label: string; placeholder: string }[] = [
 /** Màu của hộp thông báo trên web (`.notice-box` trong web/src/app/globals.css). */
 const WEB_NOTICE = { box: '#0e282b', gold: '#fbcd62', title: '#ffe9a8', text: '#fff6dc', ink: '#132526', edge: 'rgba(255, 233, 168, 0.55)' }
 
+/** Ba kênh của thanh Cộng đồng ghim trên đầu trang web, theo thứ tự hiện. */
+const CHANNELS: { show: 'zalo_show' | 'facebook_show' | 'telegram_show'; url: SiteUrlKey; name: string; placeholder: string }[] = [
+  { show: 'zalo_show', url: 'zalo_url', name: 'nhóm Zalo', placeholder: 'https://zalo.me/g/…' },
+  { show: 'facebook_show', url: 'facebook_url', name: 'trang Facebook', placeholder: 'https://www.facebook.com/…' },
+  { show: 'telegram_show', url: 'telegram_url', name: 'kênh Telegram', placeholder: 'https://t.me/…' },
+]
+
 /** Lời dưới ô link tải, link cộng đồng: ô trống thì trang web làm gì. */
 const SOON = 'Đang trống: nút này trên web ghi "Sắp ra mắt", không bấm được'
-const HIDDEN = 'Đang trống: trang web không hiện kênh này'
+const CHANNEL_SOON = 'Đang trống: kênh này trên web ghi "Sắp ra mắt", không bấm được'
 
 /** Một phần của trang: tiêu đề và các ô. */
 function Part({ title, children }: { title: string; children: ReactNode }) {
@@ -105,7 +112,7 @@ function NoticePreview({ r }: { r: SiteRules }) {
   )
 }
 
-/** Hệ thống › Trang web: bật tắt đăng nhập, đăng ký, tải game; link tải, Zalo, Facebook; hộp thông báo (khoá `site`). */
+/** Hệ thống › Trang web: bật tắt đăng nhập, đăng ký, tải game; link tải, Zalo, Facebook, Telegram; hộp thông báo (khoá `site`). */
 export function SitePage() {
   const cfg = useConfigDraft<SiteRules>('site')
   return (
@@ -162,39 +169,25 @@ export function SitePage() {
               </Part>
 
               <Part title="Cộng đồng">
+                <Typography.Paragraph type="secondary">
+                  Ba kênh nằm ở thanh Cộng đồng ghim trên đầu trang web (cuộn trang vẫn thấy) và ở chân trang.
+                </Typography.Paragraph>
                 <Row gutter={[24, 0]}>
-                  <Col xs={24} lg={12}>
-                    <Form.Item label="Hiện nhóm Zalo">
-                      <Switch checked={r.zalo_show} onChange={(v) => set((d) => void (d.zalo_show = v))} checkedChildren="Hiện" unCheckedChildren="Ẩn" aria-label="Hiện nhóm Zalo" />
-                    </Form.Item>
-                    <UrlField
-                      label="Link nhóm Zalo"
-                      value={r.zalo_url}
-                      onChange={(v) => set((d) => void (d.zalo_url = v))}
-                      placeholder="https://zalo.me/g/…"
-                      extra={r.zalo_url ? undefined : HIDDEN}
-                      disabled={!r.zalo_show}
-                    />
-                  </Col>
-                  <Col xs={24} lg={12}>
-                    <Form.Item label="Hiện trang Facebook">
-                      <Switch
-                        checked={r.facebook_show}
-                        onChange={(v) => set((d) => void (d.facebook_show = v))}
-                        checkedChildren="Hiện"
-                        unCheckedChildren="Ẩn"
-                        aria-label="Hiện trang Facebook"
+                  {CHANNELS.map((c) => (
+                    <Col key={c.url} xs={24} lg={8}>
+                      <Form.Item label={`Hiện ${c.name}`}>
+                        <Switch checked={r[c.show]} onChange={(v) => set((d) => void (d[c.show] = v))} checkedChildren="Hiện" unCheckedChildren="Ẩn" aria-label={`Hiện ${c.name}`} />
+                      </Form.Item>
+                      <UrlField
+                        label={`Link ${c.name}`}
+                        value={r[c.url]}
+                        onChange={(v) => set((d) => void (d[c.url] = v))}
+                        placeholder={c.placeholder}
+                        extra={r[c.url] ? undefined : CHANNEL_SOON}
+                        disabled={!r[c.show]}
                       />
-                    </Form.Item>
-                    <UrlField
-                      label="Link trang Facebook"
-                      value={r.facebook_url}
-                      onChange={(v) => set((d) => void (d.facebook_url = v))}
-                      placeholder="https://www.facebook.com/…"
-                      extra={r.facebook_url ? undefined : HIDDEN}
-                      disabled={!r.facebook_show}
-                    />
-                  </Col>
+                    </Col>
+                  ))}
                 </Row>
               </Part>
 

@@ -12,7 +12,7 @@ pub const NOTICE_TITLE_MAX: usize = 60;
 pub const NOTICE_MAX: usize = 300;
 
 /// Sửa lúc chạy bằng khoá `site` của trang quản trị (`tuning::SITE`). Không khai `[site]`: mọi thứ mở, chưa có link nào
-/// (nút tải ghi "Sắp ra mắt", không hiện Zalo, Facebook), không có thông báo.
+/// (nút tải và ba kênh cộng đồng đều ghi "Sắp ra mắt"), không có thông báo.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct SiteRules {
@@ -30,21 +30,26 @@ pub struct SiteRules {
     pub pc_url: String,
     /// Link tải bản macOS. Trống: nút ghi "Sắp ra mắt".
     pub mac_url: String,
-    /// Hiện link nhóm Zalo.
+    /// Hiện nhóm Zalo ở thanh Cộng đồng ghim trên đầu trang web và các chỗ khác. Tắt: trang web không có kênh này.
     pub zalo_show: bool,
-    /// Link nhóm Zalo. Trống: trang web không hiện nhóm Zalo, như khi tắt `zalo_show`.
+    /// Link nhóm Zalo. Trống: kênh vẫn hiện nhưng ghi "Sắp ra mắt", không bấm được.
     pub zalo_url: String,
-    /// Hiện link trang Facebook.
+    /// Hiện trang Facebook.
     pub facebook_show: bool,
-    /// Link trang Facebook. Trống: trang web không hiện Facebook.
+    /// Link trang Facebook. Trống: ghi "Sắp ra mắt".
     pub facebook_url: String,
+    /// Hiện kênh Telegram.
+    pub telegram_show: bool,
+    /// Link kênh hay nhóm Telegram. Trống: ghi "Sắp ra mắt".
+    pub telegram_url: String,
     /// Hiện hộp thông báo (modal) khi người chơi vào trang chủ, mỗi lần mở trang một lần.
     pub notice_show: bool,
     /// Tiêu đề lớn của hộp, ví dụ "OPEN BETA".
     pub notice_title: String,
     /// Lời dưới tiêu đề, một đoạn; trống được.
     pub notice_text: String,
-    /// Nút chính của hộp mở link này. Trống: nút chính dẫn vào nhóm Zalo (khi nhóm đang hiện), không thì chỉ có nút Đóng.
+    /// Nút chính của hộp mở link này. Trống: nút chính dẫn vào nhóm Zalo (khi nhóm đang hiện và có link), không thì chỉ
+    /// có nút Đóng.
     pub notice_url: String,
 }
 
@@ -62,6 +67,8 @@ impl Default for SiteRules {
             zalo_url: String::new(),
             facebook_show: true,
             facebook_url: String::new(),
+            telegram_show: true,
+            telegram_url: String::new(),
             notice_show: false,
             notice_title: String::new(),
             notice_text: String::new(),
@@ -78,7 +85,7 @@ impl SiteRules {
     }
 
     /// Các link, kèm tên trường trong `[site]`.
-    fn urls(&self) -> [(&'static str, &str); 7] {
+    fn urls(&self) -> [(&'static str, &str); 8] {
         [
             ("android_url", &self.android_url),
             ("ios_url", &self.ios_url),
@@ -86,6 +93,7 @@ impl SiteRules {
             ("mac_url", &self.mac_url),
             ("zalo_url", &self.zalo_url),
             ("facebook_url", &self.facebook_url),
+            ("telegram_url", &self.telegram_url),
             ("notice_url", &self.notice_url),
         ]
     }

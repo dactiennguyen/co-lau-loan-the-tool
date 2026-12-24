@@ -4,10 +4,11 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { GAME, NAV, REGISTER_PATH } from "@/lib/game";
 import { ACCOUNT_PATH, loadMe, LOGIN_PATH, markLoggedIn, seemsLoggedIn } from "@/lib/session";
+import { CommunityPin } from "./CommunityPin";
 import { GameIcon } from "./GameIcon";
 import { useSite } from "./SiteContext";
 
-type DockIcon = "home" | "list" | "down" | "ask" | "user" | "talk" | "flag";
+type DockIcon = "home" | "list" | "down" | "ask" | "user" | "flag";
 
 /** Biểu tượng nét của thanh dưới (điện thoại), tự vẽ. */
 function Glyph({ kind }: { kind: DockIcon }) {
@@ -17,7 +18,6 @@ function Glyph({ kind }: { kind: DockIcon }) {
     down: "M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14",
     ask: "M9.2 9.2a2.9 2.9 0 1 1 4.6 2.4c-1 .7-1.8 1.2-1.8 2.6M12 17.6v.2M12 3.5a8.5 8.5 0 1 1 0 17 8.5 8.5 0 0 1 0-17Z",
     user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4.5 20c.8-3.6 3.8-5.5 7.5-5.5s6.7 1.9 7.5 5.5",
-    talk: "M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5h-6.5L8 20v-3.5H5A1.5 1.5 0 0 1 3.5 15V7A1.5 1.5 0 0 1 5 5.5ZM8 10h8M8 13h5",
     flag: "M6 20.5V4M6 5h11.5l-2.5 3.5 2.5 3.5H6",
   };
   return (
@@ -49,7 +49,8 @@ function Jump({
  * Điều hướng của mọi trang. Màn rộng: một cột dọc cố định ở mép trái (tên game, mục lục, tài khoản, Tải game). Màn hẹp: một
  * thanh cố định ở đáy màn hình với nút Tải game nổi ở giữa; "Mục lục" mở bảng các phần. `home` = đang ở trang chủ: các mục
  * cuộn trong trang; ở trang khác thì dẫn về trang chủ. Quản trị tắt Đăng nhập, Đăng ký hay mục tải game (lib/site.ts) thì
- * các nút đó không hiện; thanh đáy luôn đủ năm ô (ô trống thay bằng Cộng đồng, Sứ quân).
+ * các nút đó không hiện; thanh đáy luôn đủ năm ô (ô trống thay bằng Sứ quân). Kèm thanh Cộng đồng ghim ở góc trên
+ * phải (`CommunityPin`).
  */
 export function SiteNav({ home = false }: { home?: boolean }) {
   const site = useSite();
@@ -116,8 +117,6 @@ export function SiteNav({ home = false }: { home?: boolean }) {
       )}
     </>
   );
-  // Phần cuối trang chủ (#tai-game): có nút tải thì là "Tải game", quản trị tắt mục tải thì chỉ còn cộng đồng.
-  const getLabel = site.downloads ? "Tải game" : "Cộng đồng";
   // Ô cuối của thanh đáy: tài khoản khi đã đăng nhập, không thì Đăng nhập, Đăng ký; cả hai đều đóng thì dẫn tới phần Sứ quân.
   const lastSlot = user ? (
     <Link href={ACCOUNT_PATH} onClick={close}>
@@ -158,10 +157,11 @@ export function SiteNav({ home = false }: { home?: boolean }) {
         <div className="rail-foot">
           {account}
           <Jump home={home} hash="#tai-game" className="btn-gold">
-            {getLabel}
+            Tải game
           </Jump>
         </div>
       </header>
+      <CommunityPin />
 
       <nav className="dock" aria-label="Thanh điều hướng">
         <Jump home={home} hash="#top" onClick={close}>
@@ -174,9 +174,9 @@ export function SiteNav({ home = false }: { home?: boolean }) {
         </button>
         <Jump home={home} hash="#tai-game" className="dock-main" onClick={close}>
           <span>
-            <Glyph kind={site.downloads ? "down" : "talk"} />
+            <Glyph kind="down" />
           </span>
-          {getLabel}
+          Tải game
         </Jump>
         <Jump home={home} hash="#hoi-dap" onClick={close}>
           <Glyph kind="ask" />
