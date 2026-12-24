@@ -194,7 +194,7 @@ Code chỉ có hệ thống và bộ dữ liệu mẫu. Nội dung thật do ch�
 
 Game gốc 1.1.2 dừng ở **+16**. Bảng bậc `q.sqe.d` chỉ có 17 ô (+0…+16), sao lấp lánh chỉ ở +16, và dữ liệu `wfx` chỉ có khung cho bậc hiệu ứng 1–4 ([character-sprites.md › Hiệu ứng vũ khí](../app/character-sprites.md#hiệu-ứng-vũ-khí), [hud-windows.md › Viền động](../app/hud-windows.md#viền-động-theo-cấp-cường-hoá)). Vì vậy +17…+20 **không REA được**: màu, hoạt cảnh và giao diện dưới đây do bản làm lại tự nghĩ (người dùng giao ngày 02/12). Phần +0…+16 giữ đúng binary, không đổi gì.
 
-**Hiệu ứng vũ khí: đã làm (16/12), chỉ cho sáu vũ khí cấp 151.** Chủ project chọn kiểu khác bản nháp cũ của mục này: +17 lửa cao và viền sáng, +18 thêm vệt sáng và vầng chém, +19 thêm vài tia sét, +20 đủ hết. Cách vẽ: [character-sprites.md › Vũ khí +17…+20](../app/character-sprites.md#vũ-khí-17-20).
+**Hiệu ứng vũ khí: đã làm (16/12), chỉ cho sáu vũ khí cấp 151.** Chủ project chọn kiểu khác bản nháp cũ của mục này: +17 lửa cao và viền sáng, +18 thêm vệt sáng và vầng chém, +19 thêm vài tia sét, +20 đủ hết. Sét giật quanh người của +19/+20 đang tạm tắt (24/12/2026, TODO trong `WeaponBlazeView.WantsOutline`). Cách vẽ: [character-sprites.md › Vũ khí +17…+20](../app/character-sprites.md#vũ-khí-17-20).
 
 **Viền ô vật phẩm và màu chữ "+N": đã làm (17/12).** Mỗi cấp một viền, cùng kiểu với hiệu ứng vũ khí (lửa, vàng kim, sét tím): [hud-windows.md › Viền +17…+20](../app/hud-windows.md#viền-17-20-của-bản-làm-lại).
 

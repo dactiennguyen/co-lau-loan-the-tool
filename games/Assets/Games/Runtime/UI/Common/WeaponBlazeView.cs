@@ -48,7 +48,10 @@ namespace Games.UI
         }
 
         /// <summary>Có vẽ sét quanh người không (+19, +20): khi có thì truyền viền người vào <see cref="Place"/>.</summary>
-        public bool WantsOutline => _near != null && _stage >= BlazeStage.Sparks && _art.bolts != null;
+        // TODO(sét +19/+20): tạm tắt sét giật quanh người (chủ game 24/12/2026, làm lại sau). Không tính viền người, Place nhận
+        // outline null nên không vẽ mảnh sét nào; lửa, hào quang, vệt chém của vũ khí vẫn như cũ. Bật lại: dùng dòng dưới.
+        // public bool WantsOutline => _near != null && _stage >= BlazeStage.Sparks && _art.bolts != null;
+        public bool WantsOutline => false;
 
         /// <summary>Đặt nhóm trước người ngay trên lớp hiệu ứng cuối của vũ khí (dưới hào quang).</summary>
         public void PlaceFront(int sibling) => _frontRoot.SetSiblingIndex(sibling);
