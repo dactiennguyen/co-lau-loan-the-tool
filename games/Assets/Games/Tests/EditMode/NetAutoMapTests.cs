@@ -269,7 +269,9 @@ namespace Games.Tests
                         }
                         // Đủ trận thắng và đã qua bước sau trận (nhặt xong, về tìm quái).
                         return (won >= Battles && farm.Phase == AutoFarmPhase.Seeking) || fought >= Battles + 2;
-                    }, "vòng tự động", 240);
+                    // Mỗi lượt đổi ô mất khoảng 6 giây trên CI 2 nhân; số lượt một trận tuỳ bàn cờ (đã gặp 22 lượt một trận),
+                    // nên 240 giây hỏng khi gặp bàn xấu.
+                    }, "vòng tự động", 600);
                     }
                     catch (Exception)
                     {
