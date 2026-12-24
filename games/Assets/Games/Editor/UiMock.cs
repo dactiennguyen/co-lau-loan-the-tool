@@ -27,7 +27,7 @@ namespace Games.EditorTools
         static double _readyAt;
 
         public static readonly string[] Screens =
-            { "splash", "login", "wait", "reconnect", "login-busy", "busy", "busy-spark", "register", "register-captcha", "register-captcha-error", "create", "create-female", "create-colors", "lobby", "enter", "world", "world-female",
+            { "splash", "login", "wait", "reconnect", "login-busy", "busy", "busy-spark", "register", "register-captcha", "register-captcha-error", "create", "create-female", "create-colors", "create-filled", "lobby", "enter", "world", "world-female",
               "login-notice", "login-notice-2", "login-quit", "login-clear", "login-verify", "login-verify-remind",
               "login-captcha", "login-captcha-error", "login-captcha-long", "login-captcha-relogin", "login-captcha-gone", "login-plain", "login-plain-captcha",
               "login-plain-captcha-gone" };
@@ -315,19 +315,27 @@ namespace Games.EditorTools
                 case "create":
                 case "create-female":
                 case "create-colors":
+                case "create-filled":
                 {
                     await SignIn(app, auth);
                     app.Character = null;
                     CharacterCreateScreen screen = app.Show<CharacterCreateScreen>();
-                    Transform form = screen.Root.Find("Form");
-                    Find<InputField>(form, "Name").text = "";
-                    if (name == "create-female") Click(Find<Button>(form, "Giới Tính/Next"));
+                    if (name == "create-female") screen.Pick(CharacterOptionSet.Gender, 1);
                     if (name == "create-colors")
                     {
-                        Click(Find<Button>(form, "Màu Tóc/Next"));
-                        Click(Find<Button>(form, "Màu Tóc/Next"));
-                        Click(Find<Button>(form, "Màu Da/Next"));
-                        Click(Find<Button>(form, "Kiểu Tóc/Next"));
+                        screen.Pick(CharacterOptionSet.HairColor, 2);
+                        screen.Pick(CharacterOptionSet.Skin, 1);
+                        screen.Pick(CharacterOptionSet.Hair, 1);
+                    }
+                    if (name == "create-filled")
+                    {
+                        // Đã gõ tên, chọn nữ hệ Thủy; màu tóc thứ 12 nằm ngoài khung nên dãy màu tự cuộn tới.
+                        screen.NameInput.text = "TieuLong99";
+                        screen.Pick(CharacterOptionSet.Gender, 1);
+                        screen.Pick(CharacterOptionSet.Element, 2);
+                        screen.Pick(CharacterOptionSet.Face, 3);
+                        screen.Pick(CharacterOptionSet.HairColor, 11);
+                        screen.Pick(CharacterOptionSet.Skin, 3);
                     }
                     return true;
                 }

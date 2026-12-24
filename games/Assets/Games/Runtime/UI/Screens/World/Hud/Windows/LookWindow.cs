@@ -9,7 +9,6 @@ using UnityEngine.UI;
 using CommonSpec = Games.UI.Specs.HudCommonSpec;
 using Spec = Games.UI.Specs.HudProfileSpec;
 using LookSpec = Games.UI.Specs.HudProfileSpec.Look;
-using SwatchSpec = Games.UI.Specs.HudProfileSpec.Look.Swatch;
 using static Games.UI.Screens.HudChrome;
 
 namespace Games.UI.Screens
@@ -23,24 +22,14 @@ namespace Games.UI.Screens
     {
         public const string Name = "Look";
 
-        sealed class RowView
-        {
-            /// <summary>Tên lựa chọn đang chọn: giữa hai mũi tên, hay dưới nhãn của hàng màu.</summary>
-            public Text Value;
-            public Image Prev, Next;
-            /// <summary>Vành vàng của từng ô màu (hàng màu); bật ở ô đang chọn.</summary>
-            public readonly List<Image> Picked = new List<Image>();
-        }
-
         static readonly IReadOnlyDictionary<int, string> RowTitles = new Dictionary<int, string>
         {
             { CharacterOptionSet.Hair, "profile.look.row.hair" }, { CharacterOptionSet.HairColor, "profile.look.row.hair_color" },
             { CharacterOptionSet.Face, "profile.look.row.face" }, { CharacterOptionSet.Skin, "profile.look.row.skin" },
         };
 
-        static readonly Color RingInk = UiColor.Of(SwatchSpec.RingInk), PickedInk = UiColor.Of(SwatchSpec.SelectedInk);
-
-        readonly Dictionary<int, RowView> _rows = new Dictionary<int, RowView>();
+        readonly Dictionary<int, LookRows.ArrowRow> _arrows = new Dictionary<int, LookRows.ArrowRow>();
+        readonly Dictionary<int, LookRows.SwatchRow> _swatches = new Dictionary<int, LookRows.SwatchRow>();
         LookDraft _draft;
         CharacterRig _rig;
         ProfileMoneyLine _price, _have;
@@ -85,11 +74,12 @@ namespace Games.UI.Screens
                 _rig.AddFootShadow();
             }
 
-            _rows.Clear();
-            _rows[CharacterOptionSet.Hair] = Row(f, CharacterOptionSet.Hair, plan.HairRow);
-            _rows[CharacterOptionSet.HairColor] = Swatches(f, CharacterOptionSet.HairColor, plan.HairColors);
-            _rows[CharacterOptionSet.Face] = Row(f, CharacterOptionSet.Face, plan.FaceRow);
-            _rows[CharacterOptionSet.Skin] = Swatches(f, CharacterOptionSet.Skin, plan.SkinColors);
+            _arrows.Clear();
+            _swatches.Clear();
+            _arrows[CharacterOptionSet.Hair] = Row(f, CharacterOptionSet.Hair, plan.HairRow);
+            _swatches[CharacterOptionSet.HairColor] = Swatches(f, CharacterOptionSet.HairColor, plan.HairColors);
+            _arrows[CharacterOptionSet.Face] = Row(f, CharacterOptionSet.Face, plan.FaceRow);
+            _swatches[CharacterOptionSet.Skin] = Swatches(f, CharacterOptionSet.Skin, plan.SkinColors);
 
             (_price, _have) = ProfileParts.Money(f, plan.MoneyBox);
             _status = UiKit.Txt(f, "Status", "", TextStyle.Body(Spec.NoteSize, ProfileParts.ErrorInk, TextAnchor.MiddleCenter), plan.Status);
@@ -99,82 +89,16 @@ namespace Games.UI.Screens
             Bind();
         }
 
-        static Text Label(RectTransform node, int row, float y, float h) =>
-            UiKit.Txt(node, "Label", L.T(RowTitles[row]), TextStyle.Heading(Spec.LabelSize, ProfileParts.LabelInk, TextAnchor.MiddleLeft), 0, y, LookSpec.LabelW, h);
+        LookRows.ArrowRow Row(RectTransform f, int row, Rect r) =>
+            LookRows.Arrows(f, "Row " + row, L.T(RowTitles[row]), r, delta => Step(row, delta));
 
-        RowView Row(RectTransform f, int row, Rect r)
+        /// <summary>Hàng màu xếp lưới: ô thứ i tên "Swatch i", tô màu của lựa chọn thứ i.</summary>
+        LookRows.SwatchRow Swatches(RectTransform f, int row, Rect r)
         {
-            RectTransform node = UiKit.Node(f, "Row " + row, r);
-            Label(node, row, 0, r.height);
-            float boxW = r.width - LookSpec.LabelW;
-            UiKit.Nine(node, "Box", CommonSpec.Field.Background, Vector4.one * CommonSpec.Field.Slice, LookSpec.LabelW, 0, boxW, r.height);
-            float arrowSpace = LookSpec.ArrowInset + LookSpec.Arrow.x / 2;
-            var view = new RowView
-            {
-                Value = UiKit.Txt(node, "Value", "", TextStyle.Body(Spec.NoteSize + 1, Ink, TextAnchor.MiddleCenter), LookSpec.LabelW + arrowSpace, 0,
-                    boxW - 2 * arrowSpace, r.height),
-                Prev = Arrow(node, "Prev", LookSpec.LabelW + LookSpec.ArrowInset, r.height, true, () => Step(row, -1)),
-                Next = Arrow(node, "Next", r.width - LookSpec.ArrowInset, r.height, false, () => Step(row, 1)),
-            };
-            return view;
-        }
-
-        /// <summary>Hàng màu: nhãn, tên màu đang chọn bên dưới, và dãy ô tròn; ô thứ i tên "Swatch i".</summary>
-        RowView Swatches(RectTransform f, int row, Rect r)
-        {
-            RectTransform node = UiKit.Node(f, "Row " + row, r);
-            float labelY = LookSpec.SwatchLabelGap - LookSpec.SwatchGap;
-            Label(node, row, labelY, LookSpec.NameY);
-            var view = new RowView
-            {
-                Value = UiKit.Txt(node, "Value", "", TextStyle.Body(LookSpec.NameSize, ProfileParts.NoteInk, TextAnchor.MiddleLeft), 0, labelY + LookSpec.NameY,
-                    LookSpec.LabelW, LookSpec.NameH),
-            };
             bool hair = row == CharacterOptionSet.HairColor;
-            int columns = SwatchSpec.Columns(r.width - LookSpec.LabelW);
-            for (int i = 0; i < _draft.Count(row); i++)
-            {
-                int index = i;
-                Vector2 at = SwatchSpec.Center(i, columns);
-                // Vùng chạm rộng cả bước ô (44) cho dễ bấm; hình tròn nằm giữa.
-                Image hit = UiKit.SpriteImg(node, "Swatch " + i, null, 0, 0, 0, 0);
-                hit.color = Color.clear;
-                UiKit.CenterAt(hit.rectTransform, LookSpec.LabelW + at.x, at.y, SwatchSpec.Pitch, SwatchSpec.Pitch);
-                view.Picked.Add(Disc(hit.transform, "Picked", SwatchSpec.Selected, PickedInk));
-                Disc(hit.transform, "Ring", SwatchSpec.Ring, RingInk);
-                Disc(hit.transform, "Fill", SwatchSpec.Fill, UiColor.Of(LookSwatch.Fill(_draft.Choice(row, i).palette, hair)));
-                UiKit.Click(hit, () => Pick(row, index));
-            }
-            return view;
-        }
-
-        /// <summary>Đĩa tròn đường kính <paramref name="d"/> giữa ô cha.</summary>
-        static Image Disc(Transform parent, string name, float d, Color color)
-        {
-            Image disc = UiKit.SpriteImg(parent, name, UiKit.Circle, 0, 0, d, d);
-            disc.color = color;
-            UiKit.CenterAt(disc.rectTransform, SwatchSpec.Pitch / 2, SwatchSpec.Pitch / 2, d, d);
-            return disc;
-        }
-
-        /// <summary>Mũi tên <c>pointer_arrow</c> động như màn tạo nhân vật; mũi trái là mũi phải lật ngang.</summary>
-        static Image Arrow(RectTransform node, string name, float centerX, float rowH, bool mirrored, System.Action click)
-        {
-            Vector2 size = LookSpec.Arrow;
-            Image arrow = UiKit.Img(node, name, LookSpec.ArrowSheet, centerX - size.x / 2, (rowH - size.y) / 2, size.x, size.y);
-            if (arrow.sprite != null)
-            {
-                Sprite[] frames = UiKit.Strip(arrow.sprite);
-                arrow.sprite = frames[0];
-                UiFrames anim = arrow.gameObject.AddComponent<UiFrames>();
-                anim.frames = frames;
-                anim.seconds = LookSpec.ArrowSeconds;
-            }
-            // Lật quanh tâm (pivot giữa), không thì mũi trái nhảy sang trái một bề rộng.
-            UiKit.CenterAt(arrow.rectTransform, centerX, rowH / 2, size.x, size.y);
-            if (mirrored) arrow.rectTransform.localScale = new Vector3(-1, 1, 1);
-            UiKit.Click(arrow, () => click());
-            return arrow;
+            var fills = new List<Color>();
+            for (int i = 0; i < _draft.Count(row); i++) fills.Add(UiColor.Of(LookSwatch.Fill(_draft.Choice(row, i).palette, hair)));
+            return LookRows.Swatches(f, "Row " + row, L.T(RowTitles[row]), r, fills, index => Pick(row, index));
         }
 
         void Step(int row, int delta)
@@ -203,14 +127,9 @@ namespace Games.UI.Screens
         protected internal override void Bind()
         {
             if (!IsOpen || _draft == null) return;
-            foreach (KeyValuePair<int, RowView> pair in _rows)
-            {
-                RowView view = pair.Value;
-                view.Value.text = _draft.Value(pair.Key);
-                Show(view.Prev, _draft.CanStep(pair.Key, -1));
-                Show(view.Next, _draft.CanStep(pair.Key, 1));
-                for (int i = 0; i < view.Picked.Count; i++) view.Picked[i].enabled = i == _draft.Index(pair.Key);
-            }
+            foreach (KeyValuePair<int, LookRows.ArrowRow> pair in _arrows)
+                pair.Value.Bind(_draft.Value(pair.Key), _draft.CanStep(pair.Key, -1), _draft.CanStep(pair.Key, 1));
+            foreach (KeyValuePair<int, LookRows.SwatchRow> pair in _swatches) pair.Value.Bind(_draft.Value(pair.Key), _draft.Index(pair.Key));
             _rig?.Show(Preview(), Hud.Options);
             IProfileService service = Hud.Profile;
             ProfileParts.Price(_price, _have, service?.Info, ProfileAction.Look, ProfileParts.Wallet(Hud.State));
@@ -228,13 +147,6 @@ namespace Games.UI.Screens
             c.hideHat = true;
             c.costume = 0;
             return c;
-        }
-
-        static void Show(Image arrow, bool on)
-        {
-            if (arrow == null) return;
-            arrow.enabled = on;
-            arrow.raycastTarget = on;
         }
 
         void Save()

@@ -146,12 +146,12 @@ Add a row whenever a new screen's class is found.
   list, a popup, a selected tab, a battle), add a scenario: a `case "name":` in `UiMock.Stage` that sets
   the fake data on `GameApp` (`app.Session`, `app.Character`, `app.Services.Auth`), calls `app.Show<TheScreen>()` and clicks with `Click(Find<Button>(root, "Path"))`.
   Then add the name to `UiMock.Screens`. Current scenarios: `splash, login, register, create,
-  create-female, create-colors, lobby, enter, world, world-female` (`enter` = press Đăng nhập with a character: straight into the map, the built-in `Resources/OfflineMap.bytes` while no server; `world-female` stands the character where the M1
+  create-female, create-colors, create-filled, lobby, enter, world, world-female` (`enter` = press Đăng nhập with a character: straight into the map, the built-in `Resources/OfflineMap.bytes` while no server; `world-female` stands the character where the M1
   screenshot `captures/a1-2026-10-31/screens/s0s.png` has it, for `compare.py`). Any map and camera:
   `world:M8+cx=6132+cy=84+x=4704+y=240+gender=1` (camera top-left in client units, character in server units).
   Find the camera of a screenshot with `scripts/map-locate.py game-server/data/maps/M8.bin SHOT`, then check it by eye.
 - **Every state of a selector screen:** `create:gender=1+face=2+hair=1+haircolor=6+skin=2+element=1` opens the
-  creation screen and clicks each arrow N times (index from 0; gender first). Output
+  creation screen and picks choice N of each row (index from 0; gender first). Output
   `create_gender-1_face-2_....png`. Mock each value of a row that changes the look and check that every part
   depending on it changes: gender → hair, face and outfit lists; colours → hair or skin layer only. Build new
   screens with the same `screen:key=n+...` pattern when they have selectors.

@@ -3,26 +3,24 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Games.Core.Auth;
 using Games.UI.Screens;
-using UnityEngine;
-using UnityEngine.UI;
 
 namespace Games.EditorTools
 {
     public static partial class UiMock
     {
-        static readonly Dictionary<string, string> CreateRows = new Dictionary<string, string>
+        static readonly Dictionary<string, int> CreateRows = new Dictionary<string, int>
         {
-            { "gender", "Giới Tính" }, { "element", "Hệ" }, { "face", "Khuôn Mặt" },
-            { "hair", "Kiểu Tóc" }, { "haircolor", "Màu Tóc" }, { "skin", "Màu Da" },
+            { "gender", CharacterOptionSet.Gender }, { "element", CharacterOptionSet.Element }, { "face", CharacterOptionSet.Face },
+            { "hair", CharacterOptionSet.Hair }, { "haircolor", CharacterOptionSet.HairColor }, { "skin", CharacterOptionSet.Skin },
         };
 
+        /// <summary><c>create:gender=1+hair=2+haircolor=6…</c>: mở màn Tạo nhân vật rồi chọn lựa chọn số n (từ 0) của từng hàng; giới tính
+        /// chọn trước vì đổi giới tính đưa Khuôn mặt và Kiểu tóc về lựa chọn đầu.</summary>
         static async Task<bool> CreateWith(GameApp app, LocalAuthService auth, string spec)
         {
             await SignIn(app, auth);
             app.Character = null;
             CharacterCreateScreen screen = app.Show<CharacterCreateScreen>();
-            screen.OnShow();
-            Transform form = screen.Root.Find("Form");
             var picks = new List<KeyValuePair<string, int>>();
             foreach (string part in spec.Split(new[] { '+' }, StringSplitOptions.RemoveEmptyEntries))
             {
@@ -33,7 +31,8 @@ namespace Games.EditorTools
             }
             picks.Sort((x, y) => (y.Key == "gender").CompareTo(x.Key == "gender"));
             foreach (KeyValuePair<string, int> p in picks)
-                for (int i = 0; i < p.Value; i++) Click(Find<Button>(form, CreateRows[p.Key] + "/Next"));
+                if (p.Value != 0 && !screen.Pick(CreateRows[p.Key], p.Value))
+                    throw new ArgumentException($"create:{spec}: hàng '{p.Key}' không có lựa chọn số {p.Value}");
             return true;
         }
     }

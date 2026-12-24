@@ -3,7 +3,6 @@ using NUnit.Framework;
 using UnityEngine;
 using LoginP = Games.UI.Specs.LoginScreenSpec.Portrait;
 using RegisterP = Games.UI.Specs.RegisterSpec.Portrait;
-using CreateP = Games.UI.Specs.CharacterCreateSpec.Portrait;
 
 namespace Games.Tests
 {
@@ -105,21 +104,6 @@ namespace Games.Tests
             Assert.LessOrEqual(note.yMax, agreement.y);
             Assert.GreaterOrEqual(note.x, email.x);
             Assert.LessOrEqual(note.xMax, email.xMax + 1e-3f);
-        }
-
-        [Test]
-        public void Create_parts_match_emulated_sqbp_layout_and_sqda()
-        {
-            float ph = CharacterCreateSpec.PanelSize.y / HudStageSpec.Scale;
-            // sqbp.layout (giả lập, prefH 254): q (250, 203) → đáy khung 76.
-            Assert.AreEqual(203, CreateP.FormBottom + 254 / 2f);
-            // Nút: "Vào game" x = 250 − 12 − 140 = 98, "Thoát" 262 (giả lập).
-            Assert.AreEqual(98, W / 2 - CreateP.ButtonGap - 140);
-            Assert.AreEqual(262, W / 2 + CreateP.ButtonGap);
-            // new sqda: bệ (⌊(500 − 147) / 2⌋, round(1068 − (330 + 76)) − 40 − 49) = (176, 573).
-            Assert.AreEqual(176, CreateP.StoneLeft(W));
-            Assert.AreEqual(573, H - CreateP.StoneBottom - CharacterCreateSpec.StoneSize.y / HudStageSpec.Scale, 1e-3f);
-            Assert.AreEqual(330, ph, 1e-3f);
         }
     }
 }

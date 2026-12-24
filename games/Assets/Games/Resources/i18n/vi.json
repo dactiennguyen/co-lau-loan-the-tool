@@ -444,6 +444,7 @@
     "create": {
       "enter": "Vào game",
       "name_hint": "Nhập tên nhân vật",
+      "name_rule": "Tên dài {min} - {max} ký tự, chỉ chữ không dấu và số.",
       "title": "Tạo Nhân Vật"
     },
     "error": {

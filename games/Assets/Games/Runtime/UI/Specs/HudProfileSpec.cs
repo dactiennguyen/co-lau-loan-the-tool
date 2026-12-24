@@ -94,6 +94,21 @@ namespace Games.UI.Specs
                 /// <summary>Tâm ô thứ <paramref name="i"/> trong dãy <paramref name="columns"/> cột.</summary>
                 public static Vector2 Center(int i, int columns) =>
                     new Vector2(Inset + i % columns * Pitch + Cell / 2, Inset + i / columns * Pitch + Cell / 2);
+
+                /// <summary>Bề rộng dãy <paramref name="count"/> ô xếp một dòng (dãy cuộn ngang của màn Tạo nhân vật).</summary>
+                public static float StripWidth(int count) => count * Pitch;
+
+                /// <summary>
+                /// Dãy một dòng đang cuộn <paramref name="scrolled"/> trong khung rộng <paramref name="view"/>: chỗ cuộn mới để ô
+                /// <paramref name="index"/> nằm trọn trong khung, cuộn ít nhất có thể; ô đang thấy trọn thì giữ nguyên.
+                /// </summary>
+                public static float StripScroll(int index, int count, float view, float scrolled)
+                {
+                    float left = index * Pitch, right = left + Pitch, to = scrolled;
+                    if (left < scrolled) to = left;
+                    else if (right > scrolled + view) to = right - view;
+                    return Mathf.Clamp(to, 0, Mathf.Max(0, StripWidth(count) - view));
+                }
             }
 
             /// <summary>Bố cục của một lần mở: chiều cao theo số màu tóc và màu da của bộ lựa chọn.</summary>
