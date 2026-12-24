@@ -32,7 +32,9 @@ namespace Games.EditorTools
             {
                 if (n is not XmlElement activity) continue;
                 string name = activity.GetAttribute("name", Ns);
-                if (name != UnityActivity && name != AndroidPip.JavaClass) continue;
+                // Cả tên PipActivity của gói cũ (com.ahlt.game): project Gradle trong Library cache của CI giữ manifest
+                // đã sửa từ trước khi đổi gói, để nguyên thì app mở lên văng ngay vì không có class đó (bản Dev 0.1.177).
+                if (name != UnityActivity && name != AndroidPip.JavaClass && !name.EndsWith(".PipActivity")) continue;
                 if (activity.SelectSingleNode("intent-filter/action[@android:name='android.intent.action.MAIN']", ns) == null) continue;
                 activity.SetAttribute("name", Ns, AndroidPip.JavaClass);
                 activity.SetAttribute("supportsPictureInPicture", Ns, "true");
