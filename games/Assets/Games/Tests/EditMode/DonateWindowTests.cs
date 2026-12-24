@@ -211,6 +211,23 @@ namespace Games.Tests
         }
 
         [Test]
+        public void A_tall_window_shrinks_to_fit_the_landscape_stage()
+        {
+            Assert.AreEqual(1f, HudDonateSpec.Landscape.FitScale(HudDonateSpec.BoxH(6, false, 2)), "6 mức, lời 2 dòng: vừa, không thu");
+            float tall = HudDonateSpec.BoxH(12, false, 3);
+            Assert.Greater(tall, HudStageSpec.Height, "12 mức và lời 3 dòng cao hơn sân khấu ngang");
+            Assert.LessOrEqual(tall * HudDonateSpec.Landscape.FitScale(tall), HudStageSpec.Height - 2 * HudDonateSpec.Landscape.FitMargin + 0.01f);
+
+            _hud.Open("donate");
+            Answer(WithKim(0, 20_000, 50_000));
+            Assert.Greater(At("Note").parent.parent.localScale.x, 0.97f, "ít mức: cửa sổ gần như giữ cỡ");
+            Answer(WithKim(30, 10_000, 20_000, 30_000, 50_000, 100_000, 200_000, 300_000, 500_000, 1_000_000, 2_000_000, 5_000_000, 10_000_000));
+            Transform frame = At("Note").parent.parent;
+            Assert.AreEqual("Frame", frame.name);
+            Assert.Less(frame.localScale.x, 1f, "12 mức và lời có đợt khuyến mại: thu lại cho bảng tên và nút đóng nằm trong màn");
+        }
+
+        [Test]
         public void An_old_server_without_rates_shows_no_kim()
         {
             _hud.Open("donate");

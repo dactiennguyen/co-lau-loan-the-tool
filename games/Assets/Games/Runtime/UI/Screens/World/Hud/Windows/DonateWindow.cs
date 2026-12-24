@@ -87,10 +87,12 @@ namespace Games.UI.Screens
             int noteLines = noteText.Split('\n').Sum(l => Mathf.Max(1, Mathf.CeilToInt(NoteWidth(l) / noteRoom)));
             float h = Spec.BoxH(presets, portrait, noteLines);
             (int sw, int sh) = StageSize.Current();
+            // Ngang: cửa sổ cao quá sân khấu (nhiều mức gợi ý, lời dài) thì thu lại cho cả bảng tên và nút đóng nằm trong màn.
+            float scale = portrait ? HudPortraitDialogSpec.Scale(w, sw) : Spec.Landscape.FitScale(h);
             Rect box = portrait ? FromStage(HudPortraitDialogSpec.Box(w, h, sw, sh))
-                : new Rect((HudStageSpec.Width - w) / 2, (HudStageSpec.Height - h) / 2, w, h);
+                : new Rect((HudStageSpec.Width - w * scale) / 2, (HudStageSpec.Height - h * scale) / 2, w, h);
             string title = L.T("donate.title");
-            RectTransform f = portrait ? Win(Name, title, box, HudPortraitDialogSpec.Scale(w, sw)) : Dialog(Name, title, box);
+            RectTransform f = Win(Name, title, box, scale);
             if (info == null)
             {
                 UiKit.Txt(f, "Loading", L.T("donate.loading"), TextStyle.Body(Spec.TextSize, Muted, TextAnchor.MiddleCenter), 0, 0, w, h);

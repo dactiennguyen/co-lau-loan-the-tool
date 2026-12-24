@@ -51,6 +51,13 @@ namespace Games.UI.Specs
             public const float RightW = 226;
             public const float LeftW = W - 2 * HudPortraitDialogSpec.PadX - GapX - RightW;
             public const float RightX = HudPortraitDialogSpec.PadX + LeftW + GapX;
+
+            /// <summary>Chừa trên và dưới cửa sổ khi thu cho vừa sân khấu: đúng phần bảng tên nhô lên khỏi khung (<see cref="HudFrameSpec.Dialog.PlateTop"/>).</summary>
+            public const float FitMargin = -HudFrameSpec.Dialog.PlateTop;
+
+            /// <summary>Hệ số thu cửa sổ cao <paramref name="h"/> cho vừa sân khấu ngang 500; vừa rồi thì 1. Cửa sổ cao hơn khi nhiều mức gợi ý
+            /// hay lời dài (12 mức và lời 3 dòng cao 565; 2 mức và lời 3 dòng 501, thu chừng 2 %). Thu quanh góc trên-trái của khung.</summary>
+            public static float FitScale(float h) => Mathf.Min(1, (HudStageSpec.Height - 2 * FitMargin) / h);
         }
 
         public static class Portrait
