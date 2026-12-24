@@ -6,7 +6,7 @@ use serde_json::json;
 use super::*;
 
 fn cat() -> Catalog {
-    Catalog::builtin()
+    Catalog::measured()
 }
 
 /// Luật trận: số sửa được; `rage_full` (client giữ 100) lấy theo world.toml, gửi lên thì `locked` báo.

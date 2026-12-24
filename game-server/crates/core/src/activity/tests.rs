@@ -3,7 +3,7 @@ use crate::action::Notice;
 use crate::model::Character;
 
 fn cat() -> Catalog {
-    let mut c = Catalog::builtin();
+    let mut c = Catalog::measured();
     assert_eq!(c.activity.npc, 102, "world.toml có [activity] ở Hương Lão");
     c.activity = ActivityRules {
         npc: 102,
@@ -194,7 +194,7 @@ fn with_items(items: Vec<ActivityItem>) -> Catalog {
 
 #[test]
 fn world_toml_has_the_project_set_item_row() {
-    let c = Catalog::builtin();
+    let c = Catalog::measured();
     assert_eq!(c.activity.items, [stone()]);
     let mut out = Vec::new();
     problems(&c, &mut out);
@@ -529,7 +529,7 @@ fn item_problems() {
             "activity: items[2] (món 415): slots cần 1–1000000",
         ]
     );
-    let many: Vec<ActivityItem> = Catalog::builtin()
+    let many: Vec<ActivityItem> = Catalog::measured()
         .items
         .iter()
         .filter(|d| d.stack >= 1)

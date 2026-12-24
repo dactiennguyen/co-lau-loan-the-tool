@@ -9,7 +9,7 @@ const STATS: &str = "/api/v1/admin/snow/stats";
 
 #[tokio::test]
 async fn everything_of_the_event_is_saved_from_one_screen() {
-    let shared = shared_with(Arc::new(MemoryStore::default())).with_catalog(Catalog::builtin());
+    let shared = shared_with(Arc::new(MemoryStore::default())).with_catalog(Catalog::measured());
     let app = app_with(shared.clone(), None);
     let now = (shared.clock)();
     let start = now - 3_600_000;
@@ -72,7 +72,7 @@ async fn everything_of_the_event_is_saved_from_one_screen() {
 #[tokio::test]
 async fn stats_count_both_milestone_tables() {
     let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     let shared = shared_with(store.clone()).with_catalog(cat.clone());
     let app = app_with(shared.clone(), None);
     let r = get(&app, STATS).await.json();

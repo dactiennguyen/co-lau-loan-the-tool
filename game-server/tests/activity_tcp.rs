@@ -37,7 +37,7 @@ const HELP: &str = "Điểm năng động tính theo tuần (bắt đầu 00:00 
 /// Bản đi kèm (dòng Đổi vật phẩm Đá cấp 5 của world.toml), nhân vật mới đứng cạnh Hương Lão (M1, 336, 576); một suất
 /// Đá cấp 5 mỗi tuần để thử hết suất.
 fn world() -> Catalog {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     cat.welfare = Default::default();
     // Đợt Lật hình của chủ game (admin production 12/12) có mốc: bỏ để không có gói LuckyMilestones sau EnterGame, test
     // đọc đúng từng gói.

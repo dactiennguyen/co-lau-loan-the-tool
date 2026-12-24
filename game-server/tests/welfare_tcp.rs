@@ -45,7 +45,7 @@ fn clock_pg() -> u64 {
 /// Thế giới thật (có `[welfare]`): bảng quà chủ game chọn (admin production 12/12), bảng gốc PL1 ở test của
 /// `game_core::welfare`.
 async fn server(store: Arc<dyn Store>, clock: Option<fn() -> u64>) -> std::net::SocketAddr {
-    start(store, Catalog::builtin(), fixed_day, |s| match clock {
+    start(store, Catalog::measured(), fixed_day, |s| match clock {
         Some(c) => s.with_clock(c),
         None => s,
     })
@@ -167,7 +167,7 @@ async fn flow(
     let r = result(&got);
     assert!(r.ok, "{r:?}");
     assert_eq!(r.what, wf::CHECK_IN);
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let pick = wf::day_pick(cat.welfare.day.len(), me, wf::day_of(T), 42);
     assert_eq!(r.pick as usize, pick);
     let g = &cat.welfare.day[pick];
@@ -316,7 +316,7 @@ async fn online_dot_comes_by_itself() {
     let me = id_of(store.as_ref(), "phuc_loi_02").await;
     let now = game_core::common::time::now_ms();
     set(store.as_ref(), me, move |p| {
-        wf::check_in(&Catalog::builtin(), p, now, 0, &mut Outcome::default()).unwrap();
+        wf::check_in(&Catalog::measured(), p, now, 0, &mut Outcome::default()).unwrap();
         p.welfare.online_day = Some(wf::day_of(now));
         p.welfare.online_secs = 30 * 60 - 1;
     })
@@ -337,7 +337,7 @@ async fn online_dot_comes_by_itself() {
 #[tokio::test]
 async fn claims_are_refused_in_battle() {
     let store = Arc::new(MemoryStore::default());
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     let sp = cat.spawns.iter().find(|s| s.map == 1).unwrap().clone();
     cat.start = game_core::data::Start {
         map: sp.map,
@@ -367,7 +367,7 @@ async fn claims_are_refused_in_battle() {
 
 /// Hai transaction cùng nhận một phần: đúng một bên được.
 async fn race(store: Arc<dyn Store>, id: i64) {
-    let cat = Arc::new(Catalog::builtin());
+    let cat = Arc::new(Catalog::measured());
     store
         .update_player(
             id,

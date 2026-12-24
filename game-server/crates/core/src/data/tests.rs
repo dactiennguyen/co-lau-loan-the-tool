@@ -27,7 +27,7 @@ fn the_bundled_data_is_valid() {
 
 #[test]
 fn the_exp_table_is_the_owners() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     // Chủ game chọn (admin production 13/12): cấp tối đa 300 (game gốc 251). Cấp 1–20 như game gốc [Đo hồ sơ nhân vật:
     // cấp 1: 0 → 50, cấp 3: 150 → 300]; từ cấp 21 EXP tăng dần tới gấp đôi game gốc ở cấp 100 (cấp 21 gốc 2.041);
     // cấp 251–299 thêm 42.000 mỗi cấp; cấp 300 giữ mốc cuối của game gốc.
@@ -56,7 +56,7 @@ fn the_exp_table_is_the_owners() {
 
 #[test]
 fn mobs_get_smarter_with_level_and_bosses_are_smartest() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let mut m = cat.mob(1).unwrap().clone();
     let smart = |m: &MobDef| crate::match3::smartness(cat.mob_ai(m));
     let mut last = 0.0;
@@ -98,7 +98,7 @@ const OWNER_CHANGED: [u32; 1] = [1001];
 // Đo: gói `s2c/30` của game gốc (`data/skills.json` ở gốc repo).
 #[test]
 fn skills_are_the_original_games() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let text = std::fs::read_to_string(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../../../data/skills.json"
@@ -151,7 +151,7 @@ fn skills_are_the_original_games() {
 // Chủ game 18/12/2026: nâng cấp nào cũng phải được gì đó (game gốc có 9 lần nâng Hỏa Kiếm Thuật không đổi gì).
 #[test]
 fn every_level_up_changes_the_skill() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     for k in &cat.skills {
         for n in 2..=k.max_level {
             assert_ne!(k.describe(n - 1), k.describe(n), "{} cấp {n}", k.id);
@@ -161,7 +161,7 @@ fn every_level_up_changes_the_skill() {
 
 #[test]
 fn fire_sword_skill_never_gets_weaker() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let k = cat.skill(1001).unwrap();
     let f = k.fire.as_ref().unwrap();
     assert_eq!((f.min.at(1), f.max.at(1)), (5, 7), "cấp 1 như game gốc");
@@ -275,7 +275,7 @@ fn bad_data_lists_every_problem() {
 
 #[test]
 fn items_with_durability_percent_heal_exp_x2_and_hammers() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let hoan = cat.item(0).unwrap();
     assert_eq!(hoan.name, "Hoàn Linh Dược");
     assert_eq!(
@@ -413,7 +413,7 @@ fn numbers_too_big_for_the_database_are_rejected() {
 #[test]
 fn items_are_the_original_games() {
     use crate::data::EquipSlot;
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let text = std::fs::read_to_string(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../../../data/items.json"
@@ -551,7 +551,7 @@ fn items_are_the_original_games() {
 
 #[test]
 fn world_map_and_portal_kinds_are_checked() {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     // 31 dòng (M1–M25 của game gốc, M26–M29 đóng giữ chỗ, M30 Tuyết Lĩnh, M31 Hỏa Diệm Sơn có ô từ 10/12), 13 biển mở Bản đồ thế
     // giới (+ biển của M16 Thiên Môn, M17 Mẫu Sơn, M30, M31 vẽ mới); 2 cổng ra bị chặn của Luyện Ngục 5, 6 bản làm lại mở về M15 (docs/app/map-travel.md).
     assert_eq!(cat.world_map.rows(), 31);
@@ -613,4 +613,39 @@ fn world_map_and_portal_kinds_are_checked() {
             "thiếu {want:?} trong {problems:#?}"
         );
     }
+}
+
+/// `data/world.toml` mang số chủ game chỉnh trên production tới 23/12/2026 (docs/rules/world-data.md), không còn là số đo
+/// game gốc (`Catalog::measured`). Xu khóa của bản cũ gộp vào Xu: quà phát cả hai thì cộng số, dòng bốc theo trọng số thì
+/// cộng trọng số, giá đổi Kim giữ số Xu.
+#[test]
+fn the_world_carries_the_owners_production_numbers() {
+    use crate::tuning::{self, Patch};
+    let cat = Catalog::builtin();
+    let json = |key: &str| Patch::current(key, &cat, &cat).unwrap().to_json();
+    assert_eq!(json(tuning::BATTLE)["crit_multiplier"], 1.8);
+    assert_eq!(json(tuning::CLAN_CORE)["create_fee"], 200);
+    assert_eq!(
+        json(tuning::KIM_EXCHANGE),
+        serde_json::json!({"kim": 10, "npc": 102, "xu": 100_000})
+    );
+    // Nhiệm vụ ngày: 2.000 Xu khóa + 2.000 Xu của bản cũ.
+    assert_eq!(json(tuning::DAILY)["rewards"][0]["xu"], 4000);
+    // Boss thế giới, người hạ: 20.000 Xu khóa + 2.000 Xu.
+    assert_eq!(json(tuning::WORLD_BOSSES)[0]["killer_reward"]["xu"], 22_000);
+    // Rương tiền cấp 1: dòng Xu khóa (60) và dòng Xu (40) cùng 400–800 thành một dòng Xu trọng số 100.
+    assert_eq!(
+        json(tuning::DROP_BANDS)[0]["chests"][1]["groups"][0]["entries"],
+        serde_json::json!([{"item": 40, "max": 800, "min": 400, "weight": 100.0}])
+    );
+    // Mốc hộp sự kiện tuyết: 10.000 Xu khóa + 10.000 Xu.
+    assert_eq!(
+        json(tuning::SNOW_EVENT)["box_milestones"][0]["items"][0],
+        serde_json::json!({"item": 40, "locked": true, "qty": 20_000})
+    );
+    assert_eq!(cat.exp_to_next(1), 55);
+    assert_ne!(json(tuning::SMITH), {
+        let old = Catalog::measured();
+        Patch::current(tuning::SMITH, &old, &old).unwrap().to_json()
+    });
 }

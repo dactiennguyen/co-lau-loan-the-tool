@@ -215,7 +215,7 @@ fn repair_costs_one_hammer_and_fills_the_durability() {
 
 #[test]
 fn repair_takes_the_items_own_hammer_count_across_stacks() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     assert_eq!(cat.hammers(393), 5, "Cánh Tiên");
     assert_eq!(cat.hammers(375), 0, "Luyện Ngục Tầng 1");
     assert_eq!(cat.hammers(54), 1, "Nón Âu Lạc");
@@ -305,7 +305,7 @@ fn exp_x2_lasts_24_hours_and_stacks() {
 /// Ẩn Binh Phù (docs/rules/items.md#khoá-exp): 7, 30 ngày từ lúc dùng, dùng thêm thì cộng dồn, hết hạn thì tính lại từ đầu.
 #[test]
 fn exp_lock_charms_run_for_days_and_stack() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let mut p = player(&cat);
     items::add(&cat, &mut p.bag, items::BAG_CAPACITY, &[(731, 2), (732, 1)]);
     let slot = |p: &Player, id| p.bag.iter().find(|b| b.item_id == id).unwrap().slot;
@@ -527,7 +527,7 @@ fn selling_at_a_shop() {
 
 #[test]
 fn gendered_gear_needs_the_right_character() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let mut p = player(&cat);
     p.character.level = 60;
     items::add(&cat, &mut p.bag, items::BAG_CAPACITY, &[(227, 1), (179, 1)]); // Giáp Đại Tướng nữ, nam
@@ -570,7 +570,7 @@ fn real_player(bag: &[(u8, u32, u16)]) -> Player {
 
 #[test]
 fn bag_cloth_must_go_in_level_order_and_is_used_up() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let mut p = real_player(&[(0, 432, 2), (1, 433, 1), (2, 621, 1)]);
     for slot in [1, 2] {
         let before = p.clone();
@@ -604,7 +604,7 @@ fn bag_cloth_must_go_in_level_order_and_is_used_up() {
 
 #[test]
 fn tay_tuy_dan_returns_every_allocated_point() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let mut p = real_player(&[(4, 47, 2)]);
     // Cấp 30: 4 × 29 = 116 điểm, đã cộng 106.
     p.character.points = 10;
@@ -634,7 +634,7 @@ fn tay_tuy_dan_returns_every_allocated_point() {
 
 #[test]
 fn tay_kinh_dan_resets_skills_and_refunds_what_they_cost() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let mut p = real_player(&[(7, 645, 1)]);
     p.character.level = 150;
     p.character.skill_points = 200;
@@ -679,7 +679,7 @@ fn tay_kinh_dan_resets_skills_and_refunds_what_they_cost() {
 
 #[test]
 fn pets_go_in_their_own_slot_and_show_their_picture() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let mut p = player(&cat);
     p.bag.clear();
     items::add(&cat, &mut p.bag, items::BAG_CAPACITY, &[(424, 1), (423, 1)]);
@@ -715,7 +715,7 @@ fn a_pet_item_needs_a_pet_picture() {
 
 #[test]
 fn others_see_the_hat_clothing_and_weapon_pictures_with_the_weapon_plus_and_element() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     assert_eq!(items::look(&cat, &[]), items::Look::NONE);
     assert_eq!(items::Look::NONE.weapon_element, -1, "không cầm vũ khí");
     let worn = |slot: EquipSlot, item_id, plus, element| Equipped {
@@ -750,7 +750,7 @@ fn others_see_the_hat_clothing_and_weapon_pictures_with_the_weapon_plus_and_elem
 
 #[test]
 fn a_wing_goes_in_its_own_slot_next_to_the_pet_from_level_51() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let mut p = player(&cat);
     p.bag.clear();
     items::add(&cat, &mut p.bag, items::BAG_CAPACITY, &[(396, 1), (424, 1)]);
@@ -780,7 +780,7 @@ fn a_wing_goes_in_its_own_slot_next_to_the_pet_from_level_51() {
 
 #[test]
 fn the_aura_follows_the_fourth_highest_plus_of_the_worn_gear() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let worn = |slot: EquipSlot, item_id, plus| Equipped {
         slot: slot.index(),
         item_id,
@@ -814,7 +814,7 @@ fn the_aura_follows_the_fourth_highest_plus_of_the_worn_gear() {
 
 #[test]
 fn hide_hat_is_kept_on_the_character_and_shown_to_others() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let mut p = player(&cat);
     assert!(!items::look_of(&cat, &p, 0).hide_hat);
     let mut out = Outcome::default();
@@ -828,7 +828,7 @@ fn hide_hat_is_kept_on_the_character_and_shown_to_others() {
 // docs/rules/items.md#cải-trang
 #[test]
 fn a_costume_goes_in_its_own_slot_and_changes_the_look() {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     cat.gear.costume.lines = 0; // chỉ số của cải trang: costume/tests.rs
     let mut p = player(&cat);
     p.bag.clear();
@@ -908,7 +908,7 @@ fn a_costume_item_needs_a_picture() {
 
 #[test]
 fn the_aura_ignores_the_costume() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let worn = |slot: EquipSlot, item_id, plus| Equipped {
         slot: slot.index(),
         item_id,

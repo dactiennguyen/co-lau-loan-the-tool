@@ -37,7 +37,7 @@ const ICE_SWORD: u16 = 25;
 /// Bảng có sẵn, Băng Kiếm đổi sang dòng theo `slots` (bản trên main trước 12/12): tấn công 32, chỉ số hệ 22, một dòng ngẫu
 /// nhiên 22 khác hai dòng đó. Bảng chủ game (admin production) chỉ có dòng cố định, các test dòng ngẫu nhiên dùng bảng này.
 fn ice_cat() -> Catalog {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     let o = &mut cat
         .crafts
         .iter_mut()
@@ -91,7 +91,7 @@ fn lock(p: &mut Player, item_id: u32) {
 
 #[test]
 fn the_builtin_recipes_are_the_cr1_ones() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     // 6 loại × 3 bậc, 2 cánh, Băng Kiếm; Đổi Băng Tâm (16) không còn [Đo CR1]; Bậc IV của 6 loại (23, 24, 26–29, project đặt;
     // Áo Bậc IV mã 29, Băng Kiếm mã 25 theo admin production 12/12).
     assert_eq!(cat.crafts.len(), 27);
@@ -166,7 +166,7 @@ fn the_builtin_recipes_are_the_cr1_ones() {
 
 #[test]
 fn tier_one_pays_xu_and_the_gear_is_tradable() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let mut p = at_smith(&cat, 31, 15_103_600, &[(598, 86), (610, 43)]);
     let mut out = Outcome::default();
     let made = craft(&cat, &mut p, 10, 1, 7, &mut out).unwrap();
@@ -222,7 +222,7 @@ fn tier_one_pays_xu_and_the_gear_is_tradable() {
 
 #[test]
 fn tier_two_and_three_pay_only_xu() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let mut p = at_smith(&cat, 60, 20_799, &[(593, 24), (605, 24)]);
     let e = craft(&cat, &mut p, 18, 1, 1, &mut Outcome::default()).unwrap_err();
     assert_eq!(
@@ -243,7 +243,7 @@ fn tier_two_and_three_pay_only_xu() {
 
 #[test]
 fn necklaces_come_out_of_the_necklace_recipes() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let mut p = at_smith(&cat, 120, 100_000, &[(600, 24), (612, 24)]);
     let made = craft(&cat, &mut p, 22, 1, 3, &mut Outcome::default()).unwrap();
     let eq = cat.item(made.items[0]).unwrap().equip.clone().unwrap();
@@ -253,7 +253,7 @@ fn necklaces_come_out_of_the_necklace_recipes() {
 
 #[test]
 fn refusals_change_nothing() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let mats = [(593, 24), (611, 24)];
     let refuse = |p: &mut Player, id, times| {
         let before = p.clone();
@@ -326,7 +326,7 @@ fn refusals_change_nothing() {
 #[test]
 fn wings_succeed_half_the_time_and_a_failure_costs_half_the_stones() {
     // Chủ game đặt cánh 100% (admin production 12/12); test đặt lại 50% của game gốc [Đo CR1] để thử cả lần thất bại.
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     cat.crafts.iter_mut().find(|c| c.id == 13).unwrap().rate = 50;
     let (mut wins, mut fails) = (0, 0);
     for seed in 0..400u64 {
@@ -381,7 +381,7 @@ fn wings_succeed_half_the_time_and_a_failure_costs_half_the_stones() {
 
 #[test]
 fn locked_kim_and_huyet_go_first_and_lock_the_wing_and_the_ice_sword() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     // Cánh: 100 Kim Thạch khoá + 100 Kim Thạch chưa khoá; lần thành công lấy hết Kim Thạch khoá và cánh ra khoá.
     let seed = (0..100u64)
         .find(|&s| {
@@ -433,7 +433,7 @@ fn locked_kim_and_huyet_go_first_and_lock_the_wing_and_the_ice_sword() {
 
 #[test]
 fn crafted_gear_matches_the_character_gender() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     for (gender, seed) in [(0u8, 1u64), (1, 2), (1, 3), (0, 4)] {
         for id in [4, 17] {
             let mut p = at_smith(&cat, 30, 10_000, &[(592, 24), (604, 24)]);
@@ -455,7 +455,7 @@ fn crafted_gear_matches_the_character_gender() {
 
 #[test]
 fn config_checks_lock_from_and_group() {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     let c = cat.crafts.iter_mut().find(|c| c.id == ICE_SWORD).unwrap();
     c.lock_from = vec![9, 592];
     c.group = 3;
@@ -485,7 +485,7 @@ fn epic_count(cat: &Catalog) -> usize {
 
 #[test]
 fn gear_recipes_come_out_epic_one_time_in_ten() {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     // Chủ game chọn (admin production 12/12, đồ bộ Bậc IV từ 13/12): mọi trang bị Hiếm 40%, Quý 40%, Sử Thi 20% (bản trước
     // mọi trang bị Quý 90%, Sử Thi 10%).
     let gear: Vec<_> = cat
@@ -511,7 +511,7 @@ fn gear_recipes_come_out_epic_one_time_in_ten() {
 /// Bản cũ (quality + epic_rate, chưa có quality_weights) bốc y như bảng % tương ứng: cùng seed, cùng phẩm chất.
 #[test]
 fn old_quality_and_epic_rate_roll_the_same_as_the_matching_rates() {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     cat.crafts
         .iter_mut()
         .for_each(|c| c.quality_weights = [0, 0, 90, 10]);
@@ -541,7 +541,7 @@ fn old_quality_and_epic_rate_roll_the_same_as_the_matching_rates() {
 /// Bốn phẩm chất theo trọng số phần vạn: Thường 40%, Hiếm 30%, Quý 20%, Sử Thi 10% trên 2.000 lần, lệch không quá 4 điểm %.
 #[test]
 fn quality_weights_split_crafted_gear_into_four_qualities() {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     cat.crafts
         .iter_mut()
         .for_each(|c| c.quality_weights = [4000, 3000, 2000, 1000]);
@@ -568,7 +568,7 @@ fn quality_weights_split_crafted_gear_into_four_qualities() {
 /// Tỉ lệ khoá phần vạn: 30% khoá trên 2.000 lần (lệch không quá 4 điểm %); trống thì theo `locked`; 0% thì không khoá.
 #[test]
 fn lock_rate_locks_that_share_of_crafted_gear() {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     // Chủ game chọn (admin production 12/12): trang bị Bậc II khoá 70%, các công thức khác không khoá.
     for c in &cat.crafts {
         let bac_two = c.output.slot.is_some() && c.level == 51;
@@ -613,7 +613,7 @@ fn lock_rate_locks_that_share_of_crafted_gear() {
 /// Danh sách món ra: chỉ bốc trong danh sách theo trọng số và đúng giới tính; trống thì bốc đều như cũ (cùng seed, cùng món).
 #[test]
 fn output_items_pick_only_the_listed_gear_by_weight() {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     let made = |cat: &Catalog, seed: u64| {
         let mut p = at_smith(cat, 60, 30_000, &[(599, 24), (611, 24)]);
         craft(cat, &mut p, 11, 1, seed, &mut Outcome::default())
@@ -677,7 +677,7 @@ fn output_items_pick_only_the_listed_gear_by_weight() {
 
 #[test]
 fn config_checks_epic_rate() {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     cat.crafts[0].epic_rate = 101;
     let mut out = Vec::new();
     problems(&cat, &mut out);
@@ -1101,7 +1101,7 @@ fn slots_are_checked() {
 
 #[test]
 fn a_roll_output_must_be_rollable_gear_with_an_element() {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     let c = cat.crafts.iter_mut().find(|c| c.id == 13).unwrap();
     c.output.roll = true; // cánh: không có phần hệ
     let mut out = Vec::new();
@@ -1115,7 +1115,7 @@ fn a_roll_output_must_be_rollable_gear_with_an_element() {
 #[test]
 fn tier_two_weapons_never_give_the_ice_sword() {
     // Project đặt 05/12 (người dùng): Băng Kiếm có công thức riêng, không ra từ Vũ khí Bậc II.
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let mut made = HashSet::new();
     for seed in 1..=300u64 {
         let mut p = at_smith(&cat, 60, 26_500, &[(599, 24), (605, 24)]);
@@ -1134,7 +1134,7 @@ fn tier_four_weapons_give_a_level_151_weapon() {
     // Chủ game chọn (admin production 12/12, nguyên liệu Bậc 4 từ 13/12): Vũ khí Bậc IV cấp 151, 48 Quặng Bậc 4 + 48 Gỗ
     // Bậc 4 (601, 607), 300.000 Xu, Hiếm 40% / Quý 40% / Sử Thi 20%, khoá theo nguyên liệu, ra đều mọi vũ khí 151 (không
     // có danh sách món, nên có cả Bảo Liên Đăng 739). 12/12 production dùng Bậc 3 (600, 606) vài giờ.
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let c = def(&cat, 23).unwrap();
     assert_eq!(
         (c.name.as_str(), c.group, c.level, c.xu),
@@ -1219,7 +1219,7 @@ fn tier_four_gear_gives_the_level_151_set_items_of_the_right_gender() {
     // Project đặt: Bậc IV của Nón, Áo, Nhẫn, Giày, Dây chuyền = Bậc III của loại đó với nguyên liệu Bậc 4 cùng họ × 48,
     // 300.000 Xu (chỉ Xu), cấp 151, phẩm chất và khoá như Bậc III (chủ game chọn 13/12); ra một món cấp 151 của 6 bộ 151 (món 750 + 8 × bộ + ô): Nón, Áo, Giày đúng giới
     // nhân vật, Nhẫn, Dây chuyền chung hai giới. Nhẫn Luyện Ngục 748, 749 (cấp 151, fixed) không bao giờ ra.
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let set = |offset: u32| -> HashSet<u32> { (0..6).map(|k| 750 + 8 * k + offset).collect() };
     for (id, name, slot, inputs, male, female) in [
         (24, "Nón Bậc IV", EquipSlot::Hat, [595, 613], 0, 1),

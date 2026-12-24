@@ -84,13 +84,13 @@ namespace Games.Tests
                 NetKit.Until(net, () => says.Count == 2 || notices.Count > 0, "NpcSay Đổi Kim");
                 Assert.AreEqual(2, says.Count, notices.Count > 0 ? notices[0] : "");
                 Assert.AreEqual("Con muốn đổi gì.", says[1].text);
-                CollectionAssert.AreEqual(new[] { "50 Kim nhận 100.000 Xu" }, Labels(says[1].rows), "Đổi Kim chỉ có một dòng: nhận Xu");
+                CollectionAssert.AreEqual(new[] { "10 Kim nhận 100.000 Xu" }, Labels(says[1].rows), "Đổi Kim chỉ có một dòng: nhận Xu");
 
                 // Chọn là đổi ngay: Notice rồi CharacterInfo mới.
                 Assert.IsTrue(world.ChooseNpc(102, says[1].rows[0].Id));
-                NetKit.Until(net, () => notices.Count > 0 && ch.Info.Kim == 50, "Notice và CharacterInfo sau khi đổi");
+                NetKit.Until(net, () => notices.Count > 0 && ch.Info.Kim == 90, "Notice và CharacterInfo sau khi đổi");
                 Assert.AreEqual("Bạn vừa nhận được 100.000 Xu", notices[0]);
-                Assert.AreEqual((50ul, 100_000ul), (ch.Info.Kim, ch.Info.Xu));
+                Assert.AreEqual((90ul, 100_000ul), (ch.Info.Kim, ch.Info.Xu));
 
                 // Điểm năng động: lời theo tuần; nút đổi vật phẩm từ mã dòng 0, rồi Cách tính điểm, Đóng (không còn Đổi Xu).
                 Assert.IsTrue(world.TalkNpc(102));
@@ -103,7 +103,7 @@ namespace Games.Tests
                 string[] rows = Labels(says[3].rows);
                 CollectionAssert.DoesNotContain(rows, "Đổi Xu");
                 Assert.AreEqual(0, says[3].rows[0].Id, "vật phẩm từ mã dòng 0");
-                StringAssert.StartsWith("Đổi 5 Đá cấp 5 (", rows[0]);
+                StringAssert.StartsWith("Đổi 100 Đá cấp 5 (", rows[0]);
                 CollectionAssert.AreEqual(new[] { "Cách tính điểm", "Đóng" }, rows.Skip(rows.Length - 2).ToArray());
                 // Nhân vật mới chưa có điểm: đổi vật phẩm bị từ chối.
                 Assert.IsTrue(world.ChooseNpc(102, 0));

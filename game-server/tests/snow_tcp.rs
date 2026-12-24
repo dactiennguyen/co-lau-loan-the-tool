@@ -21,7 +21,7 @@ const BLUE: u32 = 824;
 /// Đợt quanh giờ thật, người mới đứng cạnh Cây Thông Noel; mốc 2 Hộp Quà Tuyết Đỏ (mã 1), mốc 1 Hộp Quà Tuyết Xanh (mã 6),
 /// mốc đắp 1 và 2.
 fn world() -> Catalog {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     cat.welfare = Default::default();
     let now = game_core::common::time::now_ms();
     let e = &mut cat.snow_event;

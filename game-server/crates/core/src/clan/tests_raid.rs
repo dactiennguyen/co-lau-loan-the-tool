@@ -33,7 +33,7 @@ fn book() -> Book {
 
 /// Catalog thật, ải nhỏ cho test: 2 con, 1 con, rồi Thủ lĩnh.
 fn cat() -> Catalog {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     cat.clan_raid.stages = vec![2, 1];
     cat
 }
@@ -68,7 +68,7 @@ fn fight_won(b: &mut Book, cat: &Catalog, who: i64, mob: u32, now: u64) -> Optio
 
 #[test]
 fn the_builtin_rules_are_the_measured_ones() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let r = &cat.clan_raid;
     assert!(r.is_raid(27));
     assert_eq!(
@@ -446,7 +446,7 @@ fn tactics_add_power_turns_and_end_merit() {
 
 #[test]
 fn the_reward_mail_has_the_measured_text_and_a_locked_egg() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let m = raid::reward_mail(&cat, "Chiến", 1, 5, crate::action::test_translate());
     assert!(m.title.starts_with("clan.mail.raid_title"));
     assert!(m.body.starts_with("clan.mail.raid_body"));

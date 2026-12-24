@@ -43,7 +43,7 @@ fn defaults_are_the_owners_numbers() {
     assert_eq!((r.first.currency(), r.first.amount), (Currency::Kim, 10));
     assert_eq!((r.next.currency(), r.next.amount), (Currency::Xu, 10_000));
     assert!(r.via_mail, "thưởng gửi qua thư (chủ game 19/12)");
-    assert_eq!(Catalog::builtin().gold_bar, r, "world.toml giữ mặc định");
+    assert_eq!(Catalog::measured().gold_bar, r, "world.toml giữ mặc định");
     assert_eq!(points(&r, 37), 74);
 }
 
@@ -393,7 +393,7 @@ fn tier_ids_round_trip() {
 
 #[test]
 fn bad_numbers_are_reported() {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     assert!(cat.problems().iter().all(|p| !p.starts_with("gold_bar")));
     cat.gold_bar = GoldBarRules {
         points_per_gold: POINTS_PER_GOLD_MAX + 1,

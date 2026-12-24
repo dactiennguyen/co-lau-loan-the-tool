@@ -71,7 +71,7 @@ fn with_kind(mut cat: Catalog) -> Catalog {
 
 #[test]
 fn roll_zero_keeps_the_fixed_stats_of_the_item_table() {
-    let cat = with_kind(Catalog::builtin());
+    let cat = with_kind(Catalog::measured());
     let id = weapon51(&cat);
     let eq = cat.item(id).unwrap().equip.clone().unwrap();
     let base = base_lines(&cat, id, 0, 3);
@@ -81,7 +81,7 @@ fn roll_zero_keeps_the_fixed_stats_of_the_item_table() {
 
 #[test]
 fn rolled_main_stays_in_range_and_subs_are_distinct_pool_stats() {
-    let cat = with_kind(Catalog::builtin());
+    let cat = with_kind(Catalog::measured());
     let id = weapon51(&cat);
     let mut seen = std::collections::HashSet::new();
     for roll in 1..2_000u64 {
@@ -112,7 +112,7 @@ fn rolled_main_stays_in_range_and_subs_are_distinct_pool_stats() {
 
 #[test]
 fn always_lines_come_first_and_weights_bias_the_rest() {
-    let mut cat = with_kind(Catalog::builtin());
+    let mut cat = with_kind(Catalog::measured());
     let k = cat.gear.kinds.last_mut().unwrap();
     k.pool = vec![
         StatRange {
@@ -138,7 +138,7 @@ fn always_lines_come_first_and_weights_bias_the_rest() {
 
 #[test]
 fn quality_scales_every_line() {
-    let cat = with_kind(Catalog::builtin());
+    let cat = with_kind(Catalog::measured());
     let id = weapon51(&cat);
     for roll in [1, 77, 4_000_000_000] {
         let rare = base_lines(&cat, id, roll, 1);
@@ -152,7 +152,7 @@ fn quality_scales_every_line() {
 
 #[test]
 fn plus_uses_the_table_then_continues_the_last_step_and_falls_back_to_20_percent() {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     cat.gear.quality_percent = GOC_QUALITY;
     cat.gear.plus = vec![PlusRow {
         tier: 51,
@@ -178,7 +178,7 @@ fn plus_uses_the_table_then_continues_the_last_step_and_falls_back_to_20_percent
 fn builtin_plus_table_matches_the_measured_tier_51_items() {
     // Đo MN1 (30/11): 6 món bậc 51 phẩm chất 1, +6 (s2c/9) và +7 (s2c/1258). Gốc = tổng +6 trừ bảng ở +6. Đồ Hiếm game
     // gốc ×100%; world.toml giờ ×110% (chủ game chọn, admin production 12/12) nên đặt lại hệ số game gốc.
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     cat.gear.quality_percent = GOC_QUALITY;
     let worn: [(Stat, u32, u32); 9] = [
         (Stat::Defense, 43, 50), // Vòng Anh Hùng
@@ -218,7 +218,7 @@ fn tier_151_weapons_roll_the_owners_ranges() {
     // và phụ là số chủ game chọn (admin production, chép về 13/12): tấn công 37–51, phụ 24–48, chí mạng 4–7 (project đặt
     // trước đó: × 1,3 của bậc 101 game gốc, tấn công 29–49). Số bốc so với khoảng của bảng nên dùng hệ số Hiếm game gốc
     // ×100% (world.toml: ×110%, chủ game chọn).
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     cat.gear.quality_percent = GOC_QUALITY;
     let find = |tier| {
         cat.gear
@@ -293,7 +293,7 @@ fn tier_151_set_gear_rolls_the_owners_ranges() {
     // chính, số dòng phụ và bộ chỉ số phụ như bậc 101. Số là của chủ game (admin production, chép về 13/12): chính và phụ
     // dưới đây (stat, min, max), không dòng always (project đặt trước đó: × 1,3 của bậc 101 game gốc). Số bốc so với
     // khoảng của bảng: hệ số Hiếm game gốc ×100%.
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     cat.gear.quality_percent = GOC_QUALITY;
     let owner151 = |slot| -> Vec<(Stat, u32, u32)> {
         use Stat::*;
@@ -442,7 +442,7 @@ fn tier_151_set_gear_rolls_the_owners_ranges() {
 #[test]
 fn builtin_plus_table_matches_the_measured_tier_1_ring() {
     // Đo J3: Nhẫn Trơn (bậc 1, Hiếm) +0 tấn công 5, chí mạng 1; +1 6, 2; +2 8, 2 (s2c/9, s2c/1258).
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     for (stat, at0, at1, at2) in [(Stat::Attack, 5, 6, 8), (Stat::Crit, 1, 2, 2)] {
         assert_eq!(at0 + plus_add(&cat, 1, stat, at0, 1, 1), at1, "{stat:?} +1");
         assert_eq!(at0 + plus_add(&cat, 1, stat, at0, 2, 1), at2, "{stat:?} +2");
@@ -486,7 +486,7 @@ fn stat_codes_are_the_it0_codes_of_the_game() {
 
 #[test]
 fn stats_add_the_rolled_lines_of_worn_gear() {
-    let mut cat = with_kind(Catalog::builtin());
+    let mut cat = with_kind(Catalog::measured());
     cat.gear.kinds.last_mut().unwrap().subs = 0;
     let id = weapon51(&cat);
     let worn = |roll| Player {
@@ -509,7 +509,7 @@ fn stats_add_the_rolled_lines_of_worn_gear() {
 
 #[test]
 fn detail_reads_worn_and_bag_items() {
-    let cat = with_kind(Catalog::builtin());
+    let cat = with_kind(Catalog::measured());
     let id = weapon51(&cat);
     let p = Player {
         bag: vec![BagItem {
@@ -535,7 +535,7 @@ fn detail_reads_worn_and_bag_items() {
 
 #[test]
 fn upgrade_preview_shows_the_next_level_until_the_tier_cap() {
-    let cat = with_kind(Catalog::builtin());
+    let cat = with_kind(Catalog::measured());
     let id = weapon51(&cat);
     let smith = cat.npc(cat.smith.npc).unwrap();
     let mut p = Player {
@@ -567,7 +567,7 @@ fn upgrade_preview_shows_the_next_level_until_the_tier_cap() {
 
 #[test]
 fn drop_quality_follows_the_band_of_the_mob_level() {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     cat.gear.drop_quality = vec![
         QualityBand {
             level: 1,
@@ -591,7 +591,7 @@ fn drop_quality_follows_the_band_of_the_mob_level() {
 
 #[test]
 fn group_qualities_beat_the_level_table() {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     cat.gear.drop_quality = vec![QualityBand {
         level: 1,
         weights: [0, 1, 0, 0],
@@ -609,7 +609,7 @@ fn group_qualities_beat_the_level_table() {
 
 #[test]
 fn bad_tables_are_reported() {
-    let mut cat = with_kind(Catalog::builtin());
+    let mut cat = with_kind(Catalog::measured());
     cat.gear.kinds.push(cat.gear.kinds.last().unwrap().clone());
     cat.gear.plus.push(PlusRow {
         tier: 1,
@@ -626,7 +626,7 @@ fn bad_tables_are_reported() {
 
 #[test]
 fn huge_plus_values_are_refused_and_never_wrap() {
-    let mut cat = with_kind(Catalog::builtin());
+    let mut cat = with_kind(Catalog::measured());
     cat.gear.plus.push(PlusRow {
         tier: 999,
         stat: Stat::Hp,
@@ -642,7 +642,7 @@ fn huge_plus_values_are_refused_and_never_wrap() {
 
 #[test]
 fn bonus_tells_the_detail_window_about_the_element_and_the_set() {
-    let cat = old_sets(Catalog::builtin());
+    let cat = old_sets(Catalog::measured());
     let id = weapon51(&cat);
     let mut p = Player::default();
     p.character.element = 2;
@@ -699,7 +699,7 @@ fn bonus_tells_the_detail_window_about_the_element_and_the_set() {
 /// một món khác hệ đếm món cùng hệ nhân vật, luôn tắt.
 #[test]
 fn only_items_of_the_character_element_make_a_set() {
-    let cat = old_sets(Catalog::builtin());
+    let cat = old_sets(Catalog::measured());
     let id = weapon51(&cat);
     let mut p = Player::default();
     p.character.element = 2;
@@ -749,7 +749,7 @@ fn only_items_of_the_character_element_make_a_set() {
 /// bộ cùng hệ nào (popup không hiện, thay cho dòng xám). 07/12: dòng đúng hệ không xét mức này, Quý cũng +5% như game gốc.
 #[test]
 fn only_epic_items_have_the_set_lines_but_fine_items_match_too() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     assert_eq!(cat.gear.active_quality, 3);
     let id = weapon51(&cat);
     let mut p = Player::default();
@@ -811,7 +811,7 @@ fn only_epic_items_have_the_set_lines_but_fine_items_match_too() {
 }
 
 fn wing_rules() -> WingRules {
-    Catalog::builtin().gear.wing.clone()
+    Catalog::measured().gear.wing.clone()
 }
 
 /// Cánh: 3 dòng khác nhau trong bảng, gốc trong khoảng; mỗi cấp +1–3 vào một dòng, không quá trần; +n là phần đầu của
@@ -866,7 +866,7 @@ fn wings_roll_three_lines_and_each_level_adds_to_one() {
 /// thì các dòng cũ giữ loại và gốc; nâng cấp vẫn mỗi cấp một dòng, không quá trần (docs/rules/items.md#cánh).
 #[test]
 fn a_wing_can_have_its_own_lines() {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     let shared = cat.gear.wing.clone();
     cat.gear.wing.items = vec![
         WingItem {
@@ -982,7 +982,7 @@ fn with_defense(cat: &Catalog, item: u32) -> GearRules {
 /// lấy lại số cũ của nó; về mặc định vẫn giữ các bảng đã dùng (docs/rules/items.md#sửa-bảng-dòng).
 #[test]
 fn editing_a_wing_table_keeps_the_lines_of_wings_already_rolled() {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     let def = cat.gear.clone();
     assert!(resets_clean(&cat.gear, &def));
     let mut rng = Rng::new(3);
@@ -1071,7 +1071,7 @@ fn editing_a_wing_table_keeps_the_lines_of_wings_already_rolled() {
 /// Tắt hẳn dòng của cánh cũng không làm cánh đã có mất dòng.
 #[test]
 fn turning_the_wing_table_off_keeps_old_wings() {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     let before = lines(&cat, 393, 7, 0, 10);
     let mut next = cat.gear.clone();
     next.wing.lines = 0;
@@ -1094,7 +1094,7 @@ fn turning_the_wing_table_off_keeps_old_wings() {
 /// rớt cấp về đúng số cũ (docs/rules/items.md#cải-trang).
 #[test]
 fn costumes_roll_flat_lines_that_all_grow_by_a_percent() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let c = &cat.gear.costume;
     assert_eq!((c.lines, c.plus_percent, c.pool.len()), (3, Some(10), 7));
     let mut rng = Rng::new(3);
@@ -1133,7 +1133,7 @@ fn costumes_roll_flat_lines_that_all_grow_by_a_percent() {
 #[test]
 fn the_costume_table_is_checked_by_its_own_rules() {
     let bad = |f: &dyn Fn(&mut WingRules)| {
-        let mut cat = Catalog::builtin();
+        let mut cat = Catalog::measured();
         f(&mut cat.gear.costume);
         let mut out = Vec::new();
         problems(&cat, &mut out);
@@ -1166,7 +1166,7 @@ fn the_costume_table_is_checked_by_its_own_rules() {
         ""
     );
     // Cánh không tự nhận chỉ số thẳng.
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     cat.gear.wing.pool[0].stat = Stat::Hp;
     let mut out = Vec::new();
     problems(&cat, &mut out);
@@ -1175,7 +1175,7 @@ fn the_costume_table_is_checked_by_its_own_rules() {
         "{out:?}"
     );
 
-    let def = Catalog::builtin().gear;
+    let def = Catalog::measured().gear;
     let mut next = def.clone();
     assert!(tuning_warnings(&next, &def).is_empty());
     next.costume.plus_percent = Some(0);
@@ -1190,7 +1190,7 @@ fn the_costume_table_is_checked_by_its_own_rules() {
 /// Cánh không có hệ: không cộng "Đúng hệ".
 #[test]
 fn every_wing_gets_a_roll_and_its_lines_count_in_stats() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     assert!(rollable(&cat, 393) && rollable(&cat, 398));
     assert!(!has_element_part(&cat, 393));
     let w = weapon51(&cat);
@@ -1255,7 +1255,7 @@ fn plain_rolls_stay_out_of_the_set_range_without_collapsing() {
 /// Bảng cũ đọc lại từ bản lưu không qua kiểm: khoảng min > max vẫn bốc được, không làm server dừng.
 #[test]
 fn an_old_table_with_min_above_max_still_rolls() {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     let mut next = with_defense(&cat, 736);
     carry(&cat.gear, &mut next);
     for line in &mut next.wing.former[0].pool {
@@ -1271,7 +1271,7 @@ fn an_old_table_with_min_above_max_still_rolls() {
 /// Phần cánh đã lưu không đọc được cả phần: số bảng và các bảng cũ đọc được vẫn giữ (docs/rules/items.md#sửa-bảng-dòng).
 #[test]
 fn salvage_history_keeps_the_readable_old_tables() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let mut next = with_defense(&cat, 736);
     carry(&cat.gear, &mut next);
     let old = serde_json::to_value(&next.wing.former[0]).unwrap();
@@ -1291,7 +1291,7 @@ fn salvage_history_keeps_the_readable_old_tables() {
 /// Số bảng, bảng cũ của cánh không ra file `world.toml`, cũng không làm `gear` thành mục khác `world.toml`.
 #[test]
 fn wing_history_stays_out_of_the_toml_export() {
-    let def = Catalog::builtin();
+    let def = Catalog::measured();
     let mut cat = def.clone();
     let mut next = with_defense(&cat, 736);
     carry(&cat.gear, &mut next);

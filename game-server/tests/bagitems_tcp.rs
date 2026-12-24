@@ -19,7 +19,7 @@ const KIM_SHOP: u16 = 8;
 const NON_LA: u32 = 48;
 
 fn world(at: (u16, u16, u16)) -> Catalog {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     cat.start = Start {
         map: at.0,
         x: at.1,
@@ -37,7 +37,7 @@ fn item(slot: u8, item_id: u32, qty: u16) -> BagItem {
         slot,
         item_id,
         qty,
-        durability: Catalog::builtin().max_durability(item_id),
+        durability: Catalog::measured().max_durability(item_id),
         ..Default::default()
     }
 }
@@ -260,7 +260,7 @@ async fn bag_cloth_and_resets_on_postgres() {
 #[tokio::test]
 async fn bag_cloth_and_resets_are_refused_in_battle() {
     let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
-    let sp = Catalog::builtin()
+    let sp = Catalog::measured()
         .spawns
         .iter()
         .find(|s| s.map == 1)

@@ -11,7 +11,7 @@ const EGG: u32 = 10003;
 /// 04/12). `[[open]]` của world.toml giờ là bảng chủ game chọn (admin production 12/12, Trứng Gà ra Xu thay Búa…), nên
 /// test cơ chế và số đo dùng bảng trong code.
 fn code_tables() -> Catalog {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     cat.opens = crate::open::defaults();
     cat
 }
@@ -37,7 +37,7 @@ fn with_egg(_cat: &Catalog, xu: u64) -> Player {
 
 #[test]
 fn the_builtin_eggs_cost_what_the_game_charges() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let fees: Vec<(u32, u64, Currency)> = cat
         .opens
         .iter()
@@ -144,7 +144,7 @@ fn an_egg_costs_its_fee_and_gives_exactly_one_gift() {
 
 #[test]
 fn refusals_change_nothing() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let mut p = with_egg(&cat, 499);
     let before = p.clone();
     let mut out = Outcome::default();
@@ -243,7 +243,7 @@ fn shares(cat: &Catalog, item: u32) -> Vec<(u32, u32, u32, u64)> {
 
 #[test]
 fn the_project_tables_load_as_documented() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     assert!(cat.problems().is_empty(), "{:?}", cat.problems());
     // Bảng suy luận 04/12 (docs/rules/open.md#bảng-suy-luận): trứng khớp các lần đo (Thần Ưng 1–2, Phượng Hoàng 2 Đá cấp 6).
     // Trứng Thần Ưng (5): chủ game chọn (admin production 12/12) Đá cấp 6 30%; bảng suy luận 62%.
@@ -331,7 +331,7 @@ fn the_project_tables_load_as_documented() {
 
 #[test]
 fn a_pet_chest_gives_one_locked_pet() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     // Bảng chủ game chọn (admin production 12/12): 744 Slime / Chồn nhỏ / Dơi nhỏ, 745 Kim Thiềm / Linh Điểu / Thần Long,
     // phần 3334 / 3333 / 3333.
     for (chest, dice, pet, name) in [
@@ -359,7 +359,7 @@ fn a_pet_chest_gives_one_locked_pet() {
 
 #[test]
 fn a_wing_chest_gives_one_locked_wing_with_rolled_lines() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     assert!(cat.gear.wing.lines > 0);
     for (chest, dice, wing) in [
         (746, 0, 393),
@@ -385,7 +385,7 @@ fn a_wing_chest_gives_one_locked_wing_with_rolled_lines() {
 
 #[test]
 fn free_chests_say_opened_and_cost_nothing() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let mut p = holding(730, 1, 0, 1);
     p.character.xu = 7;
     let mut out = Outcome::default();
@@ -411,7 +411,7 @@ fn free_chests_say_opened_and_cost_nothing() {
 
 #[test]
 fn a_chest_gives_gear_by_level_gender_and_element() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let g = def(&cat, 720).unwrap().gifts[0].gear.as_ref().unwrap();
     let female = |id: u32| cat.item(id).unwrap().equip.as_ref().unwrap().gender == Some(1);
     let male = |id: u32| cat.item(id).unwrap().equip.as_ref().unwrap().gender == Some(0);
@@ -486,7 +486,7 @@ fn a_chest_gives_gear_by_level_gender_and_element() {
 
 #[test]
 fn a_151_chest_gives_every_piece_its_plus() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let weapon = |id: u32| cat.item(id).unwrap().equip.as_ref().unwrap().slot == EquipSlot::Weapon;
     for (item, plus) in [(825, 17), (826, 18), (827, 19), (828, 20)] {
         let g = def(&cat, item).unwrap().gifts[0].gear.as_ref().unwrap();
@@ -526,7 +526,7 @@ fn a_151_chest_gives_every_piece_its_plus() {
 
 #[test]
 fn gear_plus_up_to_16_is_kept_whatever_the_item_level() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let g = |plus| GearGift {
         plus,
         quality: 1,
@@ -542,7 +542,7 @@ fn gear_plus_up_to_16_is_kept_whatever_the_item_level() {
 
 #[test]
 fn chests_refuse_below_their_level() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     for (item, level, need, name) in [
         (720, 50, 51, "Lam Thiết Bảo Rương"),
         (721, 100, 101, "Tử Kim Bảo Rương"),
@@ -568,7 +568,7 @@ fn chests_refuse_below_their_level() {
 
 #[test]
 fn use_on_an_openable_item_opens_it() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     assert!(on_use(&cat, &holding(17, 1, 0, 1), 0));
     assert!(on_use(&cat, &holding(EGG, 1, 0, 1), 0));
     assert!(
@@ -586,7 +586,7 @@ fn gear_open(gift: &str) -> Vec<String> {
         open: Vec<OpenDef>,
     }
     let w: W = toml::from_str(&text).unwrap();
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     cat.opens = w.open;
     let mut out = Vec::new();
     problems(&cat, &mut out);
@@ -643,7 +643,7 @@ fn without_open(text: &str) -> String {
 /// hệ của world.toml cũng là số chủ game chọn (2/4/6 món +2/4/6%, chỉ Sử Thi); trong code 4 món +8%, 6 món +4%.
 #[test]
 fn the_builtin_world_uses_the_code_tables() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let code = crate::open::defaults();
     let ids = |v: &[OpenDef]| v.iter().map(|o| o.item).collect::<Vec<_>>();
     assert_eq!(ids(&cat.opens), ids(&code));
@@ -682,7 +682,7 @@ fn a_world_without_open_tables_falls_back_to_the_code_tables() {
 
 /// Túi có `eggs` Trứng Gà ở ô 0 (thêm `more` ở ô 41) và `fill` ô Đá cấp 1 từ ô 1.
 fn eggs_bag(eggs: u16, more: u16, fill: u8, xu: u64) -> Player {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let mut p = with_egg(&cat, xu);
     p.bag[0].qty = eggs;
     for s in 1..=fill {
@@ -778,7 +778,7 @@ fn opening_many_rolls_each_egg_and_sums_the_gifts() {
 
 #[test]
 fn opening_many_needs_the_whole_fee_first() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let mut p = eggs_bag(3, 0, 0, 1_499);
     let before = p.clone();
     let mut out = Outcome::default();
@@ -837,7 +837,7 @@ fn a_full_bag_stops_opening_many_and_keeps_the_rest() {
 
 #[test]
 fn opening_many_stops_at_the_eggs_in_the_bag_and_the_cap() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     // Xin 10, chỉ có 3 quả: mở 3, không báo dừng.
     let mut p = eggs_bag(3, 0, 0, 10_000);
     let mut out = Outcome::default();
@@ -854,7 +854,7 @@ fn opening_many_stops_at_the_eggs_in_the_bag_and_the_cap() {
 
 #[test]
 fn free_chests_open_many_with_the_open_line() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let mut p = holding(730, 30, 0, 1);
     p.bag[0].qty = 3;
     let mut out = Outcome::default();
@@ -933,7 +933,7 @@ fn a_middle_lock_rate_rolls_each_gift_and_splits_the_stack() {
 
 #[test]
 fn a_gear_gift_may_come_unlocked() {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     cat.opens.iter_mut().find(|o| o.item == 720).unwrap().gifts[0].lock_rate = Some(0);
     let mut p = holding(720, 60, 0, 1);
     let got = open(&cat, &mut p, 0, (0, 0, 5), &mut Outcome::default()).unwrap();
@@ -1001,7 +1001,7 @@ const KINDS: [EquipSlot; 6] = [
 
 #[test]
 fn a_chooser_gives_a_random_piece_of_the_chosen_kind() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     for (item, plus, level) in CHOOSERS {
         let boxed = cat.opens.iter().find(|o| o.item == item).unwrap();
         assert_eq!(kinds(&cat, boxed), KINDS);
@@ -1053,7 +1053,7 @@ fn a_chooser_gives_a_random_piece_of_the_chosen_kind() {
 /// Mã lặp trong bảng là nhiều phần hơn, tính trong loại đã chọn.
 #[test]
 fn a_piece_listed_twice_comes_twice_as_often_within_its_kind() {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     let boxed = cat.opens.iter_mut().find(|o| o.item == 837).unwrap();
     let pool = &mut boxed.gifts[0].gear.as_mut().unwrap().pools[0].items;
     *pool = vec![183, 84, 87, 84, 138];
@@ -1075,7 +1075,7 @@ fn a_piece_listed_twice_comes_twice_as_often_within_its_kind() {
 
 #[test]
 fn a_chooser_refuses_without_losing_anything() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let refused = |p: &Player, slot, boxed, kind| {
         let mut after = p.clone();
         let e = choose(
@@ -1143,7 +1143,7 @@ fn a_chooser_refuses_without_losing_anything() {
 /// Client cũ gửi OpenItem, Sử dụng hay mở nhiều: báo cập nhật, không bốc ngẫu nhiên, không mất hộp.
 #[test]
 fn an_old_client_cannot_open_a_chooser_at_random() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let need = GameError::from(OpenError::ChooseNeedsUpdate {
         item: "Hộp Như Ý +20".into(),
     });
@@ -1160,7 +1160,7 @@ fn an_old_client_cannot_open_a_chooser_at_random() {
 
 #[test]
 fn a_chooser_table_has_exactly_one_gear_gift() {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     let at = cat.opens.iter().position(|o| o.item == 837).unwrap();
     let good = cat.opens[at].clone();
     let problems = |cat: &Catalog| {

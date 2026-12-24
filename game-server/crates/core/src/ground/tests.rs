@@ -185,7 +185,7 @@ fn the_xu_event_multiplies_every_pile() {
 // tiền 50% (đống Xu 200–400 hay 100–200, ngang phần). Game gốc [Đo G1]: 59/93 trận thắng có đồ, 71 món.
 #[test]
 fn the_builtin_table_drops_like_the_measured_battles() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let mut mob = cat
         .mobs
         .iter()

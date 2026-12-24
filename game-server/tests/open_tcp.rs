@@ -23,7 +23,7 @@ const EGG: u32 = 10003;
 const NEED_ROOM: &str = "Cần ít nhất 3 ô trống trong hành trang để đập trứng";
 
 fn world() -> Catalog {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     // Không có chấm đỏ Phúc lợi sau EnterGame: test đọc đúng từng gói.
     cat.welfare = Default::default();
     // Không có đợt Lật hình (world.toml chủ game bật, admin production 12/12): không có LuckyMilestones sau EnterGame.

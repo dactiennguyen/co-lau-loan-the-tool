@@ -18,7 +18,7 @@ use game_storage::{MemoryStore, PgStore, Store};
 const SLOT_EMPTY: &str = "Ô này không có đồ";
 
 fn world() -> Catalog {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     cat.welfare = Default::default();
     // Không có đợt Lật hình (world.toml chủ game bật, admin production 12/12): không có LuckyMilestones sau EnterGame.
     cat.lucky_flip.milestones.clear();

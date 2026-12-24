@@ -810,7 +810,7 @@ fn welfare_packets() {
     use game_core::welfare as wf;
     // 20/11/2026 10:00 giờ Việt Nam; dữ liệu thật vì bộ mẫu không có [welfare].
     const T: u64 = 1_795_143_600_000;
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let mut p = player(&cat);
     p.character.level = 54;
     let done = wf::check_in(&cat, &mut p, T, 0, &mut Outcome::default()).unwrap();
@@ -844,7 +844,7 @@ fn open_packets() {
     use game_core::open::Opened;
     check(
         "OpenFees",
-        &fees_body(&Catalog::builtin()),
+        &fees_body(&Catalog::measured()),
         "00050000271300000000000001f4000000271400000000000007d00000000005000000000000138800\
          000000060000000000003a98000000000c00000000000088b800",
     );
@@ -901,7 +901,7 @@ fn gear_and_craft_packets() {
     use super::gear::detail_body;
     use game_core::craft::Crafted;
     use game_core::gear::{Detail, Line, Stat};
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let d = Detail {
         place: 1,
         slot: 7,
@@ -1016,7 +1016,7 @@ fn zone_packets() {
 fn lucky_packets() {
     use super::lucky::{refused_body, result_body};
     use game_core::lucky::{Card, Flipped};
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let c = |item, qty| Card {
         item,
         qty,
@@ -1074,7 +1074,7 @@ fn snow_packets() {
     use super::snow::client::{build, buy, claim, craft, snow_info};
     use super::snow::{info_body, off_body};
     use game_core::model::Snow;
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let day = 86_400_000u64;
     let mut r = cat.snow_event.clone();
     r.enabled = true;
@@ -1126,7 +1126,7 @@ fn spend_packets() {
     use game_core::lucky::{Milestone, MilestoneItem};
     use game_core::model::Spend;
     use game_core::spend::SpendRules;
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let item = |item, qty, locked| MilestoneItem { item, qty, locked };
     let r = SpendRules {
         event_start: 1_000,
@@ -1175,7 +1175,7 @@ fn title_packets() {
     use super::titles::client::{title_wear, titles, Book};
     use super::titles::titles_body;
     use game_core::model::OwnedTitle;
-    let mut p = player(&Catalog::builtin());
+    let mut p = player(&Catalog::measured());
     (p.character.title, p.character.title_until) = (726, 1_800_000_000_000);
     p.titles = vec![
         OwnedTitle {

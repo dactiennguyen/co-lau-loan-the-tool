@@ -66,6 +66,22 @@ Các khối `[[skill]]` sinh bằng `python3 tools/skills-to-toml.py` từ `data
 giới mẫu nhỏ `tests/sample-world.toml` (`Catalog::sample()`): bản đồ, NPC, quái, nhiệm vụ do project đặt, luật như
 `data/world.toml`, để test không đổi theo dữ liệu thật.
 
+**Số chủ game chỉnh (24/12/2026).** 28 mục luật của `data/world.toml` mang số của bản production cuối (chủ game chỉnh
+trên trang quản trị tới 23/12/2026, lấy từ bảng `config_versions` của bản sao lưu), không còn là số đo game gốc: bảng
+EXP, chỉ số quái, đồ rơi (thường và Luyện Ngục), `[gear]`, cửa hàng, Pháp sư, Chế tạo, Mở hộp, boss, Phúc lợi, quà lên
+cấp, nhiệm vụ ngày, Điểm năng động, Đấu Trường, luật trận, chỉ số nhân vật, hệ, độ khôn quái, thú cưng, thanh vàng, Đổi
+Kim, phí lập sứ quân, Lật hình, sự kiện tiêu và sự kiện tuyết. Mỗi mục in bằng "Xuất TOML" (`tuning::toml_of`) nên
+chú thích trong mục không còn; dòng chú thích đầu mục ghi nguồn. Cách chuyển từ dạng cũ: Xu khóa gộp vào Xu (quà phát
+cả hai thì cộng số; dòng bốc theo trọng số thì cộng trọng số; giá đổi Kim giữ số Xu), tên trường `luong`/`ken` thành
+`kim`. Phần `world.toml` thêm sau lần chỉnh cuối trên production được giữ (danh hiệu Đấu Trường 804–815, hộp 825–828 và
+837–840, bốn thú cưng mới, quái 49020). Không chép: `donate`, `referral`, `alerts`, `gift_codes` (việc vận hành, không
+phải luật game). Các công cụ sinh mục từ số đo (`tools/smith-to-toml.py`…) vì vậy không còn khớp file: chạy lại sẽ ghi
+đè số chủ game.
+
+Test đo đạc (số của game gốc, bảng mặc định cũ) chạy trên **`tests/measured-world.toml`** (`Catalog::measured()`), là
+`data/world.toml` ngay trước ngày 24/12/2026 và đứng yên từ đó; chỉ có trong bản build test (tính năng `test-data` của
+`game-core`). Test cần đúng một số đã đo thì dùng bản này; test chỉ cần thế giới thật hợp lệ thì dùng `Catalog::builtin()`.
+
 Mọi bảng đều `deny_unknown_fields`: gõ sai tên trường cũng bị bắt.
 
 ## Bản đồ, NPC, cổng

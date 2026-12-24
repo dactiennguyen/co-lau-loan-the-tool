@@ -34,7 +34,7 @@ fn book_with(members: &[i64]) -> Book {
 
 #[test]
 fn world_toml_matches_the_old_numbers() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     assert_eq!(cat.clan_core, ClanCore::default());
     let mut out = Vec::new();
     base::problems(&cat, &mut out);

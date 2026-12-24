@@ -10,7 +10,7 @@ const DAY: crate::common::Date = crate::common::Date {
 };
 
 fn cat() -> Catalog {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     for n in cat
         .npcs
         .iter_mut()
@@ -519,7 +519,7 @@ fn dt1_arena_rows(cat: &mut Catalog) {
 
 #[test]
 fn arena_shop_is_paid_in_tokens_with_weekly_limits() {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     let shop = of_npc(&cat, 169).into_iter().find(|s| s.id == 14).unwrap();
     assert_eq!(shop.name.as_deref(), Some("Cửa hàng Lôi Đài"));
     assert_eq!(shop.pay_item, 716);
@@ -688,7 +688,7 @@ fn arena_shop_is_paid_in_tokens_with_weekly_limits() {
 
 #[test]
 fn unlimited_shops_send_no_weekly_tail() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     for s in of_npc(&cat, 106) {
         assert!(!s.limited());
         assert!(week_left(&s, &Default::default(), DAY).is_empty());
@@ -812,7 +812,7 @@ fn a_middle_lock_rate_rolls_each_item_and_splits_the_stack() {
 
 #[test]
 fn rows_of_a_token_shop_may_pay_in_a_wallet_currency() {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     let arena = cat.shops.iter_mut().find(|s| s.id == 14).unwrap();
     arena.rows[0].currency = Some(Currency::Kim as u8);
     arena.rows[0].price = 5_000;

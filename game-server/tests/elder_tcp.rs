@@ -30,7 +30,7 @@ fn rows(labels: &[&str]) -> Rows {
 
 /// Bản đi kèm, nhân vật mới đứng cạnh Hương Lão (M1, 336, 576); nhiệm vụ ngày chỉ bật Sử dụng vật phẩm (116, mục tiêu 3).
 fn world() -> Catalog {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     cat.welfare = Default::default();
     // Đợt Lật hình của chủ game (admin production 12/12) có mốc: bỏ để không có gói LuckyMilestones sau EnterGame, test
     // đọc đúng từng gói.

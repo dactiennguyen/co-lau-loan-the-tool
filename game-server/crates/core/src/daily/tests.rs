@@ -53,7 +53,7 @@ fn hold(cat: &Catalog, p: &mut Player, kind: DailyKind) {
 fn rewards_follow_the_measured_tiers() {
     // world.toml: bảng mốc chủ game chọn (admin production 12/12), 3 mốc cấp 10 / 20 / 30, quá mốc cuối nội suy tiếp theo
     // hai mốc cuối.
-    let d = &Catalog::builtin().daily;
+    let d = &Catalog::measured().daily;
     let pair = |lv: u16| {
         let r = d.reward(lv);
         (r.exp, r.xu)

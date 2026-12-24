@@ -358,7 +358,7 @@ fn split_returns_the_measured_stones() {
 
 #[test]
 fn upgrade_success_locks_and_failure_drops_to_the_milestone() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let mut p = player(&cat);
     put(&mut p, 0, 306, 1, 0, false); // Nhẫn Trơn (bậc 1, trần +4)
     put(&mut p, 1, stone(1), 3, 0, true);
@@ -432,7 +432,7 @@ fn upgrade_success_locks_and_failure_drops_to_the_milestone() {
 
 #[test]
 fn a_charm_keeps_the_level_and_is_used_up_either_way() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let mut p = player(&cat);
     put(&mut p, 0, 333, 1, 7, true); // Nhẫn Thái Cực +7 (bậc 21, trần +8)
     put(&mut p, 1, stone(6), 5, 0, true);
@@ -516,7 +516,7 @@ fn a_charm_keeps_the_level_and_is_used_up_either_way() {
 
 #[test]
 fn upgrade_refusals() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let mut p = player(&cat);
     put(&mut p, 0, 306, 1, 0, false);
     put(&mut p, 1, stone(1), 30, 0, true);
@@ -558,7 +558,7 @@ fn upgrade_refusals() {
 
 #[test]
 fn fuse_locks_unless_every_stone_is_unlocked() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let mut p = player(&cat);
     put(&mut p, 0, stone(1), 2, 0, false);
     put(&mut p, 1, stone(5), 4, 0, true);
@@ -645,7 +645,7 @@ fn fuse_locks_unless_every_stone_is_unlocked() {
 #[test]
 fn a_failed_fuse_gives_back_one_stone_of_the_highest_level() {
     // Đo MN1: 2 Đá 6 + 2 Đá 5 khoá (62%) thất bại: mất 2 Đá 5 và 1 Đá 6, phí 1.639; 3 Đá 5 (75%): mất 2.
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let mut p = player(&cat);
     put(&mut p, 4, stone(5), 50, 0, true);
     put(&mut p, 9, stone(6), 7, 0, true);
@@ -696,7 +696,7 @@ fn a_failed_fuse_gives_back_one_stone_of_the_highest_level() {
 
 #[test]
 fn split_and_transmute() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let mut p = player(&cat);
     put(&mut p, 0, 179, 1, 1, true); // Giáp Đại Tướng +1
     put(&mut p, 1, 306, 1, 0, false); // Nhẫn Trơn +0
@@ -794,7 +794,7 @@ fn split_and_transmute() {
 
 #[test]
 fn rules_from_the_catalog_change_rate_fee_and_limits() {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     // world.toml là bảng chủ game chọn (admin production 12/12), khác số mặc định đo từ game gốc ở vài chỗ.
     assert_eq!(owner_smith(), cat.smith);
     cat.smith.steps[0].need = 3;
@@ -834,7 +834,7 @@ fn rules_from_the_catalog_change_rate_fee_and_limits() {
 
 #[test]
 fn bad_rules_are_reported() {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     cat.smith.steps.pop();
     cat.smith.steps[3].cap = 0;
     cat.smith.steps[5].cap = 90;
@@ -856,7 +856,7 @@ fn bad_rules_are_reported() {
 
 #[test]
 fn the_smith_refuses_pets() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let mut p = player(&cat);
     put(&mut p, 1, stone(1), 3, 0, true);
     put(&mut p, 0, 424, 1, 1, false);
@@ -875,7 +875,7 @@ fn the_smith_refuses_pets() {
 /// Tách đá và làm nguồn Chuyển hoá được (chủ game đặt 16/12, docs/rules/smith.md#nâng-cấp).
 #[test]
 fn luyen_nguc_rings_are_not_upgraded_but_give_back_what_they_have() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let no = refused(E::NotSuitable);
     for &ring in &cat.smith.ring_tiers {
         let mut p = player(&cat);
@@ -928,7 +928,7 @@ fn luyen_nguc_rings_are_not_upgraded_but_give_back_what_they_have() {
 /// đá lấy lại được. Cánh không đổi.
 #[test]
 fn costumes_whose_plus_adds_nothing_are_not_upgraded() {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     assert!(upgradable(&cat, 799, 7) && upgradable(&cat, 396, 7));
     let mut p = player(&cat);
     put(&mut p, 1, stone(5), 3, 0, true);
@@ -956,7 +956,7 @@ fn costumes_whose_plus_adds_nothing_are_not_upgraded() {
 /// Cải trang đập như cánh, trần +8, cột riêng của nó khi đặt (docs/rules/items.md#cải-trang); giữ hạn dùng.
 #[test]
 fn costumes_upgrade_like_wings_up_to_plus_8() {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     let quote = |cat: &Catalog, item: u32, plus: u8| {
         let mut p = player(cat);
         p.character.level = 151;
@@ -1029,7 +1029,7 @@ fn costumes_upgrade_like_wings_up_to_plus_8() {
 /// cấp thêm % vào một trong 3 dòng (docs/rules/smith.md, docs/rules/items.md#cánh).
 #[test]
 fn wings_upgrade_and_split_like_armor() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let armor = cat
         .items
         .iter()
@@ -1134,7 +1134,7 @@ fn split_warnings_only_when_an_edit_makes_split_pay_more_than_default() {
 /// tỉ lệ 8, 6, 5, 4%, trượt về mốc +16, +18, bùa thần cấp giữ cấp.
 #[test]
 fn only_tier_151_gear_goes_past_16() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let cap = |id: u32| item_plus_cap(&cat, cat.item(id).unwrap(), 200);
     for id in (738..=743).chain(750..=797) {
         assert_eq!(cap(id), 20, "món {id}");
@@ -1227,7 +1227,7 @@ fn only_tier_151_gear_goes_past_16() {
 /// Áo cấp 151 theo cùng luật với vũ khí: lên được +20, mốc +18, phí và độ khó của áo.
 #[test]
 fn armor_151_climbs_to_20_with_the_same_marks() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let mut p = player(&cat);
     p.character.xu = 100_000_000;
     put(&mut p, 0, 752, 1, 16, true); // Áo Long Khải
@@ -1275,7 +1275,7 @@ fn a_saved_plus_cap_keeps_armor_at_16() {
 /// Trang bị +17…+20 chỉ chuyển được bằng Chuyển hoá siêu cấp, vẫn theo luật cùng loại và bậc bằng hoặc cao hơn.
 #[test]
 fn the_top_transmuter_moves_a_weapon_past_16() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let req = |target| TransmuteRequest {
         source: 0,
         target,
@@ -1349,7 +1349,7 @@ fn element_of(p: &Player, slot: u8) -> (u8, bool) {
 
 #[test]
 fn reelement_needs_linh_chau_by_tier_and_keeps_the_item() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let mut p = player(&cat);
     put(&mut p, 0, 306, 1, 3, false); // Nhẫn Trơn +3, cấp 1: 1 viên
     p.bag[0].element = 1;
@@ -1449,7 +1449,7 @@ fn reelement_needs_linh_chau_by_tier_and_keeps_the_item() {
 /// Lời lúc trống theo `smith.reelement` đang chạy: admin đổi số viên thì cửa sổ đổi theo, bậc cùng số viên gộp lại.
 #[test]
 fn the_empty_reelement_window_follows_the_running_rules() {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     let rows = |r: &[(&[u16], u16)]| E::ReelementPrompt {
         needs: ReelementNeeds::new(&r.iter().map(|(t, n)| (t.to_vec(), *n)).collect::<Vec<_>>()),
     };
@@ -1470,7 +1470,7 @@ fn the_empty_reelement_window_follows_the_running_rules() {
 /// Luyện đá lúc trống: server trả số viên theo `fuse_min`, `fuse_max` đang chạy (client hỏi ngay khi mở cửa sổ).
 #[test]
 fn the_empty_fuse_window_answers_with_the_running_limits() {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     (cat.smith.fuse_min, cat.smith.fuse_max) = (3, 20);
     let p = player(&cat);
     let q = quote_fuse(&cat, &p, &FuseRequest { stones: Vec::new() });
@@ -1480,7 +1480,7 @@ fn the_empty_fuse_window_answers_with_the_running_limits() {
 
 #[test]
 fn reelement_mixes_locked_and_unlocked_linh_chau_locked_first() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let mut p = player(&cat);
     put(&mut p, 0, 357, 1, 0, false); // Anh Hùng Nhẫn, cấp 51: 3 viên
     put(&mut p, 1, 19, 1, 0, true); // 1 Lôi Linh Châu khoá
@@ -1547,7 +1547,7 @@ fn reelement_mixes_locked_and_unlocked_linh_chau_locked_first() {
 #[test]
 fn ring_merge_takes_two_full_rings_of_one_tier() {
     // Chủ game chọn ghép nhẫn 70% (admin production 12/12); test đặt lại 50% mặc định để số bốc 50 / 49 ra thua / thắng.
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     cat.smith.ring_rate = 50;
     let mut p = player(&cat);
     let full = |p: &mut Player, slot: u8, item: u32, locked: bool| {
@@ -1649,7 +1649,7 @@ fn ring_merge_takes_two_full_rings_of_one_tier() {
 
 #[test]
 fn bad_reelement_and_ring_rules_are_reported() {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     cat.smith.reelement[1].min_level = 0;
     cat.smith.linh_chau[1].element = 1;
     cat.smith.ring_tiers = vec![375, 393];
@@ -1681,7 +1681,7 @@ fn line(stat: crate::gear::Stat, base: u32) -> crate::gear::Line {
 #[test]
 fn pets_have_two_default_percent_lines_that_do_not_grow_with_plus() {
     use crate::gear::Stat;
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let mut p = player(&cat);
     // Ảnh bản 1.2.0 (04/12): Slime 3% sinh lực + 2% hấp thu, Chồn 2% sức tấn công + 1% xuyên giáp, Dơi 2% chí mạng + 1% cản đòn.
     for (slot, id, want) in [
@@ -1702,7 +1702,7 @@ fn pets_have_two_default_percent_lines_that_do_not_grow_with_plus() {
 
 #[test]
 fn spirit_open_adds_one_level_and_a_random_step_per_pill_up_to_eight() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let mut p = player(&cat);
     put(&mut p, 0, 425, 1, 0, false); // Dơi nhỏ
     put(&mut p, 1, 717, 20, 0, true); // Khai Linh Đan khoá
@@ -1803,7 +1803,7 @@ fn spirit_open_adds_one_level_and_a_random_step_per_pill_up_to_eight() {
 #[test]
 fn spirit_pool_follows_the_pet() {
     use crate::gear::Stat;
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let pool = &cat.smith.spirit.pool;
     let pierce = pool.iter().position(|s| s.stat == Stat::Pierce).unwrap();
     // Đánh xuyên giáp chỉ cho Slime và Dơi (Chồn có sẵn xuyên giáp).
@@ -1819,7 +1819,7 @@ fn spirit_pool_follows_the_pet() {
 #[test]
 fn spirit_lines_follow_the_pet_through_equip_and_stats() {
     use crate::gear::Stat;
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     // Chỉ còn % sinh lực trong bộ chỉ số: chỉ số nhân vật tăng theo.
     cat.smith.spirit.pool = vec![SpiritStat {
         stat: Stat::HpPct,
@@ -1861,7 +1861,7 @@ fn spirit_lines_follow_the_pet_through_equip_and_stats() {
 
 #[test]
 fn spirit_wash_takes_the_pet_back_to_plus_zero() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let mut p = player(&cat);
     put(&mut p, 0, 423, 1, 0, false);
     put(&mut p, 1, 717, 3, 0, false);
@@ -1934,7 +1934,7 @@ fn spirit_wash_takes_the_pet_back_to_plus_zero() {
 
 #[test]
 fn spirit_release_takes_the_pet_and_returns_pills_per_level() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let mut p = player(&cat);
     put(&mut p, 0, 423, 1, 0, true);
     put(&mut p, 1, 717, 2, 0, false);
@@ -2006,7 +2006,7 @@ fn old_spirit_step_by_quality_reads_the_common_value() {
 
 #[test]
 fn bad_spirit_rules_are_reported() {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     cat.smith.spirit.cost = 0;
     cat.smith.spirit.max_level = 9;
     cat.smith.spirit.step = 0;
@@ -2028,7 +2028,7 @@ fn bad_spirit_rules_are_reported() {
     ] {
         assert!(p.iter().any(|x| x.starts_with(want)), "{want}: {p:#?}");
     }
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     for s in &mut cat.smith.spirit.pool {
         s.pets = vec![423];
     }
@@ -2039,7 +2039,7 @@ fn bad_spirit_rules_are_reported() {
         "{p:#?}"
     );
     // Thú chỉ ra được 1 chỉ số: 1 dòng × 4 lần không đủ +8.
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     for s in cat.smith.spirit.pool.iter_mut().skip(1) {
         s.pets = vec![423];
     }
@@ -2062,7 +2062,7 @@ fn wash_bag(cat: &Catalog, item: u32, plus: u8, charm: u32, qty: u16, locked: bo
 
 #[test]
 fn gear_wash_rolls_new_lines_and_keeps_the_plus_lock_and_term() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     for (item, plus, charm) in [(396, 16, 831), (393, 0, 831), (799, 12, 832)] {
         let mut p = wash_bag(&cat, item, plus, charm, 3, false);
         p.bag[0].term = Term::Until(9_999);
@@ -2126,7 +2126,7 @@ fn gear_wash_rolls_new_lines_and_keeps_the_plus_lock_and_term() {
 #[test]
 fn gear_wash_moves_a_wing_to_the_running_table() {
     use crate::gear;
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     let now = gear::lines(&cat, 396, 7, 0, 9);
     let mut next = cat.gear.clone();
     next.wing.lines = 2;
@@ -2152,7 +2152,7 @@ fn gear_wash_moves_a_wing_to_the_running_table() {
 /// Cấp + tính trên các dòng mới: cải trang mỗi cấp thêm 10% gốc.
 #[test]
 fn gear_wash_counts_the_plus_on_the_new_lines() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let pct = cat.gear.costume.plus_percent.unwrap();
     for roll in 1..200 {
         let mut p = wash_bag(&cat, 799, 12, 832, 1, false);
@@ -2166,7 +2166,7 @@ fn gear_wash_counts_the_plus_on_the_new_lines() {
 
 #[test]
 fn a_locked_charm_locks_the_washed_gear() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let mut p = wash_bag(&cat, 396, 3, 831, 1, true);
     let q = quote_gear_wash(&cat, &p, &[0, 1]);
     assert!(q.text.contains(&ql(L::GearLockedNote {
@@ -2187,7 +2187,7 @@ fn a_locked_charm_locks_the_washed_gear() {
 
 #[test]
 fn gear_wash_refusals_change_nothing() {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     cat.smith.gear_wash.costume.cost = 3;
     let prompt = gear_wash_prompt(&cat);
     assert_eq!(
@@ -2266,7 +2266,7 @@ fn gear_wash_refusals_change_nothing() {
 /// Hai loại dùng chung một phù cũng chạy.
 #[test]
 fn one_charm_may_wash_both_kinds() {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     cat.smith.gear_wash.costume.item = 831;
     assert!(cat.problems().is_empty(), "{:#?}", cat.problems());
     for item in [396, 799] {
@@ -2278,7 +2278,7 @@ fn one_charm_may_wash_both_kinds() {
 
 #[test]
 fn bad_gear_wash_rules_are_reported_and_an_old_saved_table_gets_the_defaults() {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     cat.smith.gear_wash.wing = WashCost { item: 306, cost: 0 };
     cat.smith.gear_wash.costume = WashCost {
         item: 99_999,
@@ -2323,20 +2323,20 @@ fn owner_smith() -> SmithRules {
 /// định.
 #[test]
 fn the_world_smith_table_equals_the_code_defaults() {
-    let world = Catalog::builtin().smith;
+    let world = Catalog::measured().smith;
     assert_eq!(world, owner_smith());
     assert_eq!(world.steps[..3], DEFAULT_STEPS[..3]);
     assert_eq!(world.steps[6..], DEFAULT_STEPS[6..]);
-    let begin = crate::data::BUILTIN
+    let begin = crate::data::MEASURED
         .find("# ---- Pháp sư: sinh bằng")
         .expect("có dòng đánh dấu đầu");
-    let end = crate::data::BUILTIN
+    let end = crate::data::MEASURED
         .find("# ---- Pháp sư: hết ----")
         .expect("có dòng đánh dấu cuối");
     let old = format!(
         "{}[smith]\nnpc = 161\n{}",
-        &crate::data::BUILTIN[..begin],
-        &crate::data::BUILTIN[end..]
+        &crate::data::MEASURED[..begin],
+        &crate::data::MEASURED[end..]
     );
     assert_eq!(
         Catalog::parse(&old).unwrap().smith,
@@ -2358,7 +2358,7 @@ fn unlocked(item: u32) -> ActionItem {
 /// ≤ 150 +12, cao hơn +16. Cánh đã quá trần giữ nguyên số +, chỉ không nâng tiếp; chuyển + sang cánh khác cũng bị cắt.
 #[test]
 fn wing_plus_cap_follows_character_level() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let wing = cat.item(396).unwrap();
     assert_eq!(wing.equip.as_ref().unwrap().level, 51);
     let caps = [50, 51, 100, 101, 150, 151, 200].map(|l| item_plus_cap(&cat, wing, l));
@@ -2424,7 +2424,7 @@ fn legacy_roll(picks: &[u8]) -> u32 {
 
 #[test]
 fn spirit_roll_keeps_three_lines_and_reads_old_pets() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     // Thú cũ: 5 lần, 4 chỉ số (0 hai lần, 3 hai lần): đọc nguyên như trước, cấp + là số lần.
     let old = legacy_roll(&[0, 1, 0, 2, 3, 3]);
     let l = |pick, count| SpiritLine { pick, count };
@@ -2467,7 +2467,7 @@ fn three_roll(lines: &[(u8, u8)]) -> u32 {
 #[test]
 fn spirit_line_is_capped_and_hits_move_to_the_other_lines() {
     use crate::gear::Stat;
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     let pool = cat.smith.spirit.pool.clone();
     let at = |stat| pool.iter().position(|p| p.stat == stat).unwrap() as u8;
     let (atk, hp, exp) = (at(Stat::AttackPct), at(Stat::HpPct), at(Stat::ExpPct));
@@ -2502,7 +2502,7 @@ fn spirit_line_is_capped_and_hits_move_to_the_other_lines() {
     assert_eq!(spirit_level(b.roll as u32), 8);
 
     // Thú đập trước khi có trần (24% sức tấn công, hai dòng 0%): phần vượt sang dòng nhiều lần kế tiếp, cấp và tổng giữ nguyên.
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let old = three_roll(&[(atk, 8), (hp, 0), (exp, 0)]);
     let l = |pick, count| SpiritLine { pick, count };
     assert_eq!(
@@ -2538,7 +2538,7 @@ fn spirit_line_is_capped_and_hits_move_to_the_other_lines() {
 
 #[test]
 fn spirit_wash_with_keep_charm_keeps_the_chosen_line_and_its_level() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let mut p = player(&cat);
     put(&mut p, 0, 423, 1, 0, false); // Slime
     put(&mut p, 1, 717, 10, 0, false);
@@ -2759,7 +2759,7 @@ fn charm_pick(cat: &Catalog, p: &mut Player, picks: &[(u8, u16)], dice: u32) -> 
 
 #[test]
 fn charms_merge_two_to_five_of_one_kind() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let mut p = player(&cat);
     let low = "Bùa bảo vệ sơ cấp".to_string();
     let text = |p: &Player, picks: &[(u8, u16)]| quote_charm(&cat, p, picks).text;
@@ -2833,7 +2833,7 @@ fn charms_merge_two_to_five_of_one_kind() {
 /// Có bùa khoá thì bùa ra khoá; thất bại mất bùa khoá trước; mỗi bậc theo đúng thứ tự tới bùa mới của đồ 151.
 #[test]
 fn charm_merge_locks_and_climbs_to_the_top() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let mut p = player(&cat);
     put(&mut p, 0, 38, 2, 0, false);
     put(&mut p, 1, 38, 1, 0, true);
@@ -2866,7 +2866,7 @@ fn charm_merge_locks_and_climbs_to_the_top() {
 /// Admin đổi tỉ lệ, phí, số bùa trả lại và tắt từng bậc.
 #[test]
 fn charm_merge_follows_the_admin_numbers() {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     cat.smith.charm_steps[0] = CharmStep {
         rates: vec![10, 20, 30],
         fee: 5_000,
@@ -2912,7 +2912,7 @@ fn charm_merge_follows_the_admin_numbers() {
 /// Mỗi bậc một số bùa nhiều nhất: theo số tỉ lệ admin đặt, dừng ở tỉ lệ 100% đầu tiên.
 #[test]
 fn charm_merge_takes_as_many_charms_as_the_tier_has_rates() {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     cat.smith.charm_steps[0].rates = vec![20, 40, 60, 80, 100];
     cat.smith.charm_steps[1].rates = vec![5; 19];
     cat.smith.charm_steps[2].rates = vec![100, 100, 100];
@@ -2957,7 +2957,7 @@ fn charm_merge_takes_as_many_charms_as_the_tier_has_rates() {
 /// `lock_rate`: luôn khoá, không khoá hay theo tỉ lệ, thay cho cờ khoá của bùa đặt vào.
 #[test]
 fn charm_merge_locks_by_the_admin_rate() {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     let item = || "Bùa bảo vệ trung cấp".to_string();
     let out_locked = |cat: &Catalog, input_locked: bool, seed: u32| {
         let mut p = player(cat);
@@ -3021,7 +3021,7 @@ fn charm_merge_locks_by_the_admin_rate() {
 fn charm_merge_fee_uses_the_admin_currency() {
     use Currency::{Kim, Xu};
     for (cur, spent) in [(Xu, (5, 0)), (Kim, (0, 5))] {
-        let mut cat = Catalog::builtin();
+        let mut cat = Catalog::measured();
         cat.smith.charm_steps[0].fee = 5;
         cat.smith.charm_steps[0].fee_currency = cur as u8;
         let mut p = player(&cat);
@@ -3048,7 +3048,7 @@ fn charm_merge_fee_uses_the_admin_currency() {
         assert_eq!(p, before);
     }
     // Mã tiền 1 (loại tiền đã bỏ) là cấu hình sai.
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     cat.smith.charm_steps[0].fee_currency = 1;
     assert!(cat
         .problems()
@@ -3069,7 +3069,7 @@ fn charm_step_new_fields_are_optional() {
 /// Túi đầy, đá ra không có chỗ: từ chối trước khi bốc, thắng hay thua đều không mất gì.
 #[test]
 fn fuse_needs_room_before_the_dice() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let mut p = player(&cat);
     put(&mut p, 0, stone(1), 9, 0, false);
     let cap = items::capacity(&p.character);
@@ -3103,7 +3103,7 @@ fn fuse_needs_room_before_the_dice() {
 /// Túi đầy, bùa ra không có chỗ: từ chối trước khi bốc, thắng hay thua đều không mất gì.
 #[test]
 fn charm_merge_needs_room_before_the_dice() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let mut p = player(&cat);
     put(&mut p, 0, 35, 9, 0, false);
     let cap = items::capacity(&p.character);
@@ -3127,7 +3127,7 @@ fn charm_merge_needs_room_before_the_dice() {
 
 #[test]
 fn bad_charm_steps_are_rejected() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let mut out = Vec::new();
     problems(&cat, &mut out);
     assert_eq!(out, Vec::<String>::new());

@@ -147,7 +147,7 @@ fn stat_skill_damage_and_duel_steps() {
 #[test]
 /// 1–62 của game gốc, 63–80 chuỗi Thiên Môn – Mẫu Sơn, 81–88 chuỗi Tuyết Lĩnh của project.
 fn the_main_chain_runs_from_1_to_88() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     for female in [false, true] {
         let mut p = player();
         p.character.appearance[0] = female as u8;
@@ -259,7 +259,7 @@ fn the_main_chain_runs_from_1_to_88() {
 // số, tab Kỹ năng; xong được 88 kinh nghiệm, 630 Xu, không có đồ, cấp 1 lên cấp 2; sau đó mới có "Trở Về Thanh Khê".
 #[test]
 fn the_newbie_quest_walks_the_guide_and_the_character_panel() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let mut p = player();
     p.bag.clear();
     let mut out = Outcome::default();
@@ -461,7 +461,7 @@ fn a_full_bag_keeps_the_reward_waiting() {
 /// cấp 1 chỉ có Gà Điên; cấp 10 vào được Trại Vân Sơn nên lấy Sói Xám cấp 11 ở M2.
 #[test]
 fn a_level_step_points_at_a_mob_the_character_can_reach_and_beat() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let mut p = player();
     p.quests = (1..=5)
         .map(|id| QuestProgress {

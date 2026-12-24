@@ -148,6 +148,11 @@ pub const BUILTIN: &str = include_str!("../../../../data/world.toml");
 
 pub const SAMPLE: &str = include_str!("../../../../tests/sample-world.toml");
 
+/// `world.toml` trước ngày 24/12/2026: số đo game gốc và mặc định cũ của project. Từ ngày đó `data/world.toml` mang số
+/// chủ game đã chỉnh trên production (docs/rules/world-data.md), còn test đo đạc vẫn chạy trên bản này.
+#[cfg(any(test, feature = "test-data"))]
+pub const MEASURED: &str = include_str!("../../../../tests/measured-world.toml");
+
 impl Catalog {
     pub fn parse(text: &str) -> Result<Self, String> {
         let mut cat: Catalog = toml::from_str(text).map_err(|e| format!("Sai cú pháp: {e}"))?;
@@ -181,6 +186,13 @@ impl Catalog {
     /// Tính lại `gear_pools` theo bảng vật phẩm và `[gear]` đang có.
     pub fn refresh_gear_pools(&mut self) {
         self.gear_pools = crate::ground::gear_pools(self);
+    }
+
+    /// Test dựa vào các số đã đo (bảng rơi, phí, quà, chỉ số gốc) dùng bản này: `data/world.toml` đổi theo số chủ game chỉnh,
+    /// bản này đứng yên (`tests/measured-world.toml`).
+    #[cfg(any(test, feature = "test-data"))]
+    pub fn measured() -> Self {
+        Self::parse(MEASURED).expect("tests/measured-world.toml phải hợp lệ")
     }
 
     /// Test dựa vào nội dung cụ thể dùng file này để không đổi theo dữ liệu thật.

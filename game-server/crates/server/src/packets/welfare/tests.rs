@@ -8,7 +8,7 @@ const T: u64 = 1_795_143_600_000;
 
 #[test]
 fn info_reads_back() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let mut p = Player::default();
     p.character.id = 254;
     p.character.level = 54;

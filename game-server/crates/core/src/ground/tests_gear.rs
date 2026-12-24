@@ -126,7 +126,7 @@ fn gear_rows(cat: &Catalog) -> Vec<(String, u16, Vec<u32>)> {
 /// khi dòng đủ món (cấp 21), dòng cấp 51 vẫn ghi "thiếu N món".
 #[test]
 fn world_gear_rows_against_gear_level() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let rows = gear_rows(&cat);
     assert_eq!(rows.len(), 2, "{rows:?}");
     let known: BTreeMap<u16, Vec<u32>> = [(21, vec![]), (51, vec![292])].into();
@@ -171,7 +171,7 @@ fn world_gear_rows_against_gear_level() {
 /// nên đổi về danh sách `items` trước.
 #[test]
 fn gear_level_rolls_exactly_like_the_full_list() {
-    let mut chests = Catalog::builtin();
+    let mut chests = Catalog::measured();
     uniform_entries_as_items(&mut chests);
     let mut rows = chests.clone();
     measured_rolls(&mut rows);
@@ -224,7 +224,7 @@ fn same_rolls(old: &Catalog, new: &Catalog) {
 /// Thêm trang bị thường cấp 51 vào bảng vật phẩm: dòng `gear_level = 51` có món đó sau khi tính lại, dòng danh sách thì không.
 #[test]
 fn a_new_item_of_the_level_joins_the_row() {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     let model = gear_of_level(&cat, 51)[0];
     let mut item = cat.item(model).unwrap().clone();
     item.id = 99_990;
@@ -255,7 +255,7 @@ fn a_new_item_of_the_level_joins_the_row() {
 /// Kiểm: không kèm `items`, cấp phải có trang bị, số lượng 1–999; `unlocked`, `quality` như dòng thường.
 #[test]
 fn gear_level_rows_are_checked() {
-    let mut base = Catalog::builtin();
+    let mut base = Catalog::measured();
     measured_rolls(&mut base);
     let check = |f: &dyn Fn(&mut DropRoll)| {
         let mut cat = base.clone();
@@ -297,7 +297,7 @@ fn gear_level_rows_are_checked() {
 /// JSON, TOML của dòng cũ không có `gear_level`; dòng mới có, `items` rỗng vẫn ghi ra; đọc lại được cả hai.
 #[test]
 fn old_rows_serialize_as_before() {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     measured_rolls(&mut cat);
     let r = &cat.drop_bands[0].rolls[2];
     let v = serde_json::to_value(r).unwrap();

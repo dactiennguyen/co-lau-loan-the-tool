@@ -33,7 +33,7 @@ fn daily_full(max: u32) -> String {
 
 /// Bảng hai quà cố định cho test: Xu 100–300 và Bình máu nhỏ (món 1) ×1–2; giới hạn 11 lượt một ngày.
 fn world() -> Catalog {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     cat.welfare = Default::default();
     cat.lucky_flip = LuckyRules {
         ticket: TICKET,

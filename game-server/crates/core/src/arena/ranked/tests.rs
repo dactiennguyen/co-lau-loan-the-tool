@@ -13,9 +13,9 @@ fn rules() -> RankedRules {
     RankedRules::default()
 }
 
-/// `Catalog::builtin()` với Đấu Trường xếp hạng theo số gốc (`rules()`).
+/// `Catalog::measured()` với Đấu Trường xếp hạng theo số gốc (`rules()`).
 fn measured() -> Catalog {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     cat.arena.ranked = rules();
     cat
 }
@@ -36,7 +36,7 @@ fn builtin_ranked_rules_are_the_measured_defaults() {
         .daily_rewards
         .iter()
         .all(|g| g.items == [RewardItem::locked(716, 3)]));
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let r = &cat.arena.ranked;
     // Ngoài số trận và thưởng, world.toml như số gốc.
     assert_eq!(
@@ -65,7 +65,7 @@ fn builtin_ranked_rules_are_the_measured_defaults() {
 
 #[test]
 fn bad_config_is_reported() {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     let r = &mut cat.arena.ranked;
     r.days = vec![0, 1, 1];
     r.start = "8:00".into();
@@ -686,7 +686,7 @@ fn weekly_mail_pays_the_tier_of_the_rank() {
 
 #[test]
 fn fame_of_daily_and_weekly_rewards_and_its_mail_line() {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     let r = &cat.arena.ranked;
     assert_eq!(daily_fame(r), 10, "+10 danh vọng mỗi ngày [Thưởng]");
     let weekly: Vec<u32> = (1..=11).map(|k| weekly_fame(r, k)).collect();
@@ -720,7 +720,7 @@ fn fame_of_daily_and_weekly_rewards_and_its_mail_line() {
 
 #[test]
 fn bad_weekly_config_is_reported() {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     let r = &mut cat.arena.ranked;
     r.weekly_rewards[1].to = 1;
     r.weekly_rewards[2].xu.pop();

@@ -79,7 +79,7 @@ fn has_refused(got: &[Frame]) -> bool {
 
 async fn refusals(version: u16) {
     let store = Arc::new(MemoryStore::default());
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     // Không có chấm đỏ Phúc lợi, mốc Lật hình sau EnterGame: test đọc đúng từng gói.
     cat.welfare = Default::default();
     cat.lucky_flip.milestones.clear();
@@ -150,7 +150,7 @@ async fn a_refused_request_gets_notice_then_refused() {
 async fn an_older_client_is_turned_away_at_hello() {
     let addr = start(
         Arc::new(MemoryStore::default()),
-        Catalog::builtin(),
+        Catalog::measured(),
         fixed_day,
         |s| s,
     )

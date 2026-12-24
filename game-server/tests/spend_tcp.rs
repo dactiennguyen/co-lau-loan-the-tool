@@ -17,7 +17,7 @@ use game_storage::{MemoryStore, PgStore, SpendStats, Store};
 
 /// Đợt quanh giờ thật: mốc 50 Kim (Xu 700), mốc 100 Kim (Bình máu nhỏ ×2 không khoá), mốc 500 Kim.
 fn world() -> Catalog {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     cat.welfare = Default::default();
     // Nhân vật mới đứng cạnh Hương Lão (M1).
     cat.start = Start {

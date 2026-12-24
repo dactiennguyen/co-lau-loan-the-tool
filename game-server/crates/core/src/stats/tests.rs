@@ -126,7 +126,7 @@ type Worn = (u32, u8, u32, u32, u32, u32, u32, u32);
 /// Nhân vật Lôi cấp 121 đo 30/11 (MN1): 6 món Lôi bậc 51 +6 Hiếm. Chỉ số món là tổng đo được (`s2c/9`), đặt thẳng vào
 /// bảng vật phẩm như món cố định để khỏi phụ thuộc mã bốc. Luật chỉ số game gốc (`goc_rules`).
 fn measured_lightning(quality: u8) -> (Catalog, Player) {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     goc_rules(&mut cat);
     // (mã, ô, tấn công, phòng thủ, thân pháp, nội lực, sinh lực, chí mạng)
     let worn: [Worn; 6] = [
@@ -186,7 +186,7 @@ fn a_high_level_lightning_character_matches_the_game_and_gets_no_bonus_from_rare
 #[test]
 fn crit_from_agility_stops_at_thirty() {
     // Trần crit_base_max 30 của world.toml; Lôi khởi đầu Thân Pháp 10 như game gốc (`goc_rules`).
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     goc_rules(&mut cat);
     // ⌊5 + 200 / 8⌋ = 30 vừa chạm trần; 615 vẫn 30.
     assert_eq!(of(&cat, &player(2, 1, [0, 190, 0, 0])).crit, 30);

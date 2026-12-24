@@ -7,7 +7,7 @@ fn text(t: &MailText) -> String {
 
 #[test]
 fn builtin_table_matches_the_original_level_20_mail() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let levels: Vec<u16> = cat.level_mails.iter().map(|m| m.level).collect();
     assert_eq!(levels, [20, 40, 60, 80, 100, 120, 140, 160, 180, 200]);
     let m = &due(&cat, 19, 20, text)[0];
@@ -27,7 +27,7 @@ fn builtin_table_matches_the_original_level_20_mail() {
 
 #[test]
 fn only_milestones_crossed_now() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     assert!(due(&cat, 20, 20, text).is_empty(), "không lên cấp");
     assert!(
         due(&cat, 20, 39, text).is_empty(),
@@ -47,7 +47,7 @@ fn only_milestones_crossed_now() {
 
 #[test]
 fn config_problems() {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     let top = cat.max_level();
     cat.level_mails = vec![
         LevelMail {
@@ -85,7 +85,7 @@ fn config_problems() {
 
 #[test]
 fn each_gift_item_keeps_its_own_lock() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let m = LevelMail {
         level: 20,
         gift: Gift {

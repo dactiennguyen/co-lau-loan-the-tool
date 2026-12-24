@@ -363,7 +363,7 @@ async fn flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, tag: &str) {
 }
 
 fn catalog() -> Catalog {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     cat.start = Start {
         map: 1,
         x: 1183,

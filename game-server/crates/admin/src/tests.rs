@@ -740,7 +740,7 @@ async fn fame_and_the_title_book_can_be_edited() {
     let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
     // Thế giới mẫu thêm các thẻ danh hiệu 723–726 của world.toml để sửa Sổ danh hiệu (docs/rules/arena.md#danh-hiệu).
     let mut cat = Catalog::sample();
-    let full = Catalog::builtin();
+    let full = Catalog::measured();
     cat.items
         .extend((723..=726).filter_map(|i| full.item(i).cloned()));
     cat.arena.titles = full
@@ -1223,7 +1223,7 @@ async fn the_pin_lock_can_be_removed() {
 #[test]
 fn pets_are_given_without_plus() {
     // Thú cưng lên + bằng Khai Linh (cấp nằm trong mã bốc): admin cho thú kèm + thì tên và cấp lệch nhau.
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let mut rng = game_core::rng::Rng::new(1);
     let req = |plus: u8| -> crate::bag::GiveReq {
         serde_json::from_value(json!({ "item": 425, "qty": 1, "plus": plus })).unwrap()
@@ -1240,7 +1240,7 @@ fn pets_are_given_without_plus() {
 #[test]
 fn costumes_are_given_up_to_plus_8_and_only_costumes_take_days() {
     use game_core::model::Term;
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let mut rng = game_core::rng::Rng::new(1);
     let mut give = |item: u32, plus: u8, days: u32| {
         let r =
@@ -1265,7 +1265,7 @@ fn costumes_are_given_up_to_plus_8_and_only_costumes_take_days() {
 fn items_show_kind_slot_level_khai_linh_and_element_bonus() {
     use game_core::data::EquipSlot;
     use game_core::model::{BagItem, Equipped};
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let gear_in = |slot: EquipSlot| {
         cat.items
             .iter()
@@ -1734,7 +1734,7 @@ async fn an_item_can_be_unlocked_and_locked_without_changing_it() {
 fn a_costume_whose_term_is_running_or_over_stays_locked() {
     use crate::bag::{apply_lock, LockReq};
     use game_core::model::{BagItem, Equipped, Player, Term};
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let costume = cat
         .items
         .iter()
@@ -2370,7 +2370,7 @@ async fn delete(app: &Router, path: &str) -> Res {
 async fn config_is_checked_previewed_saved_and_survives_a_restart() {
     let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
     // Bản đi kèm (có [kim_exchange]); sample-world không có.
-    let full = |s: Arc<dyn Store>| Shared::with_today(s, day).with_catalog(Catalog::builtin());
+    let full = |s: Arc<dyn Store>| Shared::with_today(s, day).with_catalog(Catalog::measured());
     let shared = full(store.clone());
     let app = app_with(shared.clone(), None);
     let before = shared.cat().kim_exchange.clone();
@@ -2566,7 +2566,7 @@ async fn config_flags_a_world_toml_change_after_a_saved_override() {
             .clone()
     };
 
-    let (shared, _) = boot(Catalog::builtin());
+    let (shared, _) = boot(Catalog::measured());
     let app = app_with(shared.clone(), None);
     let list = get(&app, "/api/v1/admin/config").await.json();
     assert!(
@@ -2592,14 +2592,14 @@ async fn config_flags_a_world_toml_change_after_a_saved_override() {
     assert_eq!(saved.base_hash.as_ref().map(String::len), Some(64));
 
     // world.toml đổi mục khác: không báo.
-    let mut other = Catalog::builtin();
+    let mut other = Catalog::measured();
     other.shops[0].rows[0].price += 1;
     let (s2, warnings) = boot(other);
     assert!(warnings.is_empty(), "{warnings:?}");
     assert_eq!(flags(&get(&app_with(s2, None), path).await.json()), off);
 
     // world.toml đổi đúng mục này: bản sửa vẫn chạy, cờ bật, khởi động có cảnh báo.
-    let mut changed = Catalog::builtin();
+    let mut changed = Catalog::measured();
     changed.kim_exchange.kim += 7;
     let (s3, warnings) = boot(changed.clone());
     assert_eq!(warnings.len(), 1, "{warnings:?}");
@@ -2833,7 +2833,7 @@ async fn drops_list_mobs_and_preview_the_running_table_against_a_draft() {
 #[tokio::test]
 async fn luyen_nguc_own_drop_bands_preview_and_save() {
     let shared =
-        Shared::with_today(Arc::new(MemoryStore::default()), day).with_catalog(Catalog::builtin());
+        Shared::with_today(Arc::new(MemoryStore::default()), day).with_catalog(Catalog::measured());
     let app = app_with(shared.clone(), None);
     let cat = shared.cat();
     let ln = cat
@@ -2944,7 +2944,7 @@ async fn luyen_nguc_own_drop_bands_preview_and_save() {
 /// Boss `drop_one`: dòng "không rơi gì" (`none`) và phần không khóa (`unlocked`) đi qua bản nháp, lưu, danh sách quái.
 #[tokio::test]
 async fn drop_one_none_weight_and_unlocked_shares_preview_and_save() {
-    let shared = shared_with(Arc::new(MemoryStore::default())).with_catalog(Catalog::builtin());
+    let shared = shared_with(Arc::new(MemoryStore::default())).with_catalog(Catalog::measured());
     let app = app_with(shared.clone(), None);
     let cat = shared.cat();
     let boss = cat.mobs.iter().find(|m| m.drop_one).unwrap().clone();
@@ -3046,7 +3046,7 @@ async fn drop_one_none_weight_and_unlocked_shares_preview_and_save() {
 #[tokio::test]
 async fn shop_edits_warn_on_big_price_jumps_and_list_npcs() {
     let shared =
-        Shared::with_today(Arc::new(MemoryStore::default()), day).with_catalog(Catalog::builtin());
+        Shared::with_today(Arc::new(MemoryStore::default()), day).with_catalog(Catalog::measured());
     let app = app_with(shared.clone(), None);
     let npcs = get(&app, "/api/v1/admin/config/shops/npcs").await.json();
     assert!(
@@ -3212,7 +3212,7 @@ fn history_clock() -> u64 {
 async fn history_lists_battles_and_items_and_drop_stats_match_the_table() {
     let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
     let shared = Shared::with_today(store.clone(), day)
-        .with_catalog(Catalog::builtin())
+        .with_catalog(Catalog::measured())
         .with_clock(history_clock);
     let app = app_with(shared.clone(), None);
     let cat = shared.cat();
@@ -3379,7 +3379,7 @@ async fn history_lists_battles_and_items_and_drop_stats_match_the_table() {
 #[tokio::test]
 async fn drops_curve_and_toml_export_follow_the_running_config() {
     let shared =
-        Shared::with_today(Arc::new(MemoryStore::default()), day).with_catalog(Catalog::builtin());
+        Shared::with_today(Arc::new(MemoryStore::default()), day).with_catalog(Catalog::measured());
     let app = app_with(shared.clone(), None);
     let cat = shared.cat();
 
@@ -3718,9 +3718,9 @@ fn now_ms() -> u64 {
 #[tokio::test]
 async fn map_bosses_are_listed_edited_checked_and_respawned() {
     let shared =
-        Shared::with_today(Arc::new(MemoryStore::default()), day).with_catalog(Catalog::builtin());
+        Shared::with_today(Arc::new(MemoryStore::default()), day).with_catalog(Catalog::measured());
     let app = app_with(shared.clone(), None);
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let r = get(&app, "/api/v1/admin/map-bosses").await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.text);
     let d = r.json();
@@ -4638,7 +4638,7 @@ async fn round_two_keys_are_editable_and_world_bosses_wait_for_the_open_session(
 #[tokio::test]
 async fn round_three_keys_are_editable_restored_and_reset() {
     let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
-    let shared = Shared::with_today(store.clone(), day).with_catalog(Catalog::builtin());
+    let shared = Shared::with_today(store.clone(), day).with_catalog(Catalog::measured());
     let app = app_with(shared.clone(), None);
     let def = shared.cat();
     let r = get(&app, "/api/v1/admin/config").await;
@@ -4741,7 +4741,7 @@ async fn round_three_keys_are_editable_restored_and_reset() {
         "{t}"
     );
     // Khởi động lại trên cùng database: bản sửa còn.
-    let again = Shared::with_today(store.clone(), day).with_catalog(Catalog::builtin());
+    let again = Shared::with_today(store.clone(), day).with_catalog(Catalog::measured());
     assert!(again
         .catalog
         .apply_saved(store.as_ref())
@@ -5219,7 +5219,7 @@ async fn player_reports_are_listed_newest_first() {
 #[tokio::test]
 async fn level_exp_and_market_keys_are_editable_and_max_level_is_guarded() {
     let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
-    let shared = Shared::with_today(store.clone(), day).with_catalog(Catalog::builtin());
+    let shared = Shared::with_today(store.clone(), day).with_catalog(Catalog::measured());
     let app = app_with(shared.clone(), None);
     let def = shared.cat();
     let list = get(&app, "/api/v1/admin/config").await.json();
@@ -5328,7 +5328,7 @@ async fn level_exp_and_market_keys_are_editable_and_max_level_is_guarded() {
     assert_eq!(t["keys"], json!(["level_exp", "market"]), "{t}");
     assert!(t["toml"].as_str().unwrap().contains("level_exp = ["), "{t}");
     assert!(t["toml"].as_str().unwrap().contains("[market]"), "{t}");
-    let again = Shared::with_today(store.clone(), day).with_catalog(Catalog::builtin());
+    let again = Shared::with_today(store.clone(), day).with_catalog(Catalog::measured());
     assert!(again
         .catalog
         .apply_saved(store.as_ref())
@@ -5364,7 +5364,7 @@ async fn level_exp_and_market_keys_are_editable_and_max_level_is_guarded() {
 #[tokio::test]
 async fn a_lower_max_level_applies_after_the_keys_it_depends_on() {
     let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
-    let shared = Shared::with_today(store.clone(), day).with_catalog(Catalog::builtin());
+    let shared = Shared::with_today(store.clone(), day).with_catalog(Catalog::measured());
     let app = app_with(shared.clone(), None);
     let def = shared.cat();
     // world.toml: quái tới cấp 228 (boss M31 Hỏa Diệm Sơn), quà lên cấp tới 200.
@@ -5431,7 +5431,7 @@ async fn a_lower_max_level_applies_after_the_keys_it_depends_on() {
     assert_eq!(r.json()["applied"], true, "{}", r.text);
     assert_eq!(shared.cat().max_level(), new_max);
 
-    let again = Shared::with_today(store.clone(), day).with_catalog(Catalog::builtin());
+    let again = Shared::with_today(store.clone(), day).with_catalog(Catalog::measured());
     let w = again.catalog.apply_saved(store.as_ref()).await.unwrap();
     assert!(w.is_empty(), "{w:?}");
     assert!(again.catalog.invalid().is_empty());
@@ -5478,7 +5478,7 @@ async fn action_logins_and_journal_are_listed_filtered_and_checked() {
     };
     let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
     let shared = Shared::with_today(store.clone(), day)
-        .with_catalog(Catalog::builtin())
+        .with_catalog(Catalog::measured())
         .with_clock(history_clock);
     let app = app_with(shared.clone(), None);
     let cat = shared.cat();
@@ -6030,7 +6030,7 @@ async fn ground_rules_apply_to_the_live_ground_and_after_a_restart() {
 async fn lucky_flip_save_keeps_event_id_and_milestone_seq() {
     // world.toml (chủ game chọn, admin production 12/12) có đợt và mốc đang chạy: test bắt đầu từ bản không đặt đợt, không
     // mốc như world.toml trước 12/12.
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     let l = &mut cat.lucky_flip;
     (l.event_start, l.event_end, l.event_id, l.milestone_seq) = (0, 0, 0, 0);
     l.milestones.clear();
@@ -6105,7 +6105,7 @@ async fn lucky_flip_save_keeps_event_id_and_milestone_seq() {
 /// `PUT /config/mob_ai` thì quái theo bậc mới.
 #[tokio::test]
 async fn mob_ai_smartness_dials_and_saves() {
-    let shared = Shared::new(Arc::new(MemoryStore::default())).with_catalog(Catalog::builtin());
+    let shared = Shared::new(Arc::new(MemoryStore::default())).with_catalog(Catalog::measured());
     let app = app_with(shared.clone(), None);
     let cat = shared.cat();
     let tiers: Vec<Value> = cat
@@ -6220,7 +6220,7 @@ fn battle_drops_say_which_items_are_trade_locked() {
 #[tokio::test]
 async fn a_broken_saved_gear_keeps_its_wing_tables() {
     let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
-    let def = Catalog::builtin();
+    let def = Catalog::measured();
     let mut saved = game_core::tuning::Patch::current(game_core::tuning::GEAR, &def, &def)
         .unwrap()
         .to_json();
@@ -6316,7 +6316,7 @@ async fn a_broken_saved_gear_keeps_its_wing_tables() {
 #[tokio::test]
 async fn an_unreadable_saved_wing_keeps_its_table_numbers() {
     let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
-    let def = Catalog::builtin();
+    let def = Catalog::measured();
     let mut saved = game_core::tuning::Patch::current(game_core::tuning::GEAR, &def, &def)
         .unwrap()
         .to_json();

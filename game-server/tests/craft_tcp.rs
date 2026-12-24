@@ -16,7 +16,7 @@ use game_storage::{MemoryStore, PgStore, Store};
 const SMITH: (u16, u16) = (712, 512);
 
 fn world() -> Catalog {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     cat.start = Start {
         map: 1,
         x: SMITH.0,

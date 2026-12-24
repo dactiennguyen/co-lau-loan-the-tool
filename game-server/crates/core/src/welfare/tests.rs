@@ -9,7 +9,7 @@ const MIN: u64 = 60_000;
 /// world.toml với bảng quà Phúc lợi đo trên game gốc ([`original`]): các con số PL1 (akaito) của test cơ chế đo theo bảng
 /// này.
 fn cat() -> Catalog {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     cat.welfare = original();
     cat
 }
@@ -210,7 +210,7 @@ fn data_matches_the_original_game() {
 fn data_matches_the_owner_table() {
     // world.toml: bảng chủ game chọn (admin production 12/12; cấp 30 thêm Tẩy Tủy Đan, cấp 40 thêm Tẩy Kinh Đan từ 13/12),
     // khác bảng gốc ở `original`.
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let r = &cat.welfare;
     assert_eq!(r.day, vec![gift(0, &[(7, 1)]); 8]);
     let rows = |ms: &[Milestone]| -> Vec<(u32, u32, String)> {

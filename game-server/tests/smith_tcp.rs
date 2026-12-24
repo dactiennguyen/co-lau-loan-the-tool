@@ -26,7 +26,7 @@ const TAILOR: (u16, u16) = (700, 608);
 const ELDER: (u16, u16) = (336, 576);
 
 fn world() -> Catalog {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     assert_eq!(cat.smith.npc, 161);
     cat.start = Start {
         map: 1,
@@ -44,7 +44,7 @@ fn world() -> Catalog {
 }
 
 fn item(slot: u8, item_id: u32, qty: u16, plus: u8, locked: bool) -> BagItem {
-    let durability = Catalog::builtin().max_durability(item_id);
+    let durability = Catalog::measured().max_durability(item_id);
     BagItem {
         slot,
         item_id,
@@ -161,7 +161,7 @@ async fn smith_flow(store: Arc<dyn Store>, user: &str, name: &str) {
     // Chỉ số Nhẫn Trơn ở +1 (như s2c/1258): mỗi dòng cộng số cố định của bậc 1, phần gốc không đổi.
     let pre = gc::read_item_detail(find(&got, s2c::UPGRADE_PREVIEW)).unwrap();
     assert_eq!((pre.item_id, pre.plus, pre.tier), (306, 1, 1));
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let want: Vec<(u8, String, u32, u32)> = game_core::gear::lines(&cat, 306, 0, 0, 1)
         .iter()
         .map(|l| (l.stat.code(), game_i18n::vi(&l.stat), l.base, l.plus))

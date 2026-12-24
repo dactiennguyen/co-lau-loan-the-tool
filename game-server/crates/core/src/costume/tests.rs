@@ -45,7 +45,7 @@ fn wear(cat: &Catalog, p: &mut Player, now: u64) {
 
 #[test]
 fn a_costume_rolls_three_lines_and_adds_them() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let mut p = player(&cat, &[(PIRATE, Term::Forever)]);
     let b = p.bag[0];
     assert_ne!(b.roll, 0, "vào túi là có mã bốc");
@@ -80,7 +80,7 @@ fn a_costume_rolls_three_lines_and_adds_them() {
 
 #[test]
 fn the_term_starts_at_the_first_wear_and_keeps_running_in_the_bag() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let mut p = player(&cat, &[(PIRATE, Term::Days(7))]);
     assert!(!p.bag[0].locked && next_expiry(&p).is_none());
     wear(&cat, &mut p, NOW);
@@ -105,7 +105,7 @@ fn the_term_starts_at_the_first_wear_and_keeps_running_in_the_bag() {
 
 #[test]
 fn an_ended_costume_goes_to_the_bag_for_good() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let mut p = player(&cat, &[(PIRATE, Term::Days(7)), (NINJA, Term::Days(1))]);
     wear(&cat, &mut p, NOW);
     p.equipment[0].plus = 5;
@@ -137,7 +137,7 @@ fn an_ended_costume_goes_to_the_bag_for_good() {
 
 #[test]
 fn a_full_bag_keeps_the_ended_costume_on_without_effect() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let mut p = player(&cat, &[(PIRATE, Term::Days(1))]);
     wear(&cat, &mut p, NOW);
     while items::give(&cat, &mut p, &[Grant::new(NINJA, 1)]) {}
@@ -150,7 +150,7 @@ fn a_full_bag_keeps_the_ended_costume_on_without_effect() {
 
 #[test]
 fn hiding_the_costume_shows_the_armor() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let mut p = player(&cat, &[(PIRATE, Term::Forever)]);
     wear(&cat, &mut p, NOW);
     assert_eq!(items::look_of(&cat, &p, NOW).clothing, 140700);
@@ -164,7 +164,7 @@ fn hiding_the_costume_shows_the_armor() {
 
 #[test]
 fn the_chest_gives_costumes_with_and_without_a_term() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let chest = crate::open::def(&cat, 802).unwrap();
     assert_eq!(chest.total_weight(), 30);
     let mut p = player(&cat, &[]);

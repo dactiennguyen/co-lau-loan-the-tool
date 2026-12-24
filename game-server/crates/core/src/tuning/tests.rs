@@ -4,7 +4,7 @@ use super::*;
 use crate::data::{NpcDef, SpawnDef};
 
 fn cat() -> Catalog {
-    Catalog::builtin()
+    Catalog::measured()
 }
 
 /// `cat()` với bảng Mở hộp trong code (`open::defaults`, số đo game gốc): `[[open]]` của world.toml mang bảng chủ game chọn

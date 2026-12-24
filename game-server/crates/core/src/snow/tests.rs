@@ -24,7 +24,7 @@ fn cat() -> Catalog {
 }
 
 fn with(edit: impl FnOnce(&mut SnowRules)) -> Catalog {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     cat.snow_event.enabled = true;
     cat.snow_event.event_start = START;
     cat.snow_event.event_end = END;
@@ -83,7 +83,7 @@ fn run(
 
 #[test]
 fn world_toml_is_off_and_valid_until_the_owner_sets_the_time() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let r = &cat.snow_event;
     assert!(!r.enabled, "công tắc mặc định tắt");
     assert_eq!(r.phase(T), Phase::Off);
@@ -727,7 +727,7 @@ fn the_npc_menu_opens_the_tabs_and_the_guide() {
 #[test]
 fn bad_settings_are_refused_and_odd_ones_only_warned() {
     let bad = |edit: fn(&mut SnowRules)| {
-        let mut cat = Catalog::builtin();
+        let mut cat = Catalog::measured();
         edit(&mut cat.snow_event);
         let mut out = Vec::new();
         problems(&cat, &mut out);
@@ -763,7 +763,7 @@ fn bad_settings_are_refused_and_odd_ones_only_warned() {
     assert_eq!(save_warnings(&cur, &cat, T).len(), 2);
 
     // Rương Cải Trang 0,2% thành 20%: báo quà hiếm như màn Mở hộp.
-    let default = Catalog::builtin();
+    let default = Catalog::measured();
     assert!(warnings(&default, &default).is_empty());
     let next = with(|r| r.recipes[0].gifts[10].weight = 2_000);
     assert_eq!(warnings(&next, &default).len(), 1);

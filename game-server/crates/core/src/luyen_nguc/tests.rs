@@ -38,7 +38,7 @@ fn hero(map: u16, ring: Option<(u32, u32)>) -> Player {
 
 #[test]
 fn floors_and_rings_follow_the_original() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     // Tầng 5, 6 (M22, M23, nhẫn 748, 749) là của bản làm lại (12/12); game gốc có 4 tầng.
     let floors: Vec<_> = [18, 19, 20, 21, 22, 23, 15, 24, 1]
         .iter()
@@ -70,7 +70,7 @@ fn floors_and_rings_follow_the_original() {
 
 #[test]
 fn fighting_needs_a_ring_of_that_floor_or_higher_with_durability() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     // Không nhẫn, nhẫn thường, nhẫn hết độ bền: bị chặn.
     for ring in [None, Some((372, 50)), Some((408, 0))] {
         assert_eq!(
@@ -100,7 +100,7 @@ fn fighting_needs_a_ring_of_that_floor_or_higher_with_durability() {
 
 #[test]
 fn entering_a_floor_without_the_ring_warns_like_the_original() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     // Cổng 1000 (Luyện Ngục 1) của M15 là cổng server 100015.
     let portal = cat.portal(100_015).expect("cổng Luyện Ngục 1");
     assert_eq!(portal.to_map, 18);
@@ -124,7 +124,7 @@ fn entering_a_floor_without_the_ring_warns_like_the_original() {
 
 #[test]
 fn a_ring_loses_exactly_one_durability_per_battle() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let mut p = hero(18, Some((375, 10)));
     p.equipment.push(Equipped {
         slot: 1,
@@ -140,7 +140,7 @@ fn a_ring_loses_exactly_one_durability_per_battle() {
 
 #[test]
 fn luyen_nguc_mobs_give_double_exp() {
-    let cat = Catalog::builtin();
+    let cat = Catalog::measured();
     let sp = cat
         .spawns
         .iter()
@@ -171,7 +171,7 @@ fn luyen_nguc_mobs_give_double_exp() {
 /// không đổi.
 #[test]
 fn xu_percent_scales_the_win_xu_and_gold_points_on_a_floor_only() {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     let sp = cat.spawns.iter().find(|s| s.map == 18).unwrap().clone();
     let mut mob = cat.mob(sp.mob).unwrap().clone();
     mob.xu = 100;
@@ -209,7 +209,7 @@ fn xu_percent_scales_the_win_xu_and_gold_points_on_a_floor_only() {
 #[test]
 fn band_drop_percent_changes_only_the_level_band_of_floor_mobs() {
     use crate::ground::{expect, Rates};
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     let ln = cat.spawns.iter().find(|s| s.map == 18).unwrap().mob;
     let outside = cat
         .spawns
@@ -252,7 +252,7 @@ fn band_drop_percent_changes_only_the_level_band_of_floor_mobs() {
 #[test]
 fn own_drop_bands_replace_the_level_band_for_floor_mobs_only() {
     use crate::ground::{expect, roll, DropBand, DropRoll, Rates};
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::measured();
     let ln = cat.spawns.iter().find(|s| s.map == 18).unwrap().mob;
     let outside = cat
         .spawns

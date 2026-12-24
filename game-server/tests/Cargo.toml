@@ -9,7 +9,8 @@ autotests = false
 
 [dependencies]
 game-protocol = { workspace = true, features = ["io"] }
-game-core.workspace = true
+# `test-data`: bản world.toml cũ cho test đo đạc (`Catalog::measured`).
+game-core = { workspace = true, features = ["test-data"] }
 # `fail-points`: chặn lần ghi sứ quân của `MemoryStore` trong `clan_busy_tcp.rs`.
 game-storage = { workspace = true, features = ["fail-points"] }
 game-server.workspace = true
