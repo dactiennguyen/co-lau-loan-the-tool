@@ -23,6 +23,9 @@ CMD ["npm", "run", "dev", "--", "--hostname", "0.0.0.0", "--port", "3000"]
 FROM deps AS build
 COPY --chown=node:node . .
 ARG NEXT_PUBLIC_SITE_URL=""
+# Link tải và link cộng đồng không còn nhúng lúc build: quản trị đặt ở trang quản trị › Hệ thống › Trang web (README.md). Bảy
+# ARG từ NEXT_PUBLIC_IOS_URL tới NEXT_PUBLIC_FACEBOOK_URL chỉ còn để nhận --build-arg mà CI vẫn truyền; không đưa vào ENV
+# nên bản build không đọc.
 ARG NEXT_PUBLIC_IOS_URL=""
 ARG NEXT_PUBLIC_ANDROID_URL=""
 ARG NEXT_PUBLIC_DOWNLOAD_URL=""
@@ -35,13 +38,6 @@ ARG NEXT_PUBLIC_CONTACT_EMAIL=""
 ENV NEXT_TELEMETRY_DISABLED=1 \
     NEXT_STANDALONE=1 \
     NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL \
-    NEXT_PUBLIC_IOS_URL=$NEXT_PUBLIC_IOS_URL \
-    NEXT_PUBLIC_ANDROID_URL=$NEXT_PUBLIC_ANDROID_URL \
-    NEXT_PUBLIC_DOWNLOAD_URL=$NEXT_PUBLIC_DOWNLOAD_URL \
-    NEXT_PUBLIC_PC_URL=$NEXT_PUBLIC_PC_URL \
-    NEXT_PUBLIC_MAC_URL=$NEXT_PUBLIC_MAC_URL \
-    NEXT_PUBLIC_ZALO_URL=$NEXT_PUBLIC_ZALO_URL \
-    NEXT_PUBLIC_FACEBOOK_URL=$NEXT_PUBLIC_FACEBOOK_URL \
     NEXT_PUBLIC_CONTACT_EMAIL=$NEXT_PUBLIC_CONTACT_EMAIL
 RUN npm run build
 # server.js của standalone không tự phát public/ và .next/static: chép vào cạnh nó.

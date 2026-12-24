@@ -6,7 +6,7 @@ export interface SiteRules {
   register: boolean
   /** Tắt: trang web ẩn mọi nút tải game và mục Tải game. */
   downloads: boolean
-  /** Link tải từng nền tảng; trống: trang web dùng link của bản build. */
+  /** Link tải từng nền tảng; trống: nút đó trên web ghi "Sắp ra mắt". */
   android_url: string
   ios_url: string
   pc_url: string

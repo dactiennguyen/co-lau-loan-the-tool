@@ -198,7 +198,7 @@ hết được lượt đặt lại trong ngày của tài khoản người khá
 ## Cài đặt trang web
 
 `GET /api/v1/site` trả mục cấu hình `site` đang chạy ([site.md](site.md)): `login`, `register`, `downloads` (bật tắt Đăng
-nhập, Đăng ký, mục tải game), link tải bốn nền tảng (trống: web dùng link của bản build), `zalo` và `facebook`
+nhập, Đăng ký, mục tải game), link tải bốn nền tảng (trống: nút ghi "Sắp ra mắt"), `zalo` và `facebook`
 (`{show, url}`), `notice` (hộp thông báo `{title, text, url}` hay `null`). Không cần đăng nhập, không tính vào giới hạn request. Đây là đường dẫn
 duy nhất cho cache: `Cache-Control: public, max-age=30`; trang web (Next) đọc ở phía server và giữ bản đọc được 30 giây.
 

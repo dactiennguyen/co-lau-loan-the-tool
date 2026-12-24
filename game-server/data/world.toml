@@ -931,7 +931,8 @@ look_price = 50          # giá mỗi lần đổi ngoại hình; 0 là miễn p
 
 # Trang web (docs/rules/site.md): bật tắt đăng nhập, đăng ký và mục tải game, link tải từng nền tảng, link cộng đồng, hộp
 # thông báo khi vào trang chủ. Trang web đọc qua GET /api/v1/site và giữ bản đọc được 30 giây. Trang quản trị sửa được (khoá
-# site, Hệ thống › Trang web). Link phải là https://; để trống thì trang web dùng link của bản build (NEXT_PUBLIC_*).
+# site, Hệ thống › Trang web). Link phải là https://. Link tải để trống thì nút đó ghi "Sắp ra mắt";
+# link Zalo, Facebook để trống thì kênh đó không hiện.
 [site]
 login = true             # false: ẩn Đăng nhập trên web, API từ chối đăng nhập mới
 register = true          # false: ẩn Đăng ký trên web, API từ chối đăng ký (đăng ký trong game không theo công tắc này)

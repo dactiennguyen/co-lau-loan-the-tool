@@ -28,23 +28,17 @@ Biến môi trường (đều không bắt buộc):
 
 | Biến | Dùng cho |
 |---|---|
-| `NEXT_PUBLIC_IOS_URL` | link nút iOS; không đặt thì dùng `IOS_URL` trong `src/lib/game.ts` (đang trống: chưa có app iOS của bundle id mới); trống hay `none` thì nút ghi "Sắp ra mắt" |
-| `NEXT_PUBLIC_ANDROID_URL` | link nút Google Play (trống thì dùng `NEXT_PUBLIC_DOWNLOAD_URL` nếu có) |
-| `NEXT_PUBLIC_PC_URL` | link nút Windows PC |
-| `NEXT_PUBLIC_MAC_URL` | link nút macOS |
-| `NEXT_PUBLIC_ZALO_URL` | link nhóm Zalo (kênh cộng đồng chính); trống thì dùng link mặc định trong `src/lib/game.ts` |
-| `NEXT_PUBLIC_FACEBOOK_URL` | link trang Facebook; trống thì dùng link mặc định trong `src/lib/game.ts` |
 | `NEXT_PUBLIC_CONTACT_EMAIL` | email liên hệ trên trang `/chinh-sach-rieng-tu` và `/chinh-sach-rieng-tu/cam-nang` (chính sách của app Cẩm nang, link trên Google Play); trống thì trang chỉ ghi các kênh cộng đồng có link |
 | `NEXT_PUBLIC_SITE_URL` | địa chỉ trang (ví dụ `https://thapnhisuquan.com`), để ảnh chia sẻ Open Graph có URL tuyệt đối |
 | `PUBLIC_API_UPSTREAM` | nơi `next.config.ts` chuyển `/api/:path*` tới (API công khai của game-server). `npm run dev` mặc định `http://127.0.0.1:7781`; bản build chỉ chuyển khi đặt biến lúc build (trên máy chủ Caddy chuyển `/api/*` thẳng tới server, không qua Next) |
 
-Nút tải chưa có link thì ghi "Sắp ra mắt" và không bấm được; kênh cộng đồng chưa có link thì không hiện. Biến `NEXT_PUBLIC_*` được nhúng lúc `npm run build`, đổi link phải build lại.
+Biến `NEXT_PUBLIC_*` được nhúng lúc `npm run build`, đổi thì phải build lại. Link tải và link cộng đồng **không** đặt bằng biến môi trường nữa (các biến `NEXT_PUBLIC_IOS_URL`, `NEXT_PUBLIC_ANDROID_URL`, `NEXT_PUBLIC_DOWNLOAD_URL`, `NEXT_PUBLIC_PC_URL`, `NEXT_PUBLIC_MAC_URL`, `NEXT_PUBLIC_ZALO_URL`, `NEXT_PUBLIC_FACEBOOK_URL` không còn được đọc; CI còn truyền cũng không sao): quản trị đặt ở trang quản trị, mục dưới.
 
 ### Cài đặt từ trang quản trị
 
-Quản trị đổi được lúc chạy, không build lại (trang quản trị › Hệ thống › Trang web, `game-server/docs/rules/site.md`): bật tắt Đăng nhập, Đăng ký, mục tải game; link tải Android, iOS, Windows, macOS; hiện hay ẩn và link của nhóm Zalo, trang Facebook; hộp thông báo nổi giữa màn hình khi vào trang chủ (`NoticeModal`, mỗi lần mở trang hiện một lần). Link đặt ở trang quản trị thay link `NEXT_PUBLIC_*`; để trống thì dùng link của bản build.
+Quản trị đổi được lúc chạy, không build lại (trang quản trị › Hệ thống › Trang web, `game-server/docs/rules/site.md`): bật tắt Đăng nhập, Đăng ký, mục tải game; link tải Android, iOS, Windows, macOS; hiện hay ẩn và link của nhóm Zalo, trang Facebook; hộp thông báo nổi giữa màn hình khi vào trang chủ (`NoticeModal`, mỗi lần mở trang hiện một lần). Link tải nào để trống thì nút đó ghi "Sắp ra mắt" và không bấm được; link Zalo, Facebook để trống thì kênh đó không hiện.
 
-- `src/lib/siteServer.ts` (`getSite`, `use cache`): server của Next gọi `GET /api/v1/site` tới `PUBLIC_API_UPSTREAM` **lúc chạy** (compose đặt `http://game-server:7781`), giữ bản đọc được 30 giây rồi làm mới ở nền. Không gọi được (lúc build, game-server tắt) thì dùng bản mặc định: mọi thứ mở, link của bản build, không thông báo.
+- `src/lib/siteServer.ts` (`getSite`, `use cache`): server của Next gọi `GET /api/v1/site` tới `PUBLIC_API_UPSTREAM` **lúc chạy** (compose đặt `http://game-server:7781`), giữ bản đọc được 30 giây rồi làm mới ở nền. Không gọi được (lúc build, game-server tắt) thì dùng bản mặc định: mọi thứ mở, nút tải nào cũng ghi "Sắp ra mắt", cộng đồng dùng link dự phòng trong `src/lib/game.ts`, không thông báo.
 - `src/lib/site.ts`: kiểu `Site`, `siteFrom` (đọc response, link chỉ nhận `https://`), dùng được ở cả server và trình duyệt.
 - `src/app/layout.tsx` đưa bản đọc được vào `SiteProvider`; thành phần chạy trong trình duyệt đọc bằng `useSite()` (`SiteNav`, `StoreButtons`, `SocialLinks`, `NoticeModal`, các form), thành phần server gọi thẳng `getSite()` (`GetBar`, `Download`, `Faq`, trang `/dang-nhap`, `/dang-ky`).
 - Đóng Đăng nhập hay Đăng ký: trang tương ứng thay form bằng lời báo, các nút dẫn tới đó biến mất; API cũng từ chối (403).

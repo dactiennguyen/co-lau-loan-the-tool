@@ -11,8 +11,8 @@ pub const NOTICE_TITLE_MAX: usize = 60;
 /// Số ký tự nhiều nhất của lời trong hộp thông báo.
 pub const NOTICE_MAX: usize = 300;
 
-/// Sửa lúc chạy bằng khoá `site` của trang quản trị (`tuning::SITE`). Không khai `[site]`: mọi thứ mở, link lấy theo bản
-/// build của trang web, không có thông báo.
+/// Sửa lúc chạy bằng khoá `site` của trang quản trị (`tuning::SITE`). Không khai `[site]`: mọi thứ mở, chưa có link nào
+/// (nút tải ghi "Sắp ra mắt", không hiện Zalo, Facebook), không có thông báo.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct SiteRules {
@@ -22,21 +22,21 @@ pub struct SiteRules {
     pub register: bool,
     /// Tắt: trang web ẩn mọi nút tải game và mục Tải game.
     pub downloads: bool,
-    /// Link tải Android. Trống: dùng link của bản build trang web (`NEXT_PUBLIC_ANDROID_URL`).
+    /// Link tải Android. Trống: nút Android trên web ghi "Sắp ra mắt", không bấm được.
     pub android_url: String,
-    /// Link tải iOS (TestFlight hay App Store). Trống: dùng link của bản build trang web.
+    /// Link tải iOS (TestFlight hay App Store). Trống: nút ghi "Sắp ra mắt".
     pub ios_url: String,
-    /// Link tải bản Windows. Trống: dùng link của bản build trang web.
+    /// Link tải bản Windows. Trống: nút ghi "Sắp ra mắt".
     pub pc_url: String,
-    /// Link tải bản macOS. Trống: dùng link của bản build trang web.
+    /// Link tải bản macOS. Trống: nút ghi "Sắp ra mắt".
     pub mac_url: String,
     /// Hiện link nhóm Zalo.
     pub zalo_show: bool,
-    /// Link nhóm Zalo. Trống: dùng link của bản build trang web.
+    /// Link nhóm Zalo. Trống: trang web không hiện nhóm Zalo, như khi tắt `zalo_show`.
     pub zalo_url: String,
     /// Hiện link trang Facebook.
     pub facebook_show: bool,
-    /// Link trang Facebook. Trống: dùng link của bản build trang web.
+    /// Link trang Facebook. Trống: trang web không hiện Facebook.
     pub facebook_url: String,
     /// Hiện hộp thông báo (modal) khi người chơi vào trang chủ, mỗi lần mở trang một lần.
     pub notice_show: bool,

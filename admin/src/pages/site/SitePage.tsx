@@ -27,7 +27,9 @@ const PLATFORMS: { key: SiteUrlKey; label: string; placeholder: string }[] = [
 /** Màu của hộp thông báo trên web (`.notice-box` trong web/src/app/globals.css). */
 const WEB_NOTICE = { box: '#0e282b', gold: '#fbcd62', title: '#ffe9a8', text: '#fff6dc', ink: '#132526', edge: 'rgba(255, 233, 168, 0.55)' }
 
-const EMPTY_LINK = 'Để trống thì trang web dùng link có sẵn trong bản web đang chạy'
+/** Lời dưới ô link tải, link cộng đồng: ô trống thì trang web làm gì. */
+const SOON = 'Đang trống: nút này trên web ghi "Sắp ra mắt", không bấm được'
+const HIDDEN = 'Đang trống: trang web không hiện kênh này'
 
 /** Một phần của trang: tiêu đề và các ô. */
 function Part({ title, children }: { title: string; children: ReactNode }) {
@@ -44,13 +46,14 @@ function UrlField({
   value,
   onChange,
   placeholder,
-  extra = EMPTY_LINK,
+  extra,
   disabled,
 }: {
   label: string
   value: string
   onChange: (v: string) => void
   placeholder: string
+  /** Lời dưới ô khi link hợp lệ (ô có lỗi thì hiện lỗi). */
   extra?: string
   disabled?: boolean
 }) {
@@ -76,7 +79,9 @@ function UrlField({
 function NoticePreview({ r }: { r: SiteRules }) {
   const notice = shownNotice(r)
   if (!notice) return <Typography.Text type="secondary">Trang web đang không hiện thông báo.</Typography.Text>
-  const button = r.notice_url && !urlProblem(r.notice_url) ? 'Xem chi tiết' : r.zalo_show ? 'Vào nhóm Zalo' : undefined
+  // Như web: có link thì Xem chi tiết; không thì dẫn vào nhóm Zalo khi nhóm đang hiện và có link.
+  const zalo = r.zalo_show && r.zalo_url !== '' && !urlProblem(r.zalo_url)
+  const button = r.notice_url && !urlProblem(r.notice_url) ? 'Xem chi tiết' : zalo ? 'Vào nhóm Zalo' : undefined
   return (
     <div
       style={{
@@ -148,6 +153,7 @@ export function SitePage() {
                         value={r[p.key]}
                         onChange={(v) => set((d) => void (d[p.key] = v))}
                         placeholder={p.placeholder}
+                        extra={r[p.key] ? undefined : SOON}
                         disabled={!r.downloads}
                       />
                     </Col>
@@ -161,7 +167,14 @@ export function SitePage() {
                     <Form.Item label="Hiện nhóm Zalo">
                       <Switch checked={r.zalo_show} onChange={(v) => set((d) => void (d.zalo_show = v))} checkedChildren="Hiện" unCheckedChildren="Ẩn" aria-label="Hiện nhóm Zalo" />
                     </Form.Item>
-                    <UrlField label="Link nhóm Zalo" value={r.zalo_url} onChange={(v) => set((d) => void (d.zalo_url = v))} placeholder="https://zalo.me/g/…" disabled={!r.zalo_show} />
+                    <UrlField
+                      label="Link nhóm Zalo"
+                      value={r.zalo_url}
+                      onChange={(v) => set((d) => void (d.zalo_url = v))}
+                      placeholder="https://zalo.me/g/…"
+                      extra={r.zalo_url ? undefined : HIDDEN}
+                      disabled={!r.zalo_show}
+                    />
                   </Col>
                   <Col xs={24} lg={12}>
                     <Form.Item label="Hiện trang Facebook">
@@ -178,6 +191,7 @@ export function SitePage() {
                       value={r.facebook_url}
                       onChange={(v) => set((d) => void (d.facebook_url = v))}
                       placeholder="https://www.facebook.com/…"
+                      extra={r.facebook_url ? undefined : HIDDEN}
                       disabled={!r.facebook_show}
                     />
                   </Col>
@@ -217,7 +231,7 @@ export function SitePage() {
                       value={r.notice_url}
                       onChange={(v) => set((d) => void (d.notice_url = v))}
                       placeholder="https://…"
-                      extra="Có link thì nút ghi Xem chi tiết. Để trống thì nút dẫn vào nhóm Zalo; nhóm Zalo đang ẩn thì hộp chỉ có nút Đóng"
+                      extra="Có link thì nút ghi Xem chi tiết. Để trống thì nút dẫn vào nhóm Zalo; nhóm Zalo đang ẩn hay chưa có link thì hộp chỉ có nút Đóng"
                     />
                   </Col>
                   <Col xs={24} lg={12}>

@@ -12,43 +12,30 @@ export const GAME = {
 };
 
 /**
- * Link mời TestFlight của app iOS. Trống: chưa có app của bundle id mới (com.thapnhi.suquan.vn.org) trên App Store Connect, nút iOS
- * ghi "Sắp ra mắt". `NEXT_PUBLIC_IOS_URL` đặt thì thay link này.
- */
-export const IOS_URL = "";
-
-const iosUrl = process.env.NEXT_PUBLIC_IOS_URL || IOS_URL;
-
-/**
- * Nút tải theo nền tảng. Mỗi link đặt bằng biến môi trường lúc build; trống thì nút ghi "Sắp ra mắt" và không bấm được.
- * `NEXT_PUBLIC_DOWNLOAD_URL` (biến cũ) vẫn dùng làm link Android. Riêng iOS có link mặc định `IOS_URL`; trống hay đặt `none` thì iOS không có
- * link (web dev: chưa có bản iOS dev).
+ * Bốn nút tải theo nền tảng. Link của từng nút do quản trị đặt ở trang quản trị › Hệ thống › Trang web (lib/site.ts); nền
+ * tảng chưa có link thì nút ghi "Sắp ra mắt" và không bấm được. Bản build của web không mang link tải nào.
  */
 export type PlatformKey = "ios" | "android" | "pc" | "mac";
-export const PLATFORMS: { key: PlatformKey; top: string; name: string; url: string }[] = [
-  { key: "ios", top: "Tải về iOS qua", name: "TestFlight", url: iosUrl === "none" ? "" : iosUrl },
-  {
-    key: "android",
-    top: "Tải về trên",
-    name: "Google Play",
-    url: process.env.NEXT_PUBLIC_ANDROID_URL ?? process.env.NEXT_PUBLIC_DOWNLOAD_URL ?? "",
-  },
-  { key: "pc", top: "Tải xuống", name: "Windows PC", url: process.env.NEXT_PUBLIC_PC_URL ?? "" },
-  { key: "mac", top: "Tải xuống cho", name: "macOS", url: process.env.NEXT_PUBLIC_MAC_URL ?? "" },
+export const PLATFORMS: { key: PlatformKey; top: string; name: string }[] = [
+  { key: "ios", top: "Tải về iOS qua", name: "TestFlight" },
+  { key: "android", top: "Tải về trên", name: "Google Play" },
+  { key: "pc", top: "Tải xuống", name: "Windows PC" },
+  { key: "mac", top: "Tải xuống cho", name: "macOS" },
 ];
 
-/** Nhóm Zalo của game: kênh cộng đồng chính (đăng tin, mã quà). `NEXT_PUBLIC_ZALO_URL` đặt thì thay link này. */
+/**
+ * Link cộng đồng dự phòng, chỉ dùng khi trang không đọc được cài đặt của quản trị (game-server tắt): lúc đó người chơi vẫn
+ * cần một chỗ để hỏi. Bình thường link và việc hiện hay ẩn theo trang quản trị › Hệ thống › Trang web; ô link để trống thì kênh
+ * đó không hiện. Đổi link ở đây thì đổi cả `[site]` trong game-server/data/world.toml.
+ */
 export const ZALO_URL = "https://zalo.me/g/5srpns85fsdwmrxpvw1m";
-
-/** Trang Facebook của game. `NEXT_PUBLIC_FACEBOOK_URL` đặt thì thay link này. */
 export const FACEBOOK_URL = "https://www.facebook.com/profile.php?id=61597261376428";
 
 export type SocialKey = "zalo" | "facebook";
-/** Zalo đứng đầu: kênh ưu tiên. */
+/** Zalo đứng đầu: kênh ưu tiên. `url` là link dự phòng nói trên. */
 export const SOCIALS: { key: SocialKey; name: string; url: string }[] = [
-  // `||`, không `??`: CI truyền chuỗi rỗng khi biến của repo chưa đặt.
-  { key: "zalo", name: "Nhóm Zalo", url: process.env.NEXT_PUBLIC_ZALO_URL || ZALO_URL },
-  { key: "facebook", name: "Facebook", url: process.env.NEXT_PUBLIC_FACEBOOK_URL || FACEBOOK_URL },
+  { key: "zalo", name: "Nhóm Zalo", url: ZALO_URL },
+  { key: "facebook", name: "Facebook", url: FACEBOOK_URL },
 ];
 
 /**

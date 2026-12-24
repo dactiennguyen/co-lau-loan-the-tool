@@ -27,7 +27,7 @@ fn the_world_announces_the_open_beta_and_names_the_community_links() {
     assert_eq!(r.notice(), Some(("OPEN BETA", "Mở cửa lúc 12h ngày 27/12")));
     assert!(r.zalo_show && r.zalo_url.starts_with("https://zalo.me/"));
     assert!(r.facebook_show && r.facebook_url.starts_with("https://www.facebook.com/"));
-    // Link tải để trống: trang web dùng link của bản build.
+    // Link tải để trống: nút tải trên web ghi "Sắp ra mắt" tới khi quản trị điền.
     for url in [&r.android_url, &r.ios_url, &r.pc_url, &r.mac_url] {
         assert!(url.is_empty());
     }

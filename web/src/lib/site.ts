@@ -20,13 +20,16 @@ export type Site = {
   notice: { title: string; text: string; url: string } | null;
 };
 
-/** Không đọc được API (game-server tắt, lúc build): mọi thứ mở, link theo bản build, không có thông báo. */
+/**
+ * Không đọc được API (game-server tắt, lúc build): mọi thứ mở, nút tải nào cũng ghi "Sắp ra mắt" (chưa biết link), cộng đồng
+ * dùng link dự phòng của `game.ts`, không có thông báo.
+ */
 export const DEFAULT_SITE: Site = {
   login: true,
   register: true,
   downloads: true,
-  platforms: PLATFORMS,
-  socials: SOCIALS.filter((s) => s.url),
+  platforms: PLATFORMS.map((p) => ({ ...p, url: "" })),
+  socials: SOCIALS,
   notice: null,
 };
 
@@ -52,7 +55,10 @@ export function safeUrl(v: unknown): string {
 const flag = (v: unknown, fallback: boolean) => (typeof v === "boolean" ? v : fallback);
 const obj = (v: unknown): Record<string, unknown> => (typeof v === "object" && v !== null ? (v as Record<string, unknown>) : {});
 
-/** Đọc `data` của `GET /api/v1/site`. Trường thiếu hay sai kiểu thì lấy theo `DEFAULT_SITE`; link trống thì dùng link của bản build. */
+/**
+ * Đọc `data` của `GET /api/v1/site`. Công tắc thiếu hay sai kiểu thì coi như bật. Link là đúng link quản trị đặt: link tải
+ * trống (hay không hợp lệ) thì nút ghi "Sắp ra mắt", link Zalo, Facebook trống thì kênh đó không hiện.
+ */
 export function siteFrom(data: unknown): Site {
   const d = obj(data);
   const urls: Record<PlatformKey, unknown> = { android: d.androidUrl, ios: d.iosUrl, pc: d.pcUrl, mac: d.macUrl };
@@ -63,10 +69,10 @@ export function siteFrom(data: unknown): Site {
     login: flag(d.login, DEFAULT_SITE.login),
     register: flag(d.register, DEFAULT_SITE.register),
     downloads: flag(d.downloads, DEFAULT_SITE.downloads),
-    platforms: PLATFORMS.map((p) => ({ ...p, url: safeUrl(urls[p.key]) || p.url })),
+    platforms: PLATFORMS.map((p) => ({ ...p, url: safeUrl(urls[p.key]) })),
     socials: SOCIALS.flatMap((s) => {
       const c = obj(d[s.key]);
-      const url = safeUrl(c.url) || s.url;
+      const url = safeUrl(c.url);
       return flag(c.show, true) && url ? [{ ...s, url }] : [];
     }),
     notice: title ? { title, text: line(noticeIn.text, NOTICE_MAX), url: safeUrl(noticeIn.url) } : null,

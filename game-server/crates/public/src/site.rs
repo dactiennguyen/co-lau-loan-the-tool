@@ -21,7 +21,7 @@ pub const SITE_CACHE_SECS: u32 = 30;
 #[derive(Serialize)]
 struct LinkOut {
     show: bool,
-    /// Trống: trang web dùng link của bản build.
+    /// Trống: trang web không hiện kênh này.
     url: String,
 }
 
@@ -40,7 +40,7 @@ pub(crate) struct SiteOut {
     login: bool,
     register: bool,
     downloads: bool,
-    /// Link tải từng nền tảng; trống: trang web dùng link của bản build.
+    /// Link tải từng nền tảng; trống: nút đó trên web ghi "Sắp ra mắt".
     android_url: String,
     ios_url: String,
     pc_url: String,

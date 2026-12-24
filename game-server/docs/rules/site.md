@@ -17,9 +17,9 @@ Luật thuần ở `crates/core/src/site/` (`config.rs` khoá `[site]` và kiể
 | `login` | `true` | `false`: trang web ẩn Đăng nhập, `POST /account/login` trả 403 "Đăng nhập trên web đang tạm đóng". Phiên đã đăng nhập vẫn dùng tới khi hết hạn (xem tài khoản, đổi mật khẩu). Đăng nhập trong game không đổi |
 | `register` | `true` | `false`: trang web ẩn Đăng ký, `POST /account/register` trả 403 "Đăng ký trên web đang tạm đóng". Đăng ký trong game không theo công tắc này (chặn đăng ký trong game: [register-guard.md](register-guard.md)) |
 | `downloads` | `true` | `false`: trang web ẩn mọi nút tải game; phần cuối trang chủ chỉ còn lời mời vào cộng đồng |
-| `android_url`, `ios_url`, `pc_url`, `mac_url` | trống | Link nút tải của từng nền tảng. Trống: trang web dùng link của bản build (`NEXT_PUBLIC_*`, `web/README.md`); bản build cũng không có link thì nút ghi "Sắp ra mắt" |
+| `android_url`, `ios_url`, `pc_url`, `mac_url` | trống | Link nút tải của từng nền tảng. Trống: nút đó ghi "Sắp ra mắt" và không bấm được. Trang web không còn lấy link tải từ biến `NEXT_PUBLIC_*` lúc build |
 | `zalo_show`, `facebook_show` | `true` | `false`: trang web không hiện kênh đó ở đâu cả (chân trang, phần cộng đồng, nút "Vào nhóm Zalo") |
-| `zalo_url`, `facebook_url` | link nhóm và trang của game | Trống: trang web dùng link của bản build |
+| `zalo_url`, `facebook_url` | link nhóm và trang của game | Trống: trang web không hiện kênh đó, như khi tắt công tắc |
 | `notice_show` | `true` | Hiện hộp thông báo (modal) khi người chơi vào trang chủ |
 | `notice_title` | `OPEN BETA` | Tiêu đề lớn của hộp, tối đa 60 ký tự. Trống hay chỉ có khoảng trắng thì hộp không hiện |
 | `notice_text` | `Mở cửa lúc 12h ngày 27/12` | Lời dưới tiêu đề: một đoạn, tối đa 300 ký tự; trống được |
@@ -67,8 +67,8 @@ nút Đóng, nút X, Esc hay bấm ra ngoài; khi hộp mở, trang phía sau kh
   bản; quá 30 giây thì lượt xem kế tiếp vẫn nhận bản cũ ngay và Next làm mới ở nền. Vì vậy bản sửa lên web sau khoảng nửa
   phút, và game-server chỉ nhận vài lần hỏi mỗi phút dù trang có bao nhiêu lượt xem. Tab đang mở sẵn giữ trang cũ tối đa 5
   phút khi bấm chuyển trang trong web; tải lại trang thì thấy ngay.
-- API tắt hay trả lỗi (kể cả lúc `next build`): trang web dùng bản mặc định (mọi thứ mở, link của bản build, không thông
-  báo) và 30 giây sau thử lại.
+- API tắt hay trả lỗi (kể cả lúc `next build`): trang web dùng bản mặc định (mọi thứ mở, nút tải nào cũng ghi "Sắp ra
+  mắt", Zalo và Facebook dùng link dự phòng trong `web/src/lib/game.ts`, không thông báo) và 30 giây sau thử lại.
 - Mỗi trang được dựng sẵn lúc `next build` với bản mặc định (lúc đó chưa có game-server) và chỉ làm mới khi có lượt xem.
   Kiểm tra sức khoẻ của container web (`web/Dockerfile`) gọi mọi trang 10 giây một lần, nên sau khi container lên chừng nửa
   phút mọi trang đã theo cài đặt của quản trị, và trang ít người xem cũng không bị cũ.
