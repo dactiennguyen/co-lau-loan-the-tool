@@ -142,7 +142,7 @@ export const SOURCE_LABELS: Record<string, string> = {
   giftcode: 'Mã quà tặng',
   gold_bar: 'Thanh vàng',
   activity: 'Điểm năng động',
-  donate: 'Ủng hộ',
+  donate: 'Nạp Kim',
   referral: 'Mã giới thiệu',
   duel: 'Phần thưởng khiêu chiến',
   clan: 'Sứ quân',

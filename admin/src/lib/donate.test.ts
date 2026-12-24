@@ -107,7 +107,7 @@ test('memo: đúng một {username}, ít nhất 2 chữ hay số trước nó', 
 
 test('rulesProblems: như server', () => {
   assert.deepEqual(rulesProblems(RULES), [])
-  assert.ok(rulesProblems({ ...RULES, bank: { ...RULES.bank, bin: '' } }).some((p) => p.includes('Bật ủng hộ')))
+  assert.ok(rulesProblems({ ...RULES, bank: { ...RULES.bank, bin: '' } }).some((p) => p.includes('Bật Nạp Kim')))
   assert.deepEqual(rulesProblems({ ...RULES, enabled: false, bank: { ...RULES.bank, bin: '', account_number: '' } }), [])
   assert.ok(rulesProblems({ ...RULES, bank: { ...RULES.bank, bin: '97042' } }).length)
   assert.ok(rulesProblems({ ...RULES, presets: [5_000] }).length)

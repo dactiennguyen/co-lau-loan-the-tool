@@ -41,7 +41,7 @@ namespace Games.UI.Specs
         public const string Trough = "ui/x1/hud_bar_trough";
         public const string BarPrestige = "ui/x1/bar_prestige";
         public const string BarExp = "ui/x1/hud_bar_exp";
-        /// <summary>Icon Kim (tiền Lượng của game gốc, <c>m-gold</c>): đồng vàng chữ K của bản làm lại [project đặt, 09/12].</summary>
+        /// <summary>Icon Kim (tiền Lượng của game gốc, <c>m-gold</c>): viên kim cương xanh của bản làm lại [project đặt, 09/12].</summary>
         public const string Gold = "unclassified/m-kim";
         public const string Xu = "unclassified/m-xu";
         public const string MoneyBox = "ui/x1/box_money";

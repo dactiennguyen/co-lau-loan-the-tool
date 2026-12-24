@@ -1583,7 +1583,7 @@ const LABELS: Record<ConfigKey, string> = {
   level_exp: "Bảng EXP lên cấp",
   market: "Chợ trời",
   alerts: "Cảnh báo bất thường",
-  donate: "Donate",
+  donate: "Nạp Kim",
   battle: "Luật trận",
   character: "Chỉ số nhân vật",
   auto: "Giờ tự động",
@@ -1628,8 +1628,8 @@ saved.smith = [{ id: 3, at: now - 80 * H, actor: "token", note: "Tăng đá tố
 saved.smith[0].value = { ...(defaults.smith as SmithRules), upgrade_stones: 12 };
 // Nhiệm vụ hằng ngày: bản sửa lỗi lúc khởi động, đang chạy mặc định.
 saved.daily = [{ id: 5, at: now - 60 * H, actor: "quantri", note: null, reset: false, value: defaults.daily }];
-// Ủng hộ: chủ game đã mở và điền ngân hàng ở trang quản trị.
-saved.donate = [{ id: 7, at: now - 20 * H, actor: "quantri", note: "Mở ủng hộ, tài khoản MB", reset: false, value: DONATE_SAMPLE }];
+// Nạp Kim: chủ game đã mở và điền ngân hàng ở trang quản trị.
+saved.donate = [{ id: 7, at: now - 20 * H, actor: "quantri", note: "Mở Nạp Kim, tài khoản MB", reset: false, value: DONATE_SAMPLE }];
 const invalidKeys: Partial<Record<ConfigKey, string[]>> = { daily: ["daily: món 912 không có trong [[item]]"] };
 /** Dấu world.toml của từng dòng (`base_hash` trên server): "now" world.toml đang nạp, "old" world.toml cũ, null không có. */
 const bases: Record<number, "now" | "old" | null> = { 2: "now", 4: "now", 5: "now", 6: "old", 3: null, 7: "now" };

@@ -1,5 +1,5 @@
-//! Cửa sổ Donate trong game (`docs/rules/donate.md#nút-donate-trong-game`): trả thông tin chuyển khoản của tài khoản đang
-//! chơi. Chỉ đọc cấu hình; tiền tới thì webhook ghi nhận như donate trên web.
+//! Cửa sổ Nạp Kim trong game (`docs/rules/donate.md#nút-nạp-kim-trong-game`): trả thông tin chuyển khoản và tỉ lệ Kim của
+//! tài khoản đang chơi. Chỉ đọc; tiền tới thì webhook ghi nhận.
 
 use crate::packets::donate::info_body;
 use crate::prelude::*;
@@ -15,6 +15,12 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
         return bad_layout(w, "DonateInfo").await;
     }
     let user = conn.user.as_deref().unwrap_or_default();
-    let body = info_body(&shared.cat().donate, user);
+    let rules = shared.cat().donate.clone();
+    let promo = if rules.open() {
+        crate::donate::offer(shared, &rules, user, common::time::now_ms()).await
+    } else {
+        None
+    };
+    let body = info_body(&rules, user, promo.as_ref());
     send(w, s2c::DONATE_INFO, &body).await
 }

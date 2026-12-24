@@ -49,11 +49,11 @@ const kim = (v: number) => <Kim v={v} />
 const TOP_COLUMNS: TableColumnsType<ReferralTop> = [
   { title: 'Người giới thiệu', key: 'name', render: (_, t) => <Person id={t.inviterId} name={t.name} /> },
   { title: 'Đã mời', dataIndex: 'invited', align: 'right', render: count },
-  { title: 'Người được mời donate', dataIndex: 'amount', align: 'right', render: money },
+  { title: 'Người được mời đã nạp', dataIndex: 'amount', align: 'right', render: money },
   { title: 'Kim đã nhận', dataIndex: 'kim', align: 'right', render: kim },
 ]
 
-/** Donate › Mã giới thiệu: tỉ lệ và điều kiện (khoá `referral`), số liệu, ai nhập mã của ai. */
+/** Nạp Kim › Mã giới thiệu: tỉ lệ và điều kiện (khoá `referral`), số liệu, ai nhập mã của ai. */
 export function ReferralPage() {
   const cfg = useConfigDraft<ReferralRules>('referral')
   const stats = useReferralStats()
@@ -63,7 +63,7 @@ export function ReferralPage() {
     <Space orientation="vertical" size={16} style={{ width: '100%' }}>
       <RulesShell
         cfg={cfg}
-        intro="Mỗi nhân vật có một mã 6 chữ cái. Người mới nhập mã của bạn bè ở Phúc lợi trong game hoặc trên web. Mỗi lần họ donate, hai bên nhận thêm Kim."
+        intro="Mỗi nhân vật có một mã 6 chữ cái. Người mới nhập mã của bạn bè ở Phúc lợi trong game hoặc trên web. Mỗi lần họ nạp Kim, hai bên nhận thêm Kim."
       >
         {(r) => {
           const set = (fn: (d: ReferralRules) => void) => mutate(cfg, fn)
@@ -75,7 +75,7 @@ export function ReferralPage() {
               </Form.Item>
               <Row gutter={[32, 0]}>
                 <Col>
-                  <Form.Item label="Người giới thiệu nhận" extra="% số Kim gốc của lần donate, không tính khuyến mại">
+                  <Form.Item label="Người giới thiệu nhận" extra="% số Kim gốc của lần nạp, không tính khuyến mại">
                     <Percent label="Người giới thiệu nhận" value={r.percent} onChange={(v) => set((d) => void (d.percent = v))} />
                   </Form.Item>
                 </Col>
@@ -86,7 +86,7 @@ export function ReferralPage() {
                 </Col>
               </Row>
               {s && (
-                <Form.Item label="Thử với số tiền" extra="Phần lẻ dưới 1 Kim cộng dồn sang lần donate sau">
+                <Form.Item label="Thử với số tiền" extra="Phần lẻ dưới 1 Kim cộng dồn sang lần nạp sau">
                   <Space wrap size={12}>
                     <IntInput max={1_000_000_000} step={10_000} width={150} suffix="đ" value={sample} onChange={setSample} aria-label="Số tiền thử" />
                     <Typography.Text>
@@ -135,7 +135,7 @@ export function ReferralPage() {
         {[
           { title: 'Đã nhập mã', value: s?.links, icon: <TeamOutlined />, tone: BRAND.info },
           { title: 'Người giới thiệu', value: s?.inviters, icon: <ShareAltOutlined />, tone: BRAND.success },
-          { title: 'Donate được tính', value: s && vnd(s.amount), icon: <BankOutlined />, tone: BRAND.primary },
+          { title: 'Tiền nạp được tính', value: s && vnd(s.amount), icon: <BankOutlined />, tone: BRAND.primary },
           { title: 'Kim đã tặng', value: s && s.inviterKim + s.inviteeKim, icon: <GiftOutlined />, tone: GAME.currency.kim },
         ].map((c) => (
           <Col key={c.title} xs={12} xl={6}>
@@ -165,7 +165,7 @@ function Links() {
     { title: 'Người nhập mã', key: 'invitee', render: (_, r) => <Person id={r.inviteeId} name={r.inviteeName} /> },
     { title: 'Người giới thiệu', key: 'inviter', render: (_, r) => <Person id={r.inviterId} name={r.inviterName} /> },
     { title: 'Mã', dataIndex: 'code', render: (v: string) => <Typography.Text code>{v}</Typography.Text> },
-    { title: 'Lần donate', dataIndex: 'donations', align: 'right', render: count },
+    { title: 'Lần nạp', dataIndex: 'donations', align: 'right', render: count },
     { title: 'Tiền', dataIndex: 'amount', align: 'right', render: money },
     { title: 'Kim người giới thiệu', dataIndex: 'inviterKim', align: 'right', render: kim },
     { title: 'Kim người nhập mã', dataIndex: 'inviteeKim', align: 'right', render: kim },
@@ -178,7 +178,7 @@ function Links() {
       render: (_, r) => (
         <Popconfirm
           title={`Gỡ người giới thiệu của ${r.inviteeName}?`}
-          description="Các lần donate sau không thưởng nữa. Kim đã tặng giữ nguyên."
+          description="Các lần nạp sau không thưởng nữa. Kim đã tặng giữ nguyên."
           okText="Gỡ"
           cancelText="Thôi"
           onConfirm={() => remove.mutateAsync(r.inviteeId).catch(() => undefined)}

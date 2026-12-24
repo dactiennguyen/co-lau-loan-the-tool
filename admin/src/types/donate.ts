@@ -176,7 +176,7 @@ export interface MilestonesPage {
   offset: number
 }
 
-/** Nút Donate trong game, bật riêng từng nền tảng (`core::donate::GameButton`). */
+/** Nút Nạp Kim trong game, bật riêng từng nền tảng (`core::donate::GameButton`). */
 export interface GameButton {
   android: boolean
   ios: boolean
@@ -206,7 +206,7 @@ export interface DonateRules {
    * luôn qua thư. Server trước 13/12 không có: luôn gửi thư.
    */
   via_mail?: boolean
-  /** Nút Donate trong game (server trước 14/12 không có: ẩn hết). */
+  /** Nút Nạp Kim trong game (server trước 14/12 không có: ẩn hết). */
   game_button?: GameButton
 }
 

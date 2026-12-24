@@ -17,7 +17,7 @@ namespace Games.UI.Specs
         public static class Round
         {
             public const string Mail = "ui/btn_mail", Topup = "ui/btn_topup", Menu = "unclassified/iconmenu", Map = "ui/btn_map";
-            // Project đặt 14/12 (chủ game chọn): nút Donate, docs/app/hud-windows.md#nút-donate
+            // Project đặt 14/12 (chủ game chọn): nút Nạp Kim, docs/app/hud-windows.md#nút-nạp-kim
             public const string Donate = "ui/btn_donate";
             public const float MailX = 718, TopupX = 768, MenuX = 818, MapX = 868;
             public const float Y = 14, Size = 44;
@@ -82,7 +82,7 @@ namespace Games.UI.Specs
         {
             public const float RoundSize = 38;
             public static readonly Rect Mail = new Rect(262, 50, RoundSize, RoundSize);   // D (62, 72) trong cụm; ẩn nút nạp thì dời lên NoTopupLift
-            // Bên trái Thư là khung máu (tới x ≈ 252) nên dọc đặt nút Donate ngay dưới Thư (hàng icon bắt đầu y 85); có nút Nạp thì
+            // Bên trái Thư là khung máu (tới x ≈ 252) nên dọc đặt nút Nạp Kim ngay dưới Thư (hàng icon bắt đầu y 85); có nút Nạp thì
             // cụm không dời lên, dưới Thư hết chỗ: đứng bên phải nút Nạp ở tầng trên.
             public static readonly Rect Donate = new Rect(262, 44, RoundSize, RoundSize), DonateWithTopup = new Rect(331, 4, RoundSize, RoundSize);
             public static readonly Rect Topup = new Rect(289, 4, RoundSize, RoundSize);   // E (89, 118): tầng trên

@@ -110,7 +110,7 @@ namespace Games.UI.Specs
         public const float MoneyIconX = 6, MoneyTextGap = 3, MoneySize = 16;
 
         /// <summary>Icon tiền <c>sqh.E</c> m-xu 21 × 20, <c>sqh.D</c> m-gold 29 × 18.</summary>
-        public static readonly Vector2 XuIcon = new Vector2(21, 20), GoldIcon = new Vector2(21, 21);     // gốc m-gold 29 × 18; đồng Kim tròn, cỡ như Xu
+        public static readonly Vector2 XuIcon = new Vector2(21, 20), GoldIcon = new Vector2(21, 21);     // gốc m-gold 29 × 18; viên kim cương Kim, cỡ như Xu
 
         /// <summary>
         /// Icon sau chữ "Giá mua: N" ở x + rộng chữ + 2 (1.2.0 <c>com.g.a.sqm.a2</c> 0x28455bc: <c>sqdr.b(Batch, loại, x + w + 2, y)</c>,

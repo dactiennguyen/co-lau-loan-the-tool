@@ -305,7 +305,7 @@ fn the_builtin_rules_are_off_and_valid() {
     assert!(out.is_empty(), "{out:?}");
 }
 
-/// Nút Donate trong game: mặc định tắt hết, chỉ hiện ở nền tảng bật và khi donate đang mở (có ngân hàng).
+/// Nút Nạp Kim trong game: mặc định tắt hết, chỉ hiện ở nền tảng bật và khi donate đang mở (có ngân hàng).
 #[test]
 fn the_game_button_follows_the_platform_switches_while_donate_is_open() {
     assert_eq!(rules().button_mask(), 0, "mặc định tắt");
@@ -381,7 +381,7 @@ fn bad_rules_are_reported() {
     cat.donate.bank = BankInfo::default();
     let mut out = Vec::new();
     problems(&cat, &mut out);
-    assert!(out.iter().any(|l| l.contains("bật ủng hộ cần")), "{out:?}");
+    assert!(out.iter().any(|l| l.contains("bật Nạp Kim cần")), "{out:?}");
 }
 
 #[test]

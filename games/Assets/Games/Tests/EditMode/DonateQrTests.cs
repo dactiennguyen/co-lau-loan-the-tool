@@ -4,7 +4,7 @@ using NUnit.Framework;
 
 namespace Games.Tests
 {
-    /// <summary>Phần lõi của cửa sổ Donate: gói hỏi, số tiền, mã VietQR và mã QR (docs/app/hud-windows.md#nút-donate).</summary>
+    /// <summary>Phần lõi của cửa sổ Nạp Kim: gói hỏi, số tiền, mã VietQR và mã QR (docs/app/hud-windows.md#nút-nạp-kim).</summary>
     public class DonateQrTests
     {
         [Test]

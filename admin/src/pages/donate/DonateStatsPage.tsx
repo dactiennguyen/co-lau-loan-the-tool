@@ -173,7 +173,7 @@ export function DonateStatsPage() {
 
       <Card
         size="small"
-        title={`Tiền ủng hộ đã gửi quà mỗi ${s?.bucket === 'month' ? 'tháng' : 'ngày'}`}
+        title={`Tiền nạp đã gửi Kim mỗi ${s?.bucket === 'month' ? 'tháng' : 'ngày'}`}
         loading={q.isLoading}
       >
         {data.some((d) => d.count) ? (
@@ -231,7 +231,7 @@ export function DonateStatsPage() {
         </Typography.Text>
       </Card>
 
-      <Card size="small" title="Người ủng hộ nhiều nhất (khoảng chọn)" loading={q.isLoading}>
+      <Card size="small" title="Người nạp nhiều nhất (khoảng chọn)" loading={q.isLoading}>
         <Table
           rowKey="username"
           size="small"

@@ -1,10 +1,11 @@
-# Ủng hộ (donate)
+# Nạp Kim (donate)
 
-Người chơi chuyển khoản ủng hộ qua VietQR ở trang web `/donate` (phải đăng nhập; trên web gọi là "Donate"). Ngân hàng báo giao dịch qua
-SieuThiCode (webhook), server ghi lại và cộng Kim thẳng vào nhân vật (mặc định), hay gửi thư cảm ơn kèm Kim vào
-[hòm thư](mail.md) khi bật `via_mail`. **Trang web chỉ
-nói "Donate", không nói Kim và không hiện lịch sử donate**: `/donate/config` và `/donate/mine` không có tỉ lệ hay số Kim, chỉ thư trong game và
-trang quản trị có. Luồng lấy mẫu từ phần nạp tiền của project ola (`/Volumes/D/ola`), không có trong game gốc.
+Người chơi nạp Kim bằng chuyển khoản VietQR trong cửa sổ **Nạp Kim** của game ([mục dưới](#nút-nạp-kim-trong-game)). Ngân hàng báo
+giao dịch qua SieuThiCode (webhook), server ghi lại và cộng Kim thẳng vào nhân vật (mặc định), hay gửi thư kèm Kim vào
+[hòm thư](mail.md) khi bật `via_mail`. Trong mã, database và đường webhook tính năng vẫn tên `donate` (bảng `donations`), chỉ chữ người
+chơi và quản trị thấy là "Nạp Kim" [chủ game 24/12: bỏ Donate, đổi thành Nạp Kim; trước đó cửa sổ không nói Kim]. Trang web `/donate`
+đã bỏ 23/12; hai API web của nó vẫn còn ([Trang web](#trang-web)). Luồng lấy mẫu từ phần nạp tiền của project ola
+(`/Volumes/D/ola`), không có trong game gốc.
 
 Luật thuần ở `crates/core/src/donate/` (cấu hình, nội dung chuyển khoản, quyết định, tính Kim, thư); ghi và gửi ở
 `crates/server/src/donate.rs`; lưu trữ ở `crates/storage/src/donate.rs` (bảng `donations`, migration 0055; cột `promo` và
@@ -110,11 +111,12 @@ khoản. `game_server::donate::gate()` là khoá chung trong process: webhook gi
 giao dịch, Gán và Gửi lại của trang quản trị cũng vậy (`quote_for` và `credit` đòi có `Gate`). Hai giao dịch cùng tài
 khoản tới cùng lúc vì thế không cùng ăn đợt lần đầu và không bỏ sót mốc.
 
-## Nút Donate trong game
+## Nút Nạp Kim trong game
 
-[chủ game 14/12] Nút trái tim cạnh nút Thư trên HUD; bấm thì mở cửa sổ Donate ngay trong game: chọn số tiền, mã VietQR, số tài
-khoản và nội dung chuyển khoản kèm nút Chép. Tiền tới thì ghi nhận như donate trên web (webhook). Cửa sổ không nói tới Kim hay
-khuyến mại, như trang web.
+[chủ game 14/12, đổi 24/12] Nút tròn Nạp Kim cạnh nút Thư trên HUD (và mục Nạp Kim trong Menu); bấm thì mở cửa sổ Nạp Kim ngay trong
+game: chọn số tiền (mỗi mức ghi số Kim nhận được, mức có tặng thêm mang nhãn "+N%") hay tự nhập (số Kim hiện ngay dưới ô), mã VietQR,
+số tài khoản và nội dung chuyển khoản kèm nút Chép; dưới mã ghi "Nhận N Kim" (có % thêm thì ghi kèm), lời trên cùng ghi đợt khuyến mại
+đang được hay tỉ lệ `1.000 đ = N Kim` và các bậc thưởng. Tiền tới thì webhook ghi nhận.
 
 - `[donate.game_button]` bật riêng `android`, `ios`, `pc` (Windows, macOS), mặc định tắt. Sửa ở Donate › Cài đặt › Nhận tiền của
   trang quản trị. Cấu hình lưu trước 14/12 không có mục này vẫn đọc được (coi như tắt hết).
@@ -123,12 +125,16 @@ khuyến mại, như trang web.
   lúc vào game khi khác 0, và cho mọi người online mỗi lần quản trị lưu khoá `donate` (0 là ẩn). Client chọn bit theo bản đang chạy;
   chưa nhận gói thì ẩn. Không đổi giao thức: client cũ bỏ qua gói, client mới với server cũ không có nút.
 - Gói C2S 261 DonateInfo (rỗng) → S2C 262 DonateInfo: ngân hàng, nội dung đã điền tên tài khoản, mức tối thiểu, bước, tối đa, các mức
-  gợi ý; donate đang đóng thì chỉ `u8 0`. Client hỏi mỗi lần mở cửa sổ, và hỏi lại khi nhận DonateButton lúc đang mở (quản trị vừa lưu),
+  gợi ý, rồi đuôi Kim: `u32 kim_per_thousand, u8 n × {u64 min_amount, u16 percent}` (bậc thưởng), `u16 %, str tên` của đợt khuyến mại
+  tài khoản đang được lúc hỏi (`donate::best_promo`, bỏ đợt `first_only` đã nạp trong đợt; 0 và rỗng khi không có). Client tính Kim như
+  `quote` (mức cao hơn giữa bậc và đợt, không cộng dồn); số thật vẫn tính lúc tiền tới. Đuôi thêm sau, không đổi giao thức: client cũ bỏ
+  qua byte thừa, client mới gặp server cũ (không có đuôi) thì không ghi Kim. Donate đang đóng thì chỉ `u8 0`. Client hỏi mỗi lần mở cửa sổ, và hỏi lại khi nhận DonateButton lúc đang mở (quản trị vừa lưu),
   nên không giữ số tài khoản cũ. Chỉ hỏi sau khi nhận DonateButton khác 0, nên không gửi gói lạ tới server cũ.
-- Lời trong cửa sổ [chủ game 14/12]: donate tự nguyện, cảm ơn, tiền dùng để phát triển game lâu dài.
+- Lời trong cửa sổ: cách nạp (chuyển đúng số tiền và nội dung, Kim tự cộng sau ít phút), rồi đợt khuyến mại hay tỉ lệ, rồi các bậc
+  thưởng có % cao hơn đợt khuyến mại (bậc thấp hơn không bao giờ thắng nên không ghi).
 - Mã QR do client tự dựng (`Core/Donate/VietQr.cs`, `QrCode.cs`), không gọi dịch vụ ngoài. Nội dung trong mã bỏ dấu tiếng Việt; server so
   nội dung cũng bỏ dấu.
-- Deploy: server, admin, rồi bản game mới.
+- Deploy: server, admin, rồi bản game mới. Icon: `ui/btn_donate` (nút tròn), `unclassified/i-donate` (Menu).
 
 ## Nội dung chuyển khoản
 
@@ -211,6 +217,9 @@ có) → `docker-compose.yml` chuyển vào container. Đăng ký webhook ở Si
 `https://thapnhisuquan.com/api/v1/donate/webhook/sieuthicode`, header `signature` = khoá đang dùng.
 
 ## Trang web
+
+Web đã bỏ trang và nút Donate (23/12, chủ game); hai API dưới vẫn còn trên server nhưng web không gọi. Phần mô tả trang bên dưới là
+của bản cũ.
 
 | Method, đường dẫn | `data` |
 |---|---|

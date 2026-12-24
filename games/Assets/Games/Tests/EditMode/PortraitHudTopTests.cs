@@ -118,7 +118,7 @@ namespace Games.Tests
                 Assert.AreEqual(ClusterPortrait.Zone.Box.y - ClusterPortrait.NoTopupLift, Top("Zone"), 0.01f);
                 Assert.AreEqual(-ClusterPortrait.RowLift, Top("QuickRow"), 0.01f);
                 Assert.IsFalse(root.Find("Topup").gameObject.activeSelf);
-                // Nút Donate: dưới Thư, không chạm hàng icon; có nút Nạp thì bên phải nút Nạp (docs/app/hud-windows.md#nút-donate).
+                // Nút Nạp Kim: dưới Thư, không chạm hàng icon; có nút Nạp thì bên phải nút Nạp (docs/app/hud-windows.md#nút-nạp-kim).
                 Assert.AreEqual(ClusterPortrait.Donate.y, Top("Donate"), 0.01f);
                 Assert.GreaterOrEqual(ClusterPortrait.Donate.y, ClusterPortrait.Mail.yMax - ClusterPortrait.NoTopupLift);
                 Assert.LessOrEqual(ClusterPortrait.Donate.yMax, ClusterPortrait.Row.IconY - ClusterPortrait.RowLift);

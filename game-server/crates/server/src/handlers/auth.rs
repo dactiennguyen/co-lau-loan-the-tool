@@ -478,7 +478,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             super::spend::enter(w, shared, conn, &p).await?;
             super::snow::enter(w, shared, conn, &p).await?;
             super::clan::arrived(w, shared, c.id, &others).await?;
-            // Nút Donate (docs/rules/donate.md#nút-donate-trong-game): không nhận là ẩn, nên chỉ gửi khi có nền tảng hiện nút.
+            // Nút Nạp Kim (docs/rules/donate.md#nút-nạp-kim-trong-game): không nhận là ẩn, nên chỉ gửi khi có nền tảng hiện nút.
             let donate = shared.cat().donate.clone();
             if donate.button_mask() != 0 {
                 let body = crate::packets::donate::button_body(&donate);

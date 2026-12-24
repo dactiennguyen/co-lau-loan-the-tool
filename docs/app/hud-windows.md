@@ -260,15 +260,15 @@ Theo [checklist 02](checklist/02-transition-hud.md#sửa-bước-4). Số đều
   Menu (BXH lùi vào cột 2), nút + cạnh Xu và Xu khóa ở Bản thân, tab "Nạp đầu" của Phúc lợi; đập trứng thiếu Xu chỉ báo
   "Bạn không đủ Xu để đập trứng" (`ItemActionSpec.OpenFee.NoXuNoTopUpText`) thay cho câu hỏi nạp. Lệnh dev `nap` vẫn mở được cửa sổ;
   mock (`Editor/UiMock.Hud.cs`) bật cờ để so với game gốc.
-- <a id="nút-donate"></a>**Nút Donate (project, 14/12, game gốc không có):** nút tròn `ui/btn_donate` (vẽ bằng `design/icon-art/tay.py`, trên
-  vòng và nền xanh của nút Chức năng), chỉ hiện khi `HudState.DonateButton` (server bật cho nền tảng đang chạy, gói
-  DonateButton: [luật](../../game-server/docs/rules/donate.md#nút-donate-trong-game)). Ngang: đứng ô của nút Nạp (768), Thư về
-  chỗ gốc 718 (`HudLogic.TopUpSlotTaken`); nếu nút Nạp cũng hiện thì Donate sang bên trái Thư (668). Menu: mục Donate (`i-donate`) ở nhóm
-  Thương quán, chỗ của Nạp Kim, hiện cùng điều kiện với nút. Dọc: bên trái Thư là khung máu nên đứng ngay dưới Thư (262, 44); có nút Nạp thì bên phải nút Nạp (331, 4). Bấm
-  (nhấc tay mới tính, khác các nút cùng cụm) thì mở cửa sổ Donate (`DonateWindow`, số đo `HudDonateSpec`): lời trên cùng (tự nguyện, cảm ơn như trang web, tiền dùng để phát triển game), các mức gợi ý, ô nhập số
-  khác (dưới mức tối thiểu hay sai bước thì dòng nhắc đỏ và ẩn mã), mã VietQR dựng trên máy, ngân hàng, số tài khoản, chủ, nội dung,
+- <a id="nút-nạp-kim"></a>**Nút Nạp Kim (project, 14/12, đổi tên từ Donate 24/12, game gốc không có):** nút tròn `ui/btn_donate` (viên Kim `m-kim` vẽ lại
+  cho nét, dấu cộng đỏ góc trên phải như nút Nạp; đế vàng của nút Nạp, lòng bớt vàng; `design/icon-art/nap_kim.py`), chỉ hiện khi `HudState.DonateButton` (server bật cho nền tảng đang chạy, gói
+  DonateButton: [luật](../../game-server/docs/rules/donate.md#nút-nạp-kim-trong-game)). Ngang: đứng ô của nút Nạp (768), Thư về
+  chỗ gốc 718 (`HudLogic.TopUpSlotTaken`); nếu nút Nạp cũng hiện thì nút này sang bên trái Thư (668). Menu: mục Nạp Kim (`i-donate`, cùng viên Kim và dấu cộng, không đế) ở nhóm
+  Thương quán, hiện cùng điều kiện với nút; khi hiện thì mục Nạp Kim trong ứng dụng (IAP, cùng tên) không hiện. Dọc: bên trái Thư là khung máu nên đứng ngay dưới Thư (262, 44); có nút Nạp thì bên phải nút Nạp (331, 4). Bấm
+  (nhấc tay mới tính, khác các nút cùng cụm) thì mở cửa sổ Nạp Kim (`DonateWindow`, số đo `HudDonateSpec`): lời trên cùng (cách nạp; đợt khuyến mại đang được hay tỉ lệ Kim; rồi các mốc tặng thêm cao hơn đợt khuyến mại, từ thấp lên cao, nối nhau tới hết bề ngang thì xuống dòng), các mức gợi ý (mỗi thẻ ghi số tiền và số Kim kèm viên Kim `m-kim`; mức có tặng thêm thì nhãn đỏ "+N%" ở góc trên phải), ô nhập số
+  khác (dưới mức tối thiểu hay sai bước thì dòng nhắc đỏ và ẩn mã; số hợp lệ thì dòng nhắc thành "Nhận N [Kim] (tặng X%)" ngay dưới ô), mã VietQR dựng trên máy, dưới mã số tiền và "Nhận N [Kim]" (`DonateInfo.Kim`: % tặng là của đợt khuyến mại nếu cao hơn mốc, không thì của mốc, giống `quote` của server; theo đuôi Kim của gói DonateInfo; server cũ không gửi thì không ghi Kim, không nhãn %), ngân hàng, số tài khoản, chủ, nội dung,
   nút Chép; nút Lưu ảnh QR (`PhotoSaver`: Android, iOS vào thư viện ảnh, máy tính vào Pictures/ThapNhiSuQuan; Android 7–9 và iOS hỏi
-  quyền lần đầu). Ngang hai cột 650 × 464 (cao thêm khi quá 6 mức), dọc xếp chồng rộng 460. Quản trị lưu cấu hình lúc đang mở: hỏi lại server,
+  quyền lần đầu). Ngang hai cột 650 × 484 (cao thêm khi quá 6 mức hay lời trên cùng nhiều dòng; lời đo bề ngang chữ để xếp bậc thưởng và đếm dòng ngắt), dọc xếp chồng rộng 460. Quản trị lưu cấu hình lúc đang mở: hỏi lại server,
   giữ số tiền đang chọn; tắt nút thì đóng. Offline luôn ẩn. Mock `hud-donate`, `hud-donate-menu`, `hud-donate-window`, `hud-donate-typed`.
 - <a id="mũi-tên-ô-khu"></a>**Mũi tên ô Khu** (xác minh lần 2, 01/12): `sqfq.j()` (0x39304c0, giả lập) = `sqae.a().o() == null &&
   !sqai.a(sqm.b(), squd.d)`. `com.mh.ad.sqai.a(sqm, mã)` (0x2241acc) = `sqm != null && sqm.a(mã)`; `com.mh.ad.sqm.a(int)` (0x21eea9c,

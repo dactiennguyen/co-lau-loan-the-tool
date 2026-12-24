@@ -937,7 +937,7 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             s2c::DEVICE_CHECK,
             device_check_body(false, game_core::device::RECHECK_SECS),
         ),
-        // Nút Donate trên HUD (docs/rules/donate.md#nút-donate-trong-game).
+        // Nút Nạp Kim trên HUD (docs/rules/donate.md#nút-nạp-kim-trong-game).
         (
             "s2c",
             "DonateButton",
@@ -949,13 +949,13 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             "s2c",
             "DonateInfo",
             s2c::DONATE_INFO,
-            donate_info_body(&donate_button_sample(), "tester_01"),
+            donate_info_body(&donate_button_sample(), "tester_01", Some(&donate_promo_sample())),
         ),
         (
             "s2c",
             "DonateInfo(closed)",
             s2c::DONATE_INFO,
-            donate_info_body(&game_core::donate::DonateRules::default(), "tester_01"),
+            donate_info_body(&game_core::donate::DonateRules::default(), "tester_01", None),
         ),
         // Mã giới thiệu (docs/rules/referral.md#gói).
         (
@@ -3450,7 +3450,7 @@ fn referral_sample(enabled: bool) -> crate::referral::View {
 }
 
 fn donate_button_sample() -> game_core::donate::DonateRules {
-    use game_core::donate::{BankInfo, DonateRules, GameButton};
+    use game_core::donate::{BankInfo, BonusTier, DonateRules, GameButton};
     DonateRules {
         enabled: true,
         bank: BankInfo {
@@ -3464,7 +3464,22 @@ fn donate_button_sample() -> game_core::donate::DonateRules {
             ios: false,
             pc: true,
         },
+        bonus: vec![BonusTier {
+            min_amount: 500_000,
+            percent: 10,
+        }],
         ..DonateRules::default()
+    }
+}
+
+/// Đợt khuyến mại mẫu của DonateInfo: 30%.
+fn donate_promo_sample() -> game_core::donate::Promo {
+    game_core::donate::Promo {
+        name: "Mừng khai mở".into(),
+        start: 1,
+        end: 2,
+        percent: 30,
+        first_only: false,
     }
 }
 

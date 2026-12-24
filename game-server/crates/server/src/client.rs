@@ -109,7 +109,7 @@ pub mod referral {
     pub use crate::packets::referral::client::*;
 }
 
-/// Nút Donate trên HUD (DonateButton; docs/rules/donate.md#nút-donate-trong-game).
+/// Nút Nạp Kim trên HUD (DonateButton; docs/rules/donate.md#nút-nạp-kim-trong-game).
 pub mod donate {
     pub use crate::packets::donate::client::*;
 }

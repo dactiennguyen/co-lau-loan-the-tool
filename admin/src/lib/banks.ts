@@ -1,5 +1,5 @@
 // Ngân hàng Việt Nam có mã VietQR (BIN 6 số của NAPAS), chép theo /Volumes/D/ola/admin/src/lib/banks.ts. Ô chọn ngân
-// hàng của cài đặt Ủng hộ; ngân hàng không có ở đây thì gõ mã BIN tay.
+// hàng của cài đặt Nạp Kim; ngân hàng không có ở đây thì gõ mã BIN tay.
 
 export interface VietQrBank {
   bin: string

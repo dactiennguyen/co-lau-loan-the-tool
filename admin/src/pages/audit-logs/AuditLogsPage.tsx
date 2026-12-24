@@ -72,7 +72,7 @@ const ACTION_GROUPS = [
   { value: 'config.level_mail.', label: 'Cấu hình: Quà lên cấp' },
   { value: 'config.luyen_nguc.', label: 'Cấu hình: Luyện Ngục' },
   { value: 'config.market.', label: 'Cấu hình: Chợ trời' },
-  { value: 'config.donate.', label: 'Cấu hình: Donate' },
+  { value: 'config.donate.', label: 'Cấu hình: Nạp Kim' },
   { value: 'config.referral.', label: 'Cấu hình: Mã giới thiệu' },
   { value: 'config.gold_bar.', label: 'Cấu hình: Thanh vàng' },
   { value: 'config.alerts.', label: 'Cấu hình: Ngưỡng cảnh báo' },

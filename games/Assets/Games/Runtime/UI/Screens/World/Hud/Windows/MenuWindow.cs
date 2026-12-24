@@ -46,12 +46,13 @@ namespace Games.UI.Screens
             return true;
         }
 
-        /// <summary>Nhóm Thương quán: Nạp Kim và Donate chỉ có mặt khi đang bật (docs/app/hud-windows.md#nút-donate).</summary>
+        /// <summary>Nhóm Thương quán: Nạp Kim bằng mã QR (docs/app/hud-windows.md#nút-nạp-kim) khi server bật; không thì Nạp Kim
+        /// trong ứng dụng khi bật. Hai mục cùng tên nên chỉ có một.</summary>
         (string icon, string label, Action open)[] ShopItems()
         {
             var items = new List<(string, string, Action)> { (MenuSpec.Market, L.T("menu.item.market"), Host.Market) };
-            if (Hud.State.TopUp.Enabled) items.Add((HudClusterSpec.Round.Topup, L.T("menu.item.topup"), Host.TopUp));
             if (Hud.State.DonateButton) items.Add((MenuSpec.Donate, L.T("menu.item.donate"), Host.Donate));
+            else if (Hud.State.TopUp.Enabled) items.Add((HudClusterSpec.Round.Topup, L.T("menu.item.topup"), Host.TopUp));
             items.Add((MenuSpec.Ranking, L.T("menu.item.ranking"), Host.Ranking));
             return items.ToArray();
         }

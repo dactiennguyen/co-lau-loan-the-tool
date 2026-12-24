@@ -4,7 +4,7 @@ using NUnit.Framework;
 
 namespace Games.Tests
 {
-    /// <summary>Vector byte của nút Donate (S2C 261 DonateButton; game-server/docs/rules/donate.md#nút-donate-trong-game).</summary>
+    /// <summary>Vector byte của nút Nạp Kim (S2C 261 DonateButton; game-server/docs/rules/donate.md#nút-nạp-kim-trong-game).</summary>
     public partial class NetVectorTests
     {
         static readonly string[] DonateCovered = { "s2c DonateButton", "c2s DonateInfo", "s2c DonateInfo", "s2c DonateInfo(closed)" };
@@ -22,6 +22,12 @@ namespace Games.Tests
                 (info.Bank, info.Bin, info.AccountNumber, info.AccountName, info.Memo));
             Assert.AreEqual((10_000L, 1_000L, 1_000_000_000L), (info.Min, info.Step, info.Max));
             CollectionAssert.AreEqual(new[] { 20_000L, 50_000, 100_000, 200_000, 500_000, 1_000_000 }, info.Presets);
+            // Đuôi Kim: 1 Kim mỗi 1.000 đ, bậc 500.000 đ thêm 10 %, đợt "Mừng khai mở" 30 % (cao hơn bậc nên luôn thắng).
+            Assert.IsTrue(info.HasKim);
+            Assert.AreEqual(1L, info.KimPerThousand);
+            CollectionAssert.AreEqual(new[] { (500_000L, 10) }, info.Bonus);
+            Assert.AreEqual((30, "Mừng khai mở"), (info.PromoPercent, info.PromoName));
+            Assert.AreEqual((26L, 1_300L), (info.Kim(20_000), info.Kim(1_000_000)));
             Assert.IsNull(DonateInfo.Read(V("s2c DonateInfo(closed)", Opcodes.S2C.DonateInfo).Bytes));
         }
     }

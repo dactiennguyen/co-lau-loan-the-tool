@@ -92,6 +92,24 @@ pub async fn quote_for(
     Ok(donate::quote(r, amount, at, |i| used.contains(&i)))
 }
 
+/// Đợt khuyến mại `username` được nếu nạp lúc `now` (cửa sổ Nạp Kim ghi số Kim theo đợt này). Không cần [`Gate`]: chỉ để
+/// hiện, Kim thật tính lúc tiền tới. Lỗi database thì coi như không có đợt (hiện ít hơn chứ không hứa nhiều hơn).
+pub async fn offer(
+    shared: &Shared,
+    r: &DonateRules,
+    username: &str,
+    now: u64,
+) -> Option<donate::Promo> {
+    let used = match used_promos(shared, r, Some(username), now, u64::MAX).await {
+        Ok(used) => used,
+        Err(e) => {
+            tracing::warn!("[nạp kim] không đọc được giao dịch của {username}: {e:?}");
+            return None;
+        }
+    };
+    donate::best_promo(r, now, |i| used.contains(&i)).cloned()
+}
+
 /// Ghi một giao dịch ngân hàng báo về và gửi quà nếu đủ điều kiện. `None` khi giao dịch không có mã (bỏ qua). Báo lại
 /// giao dịch đã ghi thì không ghi thêm; dòng còn dở (`processing`, `failed`) thì gửi lại.
 pub async fn receive(shared: &Shared, tx: BankTx) -> Result<Option<Donation>, StoreError> {

@@ -86,11 +86,10 @@ function WebhookCard({
     <Card size="small">
       <Space orientation="vertical" size={10} style={{ width: '100%' }}>
         <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
-          Người chơi chuyển khoản trên trang web với nội dung có tên tài khoản (mẫu ở tab Cài đặt). SieuThiCode báo biến
+          Người chơi mở cửa sổ Nạp Kim trong game và chuyển khoản với nội dung có tên tài khoản (mẫu ở tab Cài đặt). SieuThiCode báo biến
           động số dư về webhook, server ghi giao dịch rồi cộng Kim thẳng (hay gửi thư cảm ơn kèm Kim, theo tab Cài đặt) cho nhân
           vật của tài khoản khớp. Giao
           dịch không khớp, dưới mức hay nhận lúc đang tắt nằm ở <b>Cần xem</b>: chọn người nhận rồi Gửi quà, hay Bỏ qua.
-          Trang web không bao giờ nhắc tới Kim.
         </Typography.Paragraph>
         {webhook === false && (
           <Alert
@@ -119,7 +118,7 @@ function WebhookCard({
               </Tag>
             )}
           </Descriptions.Item>
-          <Descriptions.Item label="Ủng hộ trên web">
+          <Descriptions.Item label="Nạp Kim">
             {enabled == null ? (
               '—'
             ) : (
@@ -237,7 +236,7 @@ function AssignModal({ d, onClose }: { d: DonationOut | null; onClose: () => voi
               title={
                 below
                   ? 'Giao dịch dưới mức tối thiểu: gửi tay vẫn tính Kim theo tỉ lệ hiện tại.'
-                  : 'Giao dịch nhận lúc đang tắt ủng hộ: gửi tay tính Kim theo cài đặt hiện tại.'
+                  : 'Giao dịch nhận lúc đang tắt Nạp Kim: gửi tay tính Kim theo cài đặt hiện tại.'
               }
             />
           )}
@@ -267,7 +266,7 @@ function AssignModal({ d, onClose }: { d: DonationOut | null; onClose: () => voi
             label="Kim gửi"
             extra={
               auto
-                ? `Để trống: tính theo cài đặt đang chạy, ${formatCount(auto.kim)} Kim${auto.bonusPercent ? ` (gồm thưởng ${auto.bonusPercent}%${auto.promo ? `, đợt ${auto.promo}` : ''})` : ''}${auto.promo && rules.data?.promos?.some((p) => p.name === auto.promo && p.first_only) ? '; tài khoản đã ủng hộ trong đợt thì ít hơn' : ''}.`
+                ? `Để trống: tính theo cài đặt đang chạy, ${formatCount(auto.kim)} Kim${auto.bonusPercent ? ` (gồm thưởng ${auto.bonusPercent}%${auto.promo ? `, đợt ${auto.promo}` : ''})` : ''}${auto.promo && rules.data?.promos?.some((p) => p.name === auto.promo && p.first_only) ? '; tài khoản đã nạp trong đợt thì ít hơn' : ''}.`
                 : 'Để trống: tính theo cài đặt đang chạy.'
             }
           >

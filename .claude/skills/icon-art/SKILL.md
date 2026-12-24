@@ -236,6 +236,7 @@ python3.13 icon.py install JOB LẦN Ô skill:K:I         # ô I (0–8) của s
 ## Bài học (thêm tiếp vào đây)
 
 Góp ý của chủ game:
+- Icon có tiền của game (Nạp Kim): vẽ đúng viên tiền đang dùng (`m-kim` kim cương xanh lơ), đưa ảnh đó cho Codex làm mẫu (`-i`) và không qua `grade()` hay tô tay. Đá tự nghĩ ra bị chê "không giống kim cương trong game"; chủ game chọn chỉ viên Kim + dấu cộng như nút Nạp (`design/icon-art/nap_kim.py`), lòng nút vàng thì bớt rực.
 - Icon màu nhạt nhìn mờ ở cỡ 96 (Phi Vũ): màu đậm ở vùng tối, viền đậm.
 - "1 màu quá": màu chính khoảng 70 %, thêm 1–2 màu nhấn.
 - Hình cho UI nhỏ phải đơn giản, đọc ra ngay. Huy hiệu tròn nhiều hoạ tiết và rồng đã bị chê.

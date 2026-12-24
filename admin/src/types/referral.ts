@@ -1,7 +1,7 @@
 /** Mã giới thiệu (khoá `referral`, `[referral]` của world.toml, `core::referral::ReferralRules`). */
 export interface ReferralRules {
   enabled: boolean
-  /** % Kim gốc của mỗi lần donate mà người giới thiệu nhận. */
+  /** % Kim gốc của mỗi lần nạp Kim mà người giới thiệu nhận. */
   percent: number
   /** % Kim gốc mà người nhập mã nhận thêm. */
   invitee_percent: number
@@ -26,7 +26,7 @@ export interface ReferralOut {
   code: string
   /** Lúc nhập mã, ms Unix. */
   at: number
-  /** Số lần donate được thưởng và tổng tiền (đồng). */
+  /** Số lần nạp được thưởng và tổng tiền (đồng). */
   donations: number
   amount: number
   inviterKim: number

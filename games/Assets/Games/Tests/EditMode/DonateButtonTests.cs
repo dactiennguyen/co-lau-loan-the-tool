@@ -9,7 +9,7 @@ using UnityEngine.UI;
 
 namespace Games.Tests
 {
-    /// <summary>Nút Donate trên HUD (docs/app/hud-windows.md#nút-donate): công tắc từng nền tảng của server, chỗ đứng, bấm.</summary>
+    /// <summary>Nút Nạp Kim trên HUD (docs/app/hud-windows.md#nút-nạp-kim): công tắc từng nền tảng của server, chỗ đứng, bấm.</summary>
     public class DonateButtonTests
     {
         [Test]

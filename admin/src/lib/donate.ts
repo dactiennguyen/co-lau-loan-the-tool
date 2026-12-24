@@ -136,7 +136,7 @@ export function tabProblems(r: DonateRules): Record<DonateTab, string[]> {
   if (b.bin && !/^\d{6}$/.test(b.bin)) out.receive.push('Mã BIN là 6 chữ số (ví dụ 970422)')
   if (b.account_number && (b.account_number.length > ACCOUNT_NUMBER_MAX || !/^\d+$/.test(b.account_number)))
     out.receive.push(`Số tài khoản chỉ gồm chữ số, tối đa ${ACCOUNT_NUMBER_MAX}`)
-  if (r.enabled && (!b.bin || !b.account_number)) out.receive.push('Bật ủng hộ cần chọn ngân hàng (mã BIN) và số tài khoản')
+  if (r.enabled && (!b.bin || !b.account_number)) out.receive.push('Bật Nạp Kim cần chọn ngân hàng (mã BIN) và số tài khoản')
   const memo = memoProblem(r.memo_template)
   if (memo) out.web.push(`Nội dung chuyển khoản: ${memo}`)
   if (r.min_amount < 1 || r.min_amount > AMOUNT_MAX) out.web.push(`Số tiền tối thiểu cần 1–${AMOUNT_MAX.toLocaleString('vi-VN')}`)

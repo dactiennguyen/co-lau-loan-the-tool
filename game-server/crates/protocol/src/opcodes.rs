@@ -186,7 +186,7 @@ pub mod c2s {
     /// mới không bao giờ gửi gói lạ tới server cũ). Không trả lời; có công cụ can thiệp thì một Notice mỗi phiên. Dùng được
     /// trong trận. Không đổi giao thức (client cũ không gửi).
     pub const DEVICE_REPORT: u16 = 260;
-    /// Mở cửa sổ Donate (`docs/rules/donate.md#nút-donate-trong-game`) [project đặt]: rỗng, trả DonateInfo. Client chỉ gửi khi
+    /// Mở cửa sổ Nạp Kim (`docs/rules/donate.md#nút-nạp-kim-trong-game`) [project đặt]: rỗng, trả DonateInfo. Client chỉ gửi khi
     /// đang hiện nút (đã nhận DonateButton), nên không gửi gói lạ tới server cũ. Dùng được trong trận.
     pub const DONATE_INFO: u16 = 261;
     /// Xác minh Gmail (`docs/rules/verify.md#giao-thức`) [project đặt]: rỗng, gửi mã 6 số tới Gmail lúc đăng ký. Chỉ sau khi nhận
@@ -475,12 +475,13 @@ pub mod s2c {
     /// u16 giây kiểm lại` (0: chỉ kiểm một lần). Bật thì client quét rồi trả DeviceReport; tắt thì client chỉ gửi một
     /// DeviceReport có thông tin máy (cờ đã kiểm = 0). Client cũ không đăng ký nên bỏ qua.
     pub const DEVICE_CHECK: u16 = 260;
-    /// Nút Donate trên HUD (`docs/rules/donate.md#nút-donate-trong-game`) [project đặt]: `u8 nền tảng đang hiện nút` (bit 0
+    /// Nút Nạp Kim trên HUD (`docs/rules/donate.md#nút-nạp-kim-trong-game`) [project đặt]: `u8 nền tảng đang hiện nút` (bit 0
     /// Android, 1 iOS, 2 máy tính). Gửi lúc vào game khi khác 0 (không nhận là ẩn) và cho mọi người online khi quản trị lưu
     /// khoá `donate`. Client cũ không đăng ký nên bỏ qua.
     pub const DONATE_BUTTON: u16 = 261;
     /// Trả DonateInfo (c2s): `u8 đang mở` (0: hết gói), `str ngân hàng, str mã BIN, str số tài khoản, str chủ tài khoản, str nội
-    /// dung chuyển khoản của tài khoản này, u64 tối thiểu, u64 bước, u64 tối đa, u8 n, n × u64 mức gợi ý` (đồng).
+    /// dung chuyển khoản của tài khoản này, u64 tối thiểu, u64 bước, u64 tối đa, u8 n, n × u64 mức gợi ý` (đồng), rồi đuôi Kim
+    /// `u32 Kim mỗi 1.000 đồng, u8 m, m × {u64 từ số tiền, u16 %}, u16 % đợt khuyến mại, str tên đợt` (client cũ bỏ qua đuôi).
     pub const DONATE_INFO: u16 = 262;
     /// Tài khoản chưa xác minh Gmail (`docs/rules/verify.md#giao-thức`) [project đặt], ngay trước LoginResult hay
     /// RegisterResult: `u8 bắt buộc, str Gmail lúc đăng ký đã che (trống: tài khoản không có Gmail), u8 số chữ số của mã, u8 còn mã đã gửi, u16 giây chờ gửi lại`. Bắt

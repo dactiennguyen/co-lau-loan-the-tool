@@ -1,6 +1,6 @@
-# Ủng hộ (docs/rules/donate.md). Từ chối của webhook và trang quản trị; thư cảm ơn dịch lúc tạo thư.
+# Nạp Kim (docs/rules/donate.md; trong mã vẫn gọi là donate). Từ chối của webhook và trang quản trị; thư dịch lúc tạo thư.
 [donate]
-webhook_off = "Server chưa bật nhận ủng hộ tự động"
+webhook_off = "Server chưa bật nhận nạp Kim tự động"
 bad_signature = "Chữ ký không hợp lệ"
 no_donation = "Không có giao dịch %{id}"
 not_assignable = "Giao dịch đang ở trạng thái %{status}: không chọn người nhận khác được"
@@ -15,16 +15,16 @@ webhook_key_length = "Khoá webhook dài từ %{min} tới %{max} ký tự"
 webhook_key_chars = "Khoá webhook chỉ gồm chữ không dấu, số và ký hiệu, không có dấu cách"
 
 [donate.mail]
-title = "Cảm ơn bạn đã ủng hộ"
-body = "Cảm ơn bạn đã ủng hộ %{amount} đồng cho Thập Nhị Sứ Quân! Ban quản trị gửi bạn món quà nhỏ này."
-body_promo = "Cảm ơn bạn đã ủng hộ %{amount} đồng cho Thập Nhị Sứ Quân trong đợt %{promo}! Ban quản trị gửi bạn món quà nhỏ này."
-milestone_title = "Quà mốc ủng hộ"
-milestone_body = "Chúc mừng bạn đã ủng hộ đủ mốc %{amount} đồng! Ban quản trị gửi bạn phần quà của mốc này."
+title = "Nạp Kim thành công"
+body = "Bạn đã nạp %{amount} đồng. Kim của lần nạp này nằm trong thư, bấm Nhận để lấy."
+body_promo = "Bạn đã nạp %{amount} đồng trong đợt %{promo}. Kim của lần nạp này (đã gồm khuyến mại) nằm trong thư, bấm Nhận để lấy."
+milestone_title = "Quà mốc nạp Kim"
+milestone_body = "Chúc mừng bạn đã nạp đủ mốc %{amount} đồng! Đây là phần quà của mốc này."
 
 # Notice khi Kim được cộng thẳng vào nhân vật (via_mail = false), chỉ người đang online thấy.
 [donate.notice]
-credited = "Cảm ơn bạn đã ủng hộ %{amount} đồng cho Thập Nhị Sứ Quân! Bạn nhận được %{kim} Kim."
-credited_promo = "Cảm ơn bạn đã ủng hộ %{amount} đồng cho Thập Nhị Sứ Quân trong đợt %{promo}! Bạn nhận được %{kim} Kim."
+credited = "Nạp thành công %{amount} đồng! Bạn nhận được %{kim} Kim."
+credited_promo = "Nạp thành công %{amount} đồng trong đợt %{promo}! Bạn nhận được %{kim} Kim."
 
 # Trạng thái giao dịch (trang quản trị).
 [donate.status]

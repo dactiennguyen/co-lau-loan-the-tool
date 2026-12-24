@@ -14,7 +14,7 @@ export function referralProblems(r: ReferralRules): string[] {
     .map((k) => `referral: ${k} tối đa ${LIMITS[k]}`)
 }
 
-/** Một lần donate `amount` đồng ra Kim gốc và Kim thưởng mỗi bên, làm tròn xuống, khi người giới thiệu chưa nhận gì từ người này. */
+/** Một lần nạp `amount` đồng ra Kim gốc và Kim thưởng mỗi bên, làm tròn xuống, khi người giới thiệu chưa nhận gì từ người này. */
 export function referralReward(r: ReferralRules, amount: number, kimPerThousand: number): { base: number; inviter: number; invitee: number } {
   const base = Math.floor((amount * kimPerThousand) / 1000)
   const inviter = Math.floor((base * r.percent) / 100)

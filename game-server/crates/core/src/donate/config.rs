@@ -105,7 +105,7 @@ pub struct Milestones {
     pub tiers: Vec<MilestoneTier>,
 }
 
-/// Nút Donate trong game (`[donate.game_button]`), bật riêng từng nền tảng; bấm thì mở cửa sổ Donate. Mặc định tắt hết
+/// Nút Nạp Kim trong game (`[donate.game_button]`), bật riêng từng nền tảng; bấm thì mở cửa sổ Nạp Kim. Mặc định tắt hết
 /// (chủ game chọn 14/12). Chỉ ẩn hiện nút trong game, không đụng tới trang web hay giao dịch.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields, default)]
@@ -154,7 +154,7 @@ pub struct DonateRules {
     /// Kim của giao dịch gửi trong thư cảm ơn (`true`) hay cộng thẳng vào nhân vật, kèm Notice nếu đang online
     /// (`false`, mặc định; chủ game chọn 13/12). Ví đầy (`wallet::fits`) thì vẫn gửi thư. Quà mốc tích luỹ luôn qua thư.
     pub via_mail: bool,
-    /// Nút Donate trong game theo nền tảng.
+    /// Nút Nạp Kim trong game theo nền tảng.
     pub game_button: GameButton,
 }
 
@@ -188,7 +188,7 @@ impl DonateRules {
         self.enabled && self.has_bank()
     }
 
-    /// Nền tảng đang hiện nút Donate trong game (`GameButton::mask`); 0 khi donate chưa mở.
+    /// Nền tảng đang hiện nút Nạp Kim trong game (`GameButton::mask`); 0 khi donate chưa mở.
     pub fn button_mask(&self) -> u8 {
         if self.open() {
             self.game_button.mask()
@@ -221,7 +221,7 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
         out.push("donate: bank.account_number chỉ gồm chữ số, tối đa 19".into());
     }
     if r.enabled && !r.has_bank() {
-        out.push("donate: bật ủng hộ cần bank.bin và bank.account_number".into());
+        out.push("donate: bật Nạp Kim cần bank.bin và bank.account_number".into());
     }
     match super::memo::Template::parse(&r.memo_template) {
         Some(_) => {}

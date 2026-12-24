@@ -61,8 +61,8 @@ export function DonateMilestones({ r, set }: { r: DonateRules; set: (fn: (d: Don
         <Space orientation="vertical" size={10} style={{ width: '100%' }}>
           <Typography.Text type="secondary">
             Mỗi lần gửi quà một giao dịch, server cộng tổng tiền các giao dịch đã gửi quà của tài khoản trong kỳ; vượt mốc nào thì
-            gửi thêm một thư “Quà mốc ủng hộ” cho mốc đó (một lần vượt nhiều mốc thì nhận đủ các mốc). Không có mốc nào là tắt.
-            Trang web không hiện mốc.
+            gửi thêm một thư “Quà mốc nạp Kim” cho mốc đó (một lần vượt nhiều mốc thì nhận đủ các mốc). Không có mốc nào là tắt.
+            Cửa sổ Nạp Kim trong game không hiện mốc.
           </Typography.Text>
           <Space wrap align="center">
             <Typography.Text strong>Kỳ tính tổng</Typography.Text>
@@ -83,7 +83,7 @@ export function DonateMilestones({ r, set }: { r: DonateRules; set: (fn: (d: Don
             scroll={{ x: 'max-content' }}
             columns={[
               {
-                title: 'Tổng ủng hộ từ (đ)',
+                title: 'Tổng nạp từ (đ)',
                 key: 'amount',
                 width: 200,
                 render: (_, t, i) => (

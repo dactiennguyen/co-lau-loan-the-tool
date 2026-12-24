@@ -58,11 +58,11 @@ const SAMPLE_ROWS_MAX = 12
 
 const TABS: { key: DonateTab; label: string }[] = [
   { key: 'receive', label: 'Nhận tiền' },
-  { key: 'web', label: 'Trang web' },
+  { key: 'web', label: 'Nội dung & số tiền' },
   { key: 'kim', label: 'Kim & khuyến mại' },
   { key: 'milestones', label: 'Mốc tích luỹ' },
 ]
-/** Nút Donate trong game theo nền tảng. */
+/** Nút Nạp Kim trong game theo nền tảng. */
 const GAME_BUTTONS: { key: keyof GameButton; label: string }[] = [
   { key: 'android', label: 'Android' },
   { key: 'ios', label: 'iOS' },
@@ -80,7 +80,7 @@ function Section({ title, children, extra }: { title: string; children: ReactNod
 }
 
 /**
- * Donate › Cài đặt (khoá `donate`), chia tab: Nhận tiền (bật/tắt, nút trong game theo nền tảng, khoá webhook SieuThiCode lưu riêng, ngân hàng), Trang web
+ * Nạp Kim › Cài đặt (khoá `donate`), chia tab: Nhận tiền (bật/tắt, nút trong game theo nền tảng, khoá webhook SieuThiCode lưu riêng, ngân hàng), Nội dung & số tiền
  * (nội dung chuyển khoản, mức tiền), Kim & khuyến mại (tỉ lệ, bậc thưởng, đợt khuyến mại theo ngày), Mốc tích luỹ. Một bản
  * nháp và một nút Áp dụng cho cả bốn tab; tab có lỗi hiện số lỗi.
  */
@@ -100,10 +100,10 @@ export function DonateSettingsPage() {
     <Card>
       <Space orientation="vertical" size={12} style={{ width: '100%' }}>
         <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
-          Trang Ủng hộ của web hiện ngân hàng, mã VietQR, nội dung chuyển khoản (có tên tài khoản của người chơi) và các mức
-          chọn nhanh. Mỗi giao dịch khớp tài khoản được đổi ra Kim theo tỉ lệ, bậc thưởng hay đợt khuyến mại rồi cộng thẳng vào
-          nhân vật (hay gửi trong thư cảm ơn, chọn ở tab Kim & khuyến mại), cộng quà mốc tích luỹ qua thư nếu vượt mốc; <b>trang web không bao giờ hiện Kim hay khuyến mại</b>. Lưu xong có hiệu
-          lực ngay cho trang web và giao dịch tới sau đó; giao dịch đã ghi giữ số Kim đã tính.
+          Cửa sổ Nạp Kim trong game hiện ngân hàng, mã VietQR, nội dung chuyển khoản (có tên tài khoản của người chơi), các mức
+          chọn nhanh và số Kim mỗi mức (theo tỉ lệ, bậc thưởng và đợt khuyến mại người chơi đang được). Mỗi giao dịch khớp tài khoản
+          được đổi ra Kim rồi cộng thẳng vào nhân vật (hay gửi trong thư, chọn ở tab Kim & khuyến mại), cộng quà mốc tích luỹ qua
+          thư nếu vượt mốc. Lưu xong có hiệu lực ngay cho cửa sổ trong game và giao dịch tới sau đó; giao dịch đã ghi giữ số Kim đã tính.
         </Typography.Paragraph>
         <ConfigBar cfg={cfg} />
         {cfg.query.error && <Alert type="error" showIcon title={errorMessage(cfg.query.error, 'Không đọc được cấu hình')} />}
@@ -159,22 +159,22 @@ export function DonateSettingsPage() {
               <Section title="Trạng thái">
                 <Space size={10} align="center">
                   <Switch checked={r.enabled} onChange={(v) => set((d) => void (d.enabled = v))} />
-                  <Typography.Text strong>{r.enabled ? 'Đang mở ủng hộ trên web' : 'Đang đóng'}</Typography.Text>
+                  <Typography.Text strong>{r.enabled ? 'Đang mở Nạp Kim' : 'Đang đóng'}</Typography.Text>
                 </Space>
                 <div>
                   <Hint>
-                    Đóng thì trang web hiện “chưa mở”; chuyển khoản tới vẫn được ghi lại (trạng thái Lúc đang tắt) để gửi quà tay
+                    Đóng thì nút Nạp Kim trong game ẩn đi; chuyển khoản tới vẫn được ghi lại (trạng thái Lúc đang tắt) để gửi quà tay
                     ở tab Giao dịch. Mở cần mã BIN và số tài khoản.
                   </Hint>
                 </div>
               </Section>
 
-              <Section title="Nút Donate trong game">
+              <Section title="Nút Nạp Kim trong game">
                 <Space size={[28, 10]} wrap>
                   {GAME_BUTTONS.map((b) => (
                     <Space key={b.key} size={8} align="center">
                       <Switch
-                        aria-label={`Nút Donate trên ${b.label}`}
+                        aria-label={`Nút Nạp Kim trên ${b.label}`}
                         checked={!!r.game_button?.[b.key]}
                         onChange={(v) => set((d) => void (d.game_button = { ...GAME_BUTTON_OFF, ...d.game_button, [b.key]: v }))}
                       />
@@ -183,12 +183,13 @@ export function DonateSettingsPage() {
                   ))}
                 </Space>
                 {!r.enabled && GAME_BUTTONS.some((b) => r.game_button?.[b.key]) && (
-                  <Alert type="info" showIcon style={{ marginTop: 10 }} title="Ủng hộ đang đóng nên nút trong game vẫn ẩn." />
+                  <Alert type="info" showIcon style={{ marginTop: 10 }} title="Nạp Kim đang đóng nên nút trong game vẫn ẩn." />
                 )}
                 <div>
                   <Hint>
-                    Bật nền tảng nào thì game trên nền tảng đó có nút trái tim cạnh nút Thư, bấm vào mở cửa sổ Donate trong game (mã QR, số tài khoản).
-                    Áp dụng là người đang online thấy ngay. Cần bản game có nút này. Nội dung và số tiền lấy ở tab Trang web.
+                    Bật nền tảng nào thì game trên nền tảng đó có nút Nạp Kim (viên Kim có dấu cộng) cạnh nút Thư và mục Nạp Kim trong Menu, bấm vào
+                    mở cửa sổ Nạp Kim (mã QR, số tài khoản, số Kim mỗi mức). Áp dụng là người đang online thấy ngay. Cần bản game có nút này.
+                    Nội dung và số tiền lấy ở tab Nội dung &amp; số tiền, số Kim ở tab Kim &amp; khuyến mại.
                   </Hint>
                 </div>
               </Section>
@@ -290,7 +291,7 @@ export function DonateSettingsPage() {
                 </Form>
               </Section>
 
-              <Section title="Số tiền trên trang web và trong game">
+              <Section title="Số tiền trong cửa sổ Nạp Kim">
                 <Form layout="vertical" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', columnGap: 16 }}>
                   <Form.Item label="Tối thiểu (đ)" tooltip="Ít hơn thì ghi lại (Dưới mức tối thiểu), không tự gửi quà">
                     <IntInput min={1} max={AMOUNT_MAX} width={170} value={r.min_amount} onChange={(v) => set((d) => void (d.min_amount = v))} />
@@ -339,9 +340,9 @@ export function DonateSettingsPage() {
               </Section>
             </Col>
             <Col xs={24} xl={10}>
-              <Section title="Người chơi thấy (trang Ủng hộ)">
+              <Section title="Người chơi thấy (cửa sổ Nạp Kim)">
                 {!r.enabled && (
-                  <Alert type="info" showIcon style={{ marginBottom: 10 }} title="Đang đóng: trang web chỉ hiện “Ủng hộ chưa mở”." />
+                  <Alert type="info" showIcon style={{ marginBottom: 10 }} title="Đang đóng: cửa sổ trong game báo “Nạp Kim chưa mở”." />
                 )}
                 <Descriptions size="small" bordered column={1} styles={{ label: { whiteSpace: 'nowrap' } }}>
                   <Descriptions.Item label="Ngân hàng">
@@ -395,7 +396,7 @@ export function DonateSettingsPage() {
                   </Descriptions.Item>
                 </Descriptions>
                 <div style={{ marginTop: 6 }}>
-                  <Hint>Trang web không hiện Kim, tỉ lệ hay bậc thưởng; người chơi chỉ thấy Kim trong game.</Hint>
+                  <Hint>Cửa sổ Nạp Kim trong game ghi số Kim mỗi mức, nhãn “+N%” trên mức có thưởng, tỉ lệ (hay đợt khuyến mại đang chạy) và các bậc thưởng.</Hint>
                 </div>
               </Section>
             </Col>
@@ -419,7 +420,7 @@ export function DonateSettingsPage() {
                 </div>
               </Section>
 
-              <Section title="Tỉ lệ Kim (chỉ quản trị thấy)">
+              <Section title="Tỉ lệ Kim (người chơi thấy trong cửa sổ Nạp Kim)">
                 <Form layout="vertical">
                   <Form.Item
                     label="Kim mỗi 1.000 đ"
@@ -515,7 +516,7 @@ export function DonateSettingsPage() {
               <KimCalc r={r} />
             </Col>
             <Col span={24}>
-              <Section title="Khuyến mại theo ngày (chỉ quản trị thấy)">
+              <Section title="Khuyến mại theo ngày (người chơi thấy đợt đang được)">
                 <DonatePromos r={r} set={set} />
               </Section>
             </Col>
@@ -556,7 +557,7 @@ function KimCalc({ r }: { r: DonateRules }) {
         {hasFirst && (
           <Space size={6}>
             <Switch size="small" checked={firstUsed} onChange={setFirstUsed} />
-            <Typography.Text type="secondary">Đã ủng hộ trong đợt “chỉ lần đầu”</Typography.Text>
+            <Typography.Text type="secondary">Đã nạp trong đợt “chỉ lần đầu”</Typography.Text>
           </Space>
         )}
       </Space>

@@ -96,7 +96,7 @@ namespace Games
         public RemoteClan Clan { get; private set; }
         /// <summary>Trận đấu trên server (bước 4); null ở chế độ Offline.</summary>
         public RemoteBattleSession Battle { get; private set; }
-        /// <summary>Nút Donate trên HUD (game-server/docs/rules/donate.md#nút-donate-trong-game); null ở chế độ Offline (nút ẩn).</summary>
+        /// <summary>Nút Nạp Kim trên HUD (game-server/docs/rules/donate.md#nút-nạp-kim-trong-game); null ở chế độ Offline (nút ẩn).</summary>
         public RemoteDonate Donate { get; private set; }
         /// <summary>Mốc tiêu Kim (game-server/docs/rules/spend.md); null ở chế độ Offline (tab Quà tri ân ẩn).</summary>
         public Games.Core.Spend.RemoteSpend Spend { get; private set; }

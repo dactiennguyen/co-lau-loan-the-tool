@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Games.UI.Screens
 {
-    // Nút và cửa sổ Donate (docs/app/hud-windows.md#nút-donate).
+    // Nút và cửa sổ Nạp Kim (docs/app/hud-windows.md#nút-nạp-kim).
     public sealed partial class WorldScreen
     {
         RemoteDonate _donate;

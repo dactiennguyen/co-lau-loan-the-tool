@@ -9,7 +9,7 @@ import type { AssignRequest, DonateRules, DonationFilter } from '@/types/donate'
 
 export const DONATIONS_KEY = 'admin-donations'
 
-/** Danh sách giao dịch ủng hộ; tự tải lại mỗi phút (giao dịch mới tới qua webhook). */
+/** Danh sách giao dịch Nạp Kim; tự tải lại mỗi phút (giao dịch mới tới qua webhook). */
 export function useDonations(f: DonationFilter, limit: number, offset: number) {
   return useQuery({
     queryKey: [DONATIONS_KEY, 'list', f, limit, offset],

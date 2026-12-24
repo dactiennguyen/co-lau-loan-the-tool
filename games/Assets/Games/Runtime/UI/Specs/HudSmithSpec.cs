@@ -41,7 +41,7 @@ namespace Games.UI.Specs
             public const float X = 20, Y = 339, H = 32, Gap = 10, Strip = 500;
             public const float W = (Strip - Gap) / 2, Step = W + Gap;
             public const float IconX = 6, IconGap = 3;
-            public static readonly Vector2 XuIcon = new Vector2(21, 20), GoldIcon = new Vector2(21, 21);     // gốc m-gold 29 × 18; đồng Kim tròn, cỡ như Xu
+            public static readonly Vector2 XuIcon = new Vector2(21, 20), GoldIcon = new Vector2(21, 21);     // gốc m-gold 29 × 18; viên kim cương Kim, cỡ như Xu
             /// <summary>regular16 (<c>sqey.I</c>) BLACK. Đỉnh dòng = 16 + <c>sqey.I.b()</c> (OPEN): chữ đặt giữa ô.</summary>
             public const float ValueSize = 16;
         }

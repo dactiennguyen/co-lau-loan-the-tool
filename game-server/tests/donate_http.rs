@@ -276,7 +276,7 @@ async fn flow(store: Arc<dyn Store>, t: &str) {
     let mails = store.mails(c.id, 50).await.unwrap();
     let thanks: Vec<_> = mails
         .iter()
-        .filter(|m| m.title == "Cảm ơn bạn đã ủng hộ")
+        .filter(|m| m.title == "Nạp Kim thành công")
         .collect();
     assert_eq!(thanks.len(), 1);
     assert_eq!((thanks[0].kim, thanks[0].xu), (220, 0));
@@ -338,7 +338,7 @@ async fn flow(store: Arc<dyn Store>, t: &str) {
         .await
         .unwrap()
         .iter()
-        .filter(|m| m.title == "Cảm ơn bạn đã ủng hộ")
+        .filter(|m| m.title == "Nạp Kim thành công")
         .count();
     assert_eq!(n, 1);
 
@@ -409,7 +409,7 @@ async fn flow(store: Arc<dyn Store>, t: &str) {
         .await
         .unwrap()
         .into_iter()
-        .filter(|m| m.title == "Cảm ơn bạn đã ủng hộ")
+        .filter(|m| m.title == "Nạp Kim thành công")
         .collect();
     assert_eq!(thanks.iter().map(|m| m.kim).sum::<u64>(), 260);
 
@@ -556,9 +556,22 @@ async fn promo_flow(store: Arc<dyn Store>, t: &str) {
     })
     .await;
     let user = format!("km_{t}");
-    let (_r, _w) = new_player(game, &user, &format!("Km{}", &t[2..])).await;
+    let (mut r, mut w) = new_player(game, &user, &format!("Km{}", &t[2..])).await;
     let c = store.character(&user).await.unwrap().unwrap();
     let send = |id: String, amount: u64| json!({ "transactions": [tx(&id, &format!("TNSQ {user}"), json!(amount), "IN")] });
+
+    // Cửa sổ Nạp Kim: tỉ lệ, bậc thưởng và đợt tài khoản đang được (chưa nạp: đợt "Lần đầu" 100 %; đợt đã hết không có).
+    let mut offer = async || {
+        let got = exchange(&mut r, &mut w, c2s::DONATE_INFO, &[]).await;
+        let info = client::donate::info(find(&got, s2c::DONATE_INFO))
+            .unwrap()
+            .expect("đang mở");
+        (info.kim_per_thousand, info.bonus, info.promo)
+    };
+    assert_eq!(
+        offer().await,
+        (2, vec![(100_000, 10)], (100, "Lần đầu".to_string()))
+    );
 
     // Lần đầu trong đợt: đợt "Lần đầu" 100 % cao hơn bậc 10 %: 100.000 × 2 / 1000 = 200, gấp đôi 400.
     let (status, _) = hook(web, Some(HOOK_SECRET), &send(format!("KM{t}A"), 100_000)).await;
@@ -568,6 +581,8 @@ async fn promo_flow(store: Arc<dyn Store>, t: &str) {
         (a.status, a.kim, a.bonus_percent, a.promo.as_deref()),
         (DonationStatus::Credited, 400, 100, Some("Lần đầu"))
     );
+    // Đã nạp trong đợt "Lần đầu": cửa sổ chuyển sang đợt thường.
+    assert_eq!(offer().await.2, (50, "Đợt thử".to_string()));
     // Lần hai: đợt "Lần đầu" không tính nữa, "Đợt thử" 50 % → 300; tổng 200.000 vượt mốc 150.000.
     let (status, _) = hook(web, Some(HOOK_SECRET), &send(format!("KM{t}B"), 100_000)).await;
     assert_eq!(status, 200);
@@ -590,12 +605,12 @@ async fn promo_flow(store: Arc<dyn Store>, t: &str) {
     assert_eq!(kim(store.clone(), user.clone()).await, c.kim + 1_300);
     let mails = store.mails(c.id, 50).await.unwrap();
     assert!(
-        !mails.iter().any(|m| m.title == "Cảm ơn bạn đã ủng hộ"),
+        !mails.iter().any(|m| m.title == "Nạp Kim thành công"),
         "{mails:?}"
     );
     let mut ms: Vec<_> = mails
         .iter()
-        .filter(|m| m.title == "Quà mốc ủng hộ")
+        .filter(|m| m.title == "Quà mốc nạp Kim")
         .map(|m| {
             (
                 m.kim,
@@ -610,7 +625,7 @@ async fn promo_flow(store: Arc<dyn Store>, t: &str) {
     assert_eq!(ms, vec![(7, vec![(gift, 2)]), (9, vec![])], "{mails:?}");
     assert!(mails
         .iter()
-        .any(|m| m.title == "Quà mốc ủng hộ" && m.body.contains("150.000 đồng")));
+        .any(|m| m.title == "Quà mốc nạp Kim" && m.body.contains("150.000 đồng")));
 
     // Quản trị xem quà mốc đã gửi.
     let (status, page) = admin(api, "GET", "/donations/milestones?limit=200", None).await;
@@ -710,7 +725,7 @@ async fn promo_flow(store: Arc<dyn Store>, t: &str) {
         .await
         .unwrap()
         .into_iter()
-        .filter(|m| m.title == "Cảm ơn bạn đã ủng hộ")
+        .filter(|m| m.title == "Nạp Kim thành công")
         .collect();
     assert_eq!(thanks.len(), 1, "{thanks:?}");
     assert_eq!(thanks[0].kim, h.kim);
@@ -740,7 +755,7 @@ async fn promo_flow(store: Arc<dyn Store>, t: &str) {
         .unwrap();
     let mail = game_core::mail::NewMail {
         kim: 100,
-        ..game_core::mail::NewMail::system("Hệ thống", "Cảm ơn bạn đã ủng hộ", "")
+        ..game_core::mail::NewMail::system("Hệ thống", "Nạp Kim thành công", "")
     }
     .with_key(m_row.mail_key());
     let sent = store.send_mail(c.id, mail, now).await.unwrap().unwrap();
@@ -929,7 +944,7 @@ async fn the_admin_page_sets_the_webhook_key_on_postgres() {
     admin_key(pg, &tag()).await;
 }
 
-/// Nút Donate trong game: mặc định không gửi gì; quản trị bật Android thì người đang online nhận ngay và lần vào game sau
+/// Nút Nạp Kim trong game: mặc định không gửi gì; quản trị bật Android thì người đang online nhận ngay và lần vào game sau
 /// cũng nhận; đóng donate thì nút ẩn ngay với mọi người.
 #[tokio::test]
 async fn the_game_button_follows_the_admin_switches() {
@@ -967,7 +982,7 @@ async fn the_game_button_follows_the_admin_switches() {
         Some(GameButton::ANDROID)
     );
 
-    // Cửa sổ Donate: ngân hàng, nội dung có tên tài khoản, các mức tiền; không có Kim.
+    // Cửa sổ Nạp Kim: ngân hàng, nội dung có tên tài khoản, các mức tiền, tỉ lệ Kim và bậc thưởng; không có đợt.
     let got = exchange(&mut r, &mut w, c2s::DONATE_INFO, &[]).await;
     let info = client::donate::info(find(&got, s2c::DONATE_INFO))
         .unwrap()
@@ -985,6 +1000,10 @@ async fn the_game_button_follows_the_admin_switches() {
     assert_eq!(
         (info.min, info.step, info.presets),
         (r0.min_amount, r0.step_amount, r0.presets.clone())
+    );
+    assert_eq!(
+        (info.kim_per_thousand, info.bonus, info.promo),
+        (2, vec![(100_000, 10)], (0, String::new()))
     );
 
     value["enabled"] = json!(false);

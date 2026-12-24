@@ -1,7 +1,7 @@
-//! Gói Donate trong game (docs/rules/donate.md#nút-donate-trong-game) [project đặt]: DonateButton (s2c 261), DonateInfo
-//! (c2s 261, s2c 262). Không gói nào nói Kim hay khuyến mại.
+//! Gói Nạp Kim trong game (docs/rules/donate.md#nút-nạp-kim-trong-game) [project đặt]: DonateButton (s2c 261), DonateInfo
+//! (c2s 261, s2c 262). DonateInfo có đuôi tỉ lệ Kim để cửa sổ ghi số Kim của từng mức tiền.
 
-use game_core::donate::{memo, DonateRules, AMOUNT_MAX};
+use game_core::donate::{memo, DonateRules, Promo, AMOUNT_MAX};
 
 use crate::prelude::*;
 
@@ -10,8 +10,10 @@ pub(crate) fn button_body(rules: &DonateRules) -> Vec<u8> {
     Writer::new().u8(rules.button_mask()).into_bytes()
 }
 
-/// DonateInfo của tài khoản `username`: ngân hàng, nội dung chuyển khoản, các mức tiền; donate đang đóng thì chỉ `u8 0`.
-pub(crate) fn info_body(rules: &DonateRules, username: &str) -> Vec<u8> {
+/// DonateInfo của tài khoản `username`: ngân hàng, nội dung chuyển khoản, các mức tiền, rồi đuôi Kim: `u32 Kim mỗi 1.000
+/// đồng, u8 n × {u64 từ số tiền, u16 %}` (bậc thưởng), `u16 %, str tên` của đợt khuyến mại tài khoản đang được (`promo`,
+/// 0 và rỗng khi không có). Đang đóng thì chỉ `u8 0`.
+pub(crate) fn info_body(rules: &DonateRules, username: &str, promo: Option<&Promo>) -> Vec<u8> {
     if !rules.open() {
         return Writer::new().u8(0).into_bytes();
     }
@@ -27,7 +29,18 @@ pub(crate) fn info_body(rules: &DonateRules, username: &str) -> Vec<u8> {
         .u64(rules.step_amount)
         .u64(AMOUNT_MAX)
         .u8(rules.presets.len() as u8);
-    rules.presets.iter().fold(w, |w, &p| w.u64(p)).into_bytes()
+    let w = rules.presets.iter().fold(w, |w, &p| w.u64(p));
+    let w = w
+        .u32(rules.kim_per_thousand.min(u32::MAX as u64) as u32)
+        .u8(rules.bonus.len() as u8);
+    let w = rules.bonus.iter().fold(w, |w, t| {
+        w.u64(t.min_amount)
+            .u16(t.percent.min(u16::MAX as u32) as u16)
+    });
+    let (percent, name) = promo.map_or((0, ""), |p| {
+        (p.percent.min(u16::MAX as u32) as u16, p.name.as_str())
+    });
+    w.u16(percent).str(name).into_bytes()
 }
 
 pub mod client {
@@ -51,6 +64,11 @@ pub mod client {
         pub step: u64,
         pub max: u64,
         pub presets: Vec<u64>,
+        pub kim_per_thousand: u32,
+        /// Bậc thưởng: (từ số tiền, %).
+        pub bonus: Vec<(u64, u16)>,
+        /// Đợt khuyến mại tài khoản đang được: (%, tên); % 0 là không có.
+        pub promo: (u16, String),
     }
 
     /// DonateInfo đã đọc: `Some(None)` khi donate đang đóng.
@@ -67,6 +85,9 @@ pub mod client {
                 step: rd.u64()?,
                 max: rd.u64()?,
                 presets: rd.list_u8(|rd| rd.u64())?,
+                kim_per_thousand: rd.u32()?,
+                bonus: rd.list_u8(|rd| Some((rd.u64()?, rd.u16()?)))?,
+                promo: (rd.u16()?, rd.str()?),
             })
         } else {
             None

@@ -1,0 +1,10 @@
+Use the image generation tool in EDIT mode on in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it). Landscape 3:2 picture, the same size as in.png.
+
+in.png shows, enlarged and blurry, the currency icon of a 2D mobile RPG: one cut diamond called Kim, on a flat magenta #FF00FF background. plus_ref.png shows another button of the same game, whose small red round badge with a white plus sign is the reference for the plus.
+
+Redraw in.png as ONE crisp, clean, high-resolution icon:
+1. The diamond: EXACTLY the same diamond as in.png, same place and size, same shape (flat straight top edge, short slanted crown sides, long V-shaped bottom ending in one sharp point, about 4 wide to 3 tall), same facets (lighter trapezoid table on top, triangular crown facets, long triangular pavilion facets down to the point), same colours (bright sky cyan #00D8F8 to #00F0F8, deeper azure #0098F0 on shaded facets, near white #E8FCFF on the top facets), the same small white oval highlight on the upper left, the same thin dark navy outline #10264F. Only make it sharp: clean edges, smooth flat facets, no blur.
+2. A plus sign at the TOP RIGHT, above the diamond's top right corner and slightly overlapping it: a round red badge (#D5413A, darker #942629 lower half, thin dark outline #3A0F0E) with a thick white plus sign in it, drawn exactly in the manner of the red plus badge in plus_ref.png. The badge is about one third of the diamond's width.
+
+Nothing else: no ingot, no button, no ring, no disc, no sparkles, no glow, no shadow on the ground, no text.
+The background stays flat magenta #FF00FF everywhere outside the icon. Nothing in the icon has that colour.

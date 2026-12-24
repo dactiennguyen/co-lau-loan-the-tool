@@ -3,7 +3,7 @@ using Games.Core.Net;
 
 namespace Games.Core.Donate
 {
-    /// <summary>Nền tảng của nút Donate, đúng bit của gói DonateButton (S2C 261).</summary>
+    /// <summary>Nền tảng của nút Nạp Kim, đúng bit của gói DonateButton (S2C 261).</summary>
     [Flags]
     public enum DonatePlatforms : byte
     {
@@ -15,7 +15,7 @@ namespace Games.Core.Donate
     }
 
     /// <summary>
-    /// Nút và cửa sổ Donate (game-server/docs/rules/donate.md#nút-donate-trong-game): giữ các nền tảng server đang cho hiện nút và thông
+    /// Nút và cửa sổ Nạp Kim (game-server/docs/rules/donate.md#nút-nạp-kim-trong-game): giữ các nền tảng server đang cho hiện nút và thông
     /// tin chuyển khoản. Server gửi DonateButton lúc vào game khi khác 0 và mỗi lần quản trị lưu cấu hình Donate; chưa nhận (server cũ,
     /// đang tắt) là ẩn. Event chạy trên luồng gọi Pump (Unity: luồng chính).
     /// </summary>

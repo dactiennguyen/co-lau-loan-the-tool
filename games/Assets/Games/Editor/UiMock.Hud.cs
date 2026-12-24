@@ -54,7 +54,7 @@ namespace Games.EditorTools
             s.Mail.Inbox.Add(new MailState.Mail { Title = "Thưởng Tiểu phi", Time = "Hôm qua", Claimed = true, Read = true });
             s.Welfare.LuckyFlips = 1; s.Welfare.CheckinDay = 29; s.Welfare.CheckedIn = true;
             s.TopUp.Enabled = true; // so với game gốc (có nạp); game thật đang tắt, docs/app/hud-windows.md#nút-nạp-ẩn
-            // docs/app/hud-windows.md#nút-donate: như game thật (nút Nạp ẩn), server bật nút Donate, đang chọn một người chơi.
+            // docs/app/hud-windows.md#nút-nạp-kim: như game thật (nút Nạp ẩn), server bật nút Nạp Kim, đang chọn một người chơi.
             s.DonateButton = name.StartsWith("hud-donate");
             if (s.DonateButton) s.TopUp.Enabled = false;
             hud.ShowSelected(s.DonateButton ? c : null, 800, 1003);
@@ -136,6 +136,8 @@ namespace Games.EditorTools
                 {
                     Bank = "MB Bank", Bin = "970422", AccountNumber = "0123456789", AccountName = "NGUYEN VAN A", Memo = "TNSQ tester_01",
                     Min = 10000, Step = 1000, Max = 1000000000, Presets = new long[] { 20000, 50000, 100000, 200000, 500000, 1000000 },
+                    HasKim = true, KimPerThousand = 1, Bonus = new (long, int)[] { (200000, 10), (500000, 20) },
+                    PromoPercent = donateTyped ? 15 : 0, PromoName = donateTyped ? "Tet 2027" : "",
                 };
                 part = "donate";
             }
@@ -202,7 +204,7 @@ namespace Games.EditorTools
                 part = null;
             }
             if (part != null && !hud.Open(part)) throw new ArgumentException("WorldHud.Open không biết " + part);
-            if (donateTyped) FindDeep(hud.Windows.CurrentRoot, "Custom").GetComponent<UnityEngine.UI.InputField>().text = "5000";
+            if (donateTyped) FindDeep(hud.Windows.CurrentRoot, "Custom").GetComponent<UnityEngine.UI.InputField>().text = "150000";
             if (addMany)
             {
                 hud.Windows.AddPoint(0);

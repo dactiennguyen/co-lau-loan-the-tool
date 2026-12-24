@@ -99,7 +99,7 @@ export function DonatePromos({ r, set }: { r: DonateRules; set: (fn: (d: DonateR
           },
           {
             title: (
-              <Tooltip title="Chỉ lần ủng hộ đầu tiên của mỗi tài khoản trong đợt; các lần sau tính như không có đợt này">
+              <Tooltip title="Chỉ lần nạp đầu tiên của mỗi tài khoản trong đợt; các lần sau tính như không có đợt này">
                 Chỉ lần đầu <QuestionCircleOutlined />
               </Tooltip>
             ),
@@ -150,7 +150,7 @@ export function DonatePromos({ r, set }: { r: DonateRules; set: (fn: (d: DonateR
       <div style={{ marginTop: 6 }}>
         <Hint>
           Tính theo giờ máy chủ nhận giao dịch (thường vài giây sau khi chuyển), từ giờ bắt đầu tới trước giờ kết thúc; gửi tay
-          ở tab Giao dịch cũng tính theo giờ đó. Thư cảm ơn ghi tên đợt; trang web không hiện khuyến mại.
+          ở tab Giao dịch cũng tính theo giờ đó. Thư ghi tên đợt; cửa sổ Nạp Kim trong game ghi tên và % của đợt đang chạy.
         </Hint>
       </div>
     </>

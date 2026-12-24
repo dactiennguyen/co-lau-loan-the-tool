@@ -1,6 +1,6 @@
-//! Ủng hộ trên trang web (docs/rules/donate.md): người chơi chuyển khoản theo mã VietQR với nội dung có tên tài khoản,
-//! dịch vụ báo biến động số dư gọi webhook, server ghi lại từng giao dịch và gửi thư cảm ơn kèm Kim cho nhân vật của
-//! tài khoản. Trang web chỉ nói "ủng hộ", không nói Kim (chủ game đặt 07/12).
+//! Nạp Kim (docs/rules/donate.md): người chơi mở cửa sổ Nạp Kim trong game, chuyển khoản theo mã VietQR với nội dung có
+//! tên tài khoản, dịch vụ báo biến động số dư gọi webhook, server ghi lại từng giao dịch và cộng Kim cho nhân vật của
+//! tài khoản (hoặc gửi thư kèm Kim). Mã vẫn mang tên `donate` từ thời nút này còn tên Donate.
 //!
 //! Luật thuần ở đây: trạng thái giao dịch, quyết định ghi nhận (`decide`), số Kim (`quote`: bậc thưởng hay đợt khuyến
 //! mại, lấy mức cao hơn), thư (`thank_mail`), mốc tích luỹ (`milestone_window`, `crossed`, `milestone_mail`).
@@ -191,6 +191,19 @@ pub fn base_kim(r: &DonateRules, amount: u64) -> u64 {
     base(r, amount).min(KIM_MAIL_MAX as u128) as u64
 }
 
+/// Đợt khuyến mại `percent` cao nhất đang chạy lúc `at` mà tài khoản còn được (bỏ đợt `first_only` có `used(i)`); bằng
+/// nhau thì đợt đứng trước trong danh sách. [`quote`] so nó với bậc thưởng; cửa sổ Nạp Kim gửi nó cho client.
+pub fn best_promo(r: &DonateRules, at: u64, used: impl Fn(usize) -> bool) -> Option<&Promo> {
+    r.promos
+        .iter()
+        .enumerate()
+        .filter(|(i, p)| p.active(at) && !(p.first_only && used(*i)))
+        .fold(None::<&Promo>, |best, (_, p)| match best {
+            Some(b) if b.percent >= p.percent => Some(b),
+            _ => Some(p),
+        })
+}
+
 /// `amount` đồng tới lúc `at` ra Kim: `kim_per_thousand` mỗi 1.000 đồng (làm tròn xuống), cộng `percent`% của mức cao
 /// hơn giữa bậc thưởng cao nhất đạt được và đợt khuyến mại cao nhất đang chạy (không cộng dồn; bằng nhau thì tính là
 /// bậc thưởng), làm tròn xuống, tối đa `KIM_MAIL_MAX`. `used(i)`: tài khoản đã ủng hộ trong đợt `first_only` thứ `i`
@@ -203,17 +216,7 @@ pub fn quote(r: &DonateRules, amount: u64, at: u64, used: impl Fn(usize) -> bool
         .filter(|t| amount >= t.min_amount)
         .max_by_key(|t| t.min_amount)
         .map_or(0, |t| t.percent);
-    // Đợt cao nhất; bằng nhau thì đợt đứng trước trong danh sách.
-    let promo = r
-        .promos
-        .iter()
-        .enumerate()
-        .filter(|(i, p)| p.active(at) && !(p.first_only && used(*i)))
-        .fold(None::<&Promo>, |best, (_, p)| match best {
-            Some(b) if b.percent >= p.percent => Some(b),
-            _ => Some(p),
-        });
-    let (bonus_percent, promo) = match promo {
+    let (bonus_percent, promo) = match best_promo(r, at, used) {
         Some(p) if p.percent > tier => (p.percent, Some(p.name.clone())),
         _ => (tier, None),
     };
