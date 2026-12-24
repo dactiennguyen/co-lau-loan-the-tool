@@ -241,6 +241,11 @@ Bản game có ô mã đăng nhập:
   tài khoản), tới khi hết giờ. Người khác chung IP vẫn đăng nhập như thường.
 - Bật `always`: bản cũ không đăng nhập được (người đang online lúc bật còn một lần tự nối lại). Đặt bản tối thiểu (bắt
   cập nhật) lên bản có ô mã trước, rồi mới bật.
+- Bản game trước 24/12/2026 gửi LoginToken không kèm mã hay vé (và không dùng vé khi tự nối lại bằng mã ghi nhớ): lúc bị
+  hỏi mã (`always`, hay `afterFails` đang chặn) chúng không tự nối lại được và phải gõ mật khẩu, nhập mã ở màn Đăng nhập
+  (bản cũ chưa có ô mã thì phải cập nhật). Số giao thức không đổi nên server không phân biệt được bản này.
+- Thứ tự đưa lên: deploy server trước rồi mới phát hành bản game có hai ô thêm ở LoginToken. Server cũ đọc LoginToken
+  đúng hai chuỗi, gặp ô thêm thì ngắt kết nối (BadLayout).
 
 ## Đưa lên
 

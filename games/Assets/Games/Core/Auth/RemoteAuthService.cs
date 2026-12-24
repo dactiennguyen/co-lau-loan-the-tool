@@ -391,7 +391,7 @@ namespace Games.Core.Auth
                 if (!_net.Connected)
                 {
                     AuthResult r = await (_verifyUser.Length == 0 ? Relogin()
-                        : _verifyByToken ? LoginRemembered(_verifyUser) : Login(_verifyUser, _verifyPassword));
+                        : _verifyByToken ? LoginRemembered(_verifyUser, withTicket: true) : LoginWithTicket(_verifyUser, _verifyPassword));
                     if (r.Verify == null)
                         return r.Ok ? new EmailVerifyAnswer { Step = EmailVerifyAnswer.Code, Ok = true } : EmailVerifyAnswer.Fail(r.Error);
                     // Lần gửi trước đã tới server rồi mới đứt: không gửi thêm thư.

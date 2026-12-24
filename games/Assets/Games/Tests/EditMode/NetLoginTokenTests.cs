@@ -528,6 +528,46 @@ namespace Games.Tests
             }
         }
 
+        /// <summary>Đăng nhập bị giữ lại vì phải xác minh Gmail: server vẫn cấp vé cho lần Login sau khi xác minh. Rớt mạng lúc hộp xác minh
+        /// đang mở (mở app Gmail lấy mã) thì lần đăng nhập lại để gửi mã phải kèm vé: không có vé, server đang bắt nhập mã xác nhận sẽ
+        /// từ chối mà hộp xác minh không có ô mã.</summary>
+        [Test]
+        public void A_drop_during_a_required_verification_logs_in_again_with_the_ticket()
+        {
+            byte[] answer = new PacketWriter().U8(EmailVerifyAnswer.Code).U8(1).Str("Đã xác minh Gmail").U16(0).ToArray();
+            using (var host = new FakeHost(
+                async c =>
+                {
+                    await Greet(c);
+                    CollectionAssert.AreEqual(AuthMessages.Login(User, Pass), await c.NextLogin());
+                    await c.Send(Opcodes.S2C.EmailVerify, VerifyAsk(true));
+                    await c.Send(Opcodes.S2C.LoginTicket, CaptchaMessages.Ticket(TicketText));
+                    await c.Send(Opcodes.S2C.LoginResult, LoginRefused("Hãy xác minh Gmail"));
+                    await UntilClosed(c);
+                },
+                async c =>
+                {
+                    await Greet(c);
+                    CollectionAssert.AreEqual(AuthMessages.Login(User, Pass, ticket: TicketText), await c.NextLogin(),
+                        "đăng nhập lại từ hộp xác minh: kèm vé của lần bị giữ lại");
+                    await c.Send(Opcodes.S2C.EmailVerify, VerifyAsk(true));
+                    await c.Send(Opcodes.S2C.LoginResult, LoginRefused("Hãy xác minh Gmail"));
+                    await NextOf(c, Opcodes.C2S.EmailVerifyCode, "rồi gửi mã xác minh");
+                    await c.Send(Opcodes.S2C.EmailVerifyResult, answer);
+                    await c.NextIsPing("không gửi gì khác");
+                }))
+            using (var net = new NetClient(host.Uri))
+            {
+                RemoteAuthService auth = TokenAuth(net, new MemoryLoginTokenStore());
+                AuthResult held = NetKit.Run(net, () => auth.Login(User, Pass));
+                Assert.IsTrue(!held.Ok && held.Verify != null && held.Verify.Required);
+                net.Disconnect();
+                EmailVerifyAnswer a = NetKit.Run(net, () => auth.ConfirmVerifyCode("012345"));
+                Assert.IsTrue(a.Ok && a.Step == EmailVerifyAnswer.Code, a.Text);
+                PingAndFinish(net, host);
+            }
+        }
+
         [Test]
         public void Changing_the_password_in_game_trades_the_dead_token_for_a_new_one()
         {
