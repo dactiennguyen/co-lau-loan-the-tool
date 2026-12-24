@@ -752,7 +752,7 @@ Màn đăng ký được dựng lại dưới dạng hộp thoại trên nền �
 
 Bấm **Play** để mở màn đăng nhập, rồi chọn **ĐĂNG KÝ** để tạo tài khoản. Mỗi màn có bộ tham chiếu hình và font trong Resources. `Assets/Games/Resources/GameLogin.asset` giữ tham chiếu trực tiếp vào kho `Assets/GameAssets/`. Menu **Games → Giao diện → Nhập assets đăng nhập** cho phép tạo lại các tham chiếu.
 
-Login dùng nền `bg_login.jpg`, khung `panel-login-3.png` (đã có thẻ tiêu đề), ô nhập `input-tf-0.png`, nút cam/xanh/đỏ, checkbox và ảnh cảnh báo độ tuổi. Font `chelthm_regular.ttf` dùng cho nội dung, `chelthm.ttf` cho tiêu đề/nút, `barmene_bold.ttf` cho ô nhập. Chữ trên nút có viền tối. Khung và nút hiển thị toàn ảnh để giữ cung góc khi thu nhỏ.
+Login dùng nền `bg_login.jpg` (từ 24/12: ba nhân vật đồ cấp 51 trước trại và mười hai lá cờ sứ quân, phủ kín giữ tỉ lệ ở cả ngang và dọc; `design/ui-art/login/scripts/bg12.py`), khung `panel-login-3.png` (đã có thẻ tiêu đề), ô nhập `input-tf-0.png`, nút cam/xanh/đỏ, checkbox và ảnh cảnh báo độ tuổi. Font `chelthm_regular.ttf` dùng cho nội dung, `chelthm.ttf` cho tiêu đề/nút, `barmene_bold.ttf` cho ô nhập. Chữ trên nút có viền tối. Khung và nút hiển thị toàn ảnh để giữ cung góc khi thu nhỏ.
 
 Mã xác nhận (game gốc không có; luật và gói ở [register-guard.md](../game-server/docs/rules/register-guard.md)): server bật thì màn Đăng ký
 và màn Đăng nhập hiện thêm một hàng ô nhập + ảnh mã + nút Đổi mã (`CaptchaRowView` dùng chung; số đo `RegisterSpec.WithCaptcha`,

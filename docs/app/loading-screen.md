@@ -146,7 +146,7 @@ Hàm `sqbt.draw` (0x374f92c):
 
 | Phần | Bản làm lại |
 |---|---|
-| Ảnh nền | Ảnh riêng `ui/x1/splash.jpg` / `splash_portrait.jpg` (`LoginArt.Splash`): nền đăng nhập B2 + ba anh hùng, chủ game chọn 08/12 (02/12–08/12 dùng chung nền đăng nhập). Ngang: phủ kín giữ tỉ lệ, giữ mép dưới (`AuthArtwork.Cover(img, 0)`), để đầu nhân vật nằm dưới khung tải; dọc: phủ kín đặt giữa. Thiếu ảnh thì dùng nền đăng nhập |
+| Ảnh nền | Dùng chung nền màn Đăng nhập như game gốc (`LoginArt.Background`: `ui/x1/bg_login.jpg` / `bg_login_portrait.jpg`), chủ game chọn 24/12: ba nhân vật game đồ cấp 51 trước trại gỗ và mười hai lá cờ sứ quân (08/12–24/12 màn tải có ảnh riêng `splash.jpg`, đã bỏ). Ngang và dọc đều phủ kín giữ tỉ lệ, đặt giữa (`AuthArtwork.Cover`); tranh chừa lề cho màn dài (design/ui-art/login/scripts/bg12.py) |
 | Khung giữa màn | `UiLoadingBox`: `h()`, pad 18, `dim_overlay`, chữ azuki 24 rộng 560 |
 | Thanh tải, phần trăm | Lúc tải dữ liệu tải sau và lúc nạp các bộ ảnh màn trước bản đồ cần (games/README.md "Dữ liệu tải sau") |
 | Khung lúc hỏi danh mục | Project đặt 03/12: khung hiện chữ "Đang tải thông tin dữ liệu..." suốt màn, trừ lúc có hộp; game gốc ẩn khung (`sqb.a`) |

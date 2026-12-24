@@ -20,8 +20,8 @@ namespace Games.UI.Screens
         {
             bool portrait = StageMode.Portrait;
             Image background = UiKit.Image("AuthBackground", root, Color.white, art.Background);
-            if (portrait) Cover(background);
-            else UiKit.Stretch(background.rectTransform);
+            // Nền có nhân vật (24/12): phủ kín giữ tỉ lệ ở cả hai hướng, phần dư cắt đều hai phía (kéo giãn làm nhân vật bè ra).
+            Cover(background);
             background.raycastTarget = false;
 
             Image age = UiKit.Image("Age", root, Color.white, art.age);
@@ -73,14 +73,13 @@ namespace Games.UI.Screens
         /// <summary>Mép màn khi dọc (stage units → Unity), như <c>sqht.u()</c>.</summary>
         internal static Vector2 Edges(float stage) => new Vector2(stage, stage) * HudStageSpec.Scale;
 
-        /// <summary>Ảnh nền phủ kín, giữ tỉ lệ, đặt giữa (cắt phần thừa), như <c>sql.a(Texture, W, H)</c> 0x2584f00 và
-        /// <c>Scaling.fill</c> của màn tải; dùng khi dọc (bản ngang giữ cách kéo giãn cũ). <paramref name="pinY"/> = 0 giữ mép dưới,
-        /// chỉ cắt phía trên (splash ngang: nhân vật đứng sát đáy ảnh).</summary>
-        internal static void Cover(Image image, float pinY = 0.5f)
+        /// <summary>Ảnh nền phủ kín, giữ tỉ lệ, đặt giữa (cắt đều phần thừa hai phía), như <c>sql.a(Texture, W, H)</c> 0x2584f00 và
+        /// <c>Scaling.fill</c> của màn tải. Dùng cho cả ngang và dọc: tranh nền chừa lề quanh nhân vật và cờ cho phần bị cắt
+        /// (design/ui-art/login/scripts/bg12.py).</summary>
+        internal static void Cover(Image image)
         {
             RectTransform rt = image.rectTransform;
-            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
-            rt.pivot = new Vector2(0.5f, pinY);   // EnvelopeParent kéo neo ra cả cha, phần dư chia theo pivot
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);   // EnvelopeParent kéo neo ra cả cha, phần dư chia đều
             rt.anchoredPosition = Vector2.zero;
             AspectRatioFitter fit = image.gameObject.AddComponent<AspectRatioFitter>();
             fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;

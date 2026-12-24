@@ -22,8 +22,6 @@ MonoBehaviour:
   checkOn: {fileID: 21300000, guid: 2261ec419547a43c6a28a44fe6f4ebc9, type: 3}
   age: {fileID: 21300000, guid: bdc5fec6f242d48caa41f49b8b839ac0, type: 3}
   blue: {fileID: 21300000, guid: fbe86387bdd0444699d73026149b8e42, type: 3}
-  splash: {fileID: 21300000, guid: 5b664b18c7636465f91bee5c24783be4, type: 3}
-  splashPortrait: {fileID: 21300000, guid: 93f01f0fe367543d78d05a99e3c18c45, type: 3}
   backgroundPortrait: {fileID: 21300000, guid: 89fbcbd6f49f442738e900f216378e56, type: 3}
   logo: {fileID: 21300000, guid: 24687d9f20304ee7a8a8d67f305ff041, type: 3}
   logoWide: {fileID: 21300000, guid: 7d14466de43a40f9bedb80da7d6b3b1e, type: 3}

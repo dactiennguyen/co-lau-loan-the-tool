@@ -1,6 +1,4 @@
-# Ảnh Codex (in.png/out.png), log và bản trung gian không giữ: tạo lại bằng prompt + script; ảnh dùng trong game nằm ở games/Assets/GameAssets/ui/x1/.
-raw2/**/*.png
-raw2/**/log.txt
-raw2/done.txt
-out2/
+# Ảnh Codex (in.png, ref*.png, out.png) và log không giữ: tạo lại bằng prompt + scripts/bg12.py; ảnh dùng trong game nằm ở games/Assets/GameAssets/ui/x1/.
+raw3/**/*.png
+raw3/**/log.txt
 scripts/__pycache__/
