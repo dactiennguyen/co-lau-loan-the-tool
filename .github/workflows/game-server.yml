@@ -213,8 +213,8 @@ jobs:
       # Pull request build cả hai môi trường để kiểm; push và chạy tay chỉ build môi trường TARGET.
       WANTED: ${{ github.event_name == 'pull_request' || matrix.env == inputs.environment || (matrix.env == 'development' && !inputs.environment) }}
       # Chỉ tnsq-web đọc (ARG trong web/Dockerfile); biến của repo chưa đặt thì rỗng, nút tương ứng ghi "Sắp ra mắt".
-      # Link iOS của production không truyền ở đây: lấy IOS_URL trong web/src/lib/game.ts (biến repo NEXT_PUBLIC_IOS_URL còn link
-      # app cũ). Web dev truyền none: chưa có bản iOS dev, TestFlight là bản nối server production.
+      # Link iOS của production không truyền ở đây: lấy IOS_URL trong web/src/lib/game.ts (đang trống: chưa có app iOS của
+      # bundle id mới). Web dev truyền none: chưa có bản iOS dev, TestFlight là bản nối server production.
       WEB_ARGS: |
         NEXT_PUBLIC_SITE_URL=${{ matrix.site }}
         NEXT_PUBLIC_IOS_URL=${{ matrix.game && 'none' || '' }}

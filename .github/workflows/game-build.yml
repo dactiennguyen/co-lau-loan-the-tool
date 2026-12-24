@@ -108,7 +108,7 @@ jobs:
           version: ${{ env.VERSION }}
           androidVersionCode: ${{ github.run_number }}
           androidExportType: androidPackage
-          androidKeystoreName: ahlt-game-release.jks
+          androidKeystoreName: tnsq-game-release.jks
           androidKeystoreBase64: ${{ secrets.GAME_ANDROID_KEYSTORE_B64 }}
           androidKeystorePass: ${{ secrets.GAME_ANDROID_KEYSTORE_PASSWORD }}
           androidKeyaliasName: ${{ secrets.GAME_ANDROID_KEY_ALIAS }}

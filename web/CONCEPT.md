@@ -1,6 +1,6 @@
 # Thập Nhị Sứ Quân: concept trang giới thiệu
 
-Trang web của game Thập Nhị Sứ Quân (tên cũ: Anh Hùng Loạn Thế). Giao diện làm lại toàn bộ ngày 23/12/2026: tên mới, tranh
+Trang web của game Thập Nhị Sứ Quân. Giao diện làm lại toàn bộ ngày 23/12/2026: tên mới, tranh
 mới, bố cục khác hẳn bản cũ. Mã nguồn và cách chạy ở [README.md](README.md).
 
 ## 1. Tinh thần và giọng văn

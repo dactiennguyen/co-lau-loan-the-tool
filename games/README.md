@@ -508,12 +508,12 @@ Workflow `.github/workflows/game.yml` ("Game" trong tab Actions) chạy khi push
 ### TestFlight
 
 Người chơi iOS không cài được file tự do như APK: bản iOS phát qua **TestFlight** (app TestFlight trên iPhone, link mời
-công khai tối đa 10.000 người; nút iOS trên web trỏ vào link đó: `IOS_URL` trong `web/src/lib/game.ts`, hiện là https://testflight.apple.com/join/CYZF2RXP). App trong App Store Connect:
-"Anh Hùng Loạn Thế", bundle id `com.anh.hung.loan.the.org`, SKU `anh-hung-loan-the` (app cũ).
+công khai tối đa 10.000 người; nút iOS trên web trỏ vào link đó: `IOS_URL` trong `web/src/lib/game.ts`, đang để trống nên nút ghi "Sắp ra mắt" cho tới khi có
+app mới của bundle id mới trên App Store Connect và link mời TestFlight của nó).
 
 **Bundle id của game đổi thành `com.thapnhi.suquan.vn.org` trên mọi nền tảng (chủ game, 23/12/2026)**; bản Dev thêm đuôi `.dev`. App Cẩm nang Android (`android-games/`) dùng
-chung mã này theo lựa chọn của chủ game: trên Android hai app không cài song song được. Trước đó Android và PC là
-`com.anh.hung.loan.the.org`, iOS là `com.anh.hung.loan.the.org.vn` (đổi 10/12/2026). Id mới cần app Android và app iOS mới trong Firebase (hai file
+chung mã này theo lựa chọn của chủ game: trên Android hai app không cài song song được. Trước đó Android, PC và iOS
+dùng hai bundle id cũ (iOS tách riêng từ 10/12/2026). Id mới cần app Android và app iOS mới trong Firebase (hai file
 cấu hình trong secret của CI), app mới trên App Store Connect và profile App Store mới; phần dưới đây tả lần đổi 10/12 (`CiBuild.IosBundleId`,
 dòng `iPhone` của ProjectSettings). Apple không đổi bundle id của app đã có, nên bản TestFlight với id mới cần: app mới trên App
 Store Connect, App ID + profile App Store mới (đặt `IOS_PROFILE_B64`), app iOS mới trong Firebase (đặt
@@ -543,9 +543,9 @@ Store Connect, App ID + profile App Store mới (đặt `IOS_PROFILE_B64`), app 
   khác bundle id chỉ cảnh báo; dữ liệu tải sau iOS chỉ đăng khi chọn thêm ô `assets`. Repo nguồn public nên tài
   khoản GitHub nào đăng nhập cũng tải được artifact. Ký bằng Apple ID miễn phí: chạy 7 ngày; công cụ ký đổi bundle id thì
   Crashlytics không gửi được (plist Firebase theo bundle id gốc).
-- Secret: `APPLE_TEAM_ID`, `APPSTORE_KEY_ID`, `APPSTORE_ISSUER_ID`, `APPSTORE_KEY_P8` (API key "Github action Anh Hung",
+- Secret: `APPLE_TEAM_ID`, `APPSTORE_KEY_ID`, `APPSTORE_ISSUER_ID`, `APPSTORE_KEY_P8` (App Store Connect API key,
   vai trò Admin); `IOS_DIST_P12_B64`, `IOS_DIST_P12_PASSWORD` (chứng chỉ Apple Distribution kèm khoá riêng),
-  `IOS_PROFILE_B64` (profile App Store "AHLT App Store CI"); và `GAME_FIREBASE_IOS_PLIST`, `GAME_CONTENT_KEY`,
+  `IOS_PROFILE_B64` (profile App Store của bundle id); và `GAME_FIREBASE_IOS_PLIST`, `GAME_CONTENT_KEY`,
   `GAME_PUBLIC_RELEASE_TOKEN` như các bản khác. Chứng chỉ và profile tạo bằng API key (03/12/2026), **hết hạn 03/12/2027**:
   tạo lại (CSR mới, `POST /v1/certificates` loại `DISTRIBUTION`, `POST /v1/profiles` loại `IOS_APP_STORE`) rồi đặt lại ba
   secret `IOS_*`.
@@ -679,7 +679,7 @@ mở game, bằng Addressables (`com.unity.addressables`).
 Secret của repo: `UNITY_LICENSE` (nội dung `/Library/Application Support/Unity/Unity_lic.ulf` sau khi Unity Hub ›
 Settings › Licenses › Add › Get a free personal license; hạn ghi trong file, hết hạn thì lấy lại), `UNITY_EMAIL`,
 `UNITY_PASSWORD`, `GAME_ANDROID_KEYSTORE_B64`, `GAME_ANDROID_KEYSTORE_PASSWORD`, `GAME_ANDROID_KEY_ALIAS`,
-`GAME_ANDROID_KEY_PASSWORD` (keystore gốc ở `~/.android-keys/ahlt-game-release.jks` trên máy tạo, cần sao lưu),
+`GAME_ANDROID_KEY_PASSWORD` (keystore gốc ở `~/.android-keys/tnsq-game-release.jks` trên máy tạo, cần sao lưu),
 `GAME_CONTENT_KEY` (khoá mã hoá dữ liệu tải sau; đổi khoá thì máy người chơi tải lại toàn bộ). Firebase (mục [Báo crash](#báo-crash)):
 `GAME_FIREBASE_ANDROID_JSON`, `GAME_FIREBASE_IOS_PLIST`, `GAME_FIREBASE_SERVICE_ACCOUNT` (không bắt buộc).
 

@@ -11,14 +11,17 @@ export const GAME = {
   tagline: "Mười hai sứ quân, một cõi giang sơn",
 };
 
-/** Link mời TestFlight của app iOS (bundle id .vn từ 10/12/2026). `NEXT_PUBLIC_IOS_URL` đặt thì thay link này. */
-export const IOS_URL = "https://testflight.apple.com/join/CYZF2RXP";
+/**
+ * Link mời TestFlight của app iOS. Trống: chưa có app của bundle id mới (com.thapnhi.suquan.vn.org) trên App Store Connect, nút iOS
+ * ghi "Sắp ra mắt". `NEXT_PUBLIC_IOS_URL` đặt thì thay link này.
+ */
+export const IOS_URL = "";
 
 const iosUrl = process.env.NEXT_PUBLIC_IOS_URL || IOS_URL;
 
 /**
  * Nút tải theo nền tảng. Mỗi link đặt bằng biến môi trường lúc build; trống thì nút ghi "Sắp ra mắt" và không bấm được.
- * `NEXT_PUBLIC_DOWNLOAD_URL` (biến cũ) vẫn dùng làm link Android. Riêng iOS có link mặc định `IOS_URL`; đặt `none` thì iOS không có
+ * `NEXT_PUBLIC_DOWNLOAD_URL` (biến cũ) vẫn dùng làm link Android. Riêng iOS có link mặc định `IOS_URL`; trống hay đặt `none` thì iOS không có
  * link (web dev: chưa có bản iOS dev).
  */
 export type PlatformKey = "ios" | "android" | "pc" | "mac";

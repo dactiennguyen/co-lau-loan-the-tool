@@ -1,7 +1,7 @@
 # Web giới thiệu Thập Nhị Sứ Quân
 
-Trang giới thiệu một trang (Next.js 16, App Router, Tailwind 4) của game Thập Nhị Sứ Quân (tên cũ: Anh Hùng Loạn Thế). Ý tưởng,
-giọng văn, bảng màu, cách vẽ khung và đặc tả tranh: [CONCEPT.md](CONCEPT.md). Tên miền vẫn giữ tên cũ; image Docker
+Trang giới thiệu một trang (Next.js 16, App Router, Tailwind 4) của game Thập Nhị Sứ Quân. Ý tưởng,
+giọng văn, bảng màu, cách vẽ khung và đặc tả tranh: [CONCEPT.md](CONCEPT.md). Tên miền `thapnhisuquan.com`; image Docker
 là `tnsq-web`, các khoá lưu trên trình duyệt là `tnsq_*`.
 
 Trang chủ chỉ giới thiệu game: hero (chỉ có tên game và một dòng khẩu hiệu), dải tải game, Giới thiệu, Sứ quân (kèm mười hai lá cờ mang tên mười hai châu), Ba hệ,
@@ -28,7 +28,7 @@ Biến môi trường (đều không bắt buộc):
 
 | Biến | Dùng cho |
 |---|---|
-| `NEXT_PUBLIC_IOS_URL` | link nút iOS; không đặt thì dùng link TestFlight mặc định `IOS_URL` trong `src/lib/game.ts` (https://testflight.apple.com/join/CYZF2RXP); `none` thì nút ghi "Sắp ra mắt" |
+| `NEXT_PUBLIC_IOS_URL` | link nút iOS; không đặt thì dùng `IOS_URL` trong `src/lib/game.ts` (đang trống: chưa có app iOS của bundle id mới); trống hay `none` thì nút ghi "Sắp ra mắt" |
 | `NEXT_PUBLIC_ANDROID_URL` | link nút Google Play (trống thì dùng `NEXT_PUBLIC_DOWNLOAD_URL` nếu có) |
 | `NEXT_PUBLIC_PC_URL` | link nút Windows PC |
 | `NEXT_PUBLIC_MAC_URL` | link nút macOS |
