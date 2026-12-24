@@ -6,7 +6,7 @@ name: Game Server
 #   - Admin: npm ci, npm run lint (ESLint), npm test, npm run build (tsc + vite).
 #   - Web: npm ci, npm run lint, npm run build (Next.js).
 #   - Môi trường: push lên main chỉ build và deploy bản development (dev.thapnhisuquan.com, admin-dev., cổng game
-#     17777). Production (thapnhisuquan.com, admin., cổng 7777) chỉ khi chạy tay: Actions › Game Server › Run workflow,
+#     39218). Production (thapnhisuquan.com, admin., cổng 39217) chỉ khi chạy tay: Actions › Game Server › Run workflow,
 #     chọn nhánh (thường là main) và environment = production. Chạy tay với development thì như một lần push.
 #   - Image: build tnsq-server (Dockerfile ở gốc repo) và tnsq-admin (admin/Dockerfile), mỗi image hai target, và tnsq-web
 #     (web/Dockerfile, target production cho cả hai môi trường, khác NEXT_PUBLIC_SITE_URL). Trên main chỉ build bản của
@@ -101,6 +101,11 @@ jobs:
     env:
       # Database chỉ sống trong job này; mật khẩu không phải bí mật.
       TEST_DATABASE_URL: postgres://game:ci-only-password@127.0.0.1:5432/game_ci
+      # Bỏ thông tin debug khi build test: file nhỏ hơn, liên kết tốn ít bộ nhớ và đĩa hơn. Lần build nguội 24/12/2026
+      # (chưa có cache, runner 2 nhân của repo riêng tư) ld chết giữa chừng "terminated with signal 7 [Bus error]", nhiều
+      # khả năng vì hết bộ nhớ hay đĩa. Backtrace vẫn có tên hàm, chỉ mất số dòng.
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_TEST_DEBUG: "0"
     steps:
       - name: Checkout
         uses: actions/checkout@v4

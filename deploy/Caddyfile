@@ -1,7 +1,8 @@
 # Caddy trên máy chủ (/opt/tnsq/proxy, network_mode host): HTTPS Let's Encrypt cho từng tên miền, chuyển vào các cổng
 # chỉ nghe 127.0.0.1 của hai môi trường (game-server/README.md, mục "CI/CD"). Job Deploy chép file này lên mỗi lần
 # push main (.github/scripts/deploy-vps.sh, update_proxy): kiểm tra bằng `caddy validate` rồi `caddy reload`, lỗi thì
-# giữ bản cũ. Mỗi tên miền cần bản ghi A trỏ về máy chủ (DNS only) để xin được chứng chỉ.
+# giữ bản cũ. Mỗi tên miền cần bản ghi A trỏ về máy chủ; từ 24/12/2026 các bản ghi này bật proxy của Cloudflare (xem dưới).
+# Caddy gia hạn chứng chỉ qua HTTP-01 (Cloudflare chuyển cổng 80 về đây); gia hạn lỗi thì đổi sang chứng chỉ Origin của Cloudflare.
 #
 #   tên miền                       môi trường    cổng trên máy chủ
 #   thapnhisuquan.com             production    3000  web (trang giới thiệu)
@@ -12,17 +13,34 @@
 #                                                17781 /api/*: API công khai
 #   admin-dev.thapnhisuquan.com   development   17780 trang quản trị (vite dev server)
 #
-# /api/* (game-server/docs/rules/public-api.md): không đặt trusted_proxies nên Caddy bỏ X-Forwarded-For người gọi tự gửi
-# và ghi IP của kết nối tới nó; game-server (GAME_PUBLIC_TRUST_PROXY=1) lấy IP người chơi từ header đó để giới hạn đăng
-# ký, request theo IP. Có CDN phía trước Caddy thì phải cấu hình trusted_proxies, không thì mọi người chung IP của CDN.
+# Cloudflare đứng trước (từ 24/12/2026: các tên miền web và quản trị bật proxy, tên game.* và game-dev.* trỏ thẳng vì
+# cổng game là TCP thường). Caddy chỉ tin header CF-Connecting-IP khi kết nối tới từ dải địa chỉ của Cloudflare
+# (trusted_proxies dưới đây, lấy ở https://www.cloudflare.com/ips/ ngày 24/12/2026; Cloudflare đổi dải thì cập nhật), rồi
+# ghi IP người dùng thật vào X-Forwarded-For (đoạn real_ip). game-server (GAME_PUBLIC_TRUST_PROXY=1) và API quản trị lấy
+# IP từ header đó để giới hạn đăng ký, đăng nhập theo IP. Kết nối không qua Cloudflare thì IP là IP của chính kết nối.
+# Tường lửa máy chủ chỉ nhận cổng 80/443 từ các dải này.
+{
+	servers {
+		trusted_proxies static 173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 141.101.64.0/18 108.162.192.0/18 190.93.240.0/20 188.114.96.0/20 197.234.240.0/22 198.41.128.0/17 162.158.0.0/15 104.16.0.0/13 104.24.0.0/14 172.64.0.0/13 131.0.72.0/22 2400:cb00::/32 2606:4700::/32 2803:f800::/32 2405:b500::/32 2405:8100::/32 2a06:98c0::/29 2c0f:f248::/32
+		client_ip_headers CF-Connecting-IP
+	}
+}
+
+(real_ip) {
+	header_up X-Forwarded-For {client_ip}
+}
 
 thapnhisuquan.com {
 	encode zstd gzip
 	handle /api/* {
-		reverse_proxy 127.0.0.1:7781
+		reverse_proxy 127.0.0.1:7781 {
+			import real_ip
+		}
 	}
 	handle {
-		reverse_proxy 127.0.0.1:3000
+		reverse_proxy 127.0.0.1:3000 {
+			import real_ip
+		}
 	}
 }
 
@@ -31,7 +49,9 @@ www.thapnhisuquan.com {
 }
 
 admin.thapnhisuquan.com {
-	reverse_proxy 127.0.0.1:7780
+	reverse_proxy 127.0.0.1:7780 {
+		import real_ip
+	}
 }
 
 dev.thapnhisuquan.com {
@@ -39,10 +59,14 @@ dev.thapnhisuquan.com {
 	# Bản dev không lên kết quả tìm kiếm (trùng nội dung với production).
 	header X-Robots-Tag "noindex, nofollow"
 	handle /api/* {
-		reverse_proxy 127.0.0.1:17781
+		reverse_proxy 127.0.0.1:17781 {
+			import real_ip
+		}
 	}
 	handle {
-		reverse_proxy 127.0.0.1:13000
+		reverse_proxy 127.0.0.1:13000 {
+			import real_ip
+		}
 	}
 }
 
@@ -50,5 +74,6 @@ admin-dev.thapnhisuquan.com {
 	# vite dev server chỉ nhận Host localhost (server.allowedHosts).
 	reverse_proxy 127.0.0.1:17780 {
 		header_up Host localhost
+		import real_ip
 	}
 }

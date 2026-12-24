@@ -139,7 +139,7 @@ set_donate_secret() {
   echo "  .env: đặt GAME_PUBLIC_DONATE_SECRET theo secret của CI"
 }
 
-# Cổng game mở ra ngoài cho bản Unity (NetConfig: game.thapnhisuquan.com:7777, game-dev.thapnhisuquan.com:17777):
+# Cổng game mở ra ngoài cho bản Unity (NetConfig: game.thapnhisuquan.com:39217, game-dev.thapnhisuquan.com:39218):
 # GAME_BIND_IP=0.0.0.0 và GAME_PORT theo môi trường, ghi đè giá trị cũ trong .env. Chưa có TLS: mật khẩu đi dạng chữ
 # thường (docs/remake/client-server-plan.md, bước 7).
 set_env() {
@@ -381,12 +381,12 @@ update_proxy() {
 }
 
 if [ "$target" = production ]; then
-  open_firewall 7777
-  deploy production 3000 7777 7781 docker-compose.yml docker-compose.production.yml --
+  open_firewall 39217
+  deploy production 3000 39217 7781 docker-compose.yml docker-compose.production.yml --
   ( update_proxy ) || failed=1
 else
-  open_firewall 17777
-  deploy development 13000 17777 17781 docker-compose.yml -- --no-build
+  open_firewall 39218
+  deploy development 13000 39218 17781 docker-compose.yml -- --no-build
 fi
 
 # Image cũ (bản trước của tnsq-*, postgres cũ…) chiếm đĩa: xoá mọi image không container nào dùng. Không đụng volume

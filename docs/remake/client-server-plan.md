@@ -241,7 +241,7 @@ Hai chỗ cần sửa trước:
 
 ```text
 enum NetMode { Offline, Online }
-Endpoint: Local 127.0.0.1:7777 | Dev game-dev.thapnhisuquan.com:17777 | Production game.thapnhisuquan.com:7777
+Endpoint: Local 127.0.0.1:7777 | Dev game-dev.thapnhisuquan.com:39218 | Production game.thapnhisuquan.com:39217
 ```
 
 - `Services.Create(mode, endpoint)` thay cho `Services.Local`. Offline: `LocalAuthService` + nguồn giả của `Games.Dev`
@@ -301,7 +301,7 @@ test (vector byte, tích hợp với server, EditMode Offline), rồi cập nh�
 ## Cần quyết trước khi làm
 
 1. **Cổng game:** đã mở (02/12): `.github/scripts/deploy-vps.sh` đặt `GAME_BIND_IP=0.0.0.0` và `GAME_PORT` (production
-   7777, dev 17777) trong `.env` của máy chủ, mở ufw/firewalld nếu đang bật. Chưa có TLS (mục 2): mật khẩu đi dạng chữ
+   39217, dev 39218) trong `.env` của máy chủ, mở ufw/firewalld nếu đang bật. Chưa có TLS (mục 2): mật khẩu đi dạng chữ
    thường.
 2. **TLS** (bước 7, nhưng ảnh hưởng `GameConnection`): giữ TCP và thêm TLS ở Caddy (`caddy-l4`), hay đổi sang WebSocket
    `wss://` qua Cloudflare (chống DDoS, giấu IP, chạy được WebGL). Lớp mạng viết sau một interface `ITransport` để đổi

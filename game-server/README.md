@@ -36,9 +36,9 @@ Hai môi trường trên cùng một máy chủ: mỗi môi trường một thư
 
 ```text
 /opt/tnsq/production/   docker-compose.yml, docker-compose.production.yml, .env (từ .env.production.example;
-                        COMPOSE_PROJECT_NAME=tnsq-prod, image :latest, cổng 7777 / 7780 / 7781)
+                        COMPOSE_PROJECT_NAME=tnsq-prod, image :latest, cổng 39217 / 7780 / 7781)
 /opt/tnsq/development/  docker-compose.yml, .env (từ .env.development.example, bỏ # các dòng máy chủ;
-                        COMPOSE_PROJECT_NAME=tnsq-dev, image :dev, cổng 17777 / 17780 / 17781 / Postgres 15434)
+                        COMPOSE_PROJECT_NAME=tnsq-dev, image :dev, cổng 39218 / 17780 / 17781 / Postgres 15434)
 ```
 
 Cập nhật một môi trường: vào thư mục đó, `docker compose pull && docker compose up -d` (development thêm `--no-build`).
@@ -64,7 +64,7 @@ thêm `down -v`. Tên project compose là `game-server` (`name:` trong file), n�
   | Biến | Mặc định dev / prod | |
   |---|---|---|
   | `GAME_PORT` | `7777` | cổng TCP của game (client kết nối vào) |
-  | `GAME_BIND_IP` | — / `127.0.0.1` | địa chỉ mở cổng game; trên máy chủ `deploy-vps.sh` đặt `0.0.0.0` (production 7777, dev 17777) |
+  | `GAME_BIND_IP` | — / `127.0.0.1` | địa chỉ mở cổng game; trên máy chủ `deploy-vps.sh` đặt `0.0.0.0` (production 39217, dev 39218) |
   | `GAME_ADMIN_PORT` | `7780` | trang quản trị; `/api/`, `/swagger` chuyển sang API quản trị của server |
   | `GAME_ADMIN_USER`, `GAME_ADMIN_PASSWORD` | (lần đầu) | tài khoản quản trị đầu tiên, chỉ dùng khi database chưa có tài khoản quản trị nào; mật khẩu ≥ 12 ký tự. Tạo xong thì xoá mật khẩu khỏi file env |
   | `SERVER_IMAGE`, `ADMIN_IMAGE` | `tnsq-server:dev`, `tnsq-admin:dev` / (bắt buộc) | production: `<user Docker Hub>/tnsq-server:latest` (hay `:sha-<7 ký tự>` để ghim) |
@@ -92,8 +92,8 @@ Workflow `.github/workflows/game-server.yml` ("Game Server" trong tab Actions) c
 request có đổi `game-server/`, `admin/`, `web/`, `deploy/`, `Dockerfile`, `.dockerignore`, `docker-compose*.yml`; chạy
 tay được.
 
-**Push lên `main` chỉ lên môi trường development** (`dev.thapnhisuquan.com`, `admin-dev.`, cổng game 17777).
-**Production** (`thapnhisuquan.com`, `admin.`, cổng game 7777) chỉ lên khi chạy tay: Actions › Game Server › Run
+**Push lên `main` chỉ lên môi trường development** (`dev.thapnhisuquan.com`, `admin-dev.`, cổng game 39218).
+**Production** (`thapnhisuquan.com`, `admin.`, cổng game 39217) chỉ lên khi chạy tay: Actions › Game Server › Run
 workflow, chọn nhánh `main`, `environment` = `production`. Thường làm: push, thử trên dev, rồi chạy production.
 
 | Job | Làm gì |
@@ -145,7 +145,9 @@ mới làm hỏng dữ liệu.
   đặt lại image của bản trước (`SERVER_IMAGE` trong `.env`, hay tag còn trên máy vì deploy lỗi không xoá image) rồi
   `docker compose up -d`.
 
-Tên miền (`deploy/Caddyfile`; mỗi tên cần bản ghi A trỏ về máy chủ, DNS only, để Caddy xin chứng chỉ Let's Encrypt):
+Tên miền (`deploy/Caddyfile`; mỗi tên cần bản ghi A trỏ về máy chủ. Từ 24/12/2026 các tên web và quản trị bật proxy của
+Cloudflare, Caddy chỉ tin `CF-Connecting-IP` từ dải địa chỉ của Cloudflare và tường lửa máy chủ chỉ nhận cổng 80/443 từ
+các dải đó; `game.` và `game-dev.` trỏ thẳng, DNS only, vì cổng game là TCP thường):
 
 | Tên miền | Môi trường | Vào |
 |---|---|---|

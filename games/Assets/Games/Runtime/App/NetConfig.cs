@@ -25,8 +25,8 @@ namespace Games
     public sealed class NetConfig
     {
         public const string ResourceName = "NetConfig";
-        public const string DevUri = "tcp://game-dev.thapnhisuquan.com:17777";
-        public const string ProductionUri = "tcp://game.thapnhisuquan.com:7777";
+        public const string DevUri = "tcp://game-dev.thapnhisuquan.com:39218";
+        public const string ProductionUri = "tcp://game.thapnhisuquan.com:39217";
         /// <summary>Trang web của game (deploy/Caddyfile): bản production và bản dev.</summary>
         public const string ProductionWeb = "https://thapnhisuquan.com";
         public const string DevWeb = "https://dev.thapnhisuquan.com";
