@@ -172,7 +172,7 @@ jobs:
           name: symbols-Android-${{ inputs.flavor }}
           path: build/Android/*.symbols.zip
           if-no-files-found: warn
-          retention-days: 90
+          retention-days: 1
 
       - name: Artifact
         uses: actions/upload-artifact@v4
@@ -181,7 +181,7 @@ jobs:
           # Windows có hai file (.zip và bộ cài .exe), nền tảng khác một.
           path: dist/*
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 1
 
       - name: "Artifact: dữ liệu tải sau"
         uses: actions/upload-artifact@v4
@@ -189,7 +189,7 @@ jobs:
           name: content-${{ matrix.platform }}-${{ inputs.flavor }}
           path: content/*.tar
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 1
 
   mac:
     name: "macOS: ký ad-hoc ${{ inputs.flavor }}"
@@ -230,4 +230,4 @@ jobs:
           name: game-macOS-signed-${{ inputs.flavor }}
           path: dist/*.zip
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 1

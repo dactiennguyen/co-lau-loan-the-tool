@@ -7,7 +7,7 @@ name: Game iOS TestFlight
 #     (Team ID + provisioning profile App Store, CiBuild.ConfigureIos); dữ liệu tải sau iOS lên artifact ios-content.
 #   - upload (macOS): chọn Xcode mới nhất, archive, ký bằng chứng chỉ Apple Distribution, xuất và tải lên App Store Connect.
 #     Apple xử lý vài phút tới vài chục phút rồi bản mới hiện trong tab TestFlight.
-#     Mỗi lần chạy còn có artifact `ios-unsigned` (giữ 14 ngày): IPA gỡ chữ ký, để tự ký lại (Sideloadly, ESign, zsign...).
+#     Mỗi lần chạy còn có artifact `ios-unsigned` (giữ 1 ngày): IPA gỡ chữ ký, để tự ký lại (Sideloadly, ESign, zsign...).
 #     Bỏ chọn "testflight" thì chỉ ra IPA đó: archive không ký (không cần chứng chỉ, profile khớp bundle id), không tải lên
 #     App Store Connect.
 #   - assets (Linux): sau khi upload xong, đăng dữ liệu tải sau iOS vào release assets-iOS-<đời> của repo tải game
@@ -163,7 +163,7 @@ jobs:
           name: ios-testflight-xcode
           path: ios-xcode.tar.gz
           if-no-files-found: error
-          retention-days: 3
+          retention-days: 1
 
       - name: "Đóng gói: dữ liệu tải sau iOS"
         run: |
@@ -177,7 +177,7 @@ jobs:
           name: ios-content
           path: content-iOS.tar
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 1
 
   upload:
     name: "iOS: archive + TestFlight"
@@ -364,7 +364,7 @@ jobs:
           echo "UNSIGNED_IPA=$out/$ipa" >> "$GITHUB_ENV"
           {
             echo "### IPA chưa ký: $ipa"
-            echo "Tải ở mục **Artifacts** cuối trang run này (\`ios-unsigned\`, giữ 14 ngày) hoặc \`gh run download ${{ github.run_id }} -n ios-unsigned\`."
+            echo "Tải ở mục **Artifacts** cuối trang run này (\`ios-unsigned\`, giữ 1 ngày) hoặc \`gh run download ${{ github.run_id }} -n ios-unsigned\`."
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: "Artifact: IPA chưa ký"
@@ -373,7 +373,7 @@ jobs:
           name: ios-unsigned
           path: ${{ env.UNSIGNED_IPA }}
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 1
 
       - name: "Artifact: log"
         if: failure()
@@ -385,7 +385,7 @@ jobs:
             ${{ runner.temp }}/export.log
             ${{ runner.temp }}/export/*.log
           if-no-files-found: ignore
-          retention-days: 7
+          retention-days: 1
 
       - name: Dọn keychain và khoá
         if: always()

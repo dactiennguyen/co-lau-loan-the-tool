@@ -221,7 +221,7 @@ jobs:
           name: ios-xcode
           path: ios-xcode.tar.gz
           if-no-files-found: error
-          retention-days: 3
+          retention-days: 1
 
   ios:
     name: "iOS: xcodebuild (chưa ký)"
@@ -286,7 +286,7 @@ jobs:
         with:
           name: ios-xcodebuild-log
           path: ${{ runner.temp }}/xcodebuild.log
-          retention-days: 7
+          retention-days: 1
 
   release:
     name: "Release: game-v${{ github.run_number }}"
