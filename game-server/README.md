@@ -147,7 +147,7 @@ mới làm hỏng dữ liệu.
 
 Tên miền (`deploy/Caddyfile`; mỗi tên cần bản ghi A trỏ về máy chủ. Từ 24/12/2026 các tên web và quản trị bật proxy của
 Cloudflare, Caddy chỉ tin `CF-Connecting-IP` từ dải địa chỉ của Cloudflare và tường lửa máy chủ chỉ nhận cổng 80/443 từ
-các dải đó; `game.` và `game-dev.` trỏ thẳng, DNS only, vì cổng game là TCP thường):
+các dải đó; `server.` và `server-dev.` trỏ thẳng, DNS only, vì cổng game là TCP thường):
 
 | Tên miền | Môi trường | Vào |
 |---|---|---|

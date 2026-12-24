@@ -13,7 +13,7 @@
 #                                                17781 /api/*: API công khai
 #   admin-dev.thapnhisuquan.com   development   17780 trang quản trị (vite dev server)
 #
-# Cloudflare đứng trước (từ 24/12/2026: các tên miền web và quản trị bật proxy, tên game.* và game-dev.* trỏ thẳng vì
+# Cloudflare đứng trước (từ 24/12/2026: các tên miền web và quản trị bật proxy, tên server.* và server-dev.* trỏ thẳng vì
 # cổng game là TCP thường). Caddy chỉ tin header CF-Connecting-IP khi kết nối tới từ dải địa chỉ của Cloudflare
 # (trusted_proxies dưới đây, lấy ở https://www.cloudflare.com/ips/ ngày 24/12/2026; Cloudflare đổi dải thì cập nhật), rồi
 # ghi IP người dùng thật vào X-Forwarded-For (đoạn real_ip). game-server (GAME_PUBLIC_TRUST_PROXY=1) và API quản trị lấy

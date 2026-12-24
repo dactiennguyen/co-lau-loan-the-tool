@@ -8,7 +8,7 @@ name: Game
 #     Android (APK, IL2CPP, ký bằng keystore riêng của game), Windows 64 bit và macOS (Mono), mỗi nền tảng hai bản:
 #     production (Online tới server Production) và dev (có dữ liệu giả, mặc định Offline để thử giao diện, đổi được sang
 #     server Dev). Server lấy theo URI (biến GAME_SERVER_URI_PRODUCTION / GAME_SERVER_URI_DEV của repo, mặc định
-#     tcp://game.thapnhisuquan.com:39217 và tcp://game-dev.thapnhisuquan.com:39218). Phiên bản 0.1.<số lần chạy>,
+#     tcp://server.thapnhisuquan.com:39217 và tcp://server-dev.thapnhisuquan.com:39218). Phiên bản 0.1.<số lần chạy>,
 #     versionCode Android = số lần chạy. Mỗi bản build cũng build dữ liệu tải sau (Addressables: các bộ ảnh lớn, nén
 #     LZMA, games/README.md mục "Dữ liệu tải sau") lên artifact content-<nền tảng>-<flavor>.
 #   - Windows: ngoài file .zip còn bộ cài ThapNhiSuQuan-Windows-Setup (NSIS chạy ngay trên runner Linux,
@@ -202,7 +202,7 @@ jobs:
           targetPlatform: iOS
           buildName: ${{ env.ARTIFACT }}
           buildMethod: Games.EditorTools.CiBuild.Build
-          customParameters: -flavor production -serverUri ${{ vars.GAME_SERVER_URI_PRODUCTION || 'tcp://game.thapnhisuquan.com:39217' }} -iosBuildNumber ${{ github.run_number }}
+          customParameters: -flavor production -serverUri ${{ vars.GAME_SERVER_URI_PRODUCTION || 'tcp://server.thapnhisuquan.com:39217' }} -iosBuildNumber ${{ github.run_number }}
           versioning: Custom
           version: ${{ env.VERSION }}
 

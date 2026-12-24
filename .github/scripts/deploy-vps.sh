@@ -139,7 +139,7 @@ set_donate_secret() {
   echo "  .env: đặt GAME_PUBLIC_DONATE_SECRET theo secret của CI"
 }
 
-# Cổng game mở ra ngoài cho bản Unity (NetConfig: game.thapnhisuquan.com:39217, game-dev.thapnhisuquan.com:39218):
+# Cổng game mở ra ngoài cho bản Unity (NetConfig: server.thapnhisuquan.com:39217, server-dev.thapnhisuquan.com:39218):
 # GAME_BIND_IP=0.0.0.0 và GAME_PORT theo môi trường, ghi đè giá trị cũ trong .env. Chưa có TLS: mật khẩu đi dạng chữ
 # thường (docs/remake/client-server-plan.md, bước 7).
 set_env() {

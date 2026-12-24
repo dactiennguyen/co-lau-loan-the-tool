@@ -241,7 +241,7 @@ Hai chỗ cần sửa trước:
 
 ```text
 enum NetMode { Offline, Online }
-Endpoint: Local 127.0.0.1:7777 | Dev game-dev.thapnhisuquan.com:39218 | Production game.thapnhisuquan.com:39217
+Endpoint: Local 127.0.0.1:7777 | Dev server-dev.thapnhisuquan.com:39218 | Production server.thapnhisuquan.com:39217
 ```
 
 - `Services.Create(mode, endpoint)` thay cho `Services.Local`. Offline: `LocalAuthService` + nguồn giả của `Games.Dev`
