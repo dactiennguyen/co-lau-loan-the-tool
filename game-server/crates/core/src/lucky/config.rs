@@ -330,6 +330,19 @@ pub(crate) fn rows_problems(
     money_max: u32,
     out: &mut Vec<String>,
 ) {
+    rows_problems_upto(cat, key, milestones, boxes, money_max, NEED_MAX, out);
+}
+
+/// Như `rows_problems`, `need` của mốc tới `need_max` (mốc nạp đếm tiền đồng, `crate::topup`).
+pub(crate) fn rows_problems_upto(
+    cat: &Catalog,
+    key: &str,
+    milestones: &[Milestone],
+    boxes: &[u32],
+    money_max: u32,
+    need_max: u32,
+    out: &mut Vec<String>,
+) {
     // Mỗi bảng (một hộp, hay item 0) tối đa MILESTONES_MAX mốc, như trang admin đếm theo từng bảng.
     let mut per_table: HashMap<u32, usize> = HashMap::new();
     for m in milestones {
@@ -361,8 +374,8 @@ pub(crate) fn rows_problems(
                 m.item
             ));
         }
-        if m.need == 0 || m.need > NEED_MAX {
-            out.push(format!("{at}: need cần 1–{NEED_MAX}"));
+        if m.need == 0 || m.need > need_max {
+            out.push(format!("{at}: need cần 1–{need_max}"));
         } else if !needs.insert((m.item, m.need)) {
             out.push(format!("{at}: need {} trùng mốc khác", m.need));
         }

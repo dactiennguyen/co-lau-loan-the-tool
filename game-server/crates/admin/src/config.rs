@@ -17,6 +17,7 @@ use game_core::data::Catalog;
 use game_core::gear;
 use game_core::snow::SnowRules;
 use game_core::spend::SpendRules;
+use game_core::topup::TopupRules;
 use game_core::tuning::{self, Change, Patch};
 use game_storage::{ConfigVersion, SpendNeed};
 
@@ -47,6 +48,7 @@ pub fn label(key: &str) -> String {
         tuning::GIFT_CODES => T::ConfigGiftCodes,
         tuning::LUCKY_FLIP => T::ConfigLuckyFlip,
         tuning::SPEND_EVENT => T::ConfigSpendEvent,
+        tuning::TOPUP_EVENT => T::ConfigTopupEvent,
         tuning::SNOW_EVENT => T::ConfigSnowEvent,
         tuning::SMITH => T::ConfigSmith,
         tuning::CRAFTS => T::ConfigCrafts,
@@ -194,7 +196,7 @@ fn value_of(key: &str, cat: &Catalog, def: &Catalog) -> Value {
 
 /// Một mục: bản đang chạy và bản mặc định.
 #[utoipa::path(get, path = "/config/{key}", tag = "Cấu hình",
-    params(("key" = String, Path, description = "Một trong `tuning::KEYS`: level_exp, maps, npcs, portals, mobs, spawns, quests, drop_bands, mob_drops, drop_quality, shops, kim_exchange, map_bosses, gift_codes, lucky_flip, smith, crafts, open, gear, welfare, daily, level_mail, world_bosses, market, alerts, donate, battle, character, auto, activity, arena, clan_camp, clan_raid, clan_siege, ground, luyen_nguc, clan_rules, gold_bar, mob_ai, elements, item_groups, clan_core, pets, spend_event, snow_event, pin_lock, referral, clan_war, profile, site")),
+    params(("key" = String, Path, description = "Một trong `tuning::KEYS`: level_exp, maps, npcs, portals, mobs, spawns, quests, drop_bands, mob_drops, drop_quality, shops, kim_exchange, map_bosses, gift_codes, lucky_flip, smith, crafts, open, gear, welfare, daily, level_mail, world_bosses, market, alerts, donate, battle, character, auto, activity, arena, clan_camp, clan_raid, clan_siege, ground, luyen_nguc, clan_rules, gold_bar, mob_ai, elements, item_groups, clan_core, pets, spend_event, topup_event, snow_event, pin_lock, referral, clan_war, profile, site")),
     responses(
         (status = 200, body = ApiResponse<ConfigValueOut>),
         (status = 404, description = "Không có mục này", body = ApiErrorBody),
@@ -312,6 +314,28 @@ async fn drop_paid_events(a: &Admin, rules: &mut SpendRules) {
     rules.closed.retain(|c| !paid.contains(&c.event_id));
 }
 
+/// Mốc nạp: như [`drop_paid_events`], người còn quà tính theo tiền nạp trong khoảng giờ của đợt.
+async fn drop_paid_topup(a: &Admin, rules: &mut TopupRules) {
+    let mut paid = Vec::new();
+    for c in rules.spare_closed() {
+        let needs: Vec<SpendNeed> = c.milestones.iter().map(|m| (m.id, m.need as u64)).collect();
+        match a
+            .shared
+            .store
+            .topup_owed(c.event_id, c.start, c.end, &needs)
+            .await
+        {
+            Ok(owed) if owed.is_empty() => paid.push(c.event_id),
+            Ok(_) => {}
+            Err(e) => tracing::error!(
+                "mốc nạp: không đọc được người còn quà của đợt {}, giữ đợt này: {e:?}",
+                c.event_id
+            ),
+        }
+    }
+    rules.closed.retain(|c| !paid.contains(&c.event_id));
+}
+
 /// Sự kiện Noel: như [`drop_paid_events`], xét cả hai bảng mốc.
 async fn drop_paid_snow(a: &Admin, rules: &mut SnowRules) {
     let mut paid = Vec::new();
@@ -384,13 +408,16 @@ pub(crate) async fn apply(
                 kept_base = edit_base;
                 Some(v)
             }
-            // Lật hình, mốc tiêu Kim, Sự kiện Noel về mặc định vẫn lưu thành một bản: mã đợt, id mốc lớn nhất, các đợt đã đóng
-            // (`lucky::carry`, `spend::carry`) phải còn sau khi khởi động lại (`world.toml` không có các số này: đợt đang
-            // chạy sẽ thành đợt khác, quà mốc gửi lại).
+            // Lật hình, Mốc tiêu, Mốc nạp, Sự kiện Noel về mặc định vẫn lưu thành một bản: mã đợt, id mốc lớn nhất, các đợt
+            // đã đóng (`lucky::carry`, `spend::carry`, `topup::carry`) phải còn sau khi khởi động lại (`world.toml` không có
+            // các số này: đợt đang chạy sẽ thành đợt khác, quà mốc gửi lại).
             Next::Reset
                 if matches!(
                     key,
-                    tuning::LUCKY_FLIP | tuning::SPEND_EVENT | tuning::SNOW_EVENT
+                    tuning::LUCKY_FLIP
+                        | tuning::SPEND_EVENT
+                        | tuning::TOPUP_EVENT
+                        | tuning::SNOW_EVENT
                 ) =>
             {
                 Some(value_of(key, &def, &def))
@@ -470,10 +497,16 @@ pub(crate) async fn apply(
                 game_core::lucky::carry(&cat.lucky_flip, &mut n.lucky_flip, a.now());
                 Ok(n)
             }
-            // Mốc tiêu Kim: như trên, và các đợt vừa đóng để trả quà chưa nhận (docs/rules/spend.md#hết-đợt).
+            // Mốc tiêu: như trên, và các đợt vừa đóng để trả quà chưa nhận (docs/rules/spend.md#hết-đợt).
             Ok(mut n) if key == tuning::SPEND_EVENT => {
                 game_core::spend::carry(&cat.spend_event, &mut n.spend_event, a.now());
                 drop_paid_events(a, &mut n.spend_event).await;
+                Ok(n)
+            }
+            // Mốc nạp: như Mốc tiêu; đợt đóng ghi khoảng giờ đã đếm tiền nạp (docs/rules/topup.md#hết-đợt).
+            Ok(mut n) if key == tuning::TOPUP_EVENT => {
+                game_core::topup::carry(&cat.topup_event, &mut n.topup_event, a.now());
+                drop_paid_topup(a, &mut n.topup_event).await;
                 Ok(n)
             }
             Ok(mut n) if key == tuning::SNOW_EVENT => {
@@ -531,6 +564,13 @@ pub(crate) async fn apply(
                 warnings.extend(game_core::spend::save_warnings(
                     &cat.spend_event,
                     &n.spend_event,
+                    a.now(),
+                ));
+            }
+            if key == tuning::TOPUP_EVENT {
+                warnings.extend(game_core::topup::save_warnings(
+                    &cat.topup_event,
+                    &n.topup_event,
                     a.now(),
                 ));
             }
@@ -634,7 +674,7 @@ pub(crate) async fn apply(
             game_server::admin_support::clan_core_changed(&a.shared).await;
         }
         if key == tuning::DONATE {
-            // Nút Donate trong game hiện, ẩn ngay với mọi người online (bật tắt nền tảng, mở hay đóng donate).
+            // Nút Nạp Kim trong game hiện, ẩn ngay với mọi người online (bật tắt nền tảng, mở hay đóng donate).
             game_server::admin_support::resend_donate_button(&a.shared);
         }
         if key == tuning::REFERRAL {
@@ -642,8 +682,12 @@ pub(crate) async fn apply(
             game_server::admin_support::resend_referral(&a.shared);
         }
         if key == tuning::SPEND_EVENT {
-            // Tab Quà tri ân của mọi người online: giờ, mốc, quà mới (docs/rules/spend.md).
+            // Tab Mốc tiêu của mọi người online: giờ, mốc, quà mới (docs/rules/spend.md).
             game_server::admin_support::resend_spend(&a.shared);
+        }
+        if key == tuning::TOPUP_EVENT {
+            // Tab Mốc nạp của mọi người online: giờ, mốc, quà mới, tổng tiền nạp theo khoảng giờ mới (docs/rules/topup.md).
+            game_server::admin_support::resend_topup(&a.shared);
         }
         if key == tuning::SNOW_EVENT {
             // NPC, giờ, công thức, mốc của Sự kiện Noel (docs/rules/snow.md): người online thấy ngay.

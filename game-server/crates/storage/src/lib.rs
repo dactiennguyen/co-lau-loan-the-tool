@@ -31,6 +31,7 @@ mod social;
 mod spend;
 mod stats;
 mod store;
+mod topup;
 
 pub use activity::ActivityStore;
 pub use admin::{
@@ -87,3 +88,4 @@ pub use stats::{
     Sale, StatsStore, SALES_MAX, VN_OFFSET_MS,
 };
 pub use store::{BoxFuture, Store, StoreError, Update};
+pub use topup::TopupStore;

@@ -1538,12 +1538,6 @@ bin = ""
 account_number = ""
 account_name = ""
 
-# Mốc tích luỹ: tổng ủng hộ của tài khoản trong kỳ (all | week | month, giờ Việt Nam) vượt `amount` đồng thì nhận một thư
-# quà riêng: [{ amount = 500000, kim = 100, items = [[mã, số lượng]] }]. Trống là tắt.
-[donate.milestones]
-period = "all"
-tiers = []
-
 # Cảnh báo bất thường của trang quản trị (docs/rules/admin.md#cảnh-báo-bất-thường): server quét mỗi scan_minutes phút,
 # số project đặt (game gốc không có). Ngưỡng 0 là tắt kiểm đó. Sửa lúc chạy ở trang Cấu hình (khoá alerts).
 [alerts]
@@ -2623,7 +2617,7 @@ items = [{ item = 747, qty = 1, locked = true }]
 need = 200
 
 # Mốc tiêu Kim (docs/rules/spend.md): trong đợt [event_start, event_end) (ms Unix; cả hai 0 là chưa có đợt, tính năng tắt) tiêu đủ
-# need Kim thì nhận quà ở Phúc lợi › Quà tri ân. Chủ game đặt giờ ở trang quản trị (Phần thưởng › Quà tri ân). shop … snow:
+# need Kim thì nhận quà ở Phúc lợi › Mốc tiêu. Chủ game đặt giờ ở trang quản trị (Phần thưởng › Mốc tiêu). shop … snow:
 # việc nào được tính; mua ở Chợ trời không bao giờ tính. Mốc và quà như game gốc [Đo docs/app/events/18-players-checkin.md]:
 # 40 Xu, 417–419 Đá cấp 7–9, 38 Bùa siêu cấp, 720 Lam Thiết, 721 Tử Kim, 722 Xích Long.
 [spend_event]

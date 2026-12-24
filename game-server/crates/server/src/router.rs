@@ -26,6 +26,7 @@ where
         presence::update(shared, conn, None, None, None);
         handlers::welfare::watch(w, shared, conn).await?;
         handlers::spend::watch(w, shared, conn).await?;
+        handlers::topup::watch(w, shared, conn).await?;
         handlers::snow::watch(w, shared, conn).await?;
         let now_ms = common::time::now_ms();
         handlers::effects::watch(w, conn, now_ms).await?;
@@ -45,6 +46,7 @@ where
             .fold(idle_at, Instant::min);
         let wake = handlers::welfare::due(shared, conn).map_or(wake, |t| wake.min(t));
         let wake = handlers::spend::due(shared, conn).map_or(wake, |t| wake.min(t));
+        let wake = handlers::topup::due(shared, conn).map_or(wake, |t| wake.min(t));
         let wake = handlers::snow::due(shared, conn).map_or(wake, |t| wake.min(t));
         let wake = handlers::effects::due(conn, now_ms).map_or(wake, |t| wake.min(t));
         let wake = handlers::auto::due(shared, conn).map_or(wake, |t| wake.min(t));
@@ -165,7 +167,7 @@ where
             || frame.opcode == c2s::AUTO
             || matches!(
                 frame.opcode,
-                c2s::SPEND_CLAIM | c2s::STASH | c2s::PIN_LOCK | c2s::SNOW
+                c2s::SPEND_CLAIM | c2s::TOPUP_CLAIM | c2s::STASH | c2s::PIN_LOCK | c2s::SNOW
             )
             || matches!(frame.opcode, c2s::DUEL_INVITE | c2s::DUEL_ANSWER)
             || (c2s::WATCH_LIST..=c2s::WATCH_LEAVE).contains(&frame.opcode)
@@ -220,6 +222,7 @@ where
                 c2s::WELFARE_CHECK_IN
                     | c2s::WELFARE_CLAIM
                     | c2s::SPEND_CLAIM
+                    | c2s::TOPUP_CLAIM
                     | c2s::STASH
                     | c2s::SNOW
                     | c2s::OPEN_ITEM
@@ -386,6 +389,9 @@ where
             }
             c2s::SPEND_CLAIM => {
                 handlers::spend::packet(w, shared, conn, peer, &frame.payload).await?;
+            }
+            c2s::TOPUP_CLAIM => {
+                handlers::topup::packet(w, shared, conn, peer, &frame.payload).await?;
             }
             c2s::SNOW => {
                 handlers::snow::packet(w, shared, conn, peer, &frame.payload).await?;

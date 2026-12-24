@@ -23,11 +23,13 @@ namespace Games.UI.Screens
         Online = 0,
         CheckIn = 1,
         Giftcode = 2,
-        /// <summary>Mốc tiêu Kim (docs/app/hud-windows.md#tab-quà-tri-ân): chỉ hiện khi server có đợt.</summary>
-        Spend = 3,
+        /// <summary>Mốc nạp tiền (docs/app/hud-windows.md#tab-mốc-nạp): chỉ hiện khi server có đợt.</summary>
+        Topup = 3,
+        /// <summary>Mốc tiêu Kim (docs/app/hud-windows.md#tab-mốc-tiêu): chỉ hiện khi server có đợt.</summary>
+        Spend = 4,
         /// <summary>Mã giới thiệu (docs/app/hud-windows.md#tab-giới-thiệu): chỉ hiện khi server đang mở.</summary>
-        Referral = 4,
-        FirstCharge = 5,
+        Referral = 5,
+        FirstCharge = 6,
     }
 
     sealed partial class WelfareWindow : HudWindowBase
@@ -49,11 +51,12 @@ namespace Games.UI.Screens
             bool portrait = StageMode.Portrait;
             (int sw, int sh) = StageSize.Current();
             _welfareScroll = WelfareSpec.Scroll;
-            // Ẩn tab "Quà tri ân" khi server không có đợt, "Giới thiệu" khi server không mở, "Nạp đầu" khi chưa có nạp (TopUpState.Enabled); các
-            // tab hiện xếp liền từ đầu.
-            bool firstCharge = s.TopUp.Enabled, spend = s.Spend.Shown, referral = s.Referral.On;
+            // Ẩn tab "Mốc nạp", "Mốc tiêu" khi server không có đợt, "Giới thiệu" khi server không mở, "Nạp đầu" khi chưa có nạp
+            // (TopUpState.Enabled); các tab hiện xếp liền từ đầu.
+            bool firstCharge = s.TopUp.Enabled, topup = s.Topup.Shown, spend = s.Spend.Shown, referral = s.Referral.On;
             bool Shown(WelfareTab tab) => tab switch
             {
+                WelfareTab.Topup => topup,
                 WelfareTab.Spend => spend,
                 WelfareTab.Referral => referral,
                 WelfareTab.FirstCharge => firstCharge,
@@ -85,13 +88,15 @@ namespace Games.UI.Screens
             Text title = DialogFrame(w, frameRect, L.T("welfare.title.checkin"), Close).Title;
 
             RectTransform page = portrait ? WelfarePortraitPage(w, sw, sh, shownTabs) : UiKit.Node(w, "Page", CheckinWindowSpec.Page);
-            string[] names = { L.T("welfare.tab.online"), L.T("welfare.tab.checkin"), L.T("welfare.tab.giftcode"), L.T("welfare.tab.spend"), L.T("welfare.tab.referral"),
-                L.T("welfare.tab.first_charge") };
+            string[] names = { L.T("welfare.tab.online"), L.T("welfare.tab.checkin"), L.T("welfare.tab.giftcode"), L.T("welfare.tab.topup"), L.T("welfare.tab.spend"),
+                L.T("welfare.tab.referral"), L.T("welfare.tab.first_charge") };
             IReadOnlyList<string> icons = CheckinWindowSpec.TabIcons;
             TabStrip tabs = null;
             var tabViews = new TabView[TabCount];
             WelfareTab shown = first;
-            int spendRows = SpendCellRows(s);
+            // Số hàng ô quà của thẻ trên trang mốc đang hiện (Mốc nạp, Mốc tiêu); đổi thì cả trang dời chỗ.
+            int MilestoneRows(WelfareTab tab) => MilestoneTab(s, tab) is SpendState st ? SpendCellRows(st) : 0;
+            int spendRows = MilestoneRows(first);
             void Show(int k, bool refill)
             {
                 // Vẽ lại vì dữ liệu server đổi: giữ chỗ cuộn dọc của trang (lịch Điểm danh nằm dưới phần cuộn).
@@ -103,7 +108,7 @@ namespace Games.UI.Screens
                 _bindPage = null;
                 var tab = (WelfareTab)k;
                 shown = tab;
-                spendRows = SpendCellRows(s);
+                spendRows = MilestoneRows(tab);
                 title.text = WelfareTitle(tab, names);
                 tabs.Select(k);
                 int level = Hud.Character != null ? Hud.Character.level : 0;
@@ -162,19 +167,22 @@ namespace Games.UI.Screens
                 return badge.gameObject;
             }
             GameObject onlineDot = MakeDot("Online Dot", WelfareTab.Online), dot = MakeDot("Dot", WelfareTab.CheckIn), spendDot = MakeDot("Spend Dot", WelfareTab.Spend);
+            GameObject topupDot = MakeDot("Topup Dot", WelfareTab.Topup);
             void PaintDots()
             {
                 onlineDot.SetActive(s.Welfare.OnlineDot);
                 dot.SetActive(s.Welfare.CheckInDot);
+                topupDot.SetActive(s.Topup.Ready);
                 spendDot.SetActive(s.Spend.Ready);
             }
             PaintDots();
             _refill = () =>
             {
-                if (s.Spend.Shown != spend || s.Referral.On != referral)
+                if (s.Topup.Shown != topup || s.Spend.Shown != spend || s.Referral.On != referral)
                 {
                     // Server mở hay đóng lúc cửa sổ đang mở: tab hiện thêm hay mất, dựng lại ở tab đang xem.
-                    bool gone = shown == WelfareTab.Spend && !s.Spend.Shown || shown == WelfareTab.Referral && !s.Referral.On;
+                    bool gone = shown == WelfareTab.Topup && !s.Topup.Shown || shown == WelfareTab.Spend && !s.Spend.Shown
+                        || shown == WelfareTab.Referral && !s.Referral.On;
                     Open(gone ? WelfareTab.CheckIn : shown);
                     return;
                 }
@@ -188,9 +196,9 @@ namespace Games.UI.Screens
                 }
                 // Chỉ tab có dữ liệu Phúc lợi của server; tab Giftcode đang gõ dở thì không đụng tới. Trang cập nhật tại chỗ (giữ node,
                 // chỗ cuộn dọc và ngang); trang không ghi cách cập nhật thì dựng lại như trước.
-                if (shown != WelfareTab.CheckIn && shown != WelfareTab.Online && shown != WelfareTab.Spend) return;
-                // Đổi số hàng ô quà của thẻ mốc tiêu thì cả trang Quà tri ân dời chỗ.
-                if (_bindPage != null && (shown != WelfareTab.Spend || spendRows == SpendCellRows(s))) _bindPage();
+                if (shown != WelfareTab.CheckIn && shown != WelfareTab.Online && shown != WelfareTab.Topup && shown != WelfareTab.Spend) return;
+                // Đổi số hàng ô quà của thẻ mốc thì cả trang Mốc nạp, Mốc tiêu dời chỗ.
+                if (_bindPage != null && spendRows == MilestoneRows(shown)) _bindPage();
                 else Show((int)shown, true);
             };
             Show((int)first, false);
@@ -202,7 +210,7 @@ namespace Games.UI.Screens
         /// <summary>Phần cuộn (con <c>Scroll</c>) của trang đang hiện; null khi trang không có (Giftcode, Nạp đầu).</summary>
         ScrollRect _pageScroll;
 
-        /// <summary>Cập nhật trang đang hiện tại chỗ theo <see cref="HudState"/> (Điểm danh, Online, Quà tri ân); null khi trang không có.</summary>
+        /// <summary>Cập nhật trang đang hiện tại chỗ theo <see cref="HudState"/> (Điểm danh, Online, Mốc nạp, Mốc tiêu); null khi trang không có.</summary>
         Action _bindPage;
 
         /// <summary>Ô tab bên trái: nền, icon, chữ; chấm đỏ. Chỉ khi dọc.</summary>
@@ -528,10 +536,19 @@ namespace Games.UI.Screens
         static readonly Color GiftMuted = UiColor.Of(Palette.Gift.Muted),
             GiftBrown = UiColor.Of(Palette.Gift.Brown), GiftGray = UiColor.Of(Palette.Gift.Gray);
 
+        /// <summary>Tab mốc (Mốc nạp, Mốc tiêu) và dữ liệu của nó; null với tab khác.</summary>
+        static SpendState MilestoneTab(HudState s, WelfareTab tab) => tab switch
+        {
+            WelfareTab.Topup => s.Topup,
+            WelfareTab.Spend => s.Spend,
+            _ => null,
+        };
+
         static string WelfareTitle(WelfareTab tab, string[] names) => tab switch
         {
             WelfareTab.Online => L.T("welfare.title.online"),
             WelfareTab.CheckIn => L.T("welfare.title.checkin"),
+            WelfareTab.Topup => L.T("welfare.title.topup"),
             WelfareTab.Spend => L.T("welfare.title.spend"),
             WelfareTab.FirstCharge => L.T("welfare.title.first_charge"),
             _ => names[(int)tab],
@@ -547,7 +564,8 @@ namespace Games.UI.Screens
             {
                 case WelfareTab.Online: WelfareOnline(page, s, level); break;
                 case WelfareTab.Giftcode: WelfareGiftcode(page, s); break;
-                case WelfareTab.Spend: WelfareSpend(page, s); break;
+                case WelfareTab.Topup: WelfareSpend(page, s, s.Topup); break;
+                case WelfareTab.Spend: WelfareSpend(page, s, s.Spend); break;
                 case WelfareTab.Referral: WelfareReferral(page, s); break;
                 case WelfareTab.FirstCharge: Host.FirstCharge(); break;
             }

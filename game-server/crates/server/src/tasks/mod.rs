@@ -12,3 +12,4 @@ pub(crate) mod market;
 pub mod metrics;
 pub mod snow;
 pub mod spend;
+pub mod topup;

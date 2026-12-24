@@ -173,6 +173,7 @@ namespace Games.EditorTools
             string milestone = part != null && part.StartsWith("welfare-net-milestone") ? part : null;
             if (part != null && part.StartsWith("welfare-net")) part = MockWelfareNet(hud, part);
             if (part != null && part.StartsWith("welfare-spend")) part = MockSpend(hud, part);
+            if (part != null && part.StartsWith("welfare-topup")) part = MockTopup(hud, part);
             if (part != null && part.StartsWith("welfare-referral")) part = MockReferral(hud, part);
             if (part != null && part.StartsWith("stash")) part = MockStash(hud, part);
             if (part != null && part.StartsWith("pinlock")) part = MockPinLock(hud, part);
@@ -244,6 +245,7 @@ namespace Games.EditorTools
             "hud-ranking-tap-0", "hud-ranking-tap-3", "hud-ranking-1", "hud-ranking-2", "hud-guide", "hud-guide-1", "hud-guide-2", "hud-guide-3", "hud-guide-3-1", "hud-guide-4", "hud-welfare-online",
             "hud-welfare-notopup", "hud-welfare-giftcode", "hud-welfare-firstcharge", "hud-world-empty", "hud-welfare-calendar", "hud-welfare-month",
             "hud-welfare-spend", "hud-welfare-spend-upcoming", "hud-welfare-spend-done", "hud-welfare-spend-off", "hud-welfare-spend-item",
+            "hud-welfare-topup", "hud-welfare-topup-upcoming", "hud-welfare-topup-done", "hud-welfare-topup-off", "hud-welfare-topup-item",
             "hud-welfare-referral", "hud-welfare-referral-done", "hud-welfare-referral-late", "hud-welfare-referral-wait",
             "hud-welfare-online-end", "hud-welfare-giftcode-used", "hud-events-pick", "hud-events-result", "hud-events-x10",
             "hud-events-milestones", "hud-events-milestones-x10", "hud-events-milestones-next", "hud-events-milestones-many", "hud-events-milestones-gift",

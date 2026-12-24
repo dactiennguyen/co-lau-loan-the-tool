@@ -846,6 +846,7 @@ pub enum AdminText {
     ConfigGiftCodes,
     ConfigLuckyFlip,
     ConfigSpendEvent,
+    ConfigTopupEvent,
     ConfigSnowEvent,
     ConfigSmith,
     ConfigCrafts,
@@ -938,6 +939,7 @@ impl Msg for AdminText {
             Self::ConfigGiftCodes => "admin.text.config.gift_codes",
             Self::ConfigLuckyFlip => "admin.text.config.lucky_flip",
             Self::ConfigSpendEvent => "admin.text.config.spend_event",
+            Self::ConfigTopupEvent => "admin.text.config.topup_event",
             Self::ConfigSnowEvent => "admin.text.config.snow_event",
             Self::ConfigSmith => "admin.text.config.smith",
             Self::ConfigCrafts => "admin.text.config.crafts",
@@ -1016,6 +1018,7 @@ impl Msg for AdminText {
             | Self::ConfigGiftCodes
             | Self::ConfigLuckyFlip
             | Self::ConfigSpendEvent
+            | Self::ConfigTopupEvent
             | Self::ConfigSnowEvent
             | Self::ConfigSmith
             | Self::ConfigCrafts

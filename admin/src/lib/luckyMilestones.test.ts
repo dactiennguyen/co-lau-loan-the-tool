@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import type { LuckyMilestone } from '@/types'
 import {
   SPEND_KIND,
+  TOPUP_KIND,
   eventDays,
   eventError,
   eventStatus,
@@ -141,4 +142,15 @@ test('SPEND_KIND: Mốc tiêu Kim báo lỗi theo Kim, tiền tới 100 triệu,
   assert.match(needError([ms(1, 0)], 0, SPEND_KIND) ?? '', /Kim$/)
   assert.match(milestoneProblems(rules({ milestones: [ms(1, 40, [])] }), undefined, SPEND_KIND).join(), /Mốc 40 Kim: chưa có quà/)
   assert.deepEqual([newMilestone([ms(3, 400)], 8, SPEND_KIND)].map((m) => [m.id, m.need]), [[9, 500]])
+})
+
+test('TOPUP_KIND: Mốc nạp tính theo đồng, mốc tới 1 tỉ, mốc mới cách 100.000 đ', () => {
+  assert.equal(needError([ms(1, 1_000_000_000)], 0, TOPUP_KIND), null)
+  assert.ok(needError([ms(1, 1_000_000_000)], 0, SPEND_KIND))
+  assert.equal(needError([ms(1, 1_000_000_001)], 0, TOPUP_KIND), 'cần 1–1.000.000.000 đ')
+  assert.equal(needError([ms(1, 500_000), ms(2, 500_000)], 1, TOPUP_KIND), 'trùng mốc khác')
+  assert.ok(itemError([{ item: 40, qty: 100_000_001, locked: true }], 0, undefined, TOPUP_KIND))
+  assert.match(milestoneProblems(rules({ milestones: [ms(1, 500_000, [])] }), undefined, TOPUP_KIND).join(), /Mốc 500\.000 đ: chưa có quà/)
+  assert.deepEqual([newMilestone([ms(3, 500_000)], 3, TOPUP_KIND)].map((m) => [m.id, m.need]), [[4, 600_000]])
+  assert.equal(newMilestone([ms(1, 1_000_000_000)], 1, TOPUP_KIND).need, 1_000_000_000)
 })

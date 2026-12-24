@@ -30,7 +30,7 @@ const toPicker = (ms: number): Dayjs => dayjs(dayjs(ms).tz(VN_TZ).format('YYYY-M
 /** Ngược của `toPicker`: giờ đồng hồ đã chọn hiểu là giờ Việt Nam. */
 const fromPicker = (d: Dayjs): number => dayjs.tz(d.format('YYYY-MM-DDTHH:mm:ss'), VN_TZ).valueOf()
 
-/** Phần chung của `LuckyRules` và `SpendRules`: đợt và bảng mốc. */
+/** Phần chung của `LuckyRules`, `SpendRules` và `TopupRules`: đợt và bảng mốc. */
 export interface MilestoneFields {
   event_start: number
   event_end: number
@@ -76,7 +76,7 @@ export function EventRange({ r, set }: { r: MilestoneFields; set: SetFields }) {
 
 type Row = { m: LuckyMilestone; i: number }
 
-/** Bảng mốc sửa được (thêm, bỏ mốc; mỗi mốc nhiều món, khoá từng món) của Lật hình và Mốc tiêu Kim. */
+/** Bảng mốc sửa được (thêm, bỏ mốc; mỗi mốc nhiều món, khoá từng món) của Lật hình, Mốc tiêu, Mốc nạp và Noel. */
 export function MilestoneTable({
   r,
   set,
@@ -103,12 +103,14 @@ export function MilestoneTable({
   const rows: Row[] = order.map((i) => ({ m: list[i], i }))
   const setMs = (i: number, fn: (m: LuckyMilestone) => void) => set((d) => fn(d.milestones[i]))
   const xu = (v: number) => Math.round(v).toLocaleString('vi-VN')
+  // Ô mốc rộng đủ cho số lớn nhất của trang (Mốc nạp tới 1.000.000.000 đ).
+  const needWidth = kind.needMax > MILESTONE_LIMITS.needMax ? 160 : 110
 
   const columns: TableColumnsType<Row> = [
     {
       title: `Mốc (${kind.unit})`,
       key: 'need',
-      width: 150,
+      width: needWidth + 40,
       render: (_, { i }) => {
         const err = needError(list, i, kind)
         return (
@@ -117,8 +119,8 @@ export function MilestoneTable({
               size="small"
               aria-label={`Số ${kind.unit} của mốc`}
               min={1}
-              max={MILESTONE_LIMITS.needMax}
-              width={110}
+              max={kind.needMax}
+              width={needWidth}
               suffix={kind.unit}
               value={list[i].need}
               status={err ? 'error' : undefined}

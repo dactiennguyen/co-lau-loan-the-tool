@@ -87,6 +87,10 @@ name = "spend_tcp"
 path = "spend_tcp.rs"
 
 [[test]]
+name = "topup_tcp"
+path = "topup_tcp.rs"
+
+[[test]]
 name = "lucky_tcp"
 path = "lucky_tcp.rs"
 

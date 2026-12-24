@@ -8,12 +8,26 @@ namespace Games.UI.Screens
 {
     public sealed partial class HudState
     {
-        /// <summary>Tab Quà tri ân của Phúc lợi (docs/app/hud-windows.md#tab-quà-tri-ân).</summary>
-        public SpendState Spend { get; } = new SpendState();
+        /// <summary>Tab Mốc tiêu của Phúc lợi (docs/app/hud-windows.md#tab-mốc-tiêu).</summary>
+        public SpendState Spend { get; } = new SpendState(SpendKind.Spend);
+
+        /// <summary>Tab Mốc nạp của Phúc lợi (docs/app/hud-windows.md#tab-mốc-nạp).</summary>
+        public SpendState Topup { get; } = new SpendState(SpendKind.Topup);
+
+        /// <summary><see cref="Spend"/> hay <see cref="Topup"/> theo loại.</summary>
+        public SpendState Milestones(SpendKind kind) => kind == SpendKind.Topup ? Topup : Spend;
+
+        /// <summary>Chấm đỏ của nút Phúc lợi trên HUD: tab nào của Phúc lợi có quà nhận được.</summary>
+        public bool WelfareButtonDot => Welfare.Dot || Spend.Ready || Topup.Ready;
     }
 
+    /// <summary>Một tab mốc của Phúc lợi (Mốc tiêu hay Mốc nạp, theo <see cref="Kind"/>).</summary>
     public sealed class SpendState
     {
+        public SpendState(SpendKind kind) => Kind = kind;
+
+        public SpendKind Kind { get; }
+
         public SpendInfo Info { get; private set; } = SpendInfo.Off;
 
         /// <summary>Các mốc của <see cref="Info"/> theo kiểu thẻ Phúc lợi (mã món của client).</summary>

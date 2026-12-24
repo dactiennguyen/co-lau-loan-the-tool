@@ -85,6 +85,9 @@ pub struct Catalog {
     /// Mốc tiêu Kim (docs/rules/spend.md).
     #[serde(default)]
     pub spend_event: crate::spend::SpendRules,
+    /// Mốc nạp (docs/rules/topup.md).
+    #[serde(default)]
+    pub topup_event: crate::topup::TopupRules,
     /// Sự kiện Noel (docs/rules/snow.md).
     #[serde(default)]
     pub snow_event: crate::snow::SnowRules,
@@ -359,6 +362,7 @@ impl Catalog {
         crate::giftcode::problems(self, &mut out);
         crate::lucky::problems(self, &mut out);
         crate::spend::problems(self, &mut out);
+        crate::topup::problems(self, &mut out);
         crate::snow::problems(self, &mut out);
         crate::activity::problems(self, &mut out);
         crate::auto::problems(self, &mut out);

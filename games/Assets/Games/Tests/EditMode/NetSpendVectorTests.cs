@@ -35,7 +35,7 @@ namespace Games.Tests
         {
             var sent = new List<int>();
             var router = new PacketRouter();
-            var spend = new RemoteSpend(router, (op, _) => { sent.Add(op); return true; });
+            var spend = new RemoteSpend(router, (op, _) => { sent.Add(op); return true; }, SpendKind.Spend);
             int changed = 0;
             spend.Changed += () => changed++;
             Assert.IsFalse(spend.Claim(SpendMessages.All), "chưa có đợt: server cũ ngắt kết nối khi gặp gói lạ");

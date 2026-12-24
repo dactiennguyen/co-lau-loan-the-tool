@@ -103,11 +103,6 @@ pub enum DonateText {
         amount: String,
         promo: String,
     },
-    MilestoneTitle,
-    /// `amount`: mốc tổng ủng hộ vừa đạt.
-    MilestoneBody {
-        amount: String,
-    },
     /// Notice cho người đang online khi Kim được cộng thẳng.
     Credited {
         amount: String,
@@ -127,8 +122,6 @@ impl Msg for DonateText {
             Self::MailTitle => "donate.mail.title",
             Self::MailBody { .. } => "donate.mail.body",
             Self::MailBodyPromo { .. } => "donate.mail.body_promo",
-            Self::MilestoneTitle => "donate.mail.milestone_title",
-            Self::MilestoneBody { .. } => "donate.mail.milestone_body",
             Self::Credited { .. } => "donate.notice.credited",
             Self::CreditedPromo { .. } => "donate.notice.credited_promo",
         }
@@ -136,8 +129,8 @@ impl Msg for DonateText {
 
     fn args(&self) -> Vec<(&'static str, String)> {
         match self {
-            Self::MailTitle | Self::MilestoneTitle => Vec::new(),
-            Self::MailBody { amount } | Self::MilestoneBody { amount } => {
+            Self::MailTitle => Vec::new(),
+            Self::MailBody { amount } => {
                 vec![("amount", amount.clone())]
             }
             Self::MailBodyPromo { amount, promo } => {

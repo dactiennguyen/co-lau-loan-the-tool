@@ -1,4 +1,4 @@
-//! Mốc tiêu Kim qua TCP (`docs/rules/spend.md`): tiêu ở menu Hương Lão và gói Đổi Kim, nhận mốc, hết đợt gửi thư, đợt tắt;
+//! Mốc tiêu qua TCP (`docs/rules/spend.md`): tiêu ở menu Hương Lão và gói Đổi Kim, nhận mốc, hết đợt gửi thư, đợt tắt;
 //! cả trên PostgreSQL.
 
 mod common;
@@ -158,7 +158,7 @@ async fn flow(store: Arc<dyn Store>, user: &str, name: &str) {
     assert_eq!(game_server::settle_spend(&shared, end).await, 0);
     let mails = store.mails(id, 50).await.unwrap();
     assert_eq!(mails.len(), 1);
-    assert_eq!(mails[0].title, "Quà tri ân: mốc 100 Kim");
+    assert_eq!(mails[0].title, "Mốc tiêu: mốc 100 Kim");
     let items: Vec<_> = mails[0]
         .items
         .iter()
@@ -201,7 +201,7 @@ async fn no_event_means_no_packet() {
     let got = exchange(&mut r, &mut w, c2s::SPEND_CLAIM, &sc::spend_claim(0)).await;
     assert_eq!(
         notices(&got),
-        ["Đợt quà tri ân đã kết thúc, quà chưa nhận sẽ gửi vào Hòm thư"]
+        ["Đợt Mốc tiêu đã kết thúc, quà chưa nhận sẽ gửi vào Hòm thư"]
     );
     assert_eq!(find(&got, s2c::SPEND_INFO), [0]);
 }
@@ -238,7 +238,7 @@ async fn gifts_of_the_old_event_are_announced_at_once() {
     got.extend(exchange(&mut r, &mut w, c2s::KIM_MENU, &client::kim_menu(102)).await);
     let new = client::mail_new(find(&got, s2c::MAIL_NEW)).unwrap();
     let mails = store.mails(id, 50).await.unwrap();
-    assert_eq!(mails[0].title, "Quà tri ân: mốc 50 Kim");
+    assert_eq!(mails[0].title, "Mốc tiêu: mốc 50 Kim");
     assert_eq!((mails.len(), new.id), (1, mails[0].id));
     assert_eq!(info(&got).total, 50);
 }

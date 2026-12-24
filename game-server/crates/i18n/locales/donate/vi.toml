@@ -18,8 +18,6 @@ webhook_key_chars = "Khoá webhook chỉ gồm chữ không dấu, số và ký 
 title = "Nạp Kim thành công"
 body = "Bạn đã nạp %{amount} đồng. Kim của lần nạp này nằm trong thư, bấm Nhận để lấy."
 body_promo = "Bạn đã nạp %{amount} đồng trong đợt %{promo}. Kim của lần nạp này (đã gồm khuyến mại) nằm trong thư, bấm Nhận để lấy."
-milestone_title = "Quà mốc nạp Kim"
-milestone_body = "Chúc mừng bạn đã nạp đủ mốc %{amount} đồng! Đây là phần quà của mốc này."
 
 # Notice khi Kim được cộng thẳng vào nhân vật (via_mail = false), chỉ người đang online thấy.
 [donate.notice]

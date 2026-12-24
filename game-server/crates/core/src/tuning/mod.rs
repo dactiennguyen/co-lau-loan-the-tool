@@ -50,6 +50,7 @@ use crate::shops::{ExchangeRules, ShopDef};
 use crate::smith::SmithRules;
 use crate::snow::SnowRules;
 use crate::spend::SpendRules;
+use crate::topup::TopupRules;
 use crate::welfare::WelfareRules;
 
 pub const DROP_BANDS: &str = "drop_bands";
@@ -67,6 +68,7 @@ pub const QUESTS: &str = "quests";
 pub const GIFT_CODES: &str = "gift_codes";
 pub const LUCKY_FLIP: &str = "lucky_flip";
 pub const SPEND_EVENT: &str = "spend_event";
+pub const TOPUP_EVENT: &str = "topup_event";
 pub const SNOW_EVENT: &str = "snow_event";
 pub const SMITH: &str = "smith";
 pub const CRAFTS: &str = "crafts";
@@ -113,12 +115,12 @@ pub const SITE: &str = "site";
 /// trước `drop_bands` và `luyen_nguc`: rương của hai bảng đó trỏ tới nhóm theo mã. `elements` (hệ số theo hệ) không nhắc
 /// tới mục nào, đi cạnh `character`. `clan_core` (luật chung của sứ quân) chỉ nhắc tới cấp tối đa (cấp lập), nên đi sau
 /// `level_exp`. `pets` (dòng gốc của thú cưng, thêm 11/12) không nhắc tới mục nào, đi sau `gear`.
-/// `spend_event` (mốc tiêu Kim, thêm 16/12) chỉ nhắc tới vật phẩm, đi cạnh `lucky_flip`.
+/// `spend_event` (mốc tiêu Kim, thêm 16/12) và `topup_event` (mốc nạp) chỉ nhắc tới vật phẩm, đi cạnh `lucky_flip`.
 /// `snow_event` (Sự kiện Noel, thêm 17/12) nhắc tới bản đồ, NPC (mã không trùng) và vật phẩm, đi sau `open` (bảng quà của hộp).
 /// `pin_lock` (Khoá đồ) và `referral` (Mã giới thiệu) không nhắc tới mục nào. `clan_war` (Tranh Bá Sứ Quân) nhắc tới bản đồ,
 /// NPC, chỗ quái đứng, vật phẩm và đọc `clan_siege` (cảnh báo trùng giờ). `profile` (giá Đổi tên, Ngoại hình) không nhắc tới
 /// mục nào. `site` (cài đặt trang web, thêm 24/12) không nhắc tới mục nào.
-pub const KEYS: [&str; 50] = [
+pub const KEYS: [&str; 51] = [
     LEVEL_EXP,
     MAPS,
     NPCS,
@@ -136,6 +138,7 @@ pub const KEYS: [&str; 50] = [
     GIFT_CODES,
     LUCKY_FLIP,
     SPEND_EVENT,
+    TOPUP_EVENT,
     SMITH,
     CRAFTS,
     WELFARE,
@@ -327,6 +330,7 @@ pub enum Patch {
     GiftCodes(Vec<GiftCode>),
     LuckyFlip(LuckyRules),
     SpendEvent(SpendRules),
+    TopupEvent(TopupRules),
     /// Sự kiện Noel (`[snow_event]`): giờ, NPC, lời, đồ rơi, Hoa Tuyết, công thức, hai bảng mốc; sửa hết được.
     SnowEvent(Box<SnowRules>),
     Smith(Box<SmithRules>),
@@ -431,6 +435,7 @@ impl Patch {
             GIFT_CODES => Self::GiftCodes(read(value)?),
             LUCKY_FLIP => Self::LuckyFlip(read(value)?),
             SPEND_EVENT => Self::SpendEvent(read(value)?),
+            TOPUP_EVENT => Self::TopupEvent(read(value)?),
             SNOW_EVENT => Self::SnowEvent(read(value)?),
             SMITH => Self::Smith(Box::new(read(value)?)),
             CRAFTS => Self::Crafts(read(value)?),
@@ -491,6 +496,7 @@ impl Patch {
             Self::GiftCodes(_) => GIFT_CODES,
             Self::LuckyFlip(_) => LUCKY_FLIP,
             Self::SpendEvent(_) => SPEND_EVENT,
+            Self::TopupEvent(_) => TOPUP_EVENT,
             Self::SnowEvent(_) => SNOW_EVENT,
             Self::Smith(_) => SMITH,
             Self::Crafts(_) => CRAFTS,
@@ -546,6 +552,7 @@ impl Patch {
             Self::GiftCodes(g) => serde_json::to_value(g),
             Self::LuckyFlip(l) => serde_json::to_value(l),
             Self::SpendEvent(x) => serde_json::to_value(x),
+            Self::TopupEvent(x) => serde_json::to_value(x),
             Self::SnowEvent(x) => serde_json::to_value(x),
             Self::Smith(x) => serde_json::to_value(x),
             Self::Crafts(x) => serde_json::to_value(x),
@@ -670,6 +677,7 @@ impl Patch {
             Self::GiftCodes(g) => cat.gift_codes = g.clone(),
             Self::LuckyFlip(l) => cat.lucky_flip = l.clone(),
             Self::SpendEvent(x) => cat.spend_event = x.clone(),
+            Self::TopupEvent(x) => cat.topup_event = x.clone(),
             Self::SnowEvent(x) => cat.snow_event = (**x).clone(),
             Self::Smith(x) => cat.smith = (**x).clone(),
             Self::Crafts(x) => cat.crafts = x.clone(),
@@ -777,6 +785,7 @@ impl Patch {
             GIFT_CODES => Self::GiftCodes(cat.gift_codes.clone()),
             LUCKY_FLIP => Self::LuckyFlip(cat.lucky_flip.clone()),
             SPEND_EVENT => Self::SpendEvent(cat.spend_event.clone()),
+            TOPUP_EVENT => Self::TopupEvent(cat.topup_event.clone()),
             SNOW_EVENT => Self::SnowEvent(Box::new(cat.snow_event.clone())),
             SMITH => Self::Smith(Box::new(cat.smith.clone())),
             CRAFTS => Self::Crafts(cat.crafts.clone()),

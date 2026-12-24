@@ -11,13 +11,15 @@ namespace Games.UI.Specs
         {
             public static readonly Rect Box = new Rect(18, 9, 1045, 480);
             public static readonly Rect Page = new Rect(0, 0, 922, 480);
-            /// <summary>Ảnh tab theo <see cref="Screens.WelfareTab"/> (Online, Điểm danh, Giftcode, Quà tri ân, Giới thiệu, Nạp đầu). Ảnh icon tab của game gốc
+            /// <summary>Ảnh tab theo <see cref="Screens.WelfareTab"/> (Online, Điểm danh, Giftcode, Mốc nạp, Mốc tiêu, Giới thiệu, Nạp đầu). Ảnh icon tab của game gốc
             /// chưa đọc được (docs/app/hud-windows.md, mục còn mở); project đặt 05/12 (người dùng chọn): dùng nguyên nút gốc của HUD
             /// (quà đỏ = nút Nạp đầu, lịch 7 = nút Phúc lợi, phong thư = Hòm thư) thay bộ <c>gift_ic_*</c> vẽ AI.</summary>
             public const string GiftIcon = "ui/x1/icon_quick_first_charge", CalendarIcon = "ui/x1/icon_quick_welfare";
+            /// <summary>Tab Mốc nạp: rương gốc <c>i-chest-1</c> đựng Kim (design/icon-art/jobs/ruong_kim_goc.txt, người dùng chọn).</summary>
+            public const string TopupIcon = "unclassified/i-topup-chest";
             public static readonly IReadOnlyList<string> TabIcons = new[]
             {
-                GiftIcon, CalendarIcon, HudWelfareSpec.Giftcode.Ticket, HudCommonSpec.Gold, HudFrameSpec.Menu.Friends, GiftIcon,
+                GiftIcon, CalendarIcon, HudWelfareSpec.Giftcode.Ticket, TopupIcon, HudCommonSpec.Gold, HudFrameSpec.Menu.Friends, GiftIcon,
             };
             public const float TabX = 922, TabY = 48.8f, TabW = 122.6f, TabH = 62;
             public static readonly Rect TabIcon = new Rect(42, 2, 34, 34);

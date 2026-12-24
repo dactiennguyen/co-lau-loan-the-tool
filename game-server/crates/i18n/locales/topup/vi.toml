@@ -1,0 +1,12 @@
+# Mốc nạp (docs/rules/topup.md). Lỗi: core::topup::TopupError; chữ của thư và của gói TopupInfo: core::topup::TopupText.
+# Nhận quà dùng câu của Phúc lợi (welfare.*).
+[topup]
+closed = "Đợt Mốc nạp đã kết thúc, quà chưa nhận sẽ gửi vào Hòm thư"
+no_milestone = "Không có mốc nạp %{id}"
+
+# Thư trả quà đã đạt mà chưa nhận lúc hết đợt (người gửi: mail.sender).
+mail_title = "Mốc nạp: mốc %{need} đ"
+mail_body = "Bạn đã nạp đủ %{need} đ trong đợt Mốc nạp vừa kết thúc nhưng chưa nhận quà. Bấm nhận để lấy quà."
+
+# Dòng ghi chú cuối bảng Mốc nạp.
+note = "Tính tiền Nạp Kim đã cộng Kim trong đợt, theo giờ chuyển khoản tới."

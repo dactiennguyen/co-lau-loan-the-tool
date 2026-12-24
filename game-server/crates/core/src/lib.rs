@@ -58,6 +58,7 @@ pub mod spend;
 pub mod stash;
 pub mod stats;
 pub mod titles;
+pub mod topup;
 pub mod travel;
 pub mod tuning;
 pub mod verify;

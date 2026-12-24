@@ -225,6 +225,9 @@ namespace Games.Core.Net
             /// <summary>Nhận quà Mốc tiêu Kim: <c>u32 mã mốc</c> (0: mọi mốc nhận được), trả Notice và SpendInfo. Chỉ gửi khi đang có đợt
             /// (đã nhận S2C SpendInfo).</summary>
             public const int SpendClaim = 270;
+            /// <summary>Nhận quà Mốc nạp: <c>u32 mã mốc</c> (0: mọi mốc nhận được), trả Notice và TopupInfo. Chỉ gửi khi đang có đợt
+            /// (đã nhận S2C TopupInfo).</summary>
+            public const int TopupClaim = 271;
             /// <summary>Kho đồ: cất vào, lấy ra, sắp xếp (<c>Games.Core.Stash.StashMessages</c>); luôn trả Stash. Chỉ gửi sau khi đã nhận S2C
             /// Stash trong phiên này.</summary>
             public const int Stash = 280;
@@ -436,6 +439,9 @@ namespace Games.Core.Net
             public const int Security = 265;
             /// <summary>Mốc tiêu Kim (<c>Games.Core.Spend.SpendMessages</c>): lúc vào game khi có đợt, và mỗi khi đổi.</summary>
             public const int SpendInfo = 270;
+            /// <summary>Mốc nạp (<c>Games.Core.Spend.SpendMessages</c>, bố cục như SpendInfo, số tiền tính bằng đồng): lúc vào game khi có đợt,
+            /// mỗi khi đổi, và sau mỗi TopupClaim.</summary>
+            public const int TopupInfo = 271;
             /// <summary>Toàn bộ Kho đồ (<c>Games.Core.Stash.StashMessages</c>): NPC bảo mở cửa sổ, hay trả lời C2S Stash.</summary>
             public const int Stash = 280;
             /// <summary>Trạng thái Khoá đồ (<c>Games.Core.PinLock.PinLockMessages</c>): lúc vào game, trả lời C2S PinLock, và khi server chặn một

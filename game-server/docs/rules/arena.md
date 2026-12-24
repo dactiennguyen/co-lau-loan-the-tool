@@ -100,7 +100,7 @@ không có.
 | Hết trận | người thắng nhận ngay vào ví (Notice), ví đầy thì vào Hòm thư; người thua nhận Notice số đã mất. Đầu hàng, rớt mạng, thoát game, bị quản trị đá khỏi game đều là thua. Bị đẩy ra vì **server dừng** thì không phải thua (dòng dưới) |
 | Hoàn đủ, không phí | trận không mở được sau khi đã trừ; người mời vừa vào trận quái lúc được đồng ý (trận huỷ); server dừng giữa trận: dừng có trật tự thì trận huỷ và hoàn ngay vào ví cả hai lúc dừng (`arena::void`, ví đầy thì vào Hòm thư), bị tắt ngang hay lần hoàn đó lỗi database thì lần khởi động sau gửi bằng thư (`prize::refund_left`) |
 | Lịch sử đồ | nguồn `duel`: một dòng lúc trừ, một dòng lúc nhận hay hoàn vào ví; qua thư thì có dòng `mail` khi nhận thư. Cảnh báo coi `duel` là chuyển giữa người chơi, như Chợ trời |
-| Quà tri ân | Kim góp không tính vào [mốc tiêu Kim](spend.md) |
+| Mốc tiêu | Kim góp không tính vào [Mốc tiêu](spend.md) |
 
 Mỗi trận một dòng ở bảng `duel_prizes` (migration 0081, giữ mãi): hai người, loại tiền, số góp, phí, trạng thái (0 đang đánh, 1 đã trả,
 2 đã hoàn). `duel_prize_close` chỉ xử lý dòng còn ở trạng thái 0 nên trả hay hoàn đúng một lần. Lỗi database lúc trả thì thử lại mỗi 5 giây

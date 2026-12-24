@@ -1,6 +1,6 @@
 // Ủng hộ (docs/rules/donate.md): các hàm thuần chép theo server (`game_core::donate`), để trang Donate tính trước Kim và
 // kiểm mẫu nội dung ngay khi gõ. Server mới là chốt chặn thật: Áp dụng cấu hình, Gửi quà đều kiểm lại.
-import type { DonateRules, MilestoneTier, Promo } from '@/types/donate'
+import type { DonateRules, Promo } from '@/types/donate'
 
 /** Chỗ tên tài khoản trong mẫu nội dung chuyển khoản (`USERNAME_SLOT`). */
 export const USERNAME_SLOT = '{username}'
@@ -16,12 +16,9 @@ export const ACCOUNT_NUMBER_MAX = 19
 export const KIM_MAIL_MAX = 1_000_000_000
 /** Ghi chú của quản trị viên, tối đa (`NOTE_MAX`). */
 export const NOTE_MAX = 255
-/** Đợt khuyến mại và mốc tích luỹ (`core::donate::config`). */
+/** Đợt khuyến mại (`core::donate::config`). */
 export const PROMOS_MAX = 50
 export const PROMO_NAME_MAX = 60
-export const MILESTONES_MAX = 30
-export const MILESTONE_ITEMS_MAX = 20
-export const MILESTONE_AMOUNT_MAX = 1_000_000_000_000
 /** Tên mẫu cho ví dụ nội dung chuyển khoản. */
 export const SAMPLE_USERNAME = 'tieuho_99'
 
@@ -65,11 +62,6 @@ export function quote(
   const [bonusPercent, promo] = best && best.percent > tierPercent ? [best.percent, best.name] : [tierPercent, null]
   const total = base + Math.floor((base * bonusPercent) / 100)
   return { kim: Math.min(total, KIM_MAIL_MAX), bonusPercent, promo }
-}
-
-/** Mốc vượt qua khi tổng trong kỳ đi từ `before` lên `after` (`before < amount ≤ after`), mốc nhỏ trước (`donate::crossed`). */
-export function crossed(tiers: MilestoneTier[], before: number, after: number): MilestoneTier[] {
-  return tiers.filter((t) => before < t.amount && t.amount <= after).sort((a, b) => a.amount - b.amount)
 }
 
 /** Các từ chữ thường không dấu `[a-z0-9_]` (như `memo::words`): bỏ dấu, `đ` → `d`, ký tự khác là chỗ ngắt. */
@@ -122,14 +114,11 @@ export function vnd(v: number): string {
 }
 
 /** Tab của Donate › Cài đặt mà một lỗi cấu hình thuộc về. */
-export type DonateTab = 'receive' | 'web' | 'kim' | 'milestones'
+export type DonateTab = 'receive' | 'web' | 'kim'
 
-/**
- * Lỗi của cấu hình như `donate::config::problems`, theo tab (để báo ngay trên trang; Kiểm tra trên server vẫn chạy, kể cả
- * mã vật phẩm của quà mốc).
- */
+/** Lỗi của cấu hình như `donate::config::problems`, theo tab (để báo ngay trên trang; Kiểm tra trên server vẫn chạy). */
 export function tabProblems(r: DonateRules): Record<DonateTab, string[]> {
-  const out: Record<DonateTab, string[]> = { receive: [], web: [], kim: [], milestones: [] }
+  const out: Record<DonateTab, string[]> = { receive: [], web: [], kim: [] }
   const b = r.bank
   if ([...b.name].length > TEXT_MAX) out.receive.push(`Tên ngân hàng dài tối đa ${TEXT_MAX} ký tự`)
   if ([...b.account_name].length > TEXT_MAX) out.receive.push(`Chủ tài khoản dài tối đa ${TEXT_MAX} ký tự`)
@@ -158,25 +147,13 @@ export function tabProblems(r: DonateRules): Record<DonateTab, string[]> {
     if (!p.start || p.end <= p.start) out.kim.push(`${at}: giờ kết thúc phải sau giờ bắt đầu`)
     if (p.percent < 1 || p.percent > BONUS_PERCENT_MAX) out.kim.push(`${at}: thưởng cần 1–${BONUS_PERCENT_MAX}%`)
   })
-  const tiers = r.milestones?.tiers ?? []
-  if (tiers.length > MILESTONES_MAX) out.milestones.push(`Tối đa ${MILESTONES_MAX} mốc`)
-  const amounts = tiers.map((t) => t.amount)
-  if (new Set(amounts).size !== amounts.length) out.milestones.push('Hai mốc cùng số tiền')
-  tiers.forEach((t) => {
-    const at = `Mốc ${vnd(t.amount)}`
-    if (t.amount < 1 || t.amount > MILESTONE_AMOUNT_MAX) out.milestones.push(`${at}: số tiền cần từ 1 đ`)
-    if (t.kim === 0 && t.items.length === 0) out.milestones.push(`${at}: chưa có quà (Kim hay vật phẩm)`)
-    if (t.kim > KIM_MAIL_MAX) out.milestones.push(`${at}: Kim tối đa ${KIM_MAIL_MAX.toLocaleString('vi-VN')}`)
-    if (t.items.length > MILESTONE_ITEMS_MAX) out.milestones.push(`${at}: tối đa ${MILESTONE_ITEMS_MAX} món`)
-    if (t.items.some(([, qty]) => qty < 1)) out.milestones.push(`${at}: số lượng vật phẩm phải lớn hơn 0`)
-  })
   return out
 }
 
 /** Mọi lỗi của cấu hình như `donate::config::problems`, theo thứ tự tab. */
 export function rulesProblems(r: DonateRules): string[] {
   const t = tabProblems(r)
-  return [...t.receive, ...t.web, ...t.kim, ...t.milestones]
+  return [...t.receive, ...t.web, ...t.kim]
 }
 
 /**

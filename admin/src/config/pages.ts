@@ -42,6 +42,7 @@ import {
   ThunderboltOutlined,
   ToolOutlined,
   TrophyOutlined,
+  WalletOutlined,
   WarningOutlined,
 } from '@ant-design/icons'
 import type { ConfigKey } from '@/types'
@@ -86,6 +87,7 @@ const WelfarePage = lazyPage(() => import('@/pages/welfare/WelfarePage'), 'Welfa
 const DailyPage = lazyPage(() => import('@/pages/daily/DailyPage'), 'DailyPage')
 const LuckyFlipPage = lazyPage(() => import('@/pages/lucky/LuckyFlipPage'), 'LuckyFlipPage')
 const SpendEventPage = lazyPage(() => import('@/pages/spend/SpendEventPage'), 'SpendEventPage')
+const TopupEventPage = lazyPage(() => import('@/pages/topup/TopupEventPage'), 'TopupEventPage')
 const SnowEventPage = lazyPage(() => import('@/pages/snow/SnowEventPage'), 'SnowEventPage')
 const GiftCodesPage = lazyPage(() => import('@/pages/gift-codes/GiftCodesPage'), 'GiftCodesPage')
 const LevelExpPage = lazyPage(() => import('@/pages/level-exp/LevelExpPage'), 'LevelExpPage')
@@ -357,7 +359,7 @@ export const MENU: MenuGroup[] = [
         tabs: [
           { path: '/donate', label: 'Giao dịch', page: DonationsPage },
           { path: '/donate/stats', label: 'Thống kê', title: 'Nạp Kim: thống kê', page: DonateStatsPage },
-          { path: '/donate/settings', label: 'Cài đặt', title: 'Nạp Kim: ngân hàng, nội dung, Kim, khuyến mại, mốc', page: DonateSettingsPage, keys: ['donate'] },
+          { path: '/donate/settings', label: 'Cài đặt', title: 'Nạp Kim: ngân hàng, nội dung, Kim, khuyến mại', page: DonateSettingsPage, keys: ['donate'] },
           { path: '/donate/referral', label: 'Mã giới thiệu', title: 'Nạp Kim: mã giới thiệu', page: ReferralPage, keys: ['referral'] },
         ],
       },
@@ -371,7 +373,8 @@ export const MENU: MenuGroup[] = [
       { path: '/welfare', perm: 'rewards.view', label: 'Phúc lợi', icon: HeartOutlined, page: WelfarePage, keys: ['welfare'] },
       { path: '/daily', perm: 'rewards.view', label: 'Nhiệm vụ hằng ngày', icon: ScheduleOutlined, page: DailyPage, keys: ['daily'] },
       { path: '/lucky-flip', perm: 'rewards.view', label: 'Lật hình may mắn', icon: CrownOutlined, page: LuckyFlipPage, keys: ['lucky_flip'] },
-      { path: '/spend-event', perm: 'rewards.view', label: 'Quà tri ân', title: 'Quà tri ân: đợt, mốc tiêu Kim và quà', icon: DollarOutlined, page: SpendEventPage, keys: ['spend_event'] },
+      { path: '/spend-event', perm: 'rewards.view', label: 'Mốc tiêu', title: 'Mốc tiêu: đợt, mốc tiêu Kim và quà', icon: DollarOutlined, page: SpendEventPage, keys: ['spend_event'] },
+      { path: '/topup-event', perm: 'rewards.view', label: 'Mốc nạp', title: 'Mốc nạp: đợt, mốc tiền nạp và quà', icon: WalletOutlined, page: TopupEventPage, keys: ['topup_event'] },
       { path: '/gift-codes', perm: 'rewards.view', label: 'Mã quà tặng', icon: TagsOutlined, page: GiftCodesPage, keys: ['gift_codes'] },
       { path: '/level/mail', perm: 'rewards.view', label: 'Quà lên cấp', icon: RiseOutlined, page: LevelMailPage, keys: ['level_mail'] },
       {

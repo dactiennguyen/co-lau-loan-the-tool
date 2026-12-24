@@ -21,6 +21,7 @@ import { vnd } from '@/lib/donate'
 import { BRAND, CHART, GAME, chartProps } from '@/theme'
 import type { DonationSeries, DonationStats, Donor } from '@/types/donate'
 import { DayRange, Kim, TotalsCard, lastDays } from './common'
+import { DonateMilestoneHistory } from './DonateMilestoneHistory'
 
 const PRESETS = [7, 30, 90, 365] as const
 
@@ -242,6 +243,8 @@ export function DonateStatsPage() {
           locale={{ emptyText: <Empty description="Chưa có ai" /> }}
         />
       </Card>
+
+      <DonateMilestoneHistory />
     </Space>
   )
 }

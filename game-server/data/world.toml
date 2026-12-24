@@ -2199,12 +2199,6 @@ bin = ""
 account_number = ""
 account_name = ""
 
-# Mốc tích luỹ: tổng ủng hộ của tài khoản trong kỳ (all | week | month, giờ Việt Nam) vượt `amount` đồng thì nhận một thư
-# quà riêng: [{ amount = 500000, kim = 100, items = [[mã, số lượng]] }]. Trống là tắt.
-[donate.milestones]
-period = "all"
-tiers = []
-
 # Cảnh báo bất thường của trang quản trị (docs/rules/admin.md#cảnh-báo-bất-thường): server quét mỗi scan_minutes phút,
 # số project đặt (game gốc không có). Ngưỡng 0 là tắt kiểm đó. Sửa lúc chạy ở trang Cấu hình (khoá alerts).
 [alerts]

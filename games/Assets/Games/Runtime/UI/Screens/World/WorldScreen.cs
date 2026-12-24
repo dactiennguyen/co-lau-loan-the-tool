@@ -326,7 +326,7 @@ namespace Games.UI.Screens
             AttachRanking(App != null ? App.Services.Ranking : null);
             _bachHo.Attach(App != null ? App.Services.Boss : null);
             AttachDonate(App != null ? App.Services.Donate : null);
-            AttachSpend(App != null ? App.Services.Spend : null);
+            AttachSpend(App != null ? App.Services.Spend : null, App != null ? App.Services.Topup : null);
             AttachReferral(App != null ? App.Services.Referral : null);
             AttachClanWar(App != null ? App.Services.ClanWar : null);
             AttachStash(App != null ? App.Services.Stash : null);
@@ -463,7 +463,7 @@ namespace Games.UI.Screens
             AttachRanking(null);
             _bachHo.Attach(null);
             AttachDonate(null);
-            AttachSpend(null);
+            AttachSpend(null, null);
             AttachReferral(null);
             AttachClanWar(null);
             AttachStash(null);

@@ -2,9 +2,10 @@
 //! trang quản trị (`crates/admin`). Luật thuần: `game_core::donate`.
 //!
 //! Thứ tự an toàn khi dừng giữa chừng hay webhook báo lại: ghi dòng (mã giao dịch không trùng) → gửi Kim → đổi dòng thành
-//! `credited`. Gửi Kim qua thư (`via_mail`): thư cảm ơn (khoá chống trùng `donate:<mã>` theo nhân vật) → thư các mốc tích
-//! luỹ vừa vượt (khoá `donate_ms:<kỳ>:<mốc>`) → đổi dòng. Cộng thẳng (mặc định): thư mốc → cộng Kim và đổi dòng trong một
-//! transaction. Thưởng mã giới thiệu (`referral.rs`) gửi trước cả hai. Dòng còn `processing`/`failed` thì gửi lại cho đúng nhân vật đã ghi, không thêm Kim lần hai.
+//! `credited`. Gửi Kim qua thư (`via_mail`): thư cảm ơn (khoá chống trùng `donate:<mã>` theo nhân vật) → đổi dòng. Cộng thẳng
+//! (mặc định): cộng Kim và đổi dòng trong một transaction. Thưởng mã giới thiệu (`referral.rs`) gửi trước cả hai. Dòng còn
+//! `processing`/`failed` thì gửi lại cho đúng nhân vật đã ghi, không thêm Kim lần hai. Dòng vừa `credited` thì Mốc nạp
+//! (`handlers::topup`) của người nhận đọc lại tổng tiền nạp.
 
 use game_core::donate::{
     self, memo, BankTx, DonateRules, Donation, DonationStatus, Quote, Recipient, DESCRIPTION_MAX,
@@ -12,15 +13,15 @@ use game_core::donate::{
 };
 use game_core::wallet::Currency;
 use game_protocol::s2c;
-use game_storage::{DonationSet, MilestoneGrant, NewDonation, StoreError, WalletCredit};
+use game_storage::{DonationSet, NewDonation, StoreError, WalletCredit};
 
 use crate::packets::quests::notice_body;
 
 use crate::Shared;
 
 /// Một lúc chỉ một giao dịch được tính Kim và gửi quà (webhook, quản trị viên gán tay, gửi lại). Đợt chỉ thưởng lần đầu
-/// và mốc tích luỹ đọc các giao dịch đã ghi của tài khoản: hai giao dịch cùng tài khoản chạy song song sẽ cùng thấy tổng
-/// cũ (cả hai ăn đợt lần đầu, hay không ai vượt mốc). Ủng hộ ít, giữ một khoá chung là đủ.
+/// đọc các giao dịch đã ghi của tài khoản: hai giao dịch cùng tài khoản chạy song song sẽ cùng không thấy nhau (cả hai ăn
+/// đợt lần đầu). Ủng hộ ít, giữ một khoá chung là đủ.
 static GATE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 /// Giữ khoá [`GATE`]; [`credit`] và [`quote_for`] đòi có nó.
@@ -177,9 +178,8 @@ pub async fn receive(shared: &Shared, tx: BankTx) -> Result<Option<Donation>, St
 /// Trạng thái còn gửi quà được.
 const OPEN: [DonationStatus; 2] = [DonationStatus::Processing, DonationStatus::Failed];
 
-/// Gửi Kim cho nhân vật đã ghi trên dòng `d` (trạng thái `processing` hay `failed`) theo `DonateRules::via_mail`, gửi thư
-/// quà các mốc tích luỹ vừa vượt, rồi đổi dòng thành `credited`. Lỗi thì dòng thành `failed`. Giữ [`Gate`] từ lúc tính
-/// Kim.
+/// Gửi Kim cho nhân vật đã ghi trên dòng `d` (trạng thái `processing` hay `failed`) theo `DonateRules::via_mail`, rồi đổi
+/// dòng thành `credited`. Lỗi thì dòng thành `failed`. Giữ [`Gate`] từ lúc tính Kim.
 pub async fn credit(
     _gate: &Gate,
     shared: &Shared,
@@ -210,9 +210,11 @@ pub async fn credit(
         }
     };
     if let Some(row) = paid {
+        crate::handlers::topup::stale(shared, to);
         return Ok(row);
     }
     let done = shared.store.donation_move(d.id, &OPEN, set).await?;
+    crate::handlers::topup::stale(shared, to);
     tracing::info!(
         "[ủng hộ] {} gửi thư {} Kim cho nhân vật {to}",
         d.tx_id,
@@ -225,10 +227,9 @@ pub async fn credit(
     }
 }
 
-/// Cộng thẳng (`via_mail` tắt) hay gửi thư cảm ơn, cùng thư quà mốc. `Some`: đã cộng thẳng, dòng đã `credited` (hay lần
-/// khác vừa đổi: dòng đọc lại); `None`: đã gửi thư, dòng chưa đổi. Cộng thẳng: thư mốc trước (khoá thư chống trả trùng,
-/// dòng chưa `credited` nên tổng trước chưa gồm `d`), rồi cộng Kim và đổi dòng trong một transaction; ví đầy, hay thư cảm ơn
-/// đã gửi ở lần trước (đổi `via_mail` giữa hai lần gửi), thì đi đường thư (không cộng hai lần).
+/// Cộng thẳng (`via_mail` tắt) hay gửi thư cảm ơn. `Some`: đã cộng thẳng, dòng đã `credited` (hay lần khác vừa đổi: dòng
+/// đọc lại); `None`: đã gửi thư, dòng chưa đổi. Cộng thẳng: cộng Kim và đổi dòng trong một transaction; ví đầy, hay thư
+/// cảm ơn đã gửi ở lần trước (đổi `via_mail` giữa hai lần gửi), thì đi đường thư (không cộng hai lần).
 async fn pay(
     shared: &Shared,
     d: &Donation,
@@ -240,7 +241,6 @@ async fn pay(
     // Thưởng mã giới thiệu trước khi đổi dòng: lỗi thì dòng thành `failed`, gửi lại không trả hai lần.
     crate::referral::pay(shared, d, to, now).await?;
     if !via_mail {
-        milestones(shared, d, to, now).await?;
         match shared
             .store
             .donation_credit_wallet(d.id, &OPEN, to, d.kim, &d.mail_key(), set.clone())
@@ -275,9 +275,6 @@ async fn pay(
     // `None`: đã gửi ở lần trước (dừng trước khi đổi dòng).
     if let Some(m) = shared.store.send_mail(to, mail, now).await? {
         crate::handlers::mail::push(shared, to, &m);
-    }
-    if via_mail {
-        milestones(shared, d, to, now).await?;
     }
     Ok(None)
 }
@@ -331,52 +328,6 @@ pub(crate) fn announce(
     if pr.send_to(&[to], s2c::NOTICE, &notice_body(note)) > 0 {
         pr.refresh(&[to]);
     }
-}
-
-/// Gửi thư các mốc tích luỹ mà giao dịch `d` (chưa `credited`) làm tổng của tài khoản trong kỳ vượt qua: tổng trước là
-/// các giao dịch đã gửi quà cùng kỳ (theo giờ của `d`), tổng sau cộng thêm `d`. Thư có khoá `donate_ms:<kỳ>:<mốc>` theo
-/// nhân vật nên gửi lại, hay hai giao dịch cùng vượt một mốc, không trả hai lần. Dùng cài đặt mốc đang chạy.
-async fn milestones(shared: &Shared, d: &Donation, to: i64, now: u64) -> Result<(), StoreError> {
-    let Some(username) = d.username.as_deref() else {
-        return Ok(());
-    };
-    let cat = shared.cat();
-    let r = &cat.donate;
-    if r.milestones.tiers.is_empty() || !d.incoming {
-        return Ok(());
-    }
-    let w = donate::milestone_window(r.milestones.period, d.created_at);
-    let before = shared.store.donation_sum(username, w.from, w.to).await?;
-    let after = before.saturating_add(d.amount);
-    for t in donate::crossed(r, before, after) {
-        let mail = donate::milestone_mail(&cat, t, &w.key, crate::text::translate());
-        // `None`: đã gửi (lần trước của giao dịch này dừng giữa chừng, hay giao dịch khác cùng vượt mốc này).
-        if let Some(m) = shared.store.send_mail(to, mail, now).await? {
-            crate::handlers::mail::push(shared, to, &m);
-            tracing::info!(
-                "[ủng hộ] {} vượt mốc {} ({}): gửi quà cho nhân vật {to}",
-                d.tx_id,
-                t.amount,
-                w.key
-            );
-        }
-        // Ghi cả khi thư đã có (lần trước gửi thư xong mà ghi lỗi); đã ghi thì không ghi lại.
-        shared
-            .store
-            .donate_milestone_add(MilestoneGrant {
-                id: 0,
-                username: username.to_string(),
-                character_id: to,
-                window: w.key.clone(),
-                amount: t.amount,
-                kim: t.kim,
-                items: t.items.clone(),
-                tx_id: d.tx_id.clone(),
-                at: now,
-            })
-            .await?;
-    }
-    Ok(())
 }
 
 /// Khoá đang dùng được lấy từ đâu.

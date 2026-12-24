@@ -25,7 +25,7 @@ const SOURCES: { key: SourceKey; label: string }[] = [
   { key: 'snow', label: 'Sự kiện Noel' },
 ]
 
-/** Mốc tiêu Kim (khoá `spend_event`): đợt, việc được tính, bảng mốc và quà; dưới cùng là thống kê đợt. */
+/** Mốc tiêu (khoá `spend_event`): đợt, việc được tính, bảng mốc và quà; dưới cùng là thống kê đợt. */
 export function SpendEventPage() {
   const cfg = useConfigDraft<SpendRules>('spend_event')
   useLeaveGuard(cfg.dirty)
@@ -47,8 +47,8 @@ export function SpendEventPage() {
       <Card>
         <Space orientation="vertical" size={12} style={{ width: '100%' }}>
           <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
-            Trong đợt, người chơi tiêu đủ số Kim của một mốc thì vào Phúc lợi › Quà tri ân bấm Nhận quà. Hết đợt, quà đã đạt mà chưa nhận
-            được gửi vào Hòm thư. Không đặt giờ hay không có mốc thì tab Quà tri ân ẩn trong game.
+            Trong đợt, người chơi tiêu đủ số Kim của một mốc thì vào Phúc lợi › Mốc tiêu bấm Nhận quà. Hết đợt, quà đã đạt mà chưa nhận
+            được gửi vào Hòm thư. Không đặt giờ hay không có mốc thì tab Mốc tiêu ẩn trong game.
           </Typography.Paragraph>
           <ConfigBar cfg={cfg} />
           {cfg.query.error && <Alert type="error" showIcon title={errorMessage(cfg.query.error, 'Không đọc được cấu hình')} />}

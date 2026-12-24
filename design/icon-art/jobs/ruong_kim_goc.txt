@@ -1,0 +1,10 @@
+Use the image generation tool in EDIT mode on in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it). Landscape 3:2 picture, the same size as in.png.
+
+in.png shows, enlarged and blurry, an icon of a 2D mobile RPG: an open wooden treasure chest full of gold coins and coloured gems, on a flat magenta #FF00FF background.
+
+Redraw in.png as ONE crisp, clean, high-resolution icon:
+1. The chest: EXACTLY the same chest as in.png, same place, size, angle and shape: the same open lid with its gold bands and inside, the same wood planks with their wood grain and colours, the same gold corner caps, bands, rivets and keyhole plate, the same thick dark brown outline and the same shading. Keep every detail of the chest; only make it sharp, with clean edges, no blur.
+2. The contents: replace ALL the gold coins and coloured gems inside the chest with a heap of cut diamonds called Kim, the currency of the game, filling the chest to the brim: bright sky cyan #00D8F8 to #00F0F8, deeper azure #0098F0 on shaded facets, near white #E8FCFF on the top facets, a small white highlight on each, thin dark navy outline #10264F, with flat straight top edges and long V-shaped bottoms. In the middle, ONE big diamond of the same kind stands upright, point down, rising above the rim of the chest, about one third of the chest's width, its top still well inside the picture. The diamonds are drawn in the same manner as the chest (same outline weight, same shading), not more detailed and not glossier.
+
+Nothing else: no gold coins, no gems of other colours, no sparkles, no glow, no light rays, no shadow on the ground, no text.
+The background stays flat magenta #FF00FF everywhere outside the icon. Nothing in the icon has that colour.

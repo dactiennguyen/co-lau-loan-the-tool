@@ -492,29 +492,6 @@ impl DonateStore for PgStore {
         })
     }
 
-    fn donate_milestone_add(&self, m: MilestoneGrant) -> BoxFuture<'_, Result<bool, StoreError>> {
-        Box::pin(async move {
-            let items = serde_json::to_string(&m.items).unwrap_or_else(|_| "[]".into());
-            let r = sqlx::query(
-                "INSERT INTO donate_milestones (username, character_id, period, amount, kim, items, tx_id, created_at)
-                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-                 ON CONFLICT (username, period, amount) DO NOTHING",
-            )
-            .bind(&m.username)
-            .bind(m.character_id)
-            .bind(&m.window)
-            .bind(big(m.amount))
-            .bind(big(m.kim))
-            .bind(items)
-            .bind(&m.tx_id)
-            .bind(big(m.at))
-            .execute(self.pool())
-            .await
-            .map_err(backend)?;
-            Ok(r.rows_affected() > 0)
-        })
-    }
-
     fn donate_milestones(
         &self,
         limit: usize,

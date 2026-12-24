@@ -2,7 +2,7 @@
 
 use game_core::data::Catalog;
 use game_core::model::Spend;
-use game_core::spend::{self, SpendRules};
+use game_core::spend::{self, SpendRules, View};
 use game_core::wallet::Currency;
 
 use crate::prelude::*;
@@ -12,7 +12,16 @@ use crate::prelude::*;
 /// số Kim cần, u8 trạng thái (0 chưa đủ, 1 nhận được, 2 đã nhận), u8 m, m × {u32 mã món (tiền 40, 42), str tên, u32 số lượng,
 /// u8 khoá}` (tiền luôn khoá 0).
 pub(crate) fn info_body(cat: &Catalog, rules: &SpendRules, s: &Spend, now: u64) -> Vec<u8> {
-    let Some(v) = spend::view(rules, s, now) else {
+    view_body(
+        cat,
+        spend::view(rules, s, now).as_ref(),
+        &crate::text::tr(&spend::note(rules)),
+    )
+}
+
+/// Thân gói của một bảng mốc `v` (SpendInfo, TopupInfo cùng khuôn), `None` là gói tắt; `note`: dòng ghi chú.
+pub(crate) fn view_body(cat: &Catalog, v: Option<&View>, note: &str) -> Vec<u8> {
+    let Some(v) = v else {
         return off_body();
     };
     let w = Writer::new()
@@ -20,7 +29,7 @@ pub(crate) fn info_body(cat: &Catalog, rules: &SpendRules, s: &Spend, now: u64) 
         .u64(v.start)
         .u64(v.end)
         .u64(v.total)
-        .str(&crate::text::tr(&spend::note(rules)));
+        .str(note);
     let rows = &v.rows[..v.rows.len().min(u8::MAX as usize)];
     rows.iter()
         .fold(w.u8(rows.len() as u8), |w, r| {
@@ -38,7 +47,7 @@ pub(crate) fn info_body(cat: &Catalog, rules: &SpendRules, s: &Spend, now: u64) 
         .into_bytes()
 }
 
-/// SpendInfo khi không có đợt: client ẩn tab Quà tri ân.
+/// SpendInfo (TopupInfo) khi không có đợt: client ẩn tab Mốc tiêu (Mốc nạp).
 pub(crate) fn off_body() -> Vec<u8> {
     vec![0]
 }

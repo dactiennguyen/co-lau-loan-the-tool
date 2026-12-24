@@ -12,10 +12,7 @@ use std::time::Duration;
 use common::*;
 use game_admin::Admin;
 use game_core::data::Catalog;
-use game_core::donate::{
-    BankInfo, BonusTier, DonateRules, DonationStatus, GameButton, MilestonePeriod, MilestoneTier,
-    Milestones, Promo,
-};
+use game_core::donate::{BankInfo, BonusTier, DonateRules, DonationStatus, GameButton, Promo};
 use game_protocol::{c2s, s2c};
 use game_public::Public;
 use game_server::client::{self, read_frame};
@@ -507,12 +504,11 @@ async fn donations_on_postgres() {
     flow(pg, &tag()).await;
 }
 
-/// Đợt khuyến mại (lấy mức cao hơn giữa bậc và đợt, đợt chỉ lần đầu) và mốc tích luỹ (thư quà riêng, không trả hai lần
-/// khi báo lại), gán tay tính đợt theo giờ giao dịch, trang quản trị xem quà mốc đã gửi.
+/// Đợt khuyến mại (lấy mức cao hơn giữa bậc và đợt, đợt chỉ lần đầu), gán tay tính đợt theo giờ giao dịch, cấu hình cũ còn
+/// mốc tích luỹ không gửi thư mốc nữa (đã thay bằng Mốc nạp), trang quản trị vẫn xem được danh sách quà mốc cũ.
 async fn promo_flow(store: Arc<dyn Store>, t: &str) {
     let now = game_core::common::time::now_ms();
     let hour = 3_600_000;
-    let gift = Catalog::sample().items[0].id;
     let (game, web, api) = start_with(store.clone(), true, t, |cat| {
         let d = &mut cat.donate;
         d.promos = vec![
@@ -538,21 +534,7 @@ async fn promo_flow(store: Arc<dyn Store>, t: &str) {
                 first_only: false,
             },
         ];
-        d.milestones = Milestones {
-            period: MilestonePeriod::All,
-            tiers: vec![
-                MilestoneTier {
-                    amount: 300_000,
-                    kim: 9,
-                    items: Vec::new(),
-                },
-                MilestoneTier {
-                    amount: 150_000,
-                    kim: 7,
-                    items: vec![game_core::items::RewardItem::locked(gift, 2)],
-                },
-            ],
-        };
+        d.milestones = Some(json!({ "period": "all", "tiers": [{ "amount": 150_000, "kim": 7 }] }));
     })
     .await;
     let user = format!("km_{t}");
@@ -583,7 +565,7 @@ async fn promo_flow(store: Arc<dyn Store>, t: &str) {
     );
     // Đã nạp trong đợt "Lần đầu": cửa sổ chuyển sang đợt thường.
     assert_eq!(offer().await.2, (50, "Đợt thử".to_string()));
-    // Lần hai: đợt "Lần đầu" không tính nữa, "Đợt thử" 50 % → 300; tổng 200.000 vượt mốc 150.000.
+    // Lần hai: đợt "Lần đầu" không tính nữa, "Đợt thử" 50 % → 300.
     let (status, _) = hook(web, Some(HOOK_SECRET), &send(format!("KM{t}B"), 100_000)).await;
     assert_eq!(status, 200);
     let b = row(store.as_ref(), &format!("KM{t}B")).await;
@@ -591,7 +573,7 @@ async fn promo_flow(store: Arc<dyn Store>, t: &str) {
         (b.kim, b.bonus_percent, b.promo.as_deref()),
         (300, 50, Some("Đợt thử"))
     );
-    // Tổng 400.000 vượt mốc 300.000; báo lại cùng giao dịch không gửi thêm.
+    // Báo lại cùng giao dịch không cộng thêm.
     let c_tx = send(format!("KM{t}C"), 200_000);
     for _ in 0..2 {
         let (status, _) = hook(web, Some(HOOK_SECRET), &c_tx).await;
@@ -608,47 +590,18 @@ async fn promo_flow(store: Arc<dyn Store>, t: &str) {
         !mails.iter().any(|m| m.title == "Nạp Kim thành công"),
         "{mails:?}"
     );
-    let mut ms: Vec<_> = mails
-        .iter()
-        .filter(|m| m.title == "Quà mốc nạp Kim")
-        .map(|m| {
-            (
-                m.kim,
-                m.items
-                    .iter()
-                    .map(|i| (i.item_id, i.qty))
-                    .collect::<Vec<_>>(),
-            )
-        })
-        .collect();
-    ms.sort();
-    assert_eq!(ms, vec![(7, vec![(gift, 2)]), (9, vec![])], "{mails:?}");
-    assert!(mails
-        .iter()
-        .any(|m| m.title == "Quà mốc nạp Kim" && m.body.contains("150.000 đồng")));
+    // Tổng 400.000 vượt mốc tích luỹ cũ 150.000 của cấu hình đã lưu: không gửi thư mốc nữa.
+    assert!(!mails.iter().any(|m| m.title.contains("mốc")), "{mails:?}");
 
-    // Quản trị xem quà mốc đã gửi.
+    // Danh sách quà mốc cũ vẫn mở được (người này không có dòng nào).
     let (status, page) = admin(api, "GET", "/donations/milestones?limit=200", None).await;
     assert_eq!(status, 200, "{page}");
-    let mine: Vec<_> = page["items"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .filter(|m| m["username"] == user.as_str())
-        .map(|m| {
-            (
-                m["amount"].as_u64().unwrap(),
-                m["txId"].as_str().unwrap().to_string(),
-                m["period"].clone(),
-            )
-        })
-        .collect();
-    assert_eq!(
-        mine,
-        vec![
-            (300_000, format!("KM{t}C"), json!("all")),
-            (150_000, format!("KM{t}B"), json!("all")),
-        ],
+    assert!(
+        !page["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|m| m["username"] == user.as_str()),
         "{page}"
     );
 
@@ -808,12 +761,12 @@ async fn promo_flow(store: Arc<dyn Store>, t: &str) {
 }
 
 #[tokio::test]
-async fn promos_and_milestones_in_memory() {
+async fn promos_in_memory() {
     promo_flow(Arc::new(MemoryStore::default()), &tag()).await;
 }
 
 #[tokio::test]
-async fn promos_and_milestones_on_postgres() {
+async fn promos_on_postgres() {
     let Ok(url) = std::env::var("TEST_DATABASE_URL") else {
         eprintln!("bỏ qua: chưa đặt TEST_DATABASE_URL");
         return;

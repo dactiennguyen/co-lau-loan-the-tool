@@ -263,6 +263,8 @@ pub struct Welfare {
     pub lucky_sent: Vec<u32>,
     /// Mốc tiêu Kim của đợt đang đếm (`crate::spend`, docs/rules/spend.md).
     pub spend: Spend,
+    /// Mốc nạp đã nhận (`crate::topup`, docs/rules/topup.md).
+    pub topup: Topup,
     /// Sự kiện Noel của đợt đang đếm (`crate::snow`, docs/rules/snow.md).
     pub snow: Snow,
     /// Điểm năng động của tuần (`crate::activity`, docs/rules/activity.md).
@@ -281,6 +283,13 @@ pub struct Spend {
     pub total: u64,
     /// Id các mốc của đợt `event` đã nhận (bấm Nhận, hay đã gửi thư lúc hết đợt).
     pub claimed: Vec<u32>,
+}
+
+/// Mốc nạp một nhân vật đã nhận. Tổng tiền nạp không lưu ở đây: server đọc từ bảng giao dịch.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Topup {
+    /// `(TopupRules::event_key của đợt, id mốc)` đã nhận (bấm Nhận, hay đã gửi thư lúc hết đợt), các đợt còn trong cấu hình.
+    pub claimed: Vec<(u64, u32)>,
 }
 
 /// Sự kiện Noel của một nhân vật (`crate::snow`). `event` khác đợt hiện tại thì coi như chưa có gì; `day` khác hôm nay (giờ

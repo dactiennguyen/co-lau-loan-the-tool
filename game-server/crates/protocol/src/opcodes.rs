@@ -201,6 +201,9 @@ pub mod c2s {
     /// Nhận quà Mốc tiêu Kim (`docs/rules/spend.md#gói`) [project đặt]: `u32 mã mốc` (0: mọi mốc nhận được). Trả SpendInfo. Client
     /// chỉ gửi khi đang hiện tab (đã nhận SpendInfo), nên không gửi gói lạ tới server cũ. Không dùng được trong trận.
     pub const SPEND_CLAIM: u16 = 270;
+    /// Nhận quà Mốc nạp (`docs/rules/topup.md#gói`) [project đặt]: `u32 mã mốc` (0: mọi mốc nhận được). Trả TopupInfo. Client
+    /// chỉ gửi khi đang hiện tab (đã nhận TopupInfo), nên không gửi gói lạ tới server cũ. Không dùng được trong trận.
+    pub const TOPUP_CLAIM: u16 = 271;
     /// Kho đồ (`docs/rules/stash.md#gói`, như `c2s/1294` của game gốc 1.2.1): `u8 việc`; 1 cất vào `u8 ô túi, u32 mã món,
     /// u16 số lượng`; 2 lấy ra `u8 ô kho, u32 mã món, u16 số lượng`; 3 sắp xếp. Trả Stash (kể cả khi từ chối, sau Notice).
     /// Client chỉ gửi khi cửa sổ đang mở (đã nhận Stash), nên không gửi gói lạ tới server cũ. Không dùng được trong trận.
@@ -499,6 +502,10 @@ pub mod s2c {
     /// chưa đủ, 1 nhận được, 2 đã nhận), u8 m, m × thẻ}` (thẻ như LuckyResult). Gửi lúc vào game khi có đợt (không nhận là ẩn
     /// tab) và mỗi khi đổi. Client cũ không đăng ký nên bỏ qua.
     pub const SPEND_INFO: u16 = 270;
+    /// Mốc nạp (`docs/rules/topup.md#gói`) [project đặt]: như SpendInfo, `u64` tổng là số tiền (đồng) tài khoản đã nạp trong
+    /// đợt, `u32` của mốc là số tiền cần. Gửi lúc vào game khi có đợt (không nhận là ẩn tab) và mỗi khi đổi. Client cũ không
+    /// đăng ký nên bỏ qua.
+    pub const TOPUP_INFO: u16 = 271;
     /// Kho đồ (như `s2c/1294` của game gốc 1.2.1): `u8 mở (1 mở cửa sổ, sau dòng "Kho đồ" của NPC), u8 sức chứa, u8 n,
     /// n × {u8 ô, bản ghi món như Bag, u32 độ bền, u32 độ bền tối đa, u8 trạng thái hạn (như Costume; 3 vĩnh viễn), u64 số}`.
     /// Gói thêm, client cũ bỏ qua: không tăng giao thức.

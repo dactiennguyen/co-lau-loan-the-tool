@@ -66,7 +66,7 @@ namespace Games.UI.Specs
             public static float Height => OnlineTop + Common.HeaderH + OnlineTrough;
         }
 
-        // docs/app/hud-windows.md#tab-quà-tri-ân: tab riêng của bản làm lại, ghép từ hàng đầu, thẻ, thanh của tab Online.
+        // docs/app/hud-windows.md#tab-mốc-tiêu: tab riêng của bản làm lại (Mốc tiêu, Mốc nạp dùng chung số đo), ghép từ hàng đầu, thẻ, thanh của tab Online.
         public static class Spend
         {
             public const float TimeMid = 80, Trough = 98, RowDy = 8, TroughPad = 16, Gap = 12, NoteGap = 8, NoteH = 56, Pad = 8;

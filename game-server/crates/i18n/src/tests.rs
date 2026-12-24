@@ -145,6 +145,8 @@ fn all_messages() -> Vec<Box<dyn Msg>> {
     each::<game_core::spend::SpendError>(&mut v);
     each::<game_core::spend::SpendText>(&mut v);
     each::<game_core::spend::Source>(&mut v);
+    each::<game_core::topup::TopupError>(&mut v);
+    each::<game_core::topup::TopupText>(&mut v);
     each::<QuestNotice>(&mut v);
     each::<TravelError>(&mut v);
     each::<AccountError>(&mut v);
@@ -2821,7 +2823,8 @@ fn texts_unchanged_admin() {
         (Box::new(T::ConfigQuests), "Nhiệm vụ"),
         (Box::new(T::ConfigGiftCodes), "Mã quà tặng"),
         (Box::new(T::ConfigLuckyFlip), "Lật hình may mắn"),
-        (Box::new(T::ConfigSpendEvent), "Quà tri ân"),
+        (Box::new(T::ConfigSpendEvent), "Mốc tiêu"),
+        (Box::new(T::ConfigTopupEvent), "Mốc nạp"),
         (Box::new(T::ConfigSnowEvent), "Sự kiện Noel"),
         (Box::new(T::ConfigSmith), "Pháp sư"),
         (Box::new(T::ConfigCrafts), "Chế tạo"),
@@ -3206,11 +3209,11 @@ fn spend_texts() {
     let cases: Vec<(Box<dyn Msg>, &str)> = vec![
         (
             Box::new(E::Closed),
-            "Đợt quà tri ân đã kết thúc, quà chưa nhận sẽ gửi vào Hòm thư",
+            "Đợt Mốc tiêu đã kết thúc, quà chưa nhận sẽ gửi vào Hòm thư",
         ),
         (
             Box::new(T::MailTitle { need: 2000 }),
-            "Quà tri ân: mốc 2.000 Kim",
+            "Mốc tiêu: mốc 2.000 Kim",
         ),
         (
             Box::new(game_core::spend::note(&SpendRules::default())),
@@ -3221,6 +3224,29 @@ fn spend_texts() {
             "Tính Kim tiêu ở: Cửa hàng. Mua ở Chợ trời không tính.",
         ),
         (Box::new(Source::Smith), "Thợ Rèn"),
+    ];
+    for (msg, want) in cases {
+        assert_eq!(vi(msg.as_ref()), want);
+    }
+}
+
+#[test]
+fn topup_texts() {
+    use game_core::topup::{TopupError as E, TopupText as T};
+    let cases: Vec<(Box<dyn Msg>, &str)> = vec![
+        (
+            Box::new(E::Closed),
+            "Đợt Mốc nạp đã kết thúc, quà chưa nhận sẽ gửi vào Hòm thư",
+        ),
+        (Box::new(E::NoMilestone { id: 7 }), "Không có mốc nạp 7"),
+        (
+            Box::new(T::MailTitle { need: 500_000 }),
+            "Mốc nạp: mốc 500.000 đ",
+        ),
+        (
+            Box::new(T::Note),
+            "Tính tiền Nạp Kim đã cộng Kim trong đợt, theo giờ chuyển khoản tới.",
+        ),
     ];
     for (msg, want) in cases {
         assert_eq!(vi(msg.as_ref()), want);

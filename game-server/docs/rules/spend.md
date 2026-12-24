@@ -1,8 +1,8 @@
-# Mốc tiêu Kim
+# Mốc tiêu
 
-Trong một đợt có giờ bắt đầu và kết thúc, người chơi tiêu đủ số Kim của một mốc thì vào **Phúc lợi › Quà tri ân** bấm nhận quà. Game gốc có tab "Quà tiêu" cùng ý (sự kiện `SPEND_TOTAL`, [WT1](../../../docs/app/events/18-players-checkin.md#quà-nạp-quà-tiêu-quà-nạp-đầu-wt1)); mốc và quà mặc định chép số đo đó, còn đợt, việc được tính và thư trả quà là **project đặt** (chủ game chốt 16/12/2026).
+Trong một đợt có giờ bắt đầu và kết thúc, người chơi tiêu đủ số Kim của một mốc thì vào **Phúc lợi › Mốc tiêu** bấm nhận quà (trước 24/12 tên "Quà tri ân"; cùng đợt có thể chạy [Mốc nạp](topup.md), đếm tiền nạp thay vì Kim tiêu). Game gốc có tab "Quà tiêu" cùng ý (sự kiện `SPEND_TOTAL`, [WT1](../../../docs/app/events/18-players-checkin.md#quà-nạp-quà-tiêu-quà-nạp-đầu-wt1)); mốc và quà mặc định chép số đo đó, còn đợt, việc được tính và thư trả quà là **project đặt** (chủ game chốt 16/12/2026).
 
-Luật thuần ở `crates/core/src/spend/`, gói ở `crates/server/src/packets/spend.rs`, kết nối ở `handlers/spend.rs`, trả quà hết đợt ở `tasks/spend.rs`. Client: `games/Assets/Games/Core/Spend/`, tab ở [hud-windows.md](../../../docs/app/hud-windows.md#tab-quà-tri-ân). Trang quản trị: [Mốc tiêu Kim](admin.md#mốc-tiêu-kim).
+Luật thuần ở `crates/core/src/spend/`, gói ở `crates/server/src/packets/spend.rs`, kết nối ở `handlers/spend.rs`, trả quà hết đợt ở `tasks/spend.rs`. Client: `games/Assets/Games/Core/Spend/`, tab ở [hud-windows.md](../../../docs/app/hud-windows.md#tab-mốc-tiêu). Trang quản trị: [Mốc tiêu](admin.md#mốc-tiêu).
 
 ## Đếm
 
@@ -24,7 +24,7 @@ Luật thuần ở `crates/core/src/spend/`, gói ở `crates/server/src/packets
 
 ## Hết đợt
 
-Quà đã đạt mà chưa nhận được gửi vào Hòm thư, mỗi mốc một thư Hệ Thống "Quà tri ân: mốc N Kim", không hết hạn.
+Quà đã đạt mà chưa nhận được gửi vào Hòm thư, mỗi mốc một thư Hệ Thống "Mốc tiêu: mốc N Kim", không hết hạn.
 
 - `tasks::spend` quét mỗi 30 giây (`storage::spend_owed` tìm người còn quà, cả người không online); mỗi nhân vật một transaction: đọc lại số đã tiêu và cấu hình dưới khoá (đợt vừa được kéo dài thì không gửi sớm), đánh dấu đã nhận và thêm thư. Khoá thư `spend:<mã đợt>:<id mốc>` chống trùng thêm một lớp.
 - Người tiêu Kim ở đợt mới trước khi được quét tới: `count` trả quà đợt cũ trước (báo thư mới ngay) rồi mới đếm đợt mới từ 0.

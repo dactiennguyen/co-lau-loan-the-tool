@@ -3,7 +3,6 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   bankName,
-  crossed,
   fillMemo,
   KIM_MAIL_MAX,
   memoProblem,
@@ -72,25 +71,6 @@ test('quote: lấy mức cao hơn giữa bậc và đợt, không cộng dồn',
   assert.equal(promoState(PROMOS[0], SAT + HOUR), 'ended')
 })
 
-test('crossed: mọi mốc vượt qua một lần, mốc nhỏ trước', () => {
-  const tiers = [
-    { amount: 300_000, kim: 9, items: [] },
-    { amount: 150_000, kim: 7, items: [] },
-  ]
-  assert.deepEqual(
-    crossed(tiers, 0, 400_000).map((t) => t.amount),
-    [150_000, 300_000],
-  )
-  assert.deepEqual(
-    crossed(tiers, 150_000, 299_999).map((t) => t.amount),
-    [],
-  )
-  assert.deepEqual(
-    crossed(tiers, 100_000, 300_000).map((t) => t.amount),
-    [150_000, 300_000],
-  )
-})
-
 test('memo: đúng một {username}, ít nhất 2 chữ hay số trước nó', () => {
   assert.equal(memoProblem('TNSQ {username}'), null)
   assert.equal(memoProblem('Ủng hộ {username}'), null)
@@ -116,22 +96,13 @@ test('rulesProblems: như server', () => {
   assert.ok(rulesProblems({ ...RULES, min_amount: 0 }).length)
 })
 
-test('tabProblems: đợt khuyến mại và mốc tích luỹ báo đúng tab', () => {
-  const ok = { ...RULES, promos: PROMOS, milestones: { period: 'week' as const, tiers: [{ amount: 1, kim: 5, items: [] }] } }
-  assert.deepEqual(rulesProblems(ok), [])
+test('tabProblems: đợt khuyến mại báo đúng tab', () => {
+  assert.deepEqual(rulesProblems({ ...RULES, promos: PROMOS }), [])
   const bad = tabProblems({
     ...RULES,
     promos: [{ name: ' ', start: SAT, end: SAT, percent: 0, first_only: false }],
-    milestones: {
-      period: 'all',
-      tiers: [
-        { amount: 100, kim: 0, items: [] },
-        { amount: 100, kim: 1, items: [[5, 0]] },
-      ],
-    },
   })
   assert.equal(bad.kim.length, 3)
-  assert.equal(bad.milestones.length, 3)
   assert.deepEqual(bad.receive, [])
   assert.deepEqual(bad.web, [])
 })

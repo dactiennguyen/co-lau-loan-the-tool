@@ -32,6 +32,7 @@ mod snow;
 mod social;
 mod spend;
 mod stats;
+mod topup;
 mod welfare;
 
 pub(crate) use player::{bag_rows, load_player, save_bag};

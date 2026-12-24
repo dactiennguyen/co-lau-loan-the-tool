@@ -28,7 +28,8 @@ namespace Games.UI.Screens
             {
                 case WelfareTab.Online: WelfareOnlinePortrait(page, s, level); break;
                 case WelfareTab.Giftcode: WelfareGiftcodePortrait(page, s); break;
-                case WelfareTab.Spend: WelfareSpendPortrait(page, s); break;
+                case WelfareTab.Topup: WelfareSpendPortrait(page, s, s.Topup); break;
+                case WelfareTab.Spend: WelfareSpendPortrait(page, s, s.Spend); break;
                 case WelfareTab.Referral: WelfareReferralPortrait(page, s); break;
                 case WelfareTab.FirstCharge: Host.FirstCharge(); break;
             }

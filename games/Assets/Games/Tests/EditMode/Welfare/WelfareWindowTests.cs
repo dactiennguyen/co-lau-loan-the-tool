@@ -141,7 +141,7 @@ namespace Games.Tests
             return new SpendInfo(SpendEventState.Running, 1_796_180_400_000, 1_796_785_200_000, 250, "Ghi chú của đợt", rows);
         }
 
-        // docs/app/hud-windows.md#tab-quà-tri-ân
+        // docs/app/hud-windows.md#tab-mốc-tiêu
         [TestCase(false)]
         [TestCase(true)]
         public void Spend_tab_shows_only_while_the_server_has_an_event(bool portrait)
@@ -163,7 +163,7 @@ namespace Games.Tests
                 hud.State.Spend.Set(SpendEvent(2, 2, 0));
                 hud.WelfareUpdated();
                 Assert.IsFalse(Find(win, "Spend Dot").gameObject.activeSelf, "đã nhận hết");
-                Assert.IsNotNull(Find(win, "SpendNote"), "vẫn ở tab Quà tri ân");
+                Assert.IsNotNull(Find(win, "SpendNote"), "vẫn ở tab Mốc tiêu");
 
                 hud.State.Spend.Set(SpendInfo.Off);
                 hud.WelfareUpdated();
@@ -216,6 +216,113 @@ namespace Games.Tests
                 Press(Find(Find(win, "Card 2"), "Reward Hit 0"));
                 Assert.IsNotNull(Find(win, ItemInfoWindow.PopupName), "chạm ô quà xem chi tiết món");
             });
+        }
+
+        static SpendInfo TopupEvent(params int[] status)
+        {
+            var rows = new List<SpendMilestone>();
+            for (int i = 0; i < status.Length; i++)
+                rows.Add(new SpendMilestone((uint)i + 1, (uint)(100_000 * (i + 1)), status[i], new[] { new LuckyCard(42, "Kim", 10, true) }));
+            return new SpendInfo(SpendEventState.Running, 1_796_180_400_000, 1_796_785_200_000, 250_000, "Ghi chú đợt nạp", rows);
+        }
+
+        // docs/app/hud-windows.md#tab-mốc-nạp
+        [TestCase(false)]
+        [TestCase(true)]
+        public void Topup_tab_shows_before_spend_only_while_the_server_has_an_event(bool portrait)
+        {
+            Run(portrait, (hud, _) =>
+            {
+                string name = L.T("welfare.tab.topup");
+                Assert.IsFalse(Find(hud.Windows.CurrentRoot, name).gameObject.activeSelf, "chưa có đợt");
+                hud.State.Welfare.Dots = 0;
+                Assert.IsFalse(hud.State.WelfareButtonDot, "đã điểm danh, chưa có đợt");
+
+                hud.State.Spend.Set(SpendEvent(2, 2, 0));
+                hud.State.Topup.Set(TopupEvent(2, 1, 0));
+                hud.WelfareUpdated();
+                Transform win = hud.Windows.CurrentRoot;
+                Assert.IsTrue(Find(win, name).gameObject.activeSelf);
+                Vector2 topupAt = ((RectTransform)Find(win, name)).anchoredPosition, spendAt = ((RectTransform)Find(win, L.T("welfare.tab.spend"))).anchoredPosition;
+                Assert.IsTrue(topupAt.y > spendAt.y + 1 || Mathf.Abs(topupAt.y - spendAt.y) < 1 && topupAt.x < spendAt.x, "Mốc nạp đứng ngay trước Mốc tiêu");
+                Assert.AreEqual((true, false), (Find(win, "Topup Dot").gameObject.activeSelf, Find(win, "Spend Dot").gameObject.activeSelf), "chấm riêng từng tab");
+                Assert.IsTrue(hud.State.WelfareButtonDot, "Mốc nạp có quà: nút Phúc lợi có chấm");
+                Assert.IsNotNull(Find(win, "Summary"), "vẫn ở tab Điểm danh");
+
+                Press(Find(win, name));
+                Assert.AreEqual(L.T("welfare.title.topup"), Find(win, "Title").GetComponent<Text>().text);
+                Assert.IsNotNull(Find(Find(win, "TopupCards"), "Card 2"));
+                Assert.IsNull(Find(win, "SpendCards"));
+                foreach (string text in new[] { "Mốc nạp:", "Đã nạp 250.000 đ", "200.000 đ", "Còn 50.000 đ tới mốc 300.000 đ", "Ghi chú đợt nạp" })
+                    Assert.IsTrue(HasText(win, text), "thiếu chữ " + text);
+                hud.State.Topup.Set(TopupEvent(2, 2, 0));
+                hud.WelfareUpdated();
+                Assert.IsFalse(Find(win, "Topup Dot").gameObject.activeSelf, "đã nhận hết");
+                Assert.IsFalse(hud.State.WelfareButtonDot);
+                Assert.IsNotNull(Find(win, "TopupNote"), "vẫn ở tab Mốc nạp");
+
+                hud.State.Topup.Set(SpendInfo.Off);
+                hud.WelfareUpdated();
+                win = hud.Windows.CurrentRoot;
+                Assert.IsFalse(Find(win, name).gameObject.activeSelf, "hết đợt");
+                Assert.IsTrue(Find(win, L.T("welfare.tab.spend")).gameObject.activeSelf, "Mốc tiêu còn");
+                Assert.IsNotNull(Find(win, "Summary"), "về tab Điểm danh");
+            });
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void Topup_claims_go_to_the_topup_handler_once(bool portrait)
+        {
+            Run(portrait, (hud, _) =>
+            {
+                var topup = new List<uint>();
+                var spend = new List<uint>();
+                hud.TopupHandler = id => { topup.Add(id); return ""; };
+                hud.SpendHandler = id => { spend.Add(id); return ""; };
+                hud.State.Topup.Set(TopupEvent(1, 1, 0));
+                hud.State.Spend.Set(SpendEvent(1, 0));
+                hud.WelfareUpdated();
+                Transform win = hud.Windows.CurrentRoot;
+                Press(Find(win, L.T("welfare.tab.topup")));
+                RectTransform row = (RectTransform)Find(win, "TopupCards").GetChild(0);
+                row.anchoredPosition = new Vector2(-12, 0);
+                Transform Claim(int card) => Find(Find(win, "Card " + card), L.T("spend.text.claim"));
+                Assert.IsNull(Claim(2), "chưa đủ tiền: không có nút");
+                Press(Claim(1));
+                Press(Claim(0));
+                CollectionAssert.AreEqual(new[] { 2u }, topup, "đang chờ trả lời thì không gửi nữa");
+
+                // Mốc tiêu chờ riêng: Mốc nạp đang chờ không chặn nút của Mốc tiêu.
+                Press(Find(win, L.T("welfare.tab.spend")));
+                Press(Find(Find(win, "Card 0"), L.T("spend.text.claim")));
+                CollectionAssert.AreEqual(new[] { 1u }, spend);
+
+                Press(Find(win, L.T("welfare.tab.topup")));
+                hud.State.Welfare.Box.Answered(WelfareBox.TopupPart);
+                hud.State.Topup.Set(TopupEvent(1, 1, 1));
+                hud.WelfareUpdated();
+                Press(Find(win, L.T("welfare.button.claim_all")));
+                CollectionAssert.AreEqual(new[] { 2u, SpendMessages.All }, topup);
+                Assert.AreEqual(1, spend.Count);
+
+                hud.State.Welfare.Box.Answered(WelfareBox.TopupPart);
+                row = (RectTransform)Find(win, "TopupCards").GetChild(0);
+                row.anchoredPosition = new Vector2(-12, 0);
+                hud.State.Topup.Set(TopupEvent(2, 2, 1));
+                hud.WelfareUpdated();
+                Assert.AreSame(row, Find(win, "TopupCards").GetChild(0), "cập nhật tại chỗ");
+                Assert.AreEqual(-12, row.anchoredPosition.x, 1e-3f, "giữ chỗ cuộn ngang");
+                Assert.IsNull(Claim(1), "đã nhận");
+                Assert.IsNotNull(Claim(2));
+            });
+        }
+
+        static bool HasText(Transform t, string text)
+        {
+            foreach (Text x in t.GetComponentsInChildren<Text>(true))
+                if (x.text == text) return true;
+            return false;
         }
 
         // docs/app/hud-windows.md#tab-giới-thiệu

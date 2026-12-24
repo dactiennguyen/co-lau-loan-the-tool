@@ -237,7 +237,7 @@ pub struct Row<'a> {
     pub status: u8,
 }
 
-/// Bảng Quà tri ân của một nhân vật lúc `now` (gói SpendInfo). Chỉ có khi đợt sắp mở hay đang diễn ra.
+/// Bảng Mốc tiêu của một nhân vật lúc `now` (gói SpendInfo). Chỉ có khi đợt sắp mở hay đang diễn ra.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct View<'a> {
     pub state: EventState,

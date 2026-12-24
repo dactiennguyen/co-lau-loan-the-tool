@@ -66,6 +66,10 @@ pub mod spend {
     pub use crate::packets::spend::client::*;
 }
 
+pub mod topup {
+    pub use crate::packets::topup::client::*;
+}
+
 pub mod lucky {
     pub use crate::packets::lucky::client::*;
 }

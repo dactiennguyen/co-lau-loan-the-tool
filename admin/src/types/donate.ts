@@ -139,22 +139,10 @@ export interface Promo {
   first_only: boolean
 }
 
-/** Kỳ tính tổng của mốc tích luỹ (giờ Việt Nam). */
-export type MilestonePeriod = 'all' | 'week' | 'month'
-
-/** Một mốc tích luỹ: tổng ủng hộ trong kỳ vượt `amount` đồng thì nhận thư quà riêng. */
-export interface MilestoneTier {
-  amount: number
-  kim: number
-  items: RewardItem[]
-}
-
-export interface Milestones {
-  period: MilestonePeriod
-  tiers: MilestoneTier[]
-}
-
-/** Một lần gửi quà mốc (`GET /donations/milestones`). */
+/**
+ * Một lần gửi quà mốc tích luỹ (`GET /donations/milestones`). Mốc tích luỹ đã thay bằng Mốc nạp (khoá `topup_event`): chỉ còn
+ * danh sách quà đã gửi trước đó.
+ */
 export interface MilestoneOut {
   id: number
   username: string
@@ -199,11 +187,9 @@ export interface DonateRules {
   bonus: BonusTier[]
   /** Đợt khuyến mại (server trước 12/12 không có: coi như trống). */
   promos?: Promo[]
-  /** Mốc tích luỹ (server trước 12/12 không có: coi như tắt). */
-  milestones?: Milestones
   /**
-   * Kim gửi trong thư cảm ơn (`true`) hay cộng thẳng vào nhân vật (`false`, mặc định). Ví đầy thì vẫn gửi thư; quà mốc
-   * luôn qua thư. Server trước 13/12 không có: luôn gửi thư.
+   * Kim gửi trong thư cảm ơn (`true`) hay cộng thẳng vào nhân vật (`false`, mặc định). Ví đầy thì vẫn gửi thư. Server trước
+   * 13/12 không có: luôn gửi thư.
    */
   via_mail?: boolean
   /** Nút Nạp Kim trong game (server trước 14/12 không có: ẩn hết). */

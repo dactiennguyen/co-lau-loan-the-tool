@@ -476,89 +476,6 @@ fn a_first_only_promo_skips_accounts_that_already_donated_in_it() {
 }
 
 #[test]
-fn milestone_windows_follow_vietnam_weeks_and_months() {
-    let all = milestone_window(MilestonePeriod::All, SAT);
-    assert_eq!((all.key.as_str(), all.from, all.to), ("all", 0, u64::MAX));
-    // Thứ Bảy 12/12: tuần từ thứ Hai 07/12 00:00 giờ Việt Nam.
-    let w = milestone_window(MilestonePeriod::Week, SAT);
-    assert_eq!(w.key, "w2026-12-07");
-    assert_eq!(w.from, SAT - 5 * 24 * HOUR - 10 * HOUR);
-    assert_eq!(w.to, w.from + 7 * 24 * HOUR);
-    assert!(w.from <= SAT && SAT < w.to);
-    let m = milestone_window(MilestonePeriod::Month, SAT);
-    assert_eq!(m.key, "m2026-12");
-    assert_eq!(m.from, SAT - 11 * 24 * HOUR - 10 * HOUR);
-    assert_eq!(m.to, m.from + 31 * 24 * HOUR);
-    // 00:00 giờ Việt Nam ngày 1 (17:00 UTC hôm trước) đã sang tháng mới; một ms trước vẫn là tháng cũ.
-    assert_eq!(
-        milestone_window(MilestonePeriod::Month, m.to).key,
-        "m2027-01"
-    );
-    assert_eq!(
-        milestone_window(MilestonePeriod::Month, m.to - 1).key,
-        "m2026-12"
-    );
-    assert_eq!(
-        milestone_window(MilestonePeriod::Week, w.to).key,
-        "w2026-12-14"
-    );
-}
-
-fn tiers(amounts: &[u64]) -> DonateRules {
-    DonateRules {
-        milestones: Milestones {
-            period: MilestonePeriod::All,
-            tiers: amounts
-                .iter()
-                .map(|&amount| MilestoneTier {
-                    amount,
-                    kim: amount / 1000,
-                    items: vec![crate::items::RewardItem::locked(3, 1)],
-                })
-                .collect(),
-        },
-        ..rules()
-    }
-}
-
-#[test]
-fn crossing_takes_every_milestone_passed_once() {
-    let r = tiers(&[500_000, 200_000, 1_000_000]);
-    let amounts = |v: Vec<&MilestoneTier>| v.iter().map(|t| t.amount).collect::<Vec<_>>();
-    assert_eq!(amounts(crossed(&r, 0, 100_000)), Vec::<u64>::new());
-    // Đúng bằng mốc là đạt; mốc nhỏ trước.
-    assert_eq!(amounts(crossed(&r, 0, 500_000)), vec![200_000, 500_000]);
-    // Đã đạt trước đó thì không tính lại.
-    assert_eq!(amounts(crossed(&r, 500_000, 600_000)), Vec::<u64>::new());
-    assert_eq!(
-        amounts(crossed(&r, 199_999, 2_000_000)),
-        vec![200_000, 500_000, 1_000_000]
-    );
-}
-
-#[test]
-fn a_milestone_mail_has_its_gift_and_a_key_per_period_and_milestone() {
-    let cat = crate::data::Catalog::builtin();
-    let r = tiers(&[200_000]);
-    let m = milestone_mail(
-        &cat,
-        &r.milestones.tiers[0],
-        "w2026-12-07",
-        test_translate(),
-    );
-    assert_eq!(m.kim, 200);
-    assert_eq!(m.key.as_deref(), Some("donate_ms:w2026-12-07:200000"));
-    assert_eq!(
-        m.items
-            .iter()
-            .map(|i| (i.item_id, i.qty, i.locked))
-            .collect::<Vec<_>>(),
-        vec![(3, 1, true)]
-    );
-    assert!(m.body.contains("milestone_body"), "{}", m.body);
-}
-
-#[test]
 fn the_thank_you_mail_names_the_promo() {
     let m = thank_mail("FT1", 50_000, 115, Some("Cuối tuần"), test_translate());
     assert!(
@@ -571,7 +488,7 @@ fn the_thank_you_mail_names_the_promo() {
 }
 
 #[test]
-fn bad_promos_and_milestones_are_reported() {
+fn bad_promos_are_reported() {
     let mut cat = crate::data::Catalog::builtin();
     cat.donate = DonateRules {
         promos: vec![
@@ -584,48 +501,17 @@ fn bad_promos_and_milestones_are_reported() {
                 false,
             ),
         ],
-        milestones: Milestones {
-            period: MilestonePeriod::Week,
-            tiers: vec![
-                MilestoneTier {
-                    amount: 100_000,
-                    kim: 0,
-                    items: Vec::new(),
-                },
-                MilestoneTier {
-                    amount: 100_000,
-                    kim: KIM_MAIL_MAX + 1,
-                    items: vec![crate::items::RewardItem::locked(999_999, 0)],
-                },
-                MilestoneTier {
-                    amount: 0,
-                    kim: 1,
-                    items: vec![crate::items::RewardItem::locked(3, 1); MILESTONE_ITEMS_MAX + 1],
-                },
-            ],
-        },
         ..DonateRules::default()
     };
     let mut out = Vec::new();
     problems(&cat, &mut out);
-    for want in [
-        "tên cần",
-        "giờ kết thúc",
-        "percent cần",
-        "quà rỗng",
-        "mốc bị trùng",
-        "kim tối đa",
-        "vật phẩm 999999 không có",
-        "số lượng vật phẩm 999999",
-        "amount cần",
-        "món",
-    ] {
+    for want in ["tên cần", "giờ kết thúc", "percent cần"] {
         assert!(out.iter().any(|l| l.contains(want)), "{want}: {out:?}");
     }
     // Bảng hợp lệ thì không báo gì.
     cat.donate = DonateRules {
         promos: vec![promo("Lễ", SAT, SAT + HOUR, 50, true)],
-        ..tiers(&[200_000, 500_000])
+        ..rules()
     };
     cat.donate.enabled = false;
     let mut out = Vec::new();
@@ -634,11 +520,11 @@ fn bad_promos_and_milestones_are_reported() {
 }
 
 #[test]
-fn old_saved_rules_without_promos_or_milestones_still_load() {
+fn old_saved_rules_still_load_and_drop_the_retired_milestones() {
     let v = serde_json::json!({ "enabled": false, "kim_per_thousand": 3, "bonus": [] });
     let r: DonateRules = serde_json::from_value(v).unwrap();
-    assert!(r.promos.is_empty() && r.milestones.tiers.is_empty());
-    assert_eq!(r.milestones.period, MilestonePeriod::All);
+    assert!(r.promos.is_empty() && r.milestones.is_none());
+    // Mốc tích luỹ cũ (đã thay bằng Mốc nạp) vẫn đọc được, không ghi lại.
     let toml = r#"
         promos = [{ name = "Lễ", start = 1, end = 2, percent = 20 }]
         [milestones]
@@ -647,6 +533,15 @@ fn old_saved_rules_without_promos_or_milestones_still_load() {
     "#;
     let r: DonateRules = toml::from_str(toml).unwrap();
     assert!(!r.promos[0].first_only);
-    assert_eq!(r.milestones.period, MilestonePeriod::Month);
-    assert!(!r.milestones.tiers[0].items[1].locked);
+    assert!(r.milestones.is_some());
+    let back = serde_json::to_value(&r).unwrap();
+    assert!(back.get("milestones").is_none(), "{back}");
+    let again: DonateRules = serde_json::from_value(back).unwrap();
+    assert_eq!(
+        again,
+        DonateRules {
+            milestones: None,
+            ..r
+        }
+    );
 }

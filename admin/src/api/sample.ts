@@ -47,6 +47,7 @@ import type {
   LuckyRules,
   SpendRules,
   SpendStats,
+  TopupRules,
   SmithRules,
   WelfareRules,
   WorldBossDef,
@@ -1543,6 +1544,16 @@ const defaults: Record<ConfigKey, unknown> = {
       { id: 4, need: 2_000, items: [{ item: 40, qty: 700_000, locked: true }, { item: 419, qty: 3, locked: true }] },
     ],
   } satisfies SpendRules,
+  topup_event: {
+    event_start: VN_TODAY + 2 * 86_400_000,
+    event_end: VN_TODAY + 9 * 86_400_000,
+    milestone_seq: 3,
+    milestones: [
+      { id: 1, need: 100_000, items: [{ item: 40, qty: 20_000, locked: true }] },
+      { id: 2, need: 500_000, items: [{ item: 40, qty: 120_000, locked: true }, { item: 417, qty: 3, locked: true }] },
+      { id: 3, need: 1_000_000, items: [{ item: 40, qty: 300_000, locked: true }, { item: 418, qty: 3, locked: true }] },
+    ],
+  } satisfies TopupRules,
   snow_event: snowSample(VN_TODAY),
 };
 const giftBatches: GiftBatch[] = [
@@ -1606,7 +1617,8 @@ const LABELS: Record<ConfigKey, string> = {
   item_groups: "Nhóm vật phẩm",
   clan_core: "Luật chung sứ quân",
   pets: "Thú cưng",
-  spend_event: "Quà tri ân",
+  spend_event: "Mốc tiêu",
+  topup_event: "Mốc nạp",
   snow_event: "Sự kiện Noel",
 };
 const saved: Record<string, ConfigVersionRow[]> = {

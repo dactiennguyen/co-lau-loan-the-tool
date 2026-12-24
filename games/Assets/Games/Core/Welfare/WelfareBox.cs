@@ -26,18 +26,21 @@ namespace Games.Core.Welfare
         /// <summary>Phần điểm danh (như WelfareMessages.CheckIn); 1–3 là phần của WelfareClaim.</summary>
         public const int CheckInPart = 0;
 
-        /// <summary>Phần Quà tri ân (gói riêng, không phải phần của WelfareClaim).</summary>
+        /// <summary>Phần Mốc tiêu (gói riêng, không phải phần của WelfareClaim).</summary>
         public const int SpendPart = 4;
+
+        /// <summary>Phần Mốc nạp (gói riêng, không phải phần của WelfareClaim).</summary>
+        public const int TopupPart = 5;
 
         public const int Ready = 1;
 
         /// <summary>Chờ trả lời tối đa bao lâu (như <see cref="LuckyBoard.WaitLimit"/>).</summary>
         public static readonly TimeSpan WaitLimit = TimeSpan.FromSeconds(15);
 
-        readonly DateTime[] _since = new DateTime[SpendPart + 1];
-        readonly bool[] _waiting = new bool[SpendPart + 1];
+        readonly DateTime[] _since = new DateTime[TopupPart + 1];
+        readonly bool[] _waiting = new bool[TopupPart + 1];
 
-        /// <summary>Phần <paramref name="part"/> (0 điểm danh, 1–3, 4 Quà tri ân) đã gửi, chưa có trả lời.</summary>
+        /// <summary>Phần <paramref name="part"/> (0 điểm danh, 1–3, 4 Mốc tiêu, 5 Mốc nạp) đã gửi, chưa có trả lời.</summary>
         public bool Waiting(int part) => part >= 0 && part < _waiting.Length && _waiting[part] && DateTime.UtcNow - _since[part] < WaitLimit;
 
         public bool Any
@@ -69,7 +72,7 @@ namespace Games.Core.Welfare
         }
 
         /// <summary>
-        /// Bấm Nhận quà của phần <paramref name="part"/> (1–3, 4 Quà tri ân). <paramref name="rows"/>: (mã mốc, trạng thái) theo thứ tự của server.
+        /// Bấm Nhận quà của phần <paramref name="part"/> (1–3, 4 Mốc tiêu, 5 Mốc nạp). <paramref name="rows"/>: (mã mốc, trạng thái) theo thứ tự của server.
         /// <paramref name="send"/> gửi <c>(phần, mã mốc)</c> (0 = tất cả), trả câu lỗi hay "" khi đã gửi.
         /// </summary>
         public string Claim(int part, bool loaded, IReadOnlyList<(long id, int state)> rows, Func<int, uint, string> send)
@@ -102,7 +105,7 @@ namespace Games.Core.Welfare
             return "";
         }
 
-        /// <summary>Có trả lời của riêng phần <paramref name="part"/> (SpendInfo).</summary>
+        /// <summary>Có trả lời của riêng phần <paramref name="part"/> (SpendInfo, TopupInfo).</summary>
         public void Answered(int part) => _waiting[part] = false;
 
         /// <summary>Có WelfareResult, WelfareInfo hay Notice: hết chờ mọi phần.</summary>

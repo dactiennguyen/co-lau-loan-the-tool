@@ -36,6 +36,7 @@ pub(crate) mod social;
 pub(crate) mod spend;
 pub(crate) mod stash;
 pub(crate) mod titles;
+pub(crate) mod topup;
 pub(crate) mod verify;
 pub(crate) mod welfare;
 pub(crate) mod zones;

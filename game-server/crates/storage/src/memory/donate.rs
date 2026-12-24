@@ -17,7 +17,7 @@ fn add(t: &mut DonationTotals, d: &Donation) {
 }
 
 impl MemoryStore {
-    fn credited_between(&self, from: u64, to: u64) -> Vec<Donation> {
+    pub(super) fn credited_between(&self, from: u64, to: u64) -> Vec<Donation> {
         self.donations
             .lock()
             .unwrap()
@@ -307,24 +307,6 @@ impl DonateStore for MemoryStore {
                 && d.created_at < to
         });
         Box::pin(async move { Ok(had) })
-    }
-
-    fn donate_milestone_add(
-        &self,
-        mut m: MilestoneGrant,
-    ) -> BoxFuture<'_, Result<bool, StoreError>> {
-        let added = {
-            let mut list = self.donate_milestones.lock().unwrap();
-            let dup = list
-                .iter()
-                .any(|x| x.username == m.username && x.window == m.window && x.amount == m.amount);
-            if !dup {
-                m.id = list.len() as u64 + 1;
-                list.push(m);
-            }
-            !dup
-        };
-        Box::pin(async move { Ok(added) })
     }
 
     fn donate_milestones(

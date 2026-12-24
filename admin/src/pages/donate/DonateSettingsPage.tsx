@@ -48,7 +48,6 @@ import {
 } from '@/lib/donate'
 import { BRAND, GAME } from '@/theme'
 import type { DonateRules, GameButton } from '@/types/donate'
-import { DonateMilestones } from './DonateMilestones'
 import { DonatePromos, fromPicker, toPicker } from './DonatePromos'
 import { WebhookKeyCard } from './WebhookKeyCard'
 
@@ -60,7 +59,6 @@ const TABS: { key: DonateTab; label: string }[] = [
   { key: 'receive', label: 'Nhận tiền' },
   { key: 'web', label: 'Nội dung & số tiền' },
   { key: 'kim', label: 'Kim & khuyến mại' },
-  { key: 'milestones', label: 'Mốc tích luỹ' },
 ]
 /** Nút Nạp Kim trong game theo nền tảng. */
 const GAME_BUTTONS: { key: keyof GameButton; label: string }[] = [
@@ -81,8 +79,8 @@ function Section({ title, children, extra }: { title: string; children: ReactNod
 
 /**
  * Nạp Kim › Cài đặt (khoá `donate`), chia tab: Nhận tiền (bật/tắt, nút trong game theo nền tảng, khoá webhook SieuThiCode lưu riêng, ngân hàng), Nội dung & số tiền
- * (nội dung chuyển khoản, mức tiền), Kim & khuyến mại (tỉ lệ, bậc thưởng, đợt khuyến mại theo ngày), Mốc tích luỹ. Một bản
- * nháp và một nút Áp dụng cho cả bốn tab; tab có lỗi hiện số lỗi.
+ * (nội dung chuyển khoản, mức tiền), Kim & khuyến mại (tỉ lệ, bậc thưởng, đợt khuyến mại theo ngày). Một bản nháp và một
+ * nút Áp dụng cho cả ba tab; tab có lỗi hiện số lỗi. Quà theo tổng tiền nạp nằm ở Phần thưởng › Mốc nạp (khoá `topup_event`).
  */
 export function DonateSettingsPage() {
   const cfg = useConfigDraft<DonateRules>('donate')
@@ -102,8 +100,8 @@ export function DonateSettingsPage() {
         <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
           Cửa sổ Nạp Kim trong game hiện ngân hàng, mã VietQR, nội dung chuyển khoản (có tên tài khoản của người chơi), các mức
           chọn nhanh và số Kim mỗi mức (theo tỉ lệ, bậc thưởng và đợt khuyến mại người chơi đang được). Mỗi giao dịch khớp tài khoản
-          được đổi ra Kim rồi cộng thẳng vào nhân vật (hay gửi trong thư, chọn ở tab Kim & khuyến mại), cộng quà mốc tích luỹ qua
-          thư nếu vượt mốc. Lưu xong có hiệu lực ngay cho cửa sổ trong game và giao dịch tới sau đó; giao dịch đã ghi giữ số Kim đã tính.
+          được đổi ra Kim rồi cộng thẳng vào nhân vật (hay gửi trong thư, chọn ở tab Kim & khuyến mại); quà theo tổng tiền nạp
+          trong đợt đặt ở Phần thưởng › Mốc nạp. Lưu xong có hiệu lực ngay cho cửa sổ trong game và giao dịch tới sau đó; giao dịch đã ghi giữ số Kim đã tính.
         </Typography.Paragraph>
         <ConfigBar cfg={cfg} />
         {cfg.query.error && <Alert type="error" showIcon title={errorMessage(cfg.query.error, 'Không đọc được cấu hình')} />}
@@ -414,8 +412,7 @@ export function DonateSettingsPage() {
                 <div>
                   <Hint>
                     Tắt (mặc định): Kim cộng ngay vào nhân vật, người đang online thấy thông báo cảm ơn kèm số Kim, không có thư.
-                    Bật: Kim nằm trong thư cảm ơn, người chơi tự nhận ở Hòm thư. Ví Kim đầy thì luôn gửi thư. Quà mốc tích luỹ
-                    luôn qua thư.
+                    Bật: Kim nằm trong thư cảm ơn, người chơi tự nhận ở Hòm thư. Ví Kim đầy thì luôn gửi thư.
                   </Hint>
                 </div>
               </Section>
@@ -522,8 +519,6 @@ export function DonateSettingsPage() {
             </Col>
           </Row>
         )
-      case 'milestones':
-        return <DonateMilestones r={r} set={set} />
     }
   }
 }

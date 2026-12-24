@@ -2044,7 +2044,7 @@
       "claim": "Nhận",
       "claimed": "Đã nhận",
       "ends": "Kết thúc: {time} (còn {left})",
-      "header": "Quà tri ân:",
+      "header": "Mốc tiêu:",
       "left_days": "{n} ngày",
       "left_hours": "{n} giờ",
       "left_minutes": "{n} phút",
@@ -2053,6 +2053,12 @@
       "not_yet": "Chưa đủ",
       "starts": "Bắt đầu: {time}",
       "total": "Đã tiêu {n} Kim"
+    },
+    "topup": {
+      "header": "Mốc nạp:",
+      "need": "{need} đ",
+      "next": "Còn {left} đ tới mốc {need} đ",
+      "total": "Đã nạp {n} đ"
     }
   },
   "referral": {
@@ -2247,13 +2253,15 @@
       "giftcode": "Giftcode",
       "online": "Online",
       "referral": "Giới thiệu",
-      "spend": "Quà tri ân"
+      "spend": "Mốc tiêu",
+      "topup": "Mốc nạp"
     },
     "title": {
       "checkin": "Điểm Danh",
       "first_charge": "Quà Nạp Đầu",
       "online": "Quà Online",
-      "spend": "Quà Tri Ân"
+      "spend": "Mốc Tiêu",
+      "topup": "Mốc Nạp"
     },
     "week": {
       "fri": "T6",

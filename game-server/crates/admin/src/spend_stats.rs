@@ -1,4 +1,4 @@
-//! Thống kê Mốc tiêu Kim (docs/rules/admin.md#mốc-tiêu-kim, luật ở docs/rules/spend.md): bao nhiêu người đã tiêu, đạt và nhận
+//! Thống kê Mốc tiêu Kim (docs/rules/admin.md#mốc-tiêu, luật ở docs/rules/spend.md): bao nhiêu người đã tiêu, đạt và nhận
 //! từng mốc, ai tiêu nhiều nhất. Cấu hình của đợt sửa bằng khoá `spend_event`.
 
 use axum::extract::State;

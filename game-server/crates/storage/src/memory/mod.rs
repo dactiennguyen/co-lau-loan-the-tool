@@ -28,6 +28,7 @@ mod snow;
 mod social;
 mod spend;
 mod stats;
+mod topup;
 
 use std::collections::HashMap;
 use std::sync::Mutex;
@@ -63,7 +64,7 @@ pub struct MemoryStore {
     pub(crate) gold_bar: Mutex<gold_bar::MemoryGoldBar>,
     /// Giao dịch ủng hộ (`donate.rs`); khoá riêng, không giữ cùng khoá khác.
     pub(crate) donations: Mutex<Vec<game_core::donate::Donation>>,
-    /// Quà mốc tích luỹ đã gửi (`donate.rs`); khoá riêng, không giữ cùng khoá khác.
+    /// Quà mốc tích luỹ đã gửi (tính năng cũ, chỉ đọc; `donate.rs`); khoá riêng, không giữ cùng khoá khác.
     pub(crate) donate_milestones: Mutex<Vec<crate::MilestoneGrant>>,
     /// Khoá webhook đặt trên trang quản trị (`donate.rs`); khoá riêng, không giữ cùng khoá khác.
     pub(crate) donate_key: Mutex<Option<crate::WebhookKeyRow>>,

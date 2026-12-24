@@ -86,6 +86,8 @@ pub struct Shared {
     pub(crate) wrong_passwords: Arc<std::sync::Mutex<game_core::verify::HourlySends<String>>>,
     /// Công tắc dừng server (`shutdown.rs`): `stop` thì `serve` thôi nhận kết nối, mọi kết nối rời game, lịch sử ghi nốt.
     pub shutdown: Arc<crate::shutdown::Shutdown>,
+    /// Nhân vật vừa có giao dịch gửi Kim: phiên của họ đọc lại tổng tiền nạp của Mốc nạp (`handlers::topup::stale`).
+    pub(crate) topup_stale: Arc<std::sync::Mutex<std::collections::HashSet<i64>>>,
 }
 
 impl Shared {
@@ -134,6 +136,7 @@ impl Shared {
             guard: Arc::default(),
             wrong_passwords: Arc::default(),
             shutdown: Arc::default(),
+            topup_stale: Arc::default(),
         }
     }
 
@@ -267,6 +270,7 @@ pub(crate) struct Conn {
     pub(crate) rng: Option<game_core::rng::Rng>,
     pub(crate) welfare: crate::handlers::welfare::Watch,
     pub(crate) spend: crate::handlers::spend::Watch,
+    pub(crate) topup: crate::handlers::topup::Watch,
     pub(crate) snow: crate::handlers::snow::Watch,
     /// Hạn x2 EXP client đang đếm (`handlers::effects`).
     pub(crate) effects: crate::handlers::effects::Watch,
@@ -493,6 +497,7 @@ pub(crate) async fn leave_game(shared: &Shared, conn: &mut Conn, peer: SocketAdd
     }
     crate::handlers::welfare::leave(shared, conn, peer).await;
     conn.spend = Default::default();
+    conn.topup = Default::default();
     conn.snow = Default::default();
     conn.effects = Default::default();
     conn.titles = Default::default();
@@ -685,6 +690,7 @@ where
     presence::update(shared, conn, Some(c.level), Some(look), Some(hp));
     crate::handlers::welfare::seen(shared, conn, &p);
     crate::handlers::spend::seen(conn, &p);
+    crate::handlers::topup::seen(conn, &p);
     crate::handlers::snow::seen(conn, &p);
     crate::tasks::spend::notify(shared, id, &event_mails).await;
     crate::handlers::effects::seen(conn, &p.character, common::time::now_ms());
@@ -764,6 +770,7 @@ fn answers_itself(opcode: u16) -> bool {
             | c2s::STASH
             | c2s::MAIL_SEND
             | c2s::SPEND_CLAIM
+            | c2s::TOPUP_CLAIM
             | c2s::SNOW
             | c2s::REFERRAL
     )

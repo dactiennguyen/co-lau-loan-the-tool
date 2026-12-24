@@ -360,6 +360,7 @@ pub fn config_group(key: &str) -> Option<PermGroup> {
         | tuning::DAILY
         | tuning::LUCKY_FLIP
         | tuning::SPEND_EVENT
+        | tuning::TOPUP_EVENT
         | tuning::SNOW_EVENT
         | tuning::LEVEL_EXP
         | tuning::LEVEL_MAIL

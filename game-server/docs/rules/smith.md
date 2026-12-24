@@ -161,7 +161,7 @@ cùng cấp**, tới số nhiều nhất của bậc (mặc định 5), thành c
 
 - **Admin sửa từng bậc** (`charm_steps`, Pháp sư › Ghép bùa): mở / tắt, % khi đặt 2, 3, 4… bùa, số bùa **trả lại khi thất bại** (mặc định
   1, ít hơn số bùa nhiều nhất, luôn mất ít nhất 1), phí
-  bằng Xu hay Kim (`fee_currency` 0 hay 2; mặc định 0 Xu, phí 0; mất cả khi thất bại; Kim tính vào Quà tri ân như
+  bằng Xu hay Kim (`fee_currency` 0 hay 2; mặc định 0 Xu, phí 0; mất cả khi thất bại; Kim tính vào Mốc tiêu như
   Kim của Cẩn thận).
 - **Số bùa nhiều nhất** của mỗi bậc = số dòng `rates` + 1, từ 2 tới 20 (`CHARM_LIMIT`), và dừng ở tỉ lệ 100% đầu tiên: đủ 100% rồi thì đặt
   thêm chỉ phí bùa nên server từ chối "Tối đa n bùa mỗi lần ghép". Admin: ô "Mỗi bùa" điền cả dãy (20% → 40 / 60 / 80 / 100%, tối đa 5

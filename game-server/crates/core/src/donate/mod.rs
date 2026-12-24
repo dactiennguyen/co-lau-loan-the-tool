@@ -18,10 +18,7 @@ pub use webhook::*;
 use strum::EnumIter;
 
 use crate::action::Translate;
-use crate::common::time::{DAY_MS, VN_OFFSET_MS};
-use crate::common::Date;
-use crate::data::Catalog;
-use crate::mail::{MailItem, MailText, NewMail};
+use crate::mail::{MailText, NewMail};
 
 /// Kim của một thư, nhiều nhất (như thư quản trị viên gửi).
 pub const KIM_MAIL_MAX: u64 = 1_000_000_000;
@@ -338,100 +335,6 @@ pub fn credited_notice(amount: u64, kim: u64, promo: Option<&str>) -> DonateText
         },
         None => DonateText::Credited { amount, kim },
     }
-}
-
-/// Kỳ tính tổng của mốc tích luỹ chứa lúc `at`: mã kỳ (trong khoá thư), `[from, to)` ms Unix.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct MilestoneWindow {
-    /// `all`, `w2026-12-07` (thứ Hai đầu tuần), `m2026-12`.
-    pub key: String,
-    pub from: u64,
-    pub to: u64,
-}
-
-/// 00:00 giờ Việt Nam của ngày `d`, ms Unix.
-fn vn_start(d: Date) -> u64 {
-    (d.days().max(0) as u64 * DAY_MS).saturating_sub(VN_OFFSET_MS)
-}
-
-pub fn milestone_window(period: MilestonePeriod, at: u64) -> MilestoneWindow {
-    let today = Date::from_days(crate::common::time::vn_day(at));
-    match period {
-        MilestonePeriod::All => MilestoneWindow {
-            key: "all".into(),
-            from: 0,
-            to: u64::MAX,
-        },
-        MilestonePeriod::Week => {
-            let monday = crate::activity::week_of(today);
-            let from = vn_start(monday);
-            MilestoneWindow {
-                key: format!("w{:04}-{:02}-{:02}", monday.year, monday.month, monday.day),
-                from,
-                to: from + 7 * DAY_MS,
-            }
-        }
-        MilestonePeriod::Month => {
-            let first = Date { day: 1, ..today };
-            let next = if first.month == 12 {
-                Date {
-                    year: first.year + 1,
-                    month: 1,
-                    day: 1,
-                }
-            } else {
-                Date {
-                    month: first.month + 1,
-                    ..first
-                }
-            };
-            MilestoneWindow {
-                key: format!("m{:04}-{:02}", first.year, first.month),
-                from: vn_start(first),
-                to: vn_start(next),
-            }
-        }
-    }
-}
-
-/// Mốc vượt qua khi tổng ủng hộ trong kỳ đi từ `before` lên `after` (`before < amount ≤ after`), mốc nhỏ trước.
-pub fn crossed(r: &DonateRules, before: u64, after: u64) -> Vec<&MilestoneTier> {
-    let mut out: Vec<&MilestoneTier> = r
-        .milestones
-        .tiers
-        .iter()
-        .filter(|t| before < t.amount && t.amount <= after)
-        .collect();
-    out.sort_by_key(|t| t.amount);
-    out
-}
-
-/// Khoá chống trùng của thư mốc: mỗi nhân vật một thư mỗi mốc mỗi kỳ (kể cả khi đã xoá thư, hay hai giao dịch cùng vượt
-/// một mốc).
-pub fn milestone_key(window: &str, amount: u64) -> String {
-    format!("donate_ms:{window}:{amount}")
-}
-
-/// Thư quà mốc `t` của kỳ `window`.
-pub fn milestone_mail(cat: &Catalog, t: &MilestoneTier, window: &str, text: Translate) -> NewMail {
-    let body = DonateText::MilestoneBody {
-        amount: crate::wallet::amount_text(t.amount),
-    };
-    NewMail {
-        kim: t.kim,
-        items: t
-            .items
-            .iter()
-            .map(|r| MailItem::grant(cat, r.grant()))
-            .collect(),
-        ..NewMail::system(
-            text(&MailText::Sender),
-            text(&DonateText::MilestoneTitle),
-            text(&body),
-        )
-    }
-    .with_key(milestone_key(window, t.amount))
-    .clamped()
 }
 
 /// Cắt chuỗi còn tối đa `max` ký tự.

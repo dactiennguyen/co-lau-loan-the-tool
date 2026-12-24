@@ -170,6 +170,7 @@ export const CONFIG_KEY_GROUP: Record<ConfigKey, PermGroup> = {
   clan_core: 'events',
   pets: 'economy',
   spend_event: 'rewards',
+  topup_event: 'rewards',
   snow_event: 'rewards',
   pin_lock: 'world',
   referral: 'economy',

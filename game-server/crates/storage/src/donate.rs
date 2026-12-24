@@ -164,15 +164,14 @@ pub const GIFTED: [DonationStatus; 3] = [
     DonationStatus::Failed,
 ];
 
-/// Một lần gửi quà mốc tích luỹ (migration 0068): ghi sau khi gửi thư mốc, kể cả khi thư đã có từ lần trước (dừng giữa
-/// chừng); đã ghi (cùng tài khoản, kỳ, mốc) thì bỏ qua. Chỉ để trang quản trị xem, chống trả trùng là khoá thư.
+/// Một lần gửi quà mốc tích luỹ, tính năng cũ đã thay bằng Mốc nạp (docs/rules/topup.md): bảng `donate_milestones` chỉ
+/// còn để trang quản trị xem các lần đã gửi, không ghi thêm.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MilestoneGrant {
-    /// Database đặt khi thêm (bỏ qua khi thêm).
     pub id: u64,
     pub username: String,
     pub character_id: i64,
-    /// Mã kỳ (`core::donate::MilestoneWindow::key`).
+    /// Mã kỳ: `all`, `w2026-12-07` (tuần từ thứ Hai), `m2026-12`.
     pub window: String,
     /// Mốc (đồng).
     pub amount: u64,
@@ -275,9 +274,7 @@ pub trait DonateStore: Send + Sync {
         from: u64,
         to: u64,
     ) -> BoxFuture<'a, Result<bool, StoreError>>;
-    /// Ghi một lần gửi quà mốc; đã có (cùng tài khoản, kỳ, mốc) thì không ghi, trả `false`.
-    fn donate_milestone_add(&self, m: MilestoneGrant) -> BoxFuture<'_, Result<bool, StoreError>>;
-    /// Các lần gửi quà mốc, mới trước.
+    /// Các lần gửi quà mốc tích luỹ (tính năng cũ, đã thay bằng Mốc nạp), mới trước.
     fn donate_milestones(
         &self,
         limit: usize,

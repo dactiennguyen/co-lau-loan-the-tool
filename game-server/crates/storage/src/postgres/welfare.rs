@@ -1,11 +1,12 @@
 //! Phúc lợi của `PgStore` (migration 0015; số lượt Lật hình may mắn trong ngày: 0030; Điểm năng động: 0031; giờ tự động: 0039;
-//! lượt mua tuần của cửa hàng: 0054; thưởng mốc Lật hình: 0062; mốc tiêu Kim: 0071; Sự kiện Noel: 0078; đổi điểm năng động lấy vật phẩm: 0067): đọc và
+//! lượt mua tuần của cửa hàng: 0054; thưởng mốc Lật hình: 0062; mốc tiêu Kim: 0071; Sự kiện Noel: 0078; đổi điểm năng động lấy vật phẩm: 0067;
+//! sau khi gộp migration: mốc nạp 0002): đọc và
 //! ghi trong transaction của `update_player`.
 
 use sqlx::{PgConnection, Row};
 
 use game_core::common::Date;
-use game_core::model::{Activity, AutoTime, ShopWeek, Snow, Spend, Welfare};
+use game_core::model::{Activity, AutoTime, ShopWeek, Snow, Spend, Topup, Welfare};
 
 use crate::StoreError;
 
@@ -57,7 +58,7 @@ pub(crate) async fn load(db_: &mut PgConnection, character_id: i64) -> Result<We
                 auto_bought_ms, to_char(auto_day, 'YYYY-MM-DD') AS auto_day, auto_free_used_ms,
                 to_char(shop_week, 'YYYY-MM-DD') AS shop_week, shop_bought,
                 lucky_event, lucky_event_flips, lucky_sent,
-                spend_event, spend_total, spend_claimed,
+                spend_event, spend_total, spend_claimed, topup_events, topup_ids,
                 snow_event, snow_boxes, snow_built, snow_built_at, snow_box_claimed, snow_build_claimed,
                 snow_opened_items, snow_opened_counts, snow_crafted_items, snow_crafted_counts,
                 to_char(snow_day, 'YYYY-MM-DD') AS snow_day, snow_map_drops, snow_ln_drops,
@@ -92,6 +93,14 @@ pub(crate) async fn load(db_: &mut PgConnection, character_id: i64) -> Result<We
             event: r.get::<i64, _>("spend_event").max(0) as u64,
             total: r.get::<i64, _>("spend_total").max(0) as u64,
             claimed: from_ids(r.get("spend_claimed")),
+        },
+        topup: Topup {
+            claimed: r
+                .get::<Vec<i64>, _>("topup_events")
+                .into_iter()
+                .map(|e| e.max(0) as u64)
+                .zip(from_ids(r.get("topup_ids")))
+                .collect(),
         },
         snow: Snow {
             event: r.get::<i64, _>("snow_event").max(0) as u64,
@@ -170,12 +179,14 @@ pub(crate) async fn save(
               spend_event, spend_total, spend_claimed,
               snow_event, snow_boxes, snow_built, snow_box_claimed, snow_build_claimed, snow_day,
               snow_map_drops, snow_ln_drops, snow_free_taken, snow_quests, snow_bought, snow_built_at,
-              snow_opened_items, snow_opened_counts, snow_crafted_items, snow_crafted_counts)
+              snow_opened_items, snow_opened_counts, snow_crafted_items, snow_crafted_counts,
+              topup_events, topup_ids)
          VALUES ($1, $2, $3, $4, $5, $6::date, $7, $8, $9::date, $10,
                  $11::date, $12, $13::date, $14, $15, $16, $17, $18::date, $19,
                  $20::date, $21, $22, $23, $24, $25, $26, $27,
                  $28, $29, $30,
-                 $31, $32, $33, $34, $35, $36::date, $37, $38, $39, $40, $41, $42, $43, $44, $45, $46)
+                 $31, $32, $33, $34, $35, $36::date, $37, $38, $39, $40, $41, $42, $43, $44, $45, $46,
+                 $47, $48)
          ON CONFLICT (character_id) DO UPDATE
          SET checkin_month = $2, checkin_days = $3, month_claimed = $4, level_claimed = $5,
              online_day = $6::date, online_secs = $7, online_claimed = $8, lucky_day = $9::date,
@@ -191,6 +202,7 @@ pub(crate) async fn save(
              snow_ln_drops = $38, snow_free_taken = $39, snow_quests = $40, snow_bought = $41, snow_built_at = $42,
              snow_opened_items = $43, snow_opened_counts = $44,
              snow_crafted_items = $45, snow_crafted_counts = $46,
+             topup_events = $47, topup_ids = $48,
              updated_at = now()",
     )
     .bind(character_id)
@@ -240,6 +252,14 @@ pub(crate) async fn save(
     .bind(ids(&w.snow.opened.iter().map(|&(_, n)| n).collect::<Vec<_>>()))
     .bind(ids(&w.snow.crafted.iter().map(|&(i, _)| i).collect::<Vec<_>>()))
     .bind(ids(&w.snow.crafted.iter().map(|&(_, n)| n).collect::<Vec<_>>()))
+    .bind(
+        w.topup
+            .claimed
+            .iter()
+            .map(|&(e, _)| e.min(i64::MAX as u64) as i64)
+            .collect::<Vec<_>>(),
+    )
+    .bind(ids(&w.topup.claimed.iter().map(|&(_, i)| i).collect::<Vec<_>>()))
     .execute(db_)
     .await
     .map_err(db)?;

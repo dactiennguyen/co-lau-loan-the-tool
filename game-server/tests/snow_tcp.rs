@@ -42,7 +42,7 @@ fn world() -> Catalog {
     e.build_milestones.truncate(2);
     e.build_milestones[0].need = 1;
     e.build_milestones[1].need = 2;
-    // Mua Hoa Tuyết cũng lên mốc Quà tri ân.
+    // Mua Hoa Tuyết cũng lên Mốc tiêu.
     (cat.spend_event.event_start, cat.spend_event.event_end) = (now - 3_600_000, now + 86_400_000);
     let (x, y) = e.npc.feet();
     cat.start = Start {

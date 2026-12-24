@@ -98,8 +98,10 @@ namespace Games
         public RemoteBattleSession Battle { get; private set; }
         /// <summary>Nút Nạp Kim trên HUD (game-server/docs/rules/donate.md#nút-nạp-kim-trong-game); null ở chế độ Offline (nút ẩn).</summary>
         public RemoteDonate Donate { get; private set; }
-        /// <summary>Mốc tiêu Kim (game-server/docs/rules/spend.md); null ở chế độ Offline (tab Quà tri ân ẩn).</summary>
+        /// <summary>Mốc tiêu Kim (game-server/docs/rules/spend.md); null ở chế độ Offline (tab Mốc tiêu ẩn).</summary>
         public Games.Core.Spend.RemoteSpend Spend { get; private set; }
+        /// <summary>Mốc nạp (gói 271, như Mốc tiêu); null ở chế độ Offline (tab Mốc nạp ẩn).</summary>
+        public Games.Core.Spend.RemoteSpend Topup { get; private set; }
         /// <summary>Mã giới thiệu (game-server/docs/rules/referral.md); null ở chế độ Offline (tab Giới thiệu ẩn).</summary>
         public Games.Core.Referral.RemoteReferral Referral { get; private set; }
         /// <summary>Tranh Bá Sứ Quân (giao thức 18): trạng thái, bảng xếp hạng.</summary>
@@ -159,7 +161,8 @@ namespace Games
                     Ranking = new RemoteRanking(network.Client),
                     Boss = new RemoteBoss(network.Client),
                     Donate = new RemoteDonate(network.Client),
-                    Spend = new Games.Core.Spend.RemoteSpend(network.Client),
+                    Spend = new Games.Core.Spend.RemoteSpend(network.Client, Games.Core.Spend.SpendKind.Spend),
+                    Topup = new Games.Core.Spend.RemoteSpend(network.Client, Games.Core.Spend.SpendKind.Topup),
                     Referral = new Games.Core.Referral.RemoteReferral(network.Client),
                     ClanWar = new Games.Core.ClanWar.RemoteClanWar(network.Client),
                     Stash = new Games.Core.Stash.RemoteStash(network.Client),

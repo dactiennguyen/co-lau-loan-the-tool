@@ -129,7 +129,8 @@ pub(crate) enum Event {
     /// Kiểm chỗ đứng theo sứ quân (`handlers::clan::raid::over`): lượt Tiễu phỉ đã kết thúc `return_secs` (người ở ải về
     /// Doanh Trại), hay sứ quân của người này đổi (rời, bị trục xuất, giải tán: người ở Doanh Trại, ải về chỗ rời trại).
     RaidOver,
-    /// Chỉ đánh thức vòng chờ của phiên, để các `watch` đầu vòng thấy cấu hình vừa đổi (`handlers::spend::watch`).
+    /// Chỉ đánh thức vòng chờ của phiên, để các `watch` đầu vòng thấy cấu hình vừa đổi (`handlers::spend::watch`), hay tiền
+    /// nạp vừa vào (`handlers::topup::stale`).
     Wake,
 }
 
@@ -424,6 +425,11 @@ impl Presence {
     /// Mọi người đang hiện trên bản đồ nhận `Event::Refresh`; trả số người.
     pub(crate) fn refresh_all(&self) -> usize {
         send_all(&mut self.lock(), REFRESH, &Arc::from(&[][..]))
+    }
+
+    /// Những người này (đang online) nhận `Event::Wake`; trả số người.
+    pub(crate) fn wake(&self, ids: &[i64]) -> usize {
+        self.send_to(ids, WAKE, &[])
     }
 
     /// Mọi người đang hiện trên bản đồ nhận `Event::Wake`; trả số người.

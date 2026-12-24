@@ -1,6 +1,6 @@
-// Đợt sự kiện và bảng mốc của Lật hình may mắn (khoá `lucky_flip`) và Mốc tiêu Kim (khoá `spend_event`): các hàm thuần của hai
-// trang. Giới hạn chép theo server (core::lucky::config, core::spend::config); server mới là chốt chặn thật (Kiểm tra, Áp dụng
-// đều kiểm lại).
+// Đợt sự kiện và bảng mốc của Lật hình may mắn (khoá `lucky_flip`), Mốc tiêu (khoá `spend_event`) và Mốc nạp (khoá
+// `topup_event`): các hàm thuần của các trang. Giới hạn chép theo server (core::lucky::config, core::spend::config); server mới
+// là chốt chặn thật (Kiểm tra, Áp dụng đều kiểm lại).
 import type { LuckyMilestone, LuckyMilestoneItem, LuckyRules } from '@/types'
 
 export const MILESTONE_LIMITS = {
@@ -11,18 +11,24 @@ export const MILESTONE_LIMITS = {
   moneyMax: 1_000_000,
 } as const
 
-/** Khác nhau giữa hai trang: đơn vị của `need`, số tiền lớn nhất của một món quà, mốc mới cách mốc lớn nhất bao nhiêu. */
+/**
+ * Khác nhau giữa các trang: đơn vị của `need`, `need` lớn nhất, số tiền lớn nhất của một món quà, mốc mới cách mốc lớn nhất
+ * bao nhiêu.
+ */
 export interface MilestoneKind {
   unit: string
+  needMax: number
   moneyMax: number
   step: number
 }
 
-export const LUCKY_KIND: MilestoneKind = { unit: 'lượt', moneyMax: MILESTONE_LIMITS.moneyMax, step: 10 }
-export const SPEND_KIND: MilestoneKind = { unit: 'Kim', moneyMax: 100_000_000, step: 100 }
+export const LUCKY_KIND: MilestoneKind = { unit: 'lượt', needMax: MILESTONE_LIMITS.needMax, moneyMax: MILESTONE_LIMITS.moneyMax, step: 10 }
+export const SPEND_KIND: MilestoneKind = { unit: 'Kim', needMax: MILESTONE_LIMITS.needMax, moneyMax: 100_000_000, step: 100 }
+/** Mốc nạp (khoá `topup_event`): `need` là số tiền nạp (đồng), tới 1 tỉ. */
+export const TOPUP_KIND: MilestoneKind = { unit: 'đ', needMax: 1_000_000_000, moneyMax: 100_000_000, step: 100_000 }
 /** Hai bảng mốc của Sự kiện Noel (khoá `snow_event`): số hộp đã mở, số Khối Tuyết đã đắp. */
-export const SNOW_BOX_KIND: MilestoneKind = { unit: 'hộp', moneyMax: 100_000_000, step: 100 }
-export const SNOW_BUILD_KIND: MilestoneKind = { unit: 'khối', moneyMax: 100_000_000, step: 10 }
+export const SNOW_BOX_KIND: MilestoneKind = { unit: 'hộp', needMax: MILESTONE_LIMITS.needMax, moneyMax: 100_000_000, step: 100 }
+export const SNOW_BUILD_KIND: MilestoneKind = { unit: 'khối', needMax: MILESTONE_LIMITS.needMax, moneyMax: 100_000_000, step: 10 }
 
 /** Mã tiền (`wallet::Currency::of_item`): 40 Xu, 42 Kim; bỏ qua khoá. */
 export const isMoney = (item: number) => item === 40 || item === 42
@@ -70,15 +76,15 @@ export function eventError(start: number, end: number): string | null {
   return null
 }
 
-/** Lỗi `need` của mốc `i`: ngoài 1–1.000.000 hay trùng mốc khác. */
+/** Lỗi `need` của mốc `i`: ngoài 1–`kind.needMax` hay trùng mốc khác. */
 export function needError(list: LuckyMilestone[], i: number, kind = LUCKY_KIND): string | null {
   const need = list[i].need
-  if (!Number.isInteger(need) || need < 1 || need > MILESTONE_LIMITS.needMax) return `cần 1–${MILESTONE_LIMITS.needMax.toLocaleString('vi-VN')} ${kind.unit}`
+  if (!Number.isInteger(need) || need < 1 || need > kind.needMax) return `cần 1–${kind.needMax.toLocaleString('vi-VN')} ${kind.unit}`
   if (list.some((m, j) => j !== i && m.need === need)) return 'trùng mốc khác'
   return null
 }
 
-/** Số lượng lớn nhất của một món: 999 món; tiền theo trang (Lật hình 1.000.000, Mốc tiêu Kim 100.000.000). */
+/** Số lượng lớn nhất của một món: 999 món; tiền theo trang (Lật hình 1.000.000, Mốc tiêu, Mốc nạp 100.000.000). */
 export const qtyMax = (item: number, kind = LUCKY_KIND) => (isMoney(item) ? kind.moneyMax : MILESTONE_LIMITS.qtyMax)
 
 /** Hai món trùng trong một mốc: cùng món và cùng khoá; tiền thì cùng mã là trùng. */
@@ -104,7 +110,7 @@ export function milestoneProblems(r: EventFields, known?: (item: number) => bool
   if (list.length > MILESTONE_LIMITS.milestonesMax) out.push(`Tối đa ${MILESTONE_LIMITS.milestonesMax} mốc`)
   const ids = new Set<number>()
   list.forEach((m, i) => {
-    const at = `Mốc ${m.need} ${kind.unit}`
+    const at = `Mốc ${m.need.toLocaleString('vi-VN')} ${kind.unit}`
     if (ids.has(m.id)) out.push(`${at}: mã ${m.id} trùng`)
     ids.add(m.id)
     const ne = needError(list, i, kind)
@@ -144,7 +150,7 @@ export function nextId(list: LuckyMilestone[], seq = 0): number {
 /** Mốc mới: `need` gợi ý = mốc lớn nhất + `kind.step`, một món Xu ×1.000. */
 export function newMilestone(list: LuckyMilestone[], seq = 0, kind = LUCKY_KIND): LuckyMilestone {
   const top = list.reduce((a, m) => Math.max(a, m.need), 0)
-  return { id: nextId(list, seq), need: Math.min(top + kind.step, MILESTONE_LIMITS.needMax), items: [{ item: 40, qty: 1_000, locked: true }] }
+  return { id: nextId(list, seq), need: Math.min(top + kind.step, kind.needMax), items: [{ item: 40, qty: 1_000, locked: true }] }
 }
 
 /** Bản sao xếp tăng theo `need` (cùng `need` thì theo `id`), không đổi mảng gốc. */

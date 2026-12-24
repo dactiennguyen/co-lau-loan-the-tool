@@ -13,6 +13,8 @@ MonoBehaviour:
   m_Name: HudArt
   m_EditorClassIdentifier: 
   sprites:
+  - key: unclassified/i-topup-chest
+    sprite: {fileID: 21300000, guid: 9d58b6b95fdc20a3818f196d57e1f6dc, type: 3}
   - key: unclassified/i-look
     sprite: {fileID: 21300000, guid: 3de9789ab1b473a47f35dc639f0fcf25, type: 3}
   - key: unclassified/i-rename

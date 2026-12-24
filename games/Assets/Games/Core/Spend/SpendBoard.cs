@@ -5,7 +5,8 @@ using Games.Core.Text;
 
 namespace Games.Core.Spend
 {
-    /// <summary>Chữ và tiến độ của tab Quà tri ân, tính từ SpendInfo (docs/app/hud-windows.md#tab-quà-tri-ân).</summary>
+    /// <summary>Chữ và tiến độ của tab Mốc tiêu và Mốc nạp, tính từ SpendInfo, TopupInfo (docs/app/hud-windows.md#tab-mốc-tiêu,
+    /// #tab-mốc-nạp). Chữ riêng của từng loại theo khoá của <see cref="SpendKind"/>, chữ chung ở <c>spend.text.*</c>.</summary>
     public static class SpendBoard
     {
         const long MinuteMs = 60_000, HourMs = 60 * MinuteMs, DayMs = 24 * HourMs;
@@ -20,7 +21,7 @@ namespace Games.Core.Spend
             return false;
         }
 
-        /// <summary>Mốc thấp nhất chưa đủ Kim; null khi đã đạt mọi mốc.</summary>
+        /// <summary>Mốc thấp nhất chưa đủ; null khi đã đạt mọi mốc.</summary>
         public static SpendMilestone? Next(SpendInfo e)
         {
             foreach (SpendMilestone m in e.Milestones)
@@ -35,13 +36,17 @@ namespace Games.Core.Spend
             return next == null ? 1 : (float)((double)e.Total / next.Need);
         }
 
-        public static string TotalLine(SpendInfo e) => L.F("spend.text.total", ("n", LuckyBoard.Amount(Long(e.Total))));
+        /// <summary>Nhãn đầu trang: "Mốc tiêu:", "Mốc nạp:".</summary>
+        public static string Header(SpendKind k) => L.T(k.HeaderKey);
 
-        public static string BarLine(SpendInfo e)
+        /// <summary>"Đã tiêu 1.130 Kim", "Đã nạp 500.000 đ".</summary>
+        public static string TotalLine(SpendKind k, SpendInfo e) => L.F(k.TotalKey, ("n", LuckyBoard.Amount(Long(e.Total))));
+
+        public static string BarLine(SpendKind k, SpendInfo e)
         {
             SpendMilestone? next = Next(e);
             if (next == null) return L.T("spend.text.all_reached");
-            return L.F("spend.text.next", ("left", LuckyBoard.Amount(next.Need - Long(e.Total))), ("need", LuckyBoard.Amount(next.Need)));
+            return L.F(k.NextKey, ("left", LuckyBoard.Amount(next.Need - Long(e.Total))), ("need", LuckyBoard.Amount(next.Need)));
         }
 
         /// <summary>"Kết thúc: 20:00 23/12 (còn 5 ngày)", hay giờ bắt đầu khi đợt chưa mở; giờ Việt Nam.</summary>
@@ -60,7 +65,8 @@ namespace Games.Core.Spend
             return L.F("spend.text.left_minutes", ("n", Math.Max(1, ms / MinuteMs)));
         }
 
-        public static string CardLabel(int need) => L.F("spend.text.need", ("need", LuckyBoard.Amount(need)));
+        /// <summary>Chữ trên thẻ mốc: "400 Kim", "500.000 đ".</summary>
+        public static string CardLabel(SpendKind k, int need) => L.F(k.NeedKey, ("need", LuckyBoard.Amount(need)));
 
         /// <summary>(mã mốc, trạng thái) cho <c>WelfareBox.Claim</c>.</summary>
         public static List<(long id, int state)> Rows(SpendInfo e)

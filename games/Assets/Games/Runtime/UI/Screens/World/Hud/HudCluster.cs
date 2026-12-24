@@ -241,7 +241,7 @@ namespace Games.UI.Screens
             }
             _donate.gameObject.SetActive(s.DonateButton);
             _mailDot.SetActive(s.Mail.Dot);
-            _welfareDot.SetActive(s.Welfare.Dot || s.Spend.Ready);
+            _welfareDot.SetActive(s.WelfareButtonDot);
         }
     }
 }

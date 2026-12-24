@@ -85,6 +85,7 @@ fn start_tasks(shared: &Shared) -> Supervisor {
     tasks.forever("dọn đồ trên đất", crate::tasks::ground::run(s()));
     tasks.forever("Chợ trời hết hạn", crate::tasks::market::run(s()));
     tasks.forever("Mốc tiêu Kim", crate::tasks::spend::run(s()));
+    tasks.forever("Mốc nạp", crate::tasks::topup::run(s()));
     tasks.forever("sự kiện Noel", crate::tasks::snow::run(s()));
     tasks.forever("lịch sự kiện", crate::tasks::events::run(s()));
     tasks.forever("thông báo hẹn giờ", crate::tasks::announce::run(s()));

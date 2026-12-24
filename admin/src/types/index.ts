@@ -935,6 +935,7 @@ export type ConfigKey =
   | "clan_core"
   | "pets"
   | "spend_event"
+  | "topup_event"
   | "snow_event"
   | "pin_lock"
   | "referral"
@@ -1977,7 +1978,7 @@ export interface LuckyRules {
 }
 
 /**
- * Mốc tiêu Kim (khoá `spend_event`, docs/rules/spend.md): trong đợt, tiêu đủ `need` Kim thì bấm Nhận ở Phúc lợi › Quà tri ân; hết đợt
+ * Mốc tiêu (khoá `spend_event`, docs/rules/spend.md): trong đợt, tiêu đủ `need` Kim thì bấm Nhận ở Phúc lợi › Mốc tiêu; hết đợt
  * thì quà đã đạt mà chưa nhận được gửi qua thư. Đợt, mã mốc như `LuckyRules`.
  */
 export interface SpendRules {
@@ -1995,6 +1996,20 @@ export interface SpendRules {
   milestones: LuckyMilestone[];
   /** Các đợt đã đóng; server đặt khi lưu, trang không sửa. */
   closed?: { event_id: number; milestones: LuckyMilestone[] }[];
+}
+
+/**
+ * Mốc nạp (khoá `topup_event`): trong đợt, tổng tiền Nạp Kim (đồng, chỉ giao dịch đã gửi quà, tính theo giờ giao dịch) đủ `need`
+ * thì bấm Nhận ở Phúc lợi › Mốc nạp; hết đợt thì quà đã đạt mà chưa nhận được gửi qua thư. Đợt, mã mốc như `LuckyRules`.
+ */
+export interface TopupRules {
+  event_start: number;
+  event_end: number;
+  event_id?: number;
+  milestone_seq?: number;
+  milestones: LuckyMilestone[];
+  /** Các đợt đã đóng; server đặt khi lưu, trang không sửa. */
+  closed?: { event_id: number; start: number; end: number; milestones: LuckyMilestone[] }[];
 }
 
 /** GET /spend/stats: đợt đang đặt giờ, không có thì đợt đóng gần nhất (`eventId` 0: chưa có đợt nào). */

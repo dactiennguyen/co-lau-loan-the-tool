@@ -366,6 +366,7 @@ namespace Games
             Services.Donate?.Reset();
             Services.Duel?.Reset();
             Services.Spend?.Reset();
+            Services.Topup?.Reset();
             Services.Referral?.Reset();
             Services.ClanWar?.Reset();
             Services.Stash?.Reset();

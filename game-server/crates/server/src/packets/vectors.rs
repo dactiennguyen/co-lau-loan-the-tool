@@ -95,6 +95,8 @@ use super::stash::client as stash_client;
 use super::stash::stash_body;
 use super::titles::client as titles_client;
 use super::titles::titles_body;
+use super::topup::client as topup_client;
+use super::topup::info_body as topup_info_body;
 use super::verify::client as verify_client;
 use super::verify::{ask_body as verify_ask_body, result_body as verify_result_body, VerifyStep};
 use super::zones::client as zones_client;
@@ -924,6 +926,21 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             spend_sample(&cat, -1),
         ),
         ("s2c", "SpendInfo(off)", s2c::SPEND_INFO, spend_off_body()),
+        // Mốc nạp (docs/rules/topup.md): cùng khuôn SpendInfo, số là tiền đồng.
+        (
+            "c2s",
+            "TopupClaim",
+            c2s::TOPUP_CLAIM,
+            topup_client::topup_claim(2),
+        ),
+        ("s2c", "TopupInfo", s2c::TOPUP_INFO, topup_sample(&cat, 1)),
+        (
+            "s2c",
+            "TopupInfo(upcoming)",
+            s2c::TOPUP_INFO,
+            topup_sample(&cat, -1),
+        ),
+        ("s2c", "TopupInfo(off)", s2c::TOPUP_INFO, spend_off_body()),
         // Kiểm tra thiết bị (docs/rules/device.md).
         (
             "s2c",
@@ -3646,6 +3663,42 @@ fn spend_sample(cat: &Catalog, hours: i64) -> Vec<u8> {
         },
     };
     spend_info_body(cat, &r, &s, start.saturating_add_signed(hours * 3_600_000))
+}
+
+/// TopupInfo mẫu lúc `hours` giờ sau giờ bắt đầu (âm: sắp mở): đã nạp 600.000 đ, nhận mốc 100.000 đ, mốc 500.000 đ nhận
+/// được, mốc 1.000.000 đ chưa đủ.
+fn topup_sample(cat: &Catalog, hours: i64) -> Vec<u8> {
+    use game_core::lucky::{Milestone, MilestoneItem};
+    use game_core::model::Topup;
+    use game_core::topup::TopupRules;
+    let start = 1_796_180_400_000u64;
+    let item = |item, qty, locked| MilestoneItem { item, qty, locked };
+    let mile = |id, need, items| Milestone {
+        id,
+        need,
+        item: 0,
+        items,
+    };
+    let r = TopupRules {
+        event_start: start,
+        event_end: start + 7 * 86_400_000,
+        milestones: vec![
+            mile(3, 1_000_000, vec![item(1, 2, false)]),
+            mile(1, 100_000, vec![item(40, 10_000, true)]),
+            mile(2, 500_000, vec![item(40, 35_000, true), item(417, 3, true)]),
+        ],
+        ..TopupRules::default()
+    };
+    let t = Topup {
+        claimed: vec![(start, 1)],
+    };
+    topup_info_body(
+        cat,
+        &r,
+        &t,
+        600_000,
+        start.saturating_add_signed(hours * 3_600_000),
+    )
 }
 
 /// Báo giá mẫu của Nâng cấp [Cẩn thận]: không có món xem trước (server chỉ gửi món sẽ ra ở Luyện đá, Tách đá).

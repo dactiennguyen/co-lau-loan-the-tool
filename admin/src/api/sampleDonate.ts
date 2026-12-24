@@ -1,6 +1,6 @@
 // Dữ liệu mẫu cho Donate (ủng hộ chuyển khoản; chế độ xem mẫu, không gọi server). Tên, số tài khoản đều giả.
 import { ApiError } from "@/lib/apiError";
-import { crossed, NOTE_MAX, quote } from "@/lib/donate";
+import { NOTE_MAX, quote } from "@/lib/donate";
 import type {
   AssignRequest,
   DonateRules,
@@ -33,7 +33,6 @@ export const DONATE_DEFAULT: DonateRules = {
   kim_per_thousand: 1,
   bonus: [],
   promos: [],
-  milestones: { period: "all", tiers: [] },
   via_mail: false,
   game_button: { android: false, ios: false, pc: false },
 };
@@ -55,14 +54,6 @@ export const DONATE_SAMPLE: DonateRules = {
     { name: "Lần đầu x2", start: startOfVnDay(Date.now()) - 2 * DAY, end: startOfVnDay(Date.now()) + 2 * DAY, percent: 100, first_only: true },
     { name: "Tết Dương lịch", start: startOfVnDay(Date.now()) + 10 * DAY, end: startOfVnDay(Date.now()) + 13 * DAY, percent: 25, first_only: false },
   ],
-  milestones: {
-    period: "month",
-    tiers: [
-      { amount: 200_000, kim: 50, items: [[301, 5]] },
-      { amount: 500_000, kim: 150, items: [[301, 10], [331, 1, false]] },
-      { amount: 1_000_000, kim: 400, items: [[331, 3]] },
-    ],
-  },
 };
 
 const STATUS_NAMES: [DonationStatus, string][] = [
@@ -190,16 +181,23 @@ function seed(accounts: SampleAccount[]): DonationOut[] {
 
 const milestones: MilestoneOut[] = [];
 
-/** Kỳ mốc (tháng, giờ Việt Nam) như `donate::milestone_window`. */
+/** Mốc tích luỹ cũ theo tháng (đã thay bằng Mốc nạp): chỉ để bản mẫu có danh sách quà mốc đã gửi. */
+const OLD_TIERS: Pick<MilestoneOut, "amount" | "kim" | "items">[] = [
+  { amount: 200_000, kim: 50, items: [[301, 5]] },
+  { amount: 500_000, kim: 150, items: [[301, 10], [331, 1, false]] },
+  { amount: 1_000_000, kim: 400, items: [[331, 3]] },
+];
+
+/** Kỳ mốc (tháng, giờ Việt Nam). */
 const monthKey = (at: number) => `m${vnDay(at).slice(0, 7)}`;
 
-/** Quà mốc của giao dịch `amount` lúc `at` (mốc theo tháng của bản mẫu), từ các giao dịch đã gửi quà trước nó. */
+/** Quà mốc cũ của giao dịch `amount` lúc `at`, từ các giao dịch đã gửi quà trước nó: mốc `sum < amount ≤ sum + amount`. */
 function grantMilestones(acc: SampleAccount, amount: number, at: number, txId: string, before: DonationOut[]) {
   const key = monthKey(at);
   const sum = before
     .filter((d) => d.username === acc.username && d.status === "credited" && monthKey(d.createdAt) === key)
     .reduce((s, d) => s + d.amount, 0);
-  for (const t of crossed(DONATE_SAMPLE.milestones!.tiers, sum, sum + amount))
+  for (const t of OLD_TIERS.filter((t) => sum < t.amount && t.amount <= sum + amount))
     milestones.unshift({
       id: milestones.length + 1,
       username: acc.username,

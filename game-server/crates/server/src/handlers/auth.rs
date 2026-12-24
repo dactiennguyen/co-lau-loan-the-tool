@@ -476,6 +476,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             super::welfare::enter(w, shared, conn, &p).await?;
             super::lucky::enter(w, shared, conn, peer, &p).await?;
             super::spend::enter(w, shared, conn, &p).await?;
+            super::topup::enter(w, shared, conn, &p).await?;
             super::snow::enter(w, shared, conn, &p).await?;
             super::clan::arrived(w, shared, c.id, &others).await?;
             // Nút Nạp Kim (docs/rules/donate.md#nút-nạp-kim-trong-game): không nhận là ẩn, nên chỉ gửi khi có nền tảng hiện nút.

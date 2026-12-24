@@ -34,6 +34,7 @@ use crate::social::SocialError;
 use crate::spend::SpendError;
 use crate::stash::StashError;
 use crate::titles::TitlesError;
+use crate::topup::TopupError;
 use crate::travel::TravelError;
 use crate::wallet::Currency;
 use crate::welfare::WelfareError;
@@ -229,6 +230,7 @@ pub enum GameError {
     Activity(ActivityError),
     Lucky(LuckyError),
     Spend(SpendError),
+    Topup(TopupError),
     Snow(SnowError),
     Stash(StashError),
     PinLock(PinLockError),
@@ -289,6 +291,7 @@ impl Msg for GameError {
             Self::Activity(e) => e.key(),
             Self::Lucky(e) => e.key(),
             Self::Spend(e) => e.key(),
+            Self::Topup(e) => e.key(),
             Self::Snow(e) => e.key(),
             Self::Stash(e) => e.key(),
             Self::PinLock(e) => e.key(),
@@ -332,6 +335,7 @@ impl Msg for GameError {
             Self::Activity(e) => e.args(),
             Self::Lucky(e) => e.args(),
             Self::Spend(e) => e.args(),
+            Self::Topup(e) => e.args(),
             Self::Snow(e) => e.args(),
             Self::Stash(e) => e.args(),
             Self::PinLock(e) => e.args(),
@@ -528,6 +532,12 @@ impl From<SnowError> for GameError {
 impl From<SpendError> for GameError {
     fn from(e: SpendError) -> Self {
         Self::Spend(e)
+    }
+}
+
+impl From<TopupError> for GameError {
+    fn from(e: TopupError) -> Self {
+        Self::Topup(e)
     }
 }
 
