@@ -197,14 +197,15 @@ jobs:
         # production: tag latest; development (môi trường dev trên máy chủ): tag dev. Chỉ giữ hai tag này (job hub-cleanup).
         # Ngoài pull request chỉ các dòng của môi trường TARGET chạy (bước "Build không"), các dòng kia xong ngay.
         # tnsq-web dùng target production cho cả hai (next dev quá nặng cho máy chủ), khác địa chỉ trang (site) và nút tải:
-        # web dev tải bản game -Dev (game, release game-dev do game.yml đăng đè mỗi bản), web production theo biến của repo.
+        # web dev tải bản game -Dev (game, release game-dev của repo công khai songlonghatho/tnsq-release, game.yml job publish-dev
+        # đăng đè mỗi bản), web production theo biến của repo.
         include:
           - { name: tnsq-server, env: production, context: ., file: Dockerfile, target: production, latest: latest }
           - { name: tnsq-admin, env: production, context: admin, file: admin/Dockerfile, target: production, latest: latest }
           - { name: tnsq-web, env: production, context: web, file: web/Dockerfile, target: production, latest: latest, site: "https://thapnhisuquan.com" }
           - { name: tnsq-server, env: development, context: ., file: Dockerfile, target: development, latest: dev }
           - { name: tnsq-admin, env: development, context: admin, file: admin/Dockerfile, target: development, latest: dev }
-          - { name: tnsq-web, env: development, context: web, file: web/Dockerfile, target: production, latest: dev, site: "https://dev.thapnhisuquan.com", game: "https://github.com/${{ github.repository }}/releases/download/game-dev/ThapNhiSuQuan-Dev" }
+          - { name: tnsq-web, env: development, context: web, file: web/Dockerfile, target: production, latest: dev, site: "https://dev.thapnhisuquan.com", game: "https://github.com/songlonghatho/tnsq-release/releases/download/game-dev/ThapNhiSuQuan-Dev" }
     env:
       DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME || secrets.DOCKERHUB_USERNAME }}
       HAS_TOKEN: ${{ secrets.DOCKERHUB_TOKEN != '' }}

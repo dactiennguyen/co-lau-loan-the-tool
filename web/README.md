@@ -78,8 +78,8 @@ docker compose --env-file .env.development up -d --build --watch web   # ở g�
 
 CI (`.github/workflows/game-server.yml`, game-server/README.md mục "CI/CD") build image `tnsq-web` mỗi lần push `main`:
 tag `latest` cho https://thapnhisuquan.com và `dev` cho https://dev.thapnhisuquan.com (cùng target production, khác
-`NEXT_PUBLIC_SITE_URL` và nút tải), rồi deploy lên máy chủ. Web dev tải bản game `-Dev` ở release `game-dev` của repo này
-(link cố định, [games/README.md](../games/README.md) mục "Build trên CI"), nút iOS ghi "Sắp ra mắt". Ở web production, các link nút tải và
+`NEXT_PUBLIC_SITE_URL` và nút tải), rồi deploy lên máy chủ. Web dev tải bản game `-Dev` ở release `game-dev` của repo công khai
+`songlonghatho/tnsq-release` (link cố định, [games/README.md](../games/README.md) mục "Build trên CI"), nút iOS ghi "Sắp ra mắt". Ở web production, các link nút tải và
 mạng xã hội lấy từ biến của repo GitHub (Settings ›
 Secrets and variables › Actions › Variables) cùng tên `NEXT_PUBLIC_*`; đổi biến thì chạy lại workflow (Run workflow).
 

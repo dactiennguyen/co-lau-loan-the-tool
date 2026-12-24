@@ -22,14 +22,16 @@ name: Game
 #   - Release: trên main, ngay khi ba bản production xong (không chờ bản dev), tạo release `game-v<phiên bản>` (không
 #     đánh dấu Latest) với bốn file bản thường và dữ liệu tải sau của chúng (content-<nền tảng>.tar), rồi xoá mọi release
 #     và tag `game-v*` cũ: chỉ giữ bản mới nhất. Job
-#     release-dev thêm bốn file -Dev vào release đó khi ba bản dev xong, và đăng đè chúng với tên cố định (không có số
-#     phiên bản) vào release `game-dev`: nút tải của web dev trỏ vào đó. GITHUB_TOKEN của repo này bị từ chối tạo
+#     release-dev thêm bốn file -Dev vào release đó khi ba bản dev xong. GITHUB_TOKEN của repo này bị từ chối tạo
 #     release (403) nên dùng secret GAME_RELEASE_TOKEN (fine-grained, Contents read and write trên repo này).
+#   - Bản -Dev cho người thử: job publish-dev (chỉ chờ Net và ba bản dev, không chờ bản production) đăng đè bốn file
+#     -Dev với tên cố định (không có số phiên bản) vào release `game-dev` của repo công khai songlonghatho/tnsq-release:
+#     nút tải của web dev trỏ vào đó (repo này riêng tư, người ngoài không tải được release của nó).
 #   - Dữ liệu tải sau: push main KHÔNG đụng chỗ người chơi đọc (release assets-<nền tảng>-<đời> của repo công khai
 #     songlonghatho/tnsq-release): đổi danh mục ở đó là mọi người chơi cùng đời bị hỏi tải ngay (21/12). Ở đây
-#     chỉ job release-dev đăng dữ liệu của bản dev vào assets-<nền tảng>-<đời>-dev (bản dev đọc chỗ đó,
+#     chỉ job publish-dev đăng dữ liệu của bản dev vào assets-<nền tảng>-<đời>-dev (bản dev đọc chỗ đó,
 #     ContentSpec.DevRemoteUrl). Dữ liệu của bản thường nằm trong release game-v*, workflow Game publish đăng lên khi đăng
-#     bản cài. Secret GAME_PUBLIC_RELEASE_TOKEN (quyền ghi repo đó); thiếu thì bỏ qua.
+#     bản cài. Secret GAME_PUBLIC_RELEASE_TOKEN (quyền ghi repo đó); thiếu thì job publish-dev báo lỗi.
 #   - Bản cho người chơi tải KHÔNG tự đăng: thử bản game-v* ở trên xong thì chạy tay workflow "Game publish"
 #     (.github/workflows/game-publish.yml), nó chép đúng các file của bản game-v* đó (dữ liệu tải sau trước, bản cài sau)
 #     sang repo tải công khai.
@@ -361,8 +363,8 @@ jobs:
               gh api -X DELETE "repos/$GH_REPO/git/refs/tags/$old" || true
             done
 
-  # Bản -Dev vào cùng release game-v<phiên bản>, sau khi job release đã tạo nó, rồi vào release cố định game-dev. Không xoá
-  # release nào: bản production lỗi thì không có release và job này bị bỏ qua.
+  # Bản -Dev vào cùng release game-v<phiên bản> của repo này, sau khi job release đã tạo nó. Không xoá release nào: bản
+  # production lỗi thì không có release và job này bị bỏ qua (bản dev vẫn tới được người thử qua job publish-dev).
   release-dev:
     name: "Release: thêm bản -Dev"
     needs: [net, build-dev, release]
@@ -387,6 +389,31 @@ jobs:
           ls -la dist
           gh release upload "game-v$VERSION" dist/* --clobber
 
+  # Bản -Dev cho người thử: đăng lên repo công khai songlonghatho/tnsq-release (repo này riêng tư từ 23/12/2026, người
+  # ngoài không tải được release của nó). Chỉ chờ ba bản dev, không chờ bản production: bản dev không cần Firebase.
+  publish-dev:
+    name: "Bản -Dev: đăng lên repo tải game"
+    needs: [net, build-dev]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GAME_PUBLIC_RELEASE_TOKEN }}
+      PUBLIC_REPO: songlonghatho/tnsq-release
+    steps:
+      - name: Kiểm secret
+        run: |
+          set -euo pipefail
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::Chưa có secret GAME_PUBLIC_RELEASE_TOKEN: không đăng được bản dev lên $PUBLIC_REPO."
+            exit 1
+          fi
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: game-*-dev
+          merge-multiple: true
+          path: dist
+
       # Dữ liệu tải sau của bản dev: release assets-<nền tảng>-<đời>-dev của repo tải game (ContentSpec.DevRemoteUrl), đăng
       # mỗi lần push. Không bao giờ đụng assets-<nền tảng>-<đời> của người chơi (chỉ Game publish ghi chỗ đó).
       - uses: actions/checkout@v4
@@ -400,16 +427,10 @@ jobs:
           merge-multiple: true
           path: content
 
+      # Dữ liệu trước, bản cài sau: người tải bản cài mới về thì dữ liệu của nó đã có sẵn.
       - name: "Repo tải game: dữ liệu tải sau bản dev"
-        env:
-          GH_TOKEN: ${{ secrets.GAME_PUBLIC_RELEASE_TOKEN }}
-          PUBLIC_REPO: songlonghatho/tnsq-release
         run: |
           set -euo pipefail
-          if [ -z "$GH_TOKEN" ]; then
-            echo "::warning::Chưa có secret GAME_PUBLIC_RELEASE_TOKEN: không đăng dữ liệu bản dev lên $PUBLIC_REPO."
-            exit 0
-          fi
           for platform in Android StandaloneWindows64 StandaloneOSX; do
             dir="content/$platform"
             mkdir -p "$dir"
@@ -417,11 +438,14 @@ jobs:
             bash src/.github/scripts/upload-content.sh "$dir" "$platform" -dev
           done
 
-      # Link không đổi cho nút tải của https://dev.thapnhisuquan.com (game-server.yml, WEB_ARGS). Tag không bắt đầu bằng
-      # game-v nên job release không xoá, Game publish không nhầm là bản để đăng.
-      - name: "Release game-dev: tên file cố định"
+      # Link không đổi cho nút tải của https://dev.thapnhisuquan.com (game-server.yml, matrix.game). Release game-dev không
+      # đánh dấu Latest và tag không bắt đầu bằng v: Game publish (xoá các bản v* cũ, đặt Latest cho bản người chơi) không
+      # đụng tới, link releases/latest của người chơi không trỏ nhầm vào bản dev.
+      - name: "Repo tải game: release game-dev, tên file cố định"
         run: |
           set -euo pipefail
+          rm -f dist/*-unsigned.tar
+          ls -la dist
           mkdir fixed
           for f in dist/*; do
             n=$(basename "$f")
@@ -431,14 +455,15 @@ jobs:
             [ -f "fixed/$ARTIFACT-Dev-$n" ] || { echo "::error::Thiếu $ARTIFACT-Dev-$n"; ls fixed; exit 1; }
           done
           {
-            echo "Bản dev $VERSION từ commit ${GITHUB_SHA::7}, để thử với server Dev, không phải bản cho người chơi."
+            echo "Bản dev $VERSION, để thử với server Dev, không phải bản cho người chơi."
             echo
             echo "Mở lên mặc định Offline: ở màn Đăng nhập bấm dòng \"Chế độ\" góc dưới bên trái để đổi sang server Dev."
             echo "Nút tải của https://dev.thapnhisuquan.com trỏ vào đây; mỗi bản mới đăng đè file cũ."
           } > notes.md
-          if gh release view game-dev >/dev/null 2>&1; then
-            gh release upload game-dev fixed/* --clobber
-            gh release edit game-dev --title "Game dev $VERSION" --notes-file notes.md
+          if gh release view game-dev -R "$PUBLIC_REPO" >/dev/null 2>&1; then
+            gh release upload game-dev fixed/* -R "$PUBLIC_REPO" --clobber
+            gh release edit game-dev -R "$PUBLIC_REPO" --title "Thập Nhị Sứ Quân Dev $VERSION" --notes-file notes.md --latest=false
           else
-            gh release create game-dev fixed/* --target "$GITHUB_SHA" --title "Game dev $VERSION" --notes-file notes.md --latest=false
+            gh release create game-dev fixed/* -R "$PUBLIC_REPO" --title "Thập Nhị Sứ Quân Dev $VERSION" --notes-file notes.md --latest=false
           fi
+          echo "https://github.com/$PUBLIC_REPO/releases/tag/game-dev" >> "$GITHUB_STEP_SUMMARY"
