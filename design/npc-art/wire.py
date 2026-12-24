@@ -5,7 +5,8 @@
                                  trong REMAKE_NPCS (src/cli/export-map-entities.ts) sang số tấm mới (NPC chưa có dòng thì thêm
                                  dòng, tên và lời lấy ở world.toml), chạy npm run export:entities, kiểm MapEntityArt.asset có
                                  n và n+1 của mọi NPC trong nhóm
-Nhóm: mặc định 8 NPC M16/M17 (171–178); `m31` = 5 NPC M31 (184–188, npcs_m31.py).
+Nhóm: mặc định 8 NPC M16/M17 (171–178); `m31` = 5 NPC M31 (184–188, npcs_m31.py); `m1` = 7 NPC Làng Thanh Khê vẽ lại
+(npcs_m1.py; tấm đặt sẵn ở REMAKE_LOOKS, không sửa REMAKE_NPCS).
 
 .meta chép của tấm gốc 110160 (png) / 110169 (.fx.bytes), GUID = md5('cllt-npc-<tên tệp>') (cố định, như quái: cllt-mob-)."""
 import hashlib
@@ -22,14 +23,18 @@ EXPORT = ROOT / 'src' / 'cli' / 'export-map-entities.ts'
 sys.path.insert(0, str(HERE))
 from npcs import SPECS  # noqa: E402
 from npcs_m31 import IDS_M31, SPECS_M31  # noqa: E402
+from npcs_m1 import IDS_M1, SPECS_M1  # noqa: E402
 
 SPECS.update(SPECS_M31)
+SPECS.update(SPECS_M1)
 WORLD = ROOT / 'game-server' / 'data' / 'world.toml'
 # id NPC (game-server/data/world.toml, chuỗi nhiệm vụ 63–80) -> khoá trong npcs.py
 IDS = {171: 'bach_van', 172: 'mac_uy', 173: 'han_quang', 174: 'linh_thien_mon',
        175: 'gia_lang', 176: 'a_suong', 177: 'hac_son', 178: 'tan_binh'}
 if 'm31' in sys.argv:
     IDS = IDS_M31
+if 'm1' in sys.argv:
+    IDS = IDS_M1
 
 
 def files(key):
@@ -63,7 +68,7 @@ def write():
             shutil.copy(out / f, NPCS / f)
             shutil.copy(out / f'{f}.meta', NPCS / f'{f}.meta')
     src = EXPORT.read_text()
-    for nid, key in IDS.items():
+    for nid, key in ({} if 'm1' in sys.argv else IDS).items():  # m1: NPC gốc có trong gói s2c/11, tấm ở REMAKE_LOOKS
         src, k = re.subn(rf"(\{{ id: {nid}, name: '[^']*', sheet: )\d+", rf"\g<1>{SPECS[key]['n']}", src)
         if k == 0:
             name, text = world_npc(nid)

@@ -1,7 +1,7 @@
 # Pháp sư: Nâng cấp, Luyện đá, Tách đá, Chuyển hoá, Đổi hệ, Ghép Nhẫn Luyện Ngục, Linh thú (docs/rules/smith.md).
 # Lỗi: core::smith::SmithError; dòng báo giá: core::smith::SmithLine; câu kết quả: core::smith::SmithDone.
 [smith]
-no_smith = "Không có Pháp sư"
+no_smith = "Không có Thợ Rèn"
 come_closer = "Hãy lại gần %{npc}"
 bad_qty = "Số lượng không chính xác!"
 not_enough_qty = "Vật phẩm không đủ số lượng"

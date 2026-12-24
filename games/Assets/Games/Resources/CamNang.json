@@ -178,7 +178,7 @@
               "text": "- **Đấu với người chơi:** vẫn được dùng bình."
             },
             {
-              "text": "- **Mua bình:** có bán ở cửa hàng NPC Lái Buôn."
+              "text": "- **Mua bình:** có bán ở cửa hàng NPC Lái Buôn Hai Lộc."
             },
             {
               "text": "- **Chưa tới lượt:** nút **Túi đồ** tối, chưa dùng được."
@@ -286,7 +286,7 @@
               "text": "- **Kiếm Xu:** nhặt Xu quái rơi, làm nhiệm vụ hàng ngày, đầy thanh Vàng, bán đồ ở Chợ trời."
             },
             {
-              "text": "- **Đổi Kim:** **Hương Lão Trần Bá** đổi Kim lấy Xu; số Xu nhận ghi ngay trên nút đổi."
+              "text": "- **Đổi Kim:** **Già Làng Trần Bá** đổi Kim lấy Xu; số Xu nhận ghi ngay trên nút đổi."
             }
           ]
         },
@@ -343,13 +343,13 @@
               "text": "- **Mũi tên:** chỉ hướng tới NPC của bước hiện tại khi NPC đó ở cùng bản đồ."
             },
             {
-              "text": "- **Nhận nhiệm vụ ngày:** gặp **Hương Lão Trần Bá**, chọn **Nhiệm vụ hàng ngày**, rồi **Nhận nhiệm vụ**."
+              "text": "- **Nhận nhiệm vụ ngày:** gặp **Già Làng Trần Bá**, chọn **Nhiệm vụ hàng ngày**, rồi **Nhận nhiệm vụ**."
             },
             {
               "text": "- **Giới hạn:** mỗi ngày nhận tối đa 3 nhiệm vụ, mỗi lần làm 1 nhiệm vụ."
             },
             {
-              "text": "- **Trả nhiệm vụ:** làm xong thì về **Hương Lão Trần Bá**, chọn **Hoàn thành nhiệm vụ**."
+              "text": "- **Trả nhiệm vụ:** làm xong thì về **Già Làng Trần Bá**, chọn **Hoàn thành nhiệm vụ**."
             },
             {
               "text": "- **Hủy:** chọn **Hủy nhiệm vụ hiện tại** để bỏ nhiệm vụ ngày đang làm."
@@ -578,7 +578,7 @@
           "icon": "art:i-forge",
           "blocks": [
             {
-              "text": "Nón, Áo, Vũ khí, Nhẫn chia bậc theo cấp mặc và được cường hoá ở **Pháp Sư**:"
+              "text": "Nón, Áo, Vũ khí, Nhẫn chia bậc theo cấp mặc và được cường hoá ở **Thợ Rèn Lão Thiết**:"
             },
             {
               "text": "- **Bậc:** 1, 21, 51, 101, 151, 201; bậc càng cao, chỉ số gốc càng mạnh."
@@ -660,7 +660,7 @@
           "icon": "art:i-transmute",
           "blocks": [
             {
-              "text": "Chuyển cấp cường hoá sang món mới. Gặp **Pháp Sư**, chọn **Nâng cấp**, rồi **Chuyển hoá trang bị**:"
+              "text": "Chuyển cấp cường hoá sang món mới. Gặp **Thợ Rèn Lão Thiết**, chọn **Nâng cấp**, rồi **Chuyển hoá trang bị**:"
             },
             {
               "text": "- **Ô trái:** món nguồn từ +1 trở lên: Nón, Áo, Giày, Vũ khí, Nhẫn, Dây chuyền, Cánh hoặc Cải trang."
@@ -711,7 +711,7 @@
               "text": "- **Xu:** không tốn."
             },
             {
-              "text": "- **Mở:** gặp **Pháp Sư**, chọn **Chế tạo**, rồi **Chế tạo cánh**."
+              "text": "- **Mở:** gặp **Thợ Rèn Lão Thiết**, chọn **Chế tạo**, rồi **Chế tạo cánh**."
             },
             {
               "text": "- **Trong trận:** cản đòn chỉ đỡ đòn thường; hồi sinh tối đa 1 lần mỗi trận, sống lại với 30 % máu."
@@ -979,7 +979,7 @@
           "icon": "art:i-giftcode",
           "blocks": [
             {
-              "text": "Gặp **Hương Lão Trần Bá**, chọn **Mã quà tặng**, gõ mã rồi bấm **Nhập quà**:"
+              "text": "Gặp **Già Làng Trần Bá**, chọn **Mã quà tặng**, gõ mã rồi bấm **Nhập quà**:"
             },
             {
               "text": "- **Quà:** gửi vào Hòm thư; thư quà từ mã không hết hạn."

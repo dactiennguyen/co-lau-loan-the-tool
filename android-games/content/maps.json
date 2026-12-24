@@ -1,6 +1,6 @@
 {
  "1": {
-  "note": "Làng khởi đầu, đủ NPC mua bán, Pháp sư, chợ và nhiệm vụ.",
+  "note": "Làng khởi đầu, đủ NPC mua bán, Thợ Rèn Lão Thiết, chợ và nhiệm vụ.",
   "lines": [
    {"head": "Nên đánh", "text": "Đi từ trái sang phải là quái mạnh dần: Gà Điên, Heo Mọi, Kẻ Gây Rối, Sơn Tặc, rồi Chỉ Huy Sơn Tặc sát rìa phải."},
    {"head": "Boss", "text": "Thủ Lĩnh Sơn Tặc có thể đứng ở bất cứ đâu trong làng. Nhiệm vụ chỉ cần gây đủ sát thương, không cần hạ, thua vẫn tính."},
@@ -205,7 +205,7 @@
   ]
  },
  "26": {
-  "note": "Doanh trại của sứ quân, vào qua Vệ Binh Lê Dũng ở Làng Thanh Khê.",
+  "note": "Doanh trại của sứ quân, vào qua Đội Trưởng Lê Dũng ở Làng Thanh Khê.",
   "lines": [
    {"head": "Quân Sư Trại", "text": "mở lượt Tiễu phỉ và Phỉ tướng."},
    {"head": "Tiên Phong Trại", "text": "đưa vào ải khi lượt đang mở."},
@@ -220,7 +220,7 @@
   ]
  },
  "29": {
-  "note": "Nơi khiêu chiến và đấu xếp hạng, vào qua Vệ Binh Lê Dũng ở Làng Thanh Khê.",
+  "note": "Nơi khiêu chiến và đấu xếp hạng, vào qua Đội Trưởng Lê Dũng ở Làng Thanh Khê.",
   "lines": [
    {"head": "Lôi Đài Quan", "text": "báo danh đấu xếp hạng, 20:00 đến 20:45, thứ Hai đến thứ Bảy, từ cấp 30."},
    {"head": "Khiêu chiến", "text": "chạm vào một người chơi để mời đấu, từ cấp 10."},
@@ -228,7 +228,7 @@
   ]
  },
  "32": {
-  "note": "Chiến trường Tranh Bá Sứ Quân, mỗi tuần một buổi theo thông báo trong game. Cần có sứ quân, vào qua Vệ Binh Lê Dũng ở Làng Thanh Khê.",
+  "note": "Chiến trường Tranh Bá Sứ Quân, mỗi tuần một buổi theo thông báo trong game. Cần có sứ quân, vào qua Đội Trưởng Lê Dũng ở Làng Thanh Khê.",
   "lines": [
    {"head": "Đại Thú Vương", "text": "nửa đầu buổi, cả khu cùng đánh một con boss máu chung; sát thương tính điểm cho sứ quân."},
    {"head": "Tàn Sát", "text": "nửa sau cả chiến trường là nơi PK: mời đấu người khác sứ quân là vào trận ngay, thắng được điểm, thắng liên tiếp được thêm."},

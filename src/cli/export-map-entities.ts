@@ -105,6 +105,23 @@ for (const n of npcs.values()) {
   if (m) Object.assign(n, m, { measured: true });
 }
 
+// NPC Làng Thanh Khê vẽ lại và đổi tên ở bản làm lại (chủ game 24/12; tên như `name` trong game-server/data/world.toml, gói Map
+// của server mang tên nên game hiện tên đó). Tấm riêng 110590–110650 (design/npc-art/npcs_m1.py, docs/remake/npc-art.md): tấm gốc
+// 110330, 110120 còn dùng cho NPC ở map khác nên không ghi đè. Chân dung = sheet + 1.
+const REMAKE_LOOKS: Record<number, { name: string; sheet: number }> = {
+  102: { name: 'Già Làng Trần Bá', sheet: 110590 },
+  106: { name: 'Lái Buôn Hai Lộc', sheet: 110600 },
+  103: { name: 'Thợ May Bà Tư', sheet: 110610 },
+  161: { name: 'Thợ Rèn Lão Thiết', sheet: 110620 },
+  104: { name: 'Chủ Chợ Ngọc Nga', sheet: 110630 },
+  111: { name: 'Đội Trưởng Lê Dũng', sheet: 110640 },
+  129: { name: 'Thành Chủ Nguyễn Khang', sheet: 110650 },
+};
+for (const [id, look] of Object.entries(REMAKE_LOOKS)) {
+  const n = npcs.get(Number(id));
+  if (n) Object.assign(n, { name: look.name, sheet: look.sheet, portrait: look.sheet + 1 });
+}
+
 // NPC của bản làm lại, không có trong gói s2c/11 nào của game gốc: chuỗi nhiệm vụ 63–80 ở M16 Thiên Môn, M17 Mẫu Sơn
 // (game-server/data/world.toml, docs/remake/map-art.md#npc-và-chuỗi-nhiệm-vụ-6380). Hình TẠM: mượn tấm NPC gốc hợp vai
 // (ông lão, tướng, lính, cô gái nón), art riêng vẽ xong thì đổi `sheet` (chân dung = sheet + 1). `text` = `text` của

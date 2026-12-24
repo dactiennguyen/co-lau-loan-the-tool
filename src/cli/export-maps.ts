@@ -45,6 +45,13 @@ export function layoutFile(payload: Uint8Array): { id: string; bytes: Buffer } {
 /** Offline map of the client (Resources/OfflineMap.bytes): the payload of the server's Map packet (opcode 14,
  * game-server/README.md) built from one s2c/11, so the client has a map before it talks to a server. Places and the
  * character stand on their feet: x + w/2, y + h for places, y + 32 for the character. */
+// Tên NPC Làng Thanh Khê đổi ở bản làm lại (chủ game 24/12), như `name` trong game-server/data/world.toml và REMAKE_LOOKS của
+// export-map-entities.ts: bản đồ offline hiện cùng tên với server.
+const REMAKE_NAMES: Record<number, string> = {
+  102: 'Già Làng Trần Bá', 103: 'Thợ May Bà Tư', 104: 'Chủ Chợ Ngọc Nga', 106: 'Lái Buôn Hai Lộc', 111: 'Đội Trưởng Lê Dũng',
+  161: 'Thợ Rèn Lão Thiết',
+};
+
 export function offlinePacket(payload: Uint8Array, id: number): Buffer {
   const pre = mapPrefix(payload), data = mapData(payload), layout = layoutFile(payload).bytes;
   const parts: Buffer[] = [];
@@ -56,7 +63,7 @@ export function offlinePacket(payload: Uint8Array, id: number): Buffer {
   for (const type of [2, 0]) {
     const list = data.places.filter(p => p.type === type && p.id > 0);   // id 0: the world-map button "Bản đồ"
     u16(list.length);
-    for (const p of list) { u32(p.id); str(p.name); u16(p.x + Math.floor(p.w / 2)); u16(p.y + p.h); }
+    for (const p of list) { u32(p.id); str(REMAKE_NAMES[p.id] ?? p.name); u16(p.x + Math.floor(p.w / 2)); u16(p.y + p.h); }
   }
   u8(1);
   parts.push(layout.subarray(5));   // tileset, far, near, rows, cols, three layers: as layout.rs writes them

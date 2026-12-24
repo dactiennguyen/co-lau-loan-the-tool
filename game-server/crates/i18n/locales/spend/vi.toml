@@ -11,7 +11,7 @@ mail_body = "Bạn đã tiêu đủ %{need} Kim trong đợt Quà tri ân vừa 
 # Dòng ghi chú cuối bảng Quà tri ân; %{sources}: các việc đang được tính.
 note = "Tính Kim tiêu ở: %{sources}. Mua ở Chợ trời không tính."
 source_shop = "Cửa hàng"
-source_smith = "Pháp sư"
+source_smith = "Thợ Rèn"
 source_open = "Mở rương"
 source_craft = "Chế tạo"
 source_exchange = "Đổi Kim lấy Xu"

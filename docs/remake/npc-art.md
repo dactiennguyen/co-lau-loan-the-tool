@@ -144,6 +144,28 @@ NPC chưa có dòng `REMAKE_NPCS` thì thêm dòng, tên và lời lấy ở `wo
 Số đo (`m30.py npc_art report`): viền V 0,19–0,23, sạn đứng 2,9–6,9 (gốc ≤ 7,7); đoạn ngắn đứng 2,6–6,9, riêng Xích Tùng
 **8,4** (trên max gốc 7,6: chữ trên bùa vàng và hoa văn viền áo), chân dung 1,5–4,4.
 
+### Làng Thanh Khê M1 vẽ lại (24/12, đã gắn)
+
+Chủ game cho đổi tên (phương án A) và vẽ lại 7 NPC map 1 (`npcs_m1.py`, chạy qua `m30.py` như M30/M31, gắn bằng `wire.py m1 --write`).
+Mỗi NPC là nhân vật mới; tấm gốc giữ nguyên vì 110330 còn dùng cho 16 tướng ở map khác và 110120 cho Quân Sư Trại. NPC gốc có trong gói
+s2c/11 nên tấm mới và tên đặt ở `REMAKE_LOOKS` (`src/cli/export-map-entities.ts`), không ở `REMAKE_NPCS`; tên của bản đồ offline ở
+`REMAKE_NAMES` (`src/cli/export-maps.ts`). Game hiện tên server gửi (`name` trong world.toml).
+
+Cỡ (`h` trong `npcs_m1.py`): chủ game chê cỡ bằng NPC gốc (lão nhân 133–170) là nhỏ, vì nhân vật người chơi kiểu mới đầu to,
+cao ~162 điểm tấm. Chọn cả 7 to hơn người chơi: ông lão, bà già 173–182, cô gái 200, đàn ông 215–231 (24/12, bảng so 3 cỡ, chọn +15 %).
+
+| NPC | Tên cũ | Tấm | Khuôn | Cao (điểm tấm) | Nhân vật |
+|---|---|---|---|---|---|
+| 102 Già Làng Trần Bá | Hương Lão Trần Bá | 110590 | 110020 | 182 | ông lão tóc trắng khăn nâu, râu trắng, áo nâu đai lá, gậy gỗ hồ lô |
+| 106 Lái Buôn Hai Lộc | Lái Buôn | 110600 | 110060 | 215 | lái buôn béo vui, áo xanh ngọc đai cam, gùi hàng, bàn tính, bình thuốc |
+| 103 Thợ May Bà Tư | Bà Tư Hạnh | 110610 | 110030 | 173 | bà trung niên tròn, búi tóc lược gỗ, áo tứ thân chàm, kéo, xấp lụa đỏ |
+| 161 Thợ Rèn Lão Thiết | Pháp sư | 110620 | 110120 | 217 | thợ rèn già cao gầy, ria xám rủ, tạp dề da nâu đỏ, búa cán dài, soi đá ngọc |
+| 104 Chủ Chợ Ngọc Nga | Ngọc Nga | 110630 | 110040 | 200 | cô gái nón lá, tóc tết, áo cam đào đai xanh ngọc, chùm chìa khoá kho, sổ thẻ tre |
+| 111 Đội Trưởng Lê Dũng | Vệ Binh Lê Dũng | 110640 | 110330 | 225 | đội trưởng trẻ, mũ chàm viền đồng chóp đỏ, giáp chàm, giáo cờ đỏ, khiên gỗ (stand2: stand1 bị cắt mép phải) |
+| 129 Thành Chủ Nguyễn Khang | (giữ tên) | 110650 | 110280 | 231 | quan trung niên râu đen, mũ cánh chuồn đen, áo đỏ son, đai ngọc, kiếm |
+
+Mô tả vật phẩm "Dùng ở Pháp Sư" (data/items.json, ItemCatalog.txt) giữ như game gốc; admin vẫn gọi mục là "Pháp sư".
+
 ### Cây Thông Noel (17/12, đã gắn)
 
 NPC 900 của [sự kiện Noel](../../game-server/docs/rules/snow.md), tấm 110580 (chân dung 110581). Là vật, không phải người, nên có công cụ

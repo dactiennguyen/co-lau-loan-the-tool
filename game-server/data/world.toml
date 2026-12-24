@@ -2289,7 +2289,7 @@ level = 1
 free_minutes = 60
 unlimited = true
 
-# Điểm năng động ở Hương Lão Trần Bá (14-npc.md#điểm-năng-động, docs/rules/activity.md): tuần từ 00:00 thứ Hai giờ Việt
+# Điểm năng động ở Già Làng Trần Bá (14-npc.md#điểm-năng-động, docs/rules/activity.md): tuần từ 00:00 thứ Hai giờ Việt
 # Nam; các số theo chữ "Cách tính điểm" và menu của game gốc (G1, J1, WT1). need là trần điểm mỗi tuần. Game gốc cho đủ
 # điểm thì đổi một loại tiền khoá riêng lấy Xu; bản này đã bỏ loại tiền đó nên không còn việc đổi, điểm chỉ để đổi vật
 # phẩm. Trận thắng chỉ đếm khi trận còn cho thưởng (không cao hơn quái quá reward_max_gap cấp): project chốt 03/12/2026,
@@ -8704,7 +8704,7 @@ height = 736
 
 [[npc]]
 id = 102
-name = "Hương Lão Trần Bá"
+name = "Già Làng Trần Bá"
 map = 1
 x = 336
 y = 576
@@ -8720,7 +8720,7 @@ label = "Điểm năng động"
 
 [[npc]]
 id = 111
-name = "Vệ Binh Lê Dũng"
+name = "Đội Trưởng Lê Dũng"
 map = 1
 x = 1167
 y = 672
@@ -8745,7 +8745,7 @@ y = 416
 
 [[npc]]
 id = 103
-name = "Bà Tư Hạnh"
+name = "Thợ May Bà Tư"
 map = 1
 x = 700
 y = 608
@@ -8769,7 +8769,7 @@ label = "Trang sức\n[Xu]"
 
 [[npc]]
 id = 106
-name = "Lái Buôn"
+name = "Lái Buôn Hai Lộc"
 map = 1
 x = 576
 y = 416
@@ -8785,7 +8785,7 @@ label = "Cửa hàng [Kim]"
 
 [[npc]]
 id = 161
-name = "Pháp sư"
+name = "Thợ Rèn Lão Thiết"
 map = 1
 x = 712
 y = 512
@@ -8844,7 +8844,7 @@ label = "Tẩy cánh, cải trang"
 
 [[npc]]
 id = 104
-name = "Ngọc Nga"
+name = "Chủ Chợ Ngọc Nga"
 map = 1
 x = 915
 y = 544
@@ -19078,12 +19078,12 @@ name = "Trở Về Thanh Khê"
 giver = 102
 requires = { quest = 1 }
 steps = [
-  { kind = "talk", npc = 102, text = "Nói chuyện với Hương Lão Trần Bá", say = "Ta nghe tin con đã trở về sau nhiều năm phiêu bạt.\nLàng Thanh Khê vẫn bình yên như thuở trước, nhưng thiên hạ ngoài kia đang dần loạn lạc.\nTrước tiên hãy đi chà" },
-  { kind = "talk", npc = 103, text = "Nói chuyện với Bà Tư Hạnh", say = "Ôi chà, cuối cùng con cũng trở về rồi.\nMọi người trong làng vẫn thường nhắc tới con đấy.\nNếu cần mua trang phục thì hãy tới tìm ta." },
-  { kind = "talk", npc = 106, text = "Nói chuyện với Lái Buôn", say = "Anh là người từng đi rất xa phải không?\nCần mua đồ tốt thì hãy tới chỗ của tôi." },
-  { kind = "talk", npc = 104, text = "Nói chuyện với Ngọc Nga", say = "Mọi người bảo anh biết võ công.\nNếu có dịp anh nhớ kể chuyện võ lâm cho em nghe nhé." },
-  { kind = "talk", npc = 161, text = "Nói chuyện với Pháp sư", say = "Cậu có trang bị tốt đó.\nNếu cần nâng cấp chúng, hãy tới chỗ ta." },
-  { kind = "talk", npc = 102, text = "Báo cáo với Hương Lão Trần Bá" },
+  { kind = "talk", npc = 102, text = "Nói chuyện với Già Làng Trần Bá", say = "Ta nghe tin con đã trở về sau nhiều năm phiêu bạt.\nLàng Thanh Khê vẫn bình yên như thuở trước, nhưng thiên hạ ngoài kia đang dần loạn lạc.\nTrước tiên hãy đi chào hỏi mọi người trong làng đã." },
+  { kind = "talk", npc = 103, text = "Nói chuyện với Thợ May Bà Tư", say = "Ôi chà, cuối cùng con cũng trở về rồi.\nMọi người trong làng vẫn thường nhắc tới con đấy.\nNếu cần mua trang phục thì hãy tới tìm ta." },
+  { kind = "talk", npc = 106, text = "Nói chuyện với Lái Buôn Hai Lộc", say = "Anh là người từng đi rất xa phải không?\nCần mua đồ tốt thì hãy tới chỗ của tôi." },
+  { kind = "talk", npc = 104, text = "Nói chuyện với Chủ Chợ Ngọc Nga", say = "Mọi người bảo anh biết võ công.\nCó đồ cần bán hay cần gửi thì cứ ghé chợ của em nhé." },
+  { kind = "talk", npc = 161, text = "Nói chuyện với Thợ Rèn Lão Thiết", say = "Cậu có trang bị tốt đó.\nNếu cần nâng cấp chúng, hãy tới chỗ ta." },
+  { kind = "talk", npc = 102, text = "Báo cáo với Già Làng Trần Bá" },
 ]
 reward = { exp = 88, xu = 630, one_of = [[273, 1], [255, 1], [252, 1], [249, 1], [246, 1], [261, 1], [264, 1]] }
 
@@ -19095,39 +19095,39 @@ giver = 102
 requires = { quest = 2 }
 steps = [
   { kind = "level", level = 2, text = "Đạt cấp độ 2" },
-  { kind = "talk", npc = 102, text = "Nói chuyện với Hương Lão Trần Bá", say = "Mấy hôm nay đám Gà Điên ngoài đồng liên tục phá hoại mùa màng.\nDân làng rất khổ sở vì chúng.\nCon hãy tới bãi cỏ phía tây giúp mọi người xử lý chúng.\nMuốn trở th" },
+  { kind = "talk", npc = 102, text = "Nói chuyện với Già Làng Trần Bá", say = "Mấy hôm nay đám Gà Điên ngoài đồng liên tục phá hoại mùa màng.\nDân làng rất khổ sở vì chúng.\nCon hãy tới bãi cỏ phía tây giúp mọi người xử lý chúng.\nMuốn trở thành cao thủ, trước hết con phải biết dùng sức mạnh của mình." },
   { kind = "stat", text = "Nâng điểm tiềm năng", say = "Sức mạnh không chỉ đến từ thể lực.\nHãy học cách sử dụng võ học và kỹ năng chiến đấu." },
   { kind = "skill", text = "Sử dụng điểm kỹ năng", say = "Lũ Gà Điên đang phá nát những luống lúa mới gieo.\nHãy dạy cho chúng một bài học." },
-  { kind = "kill", mob = 0, count = 1, text = "Tiêu diệt Gà Điên", say = "Tiếp theo hãy tới gặp Hương Lão Trần Bá" },
-  { kind = "talk", npc = 102, text = "Báo cáo với Hương Lão Trần Bá" },
+  { kind = "kill", mob = 0, count = 1, text = "Tiêu diệt Gà Điên", say = "Tiếp theo hãy tới gặp Già Làng Trần Bá" },
+  { kind = "talk", npc = 102, text = "Báo cáo với Già Làng Trần Bá" },
 ]
 reward = { exp = 127, xu = 660, items = [[147, 1], [670, 1], [48, 1]], female = [[198, 1], [672, 1], [99, 1]] }
 
 [[quest]]
 id = 4
-name = "Ruộng Dưa Bị Tàn Phá"
-description = "Mùa màng là nguồn sống của dân làng Thanh Khê. Lũ Heo Mọi liên tục phá hoại ruộng dưa khiến người dân lâm vào cảnh khó khăn."
+name = "Vườn Dâu Bị Tàn Phá"
+description = "Thợ May Bà Tư dệt vải từ tơ tằm nuôi bằng lá dâu sau nhà. Lũ Heo Mọi kéo về đào bới khiến vườn dâu tan hoang."
 giver = 103
 requires = { quest = 3 }
 steps = [
   { kind = "level", level = 4, text = "Đạt cấp độ 4" },
-  { kind = "talk", npc = 103, text = "Nói chuyện với Bà Tư Hạnh", say = "Ruộng dưa của ta bị lũ Heo Mọi đào bới tan hoang.\nNếu tiếp tục thế này, vụ mùa năm nay coi như mất trắng.\nCon hãy giúp ta đuổi chúng đi." },
-  { kind = "kill", mob = 1, count = 10, text = "Tiêu diệt Heo Mọi", say = "Tiếp theo hãy quay về gặp Bà Tư Hạnh" },
-  { kind = "talk", npc = 103, text = "Báo cáo với Bà Tư Hạnh" },
+  { kind = "talk", npc = 103, text = "Nói chuyện với Thợ May Bà Tư", say = "Vườn dâu của ta bị lũ Heo Mọi đào bới tan hoang.\nKhông có lá dâu thì tằm đói, lấy đâu ra tơ may áo cho dân làng.\nCon hãy giúp ta đuổi chúng đi." },
+  { kind = "kill", mob = 1, count = 10, text = "Tiêu diệt Heo Mọi", say = "Tiếp theo hãy quay về gặp Thợ May Bà Tư" },
+  { kind = "talk", npc = 103, text = "Báo cáo với Thợ May Bà Tư" },
 ]
 reward = { exp = 216, xu = 710, items = [[306, 1], [700, 1]] }
 
 [[quest]]
 id = 5
 name = "Bóng Đen Trong Làng"
-description = "Không chỉ thú dữ, những kẻ lưu manh cũng đang đe dọa cuộc sống của dân làng. Hãy giúp Vệ Binh Lê Dũng lập lại trật tự."
+description = "Không chỉ thú dữ, những kẻ lưu manh cũng đang đe dọa cuộc sống của dân làng. Hãy giúp Đội Trưởng Lê Dũng lập lại trật tự."
 giver = 111
 requires = { quest = 4 }
 steps = [
   { kind = "level", level = 6, text = "Đạt cấp độ 6" },
-  { kind = "talk", npc = 111, text = "Nói chuyện với Vệ Binh Lê Dũng", say = "Một nhóm lưu manh từ nơi khác kéo tới.\nChúng đánh đập dân lành và chiếm đoạt tài sản.\nChúng ta cần xử lý ngay." },
-  { kind = "kill", mob = 2, count = 10, text = "Đánh bại Kẻ Gây Rối", say = "Quay về gặp Vệ Binh Lê Dũng" },
-  { kind = "talk", npc = 111, text = "Báo cáo với Vệ Binh Lê Dũng", say = "Ngươi chiến đấu rất tốt.\nThành Chủ Nguyễn Khang đang muốn gặp ngươi." },
+  { kind = "talk", npc = 111, text = "Nói chuyện với Đội Trưởng Lê Dũng", say = "Một nhóm lưu manh từ nơi khác kéo tới.\nChúng đánh đập dân lành và chiếm đoạt tài sản.\nChúng ta cần xử lý ngay." },
+  { kind = "kill", mob = 2, count = 10, text = "Đánh bại Kẻ Gây Rối", say = "Quay về gặp Đội Trưởng Lê Dũng" },
+  { kind = "talk", npc = 111, text = "Báo cáo với Đội Trưởng Lê Dũng", say = "Ngươi chiến đấu rất tốt.\nThành Chủ Nguyễn Khang đang muốn gặp ngươi." },
 ]
 reward = { exp = 314, xu = 770 }
 
@@ -19141,7 +19141,7 @@ steps = [
   { kind = "level", level = 8, text = "Đạt cấp độ 8" },
   { kind = "talk", npc = 129, text = "Nói chuyện với Thành Chủ Nguyễn Khang", say = "Ta đã nghe về những việc ngươi làm cho Thanh Khê.\nNhưng những Kẻ Gây Rối kia chỉ là tay sai.\nPhía sau chúng là một nhóm Sơn Tặc đang hoạt động ở núi Hắc Nham." },
   { kind = "kill", mob = 3, count = 10, text = "Đánh bại Sơn Tặc", say = "Quay về gặp Thành Chủ Nguyễn Khang" },
-  { kind = "talk", npc = 129, text = "Báo cáo với Thành Chủ Nguyễn Khang", say = "Ta đã nghe về những việc ngươi làm cho Thanh Khê.\nNhưng những Kẻ Gây Rối kia chỉ là tay sai.\nPhía sau chúng là một nhóm Sơn Tặc đang hoạt động ở núi Hắc Nham." },
+  { kind = "talk", npc = 129, text = "Báo cáo với Thành Chủ Nguyễn Khang", say = "Quả nhiên bọn Sơn Tặc đứng sau mọi chuyện.\nTa sẽ cho quân chuẩn bị, đánh thẳng vào sơn trại của chúng." },
 ]
 reward = { exp = 419, xu = 820 }
 
@@ -19156,7 +19156,7 @@ steps = [
   { kind = "talk", npc = 129, text = "Bàn bạc với Thành Chủ Nguyễn Khang", say = "Đây sẽ là trận chiến quyết định.\nHãy phá tan bộ chỉ huy của bọn Sơn Tặc." },
   { kind = "kill", mob = 86, count = 4, text = "Đánh bại Chỉ Huy Sơn Tặc", say = "Thế lực sơn tặc đã suy yếu, tiến lên tiêu diệt thủ lĩnh sơn tặc" },
   { kind = "damage", mob = 85, amount = 500, text = "Gây 500 sát thương lên Thủ Lĩnh Sơn Tặc", say = "Các ngươi nghĩ giết ta là kết thúc sao?\nNgoài kia còn nhiều thế lực lớn hơn rất nhiều" },
-  { kind = "talk", npc = 129, text = "Báo cáo với Thành Chủ Nguyễn Khang", say = "Đây sẽ là trận chiến quyết định.\nHãy phá tan bộ chỉ huy của bọn Sơn Tặc." },
+  { kind = "talk", npc = 129, text = "Báo cáo với Thành Chủ Nguyễn Khang", say = "Sơn trại đã bị quét sạch, Thanh Khê lại được yên bình.\nNgươi đã lập công lớn cho cả làng." },
 ]
 reward = { exp = 1190, xu = 2130 }
 
@@ -19168,7 +19168,7 @@ giver = 129
 requires = { quest = 7 }
 steps = [
   { kind = "level", level = 10, text = "Đạt cấp độ 10" },
-  { kind = "talk", npc = 129, text = "Nói chuyện với Thành Chủ Nguyễn Khang", say = "Ngươi đã làm rất tốt tại Thanh Khê.\nNhưng nơi đây quá nhỏ để tài năng của ngươi được phát huy hết.\nTa có một bức thư gửi tới Trại Vân Sơn.\nHãy mang nó tới gặp T" },
+  { kind = "talk", npc = 129, text = "Nói chuyện với Thành Chủ Nguyễn Khang", say = "Ngươi đã làm rất tốt tại Thanh Khê.\nNhưng nơi đây quá nhỏ để tài năng của ngươi được phát huy hết.\nTa có một bức thư gửi tới Trại Vân Sơn.\nHãy mang nó tới gặp Trại Chủ Phạm Hùng." },
   { kind = "talk", npc = 127, text = "Gặp Trại Chủ Phạm Hùng", say = "Ồ?\nNgươi chính là người được Nguyễn Khang tiến cử sao?\nTa đã nghe nói về việc ngươi tiêu diệt Sơn Tặc Hắc Nham." },
   { kind = "kill", mob = 4, count = 1, text = "Tiêu diệt 1 Sói Xám" },
   { kind = "talk", npc = 127, text = "Báo cáo với Trại Chủ Phạm Hùng", say = "Nếu muốn ở lại Vân Sơn, ngươi phải chứng minh thực lực.\nỞ đây không có chỗ cho kẻ yếu đuối." },
@@ -19252,7 +19252,7 @@ description = "Tướng Quân Lê Viễn nhận được tin báo về những b
 giver = 162
 requires = { quest = 13 }
 steps = [
-  { kind = "talk", npc = 162, text = "Gặp Tướng Quân Lê Viễn (đường đi: Vân Sơn - Rìa Hồng Giang)", say = "Sau khi ngươi lập công tại Vân Sơn, danh tiếng đã truyền tới Hồng Giang.\nNhưng chiến tranh không giống việc tiêu diệt sơn tặc.\nHồng Giang hiện do một thế lực ki" },
+  { kind = "talk", npc = 162, text = "Gặp Tướng Quân Lê Viễn (đường đi: Vân Sơn - Rìa Hồng Giang)", say = "Sau khi ngươi lập công tại Vân Sơn, danh tiếng đã truyền tới Hồng Giang.\nNhưng chiến tranh không giống việc tiêu diệt sơn tặc.\nHồng Giang hiện do một thế lực lạ chiếm giữ, chưa rõ chúng là ai." },
   { kind = "reach", map = 4, text = "Trinh sát Thành Hồng Giang", say = "Quan sát doanh trại địch.\nGhi nhớ vị trí canh gác, kho lương và đường tiếp tế.\nĐừng để bị phát hiện." },
   { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn" },
 ]
@@ -22168,7 +22168,7 @@ win_prestige_week = 100
 xu_per_merit = 200
 
 
-# Vào: dòng enter_label của enter_npc (Vệ Binh Lê Dũng, M1), không mất phí, chỉ người đã ở sứ quân [Đo DT4; người chưa có
+# Vào: dòng enter_label của enter_npc (Đội Trưởng Lê Dũng, M1), không mất phí, chỉ người đã ở sứ quân [Đo DT4; người chưa có
 # sứ quân: project đặt "Bạn chưa ở sứ quân nào"]; tới chân (enter_x, enter_y) = điểm hiện ra (384, 512) của s2c/11 M26 + (8,
 # 32). Ra: leave_label của leave_npc, về M1 cạnh Vệ Binh như rời Đấu Trường [Đo DT4: s2c/13 "M1"].
 # fixed_maps: game gốc `sqm.p = [25, 26, 27]` (thứ tự bản đồ, gói guild.jsonl:276) = M26, M27, M28: không đổi khu được; M26
@@ -24538,7 +24538,7 @@ x = 1120
 y = 544
 respawn_secs = 60
 
-# Vào: dòng enter_label của enter_npc (Vệ Binh Lê Dũng, M1), không mất phí [Đo DT1]; tới chân (enter_x, enter_y) = điểm hiện
+# Vào: dòng enter_label của enter_npc (Đội Trưởng Lê Dũng, M1), không mất phí [Đo DT1]; tới chân (enter_x, enter_y) = điểm hiện
 # ra (384, 512) của s2c/11 M29 đổi sang chân như arrive của [world_map] (+8, +32). Ra: dòng leave_label của leave_npc, về
 # leave_map cạnh Vệ Binh [Đo DT1: về M1 cạnh Vệ Binh; chỗ chính xác chưa đo, đặt ở chân NPC 111].
 # Luật, Thưởng: dòng rules_label / reward_label của judge_npc, lời là s2c/0 nguyên văn (DT1, captures/arena-2026-12-04).
@@ -24754,7 +24754,7 @@ title = 815
 
 # ---- Cửa hàng của game gốc: sinh bằng tools/shops-from-docs.py, đừng sửa tay. Bắt đầu ----
 
-# Trang bị bán ở Bà Tư Hạnh và Lái Buôn (docs/app/events/15-shops.md). Chỉ số chính = giữa khoảng đo được của
+# Trang bị bán ở Thợ May Bà Tư và Lái Buôn (docs/app/events/15-shops.md). Chỉ số chính = giữa khoảng đo được của
 # s2c/1190 (game gốc bốc ngẫu nhiên trong khoảng, thêm một chỉ số phụ ngẫu nhiên: ở đây cố định, không có phụ).
 # gender: 0 chỉ nam, 1 chỉ nữ (data/items.json). Không có giá bán lại: game gốc không có NPC mua lại đồ.
 

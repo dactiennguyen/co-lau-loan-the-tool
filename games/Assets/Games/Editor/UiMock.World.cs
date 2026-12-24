@@ -23,10 +23,10 @@ namespace Games.EditorTools
 
         static readonly (int type, uint id, string name, int x, int y)[] M1Places =
         {
-            (MapPlace.Npc, 102, "Hương Lão Trần Bá", 352, 608), (MapPlace.Npc, 111, "Vệ Binh Lê Dũng", 1183, 704),
-            (MapPlace.Npc, 129, "Thành Chủ Nguyễn Khang", 1488, 448), (MapPlace.Npc, 103, "Bà Tư Hạnh", 716, 640),
-            (MapPlace.Npc, 106, "Lái Buôn", 592, 448), (MapPlace.Npc, 161, "Pháp sư", 728, 544),
-            (MapPlace.Npc, 104, "Ngọc Nga", 931, 576), (MapPlace.Portal, 1010, "Cổ Phong", 50, 368),
+            (MapPlace.Npc, 102, "Già Làng Trần Bá", 352, 608), (MapPlace.Npc, 111, "Đội Trưởng Lê Dũng", 1183, 704),
+            (MapPlace.Npc, 129, "Thành Chủ Nguyễn Khang", 1488, 448), (MapPlace.Npc, 103, "Thợ May Bà Tư", 716, 640),
+            (MapPlace.Npc, 106, "Lái Buôn Hai Lộc", 592, 448), (MapPlace.Npc, 161, "Thợ Rèn Lão Thiết", 728, 544),
+            (MapPlace.Npc, 104, "Chủ Chợ Ngọc Nga", 931, 576), (MapPlace.Portal, 1010, "Cổ Phong", 50, 368),
             (MapPlace.Portal, 1013, "Lạc Cốc", 4976, 368), (MapPlace.Portal, 1015, "Vân Sơn", 4976, 688),
         };
 

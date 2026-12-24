@@ -61,7 +61,7 @@ namespace Games.EditorTools
             WorldScreen screen = app.Get<WorldScreen>();
             Transform npc = FindDeep(screen.Root, "Npc " + id) ?? throw new InvalidOperationException("Không thấy Npc " + id);
             // Chạm lần đầu chỉ chọn NPC (MapEntities.TapBody); lần hai đi qua TargetAct (xét tầm), nên mở thẳng bằng Talk như khi đã đứng cạnh.
-            Click(Find<Button>(npc, "Hit"));
+            if (FindDeep(npc, "Hit")?.GetComponent<Button>() is Button hit) Click(hit);
             if (FindDeep(screen.Root, "NpcDialog") is not Transform first || !first.gameObject.activeSelf)
             {
                 var mv = (MapView)typeof(WorldScreen).GetField("_view", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(screen);

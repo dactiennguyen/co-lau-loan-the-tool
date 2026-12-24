@@ -18,7 +18,7 @@ type SourceKey = 'shop' | 'smith' | 'open' | 'craft' | 'exchange' | 'snow'
 /** Việc được tính (`spend::Source`), theo thứ tự ghi chú trong game. */
 const SOURCES: { key: SourceKey; label: string }[] = [
   { key: 'shop', label: 'Cửa hàng' },
-  { key: 'smith', label: 'Pháp sư' },
+  { key: 'smith', label: 'Thợ Rèn' },
   { key: 'open', label: 'Mở hộp' },
   { key: 'craft', label: 'Chế tạo' },
   { key: 'exchange', label: 'Đổi Kim lấy Xu' },

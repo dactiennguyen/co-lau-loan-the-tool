@@ -34,7 +34,7 @@ namespace Games.EditorTools
             }
             SpendInfo info = part == "welfare-spend-off" ? SpendInfo.Off : new SpendInfo(soon ? SpendEventState.Upcoming : SpendEventState.Running,
                 soon ? now + day : now - 2 * day, now + 5 * day + 3_600_000, total,
-                "Tính Kim tiêu ở: Cửa hàng, Pháp sư, Mở rương, Chế tạo, Đổi Kim lấy Xu, Sự kiện Noel. Mua ở Chợ trời không tính.", rows);
+                "Tính Kim tiêu ở: Cửa hàng, Thợ Rèn, Mở rương, Chế tạo, Đổi Kim lấy Xu, Sự kiện Noel. Mua ở Chợ trời không tính.", rows);
             s.Spend.Set(info);
             AfterShot.Add(() => { s.Spend.Set(SpendInfo.Off); s.TopUp.Enabled = topUp; });
             hud.Open("welfare");

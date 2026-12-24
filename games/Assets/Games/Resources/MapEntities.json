@@ -2,9 +2,9 @@
  "npcs": [
   {
    "id": 102,
-   "name": "Hương Lão Trần Bá",
-   "sheet": 110020,
-   "portrait": 110021,
+   "name": "Già Làng Trần Bá",
+   "sheet": 110590,
+   "portrait": 110591,
    "text": "Chào mừng con đến với Thanh Khê\nNếu cần gì hãy tới tìm ta.",
    "options": [
     "Mã quà tặng",
@@ -16,9 +16,9 @@
   },
   {
    "id": 103,
-   "name": "Bà Tư Hạnh",
-   "sheet": 110030,
-   "portrait": 110031,
+   "name": "Thợ May Bà Tư",
+   "sheet": 110610,
+   "portrait": 110611,
    "text": "Nếu con cần mua trang phục hãy tới tìm ta.",
    "options": [
     "Nón",
@@ -29,9 +29,9 @@
   },
   {
    "id": 104,
-   "name": "Ngọc Nga",
-   "sheet": 110040,
-   "portrait": 110041,
+   "name": "Chủ Chợ Ngọc Nga",
+   "sheet": 110630,
+   "portrait": 110631,
    "text": "Xin chào.",
    "options": [
     "Chợ trời",
@@ -42,9 +42,9 @@
   },
   {
    "id": 106,
-   "name": "Lái Buôn",
-   "sheet": 110060,
-   "portrait": 110061,
+   "name": "Lái Buôn Hai Lộc",
+   "sheet": 110600,
+   "portrait": 110601,
    "text": "Ở chỗ ta có rất nhiều món đồ tốt.",
    "options": [
     "Vũ khí",
@@ -66,9 +66,9 @@
   },
   {
    "id": 111,
-   "name": "Vệ Binh Lê Dũng",
-   "sheet": 110330,
-   "portrait": 110331,
+   "name": "Đội Trưởng Lê Dũng",
+   "sheet": 110640,
+   "portrait": 110641,
    "text": "Ngươi muốn về doanh trại của sứ quân hay vào Đấu Trường?",
    "options": [
     "Vào doanh trại",
@@ -203,8 +203,8 @@
   {
    "id": 129,
    "name": "Thành Chủ Nguyễn Khang",
-   "sheet": 110280,
-   "portrait": 110281,
+   "sheet": 110650,
+   "portrait": 110651,
    "text": "Xin chào",
    "options": [
     "OK"
@@ -534,9 +534,9 @@
   },
   {
    "id": 161,
-   "name": "Pháp sư",
-   "sheet": 110120,
-   "portrait": 110121,
+   "name": "Thợ Rèn Lão Thiết",
+   "sheet": 110620,
+   "portrait": 110621,
    "text": "Cậu muốn ta giúp việc gì.",
    "options": [
     "Nâng cấp",

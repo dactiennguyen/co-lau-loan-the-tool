@@ -216,7 +216,7 @@ Lớp hướng dẫn (lời chào, ba màn giới thiệu, bàn tay chỉ) chạ
   `captures/evidence-newbie-guide/report.md`). Client gốc gửi **`c2s/1194` rỗng** một lần mỗi bước (cờ bit `sqa.v`);
   bản làm lại gửi gói riêng **OpenPanel `u8 bảng`** để server kiểm đúng bảng của bước. Bảng khác bước hiện tại, mở
   lại bảng cũ hay nhiệm vụ đã xong: không đổi gì.
-- Project đặt: mã nhiệm vụ 1, người giao Hương Lão Trần Bá (102). Thưởng của "Trở Về Thanh Khê" vẫn là 88 kinh
+- Project đặt: mã nhiệm vụ 1, người giao Già Làng Trần Bá (102, game gốc: Hương Lão Trần Bá). Thưởng của "Trở Về Thanh Khê" vẫn là 88 kinh
   nghiệm, 630 Xu và một vũ khí, đo ở các bản trước 1.2.0 (log 14 nick: "Xong nhiệm vụ Trở Về Thanh Khê: 88 kinh
   nghiệm, 630 …, 1 Ngư Tinh Kiếm"); bản 1.2.0 có đổi thưởng này không thì chưa đo.
 - **Còn mở:** chữ đầy đủ của bước 2, 3; server gốc trả gì sau mỗi `c2s/1194` (chưa bắt gói nhiệm vụ 1); EXP trên máy

@@ -190,7 +190,7 @@
    {
     "icon": "art:i-task",
     "title": "Làm đủ nhiệm vụ ngày",
-    "text": "Mỗi ngày nhận tối đa 3 nhiệm vụ ở Hương Lão Trần Bá, có kinh nghiệm, Xu và điểm năng động."
+    "text": "Mỗi ngày nhận tối đa 3 nhiệm vụ ở Già Làng Trần Bá, có kinh nghiệm, Xu và điểm năng động."
    },
    {
     "icon": "art:i-map",
@@ -221,7 +221,7 @@
    {
     "icon": "item:401",
     "title": "Ghép nhẫn khi còn nguyên",
-    "text": "Hai nhẫn cùng tầng, còn đầy độ bền, ghép ở Pháp sư có cơ hội lên tầng kế. Nhẫn đã đánh rồi thì không ghép được."
+    "text": "Hai nhẫn cùng tầng, còn đầy độ bền, ghép ở Thợ Rèn Lão Thiết có cơ hội lên tầng kế. Nhẫn đã đánh rồi thì không ghép được."
    },
    {
     "icon": "chess:0",
@@ -354,7 +354,7 @@
    {
     "icon": "item:18",
     "title": "Sai hệ thì đổi bằng Linh Châu",
-    "text": "Pháp sư đổi hệ trang bị chắc chắn thành công, giữ nguyên cấp cường hoá và phẩm chất."
+    "text": "Thợ Rèn Lão Thiết đổi hệ trang bị chắc chắn thành công, giữ nguyên cấp cường hoá và phẩm chất."
    },
    {
     "icon": "item:215",
@@ -405,7 +405,7 @@
    {
     "icon": "item:316",
     "title": "Khai Linh cho thú",
-    "text": "Dùng Khai Linh Đan ở Pháp sư, mục Linh thú. Mỗi lần thêm 3% một chỉ số ngẫu nhiên, tối đa +8."
+    "text": "Dùng Khai Linh Đan ở Thợ Rèn Lão Thiết, mục Linh thú. Mỗi lần thêm 3% một chỉ số ngẫu nhiên, tối đa +8."
    },
    {
     "icon": "item:317",
@@ -435,13 +435,13 @@
    },
    {
     "icon": "art:m-xu",
-    "title": "Để dành Xu cho phí Pháp sư",
+    "title": "Để dành Xu cho phí Thợ Rèn",
     "text": "Nâng cấp, Luyện đá và Chế tạo đều trả phí bằng Xu. Cấp càng cao phí càng lớn, xem phí trước khi bấm."
    },
    {
-    "icon": "npc:110020",
+    "icon": "npc:110590",
     "title": "Gom điểm năng động mỗi tuần",
-    "text": "Điểm năng động đổi được vật phẩm ở Hương Lão Trần Bá. Điểm tính lại từ thứ Hai, nhớ đổi trước khi hết tuần."
+    "text": "Điểm năng động đổi được vật phẩm ở Già Làng Trần Bá. Điểm tính lại từ thứ Hai, nhớ đổi trước khi hết tuần."
    },
    {
     "icon": "art:icon10",
@@ -573,9 +573,9 @@
     "text": "Mở thư lấy quà rồi mới xóa. Túi phải còn ô trống thì mới nhận được."
    },
    {
-    "icon": "npc:110040",
+    "icon": "npc:110630",
     "title": "Cất đồ quý vào Kho đồ",
-    "text": "Ngọc Nga ở Làng Thanh Khê giữ giúp 30 ô đồ, không mất phí."
+    "text": "Chủ Chợ Ngọc Nga ở Làng Thanh Khê giữ giúp 30 ô đồ, không mất phí."
    }
   ]
  }

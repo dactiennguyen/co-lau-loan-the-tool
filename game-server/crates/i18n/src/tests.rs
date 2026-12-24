@@ -1463,7 +1463,7 @@ fn smith_cases() -> Vec<(Box<dyn Msg>, &'static str)> {
     use SmithLine as L;
     let s = String::from;
     vec![
-        (Box::new(E::NoSmith), "Không có Pháp sư"),
+        (Box::new(E::NoSmith), "Không có Thợ Rèn"),
         (
             Box::new(E::ComeCloser { npc: s("Pháp sư") }),
             "Hãy lại gần Pháp sư",
@@ -3214,13 +3214,13 @@ fn spend_texts() {
         ),
         (
             Box::new(game_core::spend::note(&SpendRules::default())),
-            "Tính Kim tiêu ở: Cửa hàng, Pháp sư, Mở rương, Chế tạo, Đổi Kim lấy Xu, Sự kiện Noel. Mua ở Chợ trời không tính.",
+            "Tính Kim tiêu ở: Cửa hàng, Thợ Rèn, Mở rương, Chế tạo, Đổi Kim lấy Xu, Sự kiện Noel. Mua ở Chợ trời không tính.",
         ),
         (
             Box::new(game_core::spend::note(&only_shop)),
             "Tính Kim tiêu ở: Cửa hàng. Mua ở Chợ trời không tính.",
         ),
-        (Box::new(Source::Smith), "Pháp sư"),
+        (Box::new(Source::Smith), "Thợ Rèn"),
     ];
     for (msg, want) in cases {
         assert_eq!(vi(msg.as_ref()), want);

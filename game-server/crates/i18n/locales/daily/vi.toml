@@ -16,7 +16,7 @@ accepted = "Nhận nhiệm vụ hàng ngày thành công."
 cancelled = "Hủy nhiệm vụ thành công"
 # Dòng phần thưởng của gói DailyQuest (xong).
 reward_xu = "%{xu} xu"
-# Menu nhiệm vụ ngày (gói DailyMenu, NpcSay của Hương Lão Trần Bá).
+# Menu nhiệm vụ ngày (gói DailyMenu, NpcSay của Già Làng Trần Bá).
 menu = "Hôm nay con đã nhận %{taken}/%{per_day} nhiệm vụ hàng ngày."
 accept_label = "Nhận nhiệm vụ"
 complete_label = "Hoàn thành nhiệm vụ"

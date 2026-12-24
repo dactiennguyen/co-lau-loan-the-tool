@@ -174,7 +174,7 @@
      },
      {
       "head": "Mua",
-      "text": "ở Lái Buôn, Làng Thanh Khê."
+      "text": "ở Lái Buôn Hai Lộc, Làng Thanh Khê."
      }
     ]
    },
@@ -224,11 +224,11 @@
     "lines": [
      {
       "head": "Xu",
-      "text": "mua ở cửa hàng NPC và Chợ trời, trả phí Pháp sư, chế tạo, góp quân lương."
+      "text": "mua ở cửa hàng NPC và Chợ trời, trả phí Thợ Rèn, chế tạo, góp quân lương."
      },
      {
       "head": "Kim",
-      "text": "dùng cho cửa hàng Kim, Nâng cấp [Cẩn thận], đổi ra Xu ở Hương Lão Trần Bá."
+      "text": "dùng cho cửa hàng Kim, Nâng cấp [Cẩn thận], đổi ra Xu ở Già Làng Trần Bá."
      },
      {
       "head": "Thanh Vàng",
@@ -258,7 +258,7 @@
    {
     "name": "Nhiệm vụ",
     "icon": "art:i-task",
-    "intro": "Nhiệm vụ chính dẫn bạn qua từng bản đồ. Nhiệm vụ ngày nhận ở Hương Lão Trần Bá.",
+    "intro": "Nhiệm vụ chính dẫn bạn qua từng bản đồ. Nhiệm vụ ngày nhận ở Già Làng Trần Bá.",
     "lines": [
      {
       "head": "Nhiệm vụ chính",
@@ -561,7 +561,7 @@
     "lines": [
      {
       "head": "Khai Linh",
-      "text": "ở Pháp sư: mỗi Khai Linh Đan thêm 3% một chỉ số ngẫu nhiên, tối đa +8."
+      "text": "ở Thợ Rèn Lão Thiết: mỗi Khai Linh Đan thêm 3% một chỉ số ngẫu nhiên, tối đa +8."
      },
      {
       "head": "Tẩy Linh",
@@ -576,7 +576,7 @@
     "lines": [
      {
       "head": "Chế cánh",
-      "text": "ở Pháp sư, từ Lông Vũ hoặc Vuốt Quỷ, Kim Thạch và Huyết Thạch."
+      "text": "ở Thợ Rèn Lão Thiết, từ Lông Vũ hoặc Vuốt Quỷ, Kim Thạch và Huyết Thạch."
      },
      {
       "head": "Nâng cấp",
@@ -635,7 +635,7 @@
    {
     "name": "Cường hoá",
     "icon": "art:i-forge",
-    "intro": "Gặp Pháp sư ở Làng Thanh Khê, chọn Nâng cấp.",
+    "intro": "Gặp Thợ Rèn Lão Thiết ở Làng Thanh Khê, chọn Nâng cấp.",
     "lines": [
      {
       "head": "Trần",
@@ -700,7 +700,7 @@
    {
     "name": "Chế tạo",
     "icon": "item:221",
-    "intro": "Pháp sư chế trang bị từ Da, Quặng, Gỗ và Linh Thạch.",
+    "intro": "Thợ Rèn Lão Thiết chế trang bị từ Da, Quặng, Gỗ và Linh Thạch.",
     "lines": [
      {
       "head": "Bậc I đến IV",
@@ -790,7 +790,7 @@
    {
     "name": "Đấu Trường",
     "icon": "art:i-loidai",
-    "intro": "Vào qua Vệ Binh Lê Dũng ở Làng Thanh Khê.",
+    "intro": "Vào qua Đội Trưởng Lê Dũng ở Làng Thanh Khê.",
     "lines": [
      {
       "head": "Khiêu chiến",
@@ -864,12 +864,12 @@
    },
    {
     "name": "Kho đồ",
-    "icon": "npc:110040",
-    "intro": "Ngọc Nga ở Làng Thanh Khê giữ giúp 30 ô.",
+    "icon": "npc:110630",
+    "intro": "Chủ Chợ Ngọc Nga ở Làng Thanh Khê giữ giúp 30 ô.",
     "lines": [
      {
       "head": "Cất và lấy",
-      "text": "phải đứng cạnh Ngọc Nga."
+      "text": "phải đứng cạnh Chủ Chợ Ngọc Nga."
      },
      {
       "head": "Đồ đang mặc",
@@ -896,7 +896,7 @@
      },
      {
       "head": "Mã quà tặng",
-      "text": "nhập ở mục Phúc lợi hoặc ở Hương Lão Trần Bá."
+      "text": "nhập ở mục Phúc lợi hoặc ở Già Làng Trần Bá."
      }
     ]
    },
