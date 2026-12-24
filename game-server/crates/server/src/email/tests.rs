@@ -416,9 +416,33 @@ fn mails_fill_every_slot() {
     let mails = [
         ("code", code_mail("a@b.c", "tester_01", "482915")),
         ("test", test_mail("a@b.c")),
+        (
+            "verify",
+            crate::verify::code_mail("a@b.c", "tester_01", "482915", 15),
+        ),
+        (
+            "change",
+            crate::verify::change_mail("a@b.c", "tester_01", "482915", 15),
+        ),
+        (
+            "change-old",
+            crate::verify::change_old_mail("a@b.c", "tester_01", "moi@gmail.com", "482915", 15),
+        ),
+        (
+            "changed",
+            crate::verify::changed_mail("a@b.c", "tester_01", "moi@gmail.com"),
+        ),
+        (
+            "pin",
+            crate::verify::pin_mail("a@b.c", "tester_01", "TuAnh", "482915", 15),
+        ),
     ];
     for (name, m) in &mails {
         assert!(!m.html.contains("{{"), "{name}: còn chỗ chưa thay");
+        assert!(
+            m.html.contains("Mười hai sứ quân, một cõi giang sơn"),
+            "{name}: thiếu khẩu hiệu"
+        );
         if let Ok(dir) = std::env::var("MAIL_PREVIEW_DIR") {
             std::fs::write(format!("{dir}/{name}.html"), &m.html).unwrap();
         }

@@ -95,6 +95,8 @@ pub enum RecoverMail {
     Subject,
     /// Tên game ở đầu và cuối thư.
     Brand,
+    /// Khẩu hiệu dưới tên game ở đầu thư (như web).
+    Tagline,
     /// Dòng ẩn mà hộp thư hiện ngay sau tiêu đề.
     Preheader {
         code: String,
@@ -122,6 +124,7 @@ impl Msg for RecoverMail {
         match self {
             Self::Subject => "recover.mail.subject",
             Self::Brand => "recover.mail.brand",
+            Self::Tagline => "recover.mail.tagline",
             Self::Preheader { .. } => "recover.mail.preheader",
             Self::Heading => "recover.mail.heading",
             Self::Greeting { .. } => "recover.mail.greeting",

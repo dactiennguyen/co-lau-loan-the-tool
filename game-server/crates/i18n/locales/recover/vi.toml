@@ -24,6 +24,7 @@ test_to_invalid = "Địa chỉ nhận thư thử không hợp lệ"
 [recover.mail]
 subject = "Mã đặt lại mật khẩu Thập Nhị Sứ Quân"
 brand = "Thập Nhị Sứ Quân"
+tagline = "Mười hai sứ quân, một cõi giang sơn"
 preheader = "Mã của bạn: %{code}, dùng được trong %{minutes} phút."
 heading = "Đặt lại mật khẩu"
 greeting = "Chào %{username},"

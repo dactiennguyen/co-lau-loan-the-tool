@@ -38,7 +38,8 @@ pub struct OutMail {
     pub html: String,
 }
 
-/// Khung HTML chung của mọi thư: `{{subject}}`, `{{preheader}}`, `{{brand}}`, `{{heading}}`, `{{content}}`, `{{footer}}`.
+/// Khung HTML chung của mọi thư: `{{subject}}`, `{{preheader}}`, `{{brand}}`, `{{tagline}}`, `{{heading}}`, `{{content}}`,
+/// `{{footer}}`. Màu theo bảng màu của web (web/CONCEPT.md): đầu thư xanh núi đêm chữ vàng đồng, nền giấy dó, gạch son dưới tiêu đề.
 const MAIL_HTML: &str = include_str!("email/mail.html");
 
 /// Một khối trong thân thư.
@@ -65,6 +66,7 @@ impl OutMail {
     /// rồi tên game và dòng cuối thư.
     pub fn letter(to: &str, letter: Letter) -> Self {
         let brand = game_i18n::vi(&RecoverMail::Brand);
+        let tagline = game_i18n::vi(&RecoverMail::Tagline);
         let footer = game_i18n::vi(&RecoverMail::Footer);
         let mut text: Vec<String> = letter
             .blocks
@@ -81,6 +83,7 @@ impl OutMail {
                 ("subject", &escape(&letter.subject)),
                 ("preheader", &escape(&letter.preheader)),
                 ("brand", &escape(&brand)),
+                ("tagline", &escape(&tagline)),
                 ("heading", &escape(&letter.heading)),
                 ("content", &content),
                 ("footer", &escape(&footer)),
@@ -103,10 +106,10 @@ fn block_html(b: &Block) -> String {
         ),
         Block::Code(code) => format!(
             "<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" \
-             style=\"margin:4px 0 20px;\"><tr><td align=\"center\" bgcolor=\"#fff6dc\" style=\"background-color:#fff6dc;\
-             border:2px dashed #f5b942;border-radius:12px;padding:16px 8px 16px 18px;\
+             style=\"margin:6px 0 22px;\"><tr><td align=\"center\" bgcolor=\"#091c1e\" style=\"background-color:#091c1e;\
+             border:2px solid #f2b23a;border-radius:12px;padding:18px 8px 18px 18px;\
              font-family:'Courier New',Courier,monospace;font-size:34px;line-height:40px;font-weight:bold;\
-             letter-spacing:10px;color:#1b1530;\">{}</td></tr></table>\n",
+             letter-spacing:10px;color:#fbcd62;\">{}</td></tr></table>\n",
             escape(code)
         ),
     }
