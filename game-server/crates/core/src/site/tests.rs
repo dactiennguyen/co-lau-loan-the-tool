@@ -23,15 +23,17 @@ fn without_a_site_section_everything_is_open_and_nothing_is_announced() {
 }
 
 #[test]
-fn the_world_announces_the_open_beta_and_names_the_community_links() {
+fn before_the_opening_the_world_only_announces_the_open_beta() {
     let r = Catalog::builtin().site;
-    assert!(r.login && r.register && r.downloads);
+    // Trước ngày mở cửa web chỉ hiện hộp thông báo: đăng nhập, đăng ký, nút tải và kênh cộng đồng tắt.
+    assert!(!r.login && !r.register && !r.downloads);
     assert_eq!(r.notice(), Some(("OPEN BETA", "Mở cửa lúc 12h ngày 27/12")));
-    assert!(r.zalo_show && r.zalo_url.starts_with("https://zalo.me/"));
-    assert!(r.facebook_show && r.facebook_url.starts_with("https://www.facebook.com/"));
-    // Telegram chưa có link: kênh hiện trên web với chữ "Sắp ra mắt" tới khi quản trị điền.
-    assert!(r.telegram_show && r.telegram_url.is_empty());
-    // Link tải để trống: nút tải trên web ghi "Sắp ra mắt" tới khi quản trị điền.
+    assert!(!r.zalo_show && !r.facebook_show && !r.telegram_show);
+    // Link cộng đồng vẫn điền sẵn: quản trị bật kênh là có link ngay.
+    assert!(r.zalo_url.starts_with("https://zalo.me/"));
+    assert!(r.facebook_url.starts_with("https://www.facebook.com/"));
+    assert!(r.telegram_url.is_empty());
+    // Link tải để trống: bật lại nút tải thì nút ghi "Sắp ra mắt" tới khi quản trị điền.
     for url in [&r.android_url, &r.ios_url, &r.pc_url, &r.mac_url] {
         assert!(url.is_empty());
     }

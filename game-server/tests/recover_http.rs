@@ -115,10 +115,20 @@ async fn start(per_min: u32) -> (SocketAddr, Shared, Arc<Fake>) {
     start_at(per_min, game_core::common::time::now_ms).await
 }
 
+/// Catalog của world.toml với đăng nhập, đăng ký trên web bật (world.toml tắt tới ngày mở cửa).
+fn open_web() -> game_core::data::Catalog {
+    let mut cat = game_core::data::Catalog::builtin();
+    cat.site.login = true;
+    cat.site.register = true;
+    cat
+}
+
 /// Như `start`, server dùng đồng hồ `clock`.
 async fn start_at(per_min: u32, clock: fn() -> u64) -> (SocketAddr, Shared, Arc<Fake>) {
     let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
-    let shared = Shared::new(store).with_clock(clock);
+    let shared = Shared::new(store)
+        .with_catalog(open_web())
+        .with_clock(clock);
     let fake = Arc::new(Fake::default());
     shared.email.set_sender(fake.clone());
     let form = RegisterForm {

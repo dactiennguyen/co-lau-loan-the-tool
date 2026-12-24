@@ -14,16 +14,19 @@ Luật thuần ở `crates/core/src/site/` (`config.rs` khoá `[site]` và kiể
 
 | Khoá | world.toml | Nghĩa |
 |---|---|---|
-| `login` | `true` | `false`: trang web ẩn Đăng nhập, `POST /account/login` trả 403 "Đăng nhập trên web đang tạm đóng". Phiên đã đăng nhập vẫn dùng tới khi hết hạn (xem tài khoản, đổi mật khẩu). Đăng nhập trong game không đổi |
-| `register` | `true` | `false`: trang web ẩn Đăng ký, `POST /account/register` trả 403 "Đăng ký trên web đang tạm đóng". Đăng ký trong game không theo công tắc này (chặn đăng ký trong game: [register-guard.md](register-guard.md)) |
-| `downloads` | `true` | `false`: trang web ẩn mọi nút tải game; phần Tải game cuối trang chủ chỉ còn lời báo tạm đóng |
+| `login` | `false` | `false`: trang web ẩn Đăng nhập, `POST /account/login` trả 403 "Đăng nhập trên web đang tạm đóng". Phiên đã đăng nhập vẫn dùng tới khi hết hạn (xem tài khoản, đổi mật khẩu). Đăng nhập trong game không đổi |
+| `register` | `false` | `false`: trang web ẩn Đăng ký, `POST /account/register` trả 403 "Đăng ký trên web đang tạm đóng". Đăng ký trong game không theo công tắc này (chặn đăng ký trong game: [register-guard.md](register-guard.md)) |
+| `downloads` | `false` | `false`: trang web ẩn mọi nút tải game; phần Tải game cuối trang chủ chỉ còn lời báo tạm đóng |
 | `android_url`, `ios_url`, `pc_url`, `mac_url` | trống | Link nút tải của từng nền tảng. Trống: nút đó ghi "Sắp ra mắt" và không bấm được. Trang web không còn lấy link tải từ biến `NEXT_PUBLIC_*` lúc build |
-| `zalo_show`, `facebook_show`, `telegram_show` | `true` | `false`: trang web không hiện kênh đó ở đâu cả (thanh Cộng đồng ghim, chân trang, nút "Vào nhóm Zalo") |
+| `zalo_show`, `facebook_show`, `telegram_show` | `false` | `false`: trang web không hiện kênh đó ở đâu cả (thanh Cộng đồng ghim, chân trang, nút "Vào nhóm Zalo") |
 | `zalo_url`, `facebook_url`, `telegram_url` | link nhóm Zalo và trang Facebook của game; Telegram trống | Trống: kênh vẫn hiện nhưng mờ đi, ghi "Sắp ra mắt", không bấm được (trên điện thoại bấm vào thì hiện dòng "… sắp ra mắt"). Nút "Vào nhóm Zalo" (hộp thông báo, sau khi đăng ký, trang quên mật khẩu) và danh sách liên hệ của trang chính sách chỉ dùng kênh đã có link |
 | `notice_show` | `true` | Hiện hộp thông báo (modal) khi người chơi vào trang chủ |
 | `notice_title` | `OPEN BETA` | Tiêu đề lớn của hộp, tối đa 60 ký tự. Trống hay chỉ có khoảng trắng thì hộp không hiện |
 | `notice_text` | `Mở cửa lúc 12h ngày 27/12` | Lời dưới tiêu đề: một đoạn, tối đa 300 ký tự; trống được |
 | `notice_url` | trống | Nút chính của hộp ("Xem chi tiết") mở link này ở tab mới. Trống: nút chính là "Vào nhóm Zalo" khi nhóm đang hiện và có link, không thì hộp chỉ có nút Đóng |
+
+Trước ngày mở cửa (24/12, chủ game) world.toml tắt đăng nhập, đăng ký, nút tải và cả ba kênh cộng đồng: web production chạy lần đầu
+chỉ hiện hộp thông báo. Mở lại ở trang quản trị. Dev đã lưu bản riêng của khoá `site` (vẫn mở hết).
 
 Không khai `[site]` (bản test): mọi thứ mở, mọi link trống, không có thông báo.
 

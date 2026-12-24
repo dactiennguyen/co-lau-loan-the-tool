@@ -133,9 +133,17 @@ async fn register(shared: &Shared, username: &str, email: &str) {
         .unwrap();
 }
 
+/// Catalog của world.toml với đăng nhập, đăng ký trên web bật (world.toml tắt tới ngày mở cửa).
+fn open_web() -> game_core::data::Catalog {
+    let mut cat = game_core::data::Catalog::builtin();
+    cat.site.login = true;
+    cat.site.register = true;
+    cat
+}
+
 async fn start() -> (SocketAddr, Shared, Arc<Fake>, String) {
     let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
-    let shared = Shared::new(store);
+    let shared = Shared::new(store).with_catalog(open_web());
     let fake = Arc::new(Fake::default());
     shared.email.set_sender(fake.clone());
     register(&shared, "tester_01", "nguyenvanan@gmail.com").await;
