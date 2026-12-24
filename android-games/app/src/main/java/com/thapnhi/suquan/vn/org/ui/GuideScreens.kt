@@ -37,7 +37,7 @@ import com.thapnhi.suquan.vn.org.data.Topic
 import kotlinx.coroutines.launch
 import java.util.Calendar
 
-private const val PRIVACY_PAGE = "https://anhhungloanthe.com/chinh-sach-rieng-tu/cam-nang"
+private const val PRIVACY_PAGE = "https://thapnhisuquan.com/chinh-sach-rieng-tu/cam-nang"
 
 @Composable
 fun GuideScreen(content: Content, go: Navigator, tabs: @Composable () -> Unit) =

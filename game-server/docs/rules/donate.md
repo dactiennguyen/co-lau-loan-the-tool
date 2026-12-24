@@ -208,7 +208,7 @@ Khoá của biến môi trường (dự phòng khi trang quản trị chưa đ�
 Actions → file `donate-secret` gửi kèm lần deploy →
 `deploy-vps.sh` (`set_donate_secret`) ghi vào `.env` của môi trường (không in giá trị; secret trống thì giữ giá trị đang
 có) → `docker-compose.yml` chuyển vào container. Đăng ký webhook ở SieuThiCode trỏ vào
-`https://anhhungloanthe.com/api/v1/donate/webhook/sieuthicode`, header `signature` = khoá đang dùng.
+`https://thapnhisuquan.com/api/v1/donate/webhook/sieuthicode`, header `signature` = khoá đang dùng.
 
 ## Trang web
 

@@ -470,7 +470,7 @@ async fn an_account_that_must_verify_its_gmail_is_held_back_like_with_a_password
     // Bật bắt buộc xác minh Gmail sau khi máy đã có mã.
     shared.email.set_sender(Arc::new(NoMail));
     let key = game_server::email::KeyChange::Set("re_test_123456789".into());
-    game_server::email::set_settings(&shared, true, "no-reply@anhhungloanthe.com", key, "admin")
+    game_server::email::set_settings(&shared, true, "no-reply@thapnhisuquan.com", key, "admin")
         .await
         .unwrap();
     let rules = game_core::verify::VerifyRules {

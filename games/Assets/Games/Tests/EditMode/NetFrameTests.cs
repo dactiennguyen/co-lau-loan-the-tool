@@ -85,10 +85,10 @@ namespace Games.Tests
         [Test]
         public void ServerUriParsesTcpAndDefaults()
         {
-            ServerUri u = ServerUri.Parse("tcp://game-dev.anhhungloanthe.com:17777");
-            Assert.AreEqual("game-dev.anhhungloanthe.com", u.Host);
+            ServerUri u = ServerUri.Parse("tcp://game-dev.thapnhisuquan.com:17777");
+            Assert.AreEqual("game-dev.thapnhisuquan.com", u.Host);
             Assert.AreEqual(17777, u.Port);
-            Assert.AreEqual("tcp://game-dev.anhhungloanthe.com:17777", u.ToString());
+            Assert.AreEqual("tcp://game-dev.thapnhisuquan.com:17777", u.ToString());
             Assert.AreEqual(7777, ServerUri.Parse("127.0.0.1").Port);
             Assert.AreEqual(7777, ServerUri.Parse("tcp://localhost").Port);
             Assert.IsFalse(ServerUri.TryParse("wss://x.com", out _, out string why));

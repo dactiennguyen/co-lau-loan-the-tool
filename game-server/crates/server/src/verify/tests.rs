@@ -55,7 +55,7 @@ async fn register(shared: &Shared, user: &str, email: &str) {
 
 async fn email_on(shared: &Shared, on: bool) {
     let key = KeyChange::Set("re_test_123456789".into());
-    crate::email::set_settings(shared, on, "no-reply@anhhungloanthe.com", key, "admin")
+    crate::email::set_settings(shared, on, "no-reply@thapnhisuquan.com", key, "admin")
         .await
         .unwrap();
 }

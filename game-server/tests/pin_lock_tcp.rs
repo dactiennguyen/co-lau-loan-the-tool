@@ -270,7 +270,7 @@ async fn lock_flow(store: Arc<dyn Store>, tag: &str) {
     let mails = Arc::new(Fake::default());
     shared.email.set_sender(mails.clone());
     let key = KeyChange::Set("re_test_123456789".into());
-    email::set_settings(&shared, true, "no-reply@anhhungloanthe.com", key, "admin")
+    email::set_settings(&shared, true, "no-reply@thapnhisuquan.com", key, "admin")
         .await
         .unwrap();
     // Gmail xác minh sau khi đặt mã: có thể là của người lấy được mật khẩu, nên không gửi mã.

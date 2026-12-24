@@ -224,13 +224,13 @@ untrusted clients"). Đã thử với `caddy:2` (v2.11.9) trên máy: gửi `X-F
 
 | | Cổng trong container | Cổng ra máy (`PUBLIC_BIND_IP`, mặc định 127.0.0.1) | Caddy |
 |---|---|---|---|
-| production | 7781 | 7781 | `anhhungloanthe.com/api/*` → `127.0.0.1:7781`, còn lại → web 3000 |
-| development | 7781 | 17781 | `dev.anhhungloanthe.com/api/*` → `127.0.0.1:17781`, còn lại → web 13000 |
+| production | 7781 | 7781 | `thapnhisuquan.com/api/*` → `127.0.0.1:7781`, còn lại → web 3000 |
+| development | 7781 | 17781 | `dev.thapnhisuquan.com/api/*` → `127.0.0.1:17781`, còn lại → web 13000 |
 
 - `deploy-vps.sh` đặt `GAME_PUBLIC_PORT` + `PUBLIC_BIND_IP=127.0.0.1` cho mỗi môi trường và sinh
   `GAME_PUBLIC_SESSION_SECRET` trên máy chủ khi `.env` chưa có (như `GAME_ADMIN_JWT_SECRET`); khoá không đi qua CI hay
   git.
-- Caddy chỉ cập nhật ở lần deploy production: `dev.anhhungloanthe.com/api/*` chỉ chạy sau lần chạy production kế tiếp.
+- Caddy chỉ cập nhật ở lần deploy production: `dev.thapnhisuquan.com/api/*` chỉ chạy sau lần chạy production kế tiếp.
 - Web (Next) không gọi server qua code: trình duyệt gọi `/api/...` cùng tên miền. Trên máy chủ Caddy chuyển thẳng tới
   server; khi chạy `npm run dev`, `next.config.ts` chuyển `/api/:path*` tới `PUBLIC_API_UPSTREAM` (mặc định
   `http://127.0.0.1:7781` khi dev; build production chỉ chuyển khi đặt biến, compose đặt `http://game-server:7781`).
@@ -270,7 +270,7 @@ bật (cookie Secure; 10 lần sai/15 phút mỗi IP))`.
 ## Việc còn lại
 
 - **Captcha cho đăng ký và đăng nhập** (Cloudflare Turnstile): tạo widget trên Cloudflare (Turnstile › Add site, tên
-  miền `anhhungloanthe.com`, `dev.anhhungloanthe.com`, `localhost`), lấy site key (biến `NEXT_PUBLIC_TURNSTILE_SITE_KEY`
+  miền `thapnhisuquan.com`, `dev.thapnhisuquan.com`, `localhost`), lấy site key (biến `NEXT_PUBLIC_TURNSTILE_SITE_KEY`
   của web, nhúng lúc build) và secret key (secret của repo, `deploy-vps.sh` ghi vào `.env` thành
   `GAME_PUBLIC_TURNSTILE_SECRET`); server gọi `siteverify` trước khi băm mật khẩu, thiếu khoá thì bỏ qua như bây giờ.
 - **Xem lại giới hạn** khi có số liệu thật: 10 request/phút, 10 lần sai/15 phút, 3 đăng ký/giờ mỗi IP có quá chặt với

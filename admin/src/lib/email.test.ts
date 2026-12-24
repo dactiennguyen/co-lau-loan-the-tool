@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { SENDER_EXAMPLE, inactiveReason, isAddress, keyProblem, senderProblem } from './email.ts'
 
 test('địa chỉ gửi: hai dạng Resend nhận', () => {
-  for (const ok of ['no-reply@anhhungloanthe.com', SENDER_EXAMPLE, '  Game <a@b.vn>  ', 'Hai Tên <x@y.z>']) {
+  for (const ok of ['no-reply@thapnhisuquan.com', SENDER_EXAMPLE, '  Game <a@b.vn>  ', 'Hai Tên <x@y.z>']) {
     assert.equal(senderProblem(ok), null, ok)
   }
   for (const bad of ['', '   ', 'no-reply', 'no-reply@', '@a.com', 'a@b', 'a@.com', 'a@b.', 'a b@c.com', 'a@b@c.com', '<a@b.com>', ' <a@b.com>', 'Tên <a@b.com', 'Tên <a@b.com> x', 'Tên <a b@c.com>', 'á@b.com', 'a@b.com,c@d.com', 'x'.repeat(195) + '@b.com']) {

@@ -139,7 +139,7 @@ test('tabProblems: đợt khuyến mại và mốc tích luỹ báo đúng tab',
 test('chữ: tên chủ tài khoản, tiền, gốc trang web', () => {
   assert.equal(bankName('Nguyễn Văn Đức'), 'NGUYEN VAN DUC')
   assert.equal(vnd(50_000), '50.000 đ')
-  assert.equal(webOrigin('admin.anhhungloanthe.com'), 'https://anhhungloanthe.com')
-  assert.equal(webOrigin('admin-dev.anhhungloanthe.com'), 'https://dev.anhhungloanthe.com')
+  assert.equal(webOrigin('admin.thapnhisuquan.com'), 'https://thapnhisuquan.com')
+  assert.equal(webOrigin('admin-dev.thapnhisuquan.com'), 'https://dev.thapnhisuquan.com')
   assert.equal(webOrigin('localhost'), null)
 })

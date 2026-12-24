@@ -92,8 +92,8 @@ Workflow `.github/workflows/game-server.yml` ("Game Server" trong tab Actions) c
 request có đổi `game-server/`, `admin/`, `web/`, `deploy/`, `Dockerfile`, `.dockerignore`, `docker-compose*.yml`; chạy
 tay được.
 
-**Push lên `main` chỉ lên môi trường development** (`dev.anhhungloanthe.com`, `admin-dev.`, cổng game 17777).
-**Production** (`anhhungloanthe.com`, `admin.`, cổng game 7777) chỉ lên khi chạy tay: Actions › Game Server › Run
+**Push lên `main` chỉ lên môi trường development** (`dev.thapnhisuquan.com`, `admin-dev.`, cổng game 17777).
+**Production** (`thapnhisuquan.com`, `admin.`, cổng game 7777) chỉ lên khi chạy tay: Actions › Game Server › Run
 workflow, chọn nhánh `main`, `environment` = `production`. Thường làm: push, thử trên dev, rồi chạy production.
 
 | Job | Làm gì |
@@ -149,10 +149,10 @@ Tên miền (`deploy/Caddyfile`; mỗi tên cần bản ghi A trỏ về máy ch
 
 | Tên miền | Môi trường | Vào |
 |---|---|---|
-| `anhhungloanthe.com` (`www.` chuyển hướng về đây) | production | web, cổng 3000; `/api/*` vào API công khai, cổng 7781 |
-| `admin.anhhungloanthe.com` | production | trang quản trị, cổng 7780 |
-| `dev.anhhungloanthe.com` | development | web, cổng 13000 (header `X-Robots-Tag: noindex`); `/api/*` vào cổng 17781 |
-| `admin-dev.anhhungloanthe.com` | development | trang quản trị, cổng 17780 |
+| `thapnhisuquan.com` (`www.` chuyển hướng về đây) | production | web, cổng 3000; `/api/*` vào API công khai, cổng 7781 |
+| `admin.thapnhisuquan.com` | production | trang quản trị, cổng 7780 |
+| `dev.thapnhisuquan.com` | development | web, cổng 13000 (header `X-Robots-Tag: noindex`); `/api/*` vào cổng 17781 |
+| `admin-dev.thapnhisuquan.com` | development | trang quản trị, cổng 17780 |
 
 ### Server
 

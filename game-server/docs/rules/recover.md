@@ -3,7 +3,7 @@
 Người chơi quên mật khẩu tự lấy lại trên trang web (`/quen-mat-khau`): nhập tên tài khoản, nhận mã 6 số ở Gmail đã khai lúc
 đăng ký, nhập mã cùng mật khẩu mới. Game gốc không có; chủ game chọn (12/12), gửi thư qua [Resend](https://resend.com).
 Chữ "Quên mật khẩu?" ở màn Đăng nhập trong game mở trang này (`NetConfig.WebBase + ForgotPath`: bản production mở
-`https://anhhungloanthe.com/quen-mat-khau`, bản dev và Editor mở `https://dev.anhhungloanthe.com/quen-mat-khau`).
+`https://thapnhisuquan.com/quen-mat-khau`, bản dev và Editor mở `https://dev.thapnhisuquan.com/quen-mat-khau`).
 
 Code: luật ở `crates/core/src/recover/` (mã, hạn, giới hạn, che email, kiểm cấu hình), gửi thư và cấu hình ở
 `crates/server/src/email.rs`, API web ở `crates/public/src/recover.rs` ([public-api.md](public-api.md#quên-mật-khẩu)), trang

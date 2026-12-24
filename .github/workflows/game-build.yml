@@ -24,7 +24,7 @@ env:
   ARTIFACT: ThapNhiSuQuan
   # Hậu tố tên file và server theo flavor (biến GAME_SERVER_URI_PRODUCTION / GAME_SERVER_URI_DEV của repo).
   SUFFIX: ${{ inputs.flavor == 'dev' && '-Dev' || '' }}
-  SERVER_URI: ${{ inputs.flavor == 'dev' && (vars.GAME_SERVER_URI_DEV || 'tcp://game-dev.anhhungloanthe.com:17777') || (vars.GAME_SERVER_URI_PRODUCTION || 'tcp://game.anhhungloanthe.com:7777') }}
+  SERVER_URI: ${{ inputs.flavor == 'dev' && (vars.GAME_SERVER_URI_DEV || 'tcp://game-dev.thapnhisuquan.com:17777') || (vars.GAME_SERVER_URI_PRODUCTION || 'tcp://game.thapnhisuquan.com:7777') }}
 
 jobs:
   build:

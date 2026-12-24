@@ -31,16 +31,16 @@ fn api_key_and_sender_are_checked() {
     );
     assert_eq!(api_key_hint("re_123456789abc"), "9abc");
 
-    assert!(check_from("no-reply@anhhungloanthe.com").is_ok());
-    assert!(check_from("Thập Nhị Sứ Quân <no-reply@anhhungloanthe.com>").is_ok());
+    assert!(check_from("no-reply@thapnhisuquan.com").is_ok());
+    assert!(check_from("Thập Nhị Sứ Quân <no-reply@thapnhisuquan.com>").is_ok());
     for bad in [
         "",
         "no-reply",
-        "<no-reply@anhhungloanthe.com>",
+        "<no-reply@thapnhisuquan.com>",
         "Tên <no-reply>",
         "a@b@c.com",
-        "a@anhhungloanthe.",
-        "Tên no-reply@anhhungloanthe.com",
+        "a@thapnhisuquan.",
+        "Tên no-reply@thapnhisuquan.com",
     ] {
         assert_eq!(check_from(bad), Err(RecoverError::FromInvalid), "{bad}");
     }

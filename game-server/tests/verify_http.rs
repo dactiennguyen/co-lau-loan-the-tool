@@ -174,7 +174,7 @@ async fn mail_on(shared: &Shared) {
     email::set_settings(
         shared,
         true,
-        "Thập Nhị Sứ Quân <no-reply@anhhungloanthe.com>",
+        "Thập Nhị Sứ Quân <no-reply@thapnhisuquan.com>",
         KeyChange::Set("re_test_123456789".into()),
         "admin",
     )

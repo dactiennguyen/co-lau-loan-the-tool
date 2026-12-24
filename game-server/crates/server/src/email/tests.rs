@@ -54,7 +54,7 @@ impl Fake {
 }
 
 const KEY: &str = "re_test_123456789";
-const FROM: &str = "Thập Nhị Sứ Quân <no-reply@anhhungloanthe.com>";
+const FROM: &str = "Thập Nhị Sứ Quân <no-reply@thapnhisuquan.com>";
 
 async fn setup(email: &str) -> (Shared, Arc<Fake>) {
     let store: Arc<dyn Store> = Arc::new(MemoryStore::default());

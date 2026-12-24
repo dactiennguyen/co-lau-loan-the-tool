@@ -100,7 +100,7 @@ namespace Games.Tests
             Assert.AreNotEqual(id, DeviceMachine.HashId("5f2a9c1b7e3d4a61"));
             Assert.IsFalse(id.Contains("5f2a9c1b7e3d4a60"));
             // Cố định: đổi muối hay cách băm thì mọi máy thành máy mới trong trang quản trị.
-            Assert.AreEqual(Sha256Hex("anhhungloanthe-device:5f2a9c1b7e3d4a60").Substring(0, 32), id);
+            Assert.AreEqual(Sha256Hex("thapnhisuquan-device:5f2a9c1b7e3d4a60").Substring(0, 32), id);
             Assert.AreEqual("", DeviceMachine.HashId(null));
             Assert.AreEqual("", DeviceMachine.HashId(" "));
             Assert.AreEqual("", DeviceMachine.HashId("n/a"));

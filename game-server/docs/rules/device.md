@@ -63,7 +63,7 @@ trước ít nhất 60 giây (`REPORT_GAP_MS`) và tối đa 30 báo cáo mỗi 
 ## Thông tin máy
 
 Mọi báo cáo kèm tên máy (`SystemInfo.deviceModel`), hệ điều hành (`SystemInfo.operatingSystem`) và **mã máy đã băm**: client tính
-SHA-256 của `"anhhungloanthe-device:" + SystemInfo.deviceUniqueIdentifier` rồi chỉ gửi 32 chữ số hex đầu (128 bit). Mã gốc không rời
+SHA-256 của `"thapnhisuquan-device:" + SystemInfo.deviceUniqueIdentifier` rồi chỉ gửi 32 chữ số hex đầu (128 bit). Mã gốc không rời
 máy, server không lưu và không tính ngược được. Đổi muối hay cách băm thì mọi máy thành máy mới trong trang quản trị
 (`DeviceMachine.HashId`, test cố định giá trị).
 

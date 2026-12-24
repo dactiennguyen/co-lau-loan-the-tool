@@ -4,7 +4,7 @@ import { isAddress, keyProblem, senderProblem } from "@/lib/email";
 import type { EmailSettings, EmailSettingsRequest } from "@/types/email";
 
 /** Tên miền coi như đã xác minh trên Resend; địa chỉ gửi tên miền khác thì thư thử bị Resend từ chối (như thật). */
-const VERIFIED = "anhhungloanthe.com";
+const VERIFIED = "thapnhisuquan.com";
 
 /** Vừa nhập key và địa chỉ gửi, chưa bật công tắc. */
 let settings: EmailSettings = {

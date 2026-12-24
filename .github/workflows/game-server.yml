@@ -5,8 +5,8 @@ name: Game Server
 #   - Backend: cargo fmt --check, clippy -D warnings, cargo test (cả test PostgreSQL, với một Postgres dịch vụ).
 #   - Admin: npm ci, npm run lint (ESLint), npm test, npm run build (tsc + vite).
 #   - Web: npm ci, npm run lint, npm run build (Next.js).
-#   - Môi trường: push lên main chỉ build và deploy bản development (dev.anhhungloanthe.com, admin-dev., cổng game
-#     17777). Production (anhhungloanthe.com, admin., cổng 7777) chỉ khi chạy tay: Actions › Game Server › Run workflow,
+#   - Môi trường: push lên main chỉ build và deploy bản development (dev.thapnhisuquan.com, admin-dev., cổng game
+#     17777). Production (thapnhisuquan.com, admin., cổng 7777) chỉ khi chạy tay: Actions › Game Server › Run workflow,
 #     chọn nhánh (thường là main) và environment = production. Chạy tay với development thì như một lần push.
 #   - Image: build tnsq-server (Dockerfile ở gốc repo) và tnsq-admin (admin/Dockerfile), mỗi image hai target, và tnsq-web
 #     (web/Dockerfile, target production cho cả hai môi trường, khác NEXT_PUBLIC_SITE_URL). Trên main chỉ build bản của
@@ -196,10 +196,10 @@ jobs:
         include:
           - { name: tnsq-server, env: production, context: ., file: Dockerfile, target: production, latest: latest }
           - { name: tnsq-admin, env: production, context: admin, file: admin/Dockerfile, target: production, latest: latest }
-          - { name: tnsq-web, env: production, context: web, file: web/Dockerfile, target: production, latest: latest, site: "https://anhhungloanthe.com" }
+          - { name: tnsq-web, env: production, context: web, file: web/Dockerfile, target: production, latest: latest, site: "https://thapnhisuquan.com" }
           - { name: tnsq-server, env: development, context: ., file: Dockerfile, target: development, latest: dev }
           - { name: tnsq-admin, env: development, context: admin, file: admin/Dockerfile, target: development, latest: dev }
-          - { name: tnsq-web, env: development, context: web, file: web/Dockerfile, target: production, latest: dev, site: "https://dev.anhhungloanthe.com", game: "https://github.com/${{ github.repository }}/releases/download/game-dev/ThapNhiSuQuan-Dev" }
+          - { name: tnsq-web, env: development, context: web, file: web/Dockerfile, target: production, latest: dev, site: "https://dev.thapnhisuquan.com", game: "https://github.com/${{ github.repository }}/releases/download/game-dev/ThapNhiSuQuan-Dev" }
     env:
       DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME || secrets.DOCKERHUB_USERNAME }}
       HAS_TOKEN: ${{ secrets.DOCKERHUB_TOKEN != '' }}
@@ -346,7 +346,7 @@ jobs:
     # reviewers cho môi trường production ở Settings › Environments.
     environment:
       name: ${{ inputs.environment || 'development' }}
-      url: ${{ (inputs.environment == 'production') && 'https://anhhungloanthe.com' || 'https://dev.anhhungloanthe.com' }}
+      url: ${{ (inputs.environment == 'production') && 'https://thapnhisuquan.com' || 'https://dev.thapnhisuquan.com' }}
     # Hai lần deploy cùng môi trường sát nhau: lần sau đợi lần trước xong, không chạy chồng.
     concurrency:
       group: deploy-vps-${{ inputs.environment || 'development' }}

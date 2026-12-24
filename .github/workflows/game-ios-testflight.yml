@@ -141,7 +141,7 @@ jobs:
           buildMethod: Games.EditorTools.CiBuild.Build
           customParameters: >-
             -flavor production
-            -serverUri ${{ vars.GAME_SERVER_URI_PRODUCTION || 'tcp://game.anhhungloanthe.com:7777' }}
+            -serverUri ${{ vars.GAME_SERVER_URI_PRODUCTION || 'tcp://game.thapnhisuquan.com:7777' }}
             -iosBuildNumber ${{ github.run_number }}
             -iosTeamId ${{ secrets.APPLE_TEAM_ID }}
             -iosProfileId ${{ steps.profile.outputs.uuid }}

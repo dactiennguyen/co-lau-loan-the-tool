@@ -11,7 +11,7 @@ Thư mục này chứa mọi thứ cần đưa lên Play Console. Từng ô ph�
 | Ảnh điện thoại | `screenshots/phone/01–08*.png` | 1080×1920 (9:16) | 2 tới 8 ảnh, mỗi ảnh tối đa 8 MB |
 | Ảnh máy tính bảng | `screenshots/tablet-10/01–08*.png` | 1440×2560 (9:16) | Từ 4 ảnh, cạnh từ 1080 px. Dùng chung cho ô 7" và 10" |
 | Chữ trên store | `descriptions.txt` | Tên 25/30, mô tả ngắn 72/80, mô tả đầy đủ 1644/4000 | 30 / 80 / 4000 ký tự |
-| Chính sách quyền riêng tư | [trang web](https://anhhungloanthe.com/chinh-sach-rieng-tu/cam-nang) | App có link ở cuối màn Hướng dẫn | Trang web công khai, và link hoặc chữ ngay trong app |
+| Chính sách quyền riêng tư | [trang web](https://thapnhisuquan.com/chinh-sach-rieng-tu/cam-nang) | App có link ở cuối màn Hướng dẫn | Trang web công khai, và link hoặc chữ ngay trong app |
 
 Thư mục `extra/` là ảnh dự phòng để thay ảnh chính, đừng tải lên cùng 8 ảnh kia.
 
@@ -19,7 +19,7 @@ Sửa mô tả thì sửa cả `descriptions.txt` và `huong-dan-dien.html`.
 
 ## 2. Việc còn thiếu trước khi nộp
 
-1. **Deploy web production.** Trang chính sách của app là https://anhhungloanthe.com/chinh-sach-rieng-tu/cam-nang, mã ở [page.tsx](../../../web/src/app/chinh-sach-rieng-tu/cam-nang/page.tsx). Deploy xong thì mở link kiểm tra rồi mới dán vào Play Console. Trang https://anhhungloanthe.com/chinh-sach-rieng-tu là của game, không dùng cho app này.
+1. **Deploy web production.** Trang chính sách của app là https://thapnhisuquan.com/chinh-sach-rieng-tu/cam-nang, mã ở [page.tsx](../../../web/src/app/chinh-sach-rieng-tu/cam-nang/page.tsx). Deploy xong thì mở link kiểm tra rồi mới dán vào Play Console. Trang https://thapnhisuquan.com/chinh-sach-rieng-tu là của game, không dùng cho app này.
 2. **Chọn email liên hệ.** Email này hiện công khai trên trang store. Muốn hiện cả trên trang chính sách thì đặt biến `NEXT_PUBLIC_CONTACT_EMAIL` của repo rồi deploy web; chưa đặt thì trang ghi nhóm Zalo và Facebook.
 3. **Giữ sẵn giấy tờ về quyền dùng hình.** App dùng hình, tên và nội dung của game. Google có thể hỏi bằng chứng là bạn được phép dùng.
 

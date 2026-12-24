@@ -12,7 +12,7 @@ namespace Games.Core.Device
     public sealed class DeviceMachine
     {
         /// <summary>Tiền tố trước mã gốc khi băm, để mã đã băm không trùng với mã của app khác băm cùng cách.</summary>
-        const string HashSalt = "anhhungloanthe-device:";
+        const string HashSalt = "thapnhisuquan-device:";
 
         public static readonly DeviceMachine Unknown = new DeviceMachine("", "", "");
 

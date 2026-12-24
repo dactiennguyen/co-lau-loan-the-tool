@@ -8,7 +8,7 @@ name: Game
 #     Android (APK, IL2CPP, ký bằng keystore riêng của game), Windows 64 bit và macOS (Mono), mỗi nền tảng hai bản:
 #     production (Online tới server Production) và dev (có dữ liệu giả, mặc định Offline để thử giao diện, đổi được sang
 #     server Dev). Server lấy theo URI (biến GAME_SERVER_URI_PRODUCTION / GAME_SERVER_URI_DEV của repo, mặc định
-#     tcp://game.anhhungloanthe.com:7777 và tcp://game-dev.anhhungloanthe.com:17777). Phiên bản 0.1.<số lần chạy>,
+#     tcp://game.thapnhisuquan.com:7777 và tcp://game-dev.thapnhisuquan.com:17777). Phiên bản 0.1.<số lần chạy>,
 #     versionCode Android = số lần chạy. Mỗi bản build cũng build dữ liệu tải sau (Addressables: các bộ ảnh lớn, nén
 #     LZMA, games/README.md mục "Dữ liệu tải sau") lên artifact content-<nền tảng>-<flavor>.
 #   - Windows: ngoài file .zip còn bộ cài ThapNhiSuQuan-Windows-Setup (NSIS chạy ngay trên runner Linux,
@@ -202,7 +202,7 @@ jobs:
           targetPlatform: iOS
           buildName: ${{ env.ARTIFACT }}
           buildMethod: Games.EditorTools.CiBuild.Build
-          customParameters: -flavor production -serverUri ${{ vars.GAME_SERVER_URI_PRODUCTION || 'tcp://game.anhhungloanthe.com:7777' }} -iosBuildNumber ${{ github.run_number }}
+          customParameters: -flavor production -serverUri ${{ vars.GAME_SERVER_URI_PRODUCTION || 'tcp://game.thapnhisuquan.com:7777' }} -iosBuildNumber ${{ github.run_number }}
           versioning: Custom
           version: ${{ env.VERSION }}
 
@@ -417,7 +417,7 @@ jobs:
             bash src/.github/scripts/upload-content.sh "$dir" "$platform" -dev
           done
 
-      # Link không đổi cho nút tải của https://dev.anhhungloanthe.com (game-server.yml, WEB_ARGS). Tag không bắt đầu bằng
+      # Link không đổi cho nút tải của https://dev.thapnhisuquan.com (game-server.yml, WEB_ARGS). Tag không bắt đầu bằng
       # game-v nên job release không xoá, Game publish không nhầm là bản để đăng.
       - name: "Release game-dev: tên file cố định"
         run: |
@@ -434,7 +434,7 @@ jobs:
             echo "Bản dev $VERSION từ commit ${GITHUB_SHA::7}, để thử với server Dev, không phải bản cho người chơi."
             echo
             echo "Mở lên mặc định Offline: ở màn Đăng nhập bấm dòng \"Chế độ\" góc dưới bên trái để đổi sang server Dev."
-            echo "Nút tải của https://dev.anhhungloanthe.com trỏ vào đây; mỗi bản mới đăng đè file cũ."
+            echo "Nút tải của https://dev.thapnhisuquan.com trỏ vào đây; mỗi bản mới đăng đè file cũ."
           } > notes.md
           if gh release view game-dev >/dev/null 2>&1; then
             gh release upload game-dev fixed/* --clobber

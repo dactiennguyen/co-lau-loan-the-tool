@@ -34,7 +34,7 @@ async fn start(required: bool) -> (std::net::SocketAddr, Shared, Arc<Fake>) {
     let fake = Arc::new(Fake::default());
     shared.email.set_sender(fake.clone());
     let key = KeyChange::Set("re_test_123456789".into());
-    email::set_settings(&shared, true, "no-reply@anhhungloanthe.com", key, "admin")
+    email::set_settings(&shared, true, "no-reply@thapnhisuquan.com", key, "admin")
         .await
         .unwrap();
     let rules = VerifyRules {

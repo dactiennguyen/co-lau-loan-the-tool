@@ -25,11 +25,11 @@ namespace Games
     public sealed class NetConfig
     {
         public const string ResourceName = "NetConfig";
-        public const string DevUri = "tcp://game-dev.anhhungloanthe.com:17777";
-        public const string ProductionUri = "tcp://game.anhhungloanthe.com:7777";
+        public const string DevUri = "tcp://game-dev.thapnhisuquan.com:17777";
+        public const string ProductionUri = "tcp://game.thapnhisuquan.com:7777";
         /// <summary>Trang web của game (deploy/Caddyfile): bản production và bản dev.</summary>
-        public const string ProductionWeb = "https://anhhungloanthe.com";
-        public const string DevWeb = "https://dev.anhhungloanthe.com";
+        public const string ProductionWeb = "https://thapnhisuquan.com";
+        public const string DevWeb = "https://dev.thapnhisuquan.com";
         /// <summary>Trang Quên mật khẩu trên web (gửi mã tới Gmail, game-server/docs/rules/recover.md).</summary>
         public const string ForgotPath = "/quen-mat-khau";
         /// <summary>Trang Tài khoản trên web: đổi Gmail (game-server/docs/rules/verify.md#trên-web).</summary>

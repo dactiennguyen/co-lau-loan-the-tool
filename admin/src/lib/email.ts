@@ -5,7 +5,7 @@
 export const SENDER_MAX = 200
 
 /** Ví dụ địa chỉ gửi (ô nhập, đoạn giải thích). */
-export const SENDER_EXAMPLE = 'Thập Nhị Sứ Quân <no-reply@anhhungloanthe.com>'
+export const SENDER_EXAMPLE = 'Thập Nhị Sứ Quân <no-reply@thapnhisuquan.com>'
 
 /** Một địa chỉ email đơn giản: `a@b.c`, ASCII thấy được, không dấu cách, không `<>",`. */
 export function isAddress(s: string): boolean {

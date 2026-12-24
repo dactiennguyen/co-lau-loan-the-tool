@@ -36,7 +36,7 @@ const RENAME: Record<number, string> = { 41: 'Xu', 42: 'Kim', 44: 'Xu' };
 // original 101.
 const WINGS = [393, 394, 395, 396, 397, 398, 734, 735, 736, 841, 842];
 const LEVEL: Record<number, number> = Object.fromEntries(WINGS.map(id => [id, 51]));
-const renameGame = (s: string) => s.replace(/Cờ Lau Loạn Thế/g, 'Thập Nhị Sứ Quân').replace(/colauloanthe\.vn/g, 'anhhungloanthe.com');
+const renameGame = (s: string) => s.replace(/Cờ Lau Loạn Thế/g, 'Thập Nhị Sứ Quân').replace(/colauloanthe\.vn/g, 'thapnhisuquan.com');
 // Descriptions with the remake's own numbers (owner's choice): Băng Kiếm costs 50/50/50 in world.toml [[craft]] 25.
 const DESC: Record<number, [from: string, to: string]> = {
   292: ['20 Băng Tâm, 30 Kim Thạch, 30 Huyết Thạch', '50 Băng Tâm, 50 Kim Thạch, 50 Huyết Thạch'],

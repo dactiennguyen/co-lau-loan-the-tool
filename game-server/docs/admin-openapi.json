@@ -17741,7 +17741,7 @@
               },
               "sender": {
                 "type": "string",
-                "example": "Thập Nhị Sứ Quân <no-reply@anhhungloanthe.com>"
+                "example": "Thập Nhị Sứ Quân <no-reply@thapnhisuquan.com>"
               },
               "sendsPerHour": {
                 "type": "integer",
@@ -27726,7 +27726,7 @@
           },
           "sender": {
             "type": "string",
-            "example": "Thập Nhị Sứ Quân <no-reply@anhhungloanthe.com>"
+            "example": "Thập Nhị Sứ Quân <no-reply@thapnhisuquan.com>"
           },
           "sendsPerHour": {
             "type": "integer",

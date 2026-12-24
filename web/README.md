@@ -35,7 +35,7 @@ Biến môi trường (đều không bắt buộc):
 | `NEXT_PUBLIC_ZALO_URL` | link nhóm Zalo (kênh cộng đồng chính); trống thì dùng link mặc định trong `src/lib/game.ts` |
 | `NEXT_PUBLIC_FACEBOOK_URL` | link trang Facebook; trống thì dùng link mặc định trong `src/lib/game.ts` |
 | `NEXT_PUBLIC_CONTACT_EMAIL` | email liên hệ trên trang `/chinh-sach-rieng-tu` và `/chinh-sach-rieng-tu/cam-nang` (chính sách của app Cẩm nang, link trên Google Play); trống thì trang chỉ ghi các kênh cộng đồng có link |
-| `NEXT_PUBLIC_SITE_URL` | địa chỉ trang (ví dụ `https://anhhungloanthe.com`), để ảnh chia sẻ Open Graph có URL tuyệt đối |
+| `NEXT_PUBLIC_SITE_URL` | địa chỉ trang (ví dụ `https://thapnhisuquan.com`), để ảnh chia sẻ Open Graph có URL tuyệt đối |
 | `PUBLIC_API_UPSTREAM` | nơi `next.config.ts` chuyển `/api/:path*` tới (API công khai của game-server). `npm run dev` mặc định `http://127.0.0.1:7781`; bản build chỉ chuyển khi đặt biến lúc build (trên máy chủ Caddy chuyển `/api/*` thẳng tới server, không qua Next) |
 
 Nút tải chưa có link thì ghi "Sắp ra mắt" và không bấm được; ô mạng xã hội chưa có link thì mờ đi. Biến `NEXT_PUBLIC_*` được nhúng lúc `npm run build`, đổi link phải build lại.
@@ -72,12 +72,12 @@ báo "Đăng nhập trên web chưa được bật". Mở trang bằng `http://l
 `NEXT_PUBLIC_*` ở trên truyền bằng `--build-arg`:
 
 ```bash
-docker build --build-arg NEXT_PUBLIC_SITE_URL=https://anhhungloanthe.com -t tnsq-web web
+docker build --build-arg NEXT_PUBLIC_SITE_URL=https://thapnhisuquan.com -t tnsq-web web
 docker compose --env-file .env.development up -d --build --watch web   # ở gốc repo: next dev, sửa src/ tự tải lại
 ```
 
 CI (`.github/workflows/game-server.yml`, game-server/README.md mục "CI/CD") build image `tnsq-web` mỗi lần push `main`:
-tag `latest` cho https://anhhungloanthe.com và `dev` cho https://dev.anhhungloanthe.com (cùng target production, khác
+tag `latest` cho https://thapnhisuquan.com và `dev` cho https://dev.thapnhisuquan.com (cùng target production, khác
 `NEXT_PUBLIC_SITE_URL` và nút tải), rồi deploy lên máy chủ. Web dev tải bản game `-Dev` ở release `game-dev` của repo này
 (link cố định, [games/README.md](../games/README.md) mục "Build trên CI"), nút iOS ghi "Sắp ra mắt". Ở web production, các link nút tải và
 mạng xã hội lấy từ biến của repo GitHub (Settings ›
