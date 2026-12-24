@@ -112,6 +112,9 @@ pub struct Catalog {
     /// Giá Đổi tên và Ngoại hình (docs/rules/profile.md).
     #[serde(default)]
     pub profile: crate::profile::ProfileRules,
+    /// Cài đặt trang web: bật tắt đăng nhập, đăng ký, tải game, link, thông báo (docs/rules/site.md).
+    #[serde(default)]
+    pub site: crate::site::SiteRules,
     /// Đấu Trường và Khiêu chiến tự do (docs/rules/arena.md).
     #[serde(default)]
     pub arena: crate::arena::ArenaRules,
@@ -364,6 +367,7 @@ impl Catalog {
         crate::pin_lock::problems(self, &mut out);
         crate::referral::problems(self, &mut out);
         crate::profile::problems(self, &mut out);
+        crate::site::problems(self, &mut out);
         crate::arena::problems(self, &mut out);
         crate::titles::problems(self, &mut out);
         crate::clan::base::problems(self, &mut out);

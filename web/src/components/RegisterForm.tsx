@@ -19,10 +19,10 @@ import {
   type FieldKey,
   type RegisterBody,
 } from "@/lib/account";
-import { SOCIALS } from "@/lib/game";
 import { callApi, LOGIN_PATH, SERVER_DOWN } from "@/lib/session";
 import { CaptchaField } from "./CaptchaField";
 import { StoreButtons } from "./InfoIcons";
+import { useSite } from "./SiteContext";
 
 type Errors = Partial<Record<FieldKey, string>>;
 
@@ -79,6 +79,7 @@ function isField(k: unknown): k is FieldKey {
 /** Form đăng ký 6 ô: kiểm từng ô khi rời ô và khi gửi, lỗi của server hiện dưới đúng ô. */
 export function RegisterForm() {
   const id = useId();
+  const site = useSite();
   const [form, setForm] = useState<RegisterBody>(EMPTY);
   const [errors, setErrors] = useState<Errors>({});
   const [touched, setTouched] = useState<Partial<Record<FieldKey, boolean>>>({});
@@ -212,7 +213,7 @@ export function RegisterForm() {
   }
 
   if (done) {
-    const zalo = SOCIALS.find((s) => s.key === "zalo" && s.url);
+    const zalo = site.socials.find((s) => s.key === "zalo");
     return (
       <div className="register-done" role="status">
         <span className="register-done-mark" aria-hidden>
@@ -229,9 +230,11 @@ export function RegisterForm() {
         </p>
         <StoreButtons className="register-stores" />
         <div className="register-done-actions">
-          <Link href={LOGIN_PATH} className="btn-gold">
-            Đăng nhập trên web
-          </Link>
+          {site.login && (
+            <Link href={LOGIN_PATH} className="btn-gold">
+              Đăng nhập trên web
+            </Link>
+          )}
           {zalo && (
             <a href={zalo.url} className="btn-ghost" target="_blank" rel="noopener noreferrer">
               Vào nhóm Zalo nhận mã quà

@@ -79,7 +79,7 @@ Từ 06/12 (`game_core::admin::perms`, bảng đường dẫn `crates/admin/src/
 | Nhóm (`id`) | Xem | Sửa |
 |---|---|---|
 | Theo dõi (`watch`) | tổng quan, bản đồ (người đang đứng), người chơi và chi tiết, bạn bè, hòm thư, cảnh báo, bảng xếp hạng, báo cáo, sứ quân | ngưỡng cảnh báo (`config/alerts`) |
-| Lệnh (`commands`) | tin Chợ trời, thông báo hẹn giờ, giá Chợ trời | đẩy ra, sửa nhân vật, thêm/bỏ đồ, hoàn đồ, khoá/mở khoá/đặt lại mật khẩu tài khoản game, thư, thông báo (ngay, hẹn giờ), gỡ tin Chợ trời, sửa cáo thị / đổi tên / giải tán sứ quân, xử lý cảnh báo (đổi trạng thái, Đã xem tất cả, quét) |
+| Lệnh (`commands`) | tin Chợ trời, thông báo hẹn giờ, giá Chợ trời, mục `site` | đẩy ra, sửa nhân vật, thêm/bỏ đồ, hoàn đồ, khoá/mở khoá/đặt lại mật khẩu tài khoản game, thư, thông báo (ngay, hẹn giờ), gỡ tin Chợ trời, sửa cáo thị / đổi tên / giải tán sứ quân, xử lý cảnh báo (đổi trạng thái, Đã xem tất cả, quét), sửa mục `site` |
 | Cấu hình game (`config`) | danh sách mục cấu hình (`GET /config`), Xuất TOML, kiểm world.toml, mô phỏng trận | (không có) |
 | Thế giới (`world`) | mục `maps npcs portals mobs spawns quests item_groups drop_bands mob_drops drop_quality battle mob_ai character elements ground luyen_nguc`, danh sách quái và xem trước đồ rơi, biểu đồ đồ rơi, tính độ khôn quái, nhiệm vụ kẹt | sửa các mục đó |
 | Kinh tế (`economy`) | mục `shops kim_exchange smith crafts open gear pets market donate referral profile`, NPC cửa hàng | sửa các mục đó |
@@ -408,6 +408,7 @@ Năm mục thêm 03/12 ([plan đợt 2](../../../docs/remake/admin-config-plan.m
 | `snow_event` | cả `[snow_event]` | ([snow.md](snow.md#cấu-hình)); server tự đặt `event_id`, `box_seq`, `build_seq`, `closed` | [Sự kiện Noel](#sự-kiện-noel) |
 | `referral` | cả `[referral]` | ([referral.md](referral.md#cấu-hình)) | [Mã giới thiệu](referral.md#trang-quản-trị) |
 | `profile` | cả `[profile]` | loại tiền 0 Xu, 2 Kim; giá 0–1.000.000.000 ([profile.md](profile.md#cấu-hình)) | Kinh tế › Cửa hàng & Đổi Kim, tab Đổi tên & ngoại hình (`/shops`): hai thẻ Đổi tên, Ngoại hình, mỗi thẻ công tắc bật, "Trả bằng" (Xu / Kim) và "Giá" |
+| `site` | cả `[site]` | link trống hay `https://`, tối đa 300 ký tự; hộp thông báo: tiêu đề tối đa 60 ký tự, lời một đoạn tối đa 300 ký tự ([site.md](site.md#cấu-hình)) | Hệ thống › Trang web (`/site`): bốn thẻ Tài khoản trên web, Tải game, Cộng đồng, Hộp thông báo (có xem trước). Trang web nhận bản sửa sau khoảng 30 giây |
 | `welfare` | cả `[welfare]` | ([welfare.md](welfare.md#cấu-hình)) | Phúc lợi |
 | `daily` | cả `[daily]` kể cả `[[daily.quest]]` | ([daily.md](daily.md#cấu-hình)) | Nhiệm vụ hằng ngày |
 | `world_bosses` | cả `[[world_boss]]` | không thêm, bớt, đổi `spawn` (đồng hồ boss dựng phiên lúc khởi động); boss **đang mở phiên** mà bản sửa đổi boss đó thì bị từ chối (`Boss đang mở phiên, chờ phiên kết thúc rồi sửa`, cả khi thử) | Boss › Cấu hình boss thế giới (`/bosses/world`); cột "Sát thương / bình" (`vial_damage` của bậc) và ô "Bình Huyết Linh tối đa" (`vial_max`), [boss.md](boss.md#bình-huyết-linh); "Quà top": nút "Quà riêng cho hạng N" (`rank_rewards`, từ hạng 1, không quá "Số người top"), các hạng còn lại nhận `top_reward`; mỗi quà có nút "Thêm ô ngẫu nhiên" (`random`: mỗi ô một món theo vòng %, số lượng từ–đến, Khóa luôn / không / theo %, [boss.md](boss.md#ô-ngẫu-nhiên)) |

@@ -181,6 +181,10 @@ pub enum WebError {
     CurrentWrong,
     /// Đổi mật khẩu trên web: mật khẩu mới trùng mật khẩu hiện tại.
     SamePassword,
+    /// Quản trị tắt đăng nhập trên web (`[site] login`, docs/rules/site.md).
+    LoginClosed,
+    /// Quản trị tắt đăng ký trên web (`[site] register`).
+    RegisterClosed,
 }
 
 impl Msg for WebError {
@@ -200,6 +204,8 @@ impl Msg for WebError {
             Self::CurrentEmpty => "accounts.web.current_empty",
             Self::CurrentWrong => "accounts.web.current_wrong",
             Self::SamePassword => "accounts.web.same_password",
+            Self::LoginClosed => "accounts.web.login_closed",
+            Self::RegisterClosed => "accounts.web.register_closed",
         }
     }
 
@@ -218,7 +224,9 @@ impl Msg for WebError {
             | Self::Other
             | Self::CurrentEmpty
             | Self::CurrentWrong
-            | Self::SamePassword => Vec::new(),
+            | Self::SamePassword
+            | Self::LoginClosed
+            | Self::RegisterClosed => Vec::new(),
         }
     }
 }

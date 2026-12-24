@@ -117,6 +117,9 @@ pub(crate) async fn login(
     Extension(ClientIp(ip, counted)): Extension<ClientIp>,
     Body(req): Body<LoginReq>,
 ) -> Response {
+    if let Err(e) = super::site::login_open(&p) {
+        return e.into_response();
+    }
     let keys = match keys(&p) {
         Ok(k) => k,
         Err(e) => return e.into_response(),

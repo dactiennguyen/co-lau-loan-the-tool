@@ -1,0 +1,140 @@
+//! `[site]` của `data/world.toml`: cài đặt trang web. Luật: docs/rules/site.md
+
+use serde::{Deserialize, Serialize};
+
+use crate::data::Catalog;
+
+/// Số ký tự nhiều nhất của một link.
+pub const URL_MAX: usize = 300;
+/// Số ký tự nhiều nhất của tiêu đề hộp thông báo.
+pub const NOTICE_TITLE_MAX: usize = 60;
+/// Số ký tự nhiều nhất của lời trong hộp thông báo.
+pub const NOTICE_MAX: usize = 300;
+
+/// Sửa lúc chạy bằng khoá `site` của trang quản trị (`tuning::SITE`). Không khai `[site]`: mọi thứ mở, link lấy theo bản
+/// build của trang web, không có thông báo.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct SiteRules {
+    /// Tắt: trang web ẩn Đăng nhập, `POST /account/login` từ chối. Phiên đã đăng nhập vẫn dùng được tới khi hết hạn.
+    pub login: bool,
+    /// Tắt: trang web ẩn Đăng ký, `POST /account/register` từ chối. Đăng ký trong game không theo công tắc này.
+    pub register: bool,
+    /// Tắt: trang web ẩn mọi nút tải game và mục Tải game.
+    pub downloads: bool,
+    /// Link tải Android. Trống: dùng link của bản build trang web (`NEXT_PUBLIC_ANDROID_URL`).
+    pub android_url: String,
+    /// Link tải iOS (TestFlight hay App Store). Trống: dùng link của bản build trang web.
+    pub ios_url: String,
+    /// Link tải bản Windows. Trống: dùng link của bản build trang web.
+    pub pc_url: String,
+    /// Link tải bản macOS. Trống: dùng link của bản build trang web.
+    pub mac_url: String,
+    /// Hiện link nhóm Zalo.
+    pub zalo_show: bool,
+    /// Link nhóm Zalo. Trống: dùng link của bản build trang web.
+    pub zalo_url: String,
+    /// Hiện link trang Facebook.
+    pub facebook_show: bool,
+    /// Link trang Facebook. Trống: dùng link của bản build trang web.
+    pub facebook_url: String,
+    /// Hiện hộp thông báo (modal) khi người chơi vào trang chủ, mỗi lần mở trang một lần.
+    pub notice_show: bool,
+    /// Tiêu đề lớn của hộp, ví dụ "OPEN BETA".
+    pub notice_title: String,
+    /// Lời dưới tiêu đề, một đoạn; trống được.
+    pub notice_text: String,
+    /// Nút chính của hộp mở link này. Trống: nút chính dẫn vào nhóm Zalo (khi nhóm đang hiện), không thì chỉ có nút Đóng.
+    pub notice_url: String,
+}
+
+impl Default for SiteRules {
+    fn default() -> Self {
+        SiteRules {
+            login: true,
+            register: true,
+            downloads: true,
+            android_url: String::new(),
+            ios_url: String::new(),
+            pc_url: String::new(),
+            mac_url: String::new(),
+            zalo_show: true,
+            zalo_url: String::new(),
+            facebook_show: true,
+            facebook_url: String::new(),
+            notice_show: false,
+            notice_title: String::new(),
+            notice_text: String::new(),
+            notice_url: String::new(),
+        }
+    }
+}
+
+impl SiteRules {
+    /// Hộp thông báo đang hiện: tiêu đề và lời (đã bỏ khoảng trắng hai đầu); `None` khi tắt hay chưa có tiêu đề.
+    pub fn notice(&self) -> Option<(&str, &str)> {
+        let title = self.notice_title.trim();
+        (self.notice_show && !title.is_empty()).then_some((title, self.notice_text.trim()))
+    }
+
+    /// Các link, kèm tên trường trong `[site]`.
+    fn urls(&self) -> [(&'static str, &str); 7] {
+        [
+            ("android_url", &self.android_url),
+            ("ios_url", &self.ios_url),
+            ("pc_url", &self.pc_url),
+            ("mac_url", &self.mac_url),
+            ("zalo_url", &self.zalo_url),
+            ("facebook_url", &self.facebook_url),
+            ("notice_url", &self.notice_url),
+        ]
+    }
+}
+
+/// Link trang web hiện được: trống, hay `https://` có tên máy, không khoảng trắng, không ký tự điều khiển, không quá
+/// `URL_MAX` ký tự. Trang web đặt link vào `href`, nên chỉ nhận `https` (không `javascript:`, `data:`…).
+pub fn url_problem(url: &str) -> Option<String> {
+    if url.is_empty() {
+        return None;
+    }
+    if url.chars().count() > URL_MAX {
+        return Some(format!("dài quá {URL_MAX} ký tự"));
+    }
+    if url.chars().any(|c| c.is_whitespace() || c.is_control()) {
+        return Some("không được có khoảng trắng".into());
+    }
+    let Some(rest) = url.strip_prefix("https://") else {
+        return Some("phải bắt đầu bằng https://".into());
+    };
+    let host = rest.split(['/', '?', '#']).next().unwrap_or("");
+    if host.is_empty() || host.contains(['"', '\'', '<', '>', '\\', '@']) {
+        return Some("thiếu tên trang sau https://".into());
+    }
+    if url.contains(['"', '<', '>', '\\']) {
+        return Some("có ký tự không dùng được trong link".into());
+    }
+    None
+}
+
+pub(crate) fn problems(cat: &Catalog, out: &mut Vec<String>) {
+    let r = &cat.site;
+    for (name, url) in r.urls() {
+        if let Some(why) = url_problem(url) {
+            out.push(format!("site: {name} {why}"));
+        }
+    }
+    for (name, text, max) in [
+        ("notice_title", &r.notice_title, NOTICE_TITLE_MAX),
+        ("notice_text", &r.notice_text, NOTICE_MAX),
+    ] {
+        if text.chars().count() > max {
+            out.push(format!("site: {name} tối đa {max} ký tự"));
+        }
+        if text.chars().any(|c| c.is_control()) {
+            out.push(format!("site: {name} không xuống dòng"));
+        }
+    }
+    if r.notice_show && r.notice_title.trim().is_empty() {
+        out.push("site: bật thông báo cần có notice_title".into());
+    }
+}

@@ -1,6 +1,7 @@
 import Image, { getImageProps } from "next/image";
 import Link from "next/link";
 import { CHAU, CLAN, ELEMENTS, FEATURES, GAME, PRIVACY_PATH, REGISTER_PATH } from "@/lib/game";
+import { getSite } from "@/lib/siteServer";
 import { ElementIcon } from "./ElementIcon";
 import { GameIcon } from "./GameIcon";
 import { ScamNotice } from "./Notes";
@@ -69,8 +70,10 @@ export function Hero() {
   );
 }
 
-/** Dải tải game nằm vắt giữa hero và phần kế: bốn nền tảng trên một hàng, kèm nhãn tuổi. */
-export function GetBar() {
+/** Dải tải game nằm vắt giữa hero và phần kế: bốn nền tảng trên một hàng, kèm nhãn tuổi. Quản trị tắt mục tải game thì không có dải này. */
+export async function GetBar() {
+  const { downloads } = await getSite();
+  if (!downloads) return null;
   return (
     <section className="getbar" aria-label="Tải game">
       <div className="wrap getbar-card rise" style={{ "--i": 5 } as React.CSSProperties}>
@@ -199,23 +202,31 @@ export function Features() {
   );
 }
 
-export function Download() {
+/** Phần cuối trang chủ: nút tải, lối sang Đăng ký, cộng đồng. Tắt mục tải game thì phần này chỉ còn lời mời vào cộng đồng. */
+export async function Download() {
+  const { downloads, register } = await getSite();
   return (
     <section id="tai-game" className="section download" aria-labelledby="download-title">
       <Image src="/art/night.webp" alt="" fill sizes="100vw" className="section-bg" />
       <div className="download-veil" aria-hidden />
       <div className="wrap download-inner reveal">
         <Crest size={96} className="download-crest" />
-        <p className="kicker">Tải game</p>
+        <p className="kicker">{downloads ? "Tải game" : "Cộng đồng"}</p>
         <h2 id="download-title">Đêm nay dựng trại, mai lên đường</h2>
-        <p className="lead">Chọn bản hợp với máy của bạn, lập nhân vật và tìm một lá cờ để đứng cùng.</p>
-        <StoreButtons className="download-stores" />
-        <p className="download-register">
-          Chưa có tài khoản thì
-          <Link href={REGISTER_PATH} className="btn-ghost">
-            lập ngay trên web
-          </Link>
+        <p className="lead">
+          {downloads
+            ? "Chọn bản hợp với máy của bạn, lập nhân vật và tìm một lá cờ để đứng cùng."
+            : "Bản tải game đang tạm đóng. Vào nhóm cộng đồng để nhận tin mới nhất."}
         </p>
+        <StoreButtons className="download-stores" />
+        {register && (
+          <p className="download-register">
+            Chưa có tài khoản thì
+            <Link href={REGISTER_PATH} className="btn-ghost">
+              lập ngay trên web
+            </Link>
+          </p>
+        )}
         <div className="download-social">
           <span>Cộng đồng</span>
           <SocialLinks />

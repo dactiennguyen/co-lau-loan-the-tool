@@ -638,7 +638,8 @@ a.social:hover svg {
 .forgot-failed {
   margin-top: 12px;
 }
-.forgot-actions {
+.forgot-actions,
+.closed-actions {
   margin-top: 22px;
 }
 .forgot-actions .btn-ghost {

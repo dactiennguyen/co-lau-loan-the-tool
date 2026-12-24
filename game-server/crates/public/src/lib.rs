@@ -12,6 +12,7 @@ mod recover;
 mod referral;
 mod register;
 pub mod session;
+mod site;
 
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -59,7 +60,10 @@ pub const DONATE_MINE_PATH: &str = "/api/v1/donate/mine";
 pub const DONATE_WEBHOOK_PATH: &str = "/api/v1/donate/webhook/sieuthicode";
 /// `GET`: mã giới thiệu của mình; `POST`: nhập mã (docs/rules/referral.md#trên-web).
 pub const REFERRAL_PATH: &str = "/api/v1/referral";
+/// Cài đặt trang web do quản trị đặt (docs/rules/site.md).
+pub const SITE_PATH: &str = "/api/v1/site";
 pub use donate::{WEBHOOK_BODY_MAX, WEBHOOK_TX_MAX};
+pub use site::SITE_CACHE_SECS;
 
 /// Biến môi trường của cổng này (README.md, mục "Biến môi trường").
 pub const ENV: [&str; 7] = [
@@ -297,6 +301,7 @@ pub fn router(p: Public) -> Router {
         .route(DONATE_CONFIG_PATH, get(donate::config))
         .route(DONATE_MINE_PATH, get(donate::mine))
         .route(REFERRAL_PATH, get(referral::get).post(referral::enter))
+        .route(SITE_PATH, get(site::get))
         .fallback(api::not_found)
         .layer(middleware::from_fn_with_state(p.clone(), ip::limit))
         .layer(DefaultBodyLimit::max(BODY_MAX))

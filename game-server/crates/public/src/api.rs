@@ -154,7 +154,8 @@ fn default_error(status: StatusCode) -> String {
     }
 }
 
-/// Bọc mọi response; thêm `X-Trace-Id`, không cache, `nosniff`.
+/// Bọc mọi response; thêm `X-Trace-Id`, `nosniff`. Không cache, trừ response thành công mà handler tự đặt `Cache-Control`
+/// (`GET /site`).
 pub async fn envelope(req: Request, next: Next) -> Response {
     let path = req.uri().path().to_string();
     let trace = trace_id();
@@ -197,7 +198,9 @@ pub async fn envelope(req: Request, next: Next) -> Response {
         header::CONTENT_TYPE,
         HeaderValue::from_static("application/json"),
     );
-    h.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    if !(ok && h.contains_key(header::CACHE_CONTROL)) {
+        h.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    }
     h.insert(
         header::X_CONTENT_TYPE_OPTIONS,
         HeaderValue::from_static("nosniff"),

@@ -191,6 +191,10 @@ name = "donate_http"
 path = "donate_http.rs"
 
 [[test]]
+name = "site_http"
+path = "site_http.rs"
+
+[[test]]
 name = "referral_http"
 path = "referral_http.rs"
 

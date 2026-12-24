@@ -50,6 +50,7 @@ pub(crate) async fn register(
     Extension(ClientIp(ip, _)): Extension<ClientIp>,
     Body(req): Body<RegisterReq>,
 ) -> Result<Json<Registered>, ApiError> {
+    super::site::register_open(&p)?;
     let form = RegisterForm {
         username: req.username,
         password: req.password,

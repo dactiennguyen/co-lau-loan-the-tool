@@ -1,4 +1,5 @@
-import { FAQ } from "@/lib/game";
+import { FAQ, FAQ_REGISTER_IN_GAME } from "@/lib/game";
+import { getSite } from "@/lib/siteServer";
 
 /* Cảnh báo lừa đảo và hỏi đáp. Biểu tượng SVG tự vẽ. */
 
@@ -20,7 +21,10 @@ export function ScamNotice({ className = "", compact = false }: { className?: st
 }
 
 /** Hỏi đáp: <details> mở đóng không cần JS; câu về mã quà mở sẵn. Cuối phần là cảnh báo lừa đảo. */
-export function Faq() {
+export async function Faq() {
+  const { register } = await getSite();
+  // Đăng ký trên web đang đóng: câu "Lập tài khoản ở đâu?" chỉ còn cách lập trong game.
+  const faq = register ? FAQ : FAQ.map((f) => (f.id === "hoi-dang-ky" ? { ...f, a: FAQ_REGISTER_IN_GAME } : f));
   return (
     <section id="hoi-dap" className="section faq paper" aria-labelledby="faq-title">
       <div className="wrap faq-wrap">
@@ -29,7 +33,7 @@ export function Faq() {
           <h2 id="faq-title">Hỏi nhanh, đáp gọn</h2>
         </div>
         <div className="faq-list">
-          {FAQ.map((f) => (
+          {faq.map((f) => (
             <details key={f.id} id={f.id} className="faq-item reveal" open={f.id === "hoi-ma-qua"}>
               <summary>
                 <span>{f.q}</span>

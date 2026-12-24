@@ -50,6 +50,7 @@ pub mod rng;
 pub mod rules;
 pub mod shops;
 pub mod sim;
+pub mod site;
 pub mod smith;
 pub mod snow;
 pub mod social;

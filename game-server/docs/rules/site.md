@@ -1,0 +1,87 @@
+# Cài đặt trang web
+
+Những gì người chơi thấy trên trang web của game (`web/`) mà quản trị đổi được lúc chạy, không cần build lại web [project
+đặt]: có Đăng nhập, Đăng ký không; có mục tải game không; link tải từng nền tảng; link nhóm Zalo và trang Facebook; một
+hộp thông báo nổi giữa màn hình khi vào trang chủ (ví dụ "OPEN BETA", "Mở cửa lúc 12h ngày 27/12").
+
+Luật thuần ở `crates/core/src/site/` (`config.rs` khoá `[site]` và kiểm link, `tests.rs`); API cho web ở
+`crates/public/src/site.rs`; câu báo khi đóng ở `crates/i18n/locales/accounts/vi.toml` (`web.login_closed`,
+`web.register_closed`). Test qua HTTP thật: `tests/site_http.rs`.
+
+## Cấu hình
+
+`[site]` của `data/world.toml`, sửa lúc chạy bằng khoá `site` của trang quản trị (menu Hệ thống › Trang web; quyền theo nhóm Lệnh):
+
+| Khoá | world.toml | Nghĩa |
+|---|---|---|
+| `login` | `true` | `false`: trang web ẩn Đăng nhập, `POST /account/login` trả 403 "Đăng nhập trên web đang tạm đóng". Phiên đã đăng nhập vẫn dùng tới khi hết hạn (xem tài khoản, đổi mật khẩu). Đăng nhập trong game không đổi |
+| `register` | `true` | `false`: trang web ẩn Đăng ký, `POST /account/register` trả 403 "Đăng ký trên web đang tạm đóng". Đăng ký trong game không theo công tắc này (chặn đăng ký trong game: [register-guard.md](register-guard.md)) |
+| `downloads` | `true` | `false`: trang web ẩn mọi nút tải game; phần cuối trang chủ chỉ còn lời mời vào cộng đồng |
+| `android_url`, `ios_url`, `pc_url`, `mac_url` | trống | Link nút tải của từng nền tảng. Trống: trang web dùng link của bản build (`NEXT_PUBLIC_*`, `web/README.md`); bản build cũng không có link thì nút ghi "Sắp ra mắt" |
+| `zalo_show`, `facebook_show` | `true` | `false`: trang web không hiện kênh đó ở đâu cả (chân trang, phần cộng đồng, nút "Vào nhóm Zalo") |
+| `zalo_url`, `facebook_url` | link nhóm và trang của game | Trống: trang web dùng link của bản build |
+| `notice_show` | `true` | Hiện hộp thông báo (modal) khi người chơi vào trang chủ |
+| `notice_title` | `OPEN BETA` | Tiêu đề lớn của hộp, tối đa 60 ký tự. Trống hay chỉ có khoảng trắng thì hộp không hiện |
+| `notice_text` | `Mở cửa lúc 12h ngày 27/12` | Lời dưới tiêu đề: một đoạn, tối đa 300 ký tự; trống được |
+| `notice_url` | trống | Nút chính của hộp ("Xem chi tiết") mở link này ở tab mới. Trống: nút chính là "Vào nhóm Zalo" khi nhóm đang hiện, không thì hộp chỉ có nút Đóng |
+
+Không khai `[site]` (bản test): mọi thứ mở, mọi link trống, không có thông báo.
+
+`problems` từ chối:
+
+- link không trống mà không bắt đầu bằng `https://`, không có tên trang, có khoảng trắng, ký tự điều khiển, dấu nháy kép,
+  `<`, `>`, `\`, có `@` trong tên trang, hay dài quá 300 ký tự. Trang web đặt link vào `href`, nên `http:`, `javascript:`,
+  `data:` đều không nhận; trang web kiểm lại một lần nữa (`safeUrl` của `web/src/lib/site.ts`);
+- `notice_title` dài quá 60 ký tự, `notice_text` dài quá 300 ký tự, hay một trong hai có xuống dòng;
+- `notice_show = true` mà `notice_title` trống.
+
+## API cho trang web
+
+`GET /api/v1/site` (không cần đăng nhập, [public-api.md](public-api.md#cài-đặt-trang-web)):
+
+```json
+{
+  "login": true, "register": true, "downloads": true,
+  "androidUrl": "", "iosUrl": "", "pcUrl": "", "macUrl": "",
+  "zalo": { "show": true, "url": "https://zalo.me/g/…" },
+  "facebook": { "show": true, "url": "https://www.facebook.com/…" },
+  "notice": { "title": "OPEN BETA", "text": "Mở cửa lúc 12h ngày 27/12", "url": "" }
+}
+```
+
+`notice` là `null` khi tắt hay chưa có tiêu đề. Handler đọc catalog đang chạy trong bộ nhớ (không hỏi database), nên bản sửa ở
+trang quản trị có ngay ở lần gọi sau.
+
+## Hộp thông báo trên web
+
+`web/src/components/NoticeModal.tsx`, chỉ ở trang chủ: trang hiện xong chừng một giây thì hộp mở giữa màn hình (tranh trại
+đêm, huy hiệu, chữ "Thông báo", tiêu đề, lời, nút chính, nút Đóng). Mỗi lần mở trang (tab) hộp hiện một lần cho mỗi thông
+báo: dấu đã xem nằm trong `sessionStorage` kèm nội dung, nên quản trị đổi tiêu đề, lời hay link thì hộp hiện lại. Đóng bằng
+nút Đóng, nút X, Esc hay bấm ra ngoài; khi hộp mở, trang phía sau không cuộn và phím Tab chỉ đi trong hộp.
+
+## Cache
+
+- **API**: response mang `Cache-Control: public, max-age=30` (`SITE_CACHE_SECS`); mọi đường dẫn khác của API công khai vẫn
+  `no-store`.
+- **Trang web**: Next đọc API ở phía server (`getSite` của `web/src/lib/siteServer.ts`, `use cache`), mọi trang dùng chung một
+  bản; quá 30 giây thì lượt xem kế tiếp vẫn nhận bản cũ ngay và Next làm mới ở nền. Vì vậy bản sửa lên web sau khoảng nửa
+  phút, và game-server chỉ nhận vài lần hỏi mỗi phút dù trang có bao nhiêu lượt xem. Tab đang mở sẵn giữ trang cũ tối đa 5
+  phút khi bấm chuyển trang trong web; tải lại trang thì thấy ngay.
+- API tắt hay trả lỗi (kể cả lúc `next build`): trang web dùng bản mặc định (mọi thứ mở, link của bản build, không thông
+  báo) và 30 giây sau thử lại.
+- Mỗi trang được dựng sẵn lúc `next build` với bản mặc định (lúc đó chưa có game-server) và chỉ làm mới khi có lượt xem.
+  Kiểm tra sức khoẻ của container web (`web/Dockerfile`) gọi mọi trang 10 giây một lần, nên sau khi container lên chừng nửa
+  phút mọi trang đã theo cài đặt của quản trị, và trang ít người xem cũng không bị cũ.
+- Công tắc `login`, `register` không phụ thuộc cache: API từ chối ngay sau khi quản trị bấm Áp dụng, kể cả khi trang web
+  còn vẽ form cũ.
+
+## Trang quản trị
+
+**Hệ thống › Trang web** (`/site`, `admin/src/pages/site/SitePage.tsx`): bốn thẻ Tài khoản trên web, Tải game, Cộng đồng, Hộp
+thông báo (có xem trước); ô link báo lỗi ngay dưới ô theo đúng luật của server. Lưu, lịch sử, quay lại bản cũ, Xuất
+TOML như mọi mục cấu hình ([admin.md](admin.md#cấu-hình)).
+
+## Deploy
+
+Server trước, web sau (web cũ không gọi API này; web mới gặp server cũ thì nhận 404 và dùng bản mặc định). Container web
+cần `PUBLIC_API_UPSTREAM` lúc chạy (`docker-compose.yml` đã đặt `http://game-server:7781` cho cả dev và production).

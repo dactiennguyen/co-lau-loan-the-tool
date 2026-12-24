@@ -7,6 +7,7 @@ import { checkCaptcha, LOGIN_CAPTCHA_URL, toLoginCaptcha, type Captcha, type Cap
 import { ACCOUNT_PATH, callApi, FORGOT_PATH, LOGIN_URL, markLoggedIn, safeNext } from "@/lib/session";
 import { REGISTER_PATH } from "@/lib/game";
 import { CaptchaField } from "./CaptchaField";
+import { useSite } from "./SiteContext";
 
 /** Câu của game khi thiếu tên hay mật khẩu (`accounts::EMPTY_LOGIN`). */
 const EMPTY_LOGIN = "Chưa nhập tài khoản và mật khẩu!";
@@ -25,6 +26,7 @@ async function fetchLoginCaptcha(username: string): Promise<Captcha | null> {
 /** Form đăng nhập: cùng tên, mật khẩu như trong game; xong thì sang trang Tài khoản. */
 export function LoginForm() {
   const id = useId();
+  const { register } = useSite();
   const router = useRouter();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -177,9 +179,11 @@ export function LoginForm() {
         {sending && <span className="spinner" aria-hidden />}
         {sending ? "Đang đăng nhập…" : "Đăng nhập"}
       </button>
-      <p className="auth-switch">
-        Chưa có tài khoản? <Link href={REGISTER_PATH}>Đăng ký</Link>
-      </p>
+      {register && (
+        <p className="auth-switch">
+          Chưa có tài khoản? <Link href={REGISTER_PATH}>Đăng ký</Link>
+        </p>
+      )}
     </form>
   );
 }

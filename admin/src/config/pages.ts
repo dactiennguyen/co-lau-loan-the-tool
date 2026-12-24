@@ -9,6 +9,7 @@ import {
   CalendarOutlined,
   ControlOutlined,
   CrownOutlined,
+  DesktopOutlined,
   DollarOutlined,
   EnvironmentOutlined,
   ExperimentOutlined,
@@ -63,6 +64,7 @@ const RankingPage = lazyPage(() => import('@/pages/ranking/RankingPage'), 'Ranki
 const ClansPage = lazyPage(() => import('@/pages/clans/ClansPage'), 'ClansPage')
 const MailPage = lazyPage(() => import('@/pages/mail/MailPage'), 'MailPage')
 const AnnouncePage = lazyPage(() => import('@/pages/announce/AnnouncePage'), 'AnnouncePage')
+const SitePage = lazyPage(() => import('@/pages/site/SitePage'), 'SitePage')
 const ScheduledAnnouncementsPage = lazyPage(() => import('@/pages/announce/ScheduledAnnouncementsPage'), 'ScheduledAnnouncementsPage')
 const MarketPage = lazyPage(() => import('@/pages/market/MarketPage'), 'MarketPage')
 const MarketRulesPage = lazyPage(() => import('@/pages/market-rules/MarketRulesPage'), 'MarketRulesPage')
@@ -495,6 +497,17 @@ export const MENU: MenuGroup[] = [
           { path: '/account-guard/gmail', label: 'Xác minh Gmail', title: 'Xác minh Gmail: giới hạn mã, tra tài khoản', page: EmailVerifyPage },
           { path: '/account-guard/email', label: 'Gửi email', title: 'Gửi email: quên mật khẩu, mã Gmail (Resend, Brevo)', page: EmailSettingsPage },
         ],
+      },
+      {
+        // Cài đặt trang web của game (khoá `site`). Quyền theo nhóm Lệnh như mọi khoá cấu hình (`CONFIG_KEY_GROUP`), không phải
+        // quyền Tài khoản quản trị của hai mục trên: người vận hành có quyền Lệnh vẫn đổi được thông báo, link.
+        path: '/site',
+        perm: 'commands.view',
+        label: 'Trang web',
+        title: 'Trang web: đăng nhập, đăng ký, tải game, link, hộp thông báo',
+        icon: DesktopOutlined,
+        page: SitePage,
+        keys: ['site'],
       },
     ],
   },

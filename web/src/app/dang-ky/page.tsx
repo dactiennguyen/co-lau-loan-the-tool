@@ -4,6 +4,7 @@ import { AuthShell } from "@/components/AuthShell";
 import { RegisterForm } from "@/components/RegisterForm";
 import { GAME, PRIVACY_PATH, REGISTER_PATH } from "@/lib/game";
 import { LOGIN_PATH } from "@/lib/session";
+import { getSite } from "@/lib/siteServer";
 
 /**
  * Đăng ký tài khoản game trên web: form gọi API công khai của game-server (`POST /api/v1/account/register`,
@@ -15,7 +16,30 @@ export const metadata: Metadata = {
   alternates: { canonical: REGISTER_PATH },
 };
 
-export default function RegisterPage() {
+export default async function RegisterPage() {
+  const site = await getSite();
+  // Quản trị đóng Đăng ký trên web (API cũng từ chối): không vẽ form, chỉ đường lập tài khoản trong game.
+  if (!site.register) {
+    return (
+      <AuthShell kicker="Tài khoản" title="Đăng ký tài khoản" lead="Đăng ký trên web đang tạm đóng.">
+        <div className="register-card">
+          <div className="auth-info is-warn" role="status">
+            <p>Đăng ký trên web đang tạm đóng. Bạn vẫn lập được tài khoản ngay ở màn đăng nhập của game.</p>
+          </div>
+          <div className="register-done-actions closed-actions">
+            {site.login && (
+              <Link href={LOGIN_PATH} className="btn-ghost">
+                Đăng nhập
+              </Link>
+            )}
+            <Link href="/" className="btn-gold">
+              Về trang chủ
+            </Link>
+          </div>
+        </div>
+      </AuthShell>
+    );
+  }
   return (
     <AuthShell
       kicker="Tài khoản"
@@ -24,9 +48,11 @@ export default function RegisterPage() {
     >
       <div className="register-card">
         <RegisterForm />
-        <p className="auth-switch">
-          Đã có tài khoản? <Link href={LOGIN_PATH}>Đăng nhập</Link>
-        </p>
+        {site.login && (
+          <p className="auth-switch">
+            Đã có tài khoản? <Link href={LOGIN_PATH}>Đăng nhập</Link>
+          </p>
+        )}
         <p className="register-legal">
           Bằng việc tạo tài khoản, bạn đồng ý với <Link href={PRIVACY_PATH}>Chính sách quyền riêng tư</Link>. Ban quản trị không bao
           giờ hỏi mật khẩu của bạn.

@@ -939,7 +939,8 @@ export type ConfigKey =
   | "pin_lock"
   | "referral"
   | "clan_war"
-  | "profile";
+  | "profile"
+  | "site";
 
 export interface ConfigInfo {
   key: ConfigKey;

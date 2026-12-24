@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Be_Vietnam_Pro, Grenze } from "next/font/google";
+import { SiteProvider } from "@/components/SiteContext";
 import { GAME } from "@/lib/game";
+import { getSite } from "@/lib/siteServer";
 import "./globals.css";
 
 const display = Grenze({
@@ -38,11 +40,15 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  // Cài đặt do quản trị đặt (có cache, lib/siteServer.ts): các thành phần phía dưới đọc qua `useSite()`.
+  const site = await getSite();
   return (
     <html lang="vi" className={`${display.variable} ${body.variable}`}>
       <body>
-        {children}
+        <SiteProvider site={site}>
+          {children}
+        </SiteProvider>
       </body>
     </html>
   );

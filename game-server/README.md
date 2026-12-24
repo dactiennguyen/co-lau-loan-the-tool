@@ -701,6 +701,7 @@ Luật của từng tính năng, số đo của game gốc và chỗ bản làm 
 | Sự kiện Noel: nhặt nguyên liệu, chế hộp quà ở Cây Thông Noel, mở hộp, đắp Người Tuyết, quà mốc; mọi số sửa trong admin | [snow.md](docs/rules/snow.md) |
 | Mã giới thiệu: nhập mã 6 chữ cái của người mời mình, mỗi lần ủng hộ hai bên nhận thêm Kim theo % | [referral.md](docs/rules/referral.md) |
 | Đổi tên, Ngoại hình ở menu ba gạch: trả Kim hay Xu, luật tên như tạo nhân vật, người khác thấy ngay | [profile.md](docs/rules/profile.md) |
+| Cài đặt trang web: bật tắt đăng nhập, đăng ký, tải game; link tải, Zalo, Facebook; hộp thông báo khi vào trang chủ | [site.md](docs/rules/site.md) |
 | Đấu Trường (M29, NPC 168–170) và Khiêu chiến: lời mời, hết hạn, chờ mời lại, trận người đánh người, thắng thua | [arena.md](docs/rules/arena.md) |
 | Điểm năng động của Hương Lão: điểm tuần, Đổi vật phẩm trừ điểm (project đặt 12/12) | [activity.md](docs/rules/activity.md) |
 | Thanh vàng: thỏi vàng của trận thắng quái cộng điểm, thanh đầy tự đổi thưởng (lần đầu của tài khoản trong tuần hay tháng, rồi các lần sau), lịch sử cho quản trị | [gold-bar.md](docs/rules/gold-bar.md) |

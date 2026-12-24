@@ -1,0 +1,74 @@
+/**
+ * Cài đặt trang web do quản trị đặt (trang quản trị › Hệ thống › Trang web; game-server/docs/rules/site.md): bật tắt đăng nhập,
+ * đăng ký và mục tải game, link tải từng nền tảng, link Zalo và Facebook, hộp thông báo khi vào trang chủ. File này chỉ có kiểu và
+ * hàm thuần, dùng được ở cả server và trình duyệt; việc gọi API nằm ở `siteServer.ts`.
+ */
+import { PLATFORMS, SOCIALS, type PlatformKey, type SocialKey } from "./game";
+
+export type Site = {
+  /** Trang web có Đăng nhập. */
+  login: boolean;
+  /** Trang web có Đăng ký. */
+  register: boolean;
+  /** Trang web có các nút tải game. */
+  downloads: boolean;
+  /** Bốn nền tảng theo thứ tự hiện; `url` trống: nút ghi "Sắp ra mắt". */
+  platforms: { key: PlatformKey; top: string; name: string; url: string }[];
+  /** Các kênh cộng đồng đang hiện (đã bỏ kênh quản trị tắt và kênh chưa có link). */
+  socials: { key: SocialKey; name: string; url: string }[];
+  /** Hộp thông báo hiện khi vào trang chủ (`NoticeModal`): tiêu đề, lời (trống được), link của nút chính (trống được); `null` khi không có. */
+  notice: { title: string; text: string; url: string } | null;
+};
+
+/** Không đọc được API (game-server tắt, lúc build): mọi thứ mở, link theo bản build, không có thông báo. */
+export const DEFAULT_SITE: Site = {
+  login: true,
+  register: true,
+  downloads: true,
+  platforms: PLATFORMS,
+  socials: SOCIALS.filter((s) => s.url),
+  notice: null,
+};
+
+const URL_MAX = 300;
+const NOTICE_TITLE_MAX = 60;
+const NOTICE_MAX = 300;
+
+/**
+ * Link đặt được vào `href`: chỉ `https://`, không khoảng trắng, không dấu nháy; còn lại coi như trống. Server đã kiểm
+ * (`site::url_problem`), trang kiểm lại vì link đi thẳng vào thuộc tính của thẻ `a`.
+ */
+export function safeUrl(v: unknown): string {
+  if (typeof v !== "string" || v.length > URL_MAX || !v.startsWith("https://")) return "";
+  if (/[\s"'<>\\\u0000-\u001f\u007f]/.test(v)) return "";
+  try {
+    const u = new URL(v);
+    return u.protocol === "https:" && u.hostname !== "" && u.username === "" ? v : "";
+  } catch {
+    return "";
+  }
+}
+
+const flag = (v: unknown, fallback: boolean) => (typeof v === "boolean" ? v : fallback);
+const obj = (v: unknown): Record<string, unknown> => (typeof v === "object" && v !== null ? (v as Record<string, unknown>) : {});
+
+/** Đọc `data` của `GET /api/v1/site`. Trường thiếu hay sai kiểu thì lấy theo `DEFAULT_SITE`; link trống thì dùng link của bản build. */
+export function siteFrom(data: unknown): Site {
+  const d = obj(data);
+  const urls: Record<PlatformKey, unknown> = { android: d.androidUrl, ios: d.iosUrl, pc: d.pcUrl, mac: d.macUrl };
+  const noticeIn = obj(d.notice);
+  const line = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, max) : "");
+  const title = line(noticeIn.title, NOTICE_TITLE_MAX);
+  return {
+    login: flag(d.login, DEFAULT_SITE.login),
+    register: flag(d.register, DEFAULT_SITE.register),
+    downloads: flag(d.downloads, DEFAULT_SITE.downloads),
+    platforms: PLATFORMS.map((p) => ({ ...p, url: safeUrl(urls[p.key]) || p.url })),
+    socials: SOCIALS.flatMap((s) => {
+      const c = obj(d[s.key]);
+      const url = safeUrl(c.url) || s.url;
+      return flag(c.show, true) && url ? [{ ...s, url }] : [];
+    }),
+    notice: title ? { title, text: line(noticeIn.text, NOTICE_MAX), url: safeUrl(noticeIn.url) } : null,
+  };
+}

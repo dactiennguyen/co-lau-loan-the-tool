@@ -38,7 +38,16 @@ Biến môi trường (đều không bắt buộc):
 | `NEXT_PUBLIC_SITE_URL` | địa chỉ trang (ví dụ `https://thapnhisuquan.com`), để ảnh chia sẻ Open Graph có URL tuyệt đối |
 | `PUBLIC_API_UPSTREAM` | nơi `next.config.ts` chuyển `/api/:path*` tới (API công khai của game-server). `npm run dev` mặc định `http://127.0.0.1:7781`; bản build chỉ chuyển khi đặt biến lúc build (trên máy chủ Caddy chuyển `/api/*` thẳng tới server, không qua Next) |
 
-Nút tải chưa có link thì ghi "Sắp ra mắt" và không bấm được; ô mạng xã hội chưa có link thì mờ đi. Biến `NEXT_PUBLIC_*` được nhúng lúc `npm run build`, đổi link phải build lại.
+Nút tải chưa có link thì ghi "Sắp ra mắt" và không bấm được; kênh cộng đồng chưa có link thì không hiện. Biến `NEXT_PUBLIC_*` được nhúng lúc `npm run build`, đổi link phải build lại.
+
+### Cài đặt từ trang quản trị
+
+Quản trị đổi được lúc chạy, không build lại (trang quản trị › Hệ thống › Trang web, `game-server/docs/rules/site.md`): bật tắt Đăng nhập, Đăng ký, mục tải game; link tải Android, iOS, Windows, macOS; hiện hay ẩn và link của nhóm Zalo, trang Facebook; hộp thông báo nổi giữa màn hình khi vào trang chủ (`NoticeModal`, mỗi lần mở trang hiện một lần). Link đặt ở trang quản trị thay link `NEXT_PUBLIC_*`; để trống thì dùng link của bản build.
+
+- `src/lib/siteServer.ts` (`getSite`, `use cache`): server của Next gọi `GET /api/v1/site` tới `PUBLIC_API_UPSTREAM` **lúc chạy** (compose đặt `http://game-server:7781`), giữ bản đọc được 30 giây rồi làm mới ở nền. Không gọi được (lúc build, game-server tắt) thì dùng bản mặc định: mọi thứ mở, link của bản build, không thông báo.
+- `src/lib/site.ts`: kiểu `Site`, `siteFrom` (đọc response, link chỉ nhận `https://`), dùng được ở cả server và trình duyệt.
+- `src/app/layout.tsx` đưa bản đọc được vào `SiteProvider`; thành phần chạy trong trình duyệt đọc bằng `useSite()` (`SiteNav`, `StoreButtons`, `SocialLinks`, `NoticeModal`, các form), thành phần server gọi thẳng `getSite()` (`GetBar`, `Download`, `Faq`, trang `/dang-nhap`, `/dang-ky`).
+- Đóng Đăng nhập hay Đăng ký: trang tương ứng thay form bằng lời báo, các nút dẫn tới đó biến mất; API cũng từ chối (403).
 
 
 ## Đăng ký, đăng nhập, tài khoản

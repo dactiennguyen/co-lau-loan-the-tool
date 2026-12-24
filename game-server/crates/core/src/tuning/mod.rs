@@ -101,6 +101,7 @@ pub const PIN_LOCK: &str = "pin_lock";
 pub const REFERRAL: &str = "referral";
 pub const CLAN_WAR: &str = "clan_war";
 pub const PROFILE: &str = "profile";
+pub const SITE: &str = "site";
 
 /// Các mục sửa được, theo thứ tự áp dụng lúc khởi động: mục được nhắc tới đi trước mục nhắc tới nó (bảng EXP, tức cấp
 /// tối đa, trước mọi mục có cấp; NPC trước nhiệm vụ và cửa hàng, chỗ quái đứng trước boss bản đồ), để bản sửa nâng cấp
@@ -116,8 +117,8 @@ pub const PROFILE: &str = "profile";
 /// `snow_event` (Sự kiện Noel, thêm 17/12) nhắc tới bản đồ, NPC (mã không trùng) và vật phẩm, đi sau `open` (bảng quà của hộp).
 /// `pin_lock` (Khoá đồ) và `referral` (Mã giới thiệu) không nhắc tới mục nào. `clan_war` (Tranh Bá Sứ Quân) nhắc tới bản đồ,
 /// NPC, chỗ quái đứng, vật phẩm và đọc `clan_siege` (cảnh báo trùng giờ). `profile` (giá Đổi tên, Ngoại hình) không nhắc tới
-/// mục nào.
-pub const KEYS: [&str; 49] = [
+/// mục nào. `site` (cài đặt trang web, thêm 24/12) không nhắc tới mục nào.
+pub const KEYS: [&str; 50] = [
     LEVEL_EXP,
     MAPS,
     NPCS,
@@ -167,6 +168,7 @@ pub const KEYS: [&str; 49] = [
     REFERRAL,
     CLAN_WAR,
     PROFILE,
+    SITE,
 ];
 
 /// Chỉ số sửa được của một quái (`[[mob]]` trừ `drops`, sửa ở `mob_drops`). Không thêm, bớt quái: client vẽ quái theo mã.
@@ -376,6 +378,8 @@ pub enum Patch {
     ClanWar(Box<crate::clan::WarRules>),
     /// Đổi tên, Ngoại hình (`[profile]`): bật tắt, loại tiền, giá.
     Profile(crate::profile::ProfileRules),
+    /// Trang web (`[site]`): bật tắt đăng nhập, đăng ký, tải game; link tải, Zalo, Facebook; hộp thông báo.
+    Site(crate::site::SiteRules),
     /// Độ khôn quái: bậc cấp (`[[ai_tier]]`) và boss (`[ai_boss]`).
     MobAi(MobAiRules),
     /// Hệ số theo hệ (`[[element]]`): chỉ sửa hệ đã có (không thêm, bớt, đổi `id`); `name` theo world.toml (`pinned.rs`).
@@ -460,6 +464,7 @@ impl Patch {
             REFERRAL => Self::Referral(read(value)?),
             CLAN_WAR => Self::ClanWar(Box::new(read(value)?)),
             PROFILE => Self::Profile(read(value)?),
+            SITE => Self::Site(read(value)?),
             MOB_AI => Self::MobAi(read(value)?),
             ELEMENTS => Self::Elements(read(value)?),
             ITEM_GROUPS => Self::ItemGroups(read(value)?),
@@ -515,6 +520,7 @@ impl Patch {
             Self::Referral(_) => REFERRAL,
             Self::ClanWar(_) => CLAN_WAR,
             Self::Profile(_) => PROFILE,
+            Self::Site(_) => SITE,
             Self::MobAi(_) => MOB_AI,
             Self::Elements(_) => ELEMENTS,
             Self::ItemGroups(_) => ITEM_GROUPS,
@@ -569,6 +575,7 @@ impl Patch {
             Self::Referral(x) => serde_json::to_value(x),
             Self::ClanWar(x) => serde_json::to_value(x),
             Self::Profile(x) => serde_json::to_value(x),
+            Self::Site(x) => serde_json::to_value(x),
             Self::MobAi(x) => serde_json::to_value(x),
             Self::Elements(x) => serde_json::to_value(x),
             Self::ItemGroups(x) => serde_json::to_value(x),
@@ -708,6 +715,7 @@ impl Patch {
             Self::Referral(x) => cat.referral = *x,
             Self::ClanWar(x) => cat.clan_war = pinned::war(x, &default.clan_war),
             Self::Profile(x) => cat.profile = *x,
+            Self::Site(x) => cat.site = x.clone(),
             Self::MobAi(x) => {
                 cat.ai_tiers = x.tiers.clone();
                 cat.ai_boss = x.boss.clone();
@@ -798,6 +806,7 @@ impl Patch {
             REFERRAL => Self::Referral(cat.referral),
             CLAN_WAR => Self::ClanWar(Box::new(cat.clan_war.clone())),
             PROFILE => Self::Profile(cat.profile),
+            SITE => Self::Site(cat.site.clone()),
             MOB_AI => Self::MobAi(MobAiRules {
                 tiers: cat.ai_tiers.clone(),
                 boss: cat.ai_boss.clone(),

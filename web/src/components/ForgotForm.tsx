@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { FieldError, useCountdown } from "./FormBits";
 import { checkConfirm, checkPassword, checkResetCode, RESET_CODE_LEN, RESET_CODE_MINUTES } from "@/lib/account";
-import { SOCIALS } from "@/lib/game";
+import { useSite } from "./SiteContext";
 import {
   FORGOT_OFF,
   getForgotStatus,
@@ -40,6 +40,7 @@ function isResetKey(k: unknown): k is ResetKey {
  */
 export function ForgotForm() {
   const id = useId();
+  const site = useSite();
   const [phase, setPhase] = useState<Phase>({ kind: "loading" });
   const [username, setUsername] = useState("");
   const [code, setCode] = useState("");
@@ -221,7 +222,7 @@ export function ForgotForm() {
   }
 
   if (phase.kind === "off") {
-    const zalo = SOCIALS.find((s) => s.key === "zalo" && s.url);
+    const zalo = site.socials.find((s) => s.key === "zalo");
     return (
       <div>
         <div className="auth-info is-warn" role="status">

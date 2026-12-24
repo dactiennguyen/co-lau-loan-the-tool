@@ -64,6 +64,9 @@ COPY --from=build --chown=node:node /app/.next/standalone ./
 USER node
 EXPOSE 3000
 STOPSIGNAL SIGTERM
+# Kiểm tra sức khoẻ gọi mọi trang, không riêng trang chủ: mỗi trang dựng sẵn lúc build với cài đặt mặc định (lúc đó chưa có
+# game-server) và chỉ tự làm mới theo cài đặt của quản trị (src/lib/siteServer.ts) khi có người xem; gọi đều thế này thì
+# sau khi container lên chừng nửa phút mọi trang đã đúng cài đặt, không chờ lượt xem đầu tiên.
 HEALTHCHECK --interval=10s --timeout=3s --start-period=10s --retries=6 \
-  CMD ["node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+  CMD ["node", "-e", "Promise.all(['/','/dang-nhap','/dang-ky','/quen-mat-khau','/tai-khoan','/chinh-sach-rieng-tu','/chinh-sach-rieng-tu/cam-nang'].map(p=>fetch('http://127.0.0.1:3000'+p))).then(r=>process.exit(r.every(x=>x.ok)?0:1),()=>process.exit(1))"]
 CMD ["node", "server.js"]

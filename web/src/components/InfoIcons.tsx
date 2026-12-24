@@ -1,4 +1,7 @@
-import { AGE_RATING, PLATFORMS, SOCIALS, type PlatformKey, type SocialKey } from "@/lib/game";
+"use client";
+
+import { AGE_RATING, type PlatformKey, type SocialKey } from "@/lib/game";
+import { useSite } from "./SiteContext";
 
 /* Biểu tượng tự vẽ (SVG), không dùng logo tải về; logo Zalo, Facebook vẽ lại theo màu và hình của hai hãng. */
 
@@ -74,11 +77,13 @@ export function SocialGlyph({ kind }: { kind: SocialKey }) {
   }
 }
 
-/** Bốn nút tải; nền tảng chưa có link thì ghi "Sắp ra mắt" và không bấm được. */
+/** Bốn nút tải; nền tảng chưa có link thì ghi "Sắp ra mắt" và không bấm được. Quản trị tắt mục tải game thì không vẽ gì. */
 export function StoreButtons({ className = "" }: { className?: string }) {
+  const { downloads, platforms } = useSite();
+  if (!downloads) return null;
   return (
     <ul className={`store-row ${className}`} aria-label="Tải game theo nền tảng">
-      {PLATFORMS.map((p) => {
+      {platforms.map((p) => {
         const inner = (
           <>
             <span className={`store-glyph store-${p.key}`} aria-hidden>
@@ -108,21 +113,17 @@ export function StoreButtons({ className = "" }: { className?: string }) {
   );
 }
 
-/** Các ô mạng xã hội; chưa có link thì mờ đi, rê chuột thấy "sắp cập nhật". */
+/** Các ô mạng xã hội đang hiện (quản trị tắt kênh nào thì không có kênh đó); không còn kênh nào thì không vẽ gì. */
 export function SocialLinks({ className = "" }: { className?: string }) {
+  const { socials } = useSite();
+  if (socials.length === 0) return null;
   return (
     <ul className={`social-row ${className}`} aria-label="Cộng đồng">
-      {SOCIALS.map((s) => (
+      {socials.map((s) => (
         <li key={s.key}>
-          {s.url ? (
-            <a className={`social social-${s.key}`} href={s.url} target="_blank" rel="noopener noreferrer" aria-label={s.name} title={s.name}>
-              <SocialGlyph kind={s.key} />
-            </a>
-          ) : (
-            <span className={`social social-${s.key} is-soon`} role="img" aria-label={`${s.name} (sắp cập nhật)`} title={`${s.name}: sắp cập nhật`}>
-              <SocialGlyph kind={s.key} />
-            </span>
-          )}
+          <a className={`social social-${s.key}`} href={s.url} target="_blank" rel="noopener noreferrer" aria-label={s.name} title={s.name}>
+            <SocialGlyph kind={s.key} />
+          </a>
         </li>
       ))}
     </ul>

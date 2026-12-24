@@ -1,6 +1,7 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
-import { CONTACT_EMAIL, SOCIALS } from "@/lib/game";
+import { CONTACT_EMAIL } from "@/lib/game";
+import { getSite } from "@/lib/siteServer";
 import { Footer } from "./Sections";
 import { SiteNav } from "./SiteNav";
 
@@ -29,8 +30,8 @@ export function LegalPage({ title, updated, children }: { title: string; updated
 }
 
 /** Email (khi đã đặt) và các kênh cộng đồng để hỏi về dữ liệu. */
-export function LegalContact() {
-  const socials = SOCIALS.filter((s) => s.url);
+export async function LegalContact() {
+  const { socials } = await getSite();
   if (!CONTACT_EMAIL && socials.length === 0) {
     return <p>Kênh liên hệ đang được cập nhật trên trang chủ.</p>;
   }

@@ -1,0 +1,133 @@
+use super::*;
+use crate::data::Catalog;
+
+fn problems_of(edit: impl FnOnce(&mut SiteRules)) -> Vec<String> {
+    let mut cat = Catalog::measured();
+    cat.site = SiteRules::default();
+    edit(&mut cat.site);
+    let mut out = Vec::new();
+    config::problems(&cat, &mut out);
+    out
+}
+
+#[test]
+fn without_a_site_section_everything_is_open_and_nothing_is_announced() {
+    let r = Catalog::measured().site;
+    assert_eq!(r, SiteRules::default());
+    assert!(r.login && r.register && r.downloads);
+    assert!(r.zalo_show && r.facebook_show);
+    assert_eq!(r.notice(), None);
+    assert!(problems_of(|_| {}).is_empty());
+}
+
+#[test]
+fn the_world_announces_the_open_beta_and_names_the_community_links() {
+    let r = Catalog::builtin().site;
+    assert!(r.login && r.register && r.downloads);
+    assert_eq!(r.notice(), Some(("OPEN BETA", "Mở cửa lúc 12h ngày 27/12")));
+    assert!(r.zalo_show && r.zalo_url.starts_with("https://zalo.me/"));
+    assert!(r.facebook_show && r.facebook_url.starts_with("https://www.facebook.com/"));
+    // Link tải để trống: trang web dùng link của bản build.
+    for url in [&r.android_url, &r.ios_url, &r.pc_url, &r.mac_url] {
+        assert!(url.is_empty());
+    }
+}
+
+#[test]
+fn a_notice_shows_only_when_on_and_titled() {
+    let mut r = SiteRules {
+        notice_title: "  OPEN BETA  ".into(),
+        notice_text: "  Mở cửa 12h  ".into(),
+        ..SiteRules::default()
+    };
+    assert_eq!(r.notice(), None);
+    r.notice_show = true;
+    assert_eq!(r.notice(), Some(("OPEN BETA", "Mở cửa 12h")));
+    // Lời trống vẫn hiện, tiêu đề trống thì không.
+    r.notice_text = "   ".into();
+    assert_eq!(r.notice(), Some(("OPEN BETA", "")));
+    r.notice_title = "   ".into();
+    assert_eq!(r.notice(), None);
+}
+
+#[test]
+fn links_must_be_https() {
+    for ok in [
+        "",
+        "https://zalo.me/g/abc",
+        "https://www.facebook.com/profile.php?id=1",
+        "https://testflight.apple.com/join/ABC#x",
+    ] {
+        assert_eq!(url_problem(ok), None, "{ok}");
+    }
+    for bad in [
+        "http://zalo.me/g/abc",
+        "javascript:alert(1)",
+        "data:text/html,x",
+        "//zalo.me",
+        "zalo.me/g/abc",
+        "https://",
+        "https:///path",
+        "https://a b.com",
+        "https://a.com/\"><script>",
+        "https://user@evil.com",
+        "https://a.com/\n",
+    ] {
+        assert!(url_problem(bad).is_some(), "{bad}");
+    }
+    let long = format!("https://a.com/{}", "x".repeat(URL_MAX));
+    assert!(url_problem(&long).is_some());
+}
+
+#[test]
+fn every_link_field_is_checked() {
+    type Field = fn(&mut SiteRules) -> &mut String;
+    let fields: [(&str, Field); 7] = [
+        ("android_url", |r| &mut r.android_url),
+        ("ios_url", |r| &mut r.ios_url),
+        ("pc_url", |r| &mut r.pc_url),
+        ("mac_url", |r| &mut r.mac_url),
+        ("zalo_url", |r| &mut r.zalo_url),
+        ("facebook_url", |r| &mut r.facebook_url),
+        ("notice_url", |r| &mut r.notice_url),
+    ];
+    for (name, field) in fields {
+        let out = problems_of(|r| *field(r) = "javascript:alert(1)".into());
+        assert_eq!(out.len(), 1, "{name}: {out:?}");
+        assert!(out[0].contains(name), "{out:?}");
+    }
+}
+
+#[test]
+fn the_notice_has_a_short_title_and_one_paragraph() {
+    assert!(problems_of(|r| {
+        r.notice_title = "x".repeat(NOTICE_TITLE_MAX);
+        r.notice_text = "x".repeat(NOTICE_MAX);
+    })
+    .is_empty());
+    assert_eq!(
+        problems_of(|r| r.notice_title = "x".repeat(NOTICE_TITLE_MAX + 1)).len(),
+        1
+    );
+    assert_eq!(
+        problems_of(|r| r.notice_text = "x".repeat(NOTICE_MAX + 1)).len(),
+        1
+    );
+    assert_eq!(problems_of(|r| r.notice_text = "a\nb".into()).len(), 1);
+    assert_eq!(problems_of(|r| r.notice_title = "a\nb".into()).len(), 1);
+    // Bật mà chưa có tiêu đề: báo, kể cả khi đã có lời; tắt thì để trống cũng được.
+    assert_eq!(problems_of(|r| r.notice_show = true).len(), 1);
+    assert_eq!(
+        problems_of(|r| {
+            r.notice_show = true;
+            r.notice_text = "Mở cửa".into();
+        })
+        .len(),
+        1
+    );
+    assert!(problems_of(|r| {
+        r.notice_show = true;
+        r.notice_title = "OPEN BETA".into();
+    })
+    .is_empty());
+}

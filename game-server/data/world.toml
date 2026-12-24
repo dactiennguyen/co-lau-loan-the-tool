@@ -929,6 +929,26 @@ look_enabled = false     # mặc định tắt; bật ở trang quản trị khi
 look_currency = 2        # tiền trả khi đổi khuôn mặt, kiểu tóc, màu da, màu tóc: 0 Xu, 2 Kim
 look_price = 50          # giá mỗi lần đổi ngoại hình; 0 là miễn phí; tối đa 1.000.000.000
 
+# Trang web (docs/rules/site.md): bật tắt đăng nhập, đăng ký và mục tải game, link tải từng nền tảng, link cộng đồng, hộp
+# thông báo khi vào trang chủ. Trang web đọc qua GET /api/v1/site và giữ bản đọc được 30 giây. Trang quản trị sửa được (khoá
+# site, Hệ thống › Trang web). Link phải là https://; để trống thì trang web dùng link của bản build (NEXT_PUBLIC_*).
+[site]
+login = true             # false: ẩn Đăng nhập trên web, API từ chối đăng nhập mới
+register = true          # false: ẩn Đăng ký trên web, API từ chối đăng ký (đăng ký trong game không theo công tắc này)
+downloads = true         # false: ẩn mọi nút tải game và mục Tải game
+android_url = ""         # link tải Android
+ios_url = ""             # link tải iOS (TestFlight hay App Store)
+pc_url = ""              # link tải bản Windows
+mac_url = ""             # link tải bản macOS
+zalo_show = true
+zalo_url = "https://zalo.me/g/5srpns85fsdwmrxpvw1m"
+facebook_show = true
+facebook_url = "https://www.facebook.com/profile.php?id=61597261376428"
+notice_show = true       # hộp thông báo (modal) hiện khi vào trang chủ, mỗi lần mở trang một lần
+notice_title = "OPEN BETA"                    # tiêu đề lớn, tối đa 60 ký tự
+notice_text = "Mở cửa lúc 12h ngày 27/12"     # lời dưới tiêu đề, một đoạn, tối đa 300 ký tự; trống được
+notice_url = ""          # link của nút chính; trống: nút chính dẫn vào nhóm Zalo (khi nhóm đang hiện)
+
 # Thanh vàng (docs/rules/gold-bar.md; khác game gốc): thỏi vàng ăn được trong trận thắng quái không trả Xu mà cộng điểm
 # vào thanh vàng của nhân vật; thanh đủ cap điểm thì tự đổi thưởng, trừ đúng cap, phần dư giữ lại. Lần đổi đầu tiên của
 # tài khoản trong kỳ (mọi nhân vật của tài khoản chung nhau) nhận first, các lần sau trong kỳ nhận next. Sang kỳ mới

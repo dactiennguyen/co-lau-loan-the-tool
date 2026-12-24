@@ -26,6 +26,7 @@ game, nên luật form, câu báo, chuẩn hoá, băm mật khẩu và giới h�
 | `POST /api/v1/account/email` | `{email, code, oldCode?}` (cookie phiên) | `{email, emailVerified}`: đã đổi Gmail; `oldCode` là mã gửi tới Gmail cũ, bắt buộc khi Gmail cũ đã xác minh |
 | `GET /api/v1/referral` | — (cookie phiên) | `{enabled, code, inviter, canEnter, refused, invited}`; xem [Mã giới thiệu](referral.md#trên-web) |
 | `POST /api/v1/referral` | `{code}` (cookie phiên) | nhập mã giới thiệu, trả như `GET`; bị từ chối: 400, `details.field` = `code` |
+| `GET /api/v1/site` | — | cài đặt trang web do quản trị đặt: `{login, register, downloads, androidUrl, iosUrl, pcUrl, macUrl, zalo, facebook, notice}`; xem mục "Cài đặt trang web" |
 
 `birthday` dạng `yyyy-MM-dd`. Thân là JSON (`Content-Type: application/json`), tên trường camelCase, trường lạ bị từ
 chối (`deny_unknown_fields`); thiếu trường thì coi như ô đó để trống (nhận câu báo của ô đó).
@@ -194,6 +195,17 @@ tên đó có tài khoản và có Gmail. Hai trần theo ngày (10 lần xin m�
 hết được lượt đặt lại trong ngày của tài khoản người khác. Cả hai chưa đóng, chi tiết ở
 [recover.md](recover.md#còn-hở).
 
+## Cài đặt trang web
+
+`GET /api/v1/site` trả mục cấu hình `site` đang chạy ([site.md](site.md)): `login`, `register`, `downloads` (bật tắt Đăng
+nhập, Đăng ký, mục tải game), link tải bốn nền tảng (trống: web dùng link của bản build), `zalo` và `facebook`
+(`{show, url}`), `notice` (hộp thông báo `{title, text, url}` hay `null`). Không cần đăng nhập, không tính vào giới hạn request. Đây là đường dẫn
+duy nhất cho cache: `Cache-Control: public, max-age=30`; trang web (Next) đọc ở phía server và giữ bản đọc được 30 giây.
+
+Quản trị tắt `login` hay `register` thì `POST /account/login`, `POST /account/register` trả **403** với câu `Đăng nhập trên
+web đang tạm đóng` / `Đăng ký trên web đang tạm đóng` (kiểm trước mọi việc khác, không tính lượt đăng ký hay lần đăng nhập
+sai). Phiên đã đăng nhập, Quên mật khẩu và cổng game không đổi.
+
 ## Giới hạn
 
 | Giới hạn | Mức | Biến |
@@ -231,7 +243,8 @@ untrusted clients"). Đã thử với `caddy:2` (v2.11.9) trên máy: gửi `X-F
   `GAME_PUBLIC_SESSION_SECRET` trên máy chủ khi `.env` chưa có (như `GAME_ADMIN_JWT_SECRET`); khoá không đi qua CI hay
   git.
 - Caddy chỉ cập nhật ở lần deploy production: `dev.thapnhisuquan.com/api/*` chỉ chạy sau lần chạy production kế tiếp.
-- Web (Next) không gọi server qua code: trình duyệt gọi `/api/...` cùng tên miền. Trên máy chủ Caddy chuyển thẳng tới
+- Web (Next) chỉ gọi server qua code ở một chỗ: `GET /api/v1/site` từ phía server của Next tới `PUBLIC_API_UPSTREAM`
+  (mục "Cài đặt trang web"). Mọi việc khác trình duyệt gọi `/api/...` cùng tên miền. Trên máy chủ Caddy chuyển thẳng tới
   server; khi chạy `npm run dev`, `next.config.ts` chuyển `/api/:path*` tới `PUBLIC_API_UPSTREAM` (mặc định
   `http://127.0.0.1:7781` khi dev; build production chỉ chuyển khi đặt biến, compose đặt `http://game-server:7781`).
 
@@ -246,7 +259,7 @@ untrusted clients"). Đã thử với `caddy:2` (v2.11.9) trên máy: gửi `X-F
 | `GAME_PUBLIC_COOKIE_SECURE` | `1` | `0` bỏ `Secure` (chỉ khi thử bằng http) |
 | `GAME_PUBLIC_LOGIN_FAILS` | `10` | lần đăng nhập sai mỗi IP trong 15 phút, 0 tắt |
 | `GAME_PUBLIC_PORT`, `PUBLIC_BIND_IP` | `7781`, `127.0.0.1` | chỉ compose dùng (cổng mở ra máy) |
-| `PUBLIC_API_UPSTREAM` | dev `http://127.0.0.1:7781` | của web (`next.config.ts`) |
+| `PUBLIC_API_UPSTREAM` | dev `http://127.0.0.1:7781` | của web: `next.config.ts` chuyển `/api/*` (dev), và server của Next đọc `GET /site` lúc chạy (`web/src/lib/siteServer.ts`) |
 
 Dòng khởi động: `API công khai: http://127.0.0.1:7781/api/v1 (10 request/phút mỗi IP; IP của kết nối; đăng nhập web
 bật (cookie Secure; 10 lần sai/15 phút mỗi IP))`.
@@ -262,6 +275,8 @@ bật (cookie Secure; 10 lần sai/15 phút mỗi IP))`.
   đăng xuất; tắt khi chưa có khoá; chặn đăng nhập sai theo IP; chặn dò mật khẩu theo tài khoản từ nhiều IP (mật khẩu đúng cũng 429, tài khoản khác không bị); đổi mật khẩu trên web (từng ô sai, sai mật khẩu hiện
   tại tính vào lần sai của IP, cookie mới dùng được, cookie cũ hết, mật khẩu cũ không đăng nhập được, nhân vật đang
   trong game bị đẩy ra, mã Quên mật khẩu đang chờ hết dùng).
+- `tests/site_http.rs`: `GET /site` mặc định và header cache; quản trị sửa mục `site` thì lần gọi sau thấy ngay; link không
+  phải https và thông báo trống bị từ chối; tắt đăng ký, đăng nhập thì API trả 403, đăng ký trong game và phiên đã có vẫn chạy.
 - `tests/recover_http.rs`: Quên mật khẩu qua HTTP thật với thư giả (không gọi Resend): tắt khi chưa cấu hình, gửi mã,
   trả lời như nhau cho tên không có, tài khoản không có Gmail và tài khoản gửi được, xin lại quá sớm không gửi thư mới,
   ô sai, mã sai, đặt lại rồi đăng nhập bằng mật khẩu mới, mã chỉ dùng một lần, mỗi IP 5 lần xin mỗi giờ, sai mã đủ số lần

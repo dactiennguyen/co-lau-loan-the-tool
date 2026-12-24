@@ -90,6 +90,10 @@ export const FAQ: { id: string; q: string; a: string }[] = [
   },
 ];
 
+/** Trả lời của câu "Lập tài khoản ở đâu?" khi quản trị đóng Đăng ký trên web (lib/site.ts). */
+export const FAQ_REGISTER_IN_GAME =
+  "Lập ngay ở màn đăng nhập của game. Một tài khoản chơi được trên Android, iOS, Windows và macOS. Bạn cần chuẩn bị tên đăng nhập, mật khẩu, họ tên, ngày sinh và một địa chỉ Gmail.";
+
 /** Phân loại độ tuổi hiển thị trên trang (game gốc ghi 18+); đổi theo kết quả phân loại khi phát hành. */
 export const AGE_RATING = 18;
 

@@ -51,3 +51,6 @@ other = "Lỗi"
 current_empty = "Vui lòng nhập mật khẩu hiện tại!"
 current_wrong = "Mật khẩu hiện tại không đúng"
 same_password = "Mật khẩu mới phải khác mật khẩu hiện tại!"
+# Quản trị tắt ở Hệ thống › Trang web (docs/rules/site.md).
+login_closed = "Đăng nhập trên web đang tạm đóng"
+register_closed = "Đăng ký trên web đang tạm đóng"

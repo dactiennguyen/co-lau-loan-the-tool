@@ -874,6 +874,7 @@ pub enum AdminText {
     ConfigPinLock,
     ConfigReferral,
     ConfigProfile,
+    ConfigSite,
     ConfigClanRules,
     ConfigMobAi,
     ConfigElements,
@@ -965,6 +966,7 @@ impl Msg for AdminText {
             Self::ConfigPinLock => "admin.text.config.pin_lock",
             Self::ConfigReferral => "admin.text.config.referral",
             Self::ConfigProfile => "admin.text.config.profile",
+            Self::ConfigSite => "admin.text.config.site",
             Self::ConfigClanRules => "admin.text.config.clan_rules",
             Self::ConfigMobAi => "admin.text.config.mob_ai",
             Self::ConfigElements => "admin.text.config.elements",
@@ -1042,6 +1044,7 @@ impl Msg for AdminText {
             | Self::ConfigPinLock
             | Self::ConfigReferral
             | Self::ConfigProfile
+            | Self::ConfigSite
             | Self::ConfigClanRules
             | Self::ConfigMobAi
             | Self::ConfigElements
