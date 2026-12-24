@@ -884,62 +884,6 @@ async fn a_bad_device_token_counts_for_the_ip_only_and_not_at_all_while_the_ip_i
     assert_eq!(login_gate(&s, ip("127.0.0.1"), "an", None), Ok(Gate::Open));
 }
 
-/// Phiên vào bằng mã ghi nhớ máy (`token_session`) có vé như sau một lần mật khẩu đúng: Ping của phiên đó giữ vé, không
-/// ghi lần đăng nhập lại không cần mã cho kết nối khác dùng.
-#[tokio::test]
-async fn a_token_session_holds_a_ticket_so_its_pings_leave_no_free_relogin() {
-    let s = shared();
-    let home = ip("14.251.3.7");
-    set(&s, login_always()).await;
-    let relogin = |user| LoginAttempt {
-        knows_captcha: false,
-        ..login(Channel::Game, user)
-    };
-    // Vào bằng mã (không có vé nào trước đó), rồi Ping nhiều lần: kết nối khác không được miễn mã.
-    token_session(&s, " An ");
-    for _ in 0..3 {
-        online(&s, "an");
-        assert_eq!(
-            login_check(&s, home, &relogin("an")),
-            Err(GuardError::LoginOldClient)
-        );
-    }
-    assert!(s.guard.grace.lock().unwrap().is_empty());
-    // Đang có lần miễn mã (online từ trước lúc bật): vào bằng mã thì lần đó mất.
-    let s = shared();
-    online(&s, "binh");
-    set(&s, login_always()).await;
-    online(&s, "binh");
-    assert_eq!(s.guard.grace.lock().unwrap().len(), 1);
-    token_session(&s, "binh");
-    assert!(s.guard.grace.lock().unwrap().is_empty());
-    assert_eq!(
-        login_check(&s, home, &relogin("binh")),
-        Err(GuardError::LoginOldClient)
-    );
-    // Máy khác đang cầm vé còn hạn của tài khoản: vào bằng mã không làm vé đó chết.
-    let t = login_ticket(&s, "chi", None).unwrap();
-    token_session(&s, "chi");
-    let with_ticket = LoginAttempt {
-        ticket: Some(&t),
-        ..login(Channel::Game, "chi")
-    };
-    assert_eq!(login_check(&s, home, &with_ticket), Ok(()));
-    // Không cấp vé (captcha đăng nhập trong game tắt, không giới hạn lần sai nào): không ghi gì.
-    let s = shared();
-    set(
-        &s,
-        GuardRules {
-            login_account_fails: 0,
-            login_ip_fails: 0,
-            ..GuardRules::default()
-        },
-    )
-    .await;
-    token_session(&s, "an");
-    assert!(s.guard.tickets.lock().unwrap().is_empty());
-}
-
 static ACCOUNT_CLOCK: AtomicU64 = AtomicU64::new(1_800_000_000_000);
 
 fn account_clock() -> u64 {

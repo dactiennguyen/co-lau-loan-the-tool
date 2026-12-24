@@ -308,7 +308,7 @@ namespace Games.EditorTools
                     {
                         RegisterScreen register = app.Get<RegisterScreen>();
                         FindDeep(register.Root, "Code").GetComponent<InputField>().text = "U29Q";
-                        FindDeep(register.Root, "Message").GetComponent<Text>().text = "Mã xác nhận không đúng.";
+                        register.Tell("Mã xác nhận không đúng.");
                     }
                     return true;
                 }

@@ -196,7 +196,7 @@ namespace Games.Tests
         }
 
         /// <summary>Kết nối mở từ trước khi bật: Login thường bị trả lại, RegisterGuard tới trước LoginResult. Client xin ảnh, báo câu của mình;
-        /// lần sau gửi mã + đáp án, nhận vé; vé đi kèm các lần Login sau của tài khoản đó, kể cả sau ForgetLogin.</summary>
+        /// lần sau gửi mã + đáp án, nhận vé; vé chỉ đi kèm lần tự nối lại của tài khoản đó, đăng xuất rồi bấm Đăng nhập lại thì không.</summary>
         [Test]
         public void Bounced_plain_login_asks_the_image_then_logs_in_and_keeps_the_ticket()
         {
@@ -216,7 +216,7 @@ namespace Games.Tests
                 byte[] withTicket = AuthMessages.Login(User, Pass, ticket: TicketText);
                 CollectionAssert.AreEqual(withTicket, await c.NextLogin(), "tự nối lại: kèm vé");
                 await c.Send(Opcodes.S2C.LoginResult, LoginOk);
-                CollectionAssert.AreEqual(AuthMessages.Login(" TESTER01", Pass, ticket: TicketText), await c.NextLogin(), "đăng xuất rồi đăng nhập lại: vẫn kèm vé");
+                CollectionAssert.AreEqual(AuthMessages.Login(" TESTER01", Pass), await c.NextLogin(), "đăng xuất rồi bấm Đăng nhập lại: không kèm vé");
                 await c.Send(Opcodes.S2C.LoginResult, LoginOk);
                 CollectionAssert.AreEqual(AuthMessages.Login("nguoikhac", Pass), await c.NextLogin(), "tài khoản khác: không kèm vé");
                 await c.Send(Opcodes.S2C.LoginResult, LoginRefused(WrongPasswordText));
@@ -245,7 +245,7 @@ namespace Games.Tests
 
                 Assert.IsTrue(NetKit.Run(net, () => auth.Relogin()).Ok);
                 auth.ForgetLogin();
-                Assert.IsTrue(NetKit.Run(net, () => auth.Login(" TESTER01", Pass)).Ok, "vé theo tên tài khoản, không kể hoa thường và khoảng trắng");
+                Assert.IsTrue(NetKit.Run(net, () => auth.Login(" TESTER01", Pass)).Ok);
                 Assert.IsFalse(NetKit.Run(net, () => auth.Login("nguoikhac", Pass)).Ok);
                 Finish(net, server);
             }
@@ -374,6 +374,59 @@ namespace Games.Tests
                 AuthResult wrong = NetKit.Run(net, () => auth.Login(User, Pass, 3, "ABCDE"));
                 Assert.AreEqual((false, "Mã xác nhận không đúng.", true), (wrong.Ok, wrong.Error, wrong.Captcha));
                 Assert.AreEqual(4u, auth.LoginCaptcha.Current.Id, "ảnh mới thay ảnh đã dùng");
+                Finish(net, server);
+            }
+        }
+
+        /// <summary>
+        /// "Ghi nhớ đăng nhập" (mã ghi nhớ máy) cũng nhập mã: ô mã chưa nhập thì không gửi gì; bấm Đăng nhập thì LoginToken kèm mã + đáp án,
+        /// vào được thì giữ vé; tự nối lại thì LoginToken kèm vé (vào thẳng); đăng xuất rồi bấm Đăng nhập lại thì không kèm vé, server
+        /// hỏi mã và gửi ảnh mới.
+        /// </summary>
+        [Test]
+        public void Remembered_login_sends_the_code_and_only_a_reconnect_sends_the_ticket()
+        {
+            using (FakeServer server = GreetingServer(LoginGuard, async c =>
+            {
+                await c.NextImageRequest("mở màn");
+                await c.Send(Opcodes.S2C.Captcha, LoginImage(5));
+                CollectionAssert.AreEqual(LoginTokenMessages.Login(User, DeviceToken, 5, "K7XPM"),
+                    await NextOf(c, Opcodes.C2S.LoginToken, "bấm Đăng nhập: mã ghi nhớ + mã xác nhận"));
+                await c.Send(Opcodes.S2C.LoginTicket, CaptchaMessages.Ticket(TicketText));
+                await c.Send(Opcodes.S2C.LoginResult, LoginOk);
+                CollectionAssert.AreEqual(LoginTokenMessages.Login(User, DeviceToken, ticket: TicketText),
+                    await NextOf(c, Opcodes.C2S.LoginToken, "tự nối lại: kèm vé"));
+                await c.Send(Opcodes.S2C.LoginTicket, CaptchaMessages.Ticket(TicketText));
+                await c.Send(Opcodes.S2C.LoginResult, LoginOk);
+                CollectionAssert.AreEqual(LoginTokenMessages.Login(User, DeviceToken),
+                    await NextOf(c, Opcodes.C2S.LoginToken, "đăng xuất rồi bấm Đăng nhập: không kèm vé"));
+                await c.Send(Opcodes.S2C.Captcha, LoginImage(6));
+                await c.Send(Opcodes.S2C.LoginResult, LoginRefused("Nhập mã xác nhận trong ảnh."));
+                await c.NextIsPing("không gói nào khác");
+            }))
+            using (var net = new NetClient(server.Uri))
+            {
+                var store = new MemoryLoginTokenStore();
+                store.Save(User, DeviceToken);
+                RemoteAuthService auth = TokenAuth(net, store);
+                Assert.IsTrue(Run(net.EnsureConnectedAsync()));
+                Assert.IsTrue(PumpUntil(net, () => auth.LoginCaptcha.GuardOn));
+                auth.LoginCaptcha.Open();
+
+                AuthResult empty = NetKit.Run(net, () => auth.LoginRemembered(User));
+                Assert.AreEqual((false, L.T("register.error.captcha_empty"), true), (empty.Ok, empty.Error, empty.Captcha), "chưa nhập mã: không gửi");
+                Assert.AreEqual(5u, auth.LoginCaptcha.Current.Id);
+
+                AuthResult ok = NetKit.Run(net, () => auth.LoginRemembered(User, 5, "K7XPM"));
+                Assert.IsTrue(ok.Ok, ok.Error);
+                Assert.IsNull(auth.LoginCaptcha.Current, "mã đã dùng: ẩn ô mã");
+
+                Assert.IsTrue(NetKit.Run(net, () => auth.Relogin()).Ok);
+                auth.ForgetLogin();
+                AuthResult again = NetKit.Run(net, () => auth.LoginRemembered(User));
+                Assert.AreEqual((false, "Nhập mã xác nhận trong ảnh.", true, false), (again.Ok, again.Error, again.Captcha, again.PasswordNeeded));
+                Assert.AreEqual(6u, auth.LoginCaptcha.Current.Id);
+                Assert.AreEqual(DeviceToken, store.Find(User), "bị hỏi mã: mã ghi nhớ còn nguyên");
                 Finish(net, server);
             }
         }

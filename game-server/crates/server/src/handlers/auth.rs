@@ -199,17 +199,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             if extra.is_some() {
                 conn.login_captcha_asked = true;
             }
-            let (captcha_answer, ticket) = match &extra {
-                Some((0, t)) => (None, Some(t.as_str())),
-                Some((id, t)) => (
-                    Some(CaptchaAnswer {
-                        id: *id,
-                        text: t.clone(),
-                    }),
-                    None,
-                ),
-                None => (None, None),
-            };
+            let (captcha_answer, ticket) = login_extra(&extra);
             // Chặn dò mật khẩu (docs/rules/register-guard.md#chặn-dò-mật-khẩu): trước mã xác nhận và trước khi băm. Bị từ
             // chối thì mã vừa gửi kèm chưa dùng, lần sai không tính thêm; kết nối gửi mãi thì ngắt như sai mật khẩu.
             // `_hold`: chỗ của lần kiểm này trong giới hạn của tài khoản, giữ tới hết nhánh (qua lúc băm và lúc ghi lần sai).
@@ -248,31 +238,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                 free_image: free_image(conn),
             };
             if let Err(e) = crate::register_guard::login_check(shared, peer.ip(), &attempt) {
-                shared.history.login(history::login_row(
-                    now,
-                    game_core::rules::normalize_username(&user),
-                    LoginChannel::Game,
-                    LoginResult::Captcha,
-                    peer.ip(),
-                    conn.protocol,
-                    None,
-                ));
-                if conn.login_captcha_asked {
-                    // Mã đã dùng (đúng hay sai): ảnh mới cho lần sau.
-                    login_captcha(w, shared, conn, peer, Some(&user)).await?;
-                } else {
-                    // Bản game mới chưa hiện ô mã: gói này là "xin ảnh ngay" (bản cũ bỏ qua).
-                    let (register, _) = guard_flags(shared);
-                    send(w, s2c::REGISTER_GUARD, &guard_body(register, true)).await?;
-                }
-                let refused = Err(crate::text::tr(&e));
-                send(w, s2c::LOGIN_RESULT, &auth_body(&refused)).await?;
-                // Không tính vào lần sai mật khẩu, nhưng cũng không để một kết nối gửi mãi (mỗi lần là một dòng lịch sử).
-                conn.captcha_fails += 1;
-                if conn.captcha_fails >= crate::session::MAX_CAPTCHA_FAILS {
-                    return fail_with(w, &GuardError::LoginTooMany).await;
-                }
-                return Ok(());
+                return captcha_refused(w, shared, conn, peer, &user, now, &e).await;
             }
             let checked =
                 accounts::login_checked(shared.store.as_ref(), &shared.hashing, &user, &pass, now)
@@ -605,6 +571,59 @@ pub(crate) fn parse_login(rd: &mut Reader) -> Option<LoginPacket> {
     rd.done().then_some(LoginPacket { user, pass, extra })
 }
 
+/// Hai ô thêm của Login hay LoginToken: `(đáp án của ô mã, vé)`. Mã 0: đáp án là vé.
+pub(super) fn login_extra(extra: &Option<(u32, String)>) -> (Option<CaptchaAnswer>, Option<&str>) {
+    match extra {
+        Some((0, t)) => (None, Some(t.as_str())),
+        Some((id, t)) => (
+            Some(CaptchaAnswer {
+                id: *id,
+                text: t.clone(),
+            }),
+            None,
+        ),
+        None => (None, None),
+    }
+}
+
+/// Lần đăng nhập (Login hay LoginToken) bị mã xác nhận chặn (`register_guard::login_check`): dòng lịch sử, ảnh mới (hay
+/// RegisterGuard cho bản game chưa hiện ô mã), LoginResult lỗi. Không tính vào lần sai mật khẩu, nhưng một kết nối bị chặn
+/// đủ `MAX_CAPTCHA_FAILS` lần thì đóng (mỗi lần là một dòng lịch sử).
+pub(super) async fn captcha_refused<W: AsyncWrite + Unpin>(
+    w: &mut W,
+    shared: &Shared,
+    conn: &mut Conn,
+    peer: SocketAddr,
+    user: &str,
+    now: u64,
+    e: &GuardError,
+) -> SessionResult {
+    shared.history.login(history::login_row(
+        now,
+        game_core::rules::normalize_username(user),
+        LoginChannel::Game,
+        LoginResult::Captcha,
+        peer.ip(),
+        conn.protocol,
+        None,
+    ));
+    if conn.login_captcha_asked {
+        // Mã đã dùng (đúng hay sai): ảnh mới cho lần sau.
+        login_captcha(w, shared, conn, peer, Some(user)).await?;
+    } else {
+        // Bản game mới chưa hiện ô mã: gói này là "xin ảnh ngay" (bản cũ bỏ qua).
+        let (register, _) = guard_flags(shared);
+        send(w, s2c::REGISTER_GUARD, &guard_body(register, true)).await?;
+    }
+    let refused = Err(crate::text::tr(e));
+    send(w, s2c::LOGIN_RESULT, &auth_body(&refused)).await?;
+    conn.captcha_fails += 1;
+    if conn.captcha_fails >= crate::session::MAX_CAPTCHA_FAILS {
+        return fail_with(w, &GuardError::LoginTooMany).await;
+    }
+    Ok(())
+}
+
 /// Captcha trong game đang bật: `(đăng ký, đăng nhập)`.
 pub(super) fn guard_flags(shared: &Shared) -> (bool, bool) {
     (
@@ -615,7 +634,7 @@ pub(super) fn guard_flags(shared: &Shared) -> (bool, bool) {
 
 /// Gửi LoginTicket khi server đang cấp vé (`GuardRules::login_tickets_on`). `presented`: vé gói Login vừa kèm (còn
 /// đúng thì gửi lại chính vé đó).
-async fn send_ticket<W: AsyncWrite + Unpin>(
+pub(super) async fn send_ticket<W: AsyncWrite + Unpin>(
     w: &mut W,
     shared: &Shared,
     username: &str,
@@ -628,7 +647,7 @@ async fn send_ticket<W: AsyncWrite + Unpin>(
 }
 
 /// Kết nối này còn ảnh mã riêng (`FREE_IMAGES_PER_CONN`): IP hết ảnh vẫn lấy được mã.
-fn free_image(conn: &Conn) -> bool {
+pub(super) fn free_image(conn: &Conn) -> bool {
     conn.free_images < crate::register_guard::FREE_IMAGES_PER_CONN
 }
 

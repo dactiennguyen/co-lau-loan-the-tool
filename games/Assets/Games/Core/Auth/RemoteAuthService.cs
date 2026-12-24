@@ -26,10 +26,12 @@ namespace Games.Core.Auth
     /// <para>Chưa có mã (server cũ hơn, không có nơi giữ mã, hay server không cấp): như trước, tài khoản và mật khẩu của lần đăng nhập
     /// được giữ trong bộ nhớ của phiên để <see cref="Relogin"/> (games/README.md#kết-nối-lại); không ghi log, <see cref="ForgetLogin"/> khi
     /// hết phiên. Ghi mật khẩu ra máy hay không là việc của màn Đăng nhập, theo <see cref="TokenServer"/>.</para>
-    /// <para>Mã xác nhận khi đăng nhập (game-server/docs/rules/register-guard.md): <see cref="Login"/> kèm mã và đáp án của ô mã, hay vé đăng
-    /// nhập server cấp ở lần đăng nhập đúng trước đó của tài khoản ấy (LoginTicket; giữ trong bộ nhớ của lần chạy app, không ghi ra đâu,
-    /// không ghi log, còn nguyên sau <see cref="ForgetLogin"/>), nên tự nối lại không bị hỏi mã. Server chặn vì mã thì kết quả có
-    /// <see cref="AuthResult.Captcha"/> và <see cref="LoginCaptcha"/> đã có ảnh cho màn Đăng nhập.</para>
+    /// <para>Mã xác nhận khi đăng nhập (game-server/docs/rules/register-guard.md): <see cref="Login"/> và <see cref="LoginRemembered"/> kèm
+    /// mã và đáp án của ô mã. Vé đăng nhập server cấp ở lần vào được trước đó của tài khoản ấy (LoginTicket; giữ trong bộ nhớ của lần chạy
+    /// app, không ghi ra đâu, không ghi log, còn nguyên sau <see cref="ForgetLogin"/>) chỉ dùng khi tự nối lại (<see cref="Relogin"/>), khi
+    /// đăng nhập lại sau hộp xác minh Gmail, và cho lần đăng nhập đầu ngay sau khi đăng ký; người chơi bấm Đăng nhập (kể cả bằng mã ghi nhớ
+    /// máy, kể cả sau khi đăng xuất) thì nhập mã như thường. Server chặn vì mã thì kết quả có <see cref="AuthResult.Captcha"/> và
+    /// <see cref="LoginCaptcha"/> đã có ảnh cho màn Đăng nhập.</para>
     /// </summary>
     public sealed class RemoteAuthService : IAuthService
     {
@@ -51,6 +53,9 @@ namespace Games.Core.Auth
         bool _verifyByToken;
         /// <summary>Vé đăng nhập gần nhất và tài khoản của nó; <see cref="_ticketArrived"/>: vé vừa tới, chờ kết quả của lần đang gửi.</summary>
         string? _ticket, _ticketUser, _ticketArrived;
+        /// <summary>Vé đang giữ tới từ lần Đăng ký được: lần đăng nhập bằng tay đầu tiên của tài khoản đó dùng được vé (khỏi nhập mã lần
+        /// nữa ngay sau khi đăng ký). Đăng nhập được là hết.</summary>
+        bool _ticketFromRegister;
 
         /// <param name="tokens">nơi giữ mã ghi nhớ của máy; null: không dùng mã ghi nhớ, giữ mật khẩu trong bộ nhớ của phiên như với server
         /// cũ.</param>
@@ -118,22 +123,37 @@ namespace Games.Core.Auth
         }
 
         /// <summary>
-        /// Đăng nhập. Ô mã đang hiện thì kèm mã và đáp án; không thì kèm vé của tài khoản này nếu có. Không có cả hai mà ảnh mã đang trên
-        /// đường về thì chờ nó (tối đa <see cref="RemoteCaptcha.WaitMs"/>): ảnh tới là phải nhập mã, không gửi một Login chắc chắn bị trả lại.
+        /// Đăng nhập (người chơi bấm Đăng nhập). Ô mã đang hiện thì kèm mã và đáp án; không thì chỉ kèm vé khi vé tới từ lần đăng ký vừa rồi
+        /// của tài khoản này. Không có cả hai mà ảnh mã đang trên đường về thì chờ nó (tối đa <see cref="RemoteCaptcha.WaitMs"/>): ảnh tới là
+        /// phải nhập mã, không gửi một Login chắc chắn bị trả lại.
         /// </summary>
-        public async Task<AuthResult> Login(string username, string password, uint captchaId = 0, string? captcha = null)
+        public Task<AuthResult> Login(string username, string password, uint captchaId = 0, string? captcha = null) =>
+            PasswordLogin(username, password, captchaId, captcha, false);
+
+        /// <summary>Đăng nhập bằng mật khẩu kèm vé của tài khoản này (đăng nhập lại sau hộp xác minh Gmail: mã vừa nhập đã dùng).</summary>
+        public Task<AuthResult> LoginWithTicket(string username, string password) => PasswordLogin(username, password, 0, null, true);
+
+        async Task<AuthResult> PasswordLogin(string username, string password, uint captchaId, string? captcha, bool withTicket)
         {
             if (!await _net.EnsureConnectedAsync()) return AuthResult.Fail(Unreachable());
-            string? ticket = captchaId == 0 ? TicketFor(username) : null;
-            if (captchaId == 0 && ticket == null)
-            {
-                await LoginCaptcha.Settled();
-                if (LoginCaptcha.Current != null) return CaptchaNeeded(L.T("register.error.captcha_empty"));
-            }
-            LoginExtra extra = captchaId != 0 ? LoginExtra.Answer : ticket != null ? LoginExtra.Ticket : LoginExtra.None;
+            string? ticket = captchaId == 0 ? TicketFor(username, withTicket) : null;
+            AuthResult? missing = await CaptchaMissing(captchaId, ticket);
+            if (missing != null) return missing;
             return await Authenticate(Opcodes.C2S.Login, AuthMessages.Login(username, password, captchaId, captcha, ticket), Opcodes.S2C.LoginResult,
-                username, password, extra);
+                username, password, Extra(captchaId, ticket));
         }
+
+        /// <summary>Không có mã, không có vé mà ảnh mã đang trên đường về: chờ nó; ảnh tới thì trả "Nhập mã" (không gửi gói chắc chắn bị trả
+        /// lại), không thì null.</summary>
+        async Task<AuthResult?> CaptchaMissing(uint captchaId, string? ticket)
+        {
+            if (captchaId != 0 || ticket != null) return null;
+            await LoginCaptcha.Settled();
+            return LoginCaptcha.Current != null ? CaptchaNeeded(L.T("register.error.captcha_empty")) : null;
+        }
+
+        static LoginExtra Extra(uint captchaId, string? ticket) =>
+            captchaId != 0 ? LoginExtra.Answer : ticket != null ? LoginExtra.Ticket : LoginExtra.None;
 
         /// <summary>Gói Login gửi kèm gì ở hai ô thêm.</summary>
         enum LoginExtra
@@ -150,7 +170,10 @@ namespace Games.Core.Auth
         /// <summary>Server chưa có mã ghi nhớ: mã của máy không hỏng, chỉ là lần này phải gõ mật khẩu.</summary>
         static AuthResult NeedsPasswordOnOlderServer() => new AuthResult { Error = L.T("auth.error.password_empty"), PasswordNeeded = true };
 
-        string? TicketFor(string? username) => _ticket != null && SameAccount(_ticketUser, username) ? _ticket : null;
+        /// <summary>Vé của tài khoản này khi được dùng: <paramref name="withTicket"/> (tự nối lại, đăng nhập lại sau hộp xác minh), hay vé tới
+        /// từ lần đăng ký vừa rồi; null khi không.</summary>
+        string? TicketFor(string? username, bool withTicket) =>
+            _ticket != null && SameAccount(_ticketUser, username) && (withTicket || _ticketFromRegister) ? _ticket : null;
 
         /// <summary>Mã ghi nhớ của phiên cho tài khoản này; null khi không có.</summary>
         string? SessionToken(string? username) => _token != null && SameAccount(_tokenUser, username) ? _token : null;
@@ -166,45 +189,65 @@ namespace Games.Core.Auth
 
         /// <summary>
         /// Đăng nhập bằng mã ghi nhớ của máy cho tài khoản này (màn Đăng nhập khi người chơi không gõ lại mật khẩu, và tự nối lại): gửi
-        /// LoginToken, không gửi mật khẩu, không cần mã xác nhận. Không có mã, server cũ hơn giao thức 19 (<see cref="OlderServer"/>: mã
-        /// giữ nguyên, câu báo là "Hãy nhập mật khẩu" chứ không phải mã hết hạn), hay server từ chối mã (đã thu hồi, hết hạn: mã bị xoá
-        /// khỏi máy) thì kết quả có <see cref="AuthResult.PasswordNeeded"/>. Lỗi khác (tài khoản khoá, lỗi máy chủ) thì giữ mã.
+        /// LoginToken, không gửi mật khẩu. Mã xác nhận như <see cref="Login"/>: kèm mã và đáp án của ô mã; <paramref name="withTicket"/> (tự
+        /// nối lại, đăng nhập lại sau hộp xác minh) thì kèm vé của tài khoản nếu có. Không có mã ghi nhớ, server cũ hơn giao thức 19
+        /// (<see cref="OlderServer"/>: mã giữ nguyên, câu báo là "Hãy nhập mật khẩu" chứ không phải mã hết hạn), hay server từ chối mã (đã thu
+        /// hồi, hết hạn: mã bị xoá khỏi máy) thì kết quả có <see cref="AuthResult.PasswordNeeded"/>. Lỗi khác (tài khoản khoá, lỗi máy chủ,
+        /// chặn vì mã xác nhận) thì giữ mã.
         /// </summary>
-        public async Task<AuthResult> LoginRemembered(string username)
+        public async Task<AuthResult> LoginRemembered(string username, uint captchaId = 0, string? captcha = null, bool withTicket = false)
         {
             if (!await _net.EnsureConnectedAsync()) return AuthResult.Fail(Unreachable());
             string? token = TokenFor(username);
             if (token == null) return NeedsPassword();
             if (OlderServer) return NeedsPasswordOnOlderServer();
             if (!TokensOn) return NeedsPassword();
+            string? ticket = captchaId == 0 ? TicketFor(username, withTicket) : null;
+            AuthResult? missing = await CaptchaMissing(captchaId, ticket);
+            if (missing != null) return missing;
+            LoginExtra extra = Extra(captchaId, ticket);
             _ask = null;
             _tokenReply = null;
+            _ticketArrived = null;
+            bool welcomeGuardDone = LoginCaptcha.GuardOn || _net.OpenForMs >= WelcomeGuardMs;
+            LoginCaptcha.BeginAttempt();
             Frame f;
             try
             {
-                f = await _net.Requests.Request(Opcodes.C2S.LoginToken, LoginTokenMessages.Login(username, token), Opcodes.S2C.LoginResult);
+                f = await _net.Requests.Request(Opcodes.C2S.LoginToken, LoginTokenMessages.Login(username, token, captchaId, captcha, ticket),
+                    Opcodes.S2C.LoginResult);
             }
             catch (Exception e) when (e is IOException || e is TimeoutException)
             {
+                LoginCaptcha.EndAttempt();
                 Lost(e);
                 return AuthResult.Fail(e.Message);
             }
             AuthReply r = AuthMessages.AuthResult(f.Payload);
             EmailVerifyAsk? ask = _ask;
+            KeepTicket(r, username, false);
             if (!r.Ok)
             {
+                AuthResult failed;
                 // LoginToken rỗng tới trước LoginResult: server không còn nhận mã này.
                 if (_tokenReply != null && _tokenReply.Length == 0)
                 {
                     DropToken(username);
-                    return NeedsPassword();
+                    failed = NeedsPassword();
                 }
-                if (ask == null) return AuthResult.Fail(r.Error);
-                _verifyUser = username;
-                _verifyPassword = "";
-                _verifyByToken = true;
-                return new AuthResult { Error = L.T("login.verify.needed"), Verify = ask };
+                else if (ask == null) failed = AuthResult.Fail(r.Error);
+                else
+                {
+                    _verifyUser = username;
+                    _verifyPassword = "";
+                    _verifyByToken = true;
+                    failed = new AuthResult { Error = L.T("login.verify.needed"), Verify = ask };
+                }
+                await CaptchaAfterRefusal(failed, extra, welcomeGuardDone);
+                return failed;
             }
+            LoginCaptcha.EndAttempt();
+            LoginCaptcha.Used();
             Entered = null;
             EndVerify();
             _loginUser = username;
@@ -222,9 +265,9 @@ namespace Games.Core.Auth
         /// lại. Chưa có thì trả lỗi <c>auth.error.lost_relogin</c>, không gửi gì.</summary>
         public Task<AuthResult> Relogin()
         {
-            if (_loginUser != null && SessionToken(_loginUser) != null) return LoginRemembered(_loginUser);
+            if (_loginUser != null && SessionToken(_loginUser) != null) return LoginRemembered(_loginUser, withTicket: true);
             if (_loginUser == null || _loginPassword == null) return Task.FromResult(AuthResult.Fail(L.T("auth.error.lost_relogin")));
-            return Login(_loginUser, _loginPassword);
+            return PasswordLogin(_loginUser, _loginPassword, 0, null, true);
         }
 
         /// <summary>
@@ -248,8 +291,8 @@ namespace Games.Core.Auth
         }
 
         /// <summary>Hết phiên (đăng xuất, về màn Đăng nhập): bỏ tài khoản, mật khẩu đang giữ. Mã ghi nhớ mà máy không ghi lại (không bật
-        /// "Ghi nhớ đăng nhập") thì hết phiên là bỏ, báo server xoá khi còn nối. Vé đăng nhập thì giữ: đăng xuất rồi đăng nhập lại cùng
-        /// tài khoản trong lần chạy app này không bị hỏi mã lần nữa.</summary>
+        /// "Ghi nhớ đăng nhập") thì hết phiên là bỏ, báo server xoá khi còn nối. Vé đăng nhập thì giữ, nhưng đăng xuất rồi bấm Đăng nhập lại
+        /// vẫn phải nhập mã (vé chỉ dùng khi tự nối lại, xem <see cref="Login"/>).</summary>
         public void ForgetLogin()
         {
             if (_token != null && _tokenUser != null && _tokens?.Find(_tokenUser) != _token) SendForget(_tokenUser, _token);
@@ -402,12 +445,7 @@ namespace Games.Core.Auth
                 _verifyPassword = password;
                 _verifyByToken = false;
             }
-            if (_ticketArrived != null)
-            {
-                _ticket = _ticketArrived;
-                _ticketUser = r.Ok ? r.Username : username;
-                _ticketArrived = null;
-            }
+            KeepTicket(r, username, opcode == Opcodes.C2S.Register);
             if (!r.Ok)
             {
                 // Câu lỗi của server là cho bản cũ chưa có hộp xác minh ("hãy cập nhật"): bản này báo câu của mình.
@@ -448,6 +486,20 @@ namespace Games.Core.Auth
             return ok;
         }
 
+        /// <summary>Vé vừa tới trong lần gửi này (nếu có) thành vé đang giữ. Đăng nhập được thì vé của lần đăng ký trước hết dùng được cho
+        /// lần bấm Đăng nhập sau.</summary>
+        void KeepTicket(AuthReply r, string username, bool register)
+        {
+            if (_ticketArrived != null)
+            {
+                _ticket = _ticketArrived;
+                _ticketUser = r.Ok ? r.Username : username;
+                _ticketArrived = null;
+                _ticketFromRegister = register && r.Ok;
+            }
+            else if (r.Ok) _ticketFromRegister = false;
+        }
+
         /// <summary>
         /// Login vừa bị từ chối: xem có phải vì mã xác nhận. Gói không kèm mã hay vé mà bị chặn vì mã thì server gửi RegisterGuard (mã đăng
         /// nhập bật) ngay trước LoginResult và câu lỗi là câu cho bản game chưa có ô mã: <see cref="LoginCaptcha"/> đã xin ảnh lúc gói đó
@@ -455,6 +507,7 @@ namespace Games.Core.Auth
         /// false) thì gói đầu tiên tới trong lúc chờ là gói sau Welcome, không nói gì về Login này (có thể chỉ sai mật khẩu): phải có gói
         /// thứ hai mới là bị chặn vì mã.
         /// </summary>
+
         async Task CaptchaAfterRefusal(AuthResult failed, LoginExtra extra, bool welcomeGuardDone)
         {
             int guards = LoginCaptcha.AttemptGuards;

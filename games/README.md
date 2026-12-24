@@ -122,11 +122,12 @@ Không nối lại sau "vào game ở nơi khác" là cố ý: nối lại sẽ 
    Vào lại được mà rớt tiếp trong `StableAfter` = 10 s thì chờ `RetryDelay` rồi mới thử và đếm tiếp số lần (hộp chờ có nút về màn Đăng
    nhập). Hết 5 phút: về màn Đăng nhập với câu "Mất kết nối máy chủ: …" như cũ.
    Server bật mã xác nhận khi đăng nhập ([register-guard.md](../game-server/docs/rules/register-guard.md#mã-xác-nhận-khi-đăng-nhập)):
-   `Relogin` kèm vé đăng nhập server cấp ở lần đăng nhập đúng trước đó (gói LoginTicket, giữ trong bộ nhớ theo tên tài khoản, còn sau
-   `ForgetLogin`), nên không bị hỏi mã. Vé hết dùng được (server khởi động lại, quá 24 giờ) thì server từ chối kèm ảnh mã: về màn Đăng
-   nhập với hộp "Mất kết nối, cần đăng nhập lại. …", hàng mã đã có ảnh (`AuthResult.Captcha`), không thử lại. Nối lại bằng mã ghi
-   nhớ thì server không hỏi mã xác nhận; mã ghi nhớ bị thu hồi hay hết hạn (`AuthResult.PasswordNeeded`) cũng về màn Đăng nhập với
-   hộp đó, không thử lại.
+   `Relogin` (bằng mã ghi nhớ hay mật khẩu) kèm vé đăng nhập server cấp ở lần vào được trước đó (gói LoginTicket, giữ trong bộ nhớ
+   theo tên tài khoản), nên không bị hỏi mã. Chỉ tự nối lại mới gửi vé: người chơi bấm Đăng nhập (mở app lại, đăng xuất rồi vào lại,
+   cả khi "Ghi nhớ đăng nhập") thì nhập mã như thường; ngoại lệ là lần đăng nhập lại sau hộp xác minh Gmail và lần đăng nhập đầu ngay
+   sau khi đăng ký. Vé hết dùng được (server khởi động lại, quá 24 giờ) thì server từ chối kèm ảnh mã: về màn Đăng nhập với hộp "Mất
+   kết nối, cần đăng nhập lại. …", hàng mã đã có ảnh (`AuthResult.Captcha`), không thử lại. Mã ghi nhớ bị thu hồi hay hết hạn
+   (`AuthResult.PasswordNeeded`) cũng về màn Đăng nhập với hộp đó, không thử lại.
 4. Vào lại được và đã nhận đủ khu, túi, độ bền (`WorldScreen.EntryArrived`: server gửi Map trước, mạng chậm thì các gói kia về sau):
    tự động đang chạy lúc mất kết nối thì màn bản đồ gửi lại gói bắt đầu nếu vẫn ở bản đồ đó
    (`AutoFarmController.Restore`, lấy khu đang đứng vì server chọn lại khu); khác bản đồ thì thôi. Đang tạm dừng lúc mất kết
@@ -343,8 +344,9 @@ hex server cấp riêng cho máy, thu hồi được, hết hạn sau 30 ngày k
   khác đang được ghi nhớ, cả khi không bật và chỗ đó chỉ bị xoá), `RemoteAuthService` gửi ForgetDevice cho mã đó.
 - **Màn Đăng nhập** (`Core/Auth/RememberedLogin.cs`, `LoginScreen`): máy có mã của tài khoản đã ghi nhớ thì ô Mật khẩu để trống, chữ
   gợi ý là dấu che `LoginScreenSpec.RememberedMask` (không phải ký tự của mật khẩu); bấm Đăng nhập gửi LoginToken
-  (`RemoteAuthService.LoginRemembered`). Người chơi sửa ô tên hay ô mật khẩu là quay về đăng nhập bằng mật khẩu gõ trong ô. Đăng nhập
-  bằng mã không gửi mã xác nhận, nên ô mã đang hiện mà để trống vẫn bấm được; chỉ đăng nhập bằng mật khẩu mới đòi nhập mã. Server chỉ
+  (`RemoteAuthService.LoginRemembered`). Người chơi sửa ô tên hay ô mật khẩu là quay về đăng nhập bằng mật khẩu gõ trong ô. Server bật
+  mã xác nhận khi đăng nhập thì đăng nhập bằng mã ghi nhớ cũng phải nhập mã (LoginToken kèm mã và đáp án, như Login), chỉ lần tự nối
+  lại kèm vé là không. Server chỉ
   nhắc xác minh Gmail (EmailVerify rồi LoginResult được) thì hộp nhắc hiện như khi đăng nhập bằng mật khẩu. Đăng nhập được là ô Mật khẩu
   bị xoá (màn này được giữ lại khi vào game); tài khoản, mật khẩu `RemoteAuthService` giữ riêng cho hộp xác minh Gmail chỉ tồn tại
   trong lúc một lần đăng nhập đang bị giữ lại vì phải xác minh (`EndVerify` khi hộp đóng; hộp chỉ nhắc mà rớt mạng thì đăng nhập lại
@@ -726,8 +728,8 @@ Bản thường trên Android gửi crash về **Firebase Crashlytics** (project
 | Màn | Làm gì |
 |---|---|
 | Khởi động | Tên game (hoặc logo), thanh tải; hỏi và tải dữ liệu tải sau ([Dữ liệu tải sau](#dữ-liệu-tải-sau)) |
-| Đăng nhập | Tên tài khoản, mật khẩu, Ghi nhớ đăng nhập (máy giữ mã ghi nhớ, không giữ mật khẩu: [Ghi nhớ đăng nhập](#ghi-nhớ-đăng-nhập)), báo lỗi, Tab/Enter. Không có chọn máy chủ (game chỉ có một máy chủ) |
-| Đăng ký | Các ô như form đăng ký của game (lớp `com.g.e.sqfx`, bản 1.1.1): tên đăng nhập 6–50 ký tự, mật khẩu 6–50, nhập lại, họ và tên 3–100, ngày sinh chọn ngày/tháng/năm (năm từ năm nay lùi 100 năm, lưu `yyyy-MM-dd`), email (chỉ nhận Gmail: đuôi `@gmail.com`, phần trước 6–30 ký tự gồm chữ không dấu, số và dấu chấm, không có hai dấu chấm liền nhau hay dấu chấm ở đầu/cuối; lưu chữ thường), đồng ý điều khoản. Không có số điện thoại (game gốc có, remake thay bằng email). Câu báo lỗi lấy từ game, trừ câu của ô email. Vị trí các ô là ước lượng |
+| Đăng nhập | Tên tài khoản, mật khẩu, Ghi nhớ đăng nhập (máy giữ mã ghi nhớ, không giữ mật khẩu: [Ghi nhớ đăng nhập](#ghi-nhớ-đăng-nhập)), báo lỗi, Tab/Enter. Không có chọn máy chủ (game chỉ có một máy chủ); ô mã xác nhận hiện cả khi đăng nhập bằng mã ghi nhớ máy (ô Mật khẩu có dấu che) |
+| Đăng ký | Các ô như form đăng ký của game (lớp `com.g.e.sqfx`, bản 1.1.1): tên đăng nhập 6–50 ký tự, mật khẩu 6–50, nhập lại, họ và tên 3–100, ngày sinh chọn ngày/tháng/năm (năm từ năm nay lùi 100 năm, lưu `yyyy-MM-dd`), email (chỉ nhận Gmail: đuôi `@gmail.com`, phần trước 6–30 ký tự gồm chữ không dấu, số và dấu chấm, không có hai dấu chấm liền nhau hay dấu chấm ở đầu/cuối; lưu chữ thường), đồng ý điều khoản. Không có số điện thoại (game gốc có, remake thay bằng email). Câu báo lỗi lấy từ game, trừ câu của ô email; hiện bằng dải chữ giữa màn như màn Đăng nhập (khác gốc: gốc ghi dòng chữ trắng dưới đáy khung, khó thấy). Bấm Đăng ký thì kiểm các ô trên máy trước, sai thì báo luôn, không gửi (server từ chối thì mã xác nhận vừa nhập cũng mất). Ô mã xác nhận luôn chữ hoa (gõ hay dán đều đổi thành hoa từng ký tự; ẩn ô nhập riêng của bàn phím điện thoại vì ô đó hiện chữ thường), cả ở màn Đăng nhập; nhập sai thì server gửi ảnh mới, ô mã đổi ảnh và xoá chữ cũ. Server bật mã sau khi game đã mở (kết nối mở từ trước): lần bấm đầu server trả câu cho bản cũ ("cập nhật bản mới") kèm RegisterGuard; bản này chờ ảnh tới rồi báo "Nhập mã xác nhận trong ảnh.". Vị trí các ô là ước lượng |
 | Chọn máy chủ | Danh sách máy chủ, tình trạng (vắng/đông/bảo trì), nhân vật đã có ở từng máy chủ |
 | Tạo nhân vật | Dựng như cửa sổ Ngoại hình, không theo bố cục màn tạo của game gốc (`CharacterCreateScreen`, số đo ở `CharacterCreateSpec`, lựa chọn đang có ở `CharacterDraft`): khung xanh giữa màn, hình nhân vật to trên bệ đá (ngang: bên trái; dọc: giữa, dưới ô tên), ô tên 5–15 ký tự kèm dòng luật đặt tên, nút Thoát và Vào game. Đủ sáu hàng, hàng nào cũng có hai mũi tên sang lựa chọn bên cạnh, không có ô nền (chủ game chọn; cửa sổ Ngoại hình thì có): Giới Tính, Hệ (Hỏa 1, Lôi 2, Thủy 4; icon hệ sát bên trái tên hệ), Kiểu Tóc, Khuôn Mặt ghi tên lựa chọn giữa hai mũi tên; **Màu Tóc và Màu Da là một dòng ô màu tròn cuộn ngang** giữa hai mũi tên (kéo để xem thêm, chạm ô để chọn, dãy tự cuộn tới ô đang chọn; `LookRows.Strip`). Đổi giới tính thì Khuôn Mặt và Kiểu Tóc về lựa chọn đầu. Dải 18+ ở góc trên trái: màn không đủ rộng thì khung lùi xuống dưới dải. Mỗi máy chủ một nhân vật. Danh sách lựa chọn ở `CharacterOptionSet` (trong game do server gửi bằng `s2c/8`; bộ hiện tại là bộ tạm). Hàng chọn dùng chung với cửa sổ Ngoại hình (`LookRows`) |
 | Sảnh | Tên, cấp, máy chủ; đổi máy chủ, đăng xuất. Bản đồ và trận đấu sẽ nối vào đây |

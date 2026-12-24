@@ -20,7 +20,6 @@ namespace Games.UI.Screens
         Dropdown _day, _month, _year;
         Toggle _agree;
         Button _submitButton, _close;
-        Text _message;
         bool _busy;
         int _thisYear;
         RectTransform _panel, _agreeRow, _submitRect;
@@ -90,15 +89,8 @@ namespace Games.UI.Screens
             _submitRect = (RectTransform)_submitButton.transform;
             UiKit.Stretch(AuthArtwork.ArtText("Label", _submitButton.transform, L.T("register.button.submit"), _art.bold, Spec.SubmitFont,
                 Color.white, TextAnchor.MiddleCenter).rectTransform);
-            _message = AuthArtwork.ArtText("Message", panel, "", _art.bold, Spec.MessageFont, Color.white, TextAnchor.MiddleCenter, true);
-            UiKit.Place(_message.rectTransform, Pick(Spec.Message, Narrow.Message));
 
             ShowCaptcha(null);
-            _username.onValueChanged.AddListener(_ => Validate(_username));
-            _password.onValueChanged.AddListener(_ => Validate(_confirm));
-            _confirm.onValueChanged.AddListener(_ => Validate(_confirm));
-            _fullName.onEndEdit.AddListener(_ => Validate(_fullName));
-            _email.onEndEdit.AddListener(_ => Validate(_email));
         }
 
         /// <summary>Dọc: bố cục hẹp của <c>sqfx.a(true)</c> (<see cref="Narrow"/>); ngang giữ bố cục cũ.</summary>
@@ -179,14 +171,13 @@ namespace Games.UI.Screens
 
         void KeepPlace(Selectable field, Rect landscape) => _fieldBlock.Add(((RectTransform)field.transform, landscape));
 
-        /// <summary>Dọc: khung còn chỗ, cao thêm <see cref="Spec.CaptchaShift"/> và đẩy dòng đồng ý, nút, dòng báo xuống.</summary>
+        /// <summary>Dọc: khung còn chỗ, cao thêm <see cref="Spec.CaptchaShift"/> và đẩy dòng đồng ý và nút xuống.</summary>
         void LayNarrow(bool shown)
         {
             float shift = shown ? Spec.CaptchaShift : 0;
             _panel.sizeDelta = new Vector2(Narrow.PanelSize.x, Narrow.PanelSize.y + shift);
             UiKit.Place(_agreeRow, Below(Narrow.Agreement, shift));
             UiKit.Place(_submitRect, Below(Narrow.RegisterButton, shift));
-            UiKit.Place(_message.rectTransform, Below(Narrow.Message, shift));
         }
 
         /// <summary>Ngang: có mã thì bố cục <see cref="Spec.WithCaptcha"/> (đỉnh khung giữ chỗ, không đè chữ 18+), không có mã thì như cũ.</summary>
@@ -199,7 +190,6 @@ namespace Games.UI.Screens
             UiKit.Place(_captchaRow.Row, shown ? Spec.WithCaptcha.Row : Spec.CaptchaRow);
             UiKit.Place(_agreeRow, shown ? Spec.WithCaptcha.Agreement : Spec.Agreement);
             UiKit.Place(_submitRect, shown ? Spec.WithCaptcha.RegisterButton : Spec.RegisterButton);
-            UiKit.Place(_message.rectTransform, shown ? Spec.WithCaptcha.Message : Spec.Message);
         }
 
         void RefreshCaptcha() => _captcha?.Refresh();
@@ -310,7 +300,6 @@ namespace Games.UI.Screens
             _day.SetValueWithoutNotify(0);
             _day.RefreshShownValue();
             _agree.isOn = true;
-            _message.text = "";
             _captcha = App.Services.RegisterCaptcha;
             ShowCaptcha(null);
             if (_captcha != null)
@@ -341,31 +330,30 @@ namespace Games.UI.Screens
             _loginBehind.interactable = _loginBehind.blocksRaycasts = true;
         }
 
-        void Validate(InputField changed)
+        /// <summary>
+        /// Câu báo hiện bằng dải chữ giữa màn (<see cref="UiKit.Toast"/>), như màn Đăng nhập. Khác game gốc: gốc ghi một dòng chữ trắng
+        /// dưới đáy khung, nằm trên tranh nền nên khó thấy, màn ngang còn sát mép dưới màn.
+        /// </summary>
+        internal void Tell(string text)
         {
-            if (App.skipValidation) return;
-            AccountError e = AccountError.None;
-            if (changed == _username && _username.text.Length > 0) e = AccountRules.CheckUsername(_username.text);
-            else if (changed == _confirm && _confirm.text.Length > 0) e = AccountRules.CheckConfirm(_password.text, _confirm.text);
-            else if (changed == _fullName && _fullName.text.Length > 0) e = AccountRules.CheckFullName(_fullName.text);
-            else if (changed == _email && _email.text.Length > 0) e = AccountRules.CheckEmail(_email.text);
-            _message.text = AccountErrorText.Of(e) ?? "";
+            if (!string.IsNullOrEmpty(text)) Toast(text);
+        }
+
+        /// <summary>Câu báo khi chưa gửi được: chưa đồng ý điều khoản, ô sai luật, có ô mã mà chưa nhập; null khi gửi được.</summary>
+        string Refusal(RegisterForm form)
+        {
+            if (App.skipValidation) return null;
+            if (!_agree.isOn) return L.T("auth.agreement.required");
+            // Kiểm ô trên máy trước khi gửi: server từ chối thì mã xác nhận vừa nhập cũng mất, phải gõ mã mới.
+            string invalid = AccountErrorText.Of(AccountRules.CheckRegister(form, DateTime.Now));
+            if (!string.IsNullOrEmpty(invalid)) return invalid;
+            if (_captchaRow.Shown && form.Captcha.Length == 0) return L.T("register.error.captcha_empty");
+            return null;
         }
 
         async void Submit()
         {
             if (_busy) return;
-            if (!_agree.isOn && !App.skipValidation)
-            {
-                _message.text = L.T("auth.agreement.required");
-                return;
-            }
-            string captcha = _captchaRow.Answer;
-            if (_captchaRow.Shown && captcha.Length == 0 && !App.skipValidation)
-            {
-                _message.text = L.T("register.error.captcha_empty");
-                return;
-            }
             var form = new RegisterForm
             {
                 Username = _username.text,
@@ -375,11 +363,19 @@ namespace Games.UI.Screens
                 BirthDate = BirthDate,
                 Email = _email.text,
                 CaptchaId = _captchaRow.Id,
-                Captcha = captcha,
+                Captcha = _captchaRow.Answer,
             };
+            bool hadCode = _captchaRow.Shown;
+            string refusal = Refusal(form);
+            if (refusal != null)
+            {
+                Tell(refusal);
+                return;
+            }
             _busy = true;
             _close.interactable = _submitButton.interactable = false;
             UiWait.Show(Root, L.T("register.busy")); // tới khi server trả lời, như màn Đăng nhập
+            string error = null;
             try
             {
                 AuthResult r;
@@ -387,15 +383,23 @@ namespace Games.UI.Screens
                 {
                     r = await App.Auth.Register(form);
                 }
-                catch (Exception error)
+                catch (Exception e)
                 {
-                    Debug.LogException(error);
-                    _message.text = L.T("register.error.failed");
+                    Debug.LogException(e);
+                    error = L.T("register.error.failed");
                     return;
                 }
                 if (!r.Ok)
                 {
-                    _message.text = r.Error;
+                    // Server đã gửi ảnh mã mới trước câu báo (mã vừa dùng đã bỏ): ô mã đã đổi ảnh và xoá chữ cũ.
+                    error = r.Error;
+                    // Gửi không có ô mã mà giờ đang chờ ảnh: server vừa bật mã sau khi kết nối này mở (gửi RegisterGuard ngay trước câu báo),
+                    // câu của server là cho bản game chưa có ô mã ("cập nhật bản mới"). Chờ ảnh tới rồi nhắc nhập mã.
+                    if (!hadCode && _captcha != null && (_captcha.Waiting || _captcha.Current != null))
+                    {
+                        await _captcha.Settled();
+                        if (_captcha.Current != null) error = L.T("register.error.captcha_empty");
+                    }
                     return;
                 }
                 // Đăng ký xong không vào game ngay: về màn Đăng nhập, đăng nhập rồi mới tạo nhân vật.
@@ -406,6 +410,7 @@ namespace Games.UI.Screens
                 _busy = false;
                 _close.interactable = _submitButton.interactable = true;
                 UiWait.Hide();
+                Tell(error);
             }
         }
     }

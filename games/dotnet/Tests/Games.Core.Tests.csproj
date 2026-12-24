@@ -172,6 +172,7 @@
     <Compile Remove="../../Assets/Games/Tests/EditMode/Open/ChooseGearWindowTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/Auth/PrefsLoginTokensTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/Auth/CharacterCreateScreenTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/Auth/RegisterScreenTests.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />

@@ -34,14 +34,16 @@ nhập xong trước lệnh khoá mà chưa vào game (nên không bị đẩy r
 
 ## Đăng nhập bằng mã
 
-Gói LoginToken (tên, mã) thay gói Login. Mã đúng, còn hạn và đúng là của tài khoản đó thì:
+Gói LoginToken (tên, mã, thêm hai ô mã xác nhận hay vé như Login) thay gói Login. Mã xác nhận khi đăng nhập đang bật thì
+kiểm trước tiên, như Login ([register-guard.md](register-guard.md#mã-xác-nhận-khi-đăng-nhập)): thiếu hay sai mã, không
+kèm vé còn hạn thì LoginResult lỗi kèm ảnh mới, mã ghi nhớ không bị tiêu, không tính là lần sai [chủ game chọn
+24/12/2026: mở app lại vẫn phải nhập mã, chỉ lần tự nối lại kèm vé là vào thẳng]. Mã đúng, còn hạn và đúng là của tài
+khoản đó thì:
 
 - mở phiên **y như Login** (cùng hàm `handlers::auth::logged_in`): rời nhân vật đang chơi trên kết nối, dòng lịch sử
   đăng nhập, đẩy máy đang chơi ra lúc EnterGame, `Conn::login_hash` để EnterGame chặn phiên của mật khẩu cũ;
-- **không hỏi mã xác nhận** ([register-guard.md](register-guard.md#mã-xác-nhận-khi-đăng-nhập)): mã ghi nhớ là bằng chứng
-  của một lần mật khẩu đúng trước đó trên máy này, như Login kèm vé. Không gửi gói LoginTicket cho lần này, nhưng phía
-  server tài khoản có vé như sau một lần mật khẩu đúng (vé còn hạn thì giữ, không thì ghi vé mới không máy nào cầm):
-  Ping của phiên này giữ vé, không ghi "một lần đăng nhập lại không cần mã"
+- gửi gói LoginTicket như sau một lần mật khẩu đúng (vé kèm theo còn đúng thì giữ nguyên vé đó): bản game dùng vé khi
+  tự nối lại; Ping của phiên này giữ vé, không ghi "một lần đăng nhập lại không cần mã"
   ([register-guard.md](register-guard.md#vé-đăng-nhập-chỉ-trong-game));
 - **không bị chặn dò mật khẩu chặn lại** ([register-guard.md](register-guard.md#chặn-dò-mật-khẩu)): server tra mã
   trước, mã đúng thì vào được cả khi IP hay tài khoản đang bị chặn vì sai quá nhiều lần (nhiều người chơi chung một IP
@@ -88,7 +90,7 @@ Xoá mã không đẩy phiên đang chơi ra (đặt lại mật khẩu ở tran
 
 | Hướng | Opcode | Gói | Bố cục |
 |---|---|---|---|
-| c2s | 330 | LoginToken | `str tên, str mã` (64 chữ số hex). Thay Login; trả LoginResult (s2c 3) như Login |
+| c2s | 330 | LoginToken | `str tên, str mã` (64 chữ số hex), thêm `u32 mã ảnh, str đáp án` ở cuối khi có ô mã hay có vé (mã ảnh 0: đáp án là vé), như Login. Thay Login; trả LoginResult (s2c 3) như Login |
 | c2s | 331 | RememberDevice | `str mã máy đã băm` (32 chữ số hex như DeviceReport; rỗng hay sai dạng: không biết máy). Luôn trả LoginToken |
 | c2s | 332 | ForgetDevice | `str tên, str mã`. Xoá đúng mã đó; dùng được trước khi đăng nhập. Không trả lời |
 | s2c | 330 | LoginToken | `str mã` (64 chữ số hex; rỗng: máy này không còn mã, xoá mã đang giữ). Trả RememberDevice; và ngay trước LoginResult lỗi khi mã trong LoginToken (c2s) không còn dùng được |

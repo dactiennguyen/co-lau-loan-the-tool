@@ -45,7 +45,10 @@ namespace Games.UI.Screens
             _geo = geo;
             _screen = screen;
             input.contentType = InputField.ContentType.Alphanumeric; // bàn phím chữ không dấu
+            // Gõ phím, dán và chữ từ bàn phím điện thoại đều qua onValidateInput từng ký tự: chữ thường thành hoa ngay khi gõ.
             input.onValidateInput = (_, _, c) => Filter(c);
+            // Ẩn ô nhập riêng của bàn phím điện thoại (ô đó hiện đúng chữ người gõ, có cả chữ thường): người chơi nhìn ô của game.
+            input.shouldHideMobileInput = true;
             frame.raycastTarget = false;
             _frame = frame.rectTransform;
             _picture = UiKit.Node("Image", _frame).gameObject.AddComponent<RawImage>();
@@ -65,12 +68,25 @@ namespace Games.UI.Screens
 
         public bool Shown => Id != 0;
 
-        /// <summary>Đáp án người chơi gõ, bỏ khoảng trắng hai đầu.</summary>
-        public string Answer => Input.text.Trim();
+        /// <summary>Đáp án người chơi gõ, chữ hoa, chỉ còn chữ không dấu và số (<see cref="Normalize"/>).</summary>
+        public string Answer => Normalize(Input.text);
 
         /// <summary>Mã chỉ có chữ in hoa và số: chữ thường đổi thành hoa, ký tự khác bỏ.</summary>
         public static char Filter(char c) =>
             c >= 'a' && c <= 'z' ? char.ToUpperInvariant(c) : (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ? c : '\0';
+
+        /// <summary>Chuỗi mã như sau <see cref="Filter"/> từng chữ: chữ thường thành hoa, bỏ mọi ký tự khác chữ không dấu và số.</summary>
+        public static string Normalize(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return "";
+            var sb = new System.Text.StringBuilder(text.Length);
+            foreach (char c in text)
+            {
+                char f = Filter(c);
+                if (f != '\0') sb.Append(f);
+            }
+            return sb.ToString();
+        }
 
         /// <summary>Ảnh mới thì thay ảnh và xoá ô nhập; null (hay mã 0) thì ẩn hàng.</summary>
         public void Show(CaptchaImage image)

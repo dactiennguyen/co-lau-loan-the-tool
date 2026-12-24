@@ -25,7 +25,6 @@ namespace Games.UI.Specs
         public static readonly Rect EmailNote = new Rect(Email.x + NoteIndent, Email.yMax + NoteGap, Email.width - NoteIndent, NoteHeight);
         public static readonly Rect Agreement = new Rect(36, 314 + NoteRow, 614, 35);
         public static readonly Rect RegisterButton = new Rect(259, 357 + NoteRow, 168, 50);
-        public static readonly Rect Message = new Rect(12, 435 + NoteRow, 662, 38);
         /// <summary>
         /// Hàng mã xác nhận (thêm riêng, game gốc không có; chỉ hiện khi server bật captcha): dưới chữ nhắc Gmail, đẩy dòng đồng ý, nút và
         /// khung xuống <see cref="CaptchaShift"/>. Trong hàng: ô nhập lấp phần trái, ảnh (cao <see cref="CaptchaPictureHeight"/>, rộng theo
@@ -38,8 +37,8 @@ namespace Games.UI.Specs
         public const int CaptchaRefreshFont = 17;
 
         /// <summary>
-        /// Bản ngang khi hiện hàng mã: khung không được cao thêm đủ <see cref="CaptchaShift"/> (đỉnh lên đè chữ 18+ góc trên trái, đáy đẩy
-        /// dòng báo lỗi ra khỏi màn 600). Đỉnh khung giữ chỗ cũ, khung chỉ dài xuống <see cref="PanelGrow"/>; phần thiếu bù bằng nhích khối ô
+        /// Bản ngang khi hiện hàng mã: khung không được cao thêm đủ <see cref="CaptchaShift"/> (đỉnh lên đè chữ 18+ góc trên trái, đáy chạm
+        /// mép dưới màn 600). Đỉnh khung giữ chỗ cũ, khung chỉ dài xuống <see cref="PanelGrow"/>; phần thiếu bù bằng nhích khối ô
         /// nhập lên <see cref="Lift"/> và khép các khoảng quanh hàng mã, dòng đồng ý, nút. Không có mã thì bố cục như cũ.
         /// </summary>
         public static class WithCaptcha
@@ -52,7 +51,6 @@ namespace Games.UI.Specs
             public static readonly float PanelGrow = RegisterButton.y - RegisterSpec.RegisterButton.y;
             public static readonly Vector2 PanelSize = new Vector2(RegisterSpec.PanelSize.x, RegisterSpec.PanelSize.y + PanelGrow);
             public static readonly Vector2 PanelOffset = RegisterSpec.PanelOffset - new Vector2(0, PanelGrow / 2);
-            public static readonly Rect Message = new Rect(RegisterSpec.Message.x, RegisterSpec.Message.y + PanelGrow, RegisterSpec.Message.width, RegisterSpec.Message.height);
         }
         public const int NoteFont = AuthArtSpec.Size14;
         public const int InputFont = 19;
@@ -63,7 +61,7 @@ namespace Games.UI.Specs
         public static readonly Vector2 CornerSize = new Vector2(42, 42);
         public static readonly Rect AgreeBox = new Rect(0, 4, 27, 27);
         public const float AgreeTextX = 31;
-        public const int SubmitFont = 19, MessageFont = 18;
+        public const int SubmitFont = 19;
 
         public static readonly Vector2 FieldPadding = new Vector2(11, 0);
         public const uint SelectionBlue = 0xA8CEFF;
@@ -124,7 +122,6 @@ namespace Games.UI.Specs
                 new Rect((PanelW - 168) / 2, Agreement.y + 2 * AgreeRowStage * S + ButtonPadStage * S, 168, 50);
             // Khoảng từ đỉnh nút tới đáy khung giữ như bản ngang.
             public static readonly Vector2 PanelSize = new Vector2(PanelW, RegisterButton.y + RegisterSpec.PanelSize.y - RegisterSpec.RegisterButton.y);
-            public static readonly Rect Message = new Rect(12, PanelSize.y + 5, PanelW - 24, 38);
         }
     }
 }

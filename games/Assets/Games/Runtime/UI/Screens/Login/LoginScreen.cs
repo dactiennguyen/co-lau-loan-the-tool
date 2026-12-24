@@ -101,7 +101,8 @@ namespace Games.UI.Screens
             ShowRemembered();
         }
 
-        /// <summary>Ô mã xác nhận đang hiện mà chưa nhập: báo, trả true. Chỉ đăng nhập bằng mật khẩu mới gửi mã, nên chỉ hỏi ở đường đó.</summary>
+        /// <summary>Ô mã xác nhận đang hiện mà chưa nhập: báo, trả true. Hỏi cả khi đăng nhập bằng mã ghi nhớ máy: server hỏi mã như với
+        /// mật khẩu, chỉ lần tự nối lại kèm vé mới không cần (docs/rules/register-guard.md#mã-xác-nhận-khi-đăng-nhập).</summary>
         bool CaptchaMissing(uint captchaId, string captcha)
         {
             if (captchaId == 0 || captcha.Length > 0 || App.skipValidation) return false;
@@ -215,11 +216,10 @@ namespace Games.UI.Screens
                 return;
             }
             RemoteAuthService remote = Remote;
-            // Xét đăng nhập bằng gì trước: đăng nhập bằng mã ghi nhớ không gửi mã xác nhận, ô mã để trống vẫn bấm được.
             bool byToken = _remembered.UseToken && remote != null;
             uint captchaId = _captchaRow.Id;
             string captcha = _captchaRow.Answer;
-            if (!byToken && CaptchaMissing(captchaId, captcha))
+            if (CaptchaMissing(captchaId, captcha))
             {
                 Focus(_captchaRow.Input);
                 return;
@@ -238,7 +238,7 @@ namespace Games.UI.Screens
                 string savedPassword = byToken ? AppPrefs.LastPassword : "";
                 // Đặt trước khi gửi: mã ghi nhớ server cấp trong lúc đăng nhập có được ghi ra máy hay không là theo ô tick này.
                 AppPrefs.Remember = remember;
-                AuthResult r = byToken ? await remote.LoginRemembered(username) : await App.Auth.Login(username, password, captchaId, captcha);
+                AuthResult r = byToken ? await remote.LoginRemembered(username, captchaId, captcha) : await App.Auth.Login(username, password, captchaId, captcha);
                 if (byToken && !r.Ok && r.PasswordNeeded && remote.OlderServer)
                 {
                     // Lúc mở màn chưa nối xong nên đã hiện dấu che, giờ mới biết server chưa có mã ghi nhớ: quay về mật khẩu như bản
@@ -312,7 +312,8 @@ namespace Games.UI.Screens
             if (!verified && !first.Ok) return null;
             UiWait.Show(Root, L.T("login.busy"));
             if (!verified && auth.Connected) return first;
-            return byToken ? await auth.LoginRemembered(username) : await App.Auth.Login(username, password);
+            // Mã vừa dùng đã hết: đăng nhập lại kèm vé server gửi ở lần vừa rồi (mã ghi nhớ hay mật khẩu đúng).
+            return byToken ? await auth.LoginRemembered(username, withTicket: true) : await auth.LoginWithTicket(username, password);
         }
 
         /// <summary>

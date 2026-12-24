@@ -108,7 +108,8 @@ trước khi có ba ô này đọc ra số mặc định, nên giới hạn ch�
   - Gói Login kèm **vé đăng nhập còn hạn của chính tài khoản đó** (mục Vé đăng nhập): vẫn được kiểm mật khẩu. Vé của
     tài khoản khác, vé sai, vé hết hạn: như không có vé. Lần kèm vé vẫn kiểm mật khẩu như thường; qua được nhờ vé mà
     **sai mật khẩu** thì lần sai được tính và vé bị bỏ (người cầm vé cũ sau khi mật khẩu bị đổi không dò tiếp được).
-  - Gói LoginToken kèm **mã ghi nhớ máy đúng** ([remember.md](remember.md)): vào được. Server tra mã trước; mã không
+  - Gói LoginToken kèm **mã ghi nhớ máy đúng** ([remember.md](remember.md)): vào được (mã xác nhận vẫn hỏi như Login, mục
+    Mã xác nhận khi đăng nhập). Server tra mã trước chặn dò mật khẩu; mã không
     dùng được mà IP đang bị chặn thì từ chối với câu "sai quá nhiều lần", **không** tính thêm lần sai nào; IP chưa bị
     chặn thì tính như một lần sai tên (cho IP và ngưỡng hỏi mã, không cho tài khoản).
   - Web không có vé, không có mã ghi nhớ: IP hay tài khoản bị chặn là bị từ chối.
@@ -133,7 +134,7 @@ tài khoản hay theo IP (mục Chặn dò mật khẩu).
 |---|---|---|---|
 | `captchaLoginGame` | tắt | | Hỏi mã khi đăng nhập trong game. Bản game chưa có ô mã thì không đăng nhập được lúc bị hỏi ("Cần nhập mã xác nhận để đăng nhập. Bản game cũ chưa có ô mã: hãy cập nhật bản mới.") |
 | `captchaLoginWeb` | tắt | | Hỏi mã khi đăng nhập trên web (/dang-nhap) |
-| `loginWhen` | `afterFails` | `always` / `afterFails` | Luôn hỏi, hay chỉ khi tài khoản đó đã bị đăng nhập sai từ cùng IP từ `loginFailsAfter` lần trong giờ qua (hay cả IP đã sai gấp 10 số đó) |
+| `loginWhen` | `afterFails` | `always` / `afterFails` | Luôn hỏi (mọi lần bấm Đăng nhập, cả bằng mã ghi nhớ máy; trong game trừ lần tự nối lại kèm vé), hay chỉ khi tài khoản đó đã bị đăng nhập sai từ cùng IP từ `loginFailsAfter` lần trong giờ qua (hay cả IP đã sai gấp 10 số đó) |
 | `loginFailsAfter` | 3 | 1–50 | |
 
 - Đếm lần sai: mỗi lần sai tên hay mật khẩu (game lẫn web), theo **từng tài khoản trên từng IP** (`ip_key`, tên đã chuẩn
@@ -154,7 +155,7 @@ tài khoản hay theo IP (mục Chặn dò mật khẩu).
 ### Vé đăng nhập (chỉ trong game)
 
 Tự nối lại (rớt mạng, app xuống nền) đăng nhập lại không có người gõ mã, nên mỗi lần mật khẩu đúng (hay đăng ký xong)
-server cấp một **vé**: 16 byte ngẫu nhiên của hệ điều hành (`TICKET_BYTES`, như mã ghi nhớ máy; không phải bộ sinh số
+(hay đăng nhập bằng mã ghi nhớ máy được) server cấp một **vé**: 16 byte ngẫu nhiên của hệ điều hành (`TICKET_BYTES`, như mã ghi nhớ máy; không phải bộ sinh số
 của game) viết thành 32 ký tự hex, gửi trong gói LoginTicket ngay trước LoginResult / RegisterResult. Server so vé trong
 thời gian không đổi (`subtle`). Lần Login sau của cùng tài khoản kèm vé còn hạn thì không hỏi mã, và vẫn được kiểm mật
 khẩu khi tài khoản hay IP đang bị chặn vì sai quá nhiều lần (mục Chặn dò mật khẩu). Cấp vé khi `captchaLoginGame` bật,
@@ -180,15 +181,16 @@ gói LoginTicket.
   đăng nhập đang bật thì nhờ "một lần đăng nhập lại không cần mã" mà Ping kế tiếp ghi.
 - Bản game trước 23/12 không giữ vé (bỏ qua gói LoginTicket): tài khoản đang bị dò, hay IP đang bị chặn, thì bản đó
   không tự nối lại được tới khi hết chặn.
-- Client giữ vé trong bộ nhớ của lần chạy app (không ghi ra máy), theo tên tài khoản.
-- Từ giao thức 19 bản game tự nối lại bằng mã ghi nhớ máy (gói LoginToken, [remember.md](remember.md)): mã đúng thì
-  không hỏi mã xác nhận và không cần vé; mã không dùng được tính là một lần đăng nhập sai (trừ khi IP đang bị chặn:
-  từ chối, không tính). Vé còn dùng cho bản game 17, 18 và cho lần Login bằng mật khẩu ngay sau khi đăng ký.
-- Phiên vào bằng mã ghi nhớ máy cũng **có vé** ở phía server như sau một lần mật khẩu đúng (`register_guard::token_session`;
-  vé còn hạn của tài khoản thì giữ nguyên và gia hạn, không thì ghi vé mới), nhưng server **không gửi** gói LoginTicket
-  cho lần đó (máy đã có mã ghi nhớ, không cần vé). Nhờ vậy Ping của phiên đó giữ vé chứ không ghi "một lần đăng nhập
-  lại không cần mã" ở gạch đầu dòng trên: lần miễn mã đó chỉ theo tên tài khoản, kết nối nào cũng dùng được, nên chỉ
-  dành cho phiên thật sự đăng nhập từ lúc chưa cấp vé.
+- Client giữ vé trong bộ nhớ của lần chạy app (không ghi ra máy), theo tên tài khoản, và chỉ gửi vé khi **tự nối lại**,
+  khi đăng nhập lại sau hộp xác minh Gmail, và ở lần đăng nhập đầu ngay sau khi đăng ký [chủ game chọn 24/12/2026].
+  Người chơi bấm Đăng nhập (mở app lại, đăng xuất rồi vào lại) thì nhập mã như thường, kể cả bằng mã ghi nhớ máy.
+- **Gói LoginToken** (đăng nhập bằng mã ghi nhớ máy, [remember.md](remember.md)) cũng bị hỏi mã như Login [chủ game
+  chọn 24/12/2026; trước đó mã ghi nhớ đúng là vào thẳng]: cùng hai ô thêm, kiểm mã trước mã ghi nhớ (bị chặn vì mã thì
+  mã ghi nhớ không bị tiêu, không tính là lần sai). Kèm vé còn hạn thì không hỏi mã. Vào được (hay bị giữ lại vì chưa xác
+  minh Gmail) thì server gửi LoginTicket như sau một lần mật khẩu đúng, cho lần tự nối lại sau; nhờ vậy Ping của phiên
+  đó giữ vé chứ không ghi "một lần đăng nhập lại không cần mã" ở gạch đầu dòng trên (lần miễn mã đó chỉ theo tên tài
+  khoản, kết nối nào cũng dùng được, nên chỉ dành cho phiên thật sự đăng nhập từ lúc chưa cấp vé). Mã ghi nhớ không dùng
+  được tính là một lần đăng nhập sai (trừ khi IP đang bị chặn: từ chối, không tính).
 
 ### Gói (không tăng số giao thức)
 
@@ -198,7 +200,8 @@ gói LoginTicket.
 | c2s | 320 | Captcha | rỗng: ảnh cho đăng ký. `u8 1`: ảnh cho đăng nhập (chỉ gửi sau RegisterGuard có byte hai = 1) |
 | s2c | 321 | Captcha | như cũ; ảnh cho đăng nhập thêm `u8 1` ở cuối (ảnh cho đăng ký không có byte này) |
 | c2s | 3 | Login | `str tên, str mật khẩu`, thêm `u32 mã, str đáp án` ở cuối khi có ô mã hay có vé. `mã` = 0: `đáp án` là vé. Server tắt mã đăng nhập vẫn nhận hai ô thêm và bỏ qua |
-| s2c | 322 | LoginTicket | `str vé`. Ngay trước LoginResult khi mật khẩu đúng (cả khi bị chặn vì chưa xác minh Gmail), và trước RegisterResult khi đăng ký được; chỉ khi `captchaLoginGame` bật, `loginAccountFails` > 0 hay `loginIpFails` > 0 (mặc định có gửi). Không gửi cho lần đăng nhập bằng LoginToken |
+| c2s | 330 | LoginToken | `str tên, str mã ghi nhớ`, thêm hai ô như Login ([remember.md](remember.md)) |
+| s2c | 322 | LoginTicket | `str vé`. Ngay trước LoginResult khi mật khẩu đúng (cả khi bị chặn vì chưa xác minh Gmail), và trước RegisterResult khi đăng ký được, và trước LoginResult của LoginToken khi mã ghi nhớ đúng (cả khi bị chặn vì chưa xác minh Gmail); chỉ khi `captchaLoginGame` bật, `loginAccountFails` > 0 hay `loginIpFails` > 0 (mặc định có gửi) |
 
 Login bị chặn vì mã (lúc đang phải nhập mã):
 

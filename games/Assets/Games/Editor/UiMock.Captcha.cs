@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Threading.Tasks;
 using Games.Core.Auth;
 using Games.Core.Text;
 using Games.UI;
@@ -31,6 +32,10 @@ namespace Games.EditorTools
             public void Open() => Refresh();
 
             public void Close() => Current = null;
+
+            public bool Waiting => false;
+
+            public Task Settled() => Task.CompletedTask;
 
             public bool Refresh()
             {

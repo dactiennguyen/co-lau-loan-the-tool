@@ -153,6 +153,11 @@ pub mod client {
         Writer::new().str(user).str(token).into_bytes()
     }
 
+    /// LoginToken kèm mã xác nhận (`id` khác 0) hay vé (`id` 0, `answer` là vé): cùng bố cục với Login.
+    pub fn login_token_captcha(user: &str, token: &str, id: u32, answer: &str) -> Vec<u8> {
+        login_captcha(user, token, id, answer)
+    }
+
     /// RememberDevice (c2s 331): mã máy đã băm (rỗng khi không đọc được).
     pub fn remember_device(device_id: &str) -> Vec<u8> {
         Writer::new().str(device_id).into_bytes()

@@ -21,6 +21,12 @@ namespace Games.Core.Auth
 
         /// <summary>Nút đổi mã. False: lúc này không xin được (đang chờ ảnh, chưa nối, server không bật).</summary>
         bool Refresh();
+
+        /// <summary>Đã xin ảnh, đang chờ server gửi.</summary>
+        bool Waiting { get; }
+
+        /// <summary>Xong khi ảnh đang chờ tới (hay hết hạn chờ); không chờ gì thì xong ngay.</summary>
+        Task Settled();
     }
 
     /// <summary>

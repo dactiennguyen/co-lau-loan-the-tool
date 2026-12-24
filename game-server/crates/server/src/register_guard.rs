@@ -375,13 +375,6 @@ impl Guard {
         })
     }
 
-    /// Phiên vừa vào bằng mã ghi nhớ máy (không gửi vé nào): tài khoản có vé như sau một lần mật khẩu đúng, để Ping của
-    /// phiên này giữ vé chứ không ghi lần đăng nhập lại không cần mã (`seen_online`). Vé còn hạn thì giữ nguyên, chỉ
-    /// gia hạn (máy đang cầm vé đó vẫn dùng được); không thì ghi một vé mới mà không máy nào cầm.
-    fn ticket_hold(&self, username: &str, now: u64) {
-        self.ticket_keep_or_new(username, now, |t| t.alive(now));
-    }
-
     /// Vé đang có của `username` mà `keep` nhận thì gia hạn và trả lại; không thì cấp vé mới thay nó.
     fn ticket_keep_or_new(
         &self,
@@ -911,18 +904,6 @@ pub fn login_ticket(shared: &Shared, username: &str, presented: Option<&str>) ->
     shared
         .guard
         .ticket_for(&normalize_username(username), presented, (shared.clock)())
-}
-
-/// Phiên game vừa vào bằng mã ghi nhớ máy (LoginToken): ghi cho `username` một vé như sau lần mật khẩu đúng, không
-/// gửi gói LoginTicket (`Guard::ticket_hold`). Thiếu bước này thì phiên không có vé, mỗi Ping lại ghi một lần đăng nhập
-/// lại không cần mã mà kết nối khác dùng được. Không cấp vé (`GuardRules::login_tickets_on`) thì không làm gì.
-pub fn token_session(shared: &Shared, username: &str) {
-    if !shared.guard.rules().login_tickets_on() {
-        return;
-    }
-    shared
-        .guard
-        .ticket_hold(&normalize_username(username), (shared.clock)());
 }
 
 /// Ghi một lần lập nick thành công.

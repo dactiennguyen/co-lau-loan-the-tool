@@ -111,6 +111,20 @@ async fn token_of(addr: std::net::SocketAddr, user: &str, password: &str, device
     token
 }
 
+/// Như [`token_of`], kèm vé của lần mật khẩu đúng (rỗng khi server không cấp vé).
+async fn token_and_ticket(
+    addr: std::net::SocketAddr,
+    user: &str,
+    password: &str,
+    device: &str,
+) -> (String, String) {
+    let mut c = newest(addr).await;
+    let ticket = ticket_in(&password_login(&mut c, user, password).await);
+    let token = remember(&mut c, device).await;
+    assert_eq!(token.len(), 64, "{token}");
+    (token, ticket)
+}
+
 async fn token_frames(c: &mut Conn, user: &str, token: &str) -> Vec<Frame> {
     exchange(
         &mut c.0,
@@ -121,17 +135,34 @@ async fn token_frames(c: &mut Conn, user: &str, token: &str) -> Vec<Frame> {
     .await
 }
 
-/// LoginToken trên kết nối mới: `Ok` khi vào được (chỉ có LoginResult), `Err(câu)` khi bị từ chối.
+/// LoginToken trên kết nối mới: `Ok` khi vào được (LoginResult, trước nó là LoginTicket khi server cấp vé), `Err(câu)` khi
+/// bị từ chối.
 async fn token_login(addr: std::net::SocketAddr, user: &str, token: &str) -> Result<Conn, String> {
     let mut c = newest(addr).await;
     let got = token_frames(&mut c, user, token).await;
     match client::result(find(&got, s2c::LOGIN_RESULT)).unwrap() {
         Ok(_) => {
-            assert_eq!(opcodes(&got), vec![s2c::LOGIN_RESULT]);
+            assert!(
+                [
+                    vec![s2c::LOGIN_RESULT],
+                    vec![s2c::LOGIN_TICKET, s2c::LOGIN_RESULT]
+                ]
+                .contains(&opcodes(&got)),
+                "{:?}",
+                opcodes(&got)
+            );
             Ok(c)
         }
         Err(text) => Err(text),
     }
+}
+
+/// Vé trong các gói server trả; rỗng khi không có gói LoginTicket.
+fn ticket_in(got: &[Frame]) -> String {
+    all(got, s2c::LOGIN_TICKET)
+        .first()
+        .map(|p| client::ticket(p).unwrap())
+        .unwrap_or_default()
 }
 
 /// Chờ task ghi lịch sử (mỗi giây một lô) tới khi `user` có đủ các kết quả `want`.
@@ -203,7 +234,8 @@ async fn a_wrong_or_foreign_token_is_refused_counted_and_closes_the_connection()
     for user in ["chu_ma_01", "ke_la_001"] {
         register(&mut newest(addr).await, user).await;
     }
-    let mine = token_of(addr, "chu_ma_01", "secret1", "").await;
+    let (mine, mine_ticket) = token_and_ticket(addr, "chu_ma_01", "secret1", "").await;
+    assert_eq!(mine_ticket.len(), 32);
     let theirs = token_of(addr, "ke_la_001", "secret1", "").await;
 
     let mut c = newest(addr).await;
@@ -257,8 +289,17 @@ async fn a_wrong_or_foreign_token_is_refused_counted_and_closes_the_connection()
     assert!(client::result(find(&got, s2c::LOGIN_RESULT))
         .unwrap()
         .is_err());
-    // Mã thật không bị tiêu vì người khác thử: chủ vẫn vào được, không bị hỏi mã xác nhận.
-    token_login(addr, "chu_ma_01", &mine).await.unwrap();
+    // Mã thật không bị tiêu vì người khác thử. Tài khoản đã chạm ngưỡng hỏi mã: vào bằng mã ghi nhớ cũng bị hỏi mã xác nhận
+    // (mở app lại phải nhập mã), kèm vé của lần vào trước (tự nối lại) thì vào thẳng.
+    let refused = token_login(addr, "chu_ma_01", &mine).await.unwrap_err();
+    assert!(refused.contains("mã xác nhận"), "{refused}");
+    let mut c = newest(addr).await;
+    let body = client::login_token_captcha("chu_ma_01", &mine, 0, &mine_ticket);
+    let got = exchange(&mut c.0, &mut c.1, c2s::LOGIN_TOKEN, &body).await;
+    assert!(client::result(find(&got, s2c::LOGIN_RESULT))
+        .unwrap()
+        .is_ok());
+    assert_eq!(ticket_in(&got), mine_ticket, "vé giữ nguyên");
     token_login(addr, "ke_la_001", &theirs).await.unwrap();
     logged(store.as_ref(), "chu_ma_01", &[LoginResult::BadToken]).await;
 }
@@ -482,11 +523,15 @@ async fn an_account_that_must_verify_its_gmail_is_held_back_like_with_a_password
         .await
         .unwrap();
 
-    // Mã đúng: EmailVerify rồi LoginResult lỗi như Login; mã vẫn còn (không có LoginToken rỗng), kết nối được xin mã Gmail.
+    // Mã đúng: EmailVerify, vé cho lần LoginToken sau khi xác minh xong (như mật khẩu đúng), rồi LoginResult lỗi như Login;
+    // mã vẫn còn (không có LoginToken rỗng), kết nối được xin mã Gmail.
     let mut c = newest(addr).await;
     let got = token_frames(&mut c, "chua_xm_01", &token).await;
-    assert_eq!(opcodes(&got), vec![s2c::EMAIL_VERIFY, s2c::LOGIN_RESULT]);
-    let refused = client::result(&got[1].payload).unwrap().unwrap_err();
+    assert_eq!(
+        opcodes(&got),
+        vec![s2c::EMAIL_VERIFY, s2c::LOGIN_TICKET, s2c::LOGIN_RESULT]
+    );
+    let refused = client::result(&got[2].payload).unwrap().unwrap_err();
     assert!(refused.contains("chưa xác minh Gmail"), "{refused}");
     let f = call(&mut c.0, &mut c.1, c2s::EMAIL_VERIFY_SEND, &[]).await;
     assert!(client::verify::answer(&f.payload).unwrap().ok);
@@ -659,27 +704,71 @@ async fn a_valid_token_logs_in_through_an_account_lock_and_an_ip_lock() {
     token_login(addr, "bi_do_02", &token).await.unwrap();
 }
 
-/// Mã xác nhận khi đăng nhập đang bật (docs/rules/register-guard.md#vé-đăng-nhập-chỉ-trong-game): phiên vào bằng mã ghi
-/// nhớ máy có vé như sau một lần mật khẩu đúng, nên Ping của nó không ghi "một lần đăng nhập lại không cần mã" cho kết
-/// nối khác dùng để thử mật khẩu mà khỏi gõ mã.
+/// Mã xác nhận khi đăng nhập đang bật (docs/rules/register-guard.md#mã-xác-nhận-khi-đăng-nhập): vào bằng mã ghi nhớ máy
+/// cũng bị hỏi mã như mật khẩu (mở app lại phải nhập), mã ghi nhớ không bị tiêu khi bị chặn vì mã. Kèm vé còn hạn của tài
+/// khoản (tự nối lại trong lần chạy app) thì vào thẳng, và lần vào đó gửi lại vé. Phiên vào bằng mã có vé nên Ping của nó
+/// không ghi "một lần đăng nhập lại không cần mã" cho kết nối khác dùng để thử mật khẩu.
 #[tokio::test]
-async fn a_token_session_gives_no_one_a_login_without_the_captcha() {
-    let store = Arc::new(MemoryStore::default());
-    // Server thứ nhất: lấy mã ghi nhớ.
-    let (first, _) = start_with(store.clone(), None, None).await;
-    let mut c = newest(first).await;
-    register(&mut c, "ve_ma_001").await;
-    let token = remember(&mut c, "").await;
-    assert_eq!(token.len(), 64);
-    // Server khởi động lại (vé chỉ ở bộ nhớ: không còn vé nào), captcha đăng nhập luôn hỏi.
+async fn a_remembered_device_is_asked_for_the_code_unless_it_reconnects_with_a_ticket() {
+    const OLD_APP: &str =
+        "Cần nhập mã xác nhận để đăng nhập. Bản game cũ chưa có ô mã: hãy cập nhật bản mới.";
     let rules = GuardRules {
         captcha_login_game: true,
         login_when: game_core::register_guard::LoginWhen::Always,
         ..GuardRules::default()
     };
-    let (addr, _) = start_with(store.clone(), None, Some(rules)).await;
-    // Vào bằng mã (không hỏi mã xác nhận); `exchange` gửi Ping ngay sau, và thêm vài Ping nữa.
-    let mut playing = token_login(addr, "ve_ma_001", &token).await.unwrap();
+    let (addr, _) = start_with(Arc::new(MemoryStore::default()), None, Some(rules)).await;
+    // Đăng ký được: vé (gói LoginTicket) và mã ghi nhớ của máy.
+    let mut c = newest(addr).await;
+    let ticket = ticket_in(&register(&mut c, "ve_ma_001").await);
+    assert_eq!(ticket.len(), 32);
+    let token = remember(&mut c, "").await;
+    assert_eq!(token.len(), 64);
+
+    // Bản game chưa có ô mã (không xin ảnh, không kèm hai ô thêm): câu "cập nhật bản mới" và RegisterGuard.
+    let mut c = newest(addr).await;
+    let got = token_frames(&mut c, "ve_ma_001", &token).await;
+    assert_eq!(opcodes(&got), vec![s2c::REGISTER_GUARD, s2c::LOGIN_RESULT]);
+    assert_eq!(
+        client::result(find(&got, s2c::LOGIN_RESULT))
+            .unwrap()
+            .unwrap_err(),
+        OLD_APP
+    );
+    // Bản có ô mã: chưa nhập mã, mã sai, vé sai đều bị hỏi lại, mỗi lần một ảnh mới; mã ghi nhớ không bị xoá.
+    let mut c = newest(addr).await;
+    let got = exchange(&mut c.0, &mut c.1, c2s::CAPTCHA, &[1]).await;
+    let (id, _, _) = client::captcha_for_login(find(&got, s2c::CAPTCHA)).unwrap();
+    let tries = [
+        (
+            client::login_token("ve_ma_001", &token),
+            "Nhập mã xác nhận trong ảnh.",
+        ),
+        (
+            client::login_token_captcha("ve_ma_001", &token, id, "ZZZZ"),
+            "Mã xác nhận không đúng.",
+        ),
+        (
+            client::login_token_captcha("ve_ma_001", &token, 0, &"0".repeat(32)),
+            "Nhập mã xác nhận trong ảnh.",
+        ),
+    ];
+    for (body, text) in tries {
+        let got = exchange(&mut c.0, &mut c.1, c2s::LOGIN_TOKEN, &body).await;
+        assert_eq!(
+            opcodes(&got),
+            vec![s2c::CAPTCHA, s2c::LOGIN_RESULT],
+            "{text}"
+        );
+        assert!(client::captcha_for_login(&got[0].payload).unwrap().0 != 0);
+        assert_eq!(client::result(&got[1].payload).unwrap().unwrap_err(), text);
+    }
+    // Tự nối lại kèm vé: vào thẳng, vé giữ nguyên.
+    let body = client::login_token_captcha("ve_ma_001", &token, 0, &ticket);
+    let got = exchange(&mut c.0, &mut c.1, c2s::LOGIN_TOKEN, &body).await;
+    assert_eq!(opcodes(&got), vec![s2c::LOGIN_TICKET, s2c::LOGIN_RESULT]);
+    assert_eq!(ticket_in(&got), ticket);
+    let mut playing = c;
     for n in 0..3u32 {
         let f = call(&mut playing.0, &mut playing.1, c2s::PING, &n.to_be_bytes()).await;
         assert_eq!(f.opcode, s2c::PONG);
@@ -693,7 +782,6 @@ async fn a_token_session_gives_no_one_a_login_without_the_captcha() {
             .unwrap()
             .unwrap_err();
         assert!(refused.contains("mã xác nhận"), "{password}: {refused}");
-        // Phiên đang chơi Ping tiếp: vẫn không có lần miễn mã nào.
         let f = call(
             &mut playing.0,
             &mut playing.1,
@@ -703,6 +791,11 @@ async fn a_token_session_gives_no_one_a_login_without_the_captcha() {
         .await;
         assert_eq!(f.opcode, s2c::PONG);
     }
-    // Máy cầm mã vẫn nối lại được như thường.
-    token_login(addr, "ve_ma_001", &token).await.unwrap();
+    // Rớt mạng lần nữa: vẫn nối lại được bằng mã và vé đang cầm.
+    let mut c = newest(addr).await;
+    let body = client::login_token_captcha("ve_ma_001", &token, 0, &ticket);
+    let got = exchange(&mut c.0, &mut c.1, c2s::LOGIN_TOKEN, &body).await;
+    assert!(client::result(find(&got, s2c::LOGIN_RESULT))
+        .unwrap()
+        .is_ok());
 }
