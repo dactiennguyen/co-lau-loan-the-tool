@@ -64,8 +64,9 @@ namespace Games.Core.Battle.Presentation
         {
             public const float Drop = 2f, Half = 39.5f;
             public const int Aside = 92, HalfW = 39;
-            // Chỉ có ở remake: hình chiêng đồng rộng hơn đĩa gốc, nên khi đứng cạnh bàn cờ đồng hồ lùi thêm sang trái cho khỏi đè viền bàn.
-            public const int ArtShift = 19;
+            // Chỉ có ở remake: hình đồng hồ bấm giờ rộng và cao hơn đĩa gốc (nửa rộng 46 so với 39, đỉnh cao hơn tâm vòng 56), nên khi
+            // đứng cạnh bàn cờ đồng hồ lùi thêm sang trái cho khỏi đè viền bàn và hạ xuống cho quai trên đỉnh khỏi chạm khung bên trái.
+            public const int ArtShift = 14, ArtDrop = 8;
         }
 
         // docs/app/battle-screen.md#nút-trong-trận-comgtsqad

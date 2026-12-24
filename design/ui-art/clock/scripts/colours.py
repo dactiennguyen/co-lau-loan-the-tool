@@ -1,4 +1,5 @@
-"""Face and digit colours for the gong clock. python3.13 colours.py LAND.png OUT.png (board) or colours.py N OUT.png (the plate of set N)"""
+"""Face and digit colours for the clock plate. python3.13 colours.py LAND.png OUT.png (board) or colours.py N OUT.png [job]
+(the plate of set N; job = another plate of out/ than JOB)."""
 import sys
 from pathlib import Path
 import numpy as np
@@ -64,7 +65,8 @@ def put(bg, u, c, pl, sheet, nums=(2, 9)):
 
 
 if __name__ == '__main__':
-    land, out = sys.argv[1:]
+    land, out, *other = sys.argv[1:]
+    if other: JOB = other[0]
     if land.isdigit():
         plate(SETS[int(land)][1]).save(out)
         sys.exit()

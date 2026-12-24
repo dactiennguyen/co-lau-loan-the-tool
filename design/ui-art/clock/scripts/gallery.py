@@ -1,9 +1,11 @@
-"""Every draft so far with a number and a name. python3.13 gallery.py LAND.png OUT.png"""
+"""Drafts on the battle screen with a number and a name. python3.13 gallery.py LAND.png OUT.png [job:Tên ...]
+Without jobs: the first batch (JOBS)."""
 import sys
 from PIL import Image, ImageDraw, ImageFont
 from preview_big import put, scene
 JOBS = [('form_plaque', 'Bảng xanh viền vàng'), ('form_swords', 'Khiên song kiếm'), ('form_gong', 'Chiêng đồng'),
         ('form_drum', 'Trống đồng cánh chim'), ('form_lotus', 'Đài sen'), ('form_moon', 'Trăng và mây')]
+if len(sys.argv) > 3: JOBS = [tuple(a.split(':', 1)) for a in sys.argv[3:]]
 F = lambda s: ImageFont.truetype('/System/Library/Fonts/Supplemental/Arial Bold.ttf', s)
 L = scene(sys.argv[1], 1080 / 500, 28)
 W, H, N = 640, 560, 3

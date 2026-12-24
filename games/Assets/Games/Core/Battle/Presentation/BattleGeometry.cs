@@ -83,7 +83,7 @@ namespace Games.Core.Battle.Presentation
         {
             if (Fits(h, u)) return (boardX + G * u / 2, Round(boardY - BattleLayoutSpec.Clock.Drop - BattleLayoutSpec.Clock.Half));
             return (boardX - BattleLayoutSpec.Clock.Aside + BattleLayoutSpec.Clock.HalfW - BattleLayoutSpec.Clock.ArtShift,
-                PanelTop(boardY) + BattleLayoutSpec.Clock.Aside + BattleLayoutSpec.Clock.HalfW);
+                PanelTop(boardY) + BattleLayoutSpec.Clock.Aside + BattleLayoutSpec.Clock.HalfW + BattleLayoutSpec.Clock.ArtDrop);
         }
 
         public static int ButtonLeft(float safeInset = 0) => Round(BattleLayoutSpec.Buttons.Left + safeInset);

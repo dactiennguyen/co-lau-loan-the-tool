@@ -608,11 +608,12 @@ và `panel.py` (lại 02/12, thêm w = 0) [bin-native, giả lập]:
   `B − 39,5`, nên số nằm cao hơn vòng tròn 8 đơn vị (ảnh `captures/evidence-battle-ui/mock/clock-zoom.png` trước,
   `mock-after/clock-zoom.png` sau). Tâm phóng của nhịp đập: `(A, B)` (giả lập `r2/C-claude/emu/clock.py`: `translate(100, 459)` với
   A = 100, B = 41, `459 = 500 − 41` qua `sql.a(FF)F` 0xa08e18).
-- **Hình đĩa của remake** (chủ game chọn, khác gốc): `mb_clock_plate` vẽ lại thành chiêng đồng mặt xanh ngọc treo trên giá gỗ, hộp hình 102×79 thay cho đĩa
-  mái ngói 78×79. Vòng tròn giữ đúng tâm và cỡ của đĩa gốc, nên vị trí số, màu đỏ và nhịp đập ở bảng trên không đổi. Hộp hình tính từ
-  tâm vòng tròn: `BattleClockSpec.ArtX/ArtY/ArtW/ArtH` (−51, −45, 102, 79), `ClockView.Move` đặt. Khi bàn cờ phóng to quá mức vừa màn,
-  đồng hồ đứng bên trái bàn và lùi thêm `BattleLayoutSpec.Clock.ArtShift` = 19 so với game gốc để giá chiêng không đè viền bàn. Tranh và cách
-  làm: [design/ui-art/clock](../../design/ui-art/clock/README.md).
+- **Hình đĩa của remake** (chủ game chọn, khác gốc): `mb_clock_plate` vẽ lại thành đồng hồ bấm giờ vành vàng mặt xanh ngọc (núm và quai
+  trên đỉnh, hai nút bên, mây ở hai góc dưới; chọn 24/12, thay chiêng đồng treo giá chọn 14/12), hộp hình 92×90 thay cho đĩa mái ngói
+  78×79. Vòng tròn giữ đúng tâm và cỡ của đĩa gốc, nên vị trí số, màu đỏ và nhịp đập ở bảng trên không đổi. Hộp hình tính từ tâm vòng
+  tròn: `BattleClockSpec.ArtX/ArtY/ArtW/ArtH` (−46, −56, 92, 90), `ClockView.Move` đặt. Khi bàn cờ phóng to quá mức vừa màn, đồng hồ đứng
+  bên trái bàn, lùi thêm `BattleLayoutSpec.Clock.ArtShift` = 14 so với game gốc để hình không đè viền bàn và hạ `ArtDrop` = 8 để quai trên
+  đỉnh không chạm khung bên trái. Tranh và cách làm: [design/ui-art/clock](../../design/ui-art/clock/README.md).
 - **Nhịp đập phóng cả đĩa lẫn số** (`a10`, giả lập `clock.py`): còn ≥ 6 s thì không đặt ma trận, vẽ đĩa `sqj.a(eP, A − 39, pT)` rồi số;
   dưới 6 s thì `translate(A, B) · scale(s) · translate(−A, −B)` (0xa09418…0xa0974c), `setTransformMatrix` (0xa09a28), vẽ **cả đĩa** và
   số dưới ma trận đó rồi trả lại ở 0xa0c294. Remake: `ClockView` phóng cả nút gốc (đĩa + số) quanh `(A, B)`; lúc dừng đặt lại 1 (lúc

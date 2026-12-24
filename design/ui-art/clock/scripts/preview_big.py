@@ -7,15 +7,19 @@ from PIL import Image, ImageDraw
 D = Path(__file__).resolve().parents[1]
 GA = D.parents[2] / 'games/Assets/GameAssets/unclassified'
 BOX = json.loads((D / 'out/boxes.json').read_text())
+IN_GAME = 'stopwatch'   # the plate in the battle screenshots: out/stopwatch.png since 24/12 (before: 'gong_short')
 
 
 def scene(path, unit, top):
-    """(clean background without the old plate, px per unit, face centre)"""
+    """(clean background without the plate in the screenshot, px per unit, face centre)"""
     b = Image.open(path).convert('RGBA')
     u, cx = unit, b.width / 2
-    x0, x1 = round(cx - 39 * u) - 8, round(cx + 39 * u) + 8
+    # wipe the whole box of the plate the game draws now (IN_GAME), not the 78 x 79 of the original plate
+    gx, gy, gw, gh = BOX[IN_GAME]
+    cy = top + 46.7 * u
+    x0, x1 = round(cx + gx * u) - 8, round(cx + (gx + gw) * u) + 8
     a = np.asarray(b).astype(float).copy()
-    y0, y1 = top - 2, top + round(79 * u) + 2
+    y0, y1 = max(0, round(cy + gy * u) - 2), round(cy + (gy + gh) * u) + 2
     t = np.linspace(0, 1, x1 - x0)[None, :, None]
     l, r = a[y0:y1, x0 - 4:x0].mean(1, keepdims=True), a[y0:y1, x1:x1 + 4].mean(1, keepdims=True)
     a[y0:y1, x0:x1] = l * (1 - t) + r * t
