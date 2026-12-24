@@ -11,14 +11,21 @@ function upstream(): string {
   return base.replace(/\/+$/, "");
 }
 
-/** Chờ API tối đa chừng này ms; quá thì dùng `DEFAULT_SITE` cho lần này. */
+/** Chờ API tối đa chừng này ms; quá thì dùng bản tốt gần nhất (hoặc `DEFAULT_SITE`) cho lần này. */
 const TIMEOUT_MS = 3000;
+
+/**
+ * Bản đọc được gần nhất trong tiến trình này. Lúc game-server khởi động lại (deploy) API tắt vài chục giây: trả bản này
+ * thay cho `DEFAULT_SITE`, để nút tải không chuyển sang "Sắp ra mắt" và kênh đã ẩn không hiện lại trong lúc đó.
+ */
+let lastGood: Site | null = null;
 
 /**
  * Cài đặt trang web đang chạy (`GET /api/v1/site`), có cache: mọi trang dùng chung một bản, sau 30 giây lần xem kế tiếp làm
  * mới ở nền (người xem không phải chờ), nên bản sửa ở trang quản trị lên web sau khoảng nửa phút và game-server chỉ nhận
  * vài lần hỏi mỗi phút dù trang có bao nhiêu lượt xem. `stale` 5 phút để bản này nằm trong khung dựng sẵn của trang
- * (ngắn hơn thì Next đẩy cả trang sang dựng lúc có request). API tắt hay trả lỗi: dùng `DEFAULT_SITE`, 30 giây sau thử lại.
+ * (ngắn hơn thì Next đẩy cả trang sang dựng lúc có request). API tắt hay trả lỗi: dùng bản tốt gần nhất (chưa có thì
+ * `DEFAULT_SITE`), 30 giây sau thử lại.
  */
 export async function getSite(): Promise<Site> {
   "use cache";
@@ -30,10 +37,12 @@ export async function getSite(): Promise<Site> {
       headers: { accept: "application/json" },
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
-    if (!res.ok) return DEFAULT_SITE;
+    if (!res.ok) return lastGood ?? DEFAULT_SITE;
     const body: unknown = await res.json();
-    return siteFrom(typeof body === "object" && body !== null ? (body as { data?: unknown }).data : null);
+    const site = siteFrom(typeof body === "object" && body !== null ? (body as { data?: unknown }).data : null);
+    lastGood = site;
+    return site;
   } catch {
-    return DEFAULT_SITE;
+    return lastGood ?? DEFAULT_SITE;
   }
 }
