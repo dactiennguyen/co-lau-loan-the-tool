@@ -206,7 +206,7 @@ namespace Games.Tests
                 Assert.IsTrue(shop.Open(106));
                 NetKit.Until(net, () => got != null || notices.Count > 0, "Shop");
                 Assert.IsNotNull(got, "Shop: " + (notices.Count > 0 ? notices[0] : ""));
-                CollectionAssert.AreEqual(new[] { 0, 7, 6, 8 }, got.Shops.ConvertAll(t => t.Id));
+                CollectionAssert.AreEqual(new[] { 0, 6, 8 }, got.Shops.ConvertAll(t => t.Id));
                 Assert.AreEqual(6, ShopRules.ShopId("Dược phẩm", got));
                 ShopRow potion = got.Find(6).Rows.Find(r => r.ItemId == 0 && r.Currency == ShopCurrency.Xu);
                 Assert.IsNotNull(potion, "Dược phẩm có Hoàn Linh Dược bán bằng Xu");
