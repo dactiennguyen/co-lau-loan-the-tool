@@ -18,11 +18,13 @@ export type Site = {
   socials: { key: SocialKey; name: string; short: string; url: string }[];
   /** Hộp thông báo hiện khi vào trang chủ (`NoticeModal`): tiêu đề, lời (trống được), link của nút chính (trống được); `null` khi không có. */
   notice: { title: string; text: string; url: string } | null;
+  /** Mốc đếm ngược ở đầu trang chủ (`Countdown`), theo giờ mở tăng dần; `at` là mốc giờ (ms). Mốc đã qua vẫn có ở đây, trang tự ẩn. */
+  countdowns: { title: string; at: number }[];
 };
 
 /**
  * Không đọc được API (game-server tắt, lúc build): mọi thứ mở, nút tải nào cũng ghi "Sắp ra mắt" (chưa biết link), cộng đồng
- * dùng link dự phòng của `game.ts` (Telegram ghi "Sắp ra mắt", TikTok ẩn), không có thông báo.
+ * dùng link dự phòng của `game.ts` (Telegram ghi "Sắp ra mắt", TikTok ẩn), không có thông báo, không đếm ngược.
  */
 export const DEFAULT_SITE: Site = {
   login: true,
@@ -31,11 +33,13 @@ export const DEFAULT_SITE: Site = {
   platforms: PLATFORMS.map((p) => ({ ...p, url: "" })),
   socials: SOCIALS.flatMap(({ off, ...s }) => (off ? [] : [s])),
   notice: null,
+  countdowns: [],
 };
 
 const URL_MAX = 300;
 const NOTICE_TITLE_MAX = 60;
 const NOTICE_MAX = 300;
+const COUNTDOWN_TITLE_MAX = 30;
 
 /**
  * Link đặt được vào `href`: chỉ `https://`, không khoảng trắng, không dấu nháy; còn lại coi như trống. Server đã kiểm
@@ -76,5 +80,12 @@ export function siteFrom(data: unknown): Site {
       return flag(c.show, !off) ? [{ ...s, url: safeUrl(c.url) }] : [];
     }),
     notice: title ? { title, text: line(noticeIn.text, NOTICE_MAX), url: safeUrl(noticeIn.url) } : null,
+    countdowns: (Array.isArray(d.countdowns) ? d.countdowns : [])
+      .map((c) => {
+        const o = obj(c);
+        return { title: line(o.title, COUNTDOWN_TITLE_MAX), at: typeof o.at === "number" && Number.isFinite(o.at) ? o.at * 1000 : 0 };
+      })
+      .filter((c) => c.title && c.at > 0)
+      .sort((a, b) => a.at - b.at),
   };
 }

@@ -29,6 +29,12 @@ fn before_the_opening_the_world_only_announces_the_open_beta() {
     // Trước ngày mở cửa web chỉ hiện hộp thông báo: đăng nhập, đăng ký, nút tải và kênh cộng đồng tắt.
     assert!(!r.login && !r.register && !r.downloads);
     assert_eq!(r.notice(), Some(("OPEN BETA", "Mở cửa lúc 12h ngày 27/12")));
+    // Hai mốc đếm ngược có tên sẵn nhưng chưa có giờ: quản trị đặt giờ rồi bật.
+    assert!(r.countdowns().is_empty());
+    assert_eq!(
+        (r.countdown1_title.as_str(), r.countdown2_title.as_str()),
+        ("Open Test", "Open Alpha")
+    );
     assert!(!r.zalo_show && !r.facebook_show && !r.telegram_show && !r.tiktok_show);
     // Link cộng đồng vẫn điền sẵn: quản trị bật kênh là có link ngay.
     assert!(r.zalo_url.starts_with("https://zalo.me/"));
@@ -151,4 +157,80 @@ fn a_saved_site_without_tiktok_keeps_the_channel_hidden() {
     .expect("bản cũ đọc được");
     assert!(r.zalo_show);
     assert!(!r.tiktok_show && r.tiktok_url.is_empty());
+}
+
+#[test]
+fn opening_times_are_read_as_vietnam_time() {
+    // 12:00 ngày 27/12/2026 ở Việt Nam là 05:00 UTC.
+    assert_eq!(vn_time_to_unix("2026-12-27T12:00"), Some(1_798_347_600));
+    assert_eq!(vn_time_to_unix("1970-01-01T07:00"), None); // trước năm 2000: coi như gõ nhầm
+    assert_eq!(vn_time_to_unix("2028-02-29T00:00").map(|t| t % 60), Some(0));
+    for bad in [
+        "",
+        "2026-12-27",
+        "2026-12-27 12:00",
+        "2026-12-27T12:00:00",
+        "2026-02-29T12:00",
+        "2026-13-01T00:00",
+        "2026-12-27T24:00",
+        "2026-12-27T12:60",
+        "2026-1a-27T12:00",
+        "+026-12-27T12:00",
+    ] {
+        assert_eq!(vn_time_to_unix(bad), None, "{bad}");
+    }
+}
+
+#[test]
+fn countdowns_show_only_when_on_titled_and_timed_soonest_first() {
+    let mut r = SiteRules {
+        countdown1_title: "  Open Alpha ".into(),
+        countdown1_at: "2027-01-03T12:00".into(),
+        countdown2_title: "Open Test".into(),
+        countdown2_at: "2026-12-27T12:00".into(),
+        ..SiteRules::default()
+    };
+    assert!(r.countdowns().is_empty());
+    r.countdown1_show = true;
+    assert_eq!(r.countdowns(), vec![("Open Alpha", 1_798_952_400)]);
+    r.countdown2_show = true;
+    // Mốc gần nhất đứng đầu dù nằm ở ô thứ hai.
+    assert_eq!(
+        r.countdowns(),
+        vec![("Open Test", 1_798_347_600), ("Open Alpha", 1_798_952_400)]
+    );
+    // Chỉ mở một trong hai.
+    r.countdown1_show = false;
+    assert_eq!(r.countdowns(), vec![("Open Test", 1_798_347_600)]);
+}
+
+#[test]
+fn a_countdown_needs_a_title_and_a_readable_time() {
+    assert!(problems_of(|r| {
+        r.countdown1_title = "Open Test".into();
+        r.countdown1_at = "2026-12-27T12:00".into();
+        r.countdown1_show = true;
+    })
+    .is_empty());
+    // Tắt thì để trống được, nhưng giờ đã ghi vẫn phải đúng dạng.
+    assert!(problems_of(|r| r.countdown2_title = "Open Alpha".into()).is_empty());
+    assert_eq!(
+        problems_of(|r| r.countdown2_at = "27/12/2026 12:00".into()),
+        vec!["site: countdown2_at phải có dạng 2026-12-27T12:00"]
+    );
+    assert_eq!(
+        problems_of(|r| r.countdown1_show = true),
+        vec![
+            "site: bật countdown1 cần có countdown1_title",
+            "site: bật countdown1 cần có countdown1_at"
+        ]
+    );
+    assert_eq!(
+        problems_of(|r| r.countdown2_title = "x".repeat(31)),
+        vec!["site: countdown2_title tối đa 30 ký tự"]
+    );
+    assert_eq!(
+        problems_of(|r| r.countdown1_title = "Open\nTest".into()),
+        vec!["site: countdown1_title không xuống dòng"]
+    );
 }

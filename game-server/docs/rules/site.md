@@ -2,7 +2,8 @@
 
 Những gì người chơi thấy trên trang web của game (`web/`) mà quản trị đổi được lúc chạy, không cần build lại web [project
 đặt]: có Đăng nhập, Đăng ký không; có mục tải game không; link tải từng nền tảng; link Zalo, Facebook, Telegram, TikTok ở thanh Cộng đồng ghim trên đầu trang; một
-hộp thông báo nổi giữa màn hình khi vào trang chủ (ví dụ "OPEN BETA", "Mở cửa lúc 12h ngày 27/12").
+hộp thông báo nổi giữa màn hình khi vào trang chủ (ví dụ "OPEN BETA", "Mở cửa lúc 12h ngày 27/12"); hai mốc đếm ngược ở đầu
+trang chủ (ví dụ Open Test, Open Alpha).
 
 Luật thuần ở `crates/core/src/site/` (`config.rs` khoá `[site]` và kiểm link, `tests.rs`); API cho web ở
 `crates/public/src/site.rs`; câu báo khi đóng ở `crates/i18n/locales/accounts/vi.toml` (`web.login_closed`,
@@ -24,6 +25,9 @@ Luật thuần ở `crates/core/src/site/` (`config.rs` khoá `[site]` và kiể
 | `notice_title` | `OPEN BETA` | Tiêu đề lớn của hộp, tối đa 60 ký tự. Trống hay chỉ có khoảng trắng thì hộp không hiện |
 | `notice_text` | `Mở cửa lúc 12h ngày 27/12` | Lời dưới tiêu đề: một đoạn, tối đa 300 ký tự; trống được |
 | `notice_url` | trống | Nút chính của hộp ("Xem chi tiết") mở link này ở tab mới. Trống: nút chính là "Vào nhóm Zalo" khi nhóm đang hiện và có link, không thì hộp chỉ có nút Đóng |
+| `countdown1_show`, `countdown2_show` | `false` | Hiện mốc đếm ngược thứ nhất, thứ hai ở đầu trang chủ. Bật một hay cả hai |
+| `countdown1_title`, `countdown2_title` | `Open Test`, `Open Alpha` | Tên mốc, tối đa 30 ký tự, một dòng. Bật mốc thì phải có tên |
+| `countdown1_at`, `countdown2_at` | trống | Giờ mở **theo giờ Việt Nam**, dạng `2026-12-27T12:00` (năm từ 2000, ngày có thật). Bật mốc thì phải có giờ. API trả giây Unix |
 
 Trước ngày mở cửa (24/12, chủ game) world.toml tắt đăng nhập, đăng ký, nút tải và cả bốn kênh cộng đồng: web production chạy lần đầu
 chỉ hiện hộp thông báo. Mở lại ở trang quản trị. Dev đã lưu bản riêng của khoá `site` (vẫn mở hết).
@@ -31,7 +35,7 @@ chỉ hiện hộp thông báo. Mở lại ở trang quản trị. Dev đã lưu
 Kênh TikTok thêm ngày 25/12. Khi `[site]` hay bản `site` đã lưu không có ô `tiktok_show`, kênh này **ẩn**. Ba kênh cũ thì
 ngược lại, thiếu ô là hiện. Nhờ vậy bản đã lưu trước ngày đó (dev, production) không tự hiện thêm kênh TikTok "Sắp ra mắt".
 
-Không khai `[site]` (bản test): mọi thứ mở, mọi link trống, không có thông báo.
+Không khai `[site]` (bản test): mọi thứ mở, mọi link trống, không có thông báo, không đếm ngược.
 
 `problems` từ chối:
 
@@ -39,7 +43,8 @@ Không khai `[site]` (bản test): mọi thứ mở, mọi link trống, không 
   `<`, `>`, `\`, có `@` trong tên trang, hay dài quá 300 ký tự. Trang web đặt link vào `href`, nên `http:`, `javascript:`,
   `data:` đều không nhận; trang web kiểm lại một lần nữa (`safeUrl` của `web/src/lib/site.ts`);
 - `notice_title` dài quá 60 ký tự, `notice_text` dài quá 300 ký tự, hay một trong hai có xuống dòng;
-- `notice_show = true` mà `notice_title` trống.
+- `notice_show = true` mà `notice_title` trống;
+- tên mốc đếm ngược dài quá 30 ký tự hay có xuống dòng; giờ mở không trống mà sai dạng; mốc bật mà thiếu tên hay giờ.
 
 ## API cho trang web
 
@@ -53,11 +58,13 @@ Không khai `[site]` (bản test): mọi thứ mở, mọi link trống, không 
   "facebook": { "show": true, "url": "https://www.facebook.com/…" },
   "telegram": { "show": true, "url": "" },
   "tiktok": { "show": false, "url": "" },
-  "notice": { "title": "OPEN BETA", "text": "Mở cửa lúc 12h ngày 27/12", "url": "" }
+  "notice": { "title": "OPEN BETA", "text": "Mở cửa lúc 12h ngày 27/12", "url": "" },
+  "countdowns": [{ "title": "Open Test", "at": 1798347600 }, { "title": "Open Alpha", "at": 1798952400 }]
 }
 ```
 
-`notice` là `null` khi tắt hay chưa có tiêu đề. Handler đọc catalog đang chạy trong bộ nhớ (không hỏi database), nên bản sửa ở
+`notice` là `null` khi tắt hay chưa có tiêu đề. `countdowns` chỉ có mốc đang bật, giờ mở (`at`, giây Unix) tăng dần; mốc đã
+qua giờ vẫn có trong danh sách (trang web so với giờ máy người xem rồi tự ẩn), để không phụ thuộc lúc Next làm mới cache. Handler đọc catalog đang chạy trong bộ nhớ (không hỏi database), nên bản sửa ở
 trang quản trị có ngay ở lần gọi sau.
 
 ## Thanh Cộng đồng trên web
@@ -73,6 +80,14 @@ không có thanh.
 đêm, huy hiệu, chữ "Thông báo", tiêu đề, lời, nút chính, nút Đóng). Hộp hiện mỗi lần vào trang chủ: tải lại trang (F5), mở
 tab mới hay từ trang khác quay về đều hiện lại (chủ game đổi 25/12; trước đó mỗi tab chỉ hiện một lần). Đóng bằng
 nút Đóng, nút X, Esc hay bấm ra ngoài; khi hộp mở, trang phía sau không cuộn và phím Tab chỉ đi trong hộp.
+
+## Đếm ngược trên web
+
+`web/src/components/Countdown.tsx`, ở trang chủ, dưới tên game và khẩu hiệu: mỗi mốc một thẻ giấy viền mực (nhãn cờ tên mốc,
+giờ mở theo giờ Việt Nam dạng `12:00 · 27/12/2026`, bốn ô Ngày / Giờ / Phút / Giây chạy từng giây). Mốc gần nhất thẻ to, cờ
+đỏ; mốc sau thẻ nhỏ hơn, cờ xanh đậm. Tới giờ mở thì mốc tự biến mất (kể cả khi trang đang mở); không còn mốc nào thì không
+có khối đếm ngược. Trang dựng ở server ghi "--" trong các ô, trình duyệt điền số ngay khi trang chạy (giờ lấy ở máy người xem).
+Hộp thông báo vẫn hiện như cũ, nằm đè lên trên.
 
 ## Cache
 
@@ -92,8 +107,8 @@ nút Đóng, nút X, Esc hay bấm ra ngoài; khi hộp mở, trang phía sau kh
 
 ## Trang quản trị
 
-**Hệ thống › Trang web** (`/site`, `admin/src/pages/site/SitePage.tsx`): bốn tab Tài khoản, Tải game, Cộng đồng (Zalo, Facebook, Telegram, TikTok), Thông
-báo (có xem trước); tab có ô lỗi hiện số lỗi, tab đang mở nằm trong link (`?tab=`); ô link báo lỗi ngay dưới ô theo đúng luật của server. Lưu, lịch sử, quay lại bản cũ, Xuất
+**Hệ thống › Trang web** (`/site`, `admin/src/pages/site/SitePage.tsx`): năm tab Tài khoản, Tải game, Cộng đồng (Zalo, Facebook, Telegram, TikTok), Thông
+báo (có xem trước), Đếm ngược (hai mốc: công tắc, tên, ô chọn giờ theo giờ Việt Nam; mốc bật mà đã qua giờ có nhãn "Đã qua giờ"); tab có ô lỗi hiện số lỗi, tab đang mở nằm trong link (`?tab=`); ô link báo lỗi ngay dưới ô theo đúng luật của server. Lưu, lịch sử, quay lại bản cũ, Xuất
 TOML như mọi mục cấu hình ([admin.md](admin.md#cấu-hình)).
 
 ## Deploy

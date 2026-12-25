@@ -955,6 +955,12 @@ notice_show = true       # hộp thông báo (modal) hiện mỗi lần vào tra
 notice_title = "OPEN BETA"                    # tiêu đề lớn, tối đa 60 ký tự
 notice_text = "Mở cửa lúc 12h ngày 27/12"     # lời dưới tiêu đề, một đoạn, tối đa 300 ký tự; trống được
 notice_url = ""          # link của nút chính; trống: nút chính dẫn vào nhóm Zalo (khi nhóm đang hiện và có link)
+countdown1_show = false  # mốc đếm ngược thứ nhất ở đầu trang chủ; tới giờ mở thì trang web tự ẩn mốc
+countdown1_title = "Open Test"                # tên mốc, tối đa 30 ký tự
+countdown1_at = ""       # giờ mở theo giờ Việt Nam, dạng 2026-12-27T12:00; bật mốc thì phải có
+countdown2_show = false  # mốc thứ hai, như mốc thứ nhất
+countdown2_title = "Open Alpha"
+countdown2_at = ""
 
 # Thanh vàng (docs/rules/gold-bar.md; khác game gốc): thỏi vàng ăn được trong trận thắng quái không trả Xu mà cộng điểm
 # vào thanh vàng của nhân vật; thanh đủ cap điểm thì tự đổi thưởng, trừ đúng cap, phần dư giữ lại. Lần đổi đầu tiên của

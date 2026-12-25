@@ -836,6 +836,112 @@ a {
   line-height: 1.2;
   text-wrap: balance;
 }
+/* Đếm ngược tới mốc mở game: thẻ giấy viền mực bóng cứng như dải tải game, nhãn cờ đỏ, ô số nền núi đêm chữ vàng đồng. */
+.countdowns {
+  display: grid;
+  gap: 14px;
+  margin-top: 26px;
+  width: min(100%, 440px);
+}
+.countdown {
+  padding: 0 16px 16px;
+  border-radius: 16px;
+  background: var(--paper-card);
+  border: 3px solid var(--ink);
+  box-shadow: 6px 6px 0 var(--ink);
+  color: var(--ink);
+}
+.countdown-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 12px 0 12px -19px;
+}
+.countdown-title {
+  padding: 4px 30px 4px 16px;
+  background: var(--vermilion);
+  color: #fff8ec;
+  font-family: var(--font-display), serif;
+  font-weight: 900;
+  font-size: 1.35rem;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  border-block: 3px solid var(--ink);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 50%, 100% 100%, 0 100%);
+}
+.countdown-at {
+  color: var(--ink-soft);
+  font-weight: 700;
+  font-size: 0.92rem;
+  white-space: nowrap;
+}
+.countdown-cells {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.countdown-cell {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 8px 4px 6px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, var(--pine-700), var(--pine-900));
+  border: 2.5px solid var(--ink);
+  box-shadow: inset 0 2px 0 rgba(255, 233, 168, 0.18);
+}
+.countdown-num {
+  font-family: var(--font-display), serif;
+  font-weight: 900;
+  font-size: 2.3rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(180deg, #fff6c9 10%, #ffd45c 50%, #f0a024 90%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.countdown-unit {
+  color: var(--text-muted);
+  font-weight: 600;
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+/* Mốc sau: cùng kiểu, nhỏ hơn để mốc gần nhất nổi lên. */
+.countdown.is-next {
+  padding-bottom: 12px;
+  box-shadow: 4px 4px 0 var(--ink);
+}
+.countdown.is-next .countdown-head {
+  margin-block: 10px;
+}
+.countdown.is-next .countdown-title {
+  font-size: 1.05rem;
+  background: var(--pine-700);
+}
+.countdown.is-next .countdown-cells {
+  gap: 8px;
+}
+.countdown.is-next .countdown-cell {
+  padding: 5px 4px 4px;
+  border-radius: 10px;
+}
+.countdown.is-next .countdown-num {
+  font-size: 1.6rem;
+}
+.countdown.is-next .countdown-unit {
+  font-size: 0.7rem;
+}
+@media (max-width: 759px) {
+  .countdowns {
+    margin-inline: auto;
+    text-align: left;
+  }
+}
 .hero-fx {
   position: absolute;
   inset: 0;

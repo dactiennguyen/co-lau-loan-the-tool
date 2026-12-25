@@ -1,6 +1,6 @@
 //! `GET /api/v1/site` (`docs/rules/public-api.md#cài-đặt-trang-web`, luật: docs/rules/site.md): cài đặt trang web do quản
 //! trị đặt ở mục cấu hình `site`: bật tắt đăng nhập, đăng ký, mục tải game; link tải từng nền tảng; link Zalo, Facebook,
-//! Telegram, TikTok; hộp thông báo. Đọc thẳng catalog đang chạy trong bộ nhớ (không hỏi database), nên bản sửa ở trang quản trị có ngay
+//! Telegram, TikTok; hộp thông báo; mốc đếm ngược. Đọc thẳng catalog đang chạy trong bộ nhớ (không hỏi database), nên bản sửa ở trang quản trị có ngay
 //! ở lần gọi sau. Response cho cache `SITE_CACHE_SECS` giây: trang web hỏi lại thưa hơn nhiều so với số lượt xem trang.
 
 use axum::extract::State;
@@ -35,6 +35,13 @@ struct NoticeOut {
 }
 
 #[derive(Serialize)]
+struct CountdownOut {
+    title: String,
+    /// Giờ mở, giây Unix.
+    at: i64,
+}
+
+#[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct SiteOut {
     login: bool,
@@ -51,6 +58,8 @@ pub(crate) struct SiteOut {
     tiktok: LinkOut,
     /// `null` khi tắt hay chưa có tiêu đề.
     notice: Option<NoticeOut>,
+    /// Mốc đếm ngược đang bật, giờ mở tăng dần; mốc đã qua giờ vẫn có (trang web tự ẩn).
+    countdowns: Vec<CountdownOut>,
 }
 
 fn out(r: &SiteRules) -> SiteOut {
@@ -83,6 +92,14 @@ fn out(r: &SiteRules) -> SiteOut {
             text: text.to_string(),
             url: r.notice_url.clone(),
         }),
+        countdowns: r
+            .countdowns()
+            .into_iter()
+            .map(|(title, at)| CountdownOut {
+                title: title.to_string(),
+                at,
+            })
+            .collect(),
     }
 }
 

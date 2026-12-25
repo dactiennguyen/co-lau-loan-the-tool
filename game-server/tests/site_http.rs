@@ -193,6 +193,7 @@ async fn the_site_settings_reach_the_web_and_close_login_and_register() {
             // TikTok thêm sau: mặc định ẩn.
             "tiktok": { "show": false, "url": "" },
             "notice": null,
+            "countdowns": [],
         })
     );
     assert_eq!(
@@ -226,10 +227,21 @@ async fn the_site_settings_reach_the_web_and_close_login_and_register() {
         v["tiktok_show"] = json!(true);
         v["tiktok_url"] = json!("https://www.tiktok.com/@abc");
         v["downloads"] = json!(false);
+        v["countdown1_show"] = json!(true);
+        v["countdown1_title"] = json!("Open Alpha");
+        v["countdown1_at"] = json!("2027-01-03T12:00");
+        v["countdown2_show"] = json!(true);
+        v["countdown2_title"] = json!(" Open Test ");
+        v["countdown2_at"] = json!("2026-12-27T12:00");
     })
     .await;
     assert_eq!(status, 200, "{out}");
     let d = site(web).await;
+    // Mốc đếm ngược: giờ Việt Nam ra giây Unix, mốc gần nhất đứng đầu.
+    assert_eq!(
+        d["countdowns"],
+        json!([{ "title": "Open Test", "at": 1_798_347_600 }, { "title": "Open Alpha", "at": 1_798_952_400 }])
+    );
     assert_eq!(
         d["notice"],
         json!({ "title": "OPEN BETA", "text": "Mở cửa lúc 12h ngày 27/12", "url": "https://zalo.me/g/abc" })
@@ -258,7 +270,7 @@ async fn the_site_settings_reach_the_web_and_close_login_and_register() {
         (json!(true), json!(true))
     );
 
-    // Link không phải https, thông báo bật mà trống: không lưu, cài đặt cũ giữ nguyên.
+    // Link không phải https, thông báo hay mốc đếm ngược bật mà trống, giờ sai dạng: không lưu, cài đặt cũ giữ nguyên.
     for edit in [
         (|v: &mut Value| v["android_url"] = json!("javascript:alert(1)")) as fn(&mut Value),
         |v| v["facebook_url"] = json!("http://facebook.com/x"),
@@ -267,6 +279,8 @@ async fn the_site_settings_reach_the_web_and_close_login_and_register() {
         |v| v["notice_title"] = json!(""),
         |v| v["notice_title"] = json!("x".repeat(61)),
         |v| v["notice_text"] = json!("x".repeat(301)),
+        |v| v["countdown1_at"] = json!("27/12/2026 12:00"),
+        |v| v["countdown2_title"] = json!(""),
     ] {
         let (status, out) = save(api, edit).await;
         assert_eq!(status, 400, "{out}");

@@ -1,17 +1,24 @@
 import { useMemo, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Alert, Badge, Card, Col, Form, Input, Row, Space, Switch, Tabs, Typography } from 'antd'
+import { Alert, Badge, Card, Col, DatePicker, Form, Input, Row, Space, Switch, Tabs, Tag, Typography } from 'antd'
+import dayjs from 'dayjs'
 import { useConfigDraft } from '@/hooks/useConfigDraft'
 import {
+  COUNTDOWN_SLOTS,
+  countdownAtOk,
+  countdownOf,
+  countdownProblems,
   noticeTextProblem,
   noticeTitleProblem,
   shownNotice,
   SITE_CACHE_SECS,
+  SITE_COUNTDOWN_TITLE_MAX,
   SITE_NOTICE_MAX,
   SITE_NOTICE_TITLE_MAX,
   SITE_URL_MAX,
   siteTabProblems,
   urlProblem,
+  type CountdownSlot,
   type SiteTab,
   type SiteUrlKey,
 } from '@/lib/site'
@@ -38,13 +45,22 @@ const CHANNELS: { show: 'zalo_show' | 'facebook_show' | 'telegram_show' | 'tikto
   { show: 'tiktok_show', url: 'tiktok_url', title: 'TikTok', name: 'kênh TikTok', placeholder: 'https://www.tiktok.com/@…' },
 ]
 
-/** Bốn tab của trang, theo thứ tự. */
+/** Năm tab của trang, theo thứ tự. */
 const TABS: { key: SiteTab; label: string }[] = [
   { key: 'account', label: 'Tài khoản' },
   { key: 'downloads', label: 'Tải game' },
   { key: 'community', label: 'Cộng đồng' },
   { key: 'notice', label: 'Thông báo' },
+  { key: 'countdown', label: 'Đếm ngược' },
 ]
+
+/** Hai mốc đếm ngược: tên khung và chữ gợi ý ở ô tên. */
+const COUNTDOWN_LABEL: Record<CountdownSlot, { title: string; placeholder: string }> = {
+  countdown1: { title: 'Mốc thứ nhất', placeholder: 'Open Test' },
+  countdown2: { title: 'Mốc thứ hai', placeholder: 'Open Alpha' },
+}
+/** Dạng giờ mở lưu trong cấu hình (như ô `datetime-local`), giờ Việt Nam. */
+const AT_FORMAT = 'YYYY-MM-DDTHH:mm'
 const isTab = (v: string | null): v is SiteTab => TABS.some((t) => t.key === v)
 
 /** Lời dưới ô link tải, link cộng đồng: ô trống thì trang web làm gì. */
@@ -135,9 +151,10 @@ function NoticePreview({ r }: { r: SiteRules }) {
 }
 
 /**
- * Hệ thống › Trang web (khoá `site`), chia bốn tab: Tài khoản (đăng nhập, đăng ký trên web), Tải game (công tắc và link bốn
- * nền tảng), Cộng đồng (Zalo, Facebook, Telegram, TikTok), Thông báo (hộp nổi ở trang chủ, có xem trước). Một bản nháp và một
- * nút Áp dụng cho cả bốn tab; tab có ô lỗi hiện số lỗi; tab đang mở nằm trong link (`?tab=`).
+ * Hệ thống › Trang web (khoá `site`), chia năm tab: Tài khoản (đăng nhập, đăng ký trên web), Tải game (công tắc và link bốn
+ * nền tảng), Cộng đồng (Zalo, Facebook, Telegram, TikTok), Thông báo (hộp nổi ở trang chủ, có xem trước), Đếm ngược (hai mốc
+ * mở game ở đầu trang chủ). Một bản nháp và một nút Áp dụng cho cả năm tab; tab có ô lỗi hiện số lỗi; tab đang mở nằm trong
+ * link (`?tab=`).
  */
 export function SitePage() {
   const cfg = useConfigDraft<SiteRules>('site')
@@ -263,6 +280,8 @@ export function SitePage() {
               )
             case 'notice':
               return <NoticeTab r={r} set={set} />
+            case 'countdown':
+              return <CountdownTab r={r} set={set} />
           }
         }
       }}
@@ -320,6 +339,69 @@ function NoticeTab({ r, set }: { r: SiteRules; set: (fn: (d: SiteRules) => void)
           </Col>
         </Row>
       </Part>
+    </Space>
+  )
+}
+
+/** Tab Đếm ngược: hai mốc mở game (tên, giờ mở theo giờ Việt Nam) ở đầu trang chủ; bật một hay cả hai. */
+function CountdownTab({ r, set }: { r: SiteRules; set: (fn: (d: SiteRules) => void) => void }) {
+  const now = Date.now()
+  return (
+    <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+      <Lead>
+        Đồng hồ đếm ngược ở đầu trang chủ, dưới tên game. Mốc gần nhất hiện to, mốc sau nhỏ hơn. Tới giờ mở thì trang web tự ẩn mốc đó; không còn mốc nào
+        thì không có khối đếm ngược.
+      </Lead>
+      <Row gutter={[16, 16]}>
+        {COUNTDOWN_SLOTS.map((slot) => {
+          const c = countdownOf(r, slot)
+          const why = countdownProblems(r, slot)
+          const at = c.at && countdownAtOk(c.at) ? dayjs(c.at) : null
+          // Giờ mở là giờ Việt Nam (UTC+7): đổi ra mốc thật để biết đã qua chưa, dù máy quản trị ở múi giờ nào.
+          const passed = at ? Date.parse(`${c.at}:00+07:00`) <= now : false
+          const label = COUNTDOWN_LABEL[slot]
+          return (
+            <Col key={slot} xs={24} lg={12}>
+              <Part
+                title={label.title}
+                extra={
+                  <Space size={8}>
+                    {c.show && passed && <Tag color="orange">Đã qua giờ: web đang ẩn</Tag>}
+                    <Switch checked={c.show} onChange={(v) => set((d) => void (d[`${slot}_show`] = v))} checkedChildren="Hiện" unCheckedChildren="Ẩn" aria-label={`Hiện ${label.title.toLowerCase()}`} />
+                  </Space>
+                }
+              >
+                <Form.Item label="Tên mốc" validateStatus={why.title ? 'error' : undefined} help={why.title}>
+                  <Input
+                    value={c.title}
+                    onChange={(e) => set((d) => void (d[`${slot}_title`] = e.target.value))}
+                    placeholder={label.placeholder}
+                    maxLength={SITE_COUNTDOWN_TITLE_MAX}
+                    showCount
+                    aria-label={`Tên ${label.title.toLowerCase()}`}
+                  />
+                </Form.Item>
+                <Form.Item
+                  label="Giờ mở (giờ Việt Nam)"
+                  validateStatus={why.at ? 'error' : undefined}
+                  help={why.at}
+                  extra={why.at ? undefined : c.show ? undefined : 'Đang ẩn: trang web không đếm mốc này'}
+                >
+                  <DatePicker
+                    showTime={{ format: 'HH:mm' }}
+                    format="HH:mm DD/MM/YYYY"
+                    value={at}
+                    onChange={(v) => set((d) => void (d[`${slot}_at`] = v ? v.format(AT_FORMAT) : ''))}
+                    status={why.at ? 'error' : undefined}
+                    style={{ width: '100%' }}
+                    aria-label={`Giờ mở ${label.title.toLowerCase()}`}
+                  />
+                </Form.Item>
+              </Part>
+            </Col>
+          )
+        })}
+      </Row>
     </Space>
   )
 }

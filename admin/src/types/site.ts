@@ -29,4 +29,13 @@ export interface SiteRules {
   notice_text: string
   /** Link của nút chính; trống: nút chính dẫn vào nhóm Zalo (khi nhóm đang hiện và có link). */
   notice_url: string
+  /** Hai mốc đếm ngược ở đầu trang chủ (thêm 25/12; server cũ chưa có các ô này). Tới giờ mở thì trang web tự ẩn mốc. */
+  countdown1_show: boolean
+  /** Tên mốc, ví dụ "Open Test". */
+  countdown1_title: string
+  /** Giờ mở theo giờ Việt Nam, dạng `2026-12-27T12:00`; trống khi chưa đặt. */
+  countdown1_at: string
+  countdown2_show: boolean
+  countdown2_title: string
+  countdown2_at: string
 }

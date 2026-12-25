@@ -2,6 +2,7 @@ import Image, { getImageProps } from "next/image";
 import Link from "next/link";
 import { CHAU, CLAN, ELEMENTS, FEATURES, GAME, PRIVACY_PATH } from "@/lib/game";
 import { getSite } from "@/lib/siteServer";
+import { Countdown } from "./Countdown";
 import { ElementIcon } from "./ElementIcon";
 import { GameIcon } from "./GameIcon";
 import { ScamNotice } from "./Notes";
@@ -64,6 +65,7 @@ export function Hero() {
           <p className="hero-tagline rise" style={{ "--i": 1.5 } as React.CSSProperties}>
             {GAME.tagline}
           </p>
+          <Countdown />
         </div>
       </div>
     </section>
