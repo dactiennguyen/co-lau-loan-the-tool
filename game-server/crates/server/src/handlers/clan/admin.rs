@@ -170,6 +170,7 @@ mod tests {
                 iterations: 1,
                 locked_until: None,
                 lock_reason: None,
+                clone: false,
                 email_verified_at: None,
             })
             .await
@@ -218,6 +219,7 @@ mod tests {
                 iterations: 1,
                 locked_until: None,
                 lock_reason: None,
+                clone: false,
                 email_verified_at: None,
             })
             .await

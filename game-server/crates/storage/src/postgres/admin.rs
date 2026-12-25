@@ -163,7 +163,8 @@ impl AdminStore for PgStore {
                  AND ($14::smallint IS NULL OR COALESCE(d.platform, 0::smallint) = $14)
                  AND ($15::text IS NULL OR c.username IN
                       (SELECT l.username FROM login_log l WHERE l.ip = $15 AND l.result IN ('ok', 'token')))
-                 AND ($16::bool IS NULL OR (COALESCE(a.locked_until, 0) > $17) = $16)";
+                 AND ($16::bool IS NULL OR (COALESCE(a.locked_until, 0) > $17) = $16)
+                 AND ($18::bool IS NULL OR COALESCE(a.clone, false) = $18)";
             const FROM: &str = "characters c
                  LEFT JOIN accounts a ON a.username = c.username
                  LEFT JOIN device_reports d ON d.character_id = c.id";
@@ -199,6 +200,7 @@ impl AdminStore for PgStore {
                         .bind(&f.ip)
                         .bind(f.locked)
                         .bind(big(f.now))
+                        .bind(f.clone)
                 };
             }
             let total = binds!(sqlx::query_scalar::<_, i64>(&format!(
@@ -209,8 +211,9 @@ impl AdminStore for PgStore {
             .map_err(backend)?;
             let rows = binds!(sqlx::query(&format!(
                 "SELECT c.id, c.name, c.level, c.map_id, c.username, c.element, c.xu, c.kim,
-                        c.gold_bar, a.locked_until, COALESCE(d.platform, 0::smallint) AS platform
-                 FROM {FROM} WHERE {WHERE} ORDER BY {order} LIMIT $18 OFFSET $19"
+                        c.gold_bar, a.locked_until, COALESCE(a.clone, false) AS clone,
+                        COALESCE(d.platform, 0::smallint) AS platform
+                 FROM {FROM} WHERE {WHERE} ORDER BY {order} LIMIT $19 OFFSET $20"
             )))
             .bind(limit.min(LIST_MAX) as i64)
             .bind(offset.min(i64::MAX as usize) as i64)
@@ -234,6 +237,7 @@ impl AdminStore for PgStore {
                         locked_until: r
                             .get::<Option<i64>, _>("locked_until")
                             .map(|t| t.max(0) as u64),
+                        clone: r.get("clone"),
                         platform: r.get::<i16, _>("platform") as u8,
                     })
                     .collect(),
@@ -281,6 +285,22 @@ impl AdminStore for PgStore {
             .map_err(backend)?;
             super::login_tokens::forget_devices(&mut tx, username).await?;
             tx.commit().await.map_err(backend)?;
+            Ok(r.rows_affected() > 0)
+        })
+    }
+
+    fn set_clone<'a>(
+        &'a self,
+        username: &'a str,
+        clone: bool,
+    ) -> BoxFuture<'a, Result<bool, StoreError>> {
+        Box::pin(async move {
+            let r = sqlx::query("UPDATE accounts SET clone = $2 WHERE username = $1")
+                .bind(username)
+                .bind(clone)
+                .execute(self.pool())
+                .await
+                .map_err(backend)?;
             Ok(r.rows_affected() > 0)
         })
     }

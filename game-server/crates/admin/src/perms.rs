@@ -139,6 +139,11 @@ pub(crate) const ROUTES: &[(Method, &str, Need)] = &[
         All(&[CommandsEdit]),
     ),
     (
+        Method::PUT,
+        "/accounts/{username}/clone",
+        All(&[CommandsEdit]),
+    ),
+    (
         Method::POST,
         "/accounts/{username}/password",
         All(&[CommandsEdit]),

@@ -35,6 +35,7 @@ from = "2026-12-01 20:00"   # lúc bắt đầu; chỉ ghi ngày là từ 00:00;
 min_level = 0               # cấp tối thiểu (project)
 max_uses = 100              # tổng số lượt của cả server, ai nhập trước được trước; 0 hay bỏ trống là không giới hạn (project)
 characters = [12, 15]       # chỉ các nhân vật này dùng được; bỏ trống là mọi người (project)
+no_clone = true             # tài khoản quản trị đánh dấu clone không dùng được; bỏ trống là false (project)
 ```
 
 Thời gian (14/12/2026, `giftcode::time_problems`, `GiftCode::{start_ms, end_ms, expired}`): `yyyy-MM-dd HH:mm` hay
@@ -63,8 +64,9 @@ project đặt); `tests/sample-world.toml` có 3 mã mẫu cho test.
 | Chưa tới giờ bắt đầu (`from`) | "Mã chưa đến giờ dùng" | project |
 | Không có trong `characters` | "Mã không dành cho nhân vật này" | project |
 | Chưa đủ cấp | "Chưa đủ cấp để dùng mã này" | project |
+| `no_clone` mà tài khoản đánh dấu clone ([admin.md](admin.md#tài-khoản-clone)) | "Tài khoản này không dùng được mã quà tặng này" (không nói chữ clone). Dấu clone đọc lại từ database mỗi lần nhập, chỉ khi mã bật `no_clone`, nên quản trị đổi dấu lúc người chơi đang online thì lần nhập sau theo ngay | project (25/12) |
 | Đủ `max_uses` | "Mã đã hết lượt dùng". Đếm số nhân vật có khoá `gift:<MÃ>` (cả người đã nhận trước khi đặt giới hạn) | project |
-| Thứ tự kiểm | Hết hạn, chưa tới giờ, không dành cho mình, chưa đủ cấp (luật thuần); rồi trong database: đã dùng, hết lượt, mã của lô đã có người dùng | project |
+| Thứ tự kiểm | Chặn clone (`clone_check`); hết hạn, chưa tới giờ, không dành cho mình, chưa đủ cấp (luật thuần `redeem`); rồi trong database: đã dùng, hết lượt, mã của lô đã có người dùng | project |
 | Sai liền | 10 lần "Mã không tồn tại" liền thì chặn 5 phút: mọi mã (kể cả mã thật) nhận "Bạn nhập mã quá nhanh, vui lòng thử lại sau". Thử lúc bị chặn không kéo dài thời gian chặn | [Đo G1] |
 | Đếm "liền" | Theo một lần đăng nhập (một kết nối). Một mã có thật (dùng được, đã dùng, hết hạn, chưa đủ cấp) đưa số đếm về 0 | theo lần đăng nhập [Đo G1]; về 0: project (G1 chưa phân biệt) |
 | Khoảng tối thiểu | Hai lần nhập cách nhau dưới 3 giây: "Bạn nhập mã quá nhanh, vui lòng thử lại sau" | game gốc chặn ở 1,5 s, cho qua ở 8 s [Đo 1 lần]; 3 s là project |
@@ -74,7 +76,7 @@ project đặt); `tests/sample-world.toml` có 3 mã mẫu cho test.
 ## Lô mã
 
 Tạo ở màn Mã quà tặng, tab Lô mã dùng một lần ([admin.md](admin.md#lô-mã-quà-tặng)). Một lô có tên, phần quà như một mã
-dùng chung (tiêu đề, nội dung, tiền, vật phẩm, `from`, `until`, `min_level`, `characters`; không có `max_uses`) và tới
+dùng chung (tiêu đề, nội dung, tiền, vật phẩm, `from`, `until`, `min_level`, `characters`, `no_clone`; không có `max_uses`) và tới
 10.000 mã.
 
 - **Mã**: tiền tố (0–12 ký tự `A–Z 0–9 -`) rồi 6–20 chữ ngẫu nhiên (mặc định 10) của `ABCDEFGHJKMNPQRSTUVWXYZ23456789`

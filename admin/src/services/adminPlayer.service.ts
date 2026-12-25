@@ -32,6 +32,8 @@ export interface PlayerListParams {
   minGoldBar?: number
   maxGoldBar?: number
   locked?: boolean
+  /** `true` chỉ tài khoản đánh dấu clone, `false` chỉ tài khoản không clone. */
+  clone?: boolean
   /** `any` có sứ quân, `none` không sứ quân, hay mã sứ quân. */
   clan?: string
   /** Mã nền tảng (`PLATFORM_LABELS`), `unknown` là chưa có báo cáo thiết bị. */
@@ -93,6 +95,11 @@ export const AdminPlayerService = {
   },
   async unlock(username: string): Promise<{ unlocked: boolean }> {
     const { data } = await http.post(`/accounts/${encodeURIComponent(username)}/unlock`, {})
+    return data
+  },
+  /** Đánh dấu (hay bỏ đánh dấu) tài khoản là nick clone. */
+  async setClone(username: string, clone: boolean): Promise<{ clone: boolean }> {
+    const { data } = await http.put(`/accounts/${encodeURIComponent(username)}/clone`, { clone })
     return data
   },
   async stuckQuests(): Promise<StuckRow[]> {

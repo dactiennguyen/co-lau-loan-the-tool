@@ -502,6 +502,7 @@ fn world_lists_are_checked_against_each_other() {
         from: None,
         max_uses: 0,
         characters: Vec::new(),
+        no_clone: false,
     };
     assert!(patched(&c, &c, &Patch::GiftCodes(vec![g.clone()])).is_err());
     g.code = "TET2027".into();

@@ -168,6 +168,8 @@ pub(crate) struct SearchQ {
     max_gold_bar: Option<u64>,
     /// `true` chỉ tài khoản đang bị khoá, `false` chỉ tài khoản không khoá.
     locked: Option<bool>,
+    /// `true` chỉ tài khoản đánh dấu clone, `false` chỉ tài khoản không clone.
+    clone: Option<bool>,
     /// `any` có sứ quân, `none` không ở sứ quân nào, hay mã một sứ quân.
     clan: Option<String>,
     /// Nền tảng trong báo cáo thiết bị mới nhất: `unknown` (chưa có báo cáo), `android`, `ios`, `windows`, `macos`, `linux`.
@@ -201,6 +203,8 @@ pub struct PlayerRow {
     pub gold_bar: u64,
     /// Tài khoản đang bị khoá.
     pub locked: bool,
+    /// Tài khoản đánh dấu clone.
+    pub clone: bool,
     /// Sứ quân đang ở (mã, tên).
     pub clan_id: Option<u32>,
     pub clan_name: Option<String>,
@@ -355,6 +359,7 @@ pub(crate) async fn players(
         platform: platform.map(Platform::id),
         ip: ip.map(str::to_string),
         locked: q.locked,
+        clone: q.clone,
         now,
         exclude: ids.as_ref().is_some_and(|(_, out)| *out),
         ids: ids.map(|(v, _)| v),
@@ -380,6 +385,7 @@ pub(crate) async fn players(
                 kim: s.kim,
                 gold_bar: s.gold_bar,
                 locked: s.locked_until.is_some_and(|t| now < t),
+                clone: s.clone,
                 clan_id: clan_of.get(&s.character_id).map(|c| c.0),
                 clan_name: clan_of.get(&s.character_id).map(|c| c.1.to_string()),
                 platform: Platform::from_id(s.platform).code(),
@@ -618,6 +624,8 @@ pub struct AccountOut {
     pub locked_until: Option<u64>,
     pub lock_reason: Option<String>,
     pub locked: bool,
+    /// Quản trị đánh dấu là nick clone (`PUT /accounts/{username}/clone`).
+    pub clone: bool,
 }
 
 pub fn account_out(a: &Account, now: u64) -> AccountOut {
@@ -630,6 +638,7 @@ pub fn account_out(a: &Account, now: u64) -> AccountOut {
         locked_until: a.locked_until,
         lock_reason: a.lock_reason.clone(),
         locked: a.locked_at(now),
+        clone: a.clone,
     }
 }
 

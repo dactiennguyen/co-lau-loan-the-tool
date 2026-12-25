@@ -14,11 +14,12 @@ import {
   Space,
   Table,
   Tabs,
+  Tag,
   Typography,
   type TableColumnsType,
 } from 'antd'
-import { ArrowLeftOutlined, CrownFilled, DeleteOutlined, EditOutlined, HeartFilled, KeyOutlined, LockOutlined, LogoutOutlined, MailFilled, MoneyCollectFilled, PlusOutlined, StarFilled, UnlockOutlined } from '@ant-design/icons'
-import { useKickPlayer, usePlayerDetail, useRemovePinLock, useUnlockAccount } from '@/hooks/usePlayerQueries'
+import { ArrowLeftOutlined, CopyOutlined, CrownFilled, DeleteOutlined, EditOutlined, HeartFilled, KeyOutlined, LockOutlined, LogoutOutlined, MailFilled, MoneyCollectFilled, PlusOutlined, StarFilled, UnlockOutlined } from '@ant-design/icons'
+import { useKickPlayer, usePlayerDetail, useRemovePinLock, useSetClone, useUnlockAccount } from '@/hooks/usePlayerQueries'
 import { useCan } from '@/hooks/usePerms'
 import { Guarded } from '@/components/Guarded'
 import { errorMessage } from '@/lib/apiError'
@@ -65,6 +66,7 @@ export function PlayerDetailPage() {
   const kick = useKickPlayer()
   const canLogs = useCan('logs.view')
   const unlock = useUnlockAccount()
+  const setClone = useSetClone()
   const [lockOpen, setLockOpen] = useState(false)
   const [passwordOpen, setPasswordOpen] = useState(false)
   const [editOpen, setEditOpen] = useState(false)
@@ -117,6 +119,26 @@ export function PlayerDetailPage() {
     })
   }
 
+  function confirmClone() {
+    const on = !d!.account.clone
+    modal.confirm({
+      title: on ? 'Đánh dấu tài khoản clone?' : 'Bỏ đánh dấu clone?',
+      content: on
+        ? `${user} thành nick clone: mã quà tặng có bật “Không dùng cho tài khoản clone” sẽ từ chối tài khoản này. Người chơi không thấy dấu này.`
+        : `${user} không còn là nick clone: dùng được mọi mã quà tặng như người khác.`,
+      okText: on ? 'Đánh dấu clone' : 'Bỏ đánh dấu',
+      cancelText: 'Huỷ',
+      onOk: async () => {
+        try {
+          await setClone.mutateAsync({ username: user, clone: on })
+          message.success(on ? `Đã đánh dấu ${user} là clone` : `Đã bỏ đánh dấu clone của ${user}`)
+        } catch (err) {
+          message.error(errorMessage(err, 'Đổi dấu clone thất bại'))
+        }
+      },
+    })
+  }
+
   return (
     <Space orientation="vertical" size={16} style={{ width: '100%' }}>
       <Card>
@@ -134,6 +156,7 @@ export function PlayerDetailPage() {
                 <ElementTag element={c.element} />
                 <OnlineTag online={d.online} battle={d.live?.battle} />
                 {d.account.locked && <LockedTag />}
+                {d.account.clone && <Tag color="orange">Clone</Tag>}
               </Space>
               <Typography.Text type="secondary">
                 #{c.id} · ID game{' '}
@@ -166,6 +189,11 @@ export function PlayerDetailPage() {
                   </Button>
                 </Guarded>
               )}
+              <Guarded need="commands.edit">
+                <Button icon={<CopyOutlined />} loading={setClone.isPending} onClick={confirmClone}>
+                  {d.account.clone ? 'Bỏ đánh dấu clone' : 'Đánh dấu clone'}
+                </Button>
+              </Guarded>
               <Guarded need="commands.edit">
                 <Button icon={<KeyOutlined />} onClick={() => setPasswordOpen(true)}>
                   Đặt lại mật khẩu
@@ -256,6 +284,9 @@ export function PlayerDetailPage() {
                     {d.account.locked ? <LockedTag>{formatLockUntil(d.account.lockedUntil)}</LockedTag> : <ToneTag tone={BRAND.success}>Không</ToneTag>}
                   </Descriptions.Item>
                   <Descriptions.Item label="Lý do khoá">{d.account.lockReason ?? '—'}</Descriptions.Item>
+                  <Descriptions.Item label="Clone">
+                    {d.account.clone ? <Tag color="orange">Clone: mã quà chặn clone từ chối</Tag> : <ToneTag tone={BRAND.success}>Không</ToneTag>}
+                  </Descriptions.Item>
                 </Descriptions>
               ),
             },

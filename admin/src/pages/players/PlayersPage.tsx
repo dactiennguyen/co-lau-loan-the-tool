@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Alert, Button, Card, Select, Space, Table, Typography, type TableColumnsType } from 'antd'
+import { Alert, Button, Card, Select, Space, Table, Tag, Typography, type TableColumnsType } from 'antd'
 import { EyeOutlined } from '@ant-design/icons'
 import { ELEMENTS, PAGE_SIZE } from '@/lib/constants'
 import { usePlayers } from '@/hooks/usePlayerQueries'
@@ -29,6 +29,7 @@ const SCHEMA = {
   minGoldBar: 'number',
   maxGoldBar: 'number',
   locked: 'bool',
+  clone: 'bool',
   clan: 'string',
   platform: 'string',
   ip: 'string',
@@ -103,6 +104,7 @@ export function PlayersPage() {
         <Space size={4} wrap>
           <OnlineTag online={v} />
           {p.locked && <LockedTag>Khoá</LockedTag>}
+          {p.clone && <Tag color="orange">Clone</Tag>}
         </Space>
       ),
     },
@@ -154,6 +156,9 @@ export function PlayersPage() {
           </FilterField>
           <FilterField label="Tài khoản">
             <TriState value={f.values.locked} onChange={(locked) => f.set({ locked })} yes="Đang khoá" no="Không khoá" />
+          </FilterField>
+          <FilterField label="Clone">
+            <TriState value={f.values.clone} onChange={(clone) => f.set({ clone })} yes="Clone" no="Không clone" />
           </FilterField>
           <FilterField label="Xu">
             <RangeInput min={f.values.minXu} max={f.values.maxXu} width={120} onChange={(minXu, maxXu) => f.set({ minXu, maxXu })} />

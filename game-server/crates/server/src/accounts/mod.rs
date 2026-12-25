@@ -164,6 +164,7 @@ pub async fn register_checked(
         iterations: ITERATIONS,
         locked_until: None,
         lock_reason: None,
+        clone: false,
         email_verified_at: None,
     };
     let saved = match &gmail {

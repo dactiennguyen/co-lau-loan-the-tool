@@ -82,6 +82,7 @@ async fn stored(shared: &Shared, id: i64, name: &str, level: u16) {
             iterations: 1,
             locked_until: None,
             lock_reason: None,
+            clone: false,
             email_verified_at: None,
         })
         .await

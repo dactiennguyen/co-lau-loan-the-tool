@@ -14,6 +14,108 @@
     }
   ],
   "paths": {
+    "/accounts/{username}/clone": {
+      "put": {
+        "tags": [
+          "Tài khoản"
+        ],
+        "summary": "Đánh dấu tài khoản là nick clone (hay bỏ đánh dấu), docs/rules/admin.md#tài-khoản-clone. Có hiệu lực ngay, kể cả khi\nngười chơi đang online: mã quà đọc lại dấu này mỗi lần nhập.",
+        "operationId": "set_clone",
+        "parameters": [
+          {
+            "name": "username",
+            "in": "path",
+            "description": "Tên đăng nhập (không phân biệt hoa thường)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloneReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_CloneOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu gửi lên sai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Tài khoản không có quyền (`code` forbidden, `details.need`: mã quyền còn thiếu)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không có tài khoản",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/accounts/{username}/email": {
       "post": {
         "tags": [
@@ -10118,6 +10220,15 @@
             }
           },
           {
+            "name": "clone",
+            "in": "query",
+            "description": "`true` chỉ tài khoản đánh dấu clone, `false` chỉ tài khoản không clone.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
             "name": "clan",
             "in": "query",
             "description": "`any` có sứ quân, `none` không ở sứ quân nào, hay mã một sứ quân.",
@@ -16768,6 +16879,53 @@
           }
         }
       },
+      "ApiResponse_CloneOut": {
+        "type": "object",
+        "description": "Response thành công (tài liệu; `envelope` dựng response thật).",
+        "required": [
+          "success",
+          "status",
+          "traceId",
+          "timestamp",
+          "path",
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "clone"
+            ],
+            "properties": {
+              "clone": {
+                "type": "boolean"
+              }
+            }
+          },
+          "path": {
+            "type": "string",
+            "example": "/api/v1/admin/players"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "example": 200,
+            "minimum": 0
+          },
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "timestamp": {
+            "type": "string",
+            "example": "2026-11-30T10:00:00Z"
+          },
+          "traceId": {
+            "type": "string",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          }
+        }
+      },
       "ApiResponse_ConfigValueOut": {
         "type": "object",
         "description": "Response thành công (tài liệu; `envelope` dựng response thật).",
@@ -20851,6 +21009,7 @@
                     "kim",
                     "goldBar",
                     "locked",
+                    "clone",
                     "platform"
                   ],
                   "properties": {
@@ -20868,6 +21027,10 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "clone": {
+                      "type": "boolean",
+                      "description": "Tài khoản đánh dấu clone."
                     },
                     "element": {
                       "type": "integer",
@@ -26343,6 +26506,30 @@
           }
         }
       },
+      "CloneOut": {
+        "type": "object",
+        "required": [
+          "clone"
+        ],
+        "properties": {
+          "clone": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CloneReq": {
+        "type": "object",
+        "required": [
+          "clone"
+        ],
+        "properties": {
+          "clone": {
+            "type": "boolean",
+            "description": "`true`: đánh dấu là nick clone; `false`: bỏ đánh dấu."
+          }
+        },
+        "additionalProperties": false
+      },
       "CodeName": {
         "type": "object",
         "required": [
@@ -31366,11 +31553,16 @@
           "fullName",
           "birthDate",
           "email",
-          "locked"
+          "locked",
+          "clone"
         ],
         "properties": {
           "birthDate": {
             "type": "string"
+          },
+          "clone": {
+            "type": "boolean",
+            "description": "Quản trị đánh dấu là nick clone (`PUT /accounts/{username}/clone`)."
           },
           "email": {
             "type": "string",
@@ -31535,6 +31727,7 @@
           "kim",
           "goldBar",
           "locked",
+          "clone",
           "platform"
         ],
         "properties": {
@@ -31552,6 +31745,10 @@
               "string",
               "null"
             ]
+          },
+          "clone": {
+            "type": "boolean",
+            "description": "Tài khoản đánh dấu clone."
           },
           "element": {
             "type": "integer",
@@ -34813,6 +35010,10 @@
             "type": "integer",
             "format": "int32",
             "minimum": 0
+          },
+          "no_clone": {
+            "type": "boolean",
+            "description": "Tài khoản đánh dấu clone không dùng được mã của lô."
           },
           "title": {
             "type": "string"

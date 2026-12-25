@@ -23,6 +23,8 @@ pub enum GiftCodeError {
     /// Mã của lô (dùng một lần) đã có người dùng.
     Taken,
     Disabled,
+    /// Mã chặn tài khoản clone (`no_clone`). Câu không nói chữ clone, để người chơi không biết mình bị đánh dấu.
+    NotForClone,
 }
 
 impl Msg for GiftCodeError {
@@ -39,6 +41,7 @@ impl Msg for GiftCodeError {
             Self::NotYours => "giftcode.not_yours",
             Self::Taken => "giftcode.taken",
             Self::Disabled => "giftcode.disabled",
+            Self::NotForClone => "giftcode.not_for_clone",
         }
     }
 }

@@ -388,6 +388,7 @@ async fn item_counts_flow(store: Arc<dyn Store>, tag: &str, week: game_core::com
                 iterations: 1,
                 locked_until: None,
                 lock_reason: None,
+                clone: false,
                 email_verified_at: None,
             })
             .await

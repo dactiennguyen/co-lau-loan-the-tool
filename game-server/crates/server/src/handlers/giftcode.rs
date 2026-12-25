@@ -35,9 +35,30 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     }
     let cat = shared.cat();
     let at = common::time::now_ms();
+    // Dấu clone đọc lại mỗi lần (quản trị đánh dấu có hiệu lực ngay), chỉ khi mã chặn clone.
+    let clone_of = async |g: &gc::GiftCode| -> Result<bool, game_storage::StoreError> {
+        match (&conn.user, g.no_clone) {
+            (Some(user), true) => Ok(shared
+                .store
+                .find_account(user)
+                .await?
+                .is_some_and(|a| a.clone)),
+            _ => Ok(false),
+        }
+    };
     // Mã dùng chung (world.toml / cấu hình) trước, rồi mã của lô (database).
     let claim = if let Some(g) = gc::find(&cat, &code) {
         conn.gift.record(Outcome::Known, now);
+        let clone = match clone_of(g).await {
+            Ok(c) => c,
+            Err(e) => {
+                tracing::error!("[{peer}] lỗi database: {e:?}");
+                return fail_with(w, &CommonError::ServerError).await;
+            }
+        };
+        if let Err(e) = gc::clone_check(g, clone) {
+            return result(w, Err(e)).await;
+        }
         match gc::redeem(&cat, g, id, level, at, crate::text::translate()) {
             Ok(mail) => GiftClaim {
                 to: id,
@@ -65,6 +86,16 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
         }
         if row.used_at.is_some() {
             return result(w, Err(GiftCodeError::Taken.into())).await;
+        }
+        let clone = match clone_of(&batch.template).await {
+            Ok(c) => c,
+            Err(e) => {
+                tracing::error!("[{peer}] lỗi database: {e:?}");
+                return fail_with(w, &CommonError::ServerError).await;
+            }
+        };
+        if let Err(e) = gc::clone_check(&batch.template, clone) {
+            return result(w, Err(e)).await;
         }
         match gc::redeem(
             &cat,

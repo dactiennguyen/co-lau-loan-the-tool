@@ -245,6 +245,55 @@ pub(crate) async fn unlock(
     .await
 }
 
+#[derive(Debug, Deserialize, Serialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct CloneReq {
+    /// `true`: đánh dấu là nick clone; `false`: bỏ đánh dấu.
+    clone: bool,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub(crate) struct CloneOut {
+    clone: bool,
+}
+
+/// Đánh dấu tài khoản là nick clone (hay bỏ đánh dấu), docs/rules/admin.md#tài-khoản-clone. Có hiệu lực ngay, kể cả khi
+/// người chơi đang online: mã quà đọc lại dấu này mỗi lần nhập.
+#[utoipa::path(put, path = "/accounts/{username}/clone", tag = "Tài khoản",
+    params(("username" = String, Path, description = "Tên đăng nhập (không phân biệt hoa thường)")),
+    request_body = CloneReq,
+    responses(
+        (status = 200, body = ApiResponse<CloneOut>),
+        (status = 404, description = "Không có tài khoản", body = ApiErrorBody),
+    ))]
+pub(crate) async fn set_clone(
+    State(a): State<Admin>,
+    Extension(actor): Extension<Actor>,
+    PathArg(username): PathArg<String>,
+    Body(req): Body<CloneReq>,
+) -> ApiResult<CloneOut> {
+    let user = game_core::rules::normalize_username(&username);
+    let r = async {
+        if !a.shared.store.set_clone(&user, req.clone).await? {
+            return Err(ApiError::not_found(AdminError::NoAccount {
+                username: user.clone(),
+            }));
+        }
+        Ok(CloneOut { clone: req.clone })
+    }
+    .await;
+    let request = serde_json::to_value(&req).unwrap_or_default();
+    done(
+        &a,
+        &actor,
+        "account.clone",
+        Some(format!("account:{user}")),
+        request,
+        r,
+    )
+    .await
+}
+
 #[derive(Debug, Serialize, ToSchema)]
 pub(crate) struct PinLockRemoved {
     /// Đã bỏ mã: đồ dùng tự do tới khi người chơi đặt mã mới.

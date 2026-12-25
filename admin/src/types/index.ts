@@ -123,6 +123,8 @@ export interface PlayerRow {
   goldBar: number;
   /** Tài khoản đang bị khoá. */
   locked: boolean;
+  /** Tài khoản đánh dấu clone. */
+  clone: boolean;
   clanId: number | null;
   clanName: string | null;
   /** Nền tảng trong báo cáo thiết bị mới nhất (`unknown` khi chưa có), mã như `PLATFORM_LABELS`. */
@@ -257,6 +259,8 @@ export interface Account {
   lockedUntil: number | null;
   lockReason: string | null;
   locked: boolean;
+  /** Quản trị đánh dấu là nick clone (`PUT /accounts/{username}/clone`); mã quà chặn clone từ chối tài khoản này. */
+  clone: boolean;
 }
 
 export interface PlayerPinLock {
@@ -1648,6 +1652,8 @@ export interface GiftCode {
   max_uses?: number;
   /** Chỉ các nhân vật này dùng được; trống là mọi người. */
   characters?: number[];
+  /** Tài khoản đánh dấu clone không dùng được mã; không có là dùng được. */
+  no_clone?: boolean;
 }
 
 /** Món quà của mã: `[mã, số lượng]` là món khoá, `[mã, số lượng, false]` là món không khoá. */

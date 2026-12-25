@@ -50,7 +50,7 @@ const CHARACTER_COLUMNS: &str =
 
 pub(crate) const ACCOUNT_COLUMNS: &str =
     "username, full_name, birth_date, email, salt, hash, iterations, locked_until, lock_reason, \
-     email_verified_at";
+     email_verified_at, clone";
 
 pub(crate) fn account_row(r: &PgRow) -> Result<Account, StoreError> {
     Ok(Account {
@@ -69,6 +69,7 @@ pub(crate) fn account_row(r: &PgRow) -> Result<Account, StoreError> {
             }
         }),
         lock_reason: r.get("lock_reason"),
+        clone: r.get("clone"),
         email_verified_at: r
             .get::<Option<i64>, _>("email_verified_at")
             .map(|t| t.max(0) as u64),

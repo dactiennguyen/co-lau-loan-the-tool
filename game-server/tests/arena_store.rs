@@ -38,6 +38,7 @@ async fn flow(store: Arc<dyn Store>, tag: u64) {
                 iterations: 1,
                 locked_until: None,
                 lock_reason: None,
+                clone: false,
                 email_verified_at: None,
             })
             .await

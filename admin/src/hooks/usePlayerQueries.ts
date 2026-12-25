@@ -95,6 +95,15 @@ export function useUnlockAccount() {
   return useMutation({ mutationFn: (username: string) => AdminPlayerService.unlock(username), onSettled: invalidate })
 }
 
+/** Đánh dấu (hay bỏ đánh dấu) tài khoản clone. */
+export function useSetClone() {
+  const invalidate = useInvalidatePlayers()
+  return useMutation({
+    mutationFn: ({ username, clone }: { username: string; clone: boolean }) => AdminPlayerService.setClone(username, clone),
+    onSettled: invalidate,
+  })
+}
+
 export function useStuckQuests() {
   return useQuery({ queryKey: ['admin-quests-stuck'], queryFn: AdminPlayerService.stuckQuests })
 }

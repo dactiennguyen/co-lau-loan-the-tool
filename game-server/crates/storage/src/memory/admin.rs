@@ -93,23 +93,26 @@ impl AdminStore for MemoryStore {
             })
             .filter(|c| from_ip.as_ref().is_none_or(|u| u.contains(&c.username)))
             .filter_map(|c| {
-                let locked_until = m.accounts.get(&c.username).and_then(|a| a.locked_until);
+                let acc = m.accounts.get(&c.username);
+                let locked_until = acc.and_then(|a| a.locked_until);
                 let locked = locked_until.is_some_and(|t| f.now < t);
-                f.locked
-                    .is_none_or(|want| want == locked)
-                    .then(|| SearchRow {
-                        character_id: c.id,
-                        name: c.name.clone(),
-                        level: c.level,
-                        map: c.map,
-                        username: c.username.clone(),
-                        element: c.element,
-                        xu: c.xu,
-                        kim: c.kim,
-                        gold_bar: c.gold_bar,
-                        locked_until,
-                        platform: platforms.get(&c.id).copied().unwrap_or(0),
-                    })
+                let clone = acc.is_some_and(|a| a.clone);
+                (f.locked.is_none_or(|want| want == locked)
+                    && f.clone.is_none_or(|want| want == clone))
+                .then(|| SearchRow {
+                    character_id: c.id,
+                    name: c.name.clone(),
+                    level: c.level,
+                    map: c.map,
+                    username: c.username.clone(),
+                    element: c.element,
+                    xu: c.xu,
+                    kim: c.kim,
+                    gold_bar: c.gold_bar,
+                    locked_until,
+                    clone,
+                    platform: platforms.get(&c.id).copied().unwrap_or(0),
+                })
             })
             .collect();
         use std::cmp::Reverse;
@@ -175,6 +178,16 @@ impl AdminStore for MemoryStore {
             a.locked_until = None;
             a.lock_reason = None;
         });
+        Box::pin(async move { Ok(found.is_some()) })
+    }
+
+    fn set_clone<'a>(
+        &'a self,
+        username: &'a str,
+        clone: bool,
+    ) -> BoxFuture<'a, Result<bool, StoreError>> {
+        let mut m = self.inner.lock().unwrap();
+        let found = m.accounts.get_mut(username).map(|a| a.clone = clone);
         Box::pin(async move { Ok(found.is_some()) })
     }
 

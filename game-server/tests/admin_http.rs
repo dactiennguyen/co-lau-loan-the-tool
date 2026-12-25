@@ -261,6 +261,47 @@ async fn flow(store: Arc<dyn Store>, tag: &str) {
     .await;
     assert_eq!(st, 200);
 
+    // Đánh dấu clone (docs/rules/admin.md#tài-khoản-clone): chi tiết người chơi và bộ lọc danh sách thấy ngay; bỏ dấu thì về như cũ.
+    let clone_path = format!("/api/v1/admin/accounts/{user}/clone");
+    let (st, c) = http(admin, "PUT", &clone_path, Some(json!({ "clone": true }))).await;
+    assert_eq!((st, &c["clone"]), (200, &json!(true)), "{c}");
+    let (_, d) = http(admin, "GET", &format!("/api/v1/admin/players/{id}"), None).await;
+    assert_eq!(d["account"]["clone"], true, "{d}");
+    for (query, want) in [
+        (format!("q=AD{tag}&clone=true"), 1),
+        (format!("q=AD{tag}&clone=false"), 0),
+    ] {
+        let (st, r) = http(
+            admin,
+            "GET",
+            &format!("/api/v1/admin/players?{query}"),
+            None,
+        )
+        .await;
+        assert_eq!((st, &r["total"]), (200, &json!(want)), "{query}: {r}");
+        if want == 1 {
+            assert_eq!(r["items"][0]["clone"], true, "{r}");
+        }
+    }
+    let (st, _) = http(
+        admin,
+        "PUT",
+        "/api/v1/admin/accounts/khong_co_ai_ca/clone",
+        Some(json!({ "clone": true })),
+    )
+    .await;
+    assert_eq!(st, 404);
+    let (st, c) = http(admin, "PUT", &clone_path, Some(json!({ "clone": false }))).await;
+    assert_eq!((st, &c["clone"]), (200, &json!(false)), "{c}");
+    let (_, r) = http(
+        admin,
+        "GET",
+        &format!("/api/v1/admin/players?q=AD{tag}&clone=false"),
+        None,
+    )
+    .await;
+    assert_eq!(r["total"], 1, "{r}");
+
     // Các truy vấn đọc của trang quản trị (trên PostgreSQL là SQL thật).
     let (st, found) = http(
         admin,

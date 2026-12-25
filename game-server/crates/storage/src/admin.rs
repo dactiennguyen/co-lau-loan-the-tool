@@ -48,6 +48,8 @@ pub struct SearchRow {
     pub gold_bar: u64,
     /// Khoá tài khoản tới lúc nào (ms Unix, `Account::locked_until`).
     pub locked_until: Option<u64>,
+    /// Tài khoản được đánh dấu clone (`Account::clone`).
+    pub clone: bool,
     /// Nền tảng trong báo cáo thiết bị mới nhất (`device::Platform::id`, 0 khi chưa có).
     pub platform: u8,
 }
@@ -129,6 +131,8 @@ pub struct PlayerFilter {
     pub ip: Option<String>,
     /// `Some(true)`: tài khoản còn khoá lúc `now`; `Some(false)`: không khoá.
     pub locked: Option<bool>,
+    /// `Some(true)`: chỉ tài khoản đánh dấu clone; `Some(false)`: chỉ tài khoản không clone.
+    pub clone: Option<bool>,
     /// ms Unix, mốc để xét `locked`.
     pub now: u64,
     /// Chỉ các nhân vật này (`exclude` false) hay trừ các nhân vật này (`exclude` true); dùng cho lọc online, sứ quân.
@@ -235,6 +239,12 @@ pub trait AdminStore: Send + Sync {
         reason: &'a str,
     ) -> BoxFuture<'a, Result<bool, StoreError>>;
     fn unlock<'a>(&'a self, username: &'a str) -> BoxFuture<'a, Result<bool, StoreError>>;
+    /// Đánh dấu (hay bỏ đánh dấu) tài khoản clone. `false` khi không có tài khoản.
+    fn set_clone<'a>(
+        &'a self,
+        username: &'a str,
+        clone: bool,
+    ) -> BoxFuture<'a, Result<bool, StoreError>>;
     /// Đặt mật khẩu mới (muối, băm, số vòng PBKDF2 đã tính). `false` khi không có tài khoản. Xoá luôn mọi mã ghi nhớ máy
     /// của tài khoản (`LoginTokenStore`) trong cùng transaction: mọi đường đổi mật khẩu (game, web, quên mật khẩu, quản
     /// trị viên) đều đi qua đây.

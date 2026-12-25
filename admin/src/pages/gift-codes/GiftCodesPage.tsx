@@ -181,7 +181,8 @@ function SharedCodesTab() {
       render: (_, g) => (
         <Space size={4} wrap>
           {g.characters?.length ? <Tag color="purple">{g.characters.length} nhân vật</Tag> : null}
-          {!g.characters?.length && !g.max_uses && <Typography.Text type="secondary">—</Typography.Text>}
+          {g.no_clone ? <Tag color="orange">Chặn clone</Tag> : null}
+          {!g.characters?.length && !g.max_uses && !g.no_clone && <Typography.Text type="secondary">—</Typography.Text>}
           {g.max_uses ? (
             <Tag color={(used.get(g.code) ?? 0) >= g.max_uses ? 'red' : undefined}>{formatCount(g.max_uses)} lượt</Tag>
           ) : null}

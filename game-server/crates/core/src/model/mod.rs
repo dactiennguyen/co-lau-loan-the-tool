@@ -20,6 +20,8 @@ pub struct Account {
     /// ms Unix; `None` là không khoá, `u64::MAX` là khoá vĩnh viễn (docs/rules/admin.md#khoá-tài-khoản).
     pub locked_until: Option<u64>,
     pub lock_reason: Option<String>,
+    /// Quản trị đánh dấu là nick clone (docs/rules/admin.md#tài-khoản-clone): mã quà bật `no_clone` từ chối tài khoản này.
+    pub clone: bool,
 }
 
 impl Account {

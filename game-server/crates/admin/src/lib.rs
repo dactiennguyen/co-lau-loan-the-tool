@@ -365,6 +365,7 @@ fn api_parts(admin: &Admin) -> (Router<Admin>, utoipa::openapi::OpenApi) {
         .routes(routes!(actions::remove_pin_lock))
         .routes(routes!(actions::lock))
         .routes(routes!(actions::unlock))
+        .routes(routes!(actions::set_clone))
         .routes(routes!(actions::reset_password))
         .routes(routes!(metrics::metrics))
         .routes(routes!(view::stuck))

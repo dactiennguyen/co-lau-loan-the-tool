@@ -236,6 +236,7 @@ fn character_info_bag_equipment_skills_quests() {
         iterations: 1,
         locked_until: None,
         lock_reason: None,
+        clone: false,
         email_verified_at: None,
     };
     check(

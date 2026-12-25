@@ -333,3 +333,58 @@ async fn gift_codes_on_postgres() {
         .await
         .unwrap();
 }
+
+/// Tài khoản clone (docs/rules/admin.md#tài-khoản-clone): mã dùng chung và lô mã bật `no_clone` từ chối nhân vật của tài
+/// khoản đánh dấu clone; dấu đổi lúc đang online thì lần nhập sau theo ngay. Mã không bật `no_clone` vẫn dùng được.
+#[tokio::test]
+async fn codes_closed_to_clone_accounts() {
+    let store = Arc::new(MemoryStore::default());
+    let mut cat = Catalog::sample();
+    let mut g = gc::find(&cat, "TANTHU").unwrap().clone();
+    g.code = "CHANCLONE".into();
+    g.no_clone = true;
+    cat.gift_codes.push(g.clone());
+    let addr = start(store.clone(), cat, fixed_day, |s| s).await;
+    let batch = store
+        .gift_batch_insert(GiftBatch {
+            id: 0,
+            name: "Lô chặn clone".into(),
+            template: gc::GiftCode {
+                code: "LCLONE-".into(),
+                ..g
+            },
+            per_character: true,
+            disabled: false,
+            created_by: "test".into(),
+            created_at: 1,
+            total: 0,
+            used: 0,
+        })
+        .await
+        .unwrap();
+    store
+        .gift_batch_add_codes(batch.id, vec!["LCLONE-1".into(), "LCLONE-2".into()])
+        .await
+        .unwrap();
+
+    let mut a = new_player(addr, "nick_clone", "NickClone").await;
+    assert!(store.set_clone("nick_clone", true).await.unwrap());
+    assert!(!store.set_clone("khong_co_ai", true).await.unwrap());
+    let refused = (
+        false,
+        "Tài khoản này không dùng được mã quà tặng này".into(),
+    );
+    assert_eq!(said(&redeem(&mut a, "chanclone").await), refused);
+    tokio::time::sleep(gc::GAP).await;
+    assert_eq!(said(&redeem(&mut a, "LCLONE-1").await), refused);
+    // Mã không chặn clone vẫn nhận được.
+    tokio::time::sleep(gc::GAP).await;
+    assert!(said(&redeem(&mut a, "TANTHU").await).0);
+
+    // Bỏ dấu lúc đang online: lần nhập sau nhận được, mã của lô vẫn còn.
+    assert!(store.set_clone("nick_clone", false).await.unwrap());
+    tokio::time::sleep(gc::GAP).await;
+    assert!(said(&redeem(&mut a, "CHANCLONE").await).0);
+    tokio::time::sleep(gc::GAP).await;
+    assert!(said(&redeem(&mut a, "LCLONE-1").await).0);
+}

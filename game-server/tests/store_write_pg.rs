@@ -58,6 +58,7 @@ async fn only_changed_rows_are_written_and_read_back() {
             iterations: 1,
             locked_until: None,
             lock_reason: None,
+            clone: false,
             email_verified_at: None,
         })
         .await

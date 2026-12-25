@@ -51,6 +51,9 @@ pub(crate) struct TemplateIn {
     /// Chỉ các nhân vật này dùng được; trống là mọi người.
     #[serde(default)]
     characters: Vec<i64>,
+    /// Tài khoản đánh dấu clone không dùng được mã của lô.
+    #[serde(default)]
+    no_clone: bool,
 }
 
 #[derive(Debug, Deserialize, Serialize, ToSchema)]
@@ -116,6 +119,7 @@ fn batch_out(b: GiftBatch) -> BatchOut {
             until: t.until,
             min_level: t.min_level,
             characters: t.characters,
+            no_clone: t.no_clone,
         },
     }
 }
@@ -177,6 +181,7 @@ pub(crate) fn check_create(
         from: blank(t.from),
         max_uses: 0,
         characters: t.characters,
+        no_clone: t.no_clone,
     };
     let mut problems = Vec::new();
     gc::gift_problems(cat, &game_i18n::vi(&AdminText::Batch), &g, &mut problems);

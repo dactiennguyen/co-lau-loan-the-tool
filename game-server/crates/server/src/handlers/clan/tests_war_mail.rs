@@ -30,6 +30,7 @@ async fn character(store: &MemoryStore, user: &str) -> i64 {
             iterations: 1,
             locked_until: None,
             lock_reason: None,
+            clone: false,
             email_verified_at: None,
         })
         .await

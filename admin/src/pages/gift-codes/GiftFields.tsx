@@ -1,4 +1,4 @@
-import { Alert, Form, Input, InputNumber, Space, Typography } from 'antd'
+import { Alert, Checkbox, Form, Input, InputNumber, Space, Typography } from 'antd'
 import { PlayerSelect } from '@/components/PlayerSelect'
 import { formatCount } from '@/lib/format'
 import { itemName } from '@/lib/constants'
@@ -28,7 +28,7 @@ export function templateErrors(g: GiftTemplate) {
   return { noGift, bad }
 }
 
-/** Thời gian, cấp, thư, tiền, vật phẩm, người được dùng: phần chung của mã dùng chung và lô mã. */
+/** Thời gian, cấp, thư, tiền, vật phẩm, người được dùng, chặn clone: phần chung của mã dùng chung và lô mã. */
 export function GiftFields<T extends GiftTemplate>({ g, setG }: { g: T; setG: (g: T) => void }) {
   const { noGift } = templateErrors(g)
   const money = (key: 'xu' | 'kim', label: string) => (
@@ -54,6 +54,11 @@ export function GiftFields<T extends GiftTemplate>({ g, setG }: { g: T; setG: (g
       </Space>
       <Form.Item label="Chỉ cho nhân vật" help="Trống là mọi người dùng được">
         <PlayerSelect value={g.characters ?? []} onChange={(v) => setG({ ...g, characters: v.length ? v : undefined })} />
+      </Form.Item>
+      <Form.Item help="Tài khoản đánh dấu clone (Người chơi › Đánh dấu clone) nhập mã thì bị từ chối: “Tài khoản này không dùng được mã quà tặng này”">
+        <Checkbox checked={!!g.no_clone} onChange={(e) => setG({ ...g, no_clone: e.target.checked || undefined })}>
+          Không dùng cho tài khoản clone
+        </Checkbox>
       </Form.Item>
       <Form.Item label="Tiêu đề thư quà" validateStatus={g.title.trim() ? undefined : 'error'} help={g.title.trim() ? undefined : 'Nhập tiêu đề'}>
         <Input value={g.title} maxLength={100} onChange={(e) => setG({ ...g, title: e.target.value })} />

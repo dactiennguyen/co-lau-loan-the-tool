@@ -167,6 +167,7 @@ const rows: PlayerRow[] = names.map((name, i) => ({
   kim: i * 45,
   goldBar: i % 4 === 1 ? i * 2 : 0,
   locked: i === 6,
+  clone: i === 4,
   clanId: null,
   clanName: null,
   platform: ["android", "ios", "windows", "unknown"][i % 4],
@@ -419,6 +420,7 @@ const detail = (id: number): PlayerDetail => {
       lockedUntil: r.id === 103 ? now + 20 * H : null,
       lockReason: r.id === 103 ? "Dùng phần mềm thứ ba" : null,
       locked: r.id === 103,
+      clone: r.clone,
     },
 
     leveling: {
@@ -2670,7 +2672,7 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
     const num = (k: string) => (q.get(k) ? Number(q.get(k)) : undefined);
     const [lo, hi, map, element] = [num("minLevel"), num("maxLevel"), num("map"), num("element")];
     const within = (v: number, k: string) => (num(`min${k}`) == null || v >= num(`min${k}`)!) && (num(`max${k}`) == null || v <= num(`max${k}`)!);
-    const [online, locked, clan, platform, ip] = ["online", "locked", "clan", "platform", "ip"].map((k) => q.get(k));
+    const [online, locked, clone, clan, platform, ip] = ["online", "locked", "clone", "clan", "platform", "ip"].map((k) => q.get(k));
     const withClan = rows.map((r) => {
       const c = sampleClans.find((c) => c.roster.some((m) => m.id === r.id));
       return { ...r, clanId: c?.id ?? null, clanName: c?.name ?? null };
@@ -2687,6 +2689,7 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
         within(r.kim, "Kim") &&
         within(r.goldBar, "GoldBar") &&
         (locked == null || String(r.locked) === locked) &&
+        (clone == null || String(r.clone) === clone) &&
         (!clan || (clan === "any" ? r.clanId != null : clan === "none" ? r.clanId == null : r.clanId === Number(clan))) &&
         (!platform || r.platform === platform) &&
         // Dữ liệu mẫu: mỗi người một IP 10.0.0.<mã>.
@@ -2777,6 +2780,13 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
     return { removed: true };
   }
   if (/^\/accounts\/[^/]+\/unlock$/.test(p)) return { unlocked: true };
+  m = method === "PUT" ? p.match(/^\/accounts\/([^/]+)\/clone$/) : null;
+  if (m) {
+    const row = rows.find((r) => r.username === decodeURIComponent(m![1]));
+    if (!row) throw new Error(`Không có tài khoản ${decodeURIComponent(m[1])}`);
+    row.clone = Boolean((body as { clone?: boolean } | undefined)?.clone);
+    return { clone: row.clone };
+  }
   m = p.match(/^\/accounts\/([^/]+)\/password$/);
   if (m && method === "POST") {
     const username = decodeURIComponent(m[1]);

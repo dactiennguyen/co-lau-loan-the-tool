@@ -247,6 +247,7 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
         iterations: 1,
         locked_until: None,
         lock_reason: None,
+        clone: false,
         email_verified_at: None,
     };
     let created = Character {

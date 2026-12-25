@@ -77,6 +77,9 @@ pub struct GiftCode {
     /// Chỉ các nhân vật này dùng được (mã nhân vật); trống là mọi người. [project]
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub characters: Vec<i64>,
+    /// Tài khoản quản trị đánh dấu clone (`Account::clone`) không dùng được mã này. [project]
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub no_clone: bool,
 }
 
 impl GiftCode {
@@ -224,6 +227,15 @@ pub fn batch_shape_problem(prefix: &str, len: usize) -> Option<String> {
     }
     // PREFIX_MAX + RANDOM_MAX = CODE_MAX: mã của lô luôn vừa ô nhập của client.
     None
+}
+
+/// Mã chặn tài khoản clone (`no_clone`) mà tài khoản đang nhập là clone: `Err(NotForClone)`. Gọi trước [`redeem`]; chỉ
+/// cần đọc dấu clone của tài khoản khi mã có `no_clone` ([`GiftCode::no_clone`]).
+pub fn clone_check(g: &GiftCode, clone: bool) -> Result<(), GameError> {
+    if g.no_clone && clone {
+        return Err(GiftCodeError::NotForClone.into());
+    }
+    Ok(())
 }
 
 /// Kiểm mã còn dùng được với nhân vật này lúc `now` (ms Unix): giờ kết thúc, giờ bắt đầu, người được dùng, cấp. `Ok` là

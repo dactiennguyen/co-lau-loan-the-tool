@@ -175,6 +175,7 @@ fn session_tokens() {
         iterations: 1,
         locked_until: None,
         lock_reason: None,
+        clone: false,
         email_verified_at: None,
     };
     let now = 1_800_000_000_000;

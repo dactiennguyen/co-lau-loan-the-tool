@@ -69,6 +69,7 @@ Thay mục "Database" của README cũ, cùng đoạn "mỗi thao tác chạy tr
 - 0062 ([Thưởng mốc Lật hình](lucky.md#thưởng-mốc)): `character_welfare.lucky_event` (BIGINT ≥ 0, `event_start` của đợt đang đếm, ms Unix; 0 là chưa đếm đợt nào), `lucky_event_flips` (INTEGER ≥ 0, lượt lật thành công trong đợt), `lucky_sent` (`INTEGER[]`, id mốc đã gửi thư). Đọc và ghi cùng dòng Phúc lợi trong `update_player`; đợt khác `lucky_event` thì coi như 0 lượt, chưa gửi mốc nào. Thư mốc thêm vào `mails`/`mail_keys` trong cùng transaction (`Player::outbox`, mục dưới).
 - 0061 ([Kim](shops.md#kim)): không thêm bảng hay cột. Đổi chữ trong các bản sửa cấu hình đã lưu (`config_versions`, mục `npcs` và `shops`, cả dòng lịch sử): dòng menu "Đổi lượng" thành "Đổi Kim" (chữ server so để mở Đổi Kim), "Cửa hàng [Lượng]" thành "Cửa hàng [Kim]".
 - **0002_topup.sql** (24/12, sau khi gộp; [Mốc nạp](topup.md#lưu)): `character_welfare.topup_events` (`BIGINT[]`, mã đợt) và `topup_ids` (`INTEGER[]`, id mốc), mỗi chỗ của hai mảng là một mốc đã nhận; ràng buộc `character_welfare_topup_pairs` giữ hai mảng dài bằng nhau. Mặc định rỗng, nên nhân vật có trước không phải bù gì.
+- **0003_account_clone.sql** (25/12; [Tài khoản clone](admin.md#tài-khoản-clone)): `accounts.clone` (`BOOLEAN`, mặc định `false`) và chỉ mục một phần `accounts_clone` (chỉ các dòng clone) cho bộ lọc Clone của danh sách người chơi. Tài khoản có trước là không clone.
 
 Số ghi vào cột INTEGER, SMALLINT, BIGINT lớn quá thì bị chặn ở mức tối đa thay vì quấn thành số âm (`int`, `small`, `big`).
 

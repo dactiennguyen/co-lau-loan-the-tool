@@ -391,6 +391,7 @@ export function GiftBatchesTab() {
           <Tag>{b.perCharacter ? 'mỗi người 1 mã' : 'nhiều mã/người'}</Tag>
           {b.template.min_level ? <Tag>cấp {b.template.min_level}+</Tag> : null}
           {b.template.characters?.length ? <Tag color="purple">{b.template.characters.length} nhân vật</Tag> : null}
+          {b.template.no_clone ? <Tag color="orange">Chặn clone</Tag> : null}
         </Space>
       ),
     },

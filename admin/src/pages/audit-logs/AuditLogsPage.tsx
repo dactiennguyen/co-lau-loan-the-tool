@@ -99,6 +99,7 @@ const ACTION: Record<string, string> = {
   'player.pin_unlock': 'Gỡ khoá đồ',
   'account.lock': 'Khoá tài khoản',
   'account.unlock': 'Mở khoá',
+  'account.clone': 'Đánh dấu clone',
   'account.password': 'Đặt lại mật khẩu người chơi',
   'server.announce': 'Thông báo',
   'market.remove': 'Gỡ tin Chợ trời',

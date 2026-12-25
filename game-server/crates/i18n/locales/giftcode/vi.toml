@@ -23,6 +23,8 @@ not_yours = "Mã không dành cho nhân vật này"
 taken = "Mã đã được sử dụng"
 # [project]
 disabled = "Mã đã ngừng sử dụng"
+# Mã chặn tài khoản quản trị đánh dấu clone; câu không nói chữ clone. [project]
+not_for_clone = "Tài khoản này không dùng được mã quà tặng này"
 
 # [Đo G1]
 redeemed = "Nhập mã thành công, phần thưởng đã được gửi vào hộp thư"

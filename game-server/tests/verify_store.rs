@@ -20,6 +20,7 @@ fn account(username: &str, email: &str) -> Account {
         iterations: 1,
         locked_until: None,
         lock_reason: None,
+        clone: false,
         email_verified_at: None,
     }
 }

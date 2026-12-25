@@ -261,3 +261,20 @@ fn items_can_be_free_and_old_two_number_items_stay_locked() {
     assert_eq!(back, vec![GiftItem::locked(1, 2), GiftItem::free(4, 3)]);
     assert!(serde_json::from_str::<Vec<GiftItem>>("[[1]]").is_err());
 }
+
+#[test]
+fn a_code_closed_to_clones_refuses_only_clone_accounts() {
+    let cat = Catalog::sample();
+    let mut g = find(&cat, "TANTHU").unwrap().clone();
+    assert!(clone_check(&g, true).is_ok() && clone_check(&g, false).is_ok());
+    g.no_clone = true;
+    assert_eq!(
+        clone_check(&g, true),
+        Err(GiftCodeError::NotForClone.into())
+    );
+    assert!(clone_check(&g, false).is_ok());
+    // Ô mới không có trong bản cũ: đọc được, không chặn; tắt thì không ghi ra.
+    let old: GiftCode = serde_json::from_str(r#"{"code":"A","title":"Quà"}"#).unwrap();
+    assert!(!old.no_clone);
+    assert!(!serde_json::to_string(&old).unwrap().contains("no_clone"));
+}

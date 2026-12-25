@@ -225,6 +225,18 @@ Kết nối đã đăng nhập nhưng chưa vào game lúc bị khoá (không c�
 
 Client Unity (project đặt 04/12): đang chơi mà bị đẩy ra hay bị từ chối (gói Kicked hay Error, `NetClient.ByServer`) thì về màn Đăng nhập và hiện **hộp thông báo** "Thông báo" với nguyên câu của server, không có tiền tố "Mất kết nối máy chủ:" như khi đứt mạng. Lúc bấm Đăng nhập, câu từ chối ngắn vẫn ở dòng chữ đỏ dưới ô nhập; câu dài hơn dòng đó (khoá kèm lý do, tối đa 200 ký tự) thì cũng hiện bằng hộp (`LoginScreen.Tell`).
 
+## Tài khoản clone
+
+Quản trị đánh dấu một tài khoản là **nick clone** (nick phụ của cùng một người) ở trang người chơi, nút "Đánh dấu clone" /
+"Bỏ đánh dấu clone" (`PUT /accounts/{username}/clone` với `{clone: true|false}`, quyền Lệnh; lịch sử thao tác ghi
+`account.clone`). Cột `accounts.clone` (migration `0003_account_clone.sql`, mặc định `false`), `Account::clone`.
+
+- Người chơi không thấy dấu này. Hiện chỉ một chỗ dùng: mã quà tặng (dùng chung hay lô mã) bật "Không dùng cho tài khoản
+  clone" (`no_clone`) thì tài khoản clone nhập mã bị từ chối ([giftcode.md](giftcode.md#luật)).
+- Có hiệu lực ngay, không đẩy người chơi ra: mã quà đọc lại dấu từ database mỗi lần nhập.
+- Danh sách người chơi có thẻ "Clone" và bộ lọc Clone (`GET /players?clone=true|false`); chi tiết người chơi có
+  `account.clone`.
+
 ## Đặt lại mật khẩu người chơi
 
 Người chơi có Gmail tự lấy lại mật khẩu trên web ([Quên mật khẩu](recover.md), bật ở [Gửi email](#gửi-email)); tài khoản cũ không có Gmail, hay khi Quên mật khẩu tắt, thì quản trị viên đặt lại ở trang người chơi (`POST /accounts/{username}/password`).
