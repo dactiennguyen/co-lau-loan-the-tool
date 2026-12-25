@@ -291,5 +291,105 @@ namespace Games.Tests
             Assert.IsTrue(c.SetCraftLocked(false));
             Assert.IsFalse(c.StartLit, "đổi loại nguyên liệu: chờ báo giá mới");
         }
+
+        [Test]
+        public void A_late_quote_of_an_old_choice_does_not_light_start()
+        {
+            SmithBench c = Bench(SmithMode.GemCraft);
+            c.Asked();                      // hỏi giá cấp 1
+            Assert.IsTrue(c.SetCraftLevel(6));
+            c.Asked();                      // hỏi giá cấp 6
+            c.Quote(new SmithQuote { Job = SmithJob.GemCraft, Ready = true, Text = "cấp 1" });
+            Assert.IsFalse(c.StartLit, "giá của cấp 1 tới sau khi đã đổi sang cấp 6");
+            Assert.AreNotEqual("cấp 1", c.Text);
+            c.Quote(new SmithQuote { Job = SmithJob.GemCraft, Ready = true, Text = "cấp 6" });
+            Assert.IsTrue(c.StartLit);
+            Assert.AreEqual("cấp 6", c.Text);
+
+            SmithBench f = Bench(SmithMode.GemFuse);
+            f.Put(0, Gem(GemKind.Power, 2, 5), 2);
+            f.Asked();
+            f.Put(0, Gem(GemKind.Power, 2, 5), 1);
+            f.Asked();
+            f.Quote(new SmithQuote { Job = SmithJob.GemFuse, Ready = true, Text = "50%" });
+            Assert.IsFalse(f.StartLit, "tỉ lệ của 2 viên tới khi đã đặt 3 viên");
+            f.Quote(new SmithQuote { Job = SmithJob.GemFuse, Ready = true, Text = "75%" });
+            Assert.IsTrue(f.StartLit);
+
+            SmithBench r = Bench(SmithMode.GemCraft);
+            r.Asked();
+            r.Asked();
+            r.ForgetAsks();                 // mất kết nối
+            r.Quote(new SmithQuote { Job = SmithJob.GemCraft, Ready = true, Text = "đủ" });
+            Assert.IsTrue(r.StartLit, "không còn chờ lần hỏi nào");
+            r.Asked();
+            r.AskLost();                    // gửi không được
+            r.Asked();
+            r.Quote(new SmithQuote { Job = SmithJob.GemCraft, Ready = false, Text = "thiếu" });
+            Assert.IsFalse(r.StartLit);
+            Assert.AreEqual("thiếu", r.Text, "lần hỏi không gửi được không làm lệch số lần chờ");
+
+            SmithBench lost = Bench(SmithMode.GemCraft);
+            lost.Asked();                   // hỏi cấp 1, đang chờ
+            Assert.IsTrue(lost.SetCraftLevel(6));
+            lost.Asked();
+            lost.AskLost();                 // lần hỏi cấp 6 không gửi được
+            lost.Quote(new SmithQuote { Job = SmithJob.GemCraft, Ready = true, Text = "cấp 1" });
+            Assert.IsFalse(lost.StartLit, "giá cấp 1 không bật nút cho cấp 6 chưa hỏi được");
+            lost.Asked();
+            lost.Quote(new SmithQuote { Job = SmithJob.GemCraft, Ready = true, Text = "cấp 6" });
+            Assert.IsTrue(lost.StartLit);
+
+            SmithBench refused = Bench(SmithMode.GemCraft);
+            refused.Asked();
+            refused.Asked();
+            refused.Asked();
+            refused.AskRefused();           // server từ chối lần đầu
+            refused.Quote(new SmithQuote { Job = SmithJob.GemCraft, Ready = true, Text = "lần 2" });
+            Assert.IsFalse(refused.StartLit, "lần 3 còn đang chờ");
+            refused.Quote(new SmithQuote { Job = SmithJob.GemCraft, Ready = true, Text = "lần 3" });
+            Assert.IsTrue(refused.StartLit);
+
+            // Lần 1 hết hạn im lặng (lần 2 còn chờ), server chỉ trả lần 2: dịch vụ không còn gì chờ thì báo giá này được nhận.
+            SmithBench dropped = Bench(SmithMode.GemCraft);
+            dropped.Asked();
+            dropped.Asked();
+            dropped.NothingElsePending();
+            dropped.Quote(new SmithQuote { Job = SmithJob.GemCraft, Ready = true, Text = "lần 2" });
+            Assert.IsTrue(dropped.StartLit, "không kẹt mãi ở báo giá cũ");
+
+            // Sau kết quả: lần hỏi lại tự động hết hạn im lặng, chỉ báo giá của cấp mới về: lời của nó thay lời kết quả.
+            SmithBench after = Bench(SmithMode.GemCraft);
+            after.Result(new SmithResult { Job = SmithJob.GemCraft, Success = true }, null);
+            after.Asked();                  // hỏi lại sau kết quả
+            after.Asked();                  // người chơi đổi cấp
+            after.NothingElsePending();
+            after.Quote(new SmithQuote { Job = SmithJob.GemCraft, Ready = true, Text = "giá cấp mới" });
+            Assert.IsTrue(after.StartLit);
+            Assert.AreEqual("giá cấp mới", after.Text);
+        }
+
+        [Test]
+        public void Same_gems_compares_hole_by_hole()
+        {
+            ItemStack a = Gear(3, 2, new GemSocket(GemKind.Power, 2));
+            Assert.IsTrue(GemSpec.SameGems(a, Gear(3, 2, new GemSocket(GemKind.Power, 2), GemSocket.Empty)), "lỗ trống ở cuối danh sách");
+            Assert.IsFalse(GemSpec.SameGems(a, Gear(3, 3, new GemSocket(GemKind.Power, 2))), "khác sao");
+            Assert.IsFalse(GemSpec.SameGems(a, Gear(4, 2, new GemSocket(GemKind.Power, 2))), "khác số lỗ");
+            Assert.IsFalse(GemSpec.SameGems(a, Gear(3, 2, new GemSocket(GemKind.Power, 3))), "khác cấp đá");
+            Assert.IsFalse(GemSpec.SameGems(a, Gear(3, 2, GemSocket.Empty, new GemSocket(GemKind.Power, 2))), "khác lỗ");
+        }
+
+        [Test]
+        public void Inlay_keeps_the_rest_of_the_gem_stack_in_the_bag_tab()
+        {
+            SmithBench b = Bench(SmithMode.Inlay);
+            b.Put(0, Gear(3), 1);
+            ItemStack stack = Gem(GemKind.Power, 1, 3);
+            Assert.AreEqual(SmithError.None, b.Put(6, stack, 1));
+            Assert.AreEqual(2, b.Shown(6, stack)?.Quantity, "đặt một viên: chồng còn hai");
+            Assert.IsFalse(b.CanPickMany(6, stack), "khảm từng viên");
+            Assert.IsNull(b.Shown(0, Gear(3)), "trang bị đã đặt thì ẩn khỏi túi");
+        }
     }
 }

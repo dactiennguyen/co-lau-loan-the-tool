@@ -175,6 +175,13 @@ namespace Games.Tests
             ItemStack other = Sword();
             other.Stats[0] = new KeyValuePair<int, int>(5, 999);
             Assert.IsFalse(MarketWindow.SameSellItem(chosen, other, 1));
+            ItemStack gemmed = Sword().Clone();
+            gemmed.Holes = 3;
+            gemmed.Gems.Add(new GemSocket(GemKind.Power, 2));
+            ItemStack same = gemmed.Clone();
+            same.Gems.Add(GemSocket.Empty);
+            Assert.IsTrue(MarketWindow.SameSellItem(gemmed, same, 1), "cùng đá, thêm lỗ trống ở cuối danh sách");
+            Assert.IsFalse(MarketWindow.SameSellItem(gemmed, Sword(), 1), "khác lỗ và đá");
 
             var potions = new ItemStack { ItemId = 1, Quantity = 10 };
             ItemStack pick = potions.Clone();

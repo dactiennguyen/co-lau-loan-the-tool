@@ -20,30 +20,8 @@ namespace Games.EditorTools
             "gem-inlay-ask", "gem-inlay-removed", "gem-inlay-bag", "gem-craft", "gem-craft-done", "gem-craft-short", "gem-fuse", "gem-fuse-done", "gem-item-gear", "gem-item-gear-end", "gem-item-gem", "gem-bag-broken",
         };
 
-        static readonly string[] GemNames =
-        {
-            "Bảo Thạch Cường Lực", "Bảo Thạch Thân Pháp", "Bảo Thạch Nội Lực", "Bảo Thạch Thể Lực", "Bảo Thạch Tấn Công", "Bảo Thạch Phòng Thủ",
-            "Bảo Thạch Sinh Lực", "Bảo Thạch Chí Mạng", "Bảo Thạch Né Tránh", "Bảo Thạch Chính Xác",
-        };
-
-        /// <summary>Ghi tạm 10 bảo thạch, 2 búa, Bụi Sao vào catalog (cùng loại với Kim Thạch: vật phẩm chồng).</summary>
-        static void RememberGems()
-        {
-            ItemCatalog cat = ItemArt.Catalog;
-            int type = cat.Get(GemSpec.KimThach)?.type ?? 0;
-            for (int i = 0; i < GemNames.Length; i++)
-                cat.Remember(new ItemDef
-                {
-                    id = GemSpec.GemFirst + i, type = type, icon = 461 + i, name = GemNames[i], stack = 999,
-                    description = "Khảm vào trang bị đã đục lỗ để tăng " + GemSpec.KindName((GemKind)(i + 1)) + ". Cấp càng cao tăng càng nhiều.",
-                });
-            cat.Remember(new ItemDef { id = GemSpec.Hammer, type = type, icon = 471, name = "Búa Đục Lỗ", stack = 999, description = "Đục thêm 1 lỗ trên trang bị." });
-            cat.Remember(new ItemDef
-            {
-                id = GemSpec.HammerTop, type = type, icon = 472, name = "Búa Đục Lỗ Đặc Biệt", stack = 999, description = "Đục thêm 1 lỗ, chắc chắn thành công.",
-            });
-            cat.Remember(new ItemDef { id = GemSpec.StarDust, type = type, icon = 473, name = "Bụi Sao", stack = 999, description = "Dùng để nâng sao trang bị." });
-        }
+        /// <summary>Ghi tạm 10 bảo thạch, 2 búa, Bụi Sao vào catalog (<see cref="Games.Dev.MockGemItems"/>).</summary>
+        static void RememberGems() => Games.Dev.MockGemItems.Remember(ItemArt.Catalog);
 
         static ItemStack Gem(GemKind kind, int level, int qty = 1, bool locked = false) =>
             new ItemStack { ItemId = GemSpec.ItemOf(kind), Plus = level, Quantity = qty, Locked = locked };

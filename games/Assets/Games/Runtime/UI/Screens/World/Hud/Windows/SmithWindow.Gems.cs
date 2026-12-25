@@ -185,8 +185,15 @@ namespace Games.UI.Screens
         void SendUnsocket(int hole)
         {
             SmithRequest q = _smith?.UnsocketRequest(hole);
-            if (q == null) return;
-            if (_smithService == null || !_smithService.Send(q)) HudToast(RemoteWorldSource.Lost);
+            // Còn yêu cầu chờ (hỏi giá Khảm): lời từ chối của nó sẽ bị tính là của lần Tháo.
+            if (q == null || _smithBusy != null || _smithService?.Pending > 0) return;
+            if (_smithService == null) { HudToast(RemoteWorldSource.NotConnected); return; }
+            // Như Bắt đầu: hộp bận tới khi có kết quả hay lời từ chối, để lời từ chối Tháo không bị tính là của một lần hỏi giá.
+            _smithBusy = UiKit.Loading(CurrentRoot, _smith.BusyText);
+            _smithBusy.CloseAfter = BenchBusySpec.Timeout;
+            if (_smithService.Send(q)) return;
+            SmithIdle();
+            HudToast(RemoteWorldSource.Lost);
         }
 
         /// <summary>

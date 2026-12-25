@@ -178,6 +178,13 @@ namespace Games.Core.Smith
         public (int from, int to) TargetFlash { get; private set; } = (-1, -1);
 
         int _quietQuotes;
+        /// <summary>
+        /// Lần hỏi giá đã gửi mà chưa có trả lời, chỉ đếm ở cửa sổ <see cref="WindowRules.RequotesOnChange"/>. Server trả lời theo thứ tự gửi: còn lần
+        /// hỏi mới hơn đang chờ thì trả lời này là của lựa chọn cũ (đổi cấp, đổi món trước khi giá về), không được bật nút Bắt đầu.
+        /// </summary>
+        int _asksInFlight;
+        /// <summary>Lần hỏi giá của lựa chọn đang đặt không gửi được (<see cref="AskLost"/>): trả lời nào tới cũng là của lựa chọn cũ.</summary>
+        bool _unasked;
         /// <summary>Lần hỏi giá sau một lần Khai Linh, Tẩy cánh / cải trang (<see cref="AsksAfterResult"/>): chỉ lấy cờ sẵn sàng, giữ lời "thành công" khi còn nâng tiếp được.</summary>
         int _afterResultQuotes;
 
@@ -473,6 +480,7 @@ namespace Games.Core.Smith
         public void Quote(SmithQuote q)
         {
             if (q == null || q.Job != Job) return;
+            bool stale = _asksInFlight > 0 && --_asksInFlight > 0 || _unasked;
             if (_quietQuotes > 0)
             {
                 _quietQuotes--;
@@ -481,6 +489,7 @@ namespace Games.Core.Smith
             if (_afterResultQuotes > 0)
             {
                 _afterResultQuotes--;
+                if (stale) return;
                 Ready = q.Ready;
                 SetChoices(q);
                 // Hai lần hỏi sau một kết quả (kết quả tới, rồi túi hết vật phẩm): lời hỏi sau thay lời hỏi trước, lời kết quả vẫn ở trên.
@@ -489,6 +498,7 @@ namespace Games.Core.Smith
                 Changed();
                 return;
             }
+            if (stale) return;
             _resultText = null;
             Text = q.Text ?? "";
             Ready = q.Ready;
@@ -502,6 +512,52 @@ namespace Games.Core.Smith
             _choices.Clear();
             if (q.Choices != null) _choices.AddRange(q.Choices);
             if (_choices.Count == 0) ChoiceShown = false;
+        }
+
+        /// <summary>Cửa sổ sắp gửi một lần hỏi giá (<see cref="Request"/> với start false); gửi không được thì gọi <see cref="AskLost"/>.</summary>
+        public void Asked()
+        {
+            if (!_rules.RequotesOnChange) return;
+            _asksInFlight++;
+            _unasked = false;
+        }
+
+        /// <summary>
+        /// Lần hỏi vừa báo trong <see cref="Asked"/> không gửi được: lựa chọn đang đặt chưa có giá, trả lời của các lần hỏi trước không bật nút Bắt đầu
+        /// tới lần hỏi sau gửi được.
+        /// </summary>
+        public void AskLost()
+        {
+            if (!_rules.RequotesOnChange) return;
+            if (_asksInFlight > 0) _asksInFlight--;
+            _unasked = true;
+        }
+
+        /// <summary>Server từ chối một lần hỏi giá (không phải lần Bắt đầu): bớt một lần chờ.</summary>
+        public void AskRefused()
+        {
+            if (_asksInFlight > 0) _asksInFlight--;
+        }
+
+        /// <summary>
+        /// Mất kết nối, hết hạn chờ (mọi yêu cầu đang chờ đã bỏ) hay có kết quả: không còn lần hỏi nào đáng chờ. Cửa sổ đóng rồi mở lại thì bàn mới không biết các
+        /// lần hỏi của bàn cũ; muốn chắc phải có số thứ tự lần hỏi trong gói trả lời của server (docs/remake/bao-thach-plan.md).
+        /// </summary>
+        public void ForgetAsks() => _asksInFlight = 0;
+
+        /// <summary>
+        /// Báo giá đang tới mà dịch vụ không còn yêu cầu nào chờ: nó là trả lời cuối, tính là của lần hỏi mới nhất. Lần hỏi cũ hết hạn im lặng
+        /// (còn lần mới hơn đang chờ thì không có lời báo hết hạn) không giữ mãi một lần đếm dư làm mọi báo giá sau bị coi là cũ. Các lần hỏi
+        /// bị bỏ là các lần cũ nhất; lần hỏi xem trước và lần hỏi sau kết quả gửi ngay sau kết quả nên bỏ theo thứ tự đó trước.
+        /// </summary>
+        public void NothingElsePending()
+        {
+            int dropped = _asksInFlight - 1;
+            if (dropped <= 0) return;
+            _asksInFlight = 1;
+            int quiet = Math.Min(dropped, _quietQuotes);
+            _quietQuotes -= quiet;
+            _afterResultQuotes = Math.Max(0, _afterResultQuotes - (dropped - quiet));
         }
 
         /// <summary>Lần hỏi giá tới chỉ để lấy xem trước cấp sau (server gửi UpgradePreview sau SmithQuote).</summary>
@@ -571,6 +627,7 @@ namespace Games.Core.Smith
                 Stats = new List<KeyValuePair<int, int>>(row.Stats ?? new List<KeyValuePair<int, int>>()),
             };
             MainFlash = TargetFlash = (-1, -1);
+            ForgetAsks();
             List<SmithPlaced>? kept = _rules.KeepsPlaced(r) ? Grid.FindAll(p => p.Role != SmithRole.Received) : null;
             AsksAfterResult = kept != null && kept.Count > 0 || _rules.AsksAfterResult;
             if (AsksAfterResult) _afterResultQuotes++;
@@ -627,7 +684,8 @@ namespace Games.Core.Smith
                     removed = true;
                     continue;
                 }
-                if (bag.Quantity == p.Item.Quantity && bag.Plus == p.Item.Plus && bag.Locked == p.Item.Locked && SmithResultItem.SameStats(bag.Stats, p.Item.Stats)) continue;
+                if (bag.Quantity == p.Item.Quantity && bag.Plus == p.Item.Plus && bag.Locked == p.Item.Locked && SmithResultItem.SameStats(bag.Stats, p.Item.Stats)
+                    && GemSpec.SameGems(bag, p.Item)) continue;
                 ItemStack c = bag.Clone();
                 c.Quantity = bag.Quantity;
                 p.Item = c;

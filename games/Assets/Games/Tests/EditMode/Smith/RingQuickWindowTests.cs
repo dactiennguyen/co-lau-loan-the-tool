@@ -39,6 +39,7 @@ namespace Games.Tests
             public event Action<SmithPreview> Previewed;
             public event Action<string> Refused;
             public bool RefusalShown => true;
+            public int Pending => 0;
             public void Tick(float dt) { }
             public void Quote(int rate) => Quoted?.Invoke(new SmithQuote { Job = SmithJob.RingMerge, Rate = rate });
             public void Result(SmithResult r) => Finished?.Invoke(r);

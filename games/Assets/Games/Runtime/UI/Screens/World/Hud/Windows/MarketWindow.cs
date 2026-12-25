@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using Games.Core.Art;
 using Games.Core.Common;
 using Games.Core.Items;
@@ -315,7 +314,7 @@ namespace Games.UI.Screens
                 || now.Locked != chosen.Locked || now.Quantity < quantity || now.Stats.Count != chosen.Stats.Count) return false;
             for (int i = 0; i < now.Stats.Count; i++)
                 if (now.Stats[i].Key != chosen.Stats[i].Key || now.Stats[i].Value != chosen.Stats[i].Value) return false;
-            return now.Holes == chosen.Holes && now.Stars == chosen.Stars && now.Gems.SequenceEqual(chosen.Gems);
+            return GemSpec.SameGems(now, chosen);
         }
 
         /// <summary>Khoảng giá của tiền <paramref name="currency"/> theo luật server (<see cref="MarketState"/>); max 0 = chưa biết.</summary>

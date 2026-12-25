@@ -107,6 +107,21 @@ namespace Games.Core.Smith
             return false;
         }
 
+        /// <summary>
+        /// Cùng số lỗ, số sao và cùng viên ở từng lỗ. So theo lỗ qua <see cref="At"/>: danh sách thiếu phần tử hay thừa lỗ trống ở cuối vẫn là cùng
+        /// một món (Kho đồ, Chợ trời, món đang đặt ở Pháp sư so lại món trong túi).
+        /// </summary>
+        public static bool SameGems(ItemStack a, ItemStack b)
+        {
+            if (a.Holes != b.Holes || a.Stars != b.Stars) return false;
+            for (int i = 0; i < a.Holes; i++)
+            {
+                GemSocket x = At(a, i), y = At(b, i);
+                if (x.Kind != y.Kind || x.Level != y.Level) return false;
+            }
+            return true;
+        }
+
         /// <summary>Số viên đã khảm.</summary>
         public static int Filled(ItemStack it)
         {

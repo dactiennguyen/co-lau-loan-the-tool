@@ -469,6 +469,8 @@ namespace Games.Core.Smith
 
             public override string TabLabel => SmithSpec.TabInlay;
             public override bool RequotesOnChange => true;
+            /// <summary>Đá đặt từng viên: tab Hành trang vẫn hiện phần còn lại của chồng.</summary>
+            public override bool ByUnit(int itemId) => GemSpec.IsGem(itemId);
             public override string StartText => SmithSpec.Gem.Inlay;
             public override bool Lit(SmithBench b) => b.Main != null && b.Target != null && b.Ready;
             public override bool Nothing(SmithBench b) => b.Main == null || b.Target == null;

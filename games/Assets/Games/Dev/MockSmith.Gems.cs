@@ -334,4 +334,38 @@ namespace Games.Dev
             return null;
         }
     }
+
+    /// <summary>
+    /// Mã 900–912 (10 bảo thạch, 2 búa, Bụi Sao) chưa có trong bảng vật phẩm: Pháp sư giả và UiMock ghi tạm vào catalog (cùng loại với Kim
+    /// Thạch: vật phẩm chồng, icon i461–i473). Mã bảng đã có thì giữ nguyên (<see cref="ItemCatalog.Remember(ItemDef)"/>).
+    /// </summary>
+    public static class MockGemItems
+    {
+        static readonly string[] Names =
+        {
+            "Bảo Thạch Cường Lực", "Bảo Thạch Thân Pháp", "Bảo Thạch Nội Lực", "Bảo Thạch Thể Lực", "Bảo Thạch Tấn Công", "Bảo Thạch Phòng Thủ",
+            "Bảo Thạch Sinh Lực", "Bảo Thạch Chí Mạng", "Bảo Thạch Né Tránh", "Bảo Thạch Chính Xác",
+        };
+
+        /// <summary>Món chỉ dùng ở Pháp sư (bảo thạch, búa, Bụi Sao): bấm Dùng trong túi không tiêu hao.</summary>
+        public static bool SmithOnly(int itemId) => GemSpec.IsGem(itemId) || GemSpec.IsHammer(itemId) || itemId == GemSpec.StarDust;
+
+        public static void Remember(ItemCatalog cat)
+        {
+            if (cat == null) return;
+            int type = cat.Get(GemSpec.KimThach)?.type ?? 0;
+            for (int i = 0; i < Names.Length; i++)
+                cat.Remember(new ItemDef
+                {
+                    id = GemSpec.GemFirst + i, type = type, icon = 461 + i, name = Names[i], stack = 999,
+                    description = "Khảm vào trang bị đã đục lỗ để tăng " + GemSpec.KindName((GemKind)(i + 1)) + ". Cấp càng cao tăng càng nhiều.",
+                });
+            cat.Remember(new ItemDef { id = GemSpec.Hammer, type = type, icon = 471, name = "Búa Đục Lỗ", stack = 999, description = "Đục thêm 1 lỗ trên trang bị." });
+            cat.Remember(new ItemDef
+            {
+                id = GemSpec.HammerTop, type = type, icon = 472, name = "Búa Đục Lỗ Đặc Biệt", stack = 999, description = "Đục thêm 1 lỗ, chắc chắn thành công.",
+            });
+            cat.Remember(new ItemDef { id = GemSpec.StarDust, type = type, icon = 473, name = "Bụi Sao", stack = 999, description = "Dùng để nâng sao trang bị." });
+        }
+    }
 }

@@ -73,7 +73,7 @@ namespace Games.UI.Screens
             _smithRoot = SmithWindowNode(block);
             TakeCharmLimits();
             DrawSmith();
-            if (_smith.AsksWhenEmpty) service?.Send(_smith.Request(false));
+            if (_smith.AsksWhenEmpty) SendAsk();
         }
 
         /// <summary>Cửa sổ Ghép bùa lấy số bùa nhiều nhất server gửi gần nhất.</summary>
@@ -93,7 +93,7 @@ namespace Games.UI.Screens
         {
             if (Current != SmithName) return;
             if (_smith != null && _smith.SyncPlaced(SmithBagItem)) SmithAsk();
-            if (_smith != null && _smith.Refill(Hud.State.Items.Bag, Hud.State.Items.BagOpen) && _smithService?.Send(_smith.Request(false)) != true)
+            if (_smith != null && _smith.Refill(Hud.State.Items.Bag, Hud.State.Items.BagOpen) && !SendAsk())
                 _smith.SkipAfterResult();
             if (_batch != null && _batch.BagCaughtUp(Hud.State.Items.Bag, Hud.State.Items.BagOpen)) BatchNext();
             DrawSmith();
@@ -507,12 +507,25 @@ namespace Games.UI.Screens
             if (_smith.Empty)
             {
                 _smith.ShowPrompt();
-                if (_smith.AsksWhenEmpty) _smithService?.Send(_smith.Request(false)); // không được thì giữ lời đang có, không báo
+                if (_smith.AsksWhenEmpty) SendAsk(); // không được thì giữ lời đang có, không báo
                 return;
             }
-            if (_smithService != null && _smithService.Send(_smith.Request(false))) return;
+            if (SendAsk()) return;
             _smith.SkipAfterResult();
             HudToast(RemoteWorldSource.Lost);
+        }
+
+        /// <summary>
+        /// Gửi một lần hỏi giá; bàn đếm lần hỏi đang chờ để bỏ trả lời của lựa chọn cũ (<see cref="SmithBench.Asked"/>). Đếm trước khi gửi: Offline
+        /// trả lời ngay trong lúc gửi.
+        /// </summary>
+        bool SendAsk()
+        {
+            if (_smithService == null) return false;
+            _smith.Asked();
+            if (_smithService.Send(_smith.Request(false))) return true;
+            _smith.AskLost();
+            return false;
         }
 
         /// <summary>Nút Bắt đầu / Kết hợp (<c>sqjf.e(11)</c>): kiểm như game gốc, hộp bận "Đang …", gửi bắt đầu.</summary>
@@ -555,6 +568,7 @@ namespace Games.UI.Screens
             // Ghép nhiều không hỏi giá: báo giá tới lúc đang chạy là của cửa sổ trống trước đó, không đè chữ tiến độ.
             if (_smith == null || Host.RingQuickOpen || _batch != null) return;
             TakeCharmLimits();
+            if (_smithService != null && _smithService.Pending == 0) _smith.NothingElsePending();
             _smith.Quote(q);
             Refresh();
             if (_smith.NeedsChoice && !_smith.ChoiceShown) KeepAsk();
@@ -632,10 +646,10 @@ namespace Games.UI.Screens
             if (_smith.WantsPreviewAfterResult && _smith.Main != null && _smithService != null)
             {
                 _smith.QuietNextQuote();
-                _smithService.Send(_smith.Request(false));
+                SendAsk();
             }
             // Khai Linh, Tẩy cánh / cải trang: món và vật phẩm ở lại, hỏi còn làm tiếp được không.
-            if (_smith.AsksAfterResult && _smithService?.Send(_smith.Request(false)) != true) _smith.SkipAfterResult();
+            if (_smith.AsksAfterResult && !SendAsk()) _smith.SkipAfterResult();
             Hud.Refresh(); // Offline: tiền trên HUD (Online: gói nhân vật của server)
             Refresh();
         }
@@ -659,8 +673,13 @@ namespace Games.UI.Screens
                 _batch.Abort();
                 BatchEnd();
             }
+            bool starting = _smithBusy != null;
             SmithIdle();
             _smith?.SkipAfterResult(); // lần hỏi giá sau kết quả bị trả bằng lời từ chối
+            // Mất kết nối, hết hạn chờ (chỉ báo khi không còn yêu cầu nào chờ): mọi yêu cầu đã bỏ. Không thì server từ chối đúng một yêu cầu (lần Bắt
+            // đầu đang chờ, hay một lần hỏi giá).
+            if (text == Games.Core.Craft.CraftSpec.Lost || text == Games.Core.Craft.CraftSpec.NoAnswer) _smith?.ForgetAsks();
+            else if (!starting) _smith?.AskRefused();
             // Lời của server đã hiện qua Notice (RefusalShown); lời của client (hết hạn chờ trả lời) và Offline thì báo ở đây.
             if (_smithService?.RefusalShown != true) HudToast(text);
         }
