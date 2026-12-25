@@ -65,7 +65,7 @@ namespace Games.Tests
                 world.Noticed += notices.Add;
                 world.NpcSaid += (npc, name, text, rows) =>
                 {
-                    Assert.AreEqual((102u, "Hương Lão Trần Bá"), (npc, name));
+                    Assert.AreEqual((102u, "Già Làng Trần Bá"), (npc, name));
                     says.Add((text, rows));
                 };
                 var auth = new RemoteAuthService(net, "s1");
