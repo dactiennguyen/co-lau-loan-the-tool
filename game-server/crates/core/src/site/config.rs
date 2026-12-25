@@ -46,7 +46,7 @@ pub struct SiteRules {
     pub tiktok_show: bool,
     /// Link kênh TikTok. Trống: ghi "Sắp ra mắt".
     pub tiktok_url: String,
-    /// Hiện hộp thông báo (modal) khi người chơi vào trang chủ, mỗi lần mở trang một lần.
+    /// Hiện hộp thông báo (modal) mỗi lần người chơi vào trang chủ (cả khi tải lại trang).
     pub notice_show: bool,
     /// Tiêu đề lớn của hộp, ví dụ "OPEN BETA".
     pub notice_title: String,

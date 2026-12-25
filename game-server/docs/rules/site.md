@@ -70,8 +70,8 @@ không có thanh.
 ## Hộp thông báo trên web
 
 `web/src/components/NoticeModal.tsx`, chỉ ở trang chủ: trang hiện xong chừng một giây thì hộp mở giữa màn hình (tranh trại
-đêm, huy hiệu, chữ "Thông báo", tiêu đề, lời, nút chính, nút Đóng). Mỗi lần mở trang (tab) hộp hiện một lần cho mỗi thông
-báo: dấu đã xem nằm trong `sessionStorage` kèm nội dung, nên quản trị đổi tiêu đề, lời hay link thì hộp hiện lại. Đóng bằng
+đêm, huy hiệu, chữ "Thông báo", tiêu đề, lời, nút chính, nút Đóng). Hộp hiện mỗi lần vào trang chủ: tải lại trang (F5), mở
+tab mới hay từ trang khác quay về đều hiện lại (chủ game đổi 25/12; trước đó mỗi tab chỉ hiện một lần). Đóng bằng
 nút Đóng, nút X, Esc hay bấm ra ngoài; khi hộp mở, trang phía sau không cuộn và phím Tab chỉ đi trong hộp.
 
 ## Cache

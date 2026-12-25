@@ -276,7 +276,7 @@ function NoticeTab({ r, set }: { r: SiteRules; set: (fn: (d: SiteRules) => void)
   const textWhy = noticeTextProblem(r)
   return (
     <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-      <Lead>Hộp nổi giữa màn hình khi người chơi vào trang chủ, mỗi lần mở trang một lần; đổi nội dung thì hộp hiện lại.</Lead>
+      <Lead>Hộp nổi giữa màn hình mỗi lần người chơi vào trang chủ, kể cả khi tải lại trang.</Lead>
       <Part
         title="Hộp thông báo"
         extra={<Switch checked={r.notice_show} onChange={(v) => set((d) => void (d.notice_show = v))} checkedChildren="Hiện" unCheckedChildren="Ẩn" aria-label="Hiện hộp thông báo" />}

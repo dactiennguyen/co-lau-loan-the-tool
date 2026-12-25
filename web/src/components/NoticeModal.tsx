@@ -5,31 +5,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { SocialGlyph } from "./InfoIcons";
 import { useSite } from "./SiteContext";
 
-/** Thông báo đã hiện trong lần mở trang này (tab): giữ dấu của nội dung, nên quản trị đổi thông báo thì hộp hiện lại. */
-const SEEN_KEY = "tnsq.notice.seen";
 /** Chờ trang hiện xong rồi mới mở hộp. */
 const DELAY_MS = 900;
 
-/** Chỉ đụng `sessionStorage` trong try: trình duyệt chặn lưu trữ ném lỗi ngay khi đọc thuộc tính. */
-function seen(mark: string): boolean {
-  try {
-    return window.sessionStorage.getItem(SEEN_KEY) === mark;
-  } catch {
-    return false;
-  }
-}
-
-function remember(mark: string) {
-  try {
-    window.sessionStorage.setItem(SEEN_KEY, mark);
-  } catch {
-    // Bị chặn lưu trữ: chỉ mất phần nhớ, hộp vẫn đóng được.
-  }
-}
-
 /**
- * Hộp thông báo của quản trị (trang quản trị › Hệ thống › Trang web) khi mới vào trang chủ: mỗi lần mở trang (tab) hiện một
- * lần cho mỗi thông báo. Đóng bằng nút Đóng, nút X, Esc hay bấm ra ngoài. Nút chính mở link quản trị đặt; không đặt thì
+ * Hộp thông báo của quản trị (trang quản trị › Hệ thống › Trang web): hiện mỗi lần vào trang chủ, kể cả tải lại trang (F5)
+ * hay quay về từ trang khác. Đóng bằng nút Đóng, nút X, Esc hay bấm ra ngoài. Nút chính mở link quản trị đặt; không đặt thì
  * dẫn vào nhóm Zalo (khi nhóm đang hiện và có link).
  */
 export function NoticeModal() {
@@ -40,11 +21,8 @@ export function NoticeModal() {
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!mark || seen(mark)) return;
-    const t = window.setTimeout(() => {
-      remember(mark);
-      setOpen(true);
-    }, DELAY_MS);
+    if (!mark) return;
+    const t = window.setTimeout(() => setOpen(true), DELAY_MS);
     return () => window.clearTimeout(t);
   }, [mark]);
 

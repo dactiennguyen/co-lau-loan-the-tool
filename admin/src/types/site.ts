@@ -21,7 +21,7 @@ export interface SiteRules {
   /** Kênh TikTok (thêm 25/12; server cũ chưa có hai ô này). Mặc định ẩn. */
   tiktok_show: boolean
   tiktok_url: string
-  /** Hộp thông báo (modal) hiện khi vào trang chủ, mỗi lần mở trang một lần. */
+  /** Hộp thông báo (modal) hiện mỗi lần vào trang chủ (cả khi tải lại trang). */
   notice_show: boolean
   /** Tiêu đề lớn của hộp. */
   notice_title: string
