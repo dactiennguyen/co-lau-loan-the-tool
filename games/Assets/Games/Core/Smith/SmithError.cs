@@ -32,6 +32,20 @@ namespace Games.Core.Smith
         Enough,
         /// <summary>Bắt đầu khi server chưa báo sẵn sàng.</summary>
         NotEnough,
+        /// <summary>Đục lỗ: món đã đủ lỗ.</summary>
+        HolesFull,
+        /// <summary>Nâng sao: món đã đủ sao.</summary>
+        StarsFull,
+        /// <summary>Khảm: món chưa đục lỗ nào.</summary>
+        NoHoles,
+        /// <summary>Khảm: món đã khảm đầy lỗ.</summary>
+        SocketsFull,
+        /// <summary>Khảm: món đã có viên cùng loại.</summary>
+        GemSameKind,
+        /// <summary>Khảm: chưa đặt trang bị trước khi chọn đá.</summary>
+        GearFirst,
+        /// <summary>Dung hợp: khác loại hay khác cấp với viên đã đặt.</summary>
+        FuseSameGem,
     }
 
     /// <summary>Chữ của <see cref="SmithError"/>: chỗ duy nhất đổi lỗi thành câu (khoá trong <c>Resources/i18n/vi.json</c>).</summary>
@@ -54,6 +68,13 @@ namespace Games.Core.Smith
             SmithError.NotUpgraded => L.T("smith.error.not_upgraded"),
             SmithError.Enough => L.T("smith.error.enough"),
             SmithError.NotEnough => L.T("smith.error.not_enough"),
+            SmithError.HolesFull => L.F("smith.error.holes_full", ("max", GemSpec.MaxHoles)),
+            SmithError.StarsFull => L.F("smith.error.stars_full", ("max", GemSpec.MaxStars)),
+            SmithError.NoHoles => L.T("smith.error.no_holes"),
+            SmithError.SocketsFull => L.T("smith.error.sockets_full"),
+            SmithError.GemSameKind => L.T("smith.error.gem_same_kind"),
+            SmithError.GearFirst => L.T("smith.error.gear_first"),
+            SmithError.FuseSameGem => L.T("smith.error.fuse_same_gem"),
             _ => "",
         };
     }

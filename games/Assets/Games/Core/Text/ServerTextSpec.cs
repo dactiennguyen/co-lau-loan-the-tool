@@ -35,6 +35,10 @@ namespace Games.Core.Text
             public const string MenuSpirit = "Linh thú";
             public static readonly IReadOnlyList<string> MenuSpiritJobs = new string[] { "Khai Linh", "Tẩy Linh", "Phóng sinh" };
             public const string MenuGearWash = "Tẩy cánh, cải trang";
+            /// <summary>Nút gốc Bảo thạch và các nút lá (docs/remake/bao-thach-plan.md; server chưa có, chép khi thêm vào world.toml).</summary>
+            public const string MenuGemRoot = "Bảo thạch";
+            public const string MenuSocket = "Đục lỗ", MenuInlay = "Khảm bảo thạch", MenuStarUp = "Nâng sao", MenuGemCraft = "Chế Tạo Bảo Thạch",
+                MenuGemFuse = "Dung hợp bảo thạch";
         }
 
         /// <summary>Dòng menu mở cửa hàng của Lái Buôn (106) và Bà Tư Hạnh (103), đã chuẩn hoá (<c>ShopRules.Normalize</c>), như

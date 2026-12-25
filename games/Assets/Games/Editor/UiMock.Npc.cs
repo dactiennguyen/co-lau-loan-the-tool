@@ -11,7 +11,7 @@ namespace Games.EditorTools
 {
     public static partial class UiMock
     {
-        public static readonly string[] NpcScreens = { "npc-m1", "npc-mobs", "npc-phone", "npc-talk:102", "npc-talk:104", "npc-sub:161", "npc-sub:103", "npc-path:161:3" };
+        public static readonly string[] NpcScreens = { "npc-m1", "npc-mobs", "npc-phone", "npc-talk:102", "npc-talk:104", "npc-sub:161", "npc-sub:103", "npc-path:161:5", "npc-path:161:4" };
 
         // Menu con như server gửi (s2c/57 của game gốc, captures n1-2026-11-01): Pháp sư → Nâng cấp, Bà Tư Hạnh → Nón.
         static readonly System.Collections.Generic.Dictionary<uint, (string text, string[] rows)> SubMenus =
@@ -38,7 +38,7 @@ namespace Games.EditorTools
                 view.Entities.ShowSay(subId, npcView.Place.name, text, rows);
                 return true;
             }
-            // npc-path:<npc>:<i>-<j>…: mở hộp thoại rồi bấm lần lượt nút thứ i, j (npc-path:161:3 = Pháp sư → Chế tạo, 6 nút).
+            // npc-path:<npc>:<i>-<j>…: mở hộp thoại rồi bấm lần lượt nút thứ i, j (npc-path:161:5 = Pháp sư → Chế tạo, 7 nút; npc-path:161:4 = Bảo thạch, 5 nút).
             if (name.StartsWith("npc-path:"))
             {
                 string[] parts = name.Split(':');

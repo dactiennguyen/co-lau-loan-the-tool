@@ -24,14 +24,25 @@ namespace Games.Core.SmithNpc
         const byte UpgradeMenu = 1, FuseRow = 2, SplitRow = 3, CharmRow = 5, UpgradeBase = 10;
         public const byte CraftRow = 4, SpiritRow = 45;
         const byte WingsRow = 40, GearRow = 41, IceSwordRow = 42, ReelementRow = 43, RingMergeRow = 44, SpiritBase = 46, GearWashRow = 49;
+        const byte GemRow = 6, GemBase = 20;
 
         /// <summary>Nút gốc Offline (như menu của server: Nâng cấp, Luyện đá, Ghép bùa, Tách đá, Chế tạo).</summary>
         public static IReadOnlyList<NpcRow> Root { get; } = new[]
         {
             new NpcRow(UpgradeMenu, ServerTextSpec.Smith.MenuUpgradeRoot), new NpcRow(FuseRow, SmithSpec.MenuFuse),
             new NpcRow(CharmRow, SmithSpec.MenuCharm), new NpcRow(SplitRow, SmithSpec.MenuSplit),
-            new NpcRow(CraftRow, CraftSpec.MenuRoot),
+            new NpcRow(GemRow, SmithSpec.MenuGemRoot), new NpcRow(CraftRow, CraftSpec.MenuRoot),
         };
+
+        /// <summary>Menu con Offline của Bảo thạch: Đục lỗ, Khảm bảo thạch, Nâng sao, Chế Tạo Bảo Thạch, Dung hợp bảo thạch.</summary>
+        public static IReadOnlyList<NpcRow> GemRows { get; } = GemMenu();
+
+        static NpcRow[] GemMenu()
+        {
+            var rows = new NpcRow[SmithSpec.MenuGemJobs.Count];
+            for (int i = 0; i < rows.Length; i++) rows[i] = new NpcRow((byte)(GemBase + i), SmithSpec.MenuGemJobs[i].label);
+            return rows;
+        }
 
         /// <summary>Menu con Offline của nút Chế tạo (server: data/world.toml).</summary>
         public static IReadOnlyList<NpcRow> CraftRows { get; } = new[]
@@ -50,6 +61,7 @@ namespace Games.Core.SmithNpc
             UpgradeMenu => Rows(UpgradeBase, SmithSpec.MenuUpgrade),
             CraftRow => CraftRows,
             SpiritRow => SpiritRows,
+            GemRow => GemRows,
             _ => null,
         };
 

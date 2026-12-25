@@ -25,6 +25,8 @@ namespace Games.Core.Smith
             if (label == SmithSpec.MenuReelement) return SmithMode.Reelement;
             if (label == SmithSpec.MenuRingMerge) return SmithMode.RingMerge;
             if (label == SmithSpec.MenuGearWash) return SmithMode.GearWash;
+            foreach ((string gem, SmithMode mode) in SmithSpec.MenuGemJobs)
+                if (label == gem) return mode;
             int spirit = SmithSpec.MenuSpiritJobs.IndexOf(label);
             if (spirit >= 0) return SmithMode.SpiritOpen + spirit;
             return null;

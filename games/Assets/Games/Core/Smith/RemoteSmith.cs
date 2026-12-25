@@ -121,6 +121,7 @@ namespace Games.Core.Smith
         public bool Send(SmithRequest request)
         {
             if (request == null) throw new ArgumentNullException(nameof(request));
+            if (request.Opcode < 0) return false;
             if (!_send(request.Opcode, SmithMessages.Request(request))) return false;
             _dropped = false;
             if (Explicit) _requests.Sent(request.Opcode);

@@ -26,6 +26,15 @@ namespace Games.Core.Smith
         CharmMerge,
         /// <summary>Chế tạo → Tẩy cánh, cải trang (cửa sổ 2 ô).</summary>
         GearWash,
+        /// <summary>Bảo thạch → Đục lỗ (trang bị + Búa Đục Lỗ), Nâng sao (trang bị + vật phẩm nâng sao): docs/remake/bao-thach-plan.md.</summary>
+        Socket,
+        StarUp,
+        /// <summary>Bảo thạch → Khảm bảo thạch: trang bị, một viên đá; chạm viên đã khảm để tháo.</summary>
+        Inlay,
+        /// <summary>Bảo thạch → Chế Tạo Bảo Thạch: chọn cấp, Huyết Thạch + Kim Thạch ra một viên ngẫu nhiên.</summary>
+        GemCraft,
+        /// <summary>Bảo thạch → Dung hợp: 2–4 viên cùng loại, cùng cấp ra một viên cấp trên.</summary>
+        GemFuse,
     }
 
     /// <summary>Vai của một món đã đặt vào lưới.</summary>
@@ -89,6 +98,56 @@ namespace Games.Core.Smith
         /// <summary>Khai Linh, Tẩy Linh, Phóng sinh.</summary>
         public bool IsSpirit => _rules.IsSpirit;
 
+        /// <summary>Đục lỗ, Nâng sao: ô trái là trang bị, lưới là búa / vật phẩm nâng sao, có hàng lỗ / sao.</summary>
+        public bool IsGearStep => Mode == SmithMode.Socket || Mode == SmithMode.StarUp;
+        public bool IsInlay => Mode == SmithMode.Inlay;
+        public bool IsGemCraft => Mode == SmithMode.GemCraft;
+        public bool IsGemFuse => Mode == SmithMode.GemFuse;
+
+        /// <summary>Chế Tạo Bảo Thạch: cấp đá đang chọn (1…<see cref="CraftMaxLevel"/>).</summary>
+        public int CraftLevel { get; private set; } = 1;
+
+        /// <summary>Chế Tạo Bảo Thạch: dùng nguyên liệu khoá (ra đá khoá); false thì chỉ nguyên liệu không khoá.</summary>
+        public bool CraftLocked { get; private set; } = true;
+
+        /// <summary>Cấp cao nhất chọn được ở Chế Tạo Bảo Thạch.</summary>
+        public int CraftMaxLevel { get; set; } = GemSpec.CraftMaxLevel;
+
+        /// <summary>Đổi cấp đá muốn chế (kẹp trong 1…<see cref="CraftMaxLevel"/>); true khi đã đổi (cửa sổ hỏi giá lại).</summary>
+        public bool SetCraftLevel(int level)
+        {
+            level = Math.Max(1, Math.Min(CraftMaxLevel, level));
+            if (level == CraftLevel) return false;
+            CraftLevel = level;
+            _resultText = null;
+            Grid.Clear();
+            Stale();
+            Changed();
+            return true;
+        }
+
+        /// <summary>Chọn dùng nguyên liệu khoá hay không khoá; true khi đã đổi.</summary>
+        public bool SetCraftLocked(bool locked)
+        {
+            if (locked == CraftLocked) return false;
+            CraftLocked = locked;
+            _resultText = null;
+            Grid.Clear();
+            Stale();
+            Changed();
+            return true;
+        }
+
+        /// <summary><see cref="GemSpec.IsGemGear"/>.</summary>
+        bool IsGemGear(ItemStack it) => GemSpec.IsGemGear(_def(it.ItemId));
+
+        /// <summary>Gói Tháo viên đá ở lỗ <paramref name="hole"/> của trang bị đang đặt (bấm nút Tháo ở bảng chi tiết của lỗ); null khi chưa đặt trang bị.</summary>
+        public SmithRequest? UnsocketRequest(int hole)
+        {
+            if (!IsInlay || Main == null || Main.Role == SmithRole.Received || !GemSpec.At(Main.Item, hole).Filled) return null;
+            return new SmithRequest { Job = SmithJob.Unsocket, Start = true, Item = Main.Slot, Hole = hole };
+        }
+
         /// <summary>Cửa sổ lưới + chữ (<c>sqad</c>): Luyện đá, Ghép bùa và hai cửa sổ 2 ô.</summary>
         public bool IsGrid => IsFuse || IsPair || IsCharmMerge;
 
@@ -96,7 +155,7 @@ namespace Games.Core.Smith
         public string Title => _rules.Title;
         public string Prompt => _rules.Prompt;
         public string TabLabel => _rules.TabLabel;
-        public string StartLabel => IsGrid ? SmithSpec.StartFuse : SmithSpec.StartUpgrade;
+        public string StartLabel => _rules.StartText ?? (IsGrid ? SmithSpec.StartFuse : SmithSpec.StartUpgrade);
 
         /// <summary>Số ô lưới: 18, Tách đá 0, Luyện đá 24, Đổi hệ và Ghép Nhẫn 2, Khai Linh 2, Tẩy Linh 3, Phóng sinh 1, Ghép bùa 0 (danh sách), Tẩy cánh / cải trang 2.</summary>
         public int GridSize => _rules.GridSize;
@@ -183,7 +242,7 @@ namespace Games.Core.Smith
         void Changed() => Version++;
 
         /// <summary>Món đặt từng viên và cộng dồn được từ cùng một chồng: đá, bùa của Ghép bùa.</summary>
-        bool ByUnit(ItemStack bag) => IsCharmMerge || ItemKinds.IsStone(bag.ItemId);
+        bool ByUnit(ItemStack bag) => IsCharmMerge || ItemKinds.IsStone(bag.ItemId) || _rules.ByUnit(bag.ItemId);
 
         /// <summary>Số món của ô túi đang nằm trong cửa sổ (không tính món server trả).</summary>
         public int PlacedFrom(int slot)
@@ -259,8 +318,15 @@ namespace Games.Core.Smith
             ResetKeep();
             _refill = null;
             _resultText = null;
+            Stale();
             Changed();
             return error;
+        }
+
+        /// <summary>Món đặt hay lựa chọn vừa đổi: cửa sổ bảo thạch chờ báo giá mới (<see cref="WindowRules.RequotesOnChange"/>).</summary>
+        void Stale()
+        {
+            if (_rules.RequotesOnChange) Ready = false;
         }
 
         /// <summary>
@@ -310,6 +376,7 @@ namespace Games.Core.Smith
             _refill = null;
             _resultText = null;
             ResetKeep();
+            Stale();
             Changed();
         }
 
@@ -353,6 +420,12 @@ namespace Games.Core.Smith
                 Job = Job, Start = start, Careful = Mode == SmithMode.Careful,
                 Item = Main != null && Main.Role != SmithRole.Received ? Main.Slot : -1, Target = Target?.Slot ?? -1,
             };
+            if (IsGemCraft)
+            {
+                q.Level = CraftLevel;
+                q.UseLocked = CraftLocked;
+                return q;
+            }
             if (IsPair)
             {
                 foreach (SmithPlaced p in Grid)
@@ -381,7 +454,7 @@ namespace Games.Core.Smith
         /// (<c>sqjf.h()</c>: <c>bl != null &amp;&amp; bk != 0</c>); Luyện đá khi lưới có món (<c>sqad.h()</c>: <c>br.size &gt; 0</c>).
         /// Món server trả (sau một lần Kết hợp) đã về túi nên không tính: lưới chỉ còn món nhận được thì nút tắt.
         /// </summary>
-        public bool StartLit => IsGrid ? GridUnits > 0 : Main != null && Ready;
+        public bool StartLit => _rules.Lit(this);
 
         /// <summary>
         /// Bấm Bắt đầu (<c>sqjf.e(11)</c> / <c>sqq</c> 11): <see cref="SmithError.None"/> thì gửi; <see cref="SmithError.NothingPlaced"/>
@@ -389,7 +462,7 @@ namespace Games.Core.Smith
         /// </summary>
         public SmithError StartCheck()
         {
-            if (IsGrid ? GridUnits == 0 : Main == null) return SmithError.NothingPlaced;
+            if (_rules.Nothing(this)) return SmithError.NothingPlaced;
             return Ready ? SmithError.None : SmithError.NotEnough;
         }
 
@@ -451,6 +524,7 @@ namespace Games.Core.Smith
             get
             {
                 if (Mode == SmithMode.Transmute) return Target?.Item;
+                if (IsGearStep) return Main != null ? GearStepNext(Main.Item) : null;
                 if (Main == null || Preview == null) return null;
                 ItemStack c = Main.Item.Clone();
                 c.Plus = Preview.Plus;
@@ -458,6 +532,29 @@ namespace Games.Core.Smith
                 c.Stats = new List<KeyValuePair<int, int>>();
                 foreach (SmithStatLine l in Preview.Lines) c.Stats.Add(new KeyValuePair<int, int>(l.Stat, (int)(l.Base + l.Plus)));
                 return c;
+            }
+        }
+
+        /// <summary>Đục lỗ / Nâng sao: món sau một lần (thêm một lỗ, một sao); null khi đã đủ.</summary>
+        ItemStack? GearStepNext(ItemStack it)
+        {
+            bool stars = Mode == SmithMode.StarUp;
+            if (stars ? it.Stars >= GemSpec.MaxStars : it.Holes >= GemSpec.MaxHoles) return null;
+            ItemStack c = it.Clone();
+            if (stars) c.Stars++;
+            else c.Holes++;
+            return c;
+        }
+
+        /// <summary>Dung hợp: viên sẽ ra (cùng loại, cấp trên) khi lưới có đá; null khi trống.</summary>
+        public ItemStack? FuseResult
+        {
+            get
+            {
+                SmithPlaced? first = Grid.Find(p => p.Role == SmithRole.Stone);
+                if (!IsGemFuse || first == null) return null;
+                bool locked = Grid.Exists(p => p.Role == SmithRole.Stone && p.Item.Locked);
+                return new ItemStack { ItemId = first.Item.ItemId, Quantity = 1, Plus = first.Item.Plus + 1, Locked = locked };
             }
         }
 
@@ -475,7 +572,7 @@ namespace Games.Core.Smith
             };
             MainFlash = TargetFlash = (-1, -1);
             List<SmithPlaced>? kept = _rules.KeepsPlaced(r) ? Grid.FindAll(p => p.Role != SmithRole.Received) : null;
-            AsksAfterResult = kept != null && kept.Count > 0;
+            AsksAfterResult = kept != null && kept.Count > 0 || _rules.AsksAfterResult;
             if (AsksAfterResult) _afterResultQuotes++;
             if (_refill != null) _refill.Armed = true;
             Grid.Clear();
@@ -501,6 +598,7 @@ namespace Games.Core.Smith
         /// <summary>
         /// Kết quả vừa rồi để các món lại trong cửa sổ (Khai Linh, Tẩy cánh / cải trang thành công, project đặt): bấm Kết hợp tiếp mà
         /// không phải đặt lại món và vật phẩm. Cửa sổ gửi ngay một lần hỏi giá; lần đó sẵn sàng thì giữ lời "thành công", không thì thêm lời của server bên dưới.
+        /// Chế Tạo Bảo Thạch không đặt món nhưng cũng hỏi lại (nguyên liệu trong túi đã đổi).
         /// </summary>
         public bool AsksAfterResult { get; private set; }
 

@@ -1,6 +1,7 @@
 using System;
 using Games.Core.Common;
 using Games.Core.Items;
+using Games.Core.Smith;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -48,7 +49,7 @@ namespace Games.UI.Screens
             RectTransform c = UiKit.Node(f, "Content", SellSpec.PadX, SellSpec.PadTop, SellSpec.ContentW, contentH);
             EmptySlot(c, "Slot", 0, y1, SellSpec.ItemSize);
             ItemSlot(c, "Item", it, 0, y1, SellSpec.ItemSize, null);
-            UiKit.Txt(c, "Name", ItemSlotRules.Title(d?.name ?? it.ItemId.ToString(), it.Plus), TextStyle.Heading(SellSpec.LabelSize, Ink, TextAnchor.MiddleLeft),
+            UiKit.Txt(c, "Name", GemSpec.Title(it.ItemId, d?.name ?? it.ItemId.ToString(), it.Plus), TextStyle.Heading(SellSpec.LabelSize, Ink, TextAnchor.MiddleLeft),
                 SellSpec.ItemSize + SellSpec.ItemGap, y1, SellSpec.NameW, SellSpec.ItemSize);
 
             RectTransform row = UiKit.Node(c, "QuantityRow", 0, y2, SellSpec.ContentW, SellSpec.RowH);

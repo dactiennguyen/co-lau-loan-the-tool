@@ -32,6 +32,15 @@ namespace Games.Core.Items
         public string Named = "";
         public List<KeyValuePair<int, int>> Stats = new List<KeyValuePair<int, int>>();
 
+        /// <summary>Số lỗ đã đục (0 tới <see cref="Smith.GemSpec.MaxHoles"/>), docs/remake/bao-thach-plan.md.</summary>
+        public int Holes;
+
+        /// <summary>Số sao đã nâng (0 tới <see cref="Smith.GemSpec.MaxStars"/>).</summary>
+        public int Stars;
+
+        /// <summary>Đá đã khảm theo thứ tự lỗ; lỗ trống là <see cref="GemSocket.Empty"/>. Ít phần tử hơn <see cref="Holes"/> thì các lỗ sau trống.</summary>
+        public List<GemSocket> Gems = new List<GemSocket>();
+
         /// <summary>Độ bền tối đa của món: của server nếu có, không thì của bảng vật phẩm.</summary>
         public int MaxDurabilityOf(ItemDef? d) => MaxDurability > 0 ? MaxDurability : d?.durability ?? 0;
 
@@ -39,6 +48,7 @@ namespace Games.Core.Items
         {
             var c = (ItemStack)MemberwiseClone();
             c.Stats = new List<KeyValuePair<int, int>>(Stats);
+            c.Gems = new List<GemSocket>(Gems);
             return c;
         }
 

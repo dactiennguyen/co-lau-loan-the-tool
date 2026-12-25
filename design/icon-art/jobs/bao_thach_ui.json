@@ -1,0 +1,10 @@
+{
+ "family": "nho",
+ "key": "magenta",
+ "cells": [
+  {"name": "Sao vàng", "desc": "one plump five-point gold star, exactly as tall as it is wide"},
+  {"name": "Sao trống", "desc": "one plump five-point star, flat grey-blue, dull, exactly as tall as it is wide"},
+  {"name": "Lỗ trống", "desc": "one round empty socket hole seen from the front: dark navy inside, thick gold ring around it, exactly as tall as it is wide"},
+  {"name": "Lỗ chưa đục", "desc": "one round flat grey stone disc with a thin darker grey ring, plain, exactly as tall as it is wide"}
+ ]
+}

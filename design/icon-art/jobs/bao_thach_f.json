@@ -1,0 +1,30 @@
+{
+ "family": "nguyenlieu",
+ "key": "green",
+ "refs": [
+  9,
+  10,
+  174,
+  170,
+  238
+ ],
+ "cells": [
+  {
+   "name": "Bảo Thạch Nội Lực",
+   "desc": "one round violet purple (A46BD8, dark 6A3A9E) cut gemstone. Render it EXACTLY like the first two reference gems in the top row (yellow Kim Thach, pink-red Huyet Thach): a step-cut stone with a big table facet framed by bevel facets; the stone is see-through and alive inside: the table is filled with many irregular, blotchy patches of lighter and darker tones of the gem colour, a warm bright glow in the middle, one broad soft white diagonal reflection band, and the bevel facets each in a different tone. Thick outline in a dark shade of the gem colour. Held by four small gold claw prongs (F7C243, light F7DF79, dark DB903A) gripping the rim; nothing else"
+  },
+  {
+   "name": "Bảo Thạch Sinh Lực",
+   "desc": "one heart-shaped rose pink (F07AA0, dark C2456E) cut gemstone. Render it EXACTLY like the first two reference gems in the top row (yellow Kim Thach, pink-red Huyet Thach): a step-cut stone with a big table facet framed by bevel facets; the stone is see-through and alive inside: the table is filled with many irregular, blotchy patches of lighter and darker tones of the gem colour, a warm bright glow in the middle, one broad soft white diagonal reflection band, and the bevel facets each in a different tone. Thick outline in a dark shade of the gem colour. Held by four small gold claw prongs (F7C243, light F7DF79, dark DB903A) gripping the rim; nothing else"
+  },
+  {
+   "name": "Bảo Thạch Chí Mạng",
+   "desc": "one four-point star-shaped MOSTLY BLACK onyx (2A1A1E, 3A1418) with only a small full red (D5413A) burning core in the very middle cut gemstone. Render it EXACTLY like the first two reference gems in the top row (yellow Kim Thach, pink-red Huyet Thach): a step-cut stone with a big table facet framed by bevel facets; the stone is see-through and alive inside: the table is filled with many irregular, blotchy patches of lighter and darker tones of the gem colour, a warm bright glow in the middle, one broad soft white diagonal reflection band, and the bevel facets each in a different tone. Thick outline in a dark shade of the gem colour. Held by four small gold claw prongs (F7C243, light F7DF79, dark DB903A) gripping the rim; nothing else"
+  },
+  {
+   "name": "Bảo Thạch Chính Xác",
+   "desc": "one triangle-cut clean white clear diamond (F2F6FA, cool grey DBE7EE, 8F9AA7) with faint pale blue tones cut gemstone. Render it EXACTLY like the first two reference gems in the top row (yellow Kim Thach, pink-red Huyet Thach): a step-cut stone with a big table facet framed by bevel facets; the stone is see-through and alive inside: the table is filled with many irregular, blotchy patches of lighter and darker tones of the gem colour, a warm bright glow in the middle, one broad soft white diagonal reflection band, and the bevel facets each in a different tone. Thick outline in a dark shade of the gem colour. Held by four small gold claw prongs (F7C243, light F7DF79, dark DB903A) gripping the rim; nothing else"
+  }
+ ],
+ "from": "bao_thach_d run 4: the stones are kept, only the gold claws are added (edit of raw/bao_thach_d/out_4.png)"
+}

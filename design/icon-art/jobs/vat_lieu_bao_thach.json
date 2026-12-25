@@ -1,0 +1,10 @@
+{
+ "family": "vatpham",
+ "key": "magenta",
+ "cells": [
+  {"name": "Búa Đục Lỗ", "desc": "a small steel blue punch chisel standing upright with a short wooden mallet leaning on it, iron grey bands"},
+  {"name": "Búa Đục Lỗ Đặc Biệt", "desc": "a small gold punch chisel standing upright with a short red-lacquered mallet leaning on it, the chisel tip is a little red gem"},
+  {"name": "Bụi Sao", "desc": "a small open cloth pouch, paper beige, spilling a heap of gold star-shaped grains"},
+  {"name": "Đá Tăng Sao", "desc": "one thick five-point star-shaped gold crystal standing on a small grey rock base"}
+ ]
+}

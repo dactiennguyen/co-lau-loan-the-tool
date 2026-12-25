@@ -4,6 +4,7 @@ using Games.Core.Art;
 using Games.Core.Common;
 using Games.Core.Items;
 using Games.Core.Open;
+using Games.Core.Smith;
 using Games.Core.Text;
 using Games.UI.Specs;
 using UnityEngine;
@@ -58,7 +59,7 @@ namespace Games.UI.Screens
                 nx = InfoSpec.ElementNameX;
             }
             bool quality = ItemSlotRules.HasQuality(d.type, it.Quality);
-            string title = ItemSlotRules.Title(it.Named.Length > 0 ? it.Named : d.name, it.Plus);
+            string title = GemSpec.Title(it.ItemId, it.Named.Length > 0 ? it.Named : d.name, it.Plus);
             UiKit.Txt(b, "Name", title, TextStyle.Body(InfoSpec.NameSize, quality ? QualityOf(it.Quality) : Ink, TextAnchor.MiddleLeft), nx, nameTop, iw - nx - left, nameH);
             Image sep = UiKit.Image("Line", b, SqbPale);
             sep.raycastTarget = false;
@@ -96,7 +97,9 @@ namespace Games.UI.Screens
             }
             // Chỉ món của mình: server không gửi hạn cải trang của người khác, của món trên chợ, trong thư.
             else if (s.Items.CostumeToggle && owner == null && (wornKind >= 0 || bagSlot >= 0 || stashSlot >= 0) && d.type == CostumeSpec.ItemType) Line("Term", L.T("item.info.term_forever"), SqbTeal);
+            // Chỉ số trước (quan trọng nhất), rồi sao và bảo thạch chung một dòng.
             foreach (KeyValuePair<int, int> st in it.Stats) Line("Stat", Items.StatText(st.Key, st.Value), StatInk);
+            if (it.Stars > 0 || it.Holes > 0) cy = StarGemLine(b, it, left, cy, iw);
             List<SetLine> sets = bonus != null ? ItemSets.FromBonus(bonus) : ItemSets.Lines(it, owner != null ? owner.Equipped : s.Items.Equipped, c?.element ?? 0, s.Items.GearSets, Items);
             foreach (SetLine set in sets) Line("Set", set.Text, set.Active ? SqbTeal : SqbGray);
             if (d.description.Length > 0)
@@ -213,6 +216,55 @@ namespace Games.UI.Screens
             if (custom != null) buttons = custom;
             ButtonRow(f, w, InfoSpec.IY + ih + InfoSpec.ButtonsTop, buttons);
             AskBonus(popup, it, d, wornKind, bagSlot, stashSlot, custom, bonus);
+        }
+
+        /// <summary>
+        /// Sao và bảo thạch gọn trong một dòng dưới các dòng chỉ số (chỉ số là phần quan trọng, phải thấy không cần cuộn):
+        /// "★ 6/10", rồi "Bảo thạch:" và ảnh từng lỗ (viên đá có số cấp ở góc, lỗ trống là vòng: số ảnh là số lỗ, nên không ghi thêm
+        /// "n/lỗ"; 10 sao + 6 lỗ vừa một dòng ở khung ngang). Không đủ chỗ thì phần bảo thạch
+        /// xuống dòng. Chạm một ô hiện tên viên đá (hay "Lỗ trống") bằng thông báo. Trả về tâm dòng kế tiếp.
+        /// </summary>
+        float StarGemLine(RectTransform b, ItemStack it, float left, float cy, float iw)
+        {
+            const float row = HudGemSpec.Info.Row, star = HudGemSpec.Info.Star, icon = HudGemSpec.Info.Icon;
+            float right = iw - left, top = cy - InfoSpec.Step / 2, x = left;
+            Text Label(string name, string text, Color color, float size = InfoSpec.LineSize)
+            {
+                Text t = UiKit.Txt(b, name, text, TextStyle.Body(size, color, TextAnchor.MiddleLeft), 0, 0, right - left, row);
+                t.raycastTarget = false;
+                return t;
+            }
+            if (it.Stars > 0)
+            {
+                UiKit.Img(b, "Star", HudGemSpec.StarOn, x, top + (row - star) / 2, star, star).raycastTarget = false;
+                x += star + HudGemSpec.Info.StarGap;
+                Text stars = Label("Stars", L.F("item.info.stars", ("n", it.Stars), ("max", GemSpec.MaxStars)), AmberInk, HudGemSpec.Info.StarText);
+                float w = TextWidth(stars);
+                UiKit.Put(stars.rectTransform, x, top, w + HudGemSpec.Info.LabelSlack, row);
+                x += w + HudGemSpec.Info.GroupGap;
+            }
+            if (it.Holes > 0)
+            {
+                Text gems = Label("Gems", L.T("item.info.gems"), Ink);
+                float w = TextWidth(gems), need = w + HudGemSpec.Info.IconGap + it.Holes * HudGemSpec.Info.IconStep;
+                if (x > left && x + need > right)
+                {
+                    cy += row;
+                    (top, x) = (cy - InfoSpec.Step / 2, left);
+                }
+                UiKit.Put(gems.rectTransform, x, top, w + HudGemSpec.Info.LabelSlack, row);
+                x += w + HudGemSpec.Info.IconGap;
+                for (int i = 0; i < it.Holes; i++, x += HudGemSpec.Info.IconStep)
+                {
+                    GemSocket g = GemSpec.At(it, i);
+                    string name = g.Filled ? L.F("item.info.gem_title", ("name", Items.Get(GemSpec.ItemOf(g.Kind))?.name ?? GemSpec.KindName(g.Kind)), ("level", g.Level))
+                        : L.T("item.info.gem_empty");
+                    float y = top + (row - icon) / 2;
+                    if (g.Filled) ItemSlot(b, "GemIcon " + i, SmithWindow.GemIcon(g, it.Locked), x, y, icon, () => HudToast(name));
+                    else UiKit.Click(UiKit.Img(b, "GemIcon " + i, HudGemSpec.HoleOpen, x, y, icon, icon), () => HudToast(name));
+                }
+            }
+            return cy + row;
         }
 
         /// <summary>

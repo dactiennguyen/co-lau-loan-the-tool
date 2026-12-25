@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Games.Core.Art;
 using Games.Core.Common;
 using Games.Core.Items;
 using Games.Core.Mail;
 using Games.Core.Market;
+using Games.Core.Smith;
 using Games.Core.Text;
 using Games.UI.Specs;
 using UnityEngine;
@@ -303,7 +305,8 @@ namespace Games.UI.Screens
 
         /// <summary>
         /// Ô túi lúc bấm Rao bán (<paramref name="now"/>) còn là món đã chọn lúc mở hộp (<paramref name="chosen"/>) và còn đủ số muốn bán.
-        /// Online mỗi gói túi dựng lại ItemStack nên không so tham chiếu (như SmithPut) mà so món: mã, cấp cộng, phẩm, hệ, khoá, chỉ số.
+        /// Online mỗi gói túi dựng lại ItemStack nên không so tham chiếu (như SmithPut) mà so món: mã, cấp cộng, phẩm, hệ, khoá, chỉ số,
+        /// lỗ, sao và đá đã khảm.
         /// </summary>
         internal static bool SameSellItem(ItemStack chosen, ItemStack now, int quantity)
         {
@@ -312,7 +315,7 @@ namespace Games.UI.Screens
                 || now.Locked != chosen.Locked || now.Quantity < quantity || now.Stats.Count != chosen.Stats.Count) return false;
             for (int i = 0; i < now.Stats.Count; i++)
                 if (now.Stats[i].Key != chosen.Stats[i].Key || now.Stats[i].Value != chosen.Stats[i].Value) return false;
-            return true;
+            return now.Holes == chosen.Holes && now.Stars == chosen.Stars && now.Gems.SequenceEqual(chosen.Gems);
         }
 
         /// <summary>Khoảng giá của tiền <paramref name="currency"/> theo luật server (<see cref="MarketState"/>); max 0 = chưa biết.</summary>
@@ -384,7 +387,7 @@ namespace Games.UI.Screens
 
             EmptySlot(c, "Slot", 0, y1, SellSpec.ItemSize);
             ItemSlot(c, "Item", it, 0, y1, SellSpec.ItemSize, null);
-            UiKit.Txt(c, "Name", ItemSlotRules.Title(d?.name ?? it.ItemId.ToString(), it.Plus), TextStyle.Heading(SellSpec.LabelSize, Ink, TextAnchor.MiddleLeft),
+            UiKit.Txt(c, "Name", GemSpec.Title(it.ItemId, d?.name ?? it.ItemId.ToString(), it.Plus), TextStyle.Heading(SellSpec.LabelSize, Ink, TextAnchor.MiddleLeft),
                 SellSpec.ItemSize + SellSpec.ItemGap, y1, SellSpec.NameW, SellSpec.ItemSize);
 
             RectTransform row = UiKit.Node(c, "QuantityRow", 0, y2, SellSpec.ContentW, SellSpec.RowH);
@@ -515,7 +518,7 @@ namespace Games.UI.Screens
                 nx += es;
             }
             bool quality = ItemSlotRules.HasQuality(d.type, it.Quality);
-            Text name = UiKit.Txt(b, "Name", ItemSlotRules.Title(string.IsNullOrEmpty(it.Name) ? d.name : it.Name, it.Plus), TextStyle.Body(MarketSpec.Detail.NameSize, quality ? QualityOf(it.Quality) : Ink, TextAnchor.UpperLeft).Wrapped(), left + nx, left, cw - nx, cell);
+            Text name = UiKit.Txt(b, "Name", GemSpec.Title(it.ItemId, string.IsNullOrEmpty(it.Name) ? d.name : it.Name, it.Plus), TextStyle.Body(MarketSpec.Detail.NameSize, quality ? QualityOf(it.Quality) : Ink, TextAnchor.UpperLeft).Wrapped(), left + nx, left, cw - nx, cell);
             int nameLines = WrappedLines(name, cw - nx);
             float nameH = nameLines * MarketSpec.Detail.NameLine;
             UiKit.Put(name.rectTransform, left + nx, left + (int)(cell - nameH) / 2, cw - nx, nameH);
@@ -613,8 +616,8 @@ namespace Games.UI.Screens
                 Image row = Card(rows, "Item " + i, HudCommonSpec.RowCard, i % cols == 0 ? _marketGeo.LeftX : _marketGeo.RightX,
                     MarketSpec.List.Top + MarketSpec.List.Step * (i / cols), _marketGeo.CardW, MarketSpec.List.CardH);
                 ItemCell(row.transform, "Cell", it.Icon, it.Name, it.Quantity, Items.Get(it.ItemId)?.Stackable ?? false, false, MarketSpec.List.CellX,
-                    MarketSpec.List.CellY, MarketSpec.List.CellSize, it.Plus, SlotFx.Phase(it.Uuid, it));
-                UiKit.Txt(row.transform, "Name", ItemSlotRules.Title(it.Name, it.Plus), TextStyle.Body(MarketSpec.List.TextSize, Ink, TextAnchor.MiddleLeft), MarketSpec.List.Name);
+                    MarketSpec.List.CellY, MarketSpec.List.CellSize, GemSpec.UpgradePlus(it.ItemId, it.Plus), SlotFx.Phase(it.Uuid, it));
+                UiKit.Txt(row.transform, "Name", GemSpec.Title(it.ItemId, it.Name, it.Plus), TextStyle.Body(MarketSpec.List.TextSize, Ink, TextAnchor.MiddleLeft), MarketSpec.List.Name);
                 Text price = UiKit.Txt(row.transform, "Price", L.F("market.list.price", ("price", Dots(it.Price))), TextStyle.Body(MarketSpec.List.TextSize, GdxRed, TextAnchor.MiddleLeft),
                     MarketSpec.List.Price);
                 float coinX = MarketSpec.List.Price.x + TextWidth(price) + MarketSpec.List.XuGap;

@@ -370,6 +370,8 @@ namespace Games.EditorTools
                     return await AttackAt(app, auth, attackName);
                 case var wfxName when wfxName.StartsWith("wfx"):
                     return await WfxAt(app, auth, wfxName);
+                case var gemName when IsGemScreen(gemName):
+                    return await GemAt(app, auth, gemName);
                 case var smithName when IsSmithScreen(smithName):
                     return await SmithAt(app, auth, smithName);
                 case var craftName when IsCraftScreen(craftName):

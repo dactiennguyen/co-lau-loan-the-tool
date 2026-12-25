@@ -24,6 +24,13 @@ namespace Games.Core.Smith
         CharmMerge = 9,
         /// <summary>Chế tạo → Tẩy cánh, cải trang (gói SmithGearWash 124).</summary>
         GearWash = 10,
+        /// <summary>Bảo thạch (docs/remake/bao-thach-plan.md): Đục lỗ, Nâng sao, Khảm, Tháo, Chế Tạo Bảo Thạch, Dung hợp. Chưa có gói server.</summary>
+        Socket = 11,
+        StarUp = 12,
+        Inlay = 13,
+        Unsocket = 14,
+        GemCraft = 15,
+        GemFuse = 16,
     }
 
     /// <summary>
@@ -49,8 +56,17 @@ namespace Games.Core.Smith
         public List<int> Slots = new List<int>();
         /// <summary>Tẩy Linh có Định Linh Phù: vị trí dòng giữ lại trong <see cref="SmithQuote.Choices"/> (−1: chưa chọn, không gửi).</summary>
         public int Keep = -1;
+        /// <summary>Tháo bảo thạch: lỗ cần tháo (0…).</summary>
+        public int Hole = -1;
+        /// <summary>Chế Tạo Bảo Thạch: cấp đá muốn chế.</summary>
+        public int Level;
+        /// <summary>Chế Tạo Bảo Thạch: dùng nguyên liệu khoá (ra đá khoá) hay chỉ nguyên liệu không khoá (ra đá không khoá).</summary>
+        public bool UseLocked;
 
-        public int Opcode => Job switch
+        /// <summary>Việc của bảo thạch: chưa có gói server (<see cref="Opcode"/> là −1, <see cref="RemoteSmith.Send"/> không gửi).</summary>
+        public bool IsGemJob => Job >= SmithJob.Socket && Job <= SmithJob.GemFuse;
+
+        public int Opcode => IsGemJob ? -1 : Job switch
         {
             SmithJob.Upgrade => Opcodes.C2S.SmithUpgrade,
             SmithJob.Fuse => Opcodes.C2S.SmithFuse,

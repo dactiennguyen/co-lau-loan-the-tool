@@ -1,0 +1,38 @@
+{
+ "family": "nguyenlieu",
+ "key": "magenta",
+ "refs": [
+  9,
+  10,
+  174,
+  170,
+  238
+ ],
+ "cells": [
+  {
+   "name": "Bảo Thạch Cường Lực",
+   "desc": "one thick hexagon-shaped full red (D5413A, dark 942629) cut gemstone. Render it EXACTLY like the first two reference gems in the top row (yellow Kim Thach, pink-red Huyet Thach): a step-cut stone with a big table facet framed by bevel facets; the stone is see-through and alive inside: the table is filled with many irregular, blotchy patches of lighter and darker tones of the gem colour, a warm bright glow in the middle, one broad soft white diagonal reflection band, and the bevel facets each in a different tone. Thick outline in a dark shade of the gem colour. Held by four small gold claw prongs (F7C243, light F7DF79, dark DB903A) gripping the rim; nothing else"
+  },
+  {
+   "name": "Bảo Thạch Thể Lực",
+   "desc": "one oval warm orange (F08A3A, dark B4521E) cut gemstone. Render it EXACTLY like the first two reference gems in the top row (yellow Kim Thach, pink-red Huyet Thach): a step-cut stone with a big table facet framed by bevel facets; the stone is see-through and alive inside: the table is filled with many irregular, blotchy patches of lighter and darker tones of the gem colour, a warm bright glow in the middle, one broad soft white diagonal reflection band, and the bevel facets each in a different tone. Thick outline in a dark shade of the gem colour. Held by four small gold claw prongs (F7C243, light F7DF79, dark DB903A) gripping the rim; nothing else"
+  },
+  {
+   "name": "Bảo Thạch Tấn Công",
+   "desc": "one kite-shaped, pointed like a spear tip, gold yellow (F7C243, light F7DF79, dark DB903A) cut gemstone. Render it EXACTLY like the first two reference gems in the top row (yellow Kim Thach, pink-red Huyet Thach): a step-cut stone with a big table facet framed by bevel facets; the stone is see-through and alive inside: the table is filled with many irregular, blotchy patches of lighter and darker tones of the gem colour, a warm bright glow in the middle, one broad soft white diagonal reflection band, and the bevel facets each in a different tone. Thick outline in a dark shade of the gem colour. Held by four small gold claw prongs (F7C243, light F7DF79, dark DB903A) gripping the rim; nothing else"
+  },
+  {
+   "name": "Bảo Thạch Phòng Thủ",
+   "desc": "one shield-shaped steel blue (67A9DC, dark 3F75C2) cut gemstone. Render it EXACTLY like the first two reference gems in the top row (yellow Kim Thach, pink-red Huyet Thach): a step-cut stone with a big table facet framed by bevel facets; the stone is see-through and alive inside: the table is filled with many irregular, blotchy patches of lighter and darker tones of the gem colour, a warm bright glow in the middle, one broad soft white diagonal reflection band, and the bevel facets each in a different tone. Thick outline in a dark shade of the gem colour. Held by four small gold claw prongs (F7C243, light F7DF79, dark DB903A) gripping the rim; nothing else"
+  },
+  {
+   "name": "Bảo Thạch Thân Pháp",
+   "desc": "one long leaf-shaped (marquise) leaf green (8AD647, dark 4DA443) cut gemstone. Render it EXACTLY like the first two reference gems in the top row (yellow Kim Thach, pink-red Huyet Thach): a step-cut stone with a big table facet framed by bevel facets; the stone is see-through and alive inside: the table is filled with many irregular, blotchy patches of lighter and darker tones of the gem colour, a warm bright glow in the middle, one broad soft white diagonal reflection band, and the bevel facets each in a different tone. Thick outline in a dark shade of the gem colour. Held by four small gold claw prongs (F7C243, light F7DF79, dark DB903A) gripping the rim; nothing else"
+  },
+  {
+   "name": "Bảo Thạch Né Tránh",
+   "desc": "one teardrop-shaped sea green (5CC7B0, dark 2E8A7A) cut gemstone. Render it EXACTLY like the first two reference gems in the top row (yellow Kim Thach, pink-red Huyet Thach): a step-cut stone with a big table facet framed by bevel facets; the stone is see-through and alive inside: the table is filled with many irregular, blotchy patches of lighter and darker tones of the gem colour, a warm bright glow in the middle, one broad soft white diagonal reflection band, and the bevel facets each in a different tone. Thick outline in a dark shade of the gem colour. Held by four small gold claw prongs (F7C243, light F7DF79, dark DB903A) gripping the rim; nothing else"
+  }
+ ],
+ "from": "bao_thach_c run 4: the stones are kept, only the gold claws are added (edit of raw/bao_thach_c/out_4.png)"
+}

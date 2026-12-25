@@ -20,7 +20,7 @@ namespace Games.UI.Screens
     /// của game gốc 1.1.2 (captures/evidence-smith-0212/README.md). Trạng thái ở <see cref="SmithBench"/>; mỗi lần đặt / bỏ
     /// món thì hỏi giá Pháp sư (<see cref="ISmithService"/>: server hay nguồn giả Offline).
     /// </summary>
-    sealed class SmithWindow : HudWindowBase
+    sealed partial class SmithWindow : HudWindowBase
     {
         const string SmithName = "Smith";
 
@@ -178,9 +178,10 @@ namespace Games.UI.Screens
             UiKit.Txt(plate.transform, "Title", b.Title, TextStyle.Heading(HudFrameSpec.Dialog.TitleSize, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline), 0, 0, plateW, plateH);
             UiKit.Click(UiKit.Img(f, "Close", HudFrameSpec.Dialog.Close, g.Close), CloseSmith);
             Tab(f, b.TabLabel, _smithTab == 0, g.Tab0, () => SmithTab(0));
-            Tab(f, SmithSpec.TabBag, _smithTab == 1, g.Tab1, () => SmithTab(1));
+            if (!b.IsGemCraft) Tab(f, SmithSpec.TabBag, _smithTab == 1, g.Tab1, () => SmithTab(1)); // Chế Tạo Bảo Thạch lấy đá trong túi, không đặt món
             RectTransform stack = UiKit.Node(f, "Stack", g.Stack);
             if (_smithTab == 1) SmithBag(stack, g);
+            else if (GemContent(stack, g)) { }
             else if (b.IsCharmMerge) SmithCharms(stack, g);
             else if (b.IsGrid) SmithFuse(stack, g);
             else SmithUpgrade(stack, g);
