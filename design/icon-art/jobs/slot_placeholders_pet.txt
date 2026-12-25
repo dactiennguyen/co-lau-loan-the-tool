@@ -1,0 +1,19 @@
+Use the image generation tool in EDIT mode on in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it). Landscape 3:2 picture.
+
+in.png is a sheet of a 2D mobile RPG's equipment icons on a grid of 3 columns and 2 rows: the top row has 3 finished icons (a conical hat, an outfit, a ring); the bottom row is empty. Keep the top row exactly as it is.
+
+In the 3 empty cells of the bottom row draw 3 different versions of the icon for the PET slot, in exactly the same hand, outline, colours, shading and amount of detail as the top row, same scale. It is a symbol for "pet", an original little creature, NOT a bat and not any real animal:
+1. a round chibi imp: a plump round body that is mostly head, big friendly eyes, two tiny horns, small leathery wings, a thin curled tail with a heart-shaped tip, little feet; soft lilac-grey with cream belly
+2. a small fluffy spirit puff: a round ball of soft fur, big eyes, two pointed ear tufts, a fluffy tail curling beside it, tiny paws; cream white with a light brown back
+3. a little baby beast sitting: round head, big eyes, rounded ears, a short mane tuft on top, stubby paws in front, a short fluffy tail; warm orange with cream muzzle and belly
+
+STYLE: exactly the hand of in.png: an icon drawn and coloured by a human illustrator. One smooth, even, brown-black outline (#180E11) around the object, about 1/30 of its width; a few softer dark-brown inner lines where parts meet. Soft painted shading: a gentle change from light to shadow on every part, the shadow is a deeper, slightly different hue of the same colour, not grey and not brown.
+
+COLOURS, this matters most. Mix them like gouache paint, fresh but natural, from the palette of in.png: full red #D5413A with shadow #942629; warm gold #F7C243, light #F7DF79, shadow #DB903A; clean cool white #F2F6FA, #DBE7EE with blue-grey shadow #8F9AA7; wood brown #AF6E45, #7B4430, #4B2721; parchment cream #F5E4C3, #E2B891; iron grey #8F9AA7, #404151; dusty steel blue #67A9DC, #3F75C2; leaf green #4DA443, #8AD647 in small areas.
+- at most 3 of these colour groups in one icon, one of them covers more than half; next to it a quiet part (white, iron, paper, wood, fur) lets the strong colour speak;
+- neutral daylight: white things are truly white and steel is blue-grey; NO yellow, sepia or brown cast over the picture, not everything tan;
+- this is the look to AVOID, people call it "AI-made": neon or electric colours, cyan glow, royal blue or indigo, orange next to bright blue, lemon-yellow plastic gold, white glossy stripes and mirror shine, rim light, glowing edges, purple shadows, everything equally bright, perfect vector-sticker smoothness.
+
+IT MUST READ IN THE GAME AT ABOUT 55 PIXELS WIDE: big clear shapes, the whole creature visible, facing the viewer, cute but drawn by hand, eyes with one small highlight; no glow, no halo, no ground shadow, no text, no card, no frame.
+
+Each creature centred in its cell, about 75 % of the cell, never touching another cell. The background is flat magenta #FF00FF everywhere outside the icons and in every gap. Nothing in the icons has that colour.
