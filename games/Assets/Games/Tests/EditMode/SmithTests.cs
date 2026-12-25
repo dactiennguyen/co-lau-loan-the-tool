@@ -679,7 +679,10 @@ namespace Games.Tests
             Assert.IsNull(SmithMenu.ModeOf("Nâng cấp"));
             Assert.IsNull(SmithMenu.ModeOf("Chế tạo cánh"));
             Assert.AreEqual(SmithMode.CharmMerge, SmithMenu.ModeOf("Ghép bùa"));
-            Assert.AreEqual(5, SmithNpcMenu.Root.Count); // Nâng cấp, Luyện đá, Ghép bùa, Tách đá, Chế tạo
+            Assert.AreEqual(6, SmithNpcMenu.Root.Count); // Nâng cấp, Luyện đá, Ghép bùa, Tách đá, Bảo thạch, Chế tạo
+            IReadOnlyList<NpcRow> gems = SmithNpcMenu.Sub(SmithNpcMenu.Root[4].Id);
+            Assert.AreEqual(5, gems.Count);
+            Assert.AreEqual(SmithMode.Inlay, SmithMenu.ModeOf(SmithMenu.LabelOf(gems, gems[1].Id)));
             Assert.AreEqual("Ghép bùa", SmithNpcMenu.Root[2].Label);
             IReadOnlyList<NpcRow> up = SmithNpcMenu.Sub(SmithNpcMenu.Root[0].Id);
             Assert.AreEqual(3, up.Count);

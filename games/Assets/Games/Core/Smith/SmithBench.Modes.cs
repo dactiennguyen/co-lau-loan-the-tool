@@ -38,10 +38,29 @@ namespace Games.Core.Smith
             /// <summary><see cref="SmithBench.AsksWhenEmpty"/>.</summary>
             public virtual bool AsksWhenEmpty => false;
             public virtual string TabLabel => SmithSpec.TabFuse;
+            /// <summary>Chữ nút Bắt đầu riêng của cửa sổ; null: "Bắt đầu" (lưới: chữ của Luyện đá).</summary>
+            public virtual string? StartText => null;
+            /// <summary>
+            /// Báo giá cũ hết hiệu lực khi món đặt hay lựa chọn đổi (đặt, bỏ ra, đổi cấp hay loại nguyên liệu): nút Bắt đầu tắt tới lần báo giá
+            /// sau. Các cửa sổ bảo thạch như vậy vì số búa, số viên, cấp đá làm đổi phí và tỉ lệ.
+            /// </summary>
+            public virtual bool RequotesOnChange => false;
             public virtual bool WantsPreviewAfterResult => false;
+
+            /// <summary>Món đặt từng cái và cộng dồn từ một chồng (ngoài đá, bùa): búa, vật phẩm nâng sao, bảo thạch của Dung hợp.</summary>
+            public virtual bool ByUnit(int itemId) => false;
+
+            /// <summary><see cref="SmithBench.StartLit"/>.</summary>
+            public virtual bool Lit(SmithBench b) => b.IsGrid ? b.GridUnits > 0 : b.Main != null && b.Ready;
+
+            /// <summary>Bấm Bắt đầu khi chưa có gì để làm (<see cref="SmithError.NothingPlaced"/>).</summary>
+            public virtual bool Nothing(SmithBench b) => b.IsGrid ? b.GridUnits == 0 : b.Main == null;
 
             /// <summary>Các món đã đặt ở lại cửa sổ sau kết quả <paramref name="r"/> (<see cref="SmithBench.AsksAfterResult"/>).</summary>
             public virtual bool KeepsPlaced(SmithResult r) => false;
+
+            /// <summary>Cửa sổ không đặt món mà vẫn hỏi lại sau một kết quả (Chế Tạo Bảo Thạch: còn đủ nguyên liệu thì nút sáng lại).</summary>
+            public virtual bool AsksAfterResult => false;
 
             /// <summary>Món đang đặt theo ô túi khi túi đổi (<see cref="SmithBench.SyncPlaced"/>).</summary>
             public virtual bool SyncsPlaced => false;
@@ -73,6 +92,11 @@ namespace Games.Core.Smith
                 SmithMode.SpiritRelease => new SpiritRules(mode, SmithJob.SpiritRelease, Window.SpiritRelease, Window.SpiritReleasePrompt,
                     SmithSpec.SpiritReleaseSlots),
                 SmithMode.GearWash => new GearWashRules(mode, SmithJob.GearWash, Window.GearWash, Window.GearWashPrompt, SmithSpec.GearWashSlots),
+                SmithMode.Socket => new GearStepRules(mode, SmithJob.Socket, Window.Socket, Window.SocketPrompt),
+                SmithMode.StarUp => new GearStepRules(mode, SmithJob.StarUp, Window.StarUp, Window.StarUpPrompt),
+                SmithMode.Inlay => new InlayRules(mode),
+                SmithMode.GemCraft => new GemCraftRules(mode),
+                SmithMode.GemFuse => new GemFuseRules(mode),
                 _ => new UpgradeRules(mode, SmithJob.Upgrade, Window.Upgrade, Window.UpgradePrompt),
             };
         }
@@ -380,6 +404,179 @@ namespace Games.Core.Smith
             {
                 base.TakeResult(b, r, stack);
                 if (!string.IsNullOrEmpty(r.Text)) b.Text = (r.Success ? "|2|" : "|1|") + r.Text;
+                return 0;
+            }
+        }
+        /// <summary>Lời kết quả: lời server gửi kèm SmithResult, không có thì lời viết sẵn.</summary>
+        static string ResultText(SmithResult r, string ok, string fail) => !string.IsNullOrEmpty(r.Text) ? r.Text : r.Success ? ok : fail;
+
+        /// <summary>
+        /// Đục lỗ, Nâng sao (docs/remake/bao-thach-plan.md): ô trái là trang bị (6 ô và cánh), lưới là Búa Đục Lỗ / Búa Đục Lỗ Đặc Biệt hay vật
+        /// phẩm nâng sao, ô phải là món sau một lần. Số búa, phí, tỉ lệ do server trả ở lời hỏi giá.
+        /// </summary>
+        sealed class GearStepRules : WindowRules
+        {
+            public GearStepRules(SmithMode mode, SmithJob job, string title, string prompt) : base(mode, job, title, prompt, SmithSpec.GearStepSlots)
+            {
+            }
+
+            bool Stars => Mode == SmithMode.StarUp;
+
+            public override string TabLabel => Stars ? SmithSpec.TabStarUp : SmithSpec.TabSocket;
+            public override bool RequotesOnChange => true;
+
+            bool Material(int id) => Stars ? id == GemSpec.StarDust : GemSpec.IsHammer(id);
+
+            bool Maxed(ItemStack it) => Stars ? it.Stars >= GemSpec.MaxStars : it.Holes >= GemSpec.MaxHoles;
+
+            public override bool ByUnit(int itemId) => Material(itemId);
+
+            public override bool Accepts(SmithBench b, ItemStack bag) => b.IsGemGear(bag) ? !Maxed(bag) : Material(bag.ItemId);
+
+            public override SmithError Put(SmithBench b, int slot, ItemStack bag, int qty)
+            {
+                SmithError error = b.PrepareGridPut(slot, bag);
+                if (error != SmithError.None) return error;
+                if (b.IsGemGear(bag))
+                {
+                    if (Maxed(bag)) return Stars ? SmithError.StarsFull : SmithError.HolesFull;
+                    b.Main = Unit(slot, bag, 1, SmithRole.Stone);
+                    b.Preview = null;
+                    return SmithError.None;
+                }
+                return Material(bag.ItemId) ? b.PutStones(slot, bag, qty, SmithError.GridFull) : SmithError.NotSuitable;
+            }
+
+            public override int TakeResult(SmithBench b, SmithResult r, Func<ItemRow, ItemStack> stack)
+            {
+                b.Ready = false;
+                b.Text = Stars ? ResultText(r, SmithSpec.StarUpOk, SmithSpec.StarUpFail) : ResultText(r, SmithSpec.SocketOk, SmithSpec.SocketFail);
+                if (r.Items.Count == 0) return 0;
+                b.Main = new SmithPlaced { Slot = r.Items[0].Slot, Item = stack(r.Items[0]), Role = SmithRole.Stone };
+                return 1;
+            }
+        }
+
+        /// <summary>
+        /// Khảm bảo thạch: ô trái là trang bị đã đục lỗ, ô phải là một viên đá (không trùng loại với viên đã khảm, còn lỗ trống). Bắt đầu khảm
+        /// vào lỗ trống đầu tiên; chạm viên đã khảm để tháo (<see cref="SmithBench.UnsocketRequest"/>, tốn Kim theo cấp đá).
+        /// </summary>
+        sealed class InlayRules : WindowRules
+        {
+            public InlayRules(SmithMode mode) : base(mode, SmithJob.Inlay, Window.Inlay, Window.InlayPrompt, 1)
+            {
+            }
+
+            public override string TabLabel => SmithSpec.TabInlay;
+            public override bool RequotesOnChange => true;
+            /// <summary>Đá đặt từng viên: tab Hành trang vẫn hiện phần còn lại của chồng.</summary>
+            public override bool ByUnit(int itemId) => GemSpec.IsGem(itemId);
+            public override string StartText => SmithSpec.Gem.Inlay;
+            public override bool Lit(SmithBench b) => b.Main != null && b.Target != null && b.Ready;
+            public override bool Nothing(SmithBench b) => b.Main == null || b.Target == null;
+
+            public override bool Accepts(SmithBench b, ItemStack bag) => b.IsGemGear(bag) ? bag.Holes > 0 : GemSpec.IsGem(bag.ItemId);
+
+            public override SmithError Put(SmithBench b, int slot, ItemStack bag, int qty)
+            {
+                SmithError error = b.PrepareGridPut(slot, bag);
+                if (error != SmithError.None) return error;
+                if (b.IsGemGear(bag))
+                {
+                    if (bag.Holes == 0) return SmithError.NoHoles;
+                    b.Main = Unit(slot, bag, 1, SmithRole.Stone);
+                    if (b.Target != null && Refuse(bag, b.Target.Item) != SmithError.None) b.Target = null;
+                    return SmithError.None;
+                }
+                if (!GemSpec.IsGem(bag.ItemId)) return SmithError.NotSuitable;
+                if (b.Main == null) return SmithError.GearFirst;
+                error = Refuse(b.Main.Item, bag);
+                if (error != SmithError.None) return error;
+                b.Target = Unit(slot, bag, 1, SmithRole.Stone);
+                return SmithError.None;
+            }
+
+            /// <summary>Viên <paramref name="gem"/> khảm được vào <paramref name="gear"/> không.</summary>
+            static SmithError Refuse(ItemStack gear, ItemStack gem)
+            {
+                if (GemSpec.FirstFreeHole(gear) < 0) return SmithError.SocketsFull;
+                return GemSpec.HasKind(gear, GemSpec.KindOf(gem.ItemId)) ? SmithError.GemSameKind : SmithError.None;
+            }
+
+            public override int TakeResult(SmithBench b, SmithResult r, Func<ItemRow, ItemStack> stack)
+            {
+                b.Ready = false;
+                b.Text = r.Job == SmithJob.Unsocket ? ResultText(r, SmithSpec.UnsocketOk, SmithSpec.UnsocketFail) : ResultText(r, SmithSpec.InlayOk, SmithSpec.InlayFail);
+                b.Target = null;
+                if (r.Items.Count == 0) return 0;
+                b.Main = new SmithPlaced { Slot = r.Items[0].Slot, Item = stack(r.Items[0]), Role = SmithRole.Stone };
+                return 1;
+            }
+        }
+
+        /// <summary>
+        /// Chế Tạo Bảo Thạch: không đặt món; người chơi chọn cấp và loại nguyên liệu (khoá / không khoá), server trả số Huyết Thạch, Kim Thạch,
+        /// Xu cần và cờ sẵn sàng. Kết quả là một viên ngẫu nhiên trong 10 loại, hiện ở ô kết quả.
+        /// </summary>
+        sealed class GemCraftRules : WindowRules
+        {
+            public GemCraftRules(SmithMode mode) : base(mode, SmithJob.GemCraft, Window.GemCraft, Window.GemCraftPrompt, 0)
+            {
+            }
+
+            public override string TabLabel => SmithSpec.TabGemCraft;
+            public override bool RequotesOnChange => true;
+            public override string StartText => SmithSpec.Gem.Craft;
+            public override bool AsksWhenEmpty => true;
+            public override bool Lit(SmithBench b) => b.Ready;
+            public override bool Nothing(SmithBench b) => false;
+
+            public override bool Accepts(SmithBench b, ItemStack bag) => GemSpec.IsCraftStone(bag.ItemId);
+
+            public override SmithError Put(SmithBench b, int slot, ItemStack bag, int qty) => SmithError.NotSuitable;
+
+            public override bool AsksAfterResult => true;
+
+            public override int TakeResult(SmithBench b, SmithResult r, Func<ItemRow, ItemStack> stack)
+            {
+                b.Text = ResultText(r, SmithSpec.GemCraftOk, SmithSpec.GemCraftFail);
+                b.Ready = false; // nguyên liệu đã trừ: chờ lần hỏi lại sau kết quả
+                return 0;
+            }
+        }
+
+        /// <summary>Dung hợp bảo thạch: 2–4 viên cùng loại, cùng cấp (đặt từng viên); tỉ lệ, viên còn lại khi thất bại do server trả.</summary>
+        sealed class GemFuseRules : WindowRules
+        {
+            public GemFuseRules(SmithMode mode) : base(mode, SmithJob.GemFuse, Window.GemFuse, Window.GemFusePrompt, GemSpec.FuseSlots)
+            {
+            }
+
+            public override string TabLabel => SmithSpec.TabGemFuse;
+            public override bool RequotesOnChange => true;
+            public override string StartText => SmithSpec.Gem.Fuse;
+            public override bool ByUnit(int itemId) => GemSpec.IsGem(itemId);
+            public override bool Lit(SmithBench b) => b.GridUnits >= MinFuse && b.Ready;
+            public override bool Nothing(SmithBench b) => b.GridUnits < MinFuse; // dưới 2 viên: bấm không làm gì, như nút đang tắt
+
+            const int MinFuse = 2;
+
+            public override bool Accepts(SmithBench b, ItemStack bag) => GemSpec.IsGem(bag.ItemId);
+
+            public override SmithError Put(SmithBench b, int slot, ItemStack bag, int qty)
+            {
+                SmithError error = b.PrepareGridPut(slot, bag);
+                if (error != SmithError.None) return error;
+                if (!GemSpec.IsGem(bag.ItemId)) return SmithError.NotSuitable;
+                SmithPlaced? first = b.Grid.Find(p => p.Role == SmithRole.Stone);
+                if (first != null && (first.Item.ItemId != bag.ItemId || first.Item.Plus != bag.Plus)) return SmithError.FuseSameGem;
+                return b.PutStones(slot, bag, qty, SmithError.GridFull);
+            }
+
+            public override int TakeResult(SmithBench b, SmithResult r, Func<ItemRow, ItemStack> stack)
+            {
+                b.Text = ResultText(r, SmithSpec.GemFuseOk, SmithSpec.GemFuseFail);
+                b.Ready = false; // viên đã dùng: chờ báo giá của lần đặt tới
                 return 0;
             }
         }

@@ -37,6 +37,9 @@ namespace Games.Core.Smith
         /// </summary>
         bool RefusalShown { get; }
 
+        /// <summary>Số yêu cầu đã gửi chưa có trả lời (đọc trong lúc nghe báo giá: không tính báo giá đang tới). Nguồn giả trả lời ngay: luôn 0.</summary>
+        int Pending { get; }
+
         /// <summary>Mỗi khung (giây) khi cửa sổ đang mở: đếm hạn chờ trả lời, tới hạn thì báo <see cref="Refused"/>.</summary>
         void Tick(float dt);
     }
@@ -121,6 +124,7 @@ namespace Games.Core.Smith
         public bool Send(SmithRequest request)
         {
             if (request == null) throw new ArgumentNullException(nameof(request));
+            if (request.Opcode < 0) return false;
             if (!_send(request.Opcode, SmithMessages.Request(request))) return false;
             _dropped = false;
             if (Explicit) _requests.Sent(request.Opcode);

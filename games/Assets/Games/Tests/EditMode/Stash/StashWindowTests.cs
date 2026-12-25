@@ -35,6 +35,17 @@ namespace Games.Tests
         }
 
         [Test]
+        public void Same_item_compares_stars_and_gems()
+        {
+            var a = new ItemStack { ItemId = 286, Holes = 3, Stars = 2 };
+            a.Gems.Add(new GemSocket(GemKind.Power, 2));
+            var more = new ItemStack { ItemId = 286, Holes = 3, Stars = 7 };
+            more.Gems.Add(new GemSocket(GemKind.Crit, 1));
+            Assert.IsFalse(StashWindow.SameItem(a, more), "cùng mã, khác sao và đá");
+            Assert.IsTrue(StashWindow.SameItem(a, a.Clone()));
+        }
+
+        [Test]
         public void Layout_follows_the_original_window()
         {
             HudStashSpec.Layout p = HudStashSpec.Layout.Portrait, l = HudStashSpec.Layout.Landscape;

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Games.Core.Art;
 using Games.Core.Common;
 using Games.Core.Items;
+using Games.Core.Smith;
 using Games.Core.Text;
 using Games.UI.Specs;
 using UnityEngine;
@@ -394,14 +395,19 @@ namespace Games.UI.Screens
                     HudListSpec.ItemCell.NamePad, HudListSpec.ItemCell.NamePad, size - HudListSpec.ItemCell.NamePad * 2, size - HudListSpec.ItemCell.NamePad * 2);
             }
             float k = size / InfoSpec.Slot.Base;
-            ItemSlotFx.Attach(cell.rectTransform, it.Plus, SlotFx.Phase(it.Uid, it), k);
+            bool gem = GemSpec.IsGem(it.ItemId); // bảo thạch: Plus là cấp đá, không phải cấp cường hoá
+            if (!gem) ItemSlotFx.Attach(cell.rectTransform, it.Plus, SlotFx.Phase(it.Uid, it), k);
             // Cải trang hết hạn dùng chung dấu với đồ hỏng (chủ game chọn 16/12).
-            if (it.Term.Ended || ItemSlotRules.Broken(it.Durability, it.MaxDurabilityOf(d)))
+            bool broken = it.Term.Ended || ItemSlotRules.Broken(it.Durability, it.MaxDurabilityOf(d));
+            if (broken)
                 UiKit.Img(cell.transform, "Broken", InfoSpec.Slot.Broken, size - (InfoSpec.Slot.BrokenW + InfoSpec.Slot.BrokenInset) * k,
                     InfoSpec.Slot.BrokenInset * k, InfoSpec.Slot.BrokenW * k, InfoSpec.Slot.BrokenH * k);
             Rect lr = InfoSpec.Slot.LockRect;
             if (it.Locked) UiKit.Img(cell.transform, "Lock", HudListSpec.ItemCell.Lock, lr.x * k, lr.y * k, lr.width * k, lr.height * k);
-            if (ItemSlotRules.ShowPlus(it.Plus)) PlusCorner(cell.transform, it.Plus, size, k);
+            if (gem) GemLevelCorner(cell.transform, it.Plus, size, k);
+            else if (ItemSlotRules.ShowPlus(it.Plus)) PlusCorner(cell.transform, it.Plus, size, k);
+            // Dấu hỏng cũng ở góc trên phải: sao xuống ngay dưới để không che dấu đó.
+            if (it.Stars > 0) StarCorner(cell.transform, it.Stars, size, k, broken ? (InfoSpec.Slot.BrokenInset + InfoSpec.Slot.BrokenH) * k : 0);
             if (ItemSlotRules.ShowQuantity(d?.stack ?? 1, it.Quantity)) Corner(cell.transform, "Qty", ItemSlotRules.Quantity(it.Quantity), Color.white, size, k);
             if (click != null) UiKit.Click(cell, click);
             else cell.raycastTarget = false;
@@ -418,7 +424,30 @@ namespace Games.UI.Screens
             ItemDef d = Items.Get(it.ItemId);
             // Không có Uid (gói Online dựng ItemStack mới mỗi lần) thì pha lấp lánh theo đối tượng: để ngoài khoá, ô giữ pha cũ.
             int phase = string.IsNullOrEmpty(it.Uid) ? -1 : SlotFx.Phase(it.Uid, it);
-            return (it.ItemId, it.Quantity, it.Plus, it.Locked, it.Durability, it.MaxDurabilityOf(d), it.Term.Ended, phase);
+            return (it.ItemId, it.Quantity, it.Plus, it.Locked, it.Durability, it.MaxDurabilityOf(d), it.Term.Ended, phase, it.Stars);
+        }
+
+        /// <summary>Cấp bảo thạch: số vàng ở góc trên phải (cùng món khác cấp chỉ khác con số, như số ngày của bùa).</summary>
+        static void GemLevelCorner(Transform cell, int level, float size, float k)
+        {
+            if (level <= 0) return;
+            const float inset = HudGemSpec.Slot.LevelInset, box = HudGemSpec.Slot.LevelBoxH;
+            Color top = UiColor.Of(Palette.Plus.GoldTop), foot = UiColor.Of(Palette.Plus.GoldFoot), stroke = UiColor.Of(Palette.Plus.GoldStroke);
+            UiKit.Txt(cell, "Level", level.ToString(), TextStyle.Heading(HudGemSpec.Slot.LevelSize * k, top, TextAnchor.UpperRight).Graded(foot).Outlined(HudFontSpec.Outline, stroke),
+                0, inset * k, size - inset * k, box * k).raycastTarget = false;
+        }
+
+        /// <summary>
+        /// Số sao của trang bị: số rồi ngôi sao vàng ở góc trên phải ("6★"). Góc dưới phải là +N, đặt sao ở dưới thì "6" dính "+6" đọc
+        /// thành "6+6"; góc trên trái là khoá. Đồ hỏng / hết hạn: sao lùi xuống <paramref name="dy"/> dưới dấu hỏng.
+        /// </summary>
+        static void StarCorner(Transform cell, int stars, float size, float k, float dy)
+        {
+            float star = HudGemSpec.Slot.StarSize * k, inset = HudGemSpec.Slot.StarInset * k, top = inset + dy;
+            UiKit.Img(cell, "Star", HudGemSpec.StarOn, size - star - inset, top, star, star).raycastTarget = false;
+            const float box = InfoSpec.Slot.CornerBoxH;
+            UiKit.Txt(cell, "Stars", stars.ToString(), TextStyle.Heading(HudGemSpec.Slot.StarText * k, Color.white, TextAnchor.UpperRight).Outlined(HudFontSpec.Outline),
+                0, top - HudGemSpec.Slot.StarTextLift * k, size - star - inset + HudGemSpec.Slot.StarTextTuck * k, box * k).raycastTarget = false;
         }
 
         internal static Text Corner(Transform cell, string name, string text, Color color, float size, float k) =>

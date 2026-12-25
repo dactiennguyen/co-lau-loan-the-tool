@@ -251,6 +251,7 @@ namespace Games.Tests
             public event Action<SmithPreview> Previewed;
             public event Action<string> Refused;
             public bool RefusalShown => true;
+            public int Pending => 0;
             public void Tick(float dt) { }
         }
 

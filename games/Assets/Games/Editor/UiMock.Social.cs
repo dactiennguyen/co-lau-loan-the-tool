@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Games.Core.Auth;
 using Games.Core.Common;
 using Games.Core.Items;
+using Games.Core.Smith;
 using Games.Core.Social;
 using Games.UI.Screens;
 using UnityEngine.UI;
@@ -16,11 +17,13 @@ namespace Games.EditorTools
         /// Menu người chơi và hai hộp của nó (docs/app/player-menu-ui.md), so với captures/arena-2026-12-04: social-menu = kc-menu.png
         /// (5 nút, Khiêu chiến xám ngoài Đấu Trường), social-menu-arena (M29, cả 5 nút sáng), social-menu-blocked (Bỏ chặn chat),
         /// social-info = cs-chiso.png (bảng Thông tin đã có dữ liệu), social-info-loading, social-info-item (chạm Vũ khí: Chi tiết vật phẩm
-        /// chỉ xem), social-info-hidden (người đó Ẩn Chỉ Số), social-report, social-report-pick.
+        /// chỉ xem), social-info-hidden (người đó Ẩn Chỉ Số), social-report, social-report-pick. social-info-gem: vũ khí người đó có lỗ, đá, sao
+        /// (bảng chi tiết xem được như của mình); -item chạm vũ khí, -end cuộn xuống cuối, -tap chạm viên đá đầu (thông báo tên đá), -full 10 sao 6 lỗ (dòng dài nhất).
         /// </summary>
         public static readonly string[] SocialScreens =
         {
             "social-menu", "social-menu-arena", "social-menu-blocked", "social-info", "social-info-fame", "social-info-hidden", "social-info-loading", "social-info-item", "social-info-costume", "social-info-costume-hidden", "social-report", "social-report-pick",
+            "social-info-gem", "social-info-gem-item", "social-info-gem-end", "social-info-gem-tap", "social-info-gem-full",
         };
 
         static async Task<bool> SocialAt(GameApp app, LocalAuthService auth, string name)
@@ -44,6 +47,11 @@ namespace Games.EditorTools
                 case "social-info-item":
                 case "social-info-costume":
                 case "social-info-costume-hidden":
+                case "social-info-gem":
+                case "social-info-gem-item":
+                case "social-info-gem-end":
+                case "social-info-gem-tap":
+                case "social-info-gem-full":
                     run.Invoke(hud, new object[] { PlayerAction.ViewInfo, target });
                     SocialState.PlayerSheet sheet = Sheet(other);
                     // Danh Vọng dòng 6 cột trái như RemoteSocialHandler.Sheet (giao thức 13); người đó đeo danh hiệu 723.
@@ -65,10 +73,41 @@ namespace Games.EditorTools
                         if (name == "social-info-costume") sheet.Look.costume = 140800;
                         sheet.Equipped[2] = new ItemStack { ItemId = 800, Durability = -1, Plus = 4, Locked = true, Quality = Quality.Rare }.Stat(15, 7).Stat(14, 5).Stat(11, 3);
                     }
+                    // Vũ khí người đó: 6 sao, 4 lỗ, 3 viên (lỗ 3 trống).
+                    if (name.StartsWith("social-info-gem"))
+                    {
+                        RememberGems();
+                        ItemStack w = sheet.Equipped[4].Stat(5, 96).Stat(3, 18).Stat(8, 4).Stat(16, 25); // tấn công, thân pháp, % chí mạng, chính xác
+                        (w.Holes, w.Stars, w.Locked) = (4, 6, true);
+                        w.Gems.AddRange(new[] { new GemSocket(GemKind.Attack, 4), new GemSocket(GemKind.Crit, 3),
+                            GemSocket.Empty, new GemSocket(GemKind.Accuracy, 2) });
+                        // -full: dòng dài nhất (10 sao, 6 lỗ đủ đá).
+                        if (name == "social-info-gem-full")
+                        {
+                            (w.Holes, w.Stars) = (6, GemSpec.MaxStars);
+                            w.Gems[2] = new GemSocket(GemKind.Vitality, 5);
+                            w.Gems.AddRange(new[] { new GemSocket(GemKind.Defense, 6), new GemSocket(GemKind.Power, 1) });
+                        }
+                    }
                     if (name != "social-info-loading") hud.ShowPlayerSheet(1001, sheet);
-                    if (name == "social-info-item")
+                    if (name == "social-info-item" || (name.StartsWith("social-info-gem") && name != "social-info-gem"))
                         foreach (Button b in UnityEngine.Object.FindObjectsOfType<Button>())
                             if (b.name == "Worn 4") b.onClick.Invoke();
+                    if (name == "social-info-gem-tap")
+                    {
+                        await Task.Delay(100); // bảng chi tiết dựng lại sau câu trả lời thưởng hệ: chạm ô của bảng còn lại
+                        foreach (Button b in UnityEngine.Object.FindObjectsOfType<Button>())
+                            if (b.name == "GemIcon 0" && b.gameObject.activeInHierarchy)
+                            {
+                                b.onClick.Invoke();
+                                break;
+                            }
+                    }
+                    if (name == "social-info-gem-end")
+                    {
+                        await Task.Delay(100);
+                        FindDeep(screen.Root, "ItemInfo").GetComponentInChildren<ScrollRect>().verticalNormalizedPosition = 0;
+                    }
                     break;
                 case "social-report":
                 case "social-report-pick":

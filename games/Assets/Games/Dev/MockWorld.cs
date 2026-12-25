@@ -259,6 +259,7 @@ namespace Games.Dev
                 s.Items.Equipped[kind] = it;
                 return "Đã dùng " + d.name;
             }
+            if (MockGemItems.SmithOnly(it.ItemId)) return "Mang tới Pháp sư để dùng";
             string msg = "Đã dùng " + (d?.name ?? "vật phẩm");
             if (it.ItemId == 0) { s.Character.Hp = Math.Min(s.Character.MaxHp, s.Character.Hp + s.Character.MaxHp * 3 / 10); msg = "Hồi 30% sinh lực"; }
             if (--it.Quantity <= 0) s.Items.Bag[slot] = null;

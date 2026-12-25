@@ -78,6 +78,9 @@ namespace Games.Core.Smith
         /// <summary>Loại vật phẩm cánh (bảng it1: 4). Cánh không có hệ: Đổi hệ không nhận.</summary>
         public const int WingType = 4;
 
+        /// <summary>Loại vật phẩm danh hiệu (bảng it1: 7, <see cref="ItemActionSpec.TitleType"/>): không đục lỗ, khảm, nâng sao.</summary>
+        public const int TitleType = ItemActionSpec.TitleType;
+
         /// <summary>
         /// Số ô của lưới: <c>sqjf.m</c> = n &gt; 0 ? n : 18 (<c>sqjf.a(S,S,I)</c> 0x2d777b4), Nâng cấp và Chuyển hoá 18, Tách đá 0
         /// (<c>s2c/96</c> n = 0, không có lưới); Luyện đá 24 (<c>sqad</c>, <c>s2c/99</c>).
@@ -133,6 +136,49 @@ namespace Games.Core.Smith
         public static string FuseOk => L.T("smith.result.fuse_ok");
         public static string FuseFail => L.T("smith.result.fuse_fail");
 
+        /// <summary>Lời kết quả viết sẵn của các việc bảo thạch, khi SmithResult không mang lời (docs/remake/bao-thach-plan.md).</summary>
+        public static string SocketOk => L.T("smith.result.socket_ok");
+        public static string SocketFail => L.T("smith.result.socket_fail");
+        public static string StarUpOk => L.T("smith.result.star_up_ok");
+        public static string StarUpFail => L.T("smith.result.star_up_fail");
+        public static string InlayOk => L.T("smith.result.inlay_ok");
+        public static string InlayFail => L.T("smith.result.inlay_fail");
+        public static string UnsocketOk => L.T("smith.result.unsocket_ok");
+        public static string UnsocketFail => L.T("smith.result.unsocket_fail");
+        public static string GemCraftOk => L.T("smith.result.gem_craft_ok");
+        public static string GemCraftFail => L.T("smith.result.gem_craft_fail");
+        public static string GemFuseOk => L.T("smith.result.gem_fuse_ok");
+        public static string GemFuseFail => L.T("smith.result.gem_fuse_fail");
+
+        /// <summary>Tab đầu của các cửa sổ bảo thạch.</summary>
+        public static string TabSocket => L.T("smith.tab.socket");
+        public static string TabStarUp => L.T("smith.tab.star_up");
+        public static string TabInlay => L.T("smith.tab.inlay");
+        public static string TabGemCraft => L.T("smith.tab.gem_craft");
+        public static string TabGemFuse => L.T("smith.tab.gem_fuse");
+
+        /// <summary>Ô lưới của Đục lỗ, Nâng sao (2 hàng 6 ô dưới hàng lỗ / sao).</summary>
+        public const int GearStepSlots = 12;
+
+        /// <summary>Chữ riêng của các cửa sổ bảo thạch: nhãn, nút, hộp hỏi Tháo.</summary>
+        public static class Gem
+        {
+            public static string HoleEmpty => L.T("smith.gem.hole_empty");
+            public static string HoleShut => L.T("smith.gem.hole_shut");
+            public static string Level(int level) => L.F("smith.gem.level", ("level", level));
+            public static string Inlay => L.T("smith.gem.inlay");
+            public static string Remove => L.T("smith.gem.remove");
+            public static string RemoveAsk(string gem, int level, long kim) => L.F("smith.gem.remove_ask", ("gem", gem), ("level", level), ("kim", kim));
+            public static string Craft => L.T("smith.gem.craft");
+            public static string CraftLevel => L.T("smith.gem.craft_level");
+            public static string CraftUse => L.T("smith.gem.craft_use");
+            public static string CraftLocked => L.T("smith.gem.craft_locked");
+            public static string CraftUnlocked => L.T("smith.gem.craft_unlocked");
+            public static string CraftRandom => L.T("smith.gem.craft_random");
+            public static string Fuse => L.T("smith.gem.fuse");
+            public static string FuseHint => L.T("smith.gem.fuse_hint");
+        }
+
         /// <summary>Màu của "|n|" (<c>com.a.sqd.b[]</c>, clinit): BLACK, RED, FOREST, BLUE, ORANGE, GOLD, CYAN, WHITE (libGDX <c>Color</c>, RGB).</summary>
         public static readonly IReadOnlyList<uint> TextColors =
         new uint[] {
@@ -187,6 +233,18 @@ namespace Games.Core.Smith
             /// <summary>Tẩy cánh, cải trang (project đặt); lời lúc trống như ba cửa sổ Linh thú.</summary>
             public static string GearWash => L.T("smith.window.gear_wash");
             public static string GearWashPrompt => L.T("smith.window.gear_wash_prompt");
+
+            /// <summary>Bảo thạch (docs/remake/bao-thach-plan.md): lời lúc trống chỉ hiện tạm, server trả lời theo luật đang chạy.</summary>
+            public static string Socket => L.T("smith.window.socket");
+            public static string SocketPrompt => L.T("smith.window.socket_prompt");
+            public static string StarUp => L.T("smith.window.star_up");
+            public static string StarUpPrompt => L.T("smith.window.star_up_prompt");
+            public static string Inlay => L.T("smith.window.inlay");
+            public static string InlayPrompt => L.T("smith.window.inlay_prompt");
+            public static string GemCraft => L.T("smith.window.gem_craft");
+            public static string GemCraftPrompt => L.T("smith.window.gem_craft_prompt");
+            public static string GemFuse => L.T("smith.window.gem_fuse");
+            public static string GemFusePrompt => L.T("smith.window.gem_fuse_prompt");
         }
 
         /// <summary>Hộp chọn dòng giữ lại của Tẩy Linh có Định Linh Phù (project đặt 11/12); các dòng là chữ server gửi.</summary>
@@ -307,5 +365,14 @@ namespace Games.Core.Smith
 
         /// <summary>Nút Tẩy cánh, cải trang của Chế tạo (project đặt).</summary>
         public const string MenuGearWash = ServerTextSpec.Smith.MenuGearWash;
+        public const string MenuGemRoot = ServerTextSpec.Smith.MenuGemRoot;
+
+        /// <summary>Nút lá của Bảo thạch theo thứ tự trong menu, kèm cửa sổ mở ra.</summary>
+        public static readonly IReadOnlyList<(string label, SmithMode mode)> MenuGemJobs = new (string, SmithMode)[]
+        {
+            (ServerTextSpec.Smith.MenuSocket, SmithMode.Socket), (ServerTextSpec.Smith.MenuInlay, SmithMode.Inlay),
+            (ServerTextSpec.Smith.MenuStarUp, SmithMode.StarUp), (ServerTextSpec.Smith.MenuGemCraft, SmithMode.GemCraft),
+            (ServerTextSpec.Smith.MenuGemFuse, SmithMode.GemFuse),
+        };
     }
 }

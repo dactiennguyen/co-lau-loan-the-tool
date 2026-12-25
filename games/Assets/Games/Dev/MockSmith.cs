@@ -15,7 +15,7 @@ namespace Games.Dev
     /// Pháp sư giả cho chế độ Offline: tính như server (game-server/crates/core/src/smith, game-server/docs/rules/smith.md: bảng R, trần,
     /// phí, Luyện đá, Tách đá, Chuyển hoá) trên túi của <see cref="HudState"/>, trả lời ngay trong <see cref="Send"/>.
     /// </summary>
-    sealed class MockSmith : ISmithService
+    sealed partial class MockSmith : ISmithService
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Register() => OfflineMocks.Registered.Smith = state => new MockSmith(state);
@@ -34,10 +34,15 @@ namespace Games.Dev
         readonly HudState _s;
         readonly System.Random _rng = new System.Random(161);
 
-        public MockSmith(HudState s) => _s = s;
+        public MockSmith(HudState s)
+        {
+            _s = s;
+            MockGemItems.Remember(Cat);
+        }
 
         /// <summary>Không có server: cửa sổ báo lời từ chối.</summary>
         public bool RefusalShown => false;
+        public int Pending => 0;
 
         /// <summary>Trả lời ngay trong <see cref="Send"/>: không có Notice nào chờ hết hạn.</summary>
         public void Tick(float dt) { }
@@ -112,6 +117,12 @@ namespace Games.Dev
                 case SmithJob.SpiritWash:
                 case SmithJob.SpiritRelease: error = Spirit(q); break;
                 case SmithJob.GearWash: error = GearWash(q); break;
+                case SmithJob.Socket:
+                case SmithJob.StarUp: error = GearStep(q); break;
+                case SmithJob.Inlay: error = Inlay(q); break;
+                case SmithJob.Unsocket: error = Unsocket(q); break;
+                case SmithJob.GemCraft: error = GemCraft(q); break;
+                case SmithJob.GemFuse: error = GemFuse(q); break;
                 default: error = Transmute(q); break;
             }
             if (error != null)

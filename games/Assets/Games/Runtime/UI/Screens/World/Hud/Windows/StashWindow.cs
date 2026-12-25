@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Games.Core.Items;
+using Games.Core.Smith;
 using Games.Core.Text;
 using Games.UI.Specs;
 using UnityEngine;
@@ -155,6 +156,6 @@ namespace Games.UI.Screens
         /// <summary>Ô còn đúng món người chơi đã chạm (như game gốc so lại trước khi gửi).</summary>
         internal static bool SameItem(ItemStack a, ItemStack b) =>
             a != null && b != null && a.ItemId == b.ItemId && a.Quantity == b.Quantity && a.Locked == b.Locked && a.Plus == b.Plus && a.Element == b.Element
-            && a.Quality == b.Quality && a.Stats.SequenceEqual(b.Stats);
+            && a.Quality == b.Quality && a.Stats.SequenceEqual(b.Stats) && GemSpec.SameGems(a, b);
     }
 }
