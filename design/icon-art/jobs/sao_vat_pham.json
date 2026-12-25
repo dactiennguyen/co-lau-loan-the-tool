@@ -1,0 +1,39 @@
+{
+ "family": "vatpham",
+ "key": "green",
+ "refs": [
+  9,
+  10,
+  13,
+  233,
+  236,
+  238
+ ],
+ "soft": true,
+ "cells": [
+  {
+   "name": "Bụi Sao 1",
+   "desc": "a small round clear glass vial standing upright, clean white glass #F2F6FA with a wooden cork #AF6E45, filled two thirds with fine warm gold #F7C243 dust in which a few tiny five-point star grains can be seen, two small gold star grains lying at its foot RENDER exactly like the yellow and red gems and the blue feather of in.png: the outline is a darker shade of each part's own colour (deep gold #A8641E around gold, blue-grey #5A6878 around white, glass and grey parts, warm brown #7B4430 around cloth and cork), never black and never brown-black; inside, soft painted irregular patches of lighter and darker tones of the same colour, one broad soft white reflection, no hard white streaks"
+  },
+  {
+   "name": "Bụi Sao 2",
+   "desc": "a soft mound of fine warm gold #F7C243 star dust heaped on a small folded paper-beige #F5E4C3 cloth, three small five-point gold star grains on top of the mound, the light side of the dust almost pale yellow #F7DF79, the shadow side deeper gold #DB903A RENDER exactly like the yellow and red gems and the blue feather of in.png: the outline is a darker shade of each part's own colour (deep gold #A8641E around gold, blue-grey #5A6878 around white, glass and grey parts, warm brown #7B4430 around cloth and cork), never black and never brown-black; inside, soft painted irregular patches of lighter and darker tones of the same colour, one broad soft white reflection, no hard white streaks"
+  },
+  {
+   "name": "Bụi Sao 3",
+   "desc": "a small shallow iron-grey #8F9AA7 stone dish seen from the front left, holding a heap of pale gold #F7DF79 grains, one bigger five-point gold #F7C243 star grain standing on top of the heap RENDER exactly like the yellow and red gems and the blue feather of in.png: the outline is a darker shade of each part's own colour (deep gold #A8641E around gold, blue-grey #5A6878 around white, glass and grey parts, warm brown #7B4430 around cloth and cork), never black and never brown-black; inside, soft painted irregular patches of lighter and darker tones of the same colour, one broad soft white reflection, no hard white streaks"
+  },
+  {
+   "name": "Đá Tăng Sao 1",
+   "desc": "one faceted gem with the same cut, size and shading as the yellow and red gems of in.png (an octagon emerald cut, big flat top face), clean white with a cool pale blue tint #DBE7EE, and a warm gold #F7C243 five-point star seen inside the gem under the top face. The gem is see-through and alive inside like the yellow Kim Thach of in.png: blotchy patches of pale blue and white on the table facet, each bevel facet a different tone RENDER exactly like the yellow and red gems and the blue feather of in.png: the outline is a darker shade of each part's own colour (deep gold #A8641E around gold, blue-grey #5A6878 around white, glass and grey parts, warm brown #7B4430 around cloth and cork), never black and never brown-black; inside, soft painted irregular patches of lighter and darker tones of the same colour, one broad soft white reflection, no hard white streaks"
+  },
+  {
+   "name": "Đá Tăng Sao 2",
+   "desc": "a thick five-point star cut from warm gold #F7C243 crystal, tilted in 3/4 view, every arm cut into two flat facets like the gems of in.png, the light facets pale yellow #F7DF79 almost white, the dark facets deep gold #DB903A, nothing else RENDER exactly like the yellow and red gems and the blue feather of in.png: the outline is a darker shade of each part's own colour (deep gold #A8641E around gold, blue-grey #5A6878 around white, glass and grey parts, warm brown #7B4430 around cloth and cork), never black and never brown-black; inside, soft painted irregular patches of lighter and darker tones of the same colour, one broad soft white reflection, no hard white streaks"
+  },
+  {
+   "name": "Đá Tăng Sao 3",
+   "desc": "one rough rounded stone of clean light iron-grey #8F9AA7 like the grey stone of in.png, with a warm gold #F7C243 five-point star-shaped crystal set into its front face, the star's light facets almost white RENDER exactly like the yellow and red gems and the blue feather of in.png: the outline is a darker shade of each part's own colour (deep gold #A8641E around gold, blue-grey #5A6878 around white, glass and grey parts, warm brown #7B4430 around cloth and cork), never black and never brown-black; inside, soft painted irregular patches of lighter and darker tones of the same colour, one broad soft white reflection, no hard white streaks"
+  }
+ ]
+}
