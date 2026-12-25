@@ -11,13 +11,16 @@ export interface SiteRules {
   ios_url: string
   pc_url: string
   mac_url: string
-  /** Ba kênh ở thanh Cộng đồng ghim trên đầu trang web. `*_show` tắt: không hiện kênh; link trống: kênh ghi "Sắp ra mắt". */
+  /** Bốn kênh ở thanh Cộng đồng ghim trên đầu trang web. `*_show` tắt: không hiện kênh; link trống: kênh ghi "Sắp ra mắt". */
   zalo_show: boolean
   zalo_url: string
   facebook_show: boolean
   facebook_url: string
   telegram_show: boolean
   telegram_url: string
+  /** Kênh TikTok (thêm 25/12; server cũ chưa có hai ô này). Mặc định ẩn. */
+  tiktok_show: boolean
+  tiktok_url: string
   /** Hộp thông báo (modal) hiện khi vào trang chủ, mỗi lần mở trang một lần. */
   notice_show: boolean
   /** Tiêu đề lớn của hộp. */

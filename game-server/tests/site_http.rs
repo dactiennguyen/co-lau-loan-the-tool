@@ -190,6 +190,8 @@ async fn the_site_settings_reach_the_web_and_close_login_and_register() {
             "zalo": { "show": true, "url": "" },
             "facebook": { "show": true, "url": "" },
             "telegram": { "show": true, "url": "" },
+            // TikTok thêm sau: mặc định ẩn.
+            "tiktok": { "show": false, "url": "" },
             "notice": null,
         })
     );
@@ -210,7 +212,7 @@ async fn the_site_settings_reach_the_web_and_close_login_and_register() {
     assert_eq!(status, 200, "{body}");
     let session = cookie_of(&head);
 
-    // Quản trị đặt thông báo, link tải, link Telegram, ẩn Facebook, tắt mục tải game: lần gọi sau thấy ngay.
+    // Quản trị đặt thông báo, link tải, link Telegram, bật TikTok, ẩn Facebook, tắt mục tải game: lần gọi sau thấy ngay.
     let (status, out) = save(api, |v| {
         v["notice_show"] = json!(true);
         v["notice_title"] = json!("  OPEN BETA  ");
@@ -221,6 +223,8 @@ async fn the_site_settings_reach_the_web_and_close_login_and_register() {
         v["zalo_url"] = json!("https://zalo.me/g/abc");
         v["facebook_show"] = json!(false);
         v["telegram_url"] = json!("https://t.me/abc");
+        v["tiktok_show"] = json!(true);
+        v["tiktok_url"] = json!("https://www.tiktok.com/@abc");
         v["downloads"] = json!(false);
     })
     .await;
@@ -244,6 +248,10 @@ async fn the_site_settings_reach_the_web_and_close_login_and_register() {
         d["telegram"],
         json!({ "show": true, "url": "https://t.me/abc" })
     );
+    assert_eq!(
+        d["tiktok"],
+        json!({ "show": true, "url": "https://www.tiktok.com/@abc" })
+    );
     assert_eq!(d["downloads"], false);
     assert_eq!(
         (d["login"].clone(), d["register"].clone()),
@@ -255,6 +263,7 @@ async fn the_site_settings_reach_the_web_and_close_login_and_register() {
         (|v: &mut Value| v["android_url"] = json!("javascript:alert(1)")) as fn(&mut Value),
         |v| v["facebook_url"] = json!("http://facebook.com/x"),
         |v| v["telegram_url"] = json!("t.me/abc"),
+        |v| v["tiktok_url"] = json!("http://www.tiktok.com/@abc"),
         |v| v["notice_title"] = json!(""),
         |v| v["notice_title"] = json!("x".repeat(61)),
         |v| v["notice_text"] = json!("x".repeat(301)),

@@ -31,15 +31,17 @@ export const PLATFORMS: { key: PlatformKey; top: string; name: string }[] = [
 export const ZALO_URL = "https://zalo.me/g/5srpns85fsdwmrxpvw1m";
 export const FACEBOOK_URL = "https://www.facebook.com/profile.php?id=61597261376428";
 
-export type SocialKey = "zalo" | "facebook" | "telegram";
+export type SocialKey = "zalo" | "facebook" | "telegram" | "tiktok";
 /**
- * Ba kênh cộng đồng theo thứ tự hiện, Zalo đứng đầu: kênh ưu tiên. `short` là tên ngắn ở thanh ghim trên đầu trang; `url` là
- * link dự phòng nói trên (Telegram chưa có: ghi "Sắp ra mắt").
+ * Bốn kênh cộng đồng theo thứ tự hiện, Zalo đứng đầu: kênh ưu tiên. `short` là tên ngắn ở thanh ghim trên đầu trang; `url` là
+ * link dự phòng nói trên (Telegram chưa có: ghi "Sắp ra mắt"). `off`: kênh thêm sau (TikTok, 25/12), API không nói gì về nó
+ * hay không đọc được API thì ẩn, để trang không tự hiện thêm một kênh "Sắp ra mắt".
  */
-export const SOCIALS: { key: SocialKey; name: string; short: string; url: string }[] = [
+export const SOCIALS: { key: SocialKey; name: string; short: string; url: string; off?: true }[] = [
   { key: "zalo", name: "Nhóm Zalo", short: "Zalo", url: ZALO_URL },
   { key: "facebook", name: "Facebook", short: "Facebook", url: FACEBOOK_URL },
   { key: "telegram", name: "Telegram", short: "Telegram", url: "" },
+  { key: "tiktok", name: "TikTok", short: "TikTok", url: "", off: true },
 ];
 
 /**

@@ -10,6 +10,7 @@ import {
   SITE_URL_KEYS,
   SITE_URL_MAX,
   siteProblems,
+  siteTabProblems,
   urlProblem,
 } from './site.ts'
 
@@ -19,6 +20,24 @@ test('site: mặc định hợp lệ, mở hết và báo OPEN BETA', () => {
   assert.deepEqual(shownNotice(SITE_DEFAULT), { title: 'OPEN BETA', text: 'Mở cửa lúc 12h ngày 27/12' })
   // Telegram chưa có link: kênh vẫn hiện trên web, ghi "Sắp ra mắt".
   assert.ok(SITE_DEFAULT.telegram_show && SITE_DEFAULT.telegram_url === '')
+  // TikTok thêm sau: mặc định ẩn, như server.
+  assert.ok(!SITE_DEFAULT.tiktok_show && SITE_DEFAULT.tiktok_url === '')
+})
+
+test('site: bản của server cũ chưa có ô TikTok vẫn kiểm được', () => {
+  const old = { ...SITE_DEFAULT } as Partial<typeof SITE_DEFAULT>
+  delete old.tiktok_show
+  delete old.tiktok_url
+  assert.equal(urlProblem(old.tiktok_url), undefined)
+  assert.deepEqual(siteTabProblems(old as typeof SITE_DEFAULT), { account: 0, downloads: 0, community: 0, notice: 0 })
+})
+
+test('site: lỗi đếm theo tab của ô', () => {
+  const bad = 'http://x.com'
+  assert.deepEqual(siteTabProblems(SITE_DEFAULT), { account: 0, downloads: 0, community: 0, notice: 0 })
+  assert.deepEqual(siteTabProblems({ ...SITE_DEFAULT, android_url: bad, mac_url: bad }), { account: 0, downloads: 2, community: 0, notice: 0 })
+  assert.deepEqual(siteTabProblems({ ...SITE_DEFAULT, tiktok_url: bad }), { account: 0, downloads: 0, community: 1, notice: 0 })
+  assert.deepEqual(siteTabProblems({ ...SITE_DEFAULT, notice_url: bad, notice_title: '' }), { account: 0, downloads: 0, community: 0, notice: 2 })
 })
 
 test('site: link trống hay https thì được, còn lại là lỗi như server', () => {

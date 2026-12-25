@@ -1,7 +1,6 @@
 //! `GET /api/v1/site` (`docs/rules/public-api.md#cài-đặt-trang-web`, luật: docs/rules/site.md): cài đặt trang web do quản
 //! trị đặt ở mục cấu hình `site`: bật tắt đăng nhập, đăng ký, mục tải game; link tải từng nền tảng; link Zalo, Facebook,
-//! Telegram;
-//! hộp thông báo. Đọc thẳng catalog đang chạy trong bộ nhớ (không hỏi database), nên bản sửa ở trang quản trị có ngay
+//! Telegram, TikTok; hộp thông báo. Đọc thẳng catalog đang chạy trong bộ nhớ (không hỏi database), nên bản sửa ở trang quản trị có ngay
 //! ở lần gọi sau. Response cho cache `SITE_CACHE_SECS` giây: trang web hỏi lại thưa hơn nhiều so với số lượt xem trang.
 
 use axum::extract::State;
@@ -49,6 +48,7 @@ pub(crate) struct SiteOut {
     zalo: LinkOut,
     facebook: LinkOut,
     telegram: LinkOut,
+    tiktok: LinkOut,
     /// `null` khi tắt hay chưa có tiêu đề.
     notice: Option<NoticeOut>,
 }
@@ -73,6 +73,10 @@ fn out(r: &SiteRules) -> SiteOut {
         telegram: LinkOut {
             show: r.telegram_show,
             url: r.telegram_url.clone(),
+        },
+        tiktok: LinkOut {
+            show: r.tiktok_show,
+            url: r.tiktok_url.clone(),
         },
         notice: r.notice().map(|(title, text)| NoticeOut {
             title: title.to_string(),

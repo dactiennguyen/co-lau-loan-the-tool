@@ -3,7 +3,7 @@
 import { AGE_RATING, type PlatformKey, type SocialKey } from "@/lib/game";
 import { useSite } from "./SiteContext";
 
-/* Biểu tượng tự vẽ (SVG), không dùng logo tải về; logo Zalo, Facebook, Telegram vẽ lại theo màu và hình của ba hãng. */
+/* Biểu tượng tự vẽ (SVG), không dùng logo tải về; logo Zalo, Facebook, Telegram, TikTok vẽ lại theo màu và hình của bốn hãng. */
 
 function PlatformGlyph({ kind }: { kind: PlatformKey }) {
   switch (kind) {
@@ -39,9 +39,19 @@ function PlatformGlyph({ kind }: { kind: PlatformKey }) {
   }
 }
 
+/** Nốt nhạc của logo TikTok: vòng tròn dưới trái nối thân dọc, cờ cong sang phải ở đầu thân. */
+function TikTokNote({ dx, dy, color }: { dx: number; dy: number; color: string }) {
+  return (
+    <g transform={`translate(${dx} ${dy})`}>
+      <circle cx="20" cy="31" r="5.6" fill="none" stroke={color} strokeWidth="4.6" />
+      <path d="M24.7 31V10h4.6c.4 4.4 3.2 7.1 7.5 7.4v4.8c-2.9 0-5.5-.9-7.5-2.4V31Z" fill={color} />
+    </g>
+  );
+}
+
 /**
  * Logo Zalo: ô vuông bo góc xanh Zalo, bong bóng chat trắng, chữ "Zalo". Facebook: ô xanh Facebook, chữ "f" trắng. Telegram: ô
- * xanh Telegram, máy bay giấy trắng.
+ * xanh Telegram, máy bay giấy trắng. TikTok: ô đen, nốt nhạc trắng có bóng lệch xanh ngọc và hồng đỏ.
  */
 export function SocialGlyph({ kind }: { kind: SocialKey }) {
   switch (kind) {
@@ -64,6 +74,15 @@ export function SocialGlyph({ kind }: { kind: SocialKey }) {
             fill="#fff"
           />
           <path d="m18.4 28.2 13.9-10.9c.4-.3.8.2.5.6L21.5 30.3l-.8 5.3-2.3-7.4Z" fill="#229ed9" />
+        </svg>
+      );
+    case "tiktok":
+      return (
+        <svg viewBox="0 0 48 48">
+          <rect width="48" height="48" rx="12" fill="#111" />
+          <TikTokNote dx={-1.3} dy={-1.3} color="#25f4ee" />
+          <TikTokNote dx={1.3} dy={1.3} color="#fe2c55" />
+          <TikTokNote dx={0} dy={0} color="#fff" />
         </svg>
       );
     case "zalo":

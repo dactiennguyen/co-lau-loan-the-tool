@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react'
-import { Alert, Card, Col, Form, Input, Row, Space, Switch, Typography } from 'antd'
+import { useMemo, type ReactNode } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { Alert, Badge, Card, Col, Form, Input, Row, Space, Switch, Tabs, Typography } from 'antd'
 import { useConfigDraft } from '@/hooks/useConfigDraft'
 import {
   noticeTextProblem,
@@ -9,7 +10,9 @@ import {
   SITE_NOTICE_MAX,
   SITE_NOTICE_TITLE_MAX,
   SITE_URL_MAX,
+  siteTabProblems,
   urlProblem,
+  type SiteTab,
   type SiteUrlKey,
 } from '@/lib/site'
 import { mutate } from '@/pages/drops/BandsEditor'
@@ -27,23 +30,42 @@ const PLATFORMS: { key: SiteUrlKey; label: string; placeholder: string }[] = [
 /** Màu của hộp thông báo trên web (`.notice-box` trong web/src/app/globals.css). */
 const WEB_NOTICE = { box: '#0e282b', gold: '#fbcd62', title: '#ffe9a8', text: '#fff6dc', ink: '#132526', edge: 'rgba(255, 233, 168, 0.55)' }
 
-/** Ba kênh của thanh Cộng đồng ghim trên đầu trang web, theo thứ tự hiện. */
-const CHANNELS: { show: 'zalo_show' | 'facebook_show' | 'telegram_show'; url: SiteUrlKey; name: string; placeholder: string }[] = [
-  { show: 'zalo_show', url: 'zalo_url', name: 'nhóm Zalo', placeholder: 'https://zalo.me/g/…' },
-  { show: 'facebook_show', url: 'facebook_url', name: 'trang Facebook', placeholder: 'https://www.facebook.com/…' },
-  { show: 'telegram_show', url: 'telegram_url', name: 'kênh Telegram', placeholder: 'https://t.me/…' },
+/** Bốn kênh của thanh Cộng đồng ghim trên đầu trang web, theo thứ tự hiện. */
+const CHANNELS: { show: 'zalo_show' | 'facebook_show' | 'telegram_show' | 'tiktok_show'; url: SiteUrlKey; title: string; name: string; placeholder: string }[] = [
+  { show: 'zalo_show', url: 'zalo_url', title: 'Zalo', name: 'nhóm Zalo', placeholder: 'https://zalo.me/g/…' },
+  { show: 'facebook_show', url: 'facebook_url', title: 'Facebook', name: 'trang Facebook', placeholder: 'https://www.facebook.com/…' },
+  { show: 'telegram_show', url: 'telegram_url', title: 'Telegram', name: 'kênh Telegram', placeholder: 'https://t.me/…' },
+  { show: 'tiktok_show', url: 'tiktok_url', title: 'TikTok', name: 'kênh TikTok', placeholder: 'https://www.tiktok.com/@…' },
 ]
+
+/** Bốn tab của trang, theo thứ tự. */
+const TABS: { key: SiteTab; label: string }[] = [
+  { key: 'account', label: 'Tài khoản' },
+  { key: 'downloads', label: 'Tải game' },
+  { key: 'community', label: 'Cộng đồng' },
+  { key: 'notice', label: 'Thông báo' },
+]
+const isTab = (v: string | null): v is SiteTab => TABS.some((t) => t.key === v)
 
 /** Lời dưới ô link tải, link cộng đồng: ô trống thì trang web làm gì. */
 const SOON = 'Đang trống: nút này trên web ghi "Sắp ra mắt", không bấm được'
 const CHANNEL_SOON = 'Đang trống: kênh này trên web ghi "Sắp ra mắt", không bấm được'
 
-/** Một phần của trang: tiêu đề và các ô. */
-function Part({ title, children }: { title: string; children: ReactNode }) {
+/** Một khung trong tab: tiêu đề (có thể kèm công tắc) và các ô. */
+function Part({ title, extra, children }: { title: ReactNode; extra?: ReactNode; children: ReactNode }) {
   return (
-    <Card size="small" title={title} styles={{ body: { paddingBottom: 0 } }}>
+    <Card size="small" title={title} extra={extra} styles={{ body: { paddingBottom: 0 } }}>
       {children}
     </Card>
+  )
+}
+
+/** Dòng tóm tắt đầu mỗi tab: trang web đang làm gì với phần này. */
+function Lead({ children }: { children: ReactNode }) {
+  return (
+    <Typography.Paragraph type="secondary" style={{ marginBottom: 12 }}>
+      {children}
+    </Typography.Paragraph>
   )
 }
 
@@ -57,7 +79,7 @@ function UrlField({
   disabled,
 }: {
   label: string
-  value: string
+  value: string | undefined
   onChange: (v: string) => void
   placeholder: string
   /** Lời dưới ô khi link hợp lệ (ô có lỗi thì hiện lỗi). */
@@ -68,7 +90,7 @@ function UrlField({
   return (
     <Form.Item label={label} validateStatus={why ? 'error' : undefined} help={why ? `Link ${why}` : undefined} extra={why ? undefined : extra}>
       <Input
-        value={value}
+        value={value ?? ''}
         onChange={(e) => onChange(e.target.value.trim())}
         placeholder={placeholder}
         maxLength={SITE_URL_MAX}
@@ -87,7 +109,7 @@ function NoticePreview({ r }: { r: SiteRules }) {
   const notice = shownNotice(r)
   if (!notice) return <Typography.Text type="secondary">Trang web đang không hiện thông báo.</Typography.Text>
   // Như web: có link thì Xem chi tiết; không thì dẫn vào nhóm Zalo khi nhóm đang hiện và có link.
-  const zalo = r.zalo_show && r.zalo_url !== '' && !urlProblem(r.zalo_url)
+  const zalo = r.zalo_show && !!r.zalo_url && !urlProblem(r.zalo_url)
   const button = r.notice_url && !urlProblem(r.notice_url) ? 'Xem chi tiết' : zalo ? 'Vào nhóm Zalo' : undefined
   return (
     <div
@@ -112,9 +134,26 @@ function NoticePreview({ r }: { r: SiteRules }) {
   )
 }
 
-/** Hệ thống › Trang web: bật tắt đăng nhập, đăng ký, tải game; link tải, Zalo, Facebook, Telegram; hộp thông báo (khoá `site`). */
+/**
+ * Hệ thống › Trang web (khoá `site`), chia bốn tab: Tài khoản (đăng nhập, đăng ký trên web), Tải game (công tắc và link bốn
+ * nền tảng), Cộng đồng (Zalo, Facebook, Telegram, TikTok), Thông báo (hộp nổi ở trang chủ, có xem trước). Một bản nháp và một
+ * nút Áp dụng cho cả bốn tab; tab có ô lỗi hiện số lỗi; tab đang mở nằm trong link (`?tab=`).
+ */
 export function SitePage() {
   const cfg = useConfigDraft<SiteRules>('site')
+  const [sp, setSp] = useSearchParams()
+  const raw = sp.get('tab')
+  const tab: SiteTab = isTab(raw) ? raw : 'account'
+  const byTab = useMemo(() => (cfg.draft ? siteTabProblems(cfg.draft) : null), [cfg.draft])
+  const pick = (k: string) =>
+    setSp(
+      (prev) => {
+        const n = new URLSearchParams(prev)
+        n.set('tab', k)
+        return n
+      },
+      { replace: true },
+    )
   return (
     <RulesShell
       cfg={cfg}
@@ -122,124 +161,165 @@ export function SitePage() {
     >
       {(r) => {
         const set = (fn: (d: SiteRules) => void) => mutate(cfg, fn)
-        const titleWhy = noticeTitleProblem(r)
-        const textWhy = noticeTextProblem(r)
+        const shown = CHANNELS.filter((c) => r[c.show])
         return (
           <Form layout="vertical">
-            <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-              <Part title="Tài khoản trên web">
-                <Row gutter={[48, 0]}>
-                  <Col>
-                    <Form.Item
-                      label="Đăng nhập trên web"
-                      extra={r.login ? 'Người chơi đăng nhập để xem tài khoản, đổi mật khẩu' : 'Trang web ẩn Đăng nhập; ai đang đăng nhập vẫn dùng tiếp tới khi hết phiên'}
-                    >
-                      <Switch checked={r.login} onChange={(v) => set((d) => void (d.login = v))} checkedChildren="Mở" unCheckedChildren="Đóng" aria-label="Đăng nhập trên web" />
-                    </Form.Item>
-                  </Col>
-                  <Col>
-                    <Form.Item
-                      label="Đăng ký trên web"
-                      extra={r.register ? 'Người chơi lập tài khoản ngay trên web' : 'Trang web ẩn Đăng ký. Đăng ký trong game không theo công tắc này'}
-                    >
-                      <Switch checked={r.register} onChange={(v) => set((d) => void (d.register = v))} checkedChildren="Mở" unCheckedChildren="Đóng" aria-label="Đăng ký trên web" />
-                    </Form.Item>
-                  </Col>
-                </Row>
-              </Part>
-
-              <Part title="Tải game">
-                <Form.Item label="Hiện mục tải game" extra={r.downloads ? 'Trang web hiện các nút tải bên dưới' : 'Trang web ẩn mọi nút tải và mục Tải game'}>
-                  <Switch checked={r.downloads} onChange={(v) => set((d) => void (d.downloads = v))} checkedChildren="Hiện" unCheckedChildren="Ẩn" aria-label="Hiện mục tải game" />
-                </Form.Item>
-                <Row gutter={[24, 0]}>
-                  {PLATFORMS.map((p) => (
-                    <Col key={p.key} xs={24} lg={12}>
-                      <UrlField
-                        label={`Link tải ${p.label}`}
-                        value={r[p.key]}
-                        onChange={(v) => set((d) => void (d[p.key] = v))}
-                        placeholder={p.placeholder}
-                        extra={r[p.key] ? undefined : SOON}
-                        disabled={!r.downloads}
-                      />
-                    </Col>
-                  ))}
-                </Row>
-              </Part>
-
-              <Part title="Cộng đồng">
-                <Typography.Paragraph type="secondary">
-                  Ba kênh nằm ở thanh Cộng đồng ghim trên đầu trang web (cuộn trang vẫn thấy) và ở chân trang.
-                </Typography.Paragraph>
-                <Row gutter={[24, 0]}>
-                  {CHANNELS.map((c) => (
-                    <Col key={c.url} xs={24} lg={8}>
-                      <Form.Item label={`Hiện ${c.name}`}>
-                        <Switch checked={r[c.show]} onChange={(v) => set((d) => void (d[c.show] = v))} checkedChildren="Hiện" unCheckedChildren="Ẩn" aria-label={`Hiện ${c.name}`} />
-                      </Form.Item>
-                      <UrlField
-                        label={`Link ${c.name}`}
-                        value={r[c.url]}
-                        onChange={(v) => set((d) => void (d[c.url] = v))}
-                        placeholder={c.placeholder}
-                        extra={r[c.url] ? undefined : CHANNEL_SOON}
-                        disabled={!r[c.show]}
-                      />
-                    </Col>
-                  ))}
-                </Row>
-              </Part>
-
-              <Part title="Hộp thông báo">
-                <Form.Item label="Hiện hộp thông báo" extra="Hộp nổi giữa màn hình khi người chơi vào trang chủ, mỗi lần mở trang một lần; đổi nội dung thì hộp hiện lại">
-                  <Switch checked={r.notice_show} onChange={(v) => set((d) => void (d.notice_show = v))} checkedChildren="Hiện" unCheckedChildren="Ẩn" aria-label="Hiện hộp thông báo" />
-                </Form.Item>
-                <Row gutter={[24, 0]}>
-                  <Col xs={24} lg={12}>
-                    <Form.Item label="Tiêu đề" validateStatus={titleWhy ? 'error' : undefined} help={titleWhy ? `Tiêu đề ${titleWhy}` : undefined}>
-                      <Input
-                        value={r.notice_title}
-                        onChange={(e) => set((d) => void (d.notice_title = e.target.value))}
-                        placeholder="OPEN BETA"
-                        maxLength={SITE_NOTICE_TITLE_MAX}
-                        showCount
-                        aria-label="Tiêu đề thông báo"
-                      />
-                    </Form.Item>
-                    <Form.Item label="Lời thông báo" validateStatus={textWhy ? 'error' : undefined} help={textWhy ? `Lời thông báo ${textWhy}` : undefined} extra={textWhy ? undefined : 'Một đoạn dưới tiêu đề; để trống cũng được'}>
-                      <Input.TextArea
-                        value={r.notice_text}
-                        // Một đoạn: bỏ dấu xuống dòng khi gõ hay dán.
-                        onChange={(e) => set((d) => void (d.notice_text = e.target.value.replace(/[\r\n]+/g, ' ')))}
-                        placeholder="Mở cửa lúc 12h ngày 27/12"
-                        maxLength={SITE_NOTICE_MAX}
-                        showCount
-                        autoSize={{ minRows: 2, maxRows: 5 }}
-                        aria-label="Lời thông báo"
-                      />
-                    </Form.Item>
-                    <UrlField
-                      label="Nút chính mở link"
-                      value={r.notice_url}
-                      onChange={(v) => set((d) => void (d.notice_url = v))}
-                      placeholder="https://…"
-                      extra="Có link thì nút ghi Xem chi tiết. Để trống thì nút dẫn vào nhóm Zalo; nhóm Zalo đang ẩn hay chưa có link thì hộp chỉ có nút Đóng"
-                    />
-                  </Col>
-                  <Col xs={24} lg={12}>
-                    <Form.Item label="Xem trước">
-                      <NoticePreview r={r} />
-                    </Form.Item>
-                  </Col>
-                </Row>
-              </Part>
-
-              {!r.login && !r.register && <Alert type="warning" showIcon title="Đăng nhập và Đăng ký đều đang đóng: trang web chỉ còn phần giới thiệu." />}
-            </Space>
+            <Tabs
+              activeKey={tab}
+              onChange={pick}
+              items={TABS.map((t) => ({
+                key: t.key,
+                label: (
+                  <Badge count={byTab?.[t.key] ?? 0} size="small" offset={[8, -2]}>
+                    <span>{t.label}</span>
+                  </Badge>
+                ),
+                children: body(t.key),
+              }))}
+            />
           </Form>
         )
+
+        function body(key: SiteTab) {
+          switch (key) {
+            case 'account':
+              return (
+                <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+                  <Lead>Đăng nhập trên web để xem tài khoản, đổi mật khẩu; đăng ký để lập tài khoản ngay trên web.</Lead>
+                  <Row gutter={[16, 16]}>
+                    <Col xs={24} lg={12}>
+                      <Part title="Đăng nhập trên web">
+                        <Form.Item
+                          extra={r.login ? 'Người chơi đăng nhập để xem tài khoản, đổi mật khẩu' : 'Trang web ẩn Đăng nhập; ai đang đăng nhập vẫn dùng tiếp tới khi hết phiên'}
+                        >
+                          <Switch checked={r.login} onChange={(v) => set((d) => void (d.login = v))} checkedChildren="Mở" unCheckedChildren="Đóng" aria-label="Đăng nhập trên web" />
+                        </Form.Item>
+                      </Part>
+                    </Col>
+                    <Col xs={24} lg={12}>
+                      <Part title="Đăng ký trên web">
+                        <Form.Item extra={r.register ? 'Người chơi lập tài khoản ngay trên web' : 'Trang web ẩn Đăng ký. Đăng ký trong game không theo công tắc này'}>
+                          <Switch checked={r.register} onChange={(v) => set((d) => void (d.register = v))} checkedChildren="Mở" unCheckedChildren="Đóng" aria-label="Đăng ký trên web" />
+                        </Form.Item>
+                      </Part>
+                    </Col>
+                  </Row>
+                  {!r.login && !r.register && <Alert type="warning" showIcon title="Đăng nhập và Đăng ký đều đang đóng: trang web chỉ còn phần giới thiệu." />}
+                </Space>
+              )
+            case 'downloads':
+              return (
+                <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+                  <Lead>Nút tải ở trang chủ và mục Tải game cuối trang. Nền tảng chưa có link thì nút ghi "Sắp ra mắt".</Lead>
+                  <Part
+                    title="Link tải từng nền tảng"
+                    extra={<Switch checked={r.downloads} onChange={(v) => set((d) => void (d.downloads = v))} checkedChildren="Hiện" unCheckedChildren="Ẩn" aria-label="Hiện mục tải game" />}
+                  >
+                    {!r.downloads && <Alert type="info" showIcon title="Đang ẩn: trang web không có nút tải nào. Link vẫn giữ, bật lại là hiện." style={{ marginBottom: 16 }} />}
+                    <Row gutter={[24, 0]}>
+                      {PLATFORMS.map((p) => (
+                        <Col key={p.key} xs={24} lg={12}>
+                          <UrlField
+                            label={p.label}
+                            value={r[p.key]}
+                            onChange={(v) => set((d) => void (d[p.key] = v))}
+                            placeholder={p.placeholder}
+                            extra={r[p.key] ? undefined : SOON}
+                            disabled={!r.downloads}
+                          />
+                        </Col>
+                      ))}
+                    </Row>
+                  </Part>
+                </Space>
+              )
+            case 'community':
+              return (
+                <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+                  <Lead>
+                    Các kênh nằm ở thanh Cộng đồng ghim trên đầu trang web (cuộn trang vẫn thấy) và ở chân trang.{' '}
+                    {shown.length === 0 ? 'Đang ẩn cả bốn kênh: trang web không có thanh Cộng đồng.' : `Đang hiện: ${shown.map((c) => c.title).join(', ')}.`}
+                  </Lead>
+                  <Row gutter={[16, 16]}>
+                    {CHANNELS.map((c) => (
+                      <Col key={c.url} xs={24} lg={12}>
+                        <Part
+                          title={c.title}
+                          extra={<Switch checked={!!r[c.show]} onChange={(v) => set((d) => void (d[c.show] = v))} checkedChildren="Hiện" unCheckedChildren="Ẩn" aria-label={`Hiện ${c.name}`} />}
+                        >
+                          <UrlField
+                            label={`Link ${c.name}`}
+                            value={r[c.url]}
+                            onChange={(v) => set((d) => void (d[c.url] = v))}
+                            placeholder={c.placeholder}
+                            extra={!r[c.show] ? 'Đang ẩn: trang web không có kênh này' : r[c.url] ? undefined : CHANNEL_SOON}
+                            disabled={!r[c.show]}
+                          />
+                        </Part>
+                      </Col>
+                    ))}
+                  </Row>
+                </Space>
+              )
+            case 'notice':
+              return <NoticeTab r={r} set={set} />
+          }
+        }
       }}
     </RulesShell>
+  )
+}
+
+/** Tab Thông báo: hộp nổi giữa màn hình khi người chơi vào trang chủ, có xem trước. */
+function NoticeTab({ r, set }: { r: SiteRules; set: (fn: (d: SiteRules) => void) => void }) {
+  const titleWhy = noticeTitleProblem(r)
+  const textWhy = noticeTextProblem(r)
+  return (
+    <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+      <Lead>Hộp nổi giữa màn hình khi người chơi vào trang chủ, mỗi lần mở trang một lần; đổi nội dung thì hộp hiện lại.</Lead>
+      <Part
+        title="Hộp thông báo"
+        extra={<Switch checked={r.notice_show} onChange={(v) => set((d) => void (d.notice_show = v))} checkedChildren="Hiện" unCheckedChildren="Ẩn" aria-label="Hiện hộp thông báo" />}
+      >
+        <Row gutter={[24, 0]}>
+          <Col xs={24} lg={12}>
+            <Form.Item label="Tiêu đề" validateStatus={titleWhy ? 'error' : undefined} help={titleWhy ? `Tiêu đề ${titleWhy}` : undefined}>
+              <Input
+                value={r.notice_title}
+                onChange={(e) => set((d) => void (d.notice_title = e.target.value))}
+                placeholder="OPEN BETA"
+                maxLength={SITE_NOTICE_TITLE_MAX}
+                showCount
+                aria-label="Tiêu đề thông báo"
+              />
+            </Form.Item>
+            <Form.Item label="Lời thông báo" validateStatus={textWhy ? 'error' : undefined} help={textWhy ? `Lời thông báo ${textWhy}` : undefined} extra={textWhy ? undefined : 'Một đoạn dưới tiêu đề; để trống cũng được'}>
+              <Input.TextArea
+                value={r.notice_text}
+                // Một đoạn: bỏ dấu xuống dòng khi gõ hay dán.
+                onChange={(e) => set((d) => void (d.notice_text = e.target.value.replace(/[\r\n]+/g, ' ')))}
+                placeholder="Mở cửa lúc 12h ngày 27/12"
+                maxLength={SITE_NOTICE_MAX}
+                showCount
+                autoSize={{ minRows: 2, maxRows: 5 }}
+                aria-label="Lời thông báo"
+              />
+            </Form.Item>
+            <UrlField
+              label="Nút chính mở link"
+              value={r.notice_url}
+              onChange={(v) => set((d) => void (d.notice_url = v))}
+              placeholder="https://…"
+              extra="Có link thì nút ghi Xem chi tiết. Để trống thì nút dẫn vào nhóm Zalo; nhóm Zalo đang ẩn hay chưa có link thì hộp chỉ có nút Đóng"
+            />
+          </Col>
+          <Col xs={24} lg={12}>
+            <Form.Item label="Xem trước">
+              <NoticePreview r={r} />
+            </Form.Item>
+          </Col>
+        </Row>
+      </Part>
+    </Space>
   )
 }

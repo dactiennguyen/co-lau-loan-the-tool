@@ -426,6 +426,25 @@ a {
     height: 30px;
   }
 }
+/* Điện thoại hẹp, đủ bốn kênh: ô nhỏ lại để thanh không chạm tấm tên game bên trái. */
+@media (max-width: 399px) {
+  .pin:has(li:nth-child(4)) .pin-item {
+    min-width: 38px;
+  }
+  .pin:has(li:nth-child(4)) .pin-item svg {
+    width: 30px;
+    height: 30px;
+  }
+}
+@media (max-width: 339px) {
+  .pin:has(li:nth-child(4)) .pin-item {
+    min-width: 34px;
+  }
+  .pin:has(li:nth-child(4)) .pin-item svg {
+    width: 27px;
+    height: 27px;
+  }
+}
 /* Từ máy tính bảng trở lên: thêm chữ "Cộng đồng" và tên từng kênh. */
 @media (min-width: 760px) {
   .pin {
@@ -455,6 +474,17 @@ a {
     width: 28px;
     height: 28px;
     border-radius: 8px;
+  }
+}
+
+/* Máy tính bảng, đủ bốn kênh: bốn tên kênh cộng chữ "Cộng đồng" sẽ chạm tấm tên game, nên chỉ còn biểu tượng (rộng
+   từ 1100 px thanh bên trái thay tấm tên game, tên kênh hiện lại). */
+@media (min-width: 760px) and (max-width: 1099px) {
+  .pin:has(li:nth-child(4)) .pin-name {
+    display: none;
+  }
+  .pin:has(li:nth-child(4)) .pin-item {
+    padding: 0 6px;
   }
 }
 

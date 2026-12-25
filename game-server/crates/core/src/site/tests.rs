@@ -16,8 +16,9 @@ fn without_a_site_section_everything_is_open_and_nothing_is_announced() {
     assert_eq!(r, SiteRules::default());
     assert!(r.login && r.register && r.downloads);
     assert!(r.zalo_show && r.facebook_show && r.telegram_show);
-    // Chưa có link nào: ba kênh cộng đồng vẫn hiện, ghi "Sắp ra mắt".
+    // Chưa có link nào: ba kênh cộng đồng vẫn hiện, ghi "Sắp ra mắt". TikTok thêm sau nên mặc định ẩn.
     assert!(r.zalo_url.is_empty() && r.facebook_url.is_empty() && r.telegram_url.is_empty());
+    assert!(!r.tiktok_show && r.tiktok_url.is_empty());
     assert_eq!(r.notice(), None);
     assert!(problems_of(|_| {}).is_empty());
 }
@@ -28,11 +29,11 @@ fn before_the_opening_the_world_only_announces_the_open_beta() {
     // Trước ngày mở cửa web chỉ hiện hộp thông báo: đăng nhập, đăng ký, nút tải và kênh cộng đồng tắt.
     assert!(!r.login && !r.register && !r.downloads);
     assert_eq!(r.notice(), Some(("OPEN BETA", "Mở cửa lúc 12h ngày 27/12")));
-    assert!(!r.zalo_show && !r.facebook_show && !r.telegram_show);
+    assert!(!r.zalo_show && !r.facebook_show && !r.telegram_show && !r.tiktok_show);
     // Link cộng đồng vẫn điền sẵn: quản trị bật kênh là có link ngay.
     assert!(r.zalo_url.starts_with("https://zalo.me/"));
     assert!(r.facebook_url.starts_with("https://www.facebook.com/"));
-    assert!(r.telegram_url.is_empty());
+    assert!(r.telegram_url.is_empty() && r.tiktok_url.is_empty());
     // Link tải để trống: bật lại nút tải thì nút ghi "Sắp ra mắt" tới khi quản trị điền.
     for url in [&r.android_url, &r.ios_url, &r.pc_url, &r.mac_url] {
         assert!(url.is_empty());
@@ -88,7 +89,7 @@ fn links_must_be_https() {
 #[test]
 fn every_link_field_is_checked() {
     type Field = fn(&mut SiteRules) -> &mut String;
-    let fields: [(&str, Field); 8] = [
+    let fields: [(&str, Field); 9] = [
         ("android_url", |r| &mut r.android_url),
         ("ios_url", |r| &mut r.ios_url),
         ("pc_url", |r| &mut r.pc_url),
@@ -96,6 +97,7 @@ fn every_link_field_is_checked() {
         ("zalo_url", |r| &mut r.zalo_url),
         ("facebook_url", |r| &mut r.facebook_url),
         ("telegram_url", |r| &mut r.telegram_url),
+        ("tiktok_url", |r| &mut r.tiktok_url),
         ("notice_url", |r| &mut r.notice_url),
     ];
     for (name, field) in fields {
@@ -137,4 +139,16 @@ fn the_notice_has_a_short_title_and_one_paragraph() {
         r.notice_title = "OPEN BETA".into();
     })
     .is_empty());
+}
+
+#[test]
+fn a_saved_site_without_tiktok_keeps_the_channel_hidden() {
+    // Bản `site` lưu trước khi có TikTok (dev, production 24/12) không có hai ô mới: đọc được, kênh TikTok ẩn.
+    let r: SiteRules = serde_json::from_value(serde_json::json!({
+        "zalo_show": true,
+        "zalo_url": "https://zalo.me/g/abc",
+    }))
+    .expect("bản cũ đọc được");
+    assert!(r.zalo_show);
+    assert!(!r.tiktok_show && r.tiktok_url.is_empty());
 }

@@ -26,20 +26,25 @@ export const SITE_DEFAULT: SiteRules = {
   facebook_url: 'https://www.facebook.com/profile.php?id=61597261376428',
   telegram_show: true,
   telegram_url: '',
+  tiktok_show: false,
+  tiktok_url: '',
   notice_show: true,
   notice_title: 'OPEN BETA',
   notice_text: 'Mở cửa lúc 12h ngày 27/12',
   notice_url: '',
 }
 
-export type SiteUrlKey = 'android_url' | 'ios_url' | 'pc_url' | 'mac_url' | 'zalo_url' | 'facebook_url' | 'telegram_url' | 'notice_url'
-export const SITE_URL_KEYS: SiteUrlKey[] = ['android_url', 'ios_url', 'pc_url', 'mac_url', 'zalo_url', 'facebook_url', 'telegram_url', 'notice_url']
+export type SiteUrlKey = 'android_url' | 'ios_url' | 'pc_url' | 'mac_url' | 'zalo_url' | 'facebook_url' | 'telegram_url' | 'tiktok_url' | 'notice_url'
+export const SITE_URL_KEYS: SiteUrlKey[] = ['android_url', 'ios_url', 'pc_url', 'mac_url', 'zalo_url', 'facebook_url', 'telegram_url', 'tiktok_url', 'notice_url']
 
 const hasControl = (s: string) => [...s].some((c) => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127)
 
-/** Lỗi của một link, hay `undefined` khi dùng được (trống cũng được); như `site::url_problem` của server. */
-export function urlProblem(url: string): string | undefined {
-  if (url === '') return undefined
+/**
+ * Lỗi của một link, hay `undefined` khi dùng được (trống cũng được); như `site::url_problem` của server. Ô chưa có (server cũ
+ * chưa biết TikTok) coi như trống.
+ */
+export function urlProblem(url: string | undefined): string | undefined {
+  if (!url) return undefined
   if ([...url].length > SITE_URL_MAX) return `dài quá ${SITE_URL_MAX} ký tự`
   if (/\s/.test(url) || hasControl(url)) return 'không được có khoảng trắng'
   if (!url.startsWith('https://')) return 'phải bắt đầu bằng https://'
@@ -62,6 +67,31 @@ export function noticeTextProblem(r: Pick<SiteRules, 'notice_text'>): string | u
   if ([...r.notice_text].length > SITE_NOTICE_MAX) return `tối đa ${SITE_NOTICE_MAX} ký tự`
   if (hasControl(r.notice_text)) return 'không xuống dòng'
   return undefined
+}
+
+/** Bốn tab của trang Hệ thống › Trang web. */
+export type SiteTab = 'account' | 'downloads' | 'community' | 'notice'
+
+/** Tab chứa từng ô link. */
+const URL_TAB: Record<SiteUrlKey, SiteTab> = {
+  android_url: 'downloads',
+  ios_url: 'downloads',
+  pc_url: 'downloads',
+  mac_url: 'downloads',
+  zalo_url: 'community',
+  facebook_url: 'community',
+  telegram_url: 'community',
+  tiktok_url: 'community',
+  notice_url: 'notice',
+}
+
+/** Số ô lỗi của từng tab (con số cạnh tên tab). */
+export function siteTabProblems(r: SiteRules): Record<SiteTab, number> {
+  const out: Record<SiteTab, number> = { account: 0, downloads: 0, community: 0, notice: 0 }
+  for (const k of SITE_URL_KEYS) if (urlProblem(r[k])) out[URL_TAB[k]] += 1
+  if (noticeTitleProblem(r)) out.notice += 1
+  if (noticeTextProblem(r)) out.notice += 1
+  return out
 }
 
 /** Danh sách lỗi như `problems` của server (dữ liệu mẫu). */

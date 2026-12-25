@@ -8,9 +8,9 @@ import { useSite } from "./SiteContext";
 const TIP_MS = 2600;
 
 /**
- * Thanh Cộng đồng ghim ở góc trên phải của mọi trang, cuộn trang vẫn ở đó: Zalo, Facebook, Telegram theo cài đặt của quản
+ * Thanh Cộng đồng ghim ở góc trên phải của mọi trang, cuộn trang vẫn ở đó: Zalo, Facebook, Telegram, TikTok theo cài đặt của quản
  * trị (trang quản trị › Hệ thống › Trang web). Kênh chưa có link thì mờ đi và ghi "Sắp ra mắt"; màn hẹp chỉ còn biểu tượng,
- * nên bấm vào kênh đó hiện một dòng "… sắp ra mắt" ngay dưới thanh. Quản trị ẩn cả ba kênh thì không vẽ gì.
+ * nên bấm vào kênh đó hiện một dòng "… sắp ra mắt" ngay dưới thanh. Quản trị ẩn cả bốn kênh thì không vẽ gì.
  */
 export function CommunityPin() {
   const { socials } = useSite();

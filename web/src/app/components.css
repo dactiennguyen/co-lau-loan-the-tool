@@ -215,12 +215,14 @@ a.social:hover svg {
 }
 .social-zalo::before,
 .social-facebook::before,
-.social-telegram::before {
+.social-telegram::before,
+.social-tiktok::before {
   content: none;
 }
 .social-zalo svg,
 .social-facebook svg,
-.social-telegram svg {
+.social-telegram svg,
+.social-tiktok svg {
   width: 38px;
   height: 38px;
   border-radius: 10px;

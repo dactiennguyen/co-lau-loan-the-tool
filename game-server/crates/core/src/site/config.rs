@@ -12,7 +12,7 @@ pub const NOTICE_TITLE_MAX: usize = 60;
 pub const NOTICE_MAX: usize = 300;
 
 /// Sửa lúc chạy bằng khoá `site` của trang quản trị (`tuning::SITE`). Không khai `[site]`: mọi thứ mở, chưa có link nào
-/// (nút tải và ba kênh cộng đồng đều ghi "Sắp ra mắt"), không có thông báo.
+/// (nút tải và ba kênh Zalo, Facebook, Telegram ghi "Sắp ra mắt"; TikTok thêm sau nên mặc định ẩn), không có thông báo.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct SiteRules {
@@ -42,6 +42,10 @@ pub struct SiteRules {
     pub telegram_show: bool,
     /// Link kênh hay nhóm Telegram. Trống: ghi "Sắp ra mắt".
     pub telegram_url: String,
+    /// Hiện kênh TikTok. Mặc định tắt (kênh thêm 25/12): bản `site` đã lưu trước đó không có ô này thì kênh vẫn ẩn.
+    pub tiktok_show: bool,
+    /// Link kênh TikTok. Trống: ghi "Sắp ra mắt".
+    pub tiktok_url: String,
     /// Hiện hộp thông báo (modal) khi người chơi vào trang chủ, mỗi lần mở trang một lần.
     pub notice_show: bool,
     /// Tiêu đề lớn của hộp, ví dụ "OPEN BETA".
@@ -69,6 +73,8 @@ impl Default for SiteRules {
             facebook_url: String::new(),
             telegram_show: true,
             telegram_url: String::new(),
+            tiktok_show: false,
+            tiktok_url: String::new(),
             notice_show: false,
             notice_title: String::new(),
             notice_text: String::new(),
@@ -85,7 +91,7 @@ impl SiteRules {
     }
 
     /// Các link, kèm tên trường trong `[site]`.
-    fn urls(&self) -> [(&'static str, &str); 8] {
+    fn urls(&self) -> [(&'static str, &str); 9] {
         [
             ("android_url", &self.android_url),
             ("ios_url", &self.ios_url),
@@ -94,6 +100,7 @@ impl SiteRules {
             ("zalo_url", &self.zalo_url),
             ("facebook_url", &self.facebook_url),
             ("telegram_url", &self.telegram_url),
+            ("tiktok_url", &self.tiktok_url),
             ("notice_url", &self.notice_url),
         ]
     }

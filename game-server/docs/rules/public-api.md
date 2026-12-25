@@ -26,7 +26,7 @@ game, nên luật form, câu báo, chuẩn hoá, băm mật khẩu và giới h�
 | `POST /api/v1/account/email` | `{email, code, oldCode?}` (cookie phiên) | `{email, emailVerified}`: đã đổi Gmail; `oldCode` là mã gửi tới Gmail cũ, bắt buộc khi Gmail cũ đã xác minh |
 | `GET /api/v1/referral` | — (cookie phiên) | `{enabled, code, inviter, canEnter, refused, invited}`; xem [Mã giới thiệu](referral.md#trên-web) |
 | `POST /api/v1/referral` | `{code}` (cookie phiên) | nhập mã giới thiệu, trả như `GET`; bị từ chối: 400, `details.field` = `code` |
-| `GET /api/v1/site` | — | cài đặt trang web do quản trị đặt: `{login, register, downloads, androidUrl, iosUrl, pcUrl, macUrl, zalo, facebook, telegram, notice}`; xem mục "Cài đặt trang web" |
+| `GET /api/v1/site` | — | cài đặt trang web do quản trị đặt: `{login, register, downloads, androidUrl, iosUrl, pcUrl, macUrl, zalo, facebook, telegram, tiktok, notice}`; xem mục "Cài đặt trang web" |
 
 `birthday` dạng `yyyy-MM-dd`. Thân là JSON (`Content-Type: application/json`), tên trường camelCase, trường lạ bị từ
 chối (`deny_unknown_fields`); thiếu trường thì coi như ô đó để trống (nhận câu báo của ô đó).
@@ -198,7 +198,7 @@ hết được lượt đặt lại trong ngày của tài khoản người khá
 ## Cài đặt trang web
 
 `GET /api/v1/site` trả mục cấu hình `site` đang chạy ([site.md](site.md)): `login`, `register`, `downloads` (bật tắt Đăng
-nhập, Đăng ký, mục tải game), link tải bốn nền tảng (trống: nút ghi "Sắp ra mắt"), `zalo`, `facebook`, `telegram`
+nhập, Đăng ký, mục tải game), link tải bốn nền tảng (trống: nút ghi "Sắp ra mắt"), `zalo`, `facebook`, `telegram`, `tiktok`
 (`{show, url}`; link trống: web ghi "Sắp ra mắt"), `notice` (hộp thông báo `{title, text, url}` hay `null`). Không cần đăng nhập, không tính vào giới hạn request. Đây là đường dẫn
 duy nhất cho cache: `Cache-Control: public, max-age=30`; trang web (Next) đọc ở phía server và giữ bản đọc được 30 giây.
 
