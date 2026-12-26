@@ -1,8 +1,9 @@
 name: Game publish
 
 # Đăng bản game cho người chơi tải (games/README.md mục "Build trên CI"). Chỉ chạy tay: Actions › Game publish › Run
-# workflow. Workflow "Game" (game.yml) build mỗi lần push main và tạo release nội bộ game-v<phiên bản> ở repo này để thử;
-# thử xong thì chạy workflow này: nó tải đúng các file của release đó (không build lại) và đăng các bản thường
+# workflow. Workflow "Game" (game.yml) build mỗi lần push main và tạo release nội bộ game-v<phiên bản> (prerelease) ở repo
+# tải game songlonghatho/tnsq-release để thử (repo mã nguồn không còn release từ 26/12/2026); thử xong thì chạy workflow
+# này: nó tải đúng các file của release đó (không build lại) và đăng các bản thường
 # (Android, bộ cài và zip Windows, macOS; không có -Dev) lên repo công khai songlonghatho/tnsq-release, tên file
 # cố định (ThapNhiSuQuan-Android.apk…), release v<phiên bản> đánh dấu Latest, rồi xoá mọi release v* cũ ở đó. Link trên
 # web: https://github.com/songlonghatho/tnsq-release/releases/latest/download/<file>, không phải sửa web.
@@ -21,7 +22,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Phiên bản muốn đăng, ví dụ 0.1.57 (để trống: bản game-v* mới nhất của repo này)"
+        description: "Phiên bản muốn đăng, ví dụ 0.1.57 (để trống: bản game-v* mới nhất ở repo tải game)"
         type: string
         default: ""
       minimum_version:
@@ -56,8 +57,8 @@ jobs:
       - name: Tìm bản game-v*
         id: pick
         env:
-          GH_TOKEN: ${{ secrets.GAME_RELEASE_TOKEN || github.token }}
-          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ secrets.GAME_PUBLIC_RELEASE_TOKEN }}
+          GH_REPO: ${{ env.PUBLIC_REPO }}
           WANT: ${{ inputs.version }}
         run: |
           set -euo pipefail
@@ -72,7 +73,7 @@ jobs:
               --jq '[.[] | select(.tagName | startswith("game-v"))] | sort_by(.createdAt) | last | .tagName // empty')
           fi
           if [ -z "$tag" ] || ! gh release view "$tag" >/dev/null 2>&1; then
-            echo "::error::Không có release ${tag:-game-v*} ở repo này (game.yml chỉ giữ bản mới nhất)"
+            echo "::error::Không có release ${tag:-game-v*} ở $GH_REPO (game.yml chỉ giữ bản mới nhất)"
             exit 1
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
@@ -87,8 +88,8 @@ jobs:
 
       - name: Tải dữ liệu tải sau của bản đó
         env:
-          GH_TOKEN: ${{ secrets.GAME_RELEASE_TOKEN || github.token }}
-          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ secrets.GAME_PUBLIC_RELEASE_TOKEN }}
+          GH_REPO: ${{ env.PUBLIC_REPO }}
           TAG: ${{ steps.pick.outputs.tag }}
         run: |
           set -euo pipefail
@@ -126,8 +127,8 @@ jobs:
       - name: Tải file của bản đó
         if: ${{ !inputs.assets_only }}
         env:
-          GH_TOKEN: ${{ secrets.GAME_RELEASE_TOKEN || github.token }}
-          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ secrets.GAME_PUBLIC_RELEASE_TOKEN }}
+          GH_REPO: ${{ env.PUBLIC_REPO }}
           TAG: ${{ steps.pick.outputs.tag }}
           VERSION: ${{ steps.pick.outputs.version }}
         run: |
