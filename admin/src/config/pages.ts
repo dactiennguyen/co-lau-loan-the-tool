@@ -67,6 +67,7 @@ const MailPage = lazyPage(() => import('@/pages/mail/MailPage'), 'MailPage')
 const AnnouncePage = lazyPage(() => import('@/pages/announce/AnnouncePage'), 'AnnouncePage')
 const SitePage = lazyPage(() => import('@/pages/site/SitePage'), 'SitePage')
 const ScheduledAnnouncementsPage = lazyPage(() => import('@/pages/announce/ScheduledAnnouncementsPage'), 'ScheduledAnnouncementsPage')
+const LoginNoticePage = lazyPage(() => import('@/pages/announce/LoginNoticePage'), 'LoginNoticePage')
 const MarketPage = lazyPage(() => import('@/pages/market/MarketPage'), 'MarketPage')
 const MarketRulesPage = lazyPage(() => import('@/pages/market-rules/MarketRulesPage'), 'MarketRulesPage')
 const MarketPricesPage = lazyPage(() => import('@/pages/stats/MarketPricesPage'), 'MarketPricesPage')
@@ -237,6 +238,7 @@ export const MENU: MenuGroup[] = [
         tabs: [
           { path: '/announce', label: 'Gửi ngay', page: AnnouncePage },
           { path: '/announce/scheduled', label: 'Hẹn giờ', title: 'Thông báo hẹn giờ', page: ScheduledAnnouncementsPage },
+          { path: '/announce/login', label: 'Lúc vào game', title: 'Thông báo ở màn Đăng nhập của game', page: LoginNoticePage, keys: ['login_notice'] },
         ],
       },
     ],

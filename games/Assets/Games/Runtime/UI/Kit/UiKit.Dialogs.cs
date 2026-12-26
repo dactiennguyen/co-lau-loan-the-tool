@@ -58,9 +58,11 @@ namespace Games.UI
 
         // docs/app/hud-windows.md#hộp-thông-báo-comgesqg
         /// <param name="button">Nhãn nút; null là <see cref="DialogSpec.Notice.Close"/>.</param>
-        public static GameObject Notice(Transform parent, string body, string button = null, Action onClose = null)
+        /// <param name="title">Tiêu đề; null hay rỗng là <see cref="DialogSpec.Notice.Title"/> ("Thông báo").</param>
+        public static GameObject Notice(Transform parent, string body, string button = null, Action onClose = null, string title = null)
         {
             button ??= DialogSpec.Notice.Close;
+            if (string.IsNullOrEmpty(title)) title = DialogSpec.Notice.Title;
             Image block = Image("Notice", Overlay(parent), new Color(0, 0, 0, 0));
             Stretch(block.rectTransform);
             GameObject go = block.gameObject;
@@ -68,7 +70,7 @@ namespace Games.UI
             (float stageW, float stageH, Vector2 shift) = DialogStage();
             const Edge centre = Edge.C;
             float bodyW = AskLayout.BodyWidth(stageW);
-            Text t = UiKit.Txt(block.transform, "Title", DialogSpec.Notice.Title, TextStyle.Heading(DialogSpec.Notice.TitleFont, UiColor.Of(Palette.Navy), TextAnchor.MiddleCenter),
+            Text t = UiKit.Txt(block.transform, "Title", title, TextStyle.Heading(DialogSpec.Notice.TitleFont, UiColor.Of(Palette.Navy), TextAnchor.MiddleCenter),
                 0, 0, bodyW, DialogSpec.Notice.TitleH);
             Text b = UiKit.Txt(block.transform, "Body", body, TextStyle.Body(DialogSpec.Notice.BodyFont, UiColor.Of(Palette.Black), TextAnchor.MiddleCenter).Wrapped(), 0, 0,
                 bodyW, DialogSpec.Notice.BodyMaxHeight);

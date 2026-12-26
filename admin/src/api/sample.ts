@@ -113,6 +113,7 @@ import {
 } from "./sampleRules";
 import { rulesProblems } from "@/lib/donate";
 import { pinLockProblems } from "@/lib/pinLock";
+import { LOGIN_NOTICE_DEFAULT, loginNoticeProblems } from "@/lib/loginNotice";
 import { PROFILE_DEFAULT, profileProblems } from "@/lib/profile";
 import { SITE_DEFAULT, siteProblems } from "@/lib/site";
 import { referralProblems } from "@/lib/referral";
@@ -125,7 +126,7 @@ import { mobAiProblems, sampleSmartness, sampleWeights } from "@/lib/mobAi";
 import { elementsProblems } from "@/lib/elements";
 import { itemGroupUses, itemGroupsProblems } from "@/lib/itemGroups";
 import { gearOfLevel, rollPool, type GearInfo } from "@/lib/dropGroups";
-import type { ActivityRules, AiWeights, BattleRules, CharacterRules, ClanCore, ClanRules, ElementDef, GoldBarRules, GroundRules, LuyenNgucRules, MobAiRules, PinLockRules, ProfileRules } from "@/types/rules";
+import type { ActivityRules, AiWeights, BattleRules, CharacterRules, ClanCore, ClanRules, ElementDef, GoldBarRules, GroundRules, LoginNoticeRules, LuyenNgucRules, MobAiRules, PinLockRules, ProfileRules } from "@/types/rules";
 import type { DonateRules } from "@/types/donate";
 import type { ReferralRules } from "@/types/referral";
 import type { SiteRules } from "@/types/site";
@@ -1550,6 +1551,7 @@ const defaults: Record<ConfigKey, unknown> = {
   clan_war: CLAN_WAR_DEFAULT,
   profile: PROFILE_DEFAULT,
   site: SITE_DEFAULT,
+  login_notice: LOGIN_NOTICE_DEFAULT,
   mob_ai: MOB_AI_DEFAULT,
   elements: ELEMENTS_DEFAULT,
   item_groups: ITEM_GROUPS_DEFAULT,
@@ -1640,6 +1642,7 @@ const LABELS: Record<ConfigKey, string> = {
   clan_war: "Tranh Bá Sứ Quân",
   profile: "Đổi tên, ngoại hình",
   site: "Trang web",
+  login_notice: "Thông báo lúc vào game",
   mob_ai: "Độ khôn quái",
   elements: "Hệ số theo hệ",
   item_groups: "Nhóm vật phẩm",
@@ -1756,6 +1759,7 @@ function applyConfig(
   if (key === "pin_lock") r.problems.push(...pinLockProblems(next as PinLockRules));
   if (key === "profile") r.problems.push(...profileProblems(next as ProfileRules));
   if (key === "site") r.problems.push(...siteProblems(next as SiteRules));
+  if (key === "login_notice") r.problems.push(...loginNoticeProblems(next as LoginNoticeRules));
   if (key === "activity") {
     const a = next as ActivityRules;
     r.problems.push(...activityItemsProblems(a.items ?? [], a.need, (id) => allItems().find((i) => i.id === id)?.stack));

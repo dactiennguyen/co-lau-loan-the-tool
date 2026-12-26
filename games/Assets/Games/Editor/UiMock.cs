@@ -28,7 +28,7 @@ namespace Games.EditorTools
 
         public static readonly string[] Screens =
             { "splash", "login", "wait", "reconnect", "login-busy", "busy", "busy-spark", "register", "register-captcha", "register-captcha-error", "create", "create-female", "create-colors", "create-filled", "lobby", "enter", "world", "world-female",
-              "login-notice", "login-notice-2", "login-quit", "login-clear", "login-verify", "login-verify-remind",
+              "login-notice", "login-notice-2", "login-admin-notice", "login-quit", "login-clear", "login-verify", "login-verify-remind",
               "login-captcha", "login-captcha-error", "login-captcha-long", "login-captcha-relogin", "login-captcha-gone", "login-plain", "login-plain-captcha",
               "login-plain-captcha-gone" };
 
@@ -234,6 +234,17 @@ namespace Games.EditorTools
                     LoginScreen login = app.Show<LoginScreen>();
                     UiKit.Notice(login.Root, name == "login-notice" ? "Tài khoản hiện đang đăng nhập ở một nơi khác"
                         : "Cờ Lau Loạn Thế\nChính thức Open Beta vào 12h ngày 20/11");
+                    return true;
+                }
+                case "login-admin-notice":
+                {
+                    // Thông báo trang quản trị đặt (game-server/docs/rules/login-notice.md): gói LoginNotice tới trước khi màn mở.
+                    app.Session = null;
+                    var board = new Games.Core.Auth.LoginNoticeBoard();
+                    board.Receive(new Games.Core.Auth.LoginNoticeText("OPEN TEST", "Server Thập Nhị Sứ Quân mở cửa lúc 8h ngày 27/12.\nHẹn gặp các bạn trong game!"));
+                    app.Services.LoginNotice = board;
+                    app.Show<LoginScreen>();
+                    app.Services.LoginNotice = null;
                     return true;
                 }
                 case "login-verify":

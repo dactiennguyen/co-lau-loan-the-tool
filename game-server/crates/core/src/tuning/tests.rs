@@ -292,9 +292,8 @@ fn exported_toml_reads_back() {
             GEAR => t["gear"].clone(),
             BATTLE | CHARACTER | AUTO | ACTIVITY | ARENA | CLAN_CAMP | CLAN_RAID | CLAN_SIEGE
             | GROUND | LUYEN_NGUC => t[key].clone(),
-            CLAN_RULES | GOLD_BAR | CLAN_CORE | PIN_LOCK | REFERRAL | CLAN_WAR | PROFILE | SITE => {
-                t[key].clone()
-            }
+            CLAN_RULES | GOLD_BAR | CLAN_CORE | PIN_LOCK | REFERRAL | CLAN_WAR | PROFILE | SITE
+            | LOGIN_NOTICE => t[key].clone(),
             LEVEL_MAIL => t["level_mail"].clone(),
             MARKET => t["market"].clone(),
             ALERTS => t["alerts"].clone(),

@@ -408,6 +408,19 @@ export interface LuyenNgucRules {
   drop_bands?: DropBand[]
 }
 
+/**
+ * `[login_notice]` (`core::login_notice::LoginNoticeRules`, docs/rules/login-notice.md): hộp thông báo game hiện ở màn Đăng
+ * nhập, một lần mỗi lần mở app (đổi lời thì hiện lại).
+ */
+export interface LoginNoticeRules {
+  /** Bật: game hiện hộp. Bật mà trống lời thì server không gửi. */
+  show: boolean
+  /** Tiêu đề, tối đa 40 ký tự; trống: hộp ghi "Thông báo". */
+  title: string
+  /** Lời, tối đa 300 ký tự và 8 dòng. */
+  text: string
+}
+
 /** `[pin_lock]` (`core::pin_lock::PinLockRules`): khoá đồ bằng mã 4 số. */
 export interface PinLockRules {
   /** Nhập đúng mã thì đồ mở khoá chừng này giờ rồi tự khoá lại, 1–168; người chơi tự chọn số khác được. */

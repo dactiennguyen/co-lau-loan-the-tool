@@ -57,6 +57,11 @@ pub(crate) fn guard_body(register: bool, login: bool) -> Vec<u8> {
     vec![u8::from(register), u8::from(login)]
 }
 
+/// LoginNotice (s2c 350): `str tiêu đề, str lời` (docs/rules/login-notice.md#gói). Tiêu đề rỗng: game ghi "Thông báo".
+pub(crate) fn login_notice_body(title: &str, text: &str) -> Vec<u8> {
+    Writer::new().str(title).str(text).into_bytes()
+}
+
 /// LoginTicket (s2c 322): `str vé`.
 pub(crate) fn ticket_body(ticket: &str) -> Vec<u8> {
     Writer::new().str(ticket).into_bytes()
@@ -191,6 +196,14 @@ pub mod client {
     /// ForgetDevice (c2s 332): tên và mã ghi nhớ cần xoá.
     pub fn forget_device(user: &str, token: &str) -> Vec<u8> {
         login_token(user, token)
+    }
+
+    /// LoginNotice (s2c 350): tiêu đề và lời.
+    pub fn login_notice(payload: &[u8]) -> Option<(String, String)> {
+        let mut rd = Reader::new(payload);
+        let title = rd.str()?;
+        let text = rd.str()?;
+        rd.done().then_some((title, text))
     }
 
     /// LoginToken (s2c 330): mã ghi nhớ; rỗng là không có.

@@ -991,7 +991,8 @@ export type ConfigKey =
   | "referral"
   | "clan_war"
   | "profile"
-  | "site";
+  | "site"
+  | "login_notice";
 
 export interface ConfigInfo {
   key: ConfigKey;

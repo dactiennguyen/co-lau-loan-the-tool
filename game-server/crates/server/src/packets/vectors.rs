@@ -12,7 +12,9 @@ use super::arena::{
     watch_remove_body, watch_start_body, watch_upsert_body, MatchRow,
 };
 use super::auth::client as auth;
-use super::auth::{auth_body, options_body, pong_body, reason_body, token_body, welcome_body};
+use super::auth::{
+    auth_body, login_notice_body, options_body, pong_body, reason_body, token_body, welcome_body,
+};
 use super::auto::client as auto_client;
 use super::auto::status_body as auto_status_body;
 use super::battle::client as battle_client;
@@ -1868,6 +1870,19 @@ fn remember_vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
         ),
         ("s2c", "LoginToken", s2c::LOGIN_TOKEN, token_body(TOKEN)),
         ("s2c", "LoginToken(none)", s2c::LOGIN_TOKEN, token_body("")),
+        // Thông báo ở màn Đăng nhập (docs/rules/login-notice.md#gói).
+        (
+            "s2c",
+            "LoginNotice",
+            s2c::LOGIN_NOTICE,
+            login_notice_body("OPEN TEST", "Mở cửa 8h\nngày 27"),
+        ),
+        (
+            "s2c",
+            "LoginNotice(no title)",
+            s2c::LOGIN_NOTICE,
+            login_notice_body("", "Bảo trì"),
+        ),
     ]
 }
 

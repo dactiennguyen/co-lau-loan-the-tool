@@ -73,6 +73,7 @@ pub fn label(key: &str) -> String {
         tuning::CLAN_WAR => T::ConfigClanWar,
         tuning::PROFILE => T::ConfigProfile,
         tuning::SITE => T::ConfigSite,
+        tuning::LOGIN_NOTICE => T::ConfigLoginNotice,
         tuning::GROUND => T::ConfigGround,
         tuning::LUYEN_NGUC => T::ConfigLuyenNguc,
         tuning::GOLD_BAR => T::ConfigGoldBar,

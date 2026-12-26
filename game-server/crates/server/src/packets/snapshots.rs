@@ -14,7 +14,7 @@ use game_core::shops::Exchange;
 use game_core::smith::{Done, Job, Quote};
 use game_core::wallet::Currency;
 
-use super::auth::{auth_body, options_body};
+use super::auth::{auth_body, login_notice_body, options_body};
 use super::battle::{cast_body, end_body, mobs_body, start_body, turn_body, Kind};
 use super::boss::{board_body, hp_body, reward_body};
 use super::character::{
@@ -1344,4 +1344,28 @@ fn gem_rules_carry_the_running_numbers() {
     let g = super::smith::client::read_gem_rules(&super::smith::gem_rules_body(&cat)).unwrap();
     assert!(!g.allow_same_kind);
     assert_eq!(g.unsocket_kim, [9; 6]);
+}
+
+#[test]
+fn login_notice() {
+    let body = login_notice_body("OPEN TEST", "Mở cửa 8h\nngày 27");
+    check(
+        "LoginNotice",
+        &body,
+        "00094f50454e205445535400164de1bb9f2063e1bbad612038680a6e67c3a079203237",
+    );
+    assert_eq!(
+        super::auth::client::login_notice(&body),
+        Some(("OPEN TEST".into(), "Mở cửa 8h\nngày 27".into()))
+    );
+    let body = login_notice_body("", "Bảo trì");
+    check(
+        "LoginNotice(no title)",
+        &body,
+        "0000000a42e1baa36f207472c3ac",
+    );
+    assert_eq!(
+        super::auth::client::login_notice(&body[..body.len() - 1]),
+        None
+    );
 }

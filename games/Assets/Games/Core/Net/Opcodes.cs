@@ -442,6 +442,9 @@ namespace Games.Core.Net
             public const int ProfileInfo = 340;
             /// <summary>Đổi tên hay ngoại hình xong (<c>Games.Core.Profile.ProfileMessages.Done</c>): việc, tên, ngoại hình mới của mình.</summary>
             public const int ProfileDone = 341;
+            /// <summary>Thông báo ở màn Đăng nhập (<c>str tiêu đề, str lời</c>; <c>Games.Core.Auth.LoginNoticeMessages.Read</c>): ngay sau
+            /// Welcome khi trang quản trị bật thông báo. Không nhận: không có thông báo.</summary>
+            public const int LoginNotice = 350;
         }
     }
 }

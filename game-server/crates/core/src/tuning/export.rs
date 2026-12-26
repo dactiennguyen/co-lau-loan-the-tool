@@ -56,6 +56,7 @@ pub fn section(key: &str) -> &'static str {
         super::CLAN_WAR => "[clan_war]",
         super::PROFILE => "[profile]",
         super::SITE => "[site]",
+        super::LOGIN_NOTICE => "[login_notice]",
         super::MOB_AI => "[[ai_tier]] và [ai_boss]",
         super::ELEMENTS => "[[element]]",
         super::ITEM_GROUPS => "[[item_group]]",
@@ -136,6 +137,7 @@ pub fn toml_of(key: &str, cat: &Catalog, default: &Catalog) -> Result<String, St
         Patch::ClanWar(x) => table("clan_war", x),
         Patch::Profile(x) => table("profile", x),
         Patch::Site(x) => table("site", x),
+        Patch::LoginNotice(x) => table("login_notice", x),
         Patch::ClanCore(x) => table("clan_core", x),
         Patch::MobAi(x) => Ok(format!(
             "{}\n{}",

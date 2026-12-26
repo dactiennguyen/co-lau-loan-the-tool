@@ -29,6 +29,7 @@ pub mod history;
 pub mod inventory;
 pub mod items;
 pub mod layout;
+pub mod login_notice;
 pub mod lucky;
 pub mod luyen_nguc;
 pub mod mail;

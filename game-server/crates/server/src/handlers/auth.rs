@@ -3,8 +3,8 @@
 use crate::accounts;
 use crate::history;
 use crate::packets::auth::{
-    auth_body, captcha_body, guard_body, login_captcha_body, options_body, pong_body, ticket_body,
-    welcome_body,
+    auth_body, captcha_body, guard_body, login_captcha_body, login_notice_body, options_body,
+    pong_body, ticket_body, welcome_body,
 };
 use crate::packets::character::{
     bag_body, character, durability_body, effects_body, equipment_body, info_body, self_id_body,
@@ -129,6 +129,11 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             let (register, login) = guard_flags(shared);
             if register || login {
                 send(w, s2c::REGISTER_GUARD, &guard_body(register, login)).await?;
+            }
+            // Thông báo ở màn Đăng nhập (docs/rules/login-notice.md): trang quản trị bật và có lời thì gửi; client cũ bỏ qua.
+            let notice = shared.cat().login_notice.notice();
+            if let Some((title, text)) = notice {
+                send(w, s2c::LOGIN_NOTICE, &login_notice_body(&title, &text)).await?;
             }
         }
         c2s::CAPTCHA => {

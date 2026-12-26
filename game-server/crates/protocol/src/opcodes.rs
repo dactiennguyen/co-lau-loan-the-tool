@@ -586,4 +586,8 @@ pub mod s2c {
     /// Đổi tên hay ngoại hình xong (`docs/rules/profile.md#gói`) [project đặt]: `u8 việc (1 tên, 2 ngoại hình), str tên, u8×6
     /// lựa chọn` (tên và khối lựa chọn mới của nhân vật, như khối nhân vật). Chỉ gửi sau Profile việc 1, 2 làm được.
     pub const PROFILE_DONE: u16 = 341;
+    /// Thông báo ở màn Đăng nhập (`docs/rules/login-notice.md#gói`) [project đặt 26/12]: `str tiêu đề, str lời` (tiêu đề rỗng:
+    /// game ghi "Thông báo"; lời có thể nhiều dòng, `\n`). Gửi ngay sau Welcome (và RegisterGuard nếu có), chỉ khi trang quản
+    /// trị bật thông báo và có lời. Gói thêm, client cũ bỏ qua: không tăng giao thức.
+    pub const LOGIN_NOTICE: u16 = 350;
 }

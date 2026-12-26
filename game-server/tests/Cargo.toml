@@ -331,6 +331,10 @@ name = "costume_tcp"
 path = "costume_tcp.rs"
 
 [[test]]
+name = "login_notice_tcp"
+path = "login_notice_tcp.rs"
+
+[[test]]
 name = "register_guard_tcp"
 path = "register_guard_tcp.rs"
 

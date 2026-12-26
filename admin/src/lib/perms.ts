@@ -177,6 +177,7 @@ export const CONFIG_KEY_GROUP: Record<ConfigKey, PermGroup> = {
   clan_war: 'events',
   profile: 'economy',
   site: 'commands',
+  login_notice: 'commands',
 }
 
 /** Khoá cần thêm Tặng đồ/tiền cả khi xem (mã quà tặng đổi được ra đồ). */

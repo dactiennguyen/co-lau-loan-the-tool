@@ -881,6 +881,7 @@ pub enum AdminText {
     ConfigReferral,
     ConfigProfile,
     ConfigSite,
+    ConfigLoginNotice,
     ConfigClanRules,
     ConfigMobAi,
     ConfigElements,
@@ -974,6 +975,7 @@ impl Msg for AdminText {
             Self::ConfigReferral => "admin.text.config.referral",
             Self::ConfigProfile => "admin.text.config.profile",
             Self::ConfigSite => "admin.text.config.site",
+            Self::ConfigLoginNotice => "admin.text.config.login_notice",
             Self::ConfigClanRules => "admin.text.config.clan_rules",
             Self::ConfigMobAi => "admin.text.config.mob_ai",
             Self::ConfigElements => "admin.text.config.elements",
@@ -1053,6 +1055,7 @@ impl Msg for AdminText {
             | Self::ConfigReferral
             | Self::ConfigProfile
             | Self::ConfigSite
+            | Self::ConfigLoginNotice
             | Self::ConfigClanRules
             | Self::ConfigMobAi
             | Self::ConfigElements

@@ -351,7 +351,7 @@ chơi: [docs/rules/i18n.md](docs/rules/i18n.md).
 Ví dụ: tính năng **Bạn bè** (kết bạn, danh sách, xoá). Làm theo thứ tự này; mỗi bước chạy `cargo test` được.
 
 1. **Luật và số đo.** Viết `docs/rules/friends.md`: luật của game gốc (giới hạn số bạn, câu báo…) với nhãn [Đo]/[Đoán] và link tới tài liệu điều tra.
-2. **Opcode.** Chọn một dải 10 số còn trống (đã dùng: 1–25, 40–42, 50–56, 60–61, 70–74, 80–87, 90–95, 100–102, 110–119, 120–125, 130–131, 140–141, 150–151, 160–161, 170–173, 180–181, 200–201, 210, 220–225, 230–232, 240–244, 250–252, 254–255, 260–265, 270–271, 280–281, 290–292, 300–301, 310–312, 320–322, 330–332, 340–341) và thêm hằng vào `crates/protocol/src/opcodes.rs`, một khối cho `c2s`, một khối cho `s2c`, có một dòng doc ở đầu khối.
+2. **Opcode.** Chọn một dải 10 số còn trống (đã dùng: 1–25, 40–42, 50–56, 60–61, 70–74, 80–87, 90–95, 100–102, 110–119, 120–125, 130–131, 140–141, 150–151, 160–161, 170–173, 180–181, 200–201, 210, 220–225, 230–232, 240–244, 250–252, 254–255, 260–265, 270–271, 280–281, 290–292, 300–301, 310–312, 320–322, 330–332, 340–341, 350) và thêm hằng vào `crates/protocol/src/opcodes.rs`, một khối cho `c2s`, một khối cho `s2c`, có một dòng doc ở đầu khối.
 3. **Luật trong `core`.** Tạo `crates/core/src/friends/`:
    - `mod.rs`: kiểu dữ liệu và hàm luật thuần, nhận `&Catalog`, `&mut Player` (hay dữ liệu riêng), giờ `now` nếu cần và `&mut Outcome`; trả `Result<_, GameError>`. Không gọi mạng hay database, không ghép câu.
    - `messages.rs`: `FriendsError` (từ chối) và `FriendsNotice` (thông báo), cài `Msg` với khoá `friends.*`; thêm vào `GameError` / `Notice` (`crates/core/src/action/`). Câu ở `crates/i18n/locales/friends/vi.toml`; thêm enum vào `all_messages()` của `crates/i18n/src/tests.rs`. Mẫu: `inventory/messages.rs`.
@@ -645,6 +645,7 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 330 | LoginToken | `str mã ghi nhớ` (64 chữ số hex; rỗng: máy này không còn mã, xoá mã đang giữ): trả RememberDevice, và ngay trước LoginResult lỗi khi mã của LoginToken (c2s) sai, hết hạn hay đã thu hồi. Chỉ gửi cho client 19. Xem [Ghi nhớ máy](docs/rules/remember.md) |
 | 340 | ProfileInfo | trả Profile việc 0: `u8 đổi tên bật, u8 tiền, u32 giá, u8 ngoại hình bật, u8 tiền, u32 giá` (tiền: 0 Xu, 2 Kim). Chỉ gửi khi hỏi. Xem [Đổi tên, Ngoại hình](docs/rules/profile.md#gói) |
 | 341 | ProfileDone | sau Profile việc 1, 2 làm được: `u8 việc (1, 2), str tên, u8×6 lựa chọn` (tên và khối lựa chọn mới). Chỉ gửi sau khi client hỏi |
+| 350 | LoginNotice | `str tiêu đề, str lời`: ngay sau Welcome (và RegisterGuard), chỉ khi trang quản trị bật thông báo và có lời. Client cũ bỏ qua; không đổi giao thức. Xem [Thông báo ở màn Đăng nhập](docs/rules/login-notice.md#gói) |
 
 Như trong game, server giữ bảng lựa chọn tạo nhân vật và gửi cho client (gói 6); client vẽ các hàng ‹ › theo bảng đó.
 
@@ -707,6 +708,7 @@ Luật của từng tính năng, số đo của game gốc và chỗ bản làm 
 | Mã giới thiệu: nhập mã 6 chữ cái của người mời mình, mỗi lần ủng hộ hai bên nhận thêm Kim theo % | [referral.md](docs/rules/referral.md) |
 | Đổi tên, Ngoại hình ở menu ba gạch: trả Kim hay Xu, luật tên như tạo nhân vật, người khác thấy ngay | [profile.md](docs/rules/profile.md) |
 | Cài đặt trang web: bật tắt đăng nhập, đăng ký, tải game; link tải, Zalo, Facebook, Telegram (thanh Cộng đồng ghim); hộp thông báo khi vào trang chủ | [site.md](docs/rules/site.md) |
+| Thông báo ở màn Đăng nhập của game (trang quản trị đặt tiêu đề, lời; mỗi nội dung hiện một lần mỗi lần mở app) | [login-notice.md](docs/rules/login-notice.md) |
 | Đấu Trường (M29, NPC 168–170) và Khiêu chiến: lời mời, hết hạn, chờ mời lại, trận người đánh người, thắng thua | [arena.md](docs/rules/arena.md) |
 | Điểm năng động của Hương Lão: điểm tuần, Đổi vật phẩm trừ điểm (project đặt 12/12) | [activity.md](docs/rules/activity.md) |
 | Thanh vàng: thỏi vàng của trận thắng quái cộng điểm, thanh đầy tự đổi thưởng (lần đầu của tài khoản trong tuần hay tháng, rồi các lần sau), lịch sử cho quản trị | [gold-bar.md](docs/rules/gold-bar.md) |

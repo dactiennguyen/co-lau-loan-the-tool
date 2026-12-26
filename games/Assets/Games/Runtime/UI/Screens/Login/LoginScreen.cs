@@ -21,6 +21,9 @@ namespace Games.UI.Screens
         Vector2 _panelSize, _panelOffset;
         CaptchaRowView _captchaRow;
         ICaptchaField _captcha;
+        /// <summary>Thông báo trang quản trị đặt (game-server/docs/rules/login-notice.md) và hộp đang hiện nó.</summary>
+        LoginNoticeBoard _notices;
+        GameObject _noticeBox;
         /// <summary>Các phần dưới ô Mật khẩu kèm chỗ gốc: có hàng mã thì lùi xuống <see cref="LoginScreenSpec.Captcha.Shift"/>.</summary>
         readonly List<(RectTransform node, Vector2 home)> _belowCaptcha = new List<(RectTransform, Vector2)>();
         bool _captchaLaid;
@@ -170,6 +173,13 @@ namespace Games.UI.Screens
             ShowCaptcha(_captcha?.Current);
             NetModeSwitch.Refresh(_netMode, App);
             Tell(App.TakeNotice(out bool box), box);
+            // Thông báo của trang quản trị: server gửi ngay sau Welcome, nên thường đã tới trước khi màn mở; tới sau thì hiện lúc tới.
+            _notices = App.Services.LoginNotice;
+            if (_notices != null)
+            {
+                _notices.Arrived += ShowLoginNotice;
+                ShowLoginNotice();
+            }
             // Ghi nhớ đăng nhập: máy có mã ghi nhớ của tài khoản thì ô Mật khẩu trống với dấu che; chỉ còn mật khẩu bản trước lưu thì điền
             // nó để đăng nhập một lần cuối (lần đó server cấp mã, mật khẩu đã lưu bị xoá). Server đang nối chưa có mã ghi nhớ (giao thức
             // cũ hơn 19) thì như bản trước: không dùng mã (mã để nguyên trên máy), điền mật khẩu đã lưu nếu có. Chưa nối xong thì chưa
@@ -188,6 +198,10 @@ namespace Games.UI.Screens
 
         public override void OnHide()
         {
+            if (_notices != null) _notices.Arrived -= ShowLoginNotice;
+            _notices = null;
+            if (_noticeBox != null) Object.Destroy(_noticeBox);
+            _noticeBox = null;
             if (_captcha != null)
             {
                 _captcha.Changed -= OnCaptcha;
@@ -314,6 +328,16 @@ namespace Games.UI.Screens
             if (!verified && auth.Connected) return first;
             // Mã vừa dùng đã hết: đăng nhập lại kèm vé server gửi ở lần vừa rồi (mã ghi nhớ hay mật khẩu đúng).
             return byToken ? await auth.LoginRemembered(username, withTicket: true) : await auth.LoginWithTicket(username, password);
+        }
+
+        /// <summary>Hộp thông báo của trang quản trị (một lần cho mỗi nội dung mỗi lần mở app, <see cref="LoginNoticeBoard"/>); tiêu đề
+        /// trống thì hộp ghi "Thông báo".</summary>
+        void ShowLoginNotice()
+        {
+            LoginNoticeText notice = _notices?.Take();
+            if (notice == null) return;
+            if (_noticeBox != null) Object.Destroy(_noticeBox);
+            _noticeBox = UiKit.Notice(Root, notice.Text, title: notice.Title);
         }
 
         /// <summary>
