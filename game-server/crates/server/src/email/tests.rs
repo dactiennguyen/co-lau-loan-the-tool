@@ -681,17 +681,11 @@ async fn both_on(shared: &Shared) -> (Arc<Fake>, Arc<Fake>) {
         providers: vec![
             (
                 MailProvider::Resend,
-                ProviderChange {
-                    enabled: true,
-                    key: KeyChange::Set(KEY.into()),
-                },
+                ProviderChange::switch(true, KeyChange::Set(KEY.into())),
             ),
             (
                 MailProvider::Brevo,
-                ProviderChange {
-                    enabled: true,
-                    key: KeyChange::Set(BREVO_KEY.into()),
-                },
+                ProviderChange::switch(true, KeyChange::Set(BREVO_KEY.into())),
             ),
         ],
     };
@@ -704,7 +698,7 @@ fn only(
     enabled: bool,
     key: KeyChange,
 ) -> Vec<(MailProvider, ProviderChange)> {
-    vec![(provider, ProviderChange { enabled, key })]
+    vec![(provider, ProviderChange::switch(enabled, key))]
 }
 
 #[tokio::test]
@@ -921,4 +915,208 @@ fn brevo_takes_the_sender_as_name_and_address() {
         plain["sender"],
         serde_json::json!({ "email": "no-reply@thapnhisuquan.com" })
     );
+}
+
+const MAILTRAP_KEY: &str = "mt_test_0123456789abcdef";
+
+/// Cả ba dịch vụ bật, mỗi dịch vụ một bản giả riêng, với ưu tiên và giới hạn (ngày, tháng) cho từng bên theo thứ tự
+/// Resend, Brevo, Mailtrap: `[Resend, Brevo, Mailtrap]`.
+async fn three_on(shared: &Shared, plan: [(u8, u32, u32); 3]) -> [Arc<Fake>; 3] {
+    let fakes: [Arc<Fake>; 3] = std::array::from_fn(|_| Arc::new(Fake::default()));
+    let keys = [KEY, BREVO_KEY, MAILTRAP_KEY];
+    let mut providers = Vec::new();
+    for p in MailProvider::ALL {
+        shared
+            .email
+            .set_provider_sender(p, fakes[p.index()].clone());
+        let (priority, day, month) = plan[p.index()];
+        providers.push((
+            p,
+            ProviderChange {
+                enabled: true,
+                key: KeyChange::Set(keys[p.index()].into()),
+                priority: Some(priority),
+                day_limit: Some(day),
+                month_limit: Some(month),
+            },
+        ));
+    }
+    let change = SettingsChange {
+        enabled: true,
+        sender: FROM.into(),
+        providers,
+    };
+    save_settings(shared, change, "admin").await.unwrap();
+    fakes
+}
+
+#[tokio::test]
+async fn mails_go_to_the_highest_priority_and_fall_back_in_order() {
+    let (shared, _) = setup("nguyenvanan@gmail.com").await;
+    use MailProvider::{Brevo, Mailtrap, Resend};
+    // Mailtrap ưu tiên 1, Resend 2, Brevo 3: mọi thư qua Mailtrap.
+    let [resend, brevo, mailtrap] = three_on(&shared, [(2, 0, 0), (3, 0, 0), (1, 0, 0)]).await;
+    let mail = test_mail("a@gmail.com");
+    for _ in 0..3 {
+        assert_eq!(shared.email.deliver(&mail, 0).await, Ok(Mailtrap));
+    }
+    assert!(mailtrap
+        .sent
+        .lock()
+        .unwrap()
+        .iter()
+        .all(|m| m.0 == MAILTRAP_KEY));
+    // Mailtrap lỗi: thư chuyển sang Resend (ưu tiên 2), không sang Brevo.
+    mailtrap
+        .fail
+        .store(true, std::sync::atomic::Ordering::Relaxed);
+    assert_eq!(shared.email.deliver(&mail, 0).await, Ok(Resend));
+    // Resend cũng lỗi: tới Brevo.
+    resend
+        .fail
+        .store(true, std::sync::atomic::Ordering::Relaxed);
+    assert_eq!(shared.email.deliver(&mail, 0).await, Ok(Brevo));
+    assert_eq!((resend.count(), brevo.count(), mailtrap.count()), (1, 1, 3));
+    let st = shared.email.status(0);
+    assert_eq!(st.provider(Mailtrap).unwrap().state, ProviderState::Paused);
+    assert_eq!(st.provider(Brevo).unwrap().state, ProviderState::Ready);
+    assert_eq!(st.provider(Brevo).unwrap().last_ok_at, Some(0));
+    assert_eq!(st.provider(Mailtrap).unwrap().sent_today, 3);
+}
+
+#[tokio::test]
+async fn a_provider_that_reached_its_limit_is_skipped_until_the_next_utc_day() {
+    let (shared, _) = setup("nguyenvanan@gmail.com").await;
+    use game_core::common::time::DAY_MS;
+    use MailProvider::{Brevo, Mailtrap, Resend};
+    // Resend ưu tiên 1, 2 thư mỗi ngày; Brevo ưu tiên 2, 3 thư mỗi tháng; Mailtrap ưu tiên 9, 1 thư mỗi ngày.
+    let [resend, brevo, _mailtrap] = three_on(&shared, [(1, 2, 0), (2, 0, 3), (9, 1, 0)]).await;
+    let mail = test_mail("a@gmail.com");
+    let mut via = Vec::new();
+    for _ in 0..6 {
+        via.push(shared.email.deliver(&mail, 0).await.unwrap());
+    }
+    assert_eq!(via, vec![Resend, Resend, Brevo, Brevo, Brevo, Mailtrap]);
+    assert!(shared.email.deliver(&mail, 0).await.is_err());
+    // Thư thứ 7 không đi được: cả ba đều đủ giới hạn.
+    let st = shared.email.status(0);
+    assert_eq!(st.provider(Resend).unwrap().state, ProviderState::DayFull);
+    assert_eq!(st.provider(Brevo).unwrap().state, ProviderState::MonthFull);
+    assert_eq!(st.provider(Mailtrap).unwrap().state, ProviderState::DayFull);
+    assert_eq!(
+        (
+            st.provider(Resend).unwrap().sent_today,
+            st.provider(Brevo).unwrap().sent_month
+        ),
+        (2, 3)
+    );
+    assert_eq!((resend.count(), brevo.count()), (2, 3));
+    // Ngày UTC mới: Resend và Mailtrap có lượt lại, Brevo vẫn đủ tháng.
+    let tomorrow = DAY_MS + 1;
+    assert_eq!(shared.email.deliver(&mail, tomorrow).await, Ok(Resend));
+    let st = shared.email.status(tomorrow);
+    assert_eq!(st.provider(Brevo).unwrap().state, ProviderState::MonthFull);
+    assert_eq!(st.provider(Resend).unwrap().sent_today, 1);
+}
+
+#[tokio::test]
+async fn every_provider_full_fails_the_mail() {
+    let (shared, _) = setup("nguyenvanan@gmail.com").await;
+    three_on(&shared, [(1, 1, 0), (1, 1, 0), (1, 1, 0)]).await;
+    let mail = test_mail("a@gmail.com");
+    for _ in 0..3 {
+        shared.email.deliver(&mail, 0).await.unwrap();
+    }
+    assert!(shared
+        .email
+        .deliver(&mail, 0)
+        .await
+        .unwrap_err()
+        .contains("giới hạn"));
+    assert_eq!(
+        recover_err(request_code(&shared, "tester_01", 0).await),
+        RecoverError::SendFailed
+    );
+    // Thư thử qua đúng một dịch vụ vẫn đi được (quản trị viên tự chọn), và được đếm.
+    assert_eq!(
+        send_test(&shared, "admin@gmail.com", Some(MailProvider::Brevo)).await,
+        Ok(MailProvider::Brevo)
+    );
+}
+
+#[tokio::test]
+async fn sent_counts_are_saved_and_loaded_back_after_a_restart() {
+    let (shared, _) = setup("nguyenvanan@gmail.com").await;
+    three_on(&shared, [(1, 0, 0), (2, 0, 0), (3, 0, 0)]).await;
+    let now = (shared.clock)();
+    let mail = test_mail("a@gmail.com");
+    for _ in 0..4 {
+        shared.email.deliver(&mail, now).await.unwrap();
+    }
+    let before = shared.email.status(now);
+    assert_eq!(before.provider(MailProvider::Resend).unwrap().sent_today, 4);
+    // Server khởi động lại: đếm trong bộ nhớ mất, nạp lại từ database.
+    *shared.email.counts() = SendCounts::default();
+    load_settings(&shared).await.unwrap();
+    let after = shared.email.status(now);
+    let r = after.provider(MailProvider::Resend).unwrap();
+    assert_eq!((r.sent_today, r.sent_month), (4, 4));
+    assert_eq!(r.priority, 1);
+    assert_eq!(after.provider(MailProvider::Mailtrap).unwrap().priority, 3);
+}
+
+#[tokio::test]
+async fn priorities_and_limits_are_checked_and_kept_when_not_sent() {
+    let (shared, _) = setup("nguyenvanan@gmail.com").await;
+    let save = |c: ProviderChange| {
+        save_settings(
+            &shared,
+            SettingsChange {
+                enabled: false,
+                sender: FROM.into(),
+                providers: vec![(MailProvider::Mailtrap, c)],
+            },
+            "admin",
+        )
+    };
+    let with = |priority, day, month| ProviderChange {
+        enabled: false,
+        key: KeyChange::Set(MAILTRAP_KEY.into()),
+        priority,
+        day_limit: day,
+        month_limit: month,
+    };
+    match save(with(Some(0), None, None)).await {
+        Err(SettingsError::Invalid(RecoverError::PriorityRange { .. })) => {}
+        other => panic!("{other:?}"),
+    }
+    match save(with(None, Some(recover::SEND_LIMIT_MAX + 1), None)).await {
+        Err(SettingsError::Invalid(RecoverError::SendLimitRange { .. })) => {}
+        other => panic!("{other:?}"),
+    }
+    let st = save(with(Some(4), Some(150), Some(4_000))).await.unwrap();
+    let m = st.provider(MailProvider::Mailtrap).unwrap();
+    assert_eq!((m.priority, m.day_limit, m.month_limit), (4, 150, 4_000));
+    assert_eq!(m.state, ProviderState::Off);
+    // Chỉ đổi công tắc: ưu tiên và giới hạn giữ nguyên.
+    let st = save(ProviderChange::switch(true, KeyChange::Keep))
+        .await
+        .unwrap();
+    let m = st.provider(MailProvider::Mailtrap).unwrap();
+    assert_eq!(
+        (m.priority, m.day_limit, m.month_limit, m.state),
+        (4, 150, 4_000, ProviderState::Ready)
+    );
+}
+
+#[test]
+fn mailtrap_takes_the_sender_as_name_and_address() {
+    let mail = test_mail("a@gmail.com");
+    let body = mailtrap_body(FROM, &mail);
+    assert_eq!(body["from"]["name"], "Thập Nhị Sứ Quân");
+    assert_eq!(body["from"]["email"], "no-reply@thapnhisuquan.com");
+    assert_eq!(body["to"], serde_json::json!([{ "email": "a@gmail.com" }]));
+    assert_eq!(body["subject"], mail.subject);
+    assert_eq!(body["text"], mail.text);
+    assert_eq!(body["html"], mail.html);
 }

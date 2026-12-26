@@ -45,6 +45,14 @@ pub enum RecoverError {
     },
     /// Bật gửi thư (hay gửi thử) khi chưa bật dịch vụ nào.
     NoProvider,
+    /// Trang quản trị: độ ưu tiên ngoài 1..=max.
+    PriorityRange {
+        max: u8,
+    },
+    /// Trang quản trị: giới hạn thư mỗi ngày / tháng quá lớn.
+    SendLimitRange {
+        max: u32,
+    },
     FromInvalid,
     /// Gửi thử tới địa chỉ sai.
     TestToInvalid,
@@ -70,6 +78,8 @@ impl Msg for RecoverError {
             Self::ApiKeyChars => "recover.api_key_chars",
             Self::NoApiKey { .. } => "recover.no_api_key",
             Self::NoProvider => "recover.no_provider",
+            Self::PriorityRange { .. } => "recover.priority_range",
+            Self::SendLimitRange { .. } => "recover.send_limit_range",
             Self::FromInvalid => "recover.from_invalid",
             Self::TestToInvalid => "recover.test_to_invalid",
         }
@@ -83,6 +93,8 @@ impl Msg for RecoverError {
                 vec![("min", min.to_string()), ("max", max.to_string())]
             }
             Self::NoApiKey { provider } => vec![("provider", provider.name().to_string())],
+            Self::PriorityRange { max } => vec![("max", max.to_string())],
+            Self::SendLimitRange { max } => vec![("max", max.to_string())],
             _ => vec![],
         }
     }

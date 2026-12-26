@@ -52,7 +52,7 @@ pub use donate::{
     Donor, MilestoneGrant, NewDonation, WalletCredit, WebhookKeyRow, GIFTED,
 };
 pub use email::{
-    EmailSettingsRow, EmailStore, ProviderRow, VerifiedGmail, VerifyCounts, VerifySaved,
+    DaySends, EmailSettingsRow, EmailStore, ProviderRow, VerifiedGmail, VerifyCounts, VerifySaved,
     VerifySettingsRow,
 };
 pub use friends::FriendStore;

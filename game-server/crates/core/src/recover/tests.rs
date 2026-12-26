@@ -325,35 +325,139 @@ fn providers_have_stable_codes_and_names() {
     }
     assert_eq!(MailProvider::Resend.code(), "resend");
     assert_eq!(MailProvider::Brevo.name(), "Brevo");
+    assert_eq!(MailProvider::Mailtrap.code(), "mailtrap");
     assert_eq!(MailProvider::from_code("sendgrid"), None);
 }
 
 #[test]
-fn mails_rotate_over_the_usable_providers_and_a_failing_one_goes_last() {
-    use MailProvider::{Brevo, Resend};
+fn mails_go_by_priority_rotate_within_a_level_and_a_failing_one_goes_last() {
+    use MailProvider::{Brevo, Mailtrap, Resend};
     let none = |_: MailProvider| false;
     assert_eq!(send_order(&[], 3, none), vec![]);
     // Một dịch vụ: thư nào cũng qua nó, kể cả khi nó đang bị xếp sau.
-    assert_eq!(send_order(&[Brevo], 0, none), vec![Brevo]);
-    assert_eq!(send_order(&[Brevo], 7, |_| true), vec![Brevo]);
-    // Hai dịch vụ: thư chẵn bắt đầu từ Resend, thư lẻ từ Brevo; dịch vụ kia là đường dự phòng.
-    assert_eq!(send_order(&[Resend, Brevo], 0, none), vec![Resend, Brevo]);
-    assert_eq!(send_order(&[Resend, Brevo], 1, none), vec![Brevo, Resend]);
-    assert_eq!(send_order(&[Resend, Brevo], 2, none), vec![Resend, Brevo]);
-    // Resend vừa lỗi: mọi thư thử Brevo trước, Resend vẫn còn đó làm dự phòng.
+    assert_eq!(send_order(&[(Brevo, 1)], 0, none), vec![Brevo]);
+    assert_eq!(send_order(&[(Brevo, 4)], 7, |_| true), vec![Brevo]);
+    // Cùng ưu tiên: thư chẵn bắt đầu từ Resend, thư lẻ từ Brevo; dịch vụ kia là đường dự phòng.
+    let same = [(Resend, 1), (Brevo, 1)];
+    assert_eq!(send_order(&same, 0, none), vec![Resend, Brevo]);
+    assert_eq!(send_order(&same, 1, none), vec![Brevo, Resend]);
+    assert_eq!(send_order(&same, 2, none), vec![Resend, Brevo]);
+    // Khác ưu tiên: số nhỏ luôn trước, không xoay vòng; Mailtrap 1 trước Resend 2 trước Brevo 3.
+    let ranked = [(Resend, 2), (Brevo, 3), (Mailtrap, 1)];
+    for turn in 0..4 {
+        assert_eq!(
+            send_order(&ranked, turn, none),
+            vec![Mailtrap, Resend, Brevo]
+        );
+    }
+    // Hai bên cùng ưu tiên 1 chia nhau, bên ưu tiên 2 chỉ là dự phòng.
+    let mixed = [(Resend, 1), (Brevo, 2), (Mailtrap, 1)];
+    assert_eq!(send_order(&mixed, 0, none), vec![Resend, Mailtrap, Brevo]);
+    assert_eq!(send_order(&mixed, 1, none), vec![Mailtrap, Resend, Brevo]);
+    // Resend vừa lỗi: mọi thư thử bên khác trước, Resend vẫn còn đó làm dự phòng.
     let resend_down = |p: MailProvider| p == Resend;
+    assert_eq!(send_order(&same, 0, resend_down), vec![Brevo, Resend]);
+    assert_eq!(send_order(&same, 1, resend_down), vec![Brevo, Resend]);
     assert_eq!(
-        send_order(&[Resend, Brevo], 0, resend_down),
-        vec![Brevo, Resend]
+        send_order(&ranked, 0, |p| p == Mailtrap),
+        vec![Resend, Brevo, Mailtrap]
+    );
+    // Mọi bên cùng lỗi: lại theo ưu tiên như thường.
+    assert_eq!(send_order(&same, 1, |_| true), vec![Brevo, Resend]);
+    assert_eq!(
+        send_order(&ranked, 1, |_| true),
+        vec![Mailtrap, Resend, Brevo]
+    );
+}
+
+#[test]
+fn priorities_and_send_limits_stay_in_range() {
+    assert_eq!(check_priority(1), Ok(()));
+    assert_eq!(check_priority(PRIORITY_MAX), Ok(()));
+    assert_eq!(
+        check_priority(0),
+        Err(RecoverError::PriorityRange { max: PRIORITY_MAX })
     );
     assert_eq!(
-        send_order(&[Resend, Brevo], 1, resend_down),
-        vec![Brevo, Resend]
+        check_priority(PRIORITY_MAX + 1),
+        Err(RecoverError::PriorityRange { max: PRIORITY_MAX })
     );
-    // Cả hai cùng lỗi: lại xoay vòng như thường.
+    assert_eq!(check_send_limit(0), Ok(()));
+    assert_eq!(check_send_limit(SEND_LIMIT_MAX), Ok(()));
     assert_eq!(
-        send_order(&[Resend, Brevo], 1, |_| true),
-        vec![Brevo, Resend]
+        check_send_limit(SEND_LIMIT_MAX + 1),
+        Err(RecoverError::SendLimitRange {
+            max: SEND_LIMIT_MAX
+        })
+    );
+}
+
+#[test]
+fn send_counts_reset_each_utc_day_and_month() {
+    use crate::common::time::{DAY_MS, HOUR_MS};
+    use MailProvider::{Brevo, Resend};
+    // 2026-12-30 23:00 UTC (06:00 ngày 31 giờ Việt Nam).
+    let dec30 = Date {
+        year: 2026,
+        month: 12,
+        day: 30,
+    }
+    .days() as u64
+        * DAY_MS;
+    let now = dec30 + 23 * HOUR_MS;
+    let mut c = SendCounts::default();
+    c.add(Resend, now);
+    c.add(Resend, now);
+    c.add(Brevo, now);
+    assert_eq!(c.sent(Resend, now), (2, 2));
+    assert_eq!(c.sent(Brevo, now), (1, 1));
+    assert_eq!(c.full(Resend, now, 2, 0), Some(LimitHit::Day));
+    assert_eq!(c.full(Resend, now, 3, 2), Some(LimitHit::Month));
+    assert_eq!(c.full(Resend, now, 3, 3), None);
+    assert_eq!(c.full(Resend, now, 0, 0), None);
+    // 7 giờ sáng giờ Việt Nam là ngày UTC mới: đếm ngày lại, đếm tháng giữ.
+    let dec31 = dec30 + DAY_MS + HOUR_MS;
+    assert_eq!(c.sent(Resend, dec31), (0, 2));
+    c.add(Resend, dec31);
+    assert_eq!(c.sent(Resend, dec31), (1, 3));
+    // Sang tháng 1: đếm tháng cũng lại từ 0.
+    let jan1 = dec31 + DAY_MS;
+    assert_eq!(c.sent(Resend, jan1), (0, 0));
+    assert_eq!(c.full(Resend, jan1, 1, 1), None);
+}
+
+#[test]
+fn send_counts_load_only_the_current_month() {
+    use crate::common::time::DAY_MS;
+    use MailProvider::{Brevo, Mailtrap, Resend};
+    let day = |y: i32, m: u32, d: u32| {
+        Date {
+            year: y,
+            month: m,
+            day: d,
+        }
+        .days()
+    };
+    let now = day(2026, 12, 26) as u64 * DAY_MS + 5_000;
+    let mut c = SendCounts::load(
+        now,
+        [
+            (Resend, day(2026, 12, 26), 7),
+            (Resend, day(2026, 12, 1), 30),
+            (Brevo, day(2026, 12, 25), 4),
+            (Mailtrap, day(2026, 11, 30), 99),
+        ],
+    );
+    assert_eq!(c.sent(Resend, now), (7, 37));
+    assert_eq!(c.sent(Brevo, now), (0, 4));
+    assert_eq!(c.sent(Mailtrap, now), (0, 0));
+    assert_eq!(
+        utc_month_start(utc_day(now)),
+        Date {
+            year: 2026,
+            month: 12,
+            day: 1
+        }
     );
 }
 

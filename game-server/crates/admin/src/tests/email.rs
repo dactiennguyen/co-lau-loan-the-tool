@@ -67,8 +67,27 @@ async fn each_provider_has_its_own_switch_and_key() {
         .iter()
         .map(|p| p["provider"].as_str().unwrap())
         .collect();
-    assert_eq!(codes, ["resend", "brevo"]);
+    assert_eq!(codes, ["resend", "brevo", "mailtrap"]);
     assert_eq!(v["providers"][1]["name"], "Brevo");
+    assert_eq!(v["providers"][2]["name"], "Mailtrap");
+    assert_eq!(
+        (v["priorityMax"].clone(), v["sendLimitMax"].clone()),
+        (json!(9), json!(1_000_000))
+    );
+    let m = &v["providers"][2];
+    assert_eq!(
+        (
+            m["priority"].clone(),
+            m["dayLimit"].clone(),
+            m["monthLimit"].clone(),
+            m["state"].clone()
+        ),
+        (json!(1), json!(0), json!(0), json!("off"))
+    );
+    assert_eq!(
+        (m["sentToday"].clone(), m["sentMonth"].clone()),
+        (json!(0), json!(0))
+    );
     assert!(v["providers"]
         .as_array()
         .unwrap()
@@ -231,4 +250,40 @@ async fn the_test_mail_goes_through_the_chosen_provider() {
     assert!(v["providers"][1]["pausedSecs"].as_u64().unwrap() > 0);
     assert_eq!(v["providers"][1]["lastError"], "401 key sai");
     assert_eq!(v["providers"][0]["pausedSecs"], 0);
+}
+
+#[tokio::test]
+async fn priority_and_limits_are_saved_per_provider() {
+    let app = app();
+    let mut mailtrap = provider("mailtrap", true, Some("mt_test_0123456789abcdef"));
+    mailtrap["priority"] = json!(2);
+    mailtrap["dayLimit"] = json!(150);
+    mailtrap["monthLimit"] = json!(4000);
+    let r = put(&app, PAGE, settings(true, vec![mailtrap])).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    let m = r.json()["providers"][2].clone();
+    assert_eq!(
+        (
+            m["priority"].clone(),
+            m["dayLimit"].clone(),
+            m["monthLimit"].clone(),
+            m["state"].clone()
+        ),
+        (json!(2), json!(150), json!(4000), json!("ready"))
+    );
+    // Ưu tiên ngoài 1..9: lỗi, không lưu.
+    let mut bad = provider("mailtrap", true, None);
+    bad["priority"] = json!(10);
+    let r = put(&app, PAGE, settings(true, vec![bad])).await;
+    assert_eq!(r.status, StatusCode::BAD_REQUEST, "{}", r.text);
+    assert!(r.text.contains("Độ ưu tiên từ 1 đến 9"), "{}", r.text);
+    // Không gửi ưu tiên, giới hạn: giữ như cũ.
+    let r = put(
+        &app,
+        PAGE,
+        settings(true, vec![provider("mailtrap", true, None)]),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    assert_eq!(r.json()["providers"][2]["dayLimit"], 150);
 }

@@ -1,10 +1,12 @@
 //! Quên mật khẩu qua Gmail (docs/rules/recover.md): người chơi xin mã 6 số gửi tới Gmail của tài khoản, nhập mã cùng
-//! mật khẩu mới để đặt lại. Thư gửi qua Resend; key, địa chỉ gửi và công tắc bật/tắt đặt trên trang quản trị.
+//! mật khẩu mới để đặt lại. Thư gửi qua Resend, Brevo hay Mailtrap; key, địa chỉ gửi, công tắc, độ ưu tiên và giới hạn
+//! thư của từng dịch vụ đặt trên trang quản trị.
 //! Ở đây chỉ có luật (mã, hạn, giới hạn gửi lại, che email, kiểm cấu hình); gửi thư và lưu cấu hình ở `game_server::email`.
 
 use std::collections::{HashMap, VecDeque};
 
-use crate::common::time::{vn_day, HOUR_MS, MINUTE_MS, SECOND_MS};
+use crate::common::time::{vn_day, DAY_MS, HOUR_MS, MINUTE_MS, SECOND_MS};
+use crate::common::Date;
 
 mod messages;
 #[cfg(test)]
@@ -12,23 +14,27 @@ mod tests;
 
 pub use messages::{RecoverError, RecoverMail};
 
-/// Dịch vụ gửi thư (docs/rules/recover.md#dịch-vụ-gửi-thư). Mỗi dịch vụ một công tắc và một key trên trang quản trị; bật
-/// nhiều dịch vụ thì thư chia lần lượt, dịch vụ lỗi thì thư đó chuyển sang dịch vụ kia (`send_order`).
+/// Dịch vụ gửi thư (docs/rules/recover.md#dịch-vụ-gửi-thư). Mỗi dịch vụ một công tắc, một key, một độ ưu tiên và giới
+/// hạn thư mỗi ngày, mỗi tháng trên trang quản trị; thư đi qua dịch vụ ưu tiên cao nhất còn dùng được, dịch vụ lỗi thì
+/// thư đó chuyển sang dịch vụ kế tiếp (`send_order`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, strum::EnumIter)]
 pub enum MailProvider {
     #[default]
     Resend,
     Brevo,
+    Mailtrap,
 }
 
 impl MailProvider {
-    pub const ALL: [Self; 2] = [Self::Resend, Self::Brevo];
+    pub const ALL: [Self; 3] = [Self::Resend, Self::Brevo, Self::Mailtrap];
+    pub const COUNT: usize = Self::ALL.len();
 
-    /// Mã trong API quản trị và lịch sử thao tác.
+    /// Mã trong API quản trị, lịch sử thao tác và cột `provider` của database.
     pub fn code(self) -> &'static str {
         match self {
             Self::Resend => "resend",
             Self::Brevo => "brevo",
+            Self::Mailtrap => "mailtrap",
         }
     }
 
@@ -41,6 +47,7 @@ impl MailProvider {
         match self {
             Self::Resend => "Resend",
             Self::Brevo => "Brevo",
+            Self::Mailtrap => "Mailtrap",
         }
     }
 
@@ -49,6 +56,7 @@ impl MailProvider {
         match self {
             Self::Resend => 0,
             Self::Brevo => 1,
+            Self::Mailtrap => 2,
         }
     }
 }
@@ -56,25 +64,156 @@ impl MailProvider {
 /// Dịch vụ vừa lỗi (hết hạn mức, sai key, không trả lời) bị xếp sau các dịch vụ khác trong chừng này.
 pub const PROVIDER_PAUSE_MS: u64 = 10 * MINUTE_MS;
 
-/// Thứ tự thử của thư thứ `turn` trong các dịch vụ dùng được `usable` (đang bật, có key): xoay vòng theo `turn` để chia
-/// đều hạn mức, rồi dịch vụ đang bị xếp sau (`paused`) đứng cuối. Dịch vụ xếp sau vẫn được thử khi các dịch vụ khác đều
-/// lỗi, nên không thư nào bị bỏ khi còn một đường gửi được.
+/// Độ ưu tiên từ 1 (gửi trước) tới chừng này [project đặt].
+pub const PRIORITY_MAX: u8 = 9;
+/// Giới hạn thư mỗi ngày hay mỗi tháng của một dịch vụ tối đa chừng này; 0 là không giới hạn [project đặt].
+pub const SEND_LIMIT_MAX: u32 = 1_000_000;
+
+/// Độ ưu tiên phải trong 1..=`PRIORITY_MAX`.
+pub fn check_priority(priority: u8) -> Result<(), RecoverError> {
+    if (1..=PRIORITY_MAX).contains(&priority) {
+        Ok(())
+    } else {
+        Err(RecoverError::PriorityRange { max: PRIORITY_MAX })
+    }
+}
+
+/// Giới hạn thư phải trong 0..=`SEND_LIMIT_MAX` (0: không giới hạn).
+pub fn check_send_limit(limit: u32) -> Result<(), RecoverError> {
+    if limit <= SEND_LIMIT_MAX {
+        Ok(())
+    } else {
+        Err(RecoverError::SendLimitRange {
+            max: SEND_LIMIT_MAX,
+        })
+    }
+}
+
+/// Thứ tự thử của thư thứ `turn` trong các dịch vụ dùng được `usable` (đang bật, có key, chưa hết lượt; mỗi dịch vụ kèm
+/// độ ưu tiên, 1 trước): ưu tiên nhỏ thử trước; các dịch vụ cùng ưu tiên xoay vòng theo `turn` để chia đều hạn mức; dịch
+/// vụ đang bị xếp sau (`paused`) đứng cuối. Dịch vụ xếp sau vẫn được thử khi các dịch vụ khác đều lỗi, nên không thư nào
+/// bị bỏ khi còn một đường gửi được.
 pub fn send_order(
-    usable: &[MailProvider],
+    usable: &[(MailProvider, u8)],
     turn: usize,
     paused: impl Fn(MailProvider) -> bool,
 ) -> Vec<MailProvider> {
-    if usable.is_empty() {
-        return Vec::new();
+    let mut levels: Vec<u8> = usable.iter().map(|(_, l)| *l).collect();
+    levels.sort_unstable();
+    levels.dedup();
+    let mut order = Vec::with_capacity(usable.len());
+    for level in levels {
+        let group: Vec<MailProvider> = usable
+            .iter()
+            .filter(|(_, l)| *l == level)
+            .map(|(p, _)| *p)
+            .collect();
+        let start = turn % group.len();
+        order.extend(group[start..].iter().chain(&group[..start]));
     }
-    let start = turn % usable.len();
-    let mut order: Vec<MailProvider> = usable[start..]
-        .iter()
-        .chain(&usable[..start])
-        .copied()
-        .collect();
     order.sort_by_key(|p| paused(*p));
     order
+}
+
+/// Dịch vụ hết lượt gửi.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LimitHit {
+    Day,
+    Month,
+}
+
+/// Số thư đã gửi được qua từng dịch vụ trong ngày và trong tháng hiện tại, để so với giới hạn trên trang quản trị. Ngày
+/// và tháng tính theo giờ UTC (7 giờ sáng giờ Việt Nam) như các dịch vụ gửi thư tính hạn mức.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct SendCounts {
+    /// Ngày (UTC, số ngày từ 1970-01-01) của `today`.
+    day: i64,
+    /// Năm × 12 + tháng (UTC) của `month`.
+    month_key: i64,
+    today: [u32; MailProvider::COUNT],
+    month: [u32; MailProvider::COUNT],
+}
+
+/// Ngày theo giờ UTC của `now` (số ngày từ 1970-01-01).
+pub fn utc_day(now: u64) -> i64 {
+    (now / DAY_MS) as i64
+}
+
+fn month_key(day: i64) -> i64 {
+    let d = Date::from_days(day);
+    d.year as i64 * 12 + d.month as i64
+}
+
+/// Ngày đầu tháng (UTC) của ngày `day`.
+pub fn utc_month_start(day: i64) -> Date {
+    Date {
+        day: 1,
+        ..Date::from_days(day)
+    }
+}
+
+impl SendCounts {
+    /// Đặt lại theo số đã lưu trong tháng của `now`: mỗi dòng là (dịch vụ, ngày UTC, số thư). Dòng ngoài tháng bỏ qua.
+    pub fn load(now: u64, rows: impl IntoIterator<Item = (MailProvider, i64, u32)>) -> Self {
+        let mut c = Self::default();
+        c.roll(now);
+        for (p, day, sent) in rows {
+            if month_key(day) != c.month_key {
+                continue;
+            }
+            c.month[p.index()] = c.month[p.index()].saturating_add(sent);
+            if day == c.day {
+                c.today[p.index()] = c.today[p.index()].saturating_add(sent);
+            }
+        }
+        c
+    }
+
+    /// Sang ngày mới thì đếm ngày lại từ 0, sang tháng mới thì đếm tháng lại từ 0.
+    fn roll(&mut self, now: u64) {
+        let day = utc_day(now);
+        if day == self.day && self.month_key != 0 {
+            return;
+        }
+        let key = month_key(day);
+        if key != self.month_key {
+            self.month = [0; MailProvider::COUNT];
+            self.month_key = key;
+        }
+        self.today = [0; MailProvider::COUNT];
+        self.day = day;
+    }
+
+    /// Ghi một thư vừa gửi được qua `p`.
+    pub fn add(&mut self, p: MailProvider, now: u64) {
+        self.roll(now);
+        self.today[p.index()] = self.today[p.index()].saturating_add(1);
+        self.month[p.index()] = self.month[p.index()].saturating_add(1);
+    }
+
+    /// Số thư đã gửi qua `p` hôm nay và tháng này (giờ UTC).
+    pub fn sent(&mut self, p: MailProvider, now: u64) -> (u32, u32) {
+        self.roll(now);
+        (self.today[p.index()], self.month[p.index()])
+    }
+
+    /// `p` đã đủ giới hạn ngày hay tháng chưa (giới hạn 0: không giới hạn).
+    pub fn full(
+        &mut self,
+        p: MailProvider,
+        now: u64,
+        day_limit: u32,
+        month_limit: u32,
+    ) -> Option<LimitHit> {
+        let (today, month) = self.sent(p, now);
+        if day_limit > 0 && today >= day_limit {
+            Some(LimitHit::Day)
+        } else if month_limit > 0 && month >= month_limit {
+            Some(LimitHit::Month)
+        } else {
+            None
+        }
+    }
 }
 
 /// Mã gồm chừng này chữ số [project đặt].

@@ -1,5 +1,6 @@
-//! Cấu hình gửi email của `PgStore` (`crate::email`, bảng `email_settings`) và xác minh Gmail (`email_verify_settings`).
+//! Cấu hình gửi email của `PgStore` (`crate::email`, bảng `email_settings`, `email_providers`, `email_sends`) và xác minh Gmail (`email_verify_settings`).
 
+use game_core::recover::MailProvider;
 use sqlx::Row as _;
 
 use super::{add_account, backend, big, PgStore};
@@ -12,9 +13,7 @@ impl EmailStore for PgStore {
     fn email_settings(&self) -> BoxFuture<'_, Result<Option<EmailSettingsRow>, StoreError>> {
         Box::pin(async move {
             let Some(r) = sqlx::query(
-                "SELECT enabled, sender, resend_enabled, resend_api_key, brevo_enabled, brevo_api_key,
-                        updated_at, updated_by
-                 FROM email_settings WHERE id = 1",
+                "SELECT enabled, sender, updated_at, updated_by FROM email_settings WHERE id = 1",
             )
             .fetch_optional(self.pool())
             .await
@@ -22,46 +21,122 @@ impl EmailStore for PgStore {
             else {
                 return Ok(None);
             };
-            Ok(Some(EmailSettingsRow {
+            let mut row = EmailSettingsRow {
                 enabled: r.try_get("enabled").map_err(backend)?,
                 sender: r.try_get("sender").map_err(backend)?,
-                resend: ProviderRow {
-                    enabled: r.try_get("resend_enabled").map_err(backend)?,
-                    api_key: r.try_get("resend_api_key").map_err(backend)?,
-                },
-                brevo: ProviderRow {
-                    enabled: r.try_get("brevo_enabled").map_err(backend)?,
-                    api_key: r.try_get("brevo_api_key").map_err(backend)?,
-                },
                 updated_at: r.try_get::<i64, _>("updated_at").map_err(backend)?.max(0) as u64,
                 updated_by: r.try_get("updated_by").map_err(backend)?,
-            }))
+                ..EmailSettingsRow::default()
+            };
+            let providers = sqlx::query(
+                "SELECT provider, enabled, api_key, priority, day_limit, month_limit FROM email_providers",
+            )
+            .fetch_all(self.pool())
+            .await
+            .map_err(backend)?;
+            for r in providers {
+                let code: String = r.try_get("provider").map_err(backend)?;
+                let Some(p) = MailProvider::from_code(&code) else {
+                    continue;
+                };
+                *row.provider_mut(p) = ProviderRow {
+                    enabled: r.try_get("enabled").map_err(backend)?,
+                    api_key: r.try_get("api_key").map_err(backend)?,
+                    priority: r
+                        .try_get::<i16, _>("priority")
+                        .map_err(backend)?
+                        .clamp(1, 255) as u8,
+                    day_limit: r.try_get::<i32, _>("day_limit").map_err(backend)?.max(0) as u32,
+                    month_limit: r.try_get::<i32, _>("month_limit").map_err(backend)?.max(0) as u32,
+                };
+            }
+            Ok(Some(row))
         })
     }
 
     fn email_settings_set(&self, row: EmailSettingsRow) -> BoxFuture<'_, Result<(), StoreError>> {
         Box::pin(async move {
+            let mut tx = self.pool().begin().await.map_err(backend)?;
             sqlx::query(
-                "INSERT INTO email_settings (id, enabled, sender, resend_enabled, resend_api_key,
-                     brevo_enabled, brevo_api_key, updated_at, updated_by)
-                 VALUES (1, $1, $2, $3, $4, $5, $6, $7, $8)
+                "INSERT INTO email_settings (id, enabled, sender, updated_at, updated_by)
+                 VALUES (1, $1, $2, $3, $4)
                  ON CONFLICT (id) DO UPDATE SET enabled = EXCLUDED.enabled, sender = EXCLUDED.sender,
-                     resend_enabled = EXCLUDED.resend_enabled, resend_api_key = EXCLUDED.resend_api_key,
-                     brevo_enabled = EXCLUDED.brevo_enabled, brevo_api_key = EXCLUDED.brevo_api_key,
                      updated_at = EXCLUDED.updated_at, updated_by = EXCLUDED.updated_by",
             )
             .bind(row.enabled)
             .bind(&row.sender)
-            .bind(row.resend.enabled)
-            .bind(&row.resend.api_key)
-            .bind(row.brevo.enabled)
-            .bind(&row.brevo.api_key)
             .bind(big(row.updated_at))
             .bind(&row.updated_by)
+            .execute(&mut *tx)
+            .await
+            .map_err(backend)?;
+            for p in MailProvider::ALL {
+                let r = row.provider(p);
+                sqlx::query(
+                    "INSERT INTO email_providers (provider, enabled, api_key, priority, day_limit, month_limit)
+                     VALUES ($1, $2, $3, $4, $5, $6)
+                     ON CONFLICT (provider) DO UPDATE SET enabled = EXCLUDED.enabled, api_key = EXCLUDED.api_key,
+                         priority = EXCLUDED.priority, day_limit = EXCLUDED.day_limit,
+                         month_limit = EXCLUDED.month_limit",
+                )
+                .bind(p.code())
+                .bind(r.enabled)
+                .bind(&r.api_key)
+                .bind(i16::from(r.priority))
+                .bind(i32::try_from(r.day_limit).unwrap_or(i32::MAX))
+                .bind(i32::try_from(r.month_limit).unwrap_or(i32::MAX))
+                .execute(&mut *tx)
+                .await
+                .map_err(backend)?;
+            }
+            tx.commit().await.map_err(backend)?;
+            Ok(())
+        })
+    }
+
+    fn email_sent(
+        &self,
+        provider: MailProvider,
+        day: i64,
+    ) -> BoxFuture<'_, Result<(), StoreError>> {
+        Box::pin(async move {
+            sqlx::query(
+                "INSERT INTO email_sends (provider, day, sent) VALUES ($1, DATE '1970-01-01' + $2::integer, 1)
+                 ON CONFLICT (provider, day) DO UPDATE SET sent = email_sends.sent + 1",
+            )
+            .bind(provider.code())
+            .bind(i32::try_from(day).unwrap_or(0))
             .execute(self.pool())
             .await
             .map_err(backend)?;
             Ok(())
+        })
+    }
+
+    fn email_sends_since(
+        &self,
+        from: i64,
+    ) -> BoxFuture<'_, Result<Vec<crate::DaySends>, StoreError>> {
+        Box::pin(async move {
+            let rows = sqlx::query(
+                "SELECT provider, (day - DATE '1970-01-01')::integer AS d, sent FROM email_sends
+                 WHERE day >= DATE '1970-01-01' + $1::integer",
+            )
+            .bind(i32::try_from(from).unwrap_or(0))
+            .fetch_all(self.pool())
+            .await
+            .map_err(backend)?;
+            let mut out = Vec::with_capacity(rows.len());
+            for r in rows {
+                let code: String = r.try_get("provider").map_err(backend)?;
+                let Some(p) = MailProvider::from_code(&code) else {
+                    continue;
+                };
+                let day: i32 = r.try_get("d").map_err(backend)?;
+                let sent: i32 = r.try_get("sent").map_err(backend)?;
+                out.push((p, i64::from(day), sent.max(0) as u32));
+            }
+            Ok(out)
         })
     }
 

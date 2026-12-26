@@ -79,6 +79,8 @@ fn status_of(e: &RecoverError) -> (StatusCode, Option<ResetField>) {
         | RecoverError::ApiKeyChars
         | RecoverError::NoApiKey { .. }
         | RecoverError::NoProvider
+        | RecoverError::PriorityRange { .. }
+        | RecoverError::SendLimitRange { .. }
         | RecoverError::FromInvalid
         | RecoverError::TestToInvalid => (StatusCode::BAD_REQUEST, None),
     }

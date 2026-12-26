@@ -499,7 +499,7 @@ export const MENU: MenuGroup[] = [
           { path: '/account-guard', label: 'Đăng ký', title: 'Đăng ký: captcha và giới hạn nick mới', page: RegisterGuardPage },
           { path: '/account-guard/login', label: 'Đăng nhập', title: 'Đăng nhập: xác minh Gmail, captcha, chặn dò mật khẩu', page: LoginGuardPage },
           { path: '/account-guard/gmail', label: 'Xác minh Gmail', title: 'Xác minh Gmail: giới hạn mã, tra tài khoản', page: EmailVerifyPage },
-          { path: '/account-guard/email', label: 'Gửi email', title: 'Gửi email: quên mật khẩu, mã Gmail (Resend, Brevo)', page: EmailSettingsPage },
+          { path: '/account-guard/email', label: 'Gửi email', title: 'Gửi email: quên mật khẩu, mã Gmail (Resend, Brevo, Mailtrap)', page: EmailSettingsPage },
         ],
       },
       {

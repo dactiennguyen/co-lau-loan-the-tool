@@ -248,18 +248,20 @@ Người chơi có Gmail tự lấy lại mật khẩu trên web ([Quên mật k
 
 ## Gửi email
 
-Menu Hệ thống → Bảo vệ tài khoản → tab Gửi email (chỉ Super admin, quyền `accounts`): công tắc Quên mật khẩu, địa chỉ gửi, hai dịch vụ gửi thư Resend và
-Brevo (mỗi dịch vụ một công tắc và một key), gửi thư thử ([recover.md](recover.md#cấu-hình-trang-quản-trị)). Bật cả hai thì
-thư chia lần lượt và dịch vụ lỗi thì chuyển sang dịch vụ kia ([recover.md](recover.md#dịch-vụ-gửi-thư)).
+Menu Hệ thống → Bảo vệ tài khoản → tab Gửi email (chỉ Super admin, quyền `accounts`): công tắc Quên mật khẩu, địa chỉ gửi, ba
+dịch vụ gửi thư Resend, Brevo và Mailtrap (mỗi dịch vụ một công tắc, một key, độ ưu tiên, giới hạn thư mỗi ngày / tháng, số
+thư đã gửi và trạng thái), gửi thư thử ([recover.md](recover.md#cấu-hình-trang-quản-trị)). Thư đi qua dịch vụ ưu tiên cao nhất
+còn dùng được, cùng ưu tiên thì chia lần lượt, dịch vụ lỗi thì chuyển sang dịch vụ kế tiếp ([recover.md](recover.md#dịch-vụ-gửi-thư)). Trang chia tab Chung (công tắc, địa chỉ gửi), Thứ tự gửi và một tab mỗi dịch vụ (chấm màu là trạng thái, dấu • là chưa lưu, chữ đỏ là có ô sai); Lưu chung cho mọi tab. Tab Thứ tự gửi: kéo dòng để đổi thứ tự, nút Gộp với dòng trên cho hai dịch vụ cùng một lượt;
+admin đổi thứ tự thành ưu tiên 1, 2, 3… khi lưu. Dòng mờ là dịch vụ server đang bỏ qua (tắt, chưa có key, hết lượt).
 
 | | Request | `data` |
 |---|---|---|
-| `GET /email-settings` | | `{enabled, active, sender, providers, pauseMinutes, updatedAt, updatedBy, keyMin, keyMax, codeMinutes, resendSecs, sendsPerHour}`; `providers` luôn đủ hai dòng theo thứ tự Resend, Brevo: `{provider, name, enabled, hasKey, keyHint, pausedSecs, lastError}` (`provider` là `resend` hay `brevo`; `pausedSecs` > 0: vừa lỗi, đang bị xếp sau; `lastError`: lời dịch vụ trả ở lần lỗi gần nhất); `active` = công tắc chung bật, có địa chỉ gửi và ít nhất một dịch vụ bật có key; key không bao giờ trả về, chỉ `keyHint` (4 ký tự cuối) |
-| `PUT /email-settings` | `{enabled, sender, providers?: [{provider, enabled, apiKey?}]}` (`apiKey` không gửi hay null: giữ key cũ; `""`: xoá; dịch vụ không có trong `providers` thì giữ nguyên) | như trên; 400 khi bật một dịch vụ chưa có key, bật công tắc chung mà chưa bật dịch vụ nào, địa chỉ gửi sai dạng, key sai độ dài hay có dấu cách. Có hiệu lực ngay |
-| `POST /email-settings/test` | `{to, provider?}` (`provider` không gửi hay null: đi như thư thật) | `{to, provider}` (dịch vụ đã nhận thư); gửi thư thử bằng cấu hình đang lưu, cả khi công tắc chung tắt, và qua một dịch vụ đang tắt nếu nó có key; 400 khi chưa có key, chưa bật dịch vụ nào, địa chỉ sai, dịch vụ từ chối (`details.reply`: mã HTTP và lời dịch vụ trả) |
+| `GET /email-settings` | | `{enabled, active, sender, providers, priorityMax, sendLimitMax, pauseMinutes, updatedAt, updatedBy, keyMin, keyMax, codeMinutes, resendSecs, sendsPerHour}`; `providers` luôn đủ ba dòng theo thứ tự Resend, Brevo, Mailtrap: `{provider, name, enabled, hasKey, keyHint, pausedSecs, lastError, lastOkAt, priority, dayLimit, monthLimit, sentToday, sentMonth, state}` (`provider` là `resend`, `brevo` hay `mailtrap`; `pausedSecs` > 0: vừa lỗi, đang bị xếp sau; `lastError`: lời dịch vụ trả ở lần lỗi gần nhất; `lastOkAt`: lúc gửi được thư gần nhất từ khi server chạy; `dayLimit`, `monthLimit` 0: không giới hạn; `sentToday`, `sentMonth`: thư đã gửi được hôm nay / tháng này theo giờ UTC; `state`: `off`, `noKey`, `dayFull`, `monthFull`, `paused`, `ready`); `active` = công tắc chung bật, có địa chỉ gửi và ít nhất một dịch vụ bật có key; key không bao giờ trả về, chỉ `keyHint` (4 ký tự cuối) |
+| `PUT /email-settings` | `{enabled, sender, providers?: [{provider, enabled, apiKey?, priority?, dayLimit?, monthLimit?}]}` (`apiKey` không gửi hay null: giữ key cũ; `""`: xoá; `priority`, `dayLimit`, `monthLimit` không gửi: giữ như cũ; dịch vụ không có trong `providers` thì giữ nguyên) | như trên; 400 khi bật một dịch vụ chưa có key, ưu tiên ngoài 1..`priorityMax`, giới hạn quá `sendLimitMax`, bật công tắc chung mà chưa bật dịch vụ nào, địa chỉ gửi sai dạng, key sai độ dài hay có dấu cách. Có hiệu lực ngay |
+| `POST /email-settings/test` | `{to, provider?}` (`provider` không gửi hay null: đi như thư thật) | `{to, provider}` (dịch vụ đã nhận thư); gửi thư thử bằng cấu hình đang lưu, cả khi công tắc chung tắt, và qua một dịch vụ đang tắt hay đã đủ giới hạn nếu nó có key (thư thử cũng được đếm); 400 khi chưa có key, chưa bật dịch vụ nào, địa chỉ sai, dịch vụ từ chối (`details.reply`: mã HTTP và lời dịch vụ trả) |
 
 Lịch sử thao tác: `email.settings` (`request.providers[].apiKey` là `keep`, `clear`, `invalid` hay `{hint}`: không ghi
-key) và `email.test` (`{to, provider}`).
+key; kèm `priority`, `dayLimit`, `monthLimit` đã gửi) và `email.test` (`{to, provider}`).
 
 ## Xác minh Gmail
 

@@ -6530,7 +6530,7 @@
         "tags": [
           "Hệ thống"
         ],
-        "summary": "Lưu cấu hình; có hiệu lực ngay. Dịch vụ bật cần có key; công tắc chung bật cần địa chỉ gửi đúng và ít nhất một dịch vụ bật.",
+        "summary": "Lưu cấu hình; có hiệu lực ngay. Dịch vụ bật cần có key; ưu tiên 1..=`priorityMax`, giới hạn 0..=`sendLimitMax`; công\ntắc chung bật cần địa chỉ gửi đúng và ít nhất một dịch vụ bật.",
         "operationId": "set",
         "requestBody": {
           "content": {
@@ -6554,7 +6554,7 @@
             }
           },
           "400": {
-            "description": "Key hay địa chỉ gửi sai, bật dịch vụ chưa có key, bật gửi thư khi chưa bật dịch vụ nào",
+            "description": "Key hay địa chỉ gửi sai, bật dịch vụ chưa có key, ưu tiên hay giới hạn ngoài khoảng, bật gửi thư khi chưa bật dịch vụ nào",
             "content": {
               "application/json": {
                 "schema": {
@@ -17853,6 +17853,8 @@
               "active",
               "sender",
               "providers",
+              "priorityMax",
+              "sendLimitMax",
               "pauseMinutes",
               "keyMin",
               "keyMax",
@@ -17889,16 +17891,26 @@
                 "description": "Dịch vụ vừa lỗi bị xếp sau trong chừng này phút.",
                 "minimum": 0
               },
+              "priorityMax": {
+                "type": "integer",
+                "format": "int32",
+                "minimum": 0
+              },
               "providers": {
                 "type": "array",
                 "items": {
                   "$ref": "#/components/schemas/EmailProviderOut"
                 },
-                "description": "Mọi dịch vụ, theo thứ tự cố định. Bật nhiều dịch vụ thì thư chia lần lượt, dịch vụ lỗi thì chuyển sang dịch vụ kia."
+                "description": "Mọi dịch vụ, theo thứ tự cố định. Thư đi qua dịch vụ ưu tiên cao nhất còn dùng được, cùng ưu tiên thì chia lần\nlượt; dịch vụ lỗi thì chuyển sang dịch vụ kế tiếp."
               },
               "resendSecs": {
                 "type": "integer",
                 "format": "int64",
+                "minimum": 0
+              },
+              "sendLimitMax": {
+                "type": "integer",
+                "format": "int32",
                 "minimum": 0
               },
               "sender": {
@@ -27876,9 +27888,21 @@
           "name",
           "enabled",
           "hasKey",
-          "pausedSecs"
+          "pausedSecs",
+          "priority",
+          "dayLimit",
+          "monthLimit",
+          "sentToday",
+          "sentMonth",
+          "state"
         ],
         "properties": {
+          "dayLimit": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Thư mỗi ngày / mỗi tháng (giờ UTC) tối đa; 0: không giới hạn.",
+            "minimum": 0
+          },
           "enabled": {
             "type": "boolean",
             "description": "Công tắc của dịch vụ."
@@ -27900,6 +27924,20 @@
             ],
             "description": "Lời dịch vụ trả ở lần lỗi gần nhất (không có key); gửi được một thư thì hết."
           },
+          "lastOkAt": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Lúc gửi được thư gần nhất (ms), từ khi server chạy.",
+            "minimum": 0
+          },
+          "monthLimit": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
           "name": {
             "type": "string",
             "description": "Tên riêng của dịch vụ.",
@@ -27911,8 +27949,30 @@
             "description": "Giây còn bị xếp sau các dịch vụ khác vì vừa lỗi; 0: đang gửi bình thường.",
             "minimum": 0
           },
+          "priority": {
+            "type": "integer",
+            "format": "int32",
+            "description": "1 gửi trước; cùng số thì chia lần lượt.",
+            "minimum": 0
+          },
           "provider": {
             "$ref": "#/components/schemas/ProviderCode"
+          },
+          "sentMonth": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "sentToday": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Thư đã gửi được hôm nay và tháng này (giờ UTC).",
+            "minimum": 0
+          },
+          "state": {
+            "type": "string",
+            "description": "`off` tắt, `noKey` chưa có key, `dayFull` / `monthFull` đủ giới hạn, `paused` vừa lỗi (xếp sau), `ready` sẵn sàng.",
+            "example": "ready"
           }
         }
       },
@@ -27930,8 +27990,34 @@
             ],
             "description": "Key mới; không gửi hay null: giữ key cũ; chuỗi rỗng: xoá key."
           },
+          "dayLimit": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "0..=`sendLimitMax` (0: không giới hạn); không gửi: giữ như cũ.",
+            "minimum": 0
+          },
           "enabled": {
             "type": "boolean"
+          },
+          "monthLimit": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "minimum": 0
+          },
+          "priority": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "1..=`priorityMax`; không gửi: giữ như cũ.",
+            "minimum": 0
           },
           "provider": {
             "$ref": "#/components/schemas/ProviderCode"
@@ -27946,6 +28032,8 @@
           "active",
           "sender",
           "providers",
+          "priorityMax",
+          "sendLimitMax",
           "pauseMinutes",
           "keyMin",
           "keyMax",
@@ -27982,16 +28070,26 @@
             "description": "Dịch vụ vừa lỗi bị xếp sau trong chừng này phút.",
             "minimum": 0
           },
+          "priorityMax": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
           "providers": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/EmailProviderOut"
             },
-            "description": "Mọi dịch vụ, theo thứ tự cố định. Bật nhiều dịch vụ thì thư chia lần lượt, dịch vụ lỗi thì chuyển sang dịch vụ kia."
+            "description": "Mọi dịch vụ, theo thứ tự cố định. Thư đi qua dịch vụ ưu tiên cao nhất còn dùng được, cùng ưu tiên thì chia lần\nlượt; dịch vụ lỗi thì chuyển sang dịch vụ kế tiếp."
           },
           "resendSecs": {
             "type": "integer",
             "format": "int64",
+            "minimum": 0
+          },
+          "sendLimitMax": {
+            "type": "integer",
+            "format": "int32",
             "minimum": 0
           },
           "sender": {
@@ -32059,7 +32157,8 @@
         "description": "Mã dịch vụ gửi thư trong API (`core::recover::MailProvider`).",
         "enum": [
           "resend",
-          "brevo"
+          "brevo",
+          "mailtrap"
         ]
       },
       "PvpOut": {

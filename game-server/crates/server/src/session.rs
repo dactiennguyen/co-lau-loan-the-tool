@@ -98,6 +98,7 @@ impl Shared {
     pub fn with_today(store: Arc<dyn Store>, today: fn() -> Date) -> Self {
         let cpus = std::thread::available_parallelism().map_or(2, |n| n.get());
         let catalog = Catalog::builtin();
+        let email = Arc::new(crate::email::Email::with_store(store.clone()));
         Self {
             bosses: Arc::new(crate::tasks::boss::Bosses::new(
                 &catalog,
@@ -131,7 +132,7 @@ impl Shared {
             clans: Arc::default(),
             clan_war: Arc::default(),
             donate_keys: Arc::default(),
-            email: Arc::default(),
+            email,
             verify: Arc::default(),
             guard: Arc::default(),
             wrong_passwords: Arc::default(),

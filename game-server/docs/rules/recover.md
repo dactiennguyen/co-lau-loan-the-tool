@@ -2,7 +2,7 @@
 
 Người chơi quên mật khẩu tự lấy lại trên trang web (`/quen-mat-khau`): nhập tên tài khoản, nhận mã 6 số ở Gmail đã khai lúc
 đăng ký, nhập mã cùng mật khẩu mới. Game gốc không có; chủ game chọn (12/12), gửi thư qua [Resend](https://resend.com); từ 24/12 thêm [Brevo](https://www.brevo.com) làm
-dịch vụ thứ hai ([Dịch vụ gửi thư](#dịch-vụ-gửi-thư)).
+dịch vụ thứ hai, từ 26/12 thêm [Mailtrap](https://mailtrap.io) ([Dịch vụ gửi thư](#dịch-vụ-gửi-thư)).
 Chữ "Quên mật khẩu?" ở màn Đăng nhập trong game mở trang này (`NetConfig.WebBase + ForgotPath`: bản production mở
 `https://thapnhisuquan.com/quen-mat-khau`, bản dev và Editor mở `https://dev.thapnhisuquan.com/quen-mat-khau`).
 
@@ -19,37 +19,54 @@ Menu Hệ thống → Bảo vệ tài khoản → tab Gửi email, chỉ Super a
 - **Địa chỉ gửi**, chung cho mọi dịch vụ: `no-reply@tên-miền` hay `Tên <no-reply@tên-miền>`; tên miền phải đã xác minh
   trên từng dịch vụ đang bật (bản ghi DNS do chủ game tự thêm; hai dịch vụ dùng chung một tên miền được vì mỗi bên ký thư
   bằng bản ghi riêng).
-- **Dịch vụ gửi thư**: Resend và Brevo, mỗi dịch vụ một **công tắc** và một **key** (10–200 ký tự ASCII không dấu cách;
-  key Resend dạng `re_…`, key Brevo dạng `xkeysib-…`). Server phải giữ key nguyên văn để gọi dịch vụ (khác khoá webhook
+- **Dịch vụ gửi thư**: Resend, Brevo và Mailtrap, mỗi dịch vụ một **công tắc**, một **key** (10–200 ký tự ASCII không dấu
+  cách; key Resend dạng `re_…`, key Brevo dạng `xkeysib-…`, Mailtrap là token gửi thư 32 ký tự), một **độ ưu tiên** (1–9,
+  1 gửi trước) và **giới hạn thư mỗi ngày, mỗi tháng** (0–1.000.000, 0 là không giới hạn; nút "Theo gói miễn phí" điền hạn
+  mức gói miễn phí của dịch vụ đó). Server phải giữ key nguyên văn để gọi dịch vụ (khác khoá webhook
   ủng hộ chỉ giữ băm); trang quản trị và lịch sử thao tác chỉ thấy 4 ký tự cuối. Để trống khi lưu là giữ key cũ. Tắt
   công tắc của một dịch vụ thì key của nó vẫn giữ.
 - **Gửi thử** tới một địa chỉ bằng key và địa chỉ gửi đang lưu, cả khi công tắc chung tắt: qua đúng một dịch vụ (có key là
   thử được, không cần đang bật) hay đi như thư thật. Dịch vụ từ chối thì trang hiện lời nó trả (mã HTTP, câu báo; ví dụ
   tên miền chưa xác minh).
-- Dịch vụ bật cần có key của nó (`NoApiKey {provider}`); công tắc chung bật cần địa chỉ gửi đúng và ít nhất một dịch vụ
-  bật (`NoProvider`). Lưu có hiệu lực ngay, không cần khởi động lại.
+- Dịch vụ bật cần có key của nó (`NoApiKey {provider}`); ưu tiên trong 1..9 (`PriorityRange`), giới hạn không quá
+  1.000.000 (`SendLimitRange`); công tắc chung bật cần địa chỉ gửi đúng và ít nhất một dịch vụ bật (`NoProvider`). Lưu có
+  hiệu lực ngay, không cần khởi động lại.
+- Mỗi dịch vụ hiện **trạng thái** (Tắt, Chưa có key, Hết lượt hôm nay, Hết lượt tháng này, Vừa lỗi / xếp sau, Sẵn sàng), số
+  thư đã gửi hôm nay và tháng này so với giới hạn, lúc gửi được thư gần nhất; ô Trạng thái hiện thứ tự gửi
+  ("Mailtrap → Resend = Brevo": dấu = là cùng ưu tiên).
 
 ### Dịch vụ gửi thư
 
 Gửi thư chạy khi công tắc chung bật, có địa chỉ gửi đúng và ít nhất một dịch vụ đang bật có key (`Email::enabled`). Mỗi
 thư (mã Quên mật khẩu, mã xác minh Gmail, thư thử "như thư thật") đi qua `Email::deliver`:
 
-1. **Chia lần lượt.** Bật một dịch vụ thì mọi thư qua nó. Bật cả hai thì thư xoay vòng: thư này bắt đầu từ Resend, thư
-   sau từ Brevo (`recover::send_order`), để hạn mức miễn phí của hai bên cùng được dùng.
+1. **Theo ưu tiên.** Chỉ xét dịch vụ đang bật, có key và **chưa đủ giới hạn** ngày / tháng. Dịch vụ có độ ưu tiên nhỏ
+   nhất thử trước; các dịch vụ **cùng** ưu tiên xoay vòng (thư này bắt đầu từ bên này, thư sau từ bên kia), để hạn mức
+   của các bên cùng được dùng (`recover::send_order`). Resend và Brevo đã có trước 26/12 cùng ưu tiên 1, tức vẫn chia lần
+   lượt như trước.
 2. **Lỗi thì chuyển.** Dịch vụ được thử trước từ chối (hết hạn mức, sai key, tên miền chưa xác minh) hay không trả lời
-   trong 4 giây (`FALLBACK_AFTER`) thì thư đó gửi lại ngay qua dịch vụ còn lại (dịch vụ thử cuối được chờ tới 15 giây).
-   Người chơi chỉ nhận lỗi `SendFailed` khi **mọi** dịch vụ đang bật đều không nhận thư.
-   Dịch vụ trả lời chậm hơn 4 giây mà thật ra đã nhận thư thì người chơi nhận hai thư cùng một mã: không sao, mã vẫn dùng
-   được một lần.
-3. **Dịch vụ vừa lỗi bị xếp sau 10 phút** (`PROVIDER_PAUSE_MS`): trong lúc đó thư nào cũng thử dịch vụ kia trước, nên
-   không tốn một lượt gọi hỏng cho mỗi thư khi một bên đã hết hạn mức. Nó vẫn là đường dự phòng: dịch vụ kia lỗi thì thử
-   lại nó. Gửi được một thư qua nó, hay quản trị viên lưu lại công tắc hoặc key của nó, thì nó về bình thường.
+   trong 4 giây (`FALLBACK_AFTER`) thì thư đó gửi lại ngay qua dịch vụ kế tiếp (dịch vụ thử cuối được chờ tới 15 giây).
+   Người chơi chỉ nhận lỗi `SendFailed` khi **mọi** dịch vụ dùng được đều không nhận thư, hay mọi dịch vụ đang bật đều đã
+   đủ giới hạn. Dịch vụ trả lời chậm hơn 4 giây mà thật ra đã nhận thư thì người chơi nhận hai thư cùng một mã: không
+   sao, mã vẫn dùng được một lần.
+3. **Dịch vụ vừa lỗi bị xếp sau 10 phút** (`PROVIDER_PAUSE_MS`): trong lúc đó thư nào cũng thử dịch vụ khác trước (bất kể
+   ưu tiên), nên không tốn một lượt gọi hỏng cho mỗi thư khi một bên đã hết hạn mức. Nó vẫn là đường dự phòng: các dịch
+   vụ khác lỗi thì thử lại nó. Gửi được một thư qua nó, hay quản trị viên lưu lại công tắc hoặc key của nó, thì nó về bình
+   thường (đổi riêng ưu tiên hay giới hạn thì không).
+4. **Giới hạn.** Server đếm thư **gửi được** qua từng dịch vụ theo ngày UTC (bảng `email_sends`; ngày mới lúc 7 giờ sáng
+   giờ Việt Nam, tháng mới ngày 1 theo UTC), như các dịch vụ tính hạn mức. Đủ giới hạn ngày thì dịch vụ bị bỏ qua tới ngày
+   UTC sau, đủ giới hạn tháng thì tới tháng sau. Số đếm là của server (thư thử cũng tính), không đọc từ dịch vụ: thư gửi
+   từ chỗ khác bằng cùng key không được tính. Nhiều thư gửi cùng lúc có thể vượt giới hạn một hai thư. Khởi động lại thì
+   nạp lại số của tháng hiện tại.
 
-Trạng thái xếp sau và lời lỗi gần nhất của từng dịch vụ chỉ nằm trong bộ nhớ (khởi động lại thì mọi dịch vụ lại bình
-thường) và hiện trên trang quản trị. Server không đếm hạn mức của dịch vụ: nó chỉ biết dịch vụ từ chối.
+Trạng thái xếp sau, lời lỗi gần nhất và lúc gửi được gần nhất của từng dịch vụ chỉ nằm trong bộ nhớ (khởi động lại thì
+mọi dịch vụ lại bình thường) và hiện trên trang quản trị.
 
-Lưu một dòng bảng `email_settings` (`enabled, sender, resend_enabled, resend_api_key, brevo_enabled, brevo_api_key,
-updated_at, updated_by`), nạp lúc khởi động (`Shared::apply_saved`). Không có dòng là chưa cấu hình (tắt). Không nằm trong khoá cấu hình (`/config`) nên không
+Lưu một dòng bảng `email_settings` (`enabled, sender, updated_at, updated_by`) và mỗi dịch vụ một dòng `email_providers`
+(`provider, enabled, api_key, priority, day_limit, month_limit`; migration 0005 chép Resend và Brevo cũ với ưu tiên 1,
+không giới hạn), nạp lúc khởi động (`Shared::apply_saved`) cùng số thư đã gửi của tháng (`email_sends`: `provider, day,
+sent`). Không có dòng `email_settings` là chưa cấu hình (tắt); dịch vụ không có dòng là tắt, chưa có key, ưu tiên 1, không
+giới hạn. Không nằm trong khoá cấu hình (`/config`) nên không
 có trong bản xuất TOML hay lịch sử phiên bản cấu hình.
 
 ## Xin mã

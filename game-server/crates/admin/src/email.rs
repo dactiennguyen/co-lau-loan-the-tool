@@ -1,5 +1,6 @@
-//! Gửi email (Resend, Brevo) cho Quên mật khẩu và xác minh Gmail (docs/rules/recover.md, docs/rules/admin.md#gửi-email):
-//! công tắc chung, địa chỉ gửi, công tắc và key của từng dịch vụ, gửi thử. Key không bao giờ trả về (chỉ vài ký tự cuối),
+//! Gửi email (Resend, Brevo, Mailtrap) cho Quên mật khẩu và xác minh Gmail (docs/rules/recover.md,
+//! docs/rules/admin.md#gửi-email): công tắc chung, địa chỉ gửi; công tắc, key, độ ưu tiên, giới hạn thư mỗi ngày / tháng
+//! và số thư đã gửi của từng dịch vụ; gửi thử. Key không bao giờ trả về (chỉ vài ký tự cuối),
 //! lịch sử thao tác cũng chỉ ghi vài ký tự cuối.
 
 use axum::extract::State;
@@ -29,6 +30,7 @@ fn err(e: RecoverError) -> ApiError {
 pub enum ProviderCode {
     Resend,
     Brevo,
+    Mailtrap,
 }
 
 impl From<ProviderCode> for MailProvider {
@@ -36,6 +38,7 @@ impl From<ProviderCode> for MailProvider {
         match c {
             ProviderCode::Resend => Self::Resend,
             ProviderCode::Brevo => Self::Brevo,
+            ProviderCode::Mailtrap => Self::Mailtrap,
         }
     }
 }
@@ -45,6 +48,7 @@ impl From<MailProvider> for ProviderCode {
         match p {
             MailProvider::Resend => Self::Resend,
             MailProvider::Brevo => Self::Brevo,
+            MailProvider::Mailtrap => Self::Mailtrap,
         }
     }
 }
@@ -65,6 +69,19 @@ pub struct EmailProviderOut {
     pub paused_secs: u64,
     /// Lời dịch vụ trả ở lần lỗi gần nhất (không có key); gửi được một thư thì hết.
     pub last_error: Option<String>,
+    /// Lúc gửi được thư gần nhất (ms), từ khi server chạy.
+    pub last_ok_at: Option<u64>,
+    /// 1 gửi trước; cùng số thì chia lần lượt.
+    pub priority: u8,
+    /// Thư mỗi ngày / mỗi tháng (giờ UTC) tối đa; 0: không giới hạn.
+    pub day_limit: u32,
+    pub month_limit: u32,
+    /// Thư đã gửi được hôm nay và tháng này (giờ UTC).
+    pub sent_today: u32,
+    pub sent_month: u32,
+    /// `off` tắt, `noKey` chưa có key, `dayFull` / `monthFull` đủ giới hạn, `paused` vừa lỗi (xếp sau), `ready` sẵn sàng.
+    #[schema(example = "ready")]
+    pub state: String,
 }
 
 #[derive(Debug, Clone, Serialize, ToSchema)]
@@ -76,8 +93,11 @@ pub struct EmailSettingsOut {
     pub active: bool,
     #[schema(example = "Thập Nhị Sứ Quân <no-reply@thapnhisuquan.com>")]
     pub sender: String,
-    /// Mọi dịch vụ, theo thứ tự cố định. Bật nhiều dịch vụ thì thư chia lần lượt, dịch vụ lỗi thì chuyển sang dịch vụ kia.
+    /// Mọi dịch vụ, theo thứ tự cố định. Thư đi qua dịch vụ ưu tiên cao nhất còn dùng được, cùng ưu tiên thì chia lần
+    /// lượt; dịch vụ lỗi thì chuyển sang dịch vụ kế tiếp.
     pub providers: Vec<EmailProviderOut>,
+    pub priority_max: u8,
+    pub send_limit_max: u32,
     /// Dịch vụ vừa lỗi bị xếp sau trong chừng này phút.
     pub pause_minutes: u64,
     pub updated_at: Option<u64>,
@@ -106,8 +126,17 @@ fn out(a: &Admin, s: EmailStatus) -> EmailSettingsOut {
                 key_hint: p.key_hint,
                 paused_secs: p.paused_secs,
                 last_error: p.last_error,
+                last_ok_at: p.last_ok_at,
+                priority: p.priority,
+                day_limit: p.day_limit,
+                month_limit: p.month_limit,
+                sent_today: p.sent_today,
+                sent_month: p.sent_month,
+                state: p.state.code().to_string(),
             })
             .collect(),
+        priority_max: recover::PRIORITY_MAX,
+        send_limit_max: recover::SEND_LIMIT_MAX,
         pause_minutes: recover::PROVIDER_PAUSE_MS / MINUTE_MS,
         updated_at: s.updated_at,
         updated_by: s.updated_by,
@@ -135,6 +164,14 @@ pub(crate) struct EmailProviderReq {
     /// Key mới; không gửi hay null: giữ key cũ; chuỗi rỗng: xoá key.
     #[serde(default)]
     api_key: Option<String>,
+    /// 1..=`priorityMax`; không gửi: giữ như cũ.
+    #[serde(default)]
+    priority: Option<u8>,
+    /// 0..=`sendLimitMax` (0: không giới hạn); không gửi: giữ như cũ.
+    #[serde(default)]
+    day_limit: Option<u32>,
+    #[serde(default)]
+    month_limit: Option<u32>,
 }
 
 #[derive(Deserialize, ToSchema)]
@@ -149,12 +186,13 @@ pub(crate) struct EmailSettingsReq {
     providers: Vec<EmailProviderReq>,
 }
 
-/// Lưu cấu hình; có hiệu lực ngay. Dịch vụ bật cần có key; công tắc chung bật cần địa chỉ gửi đúng và ít nhất một dịch vụ bật.
+/// Lưu cấu hình; có hiệu lực ngay. Dịch vụ bật cần có key; ưu tiên 1..=`priorityMax`, giới hạn 0..=`sendLimitMax`; công
+/// tắc chung bật cần địa chỉ gửi đúng và ít nhất một dịch vụ bật.
 #[utoipa::path(put, path = "/email-settings", tag = "Hệ thống",
     request_body = EmailSettingsReq,
     responses(
         (status = 200, body = ApiResponse<EmailSettingsOut>),
-        (status = 400, description = "Key hay địa chỉ gửi sai, bật dịch vụ chưa có key, bật gửi thư khi chưa bật dịch vụ nào", body = ApiErrorBody),
+        (status = 400, description = "Key hay địa chỉ gửi sai, bật dịch vụ chưa có key, ưu tiên hay giới hạn ngoài khoảng, bật gửi thư khi chưa bật dịch vụ nào", body = ApiErrorBody),
     ))]
 pub(crate) async fn set(
     State(a): State<Admin>,
@@ -183,12 +221,18 @@ pub(crate) async fn set(
             "provider": provider.code(),
             "enabled": p.enabled,
             "apiKey": key_log,
+            "priority": p.priority,
+            "dayLimit": p.day_limit,
+            "monthLimit": p.month_limit,
         }));
         providers.push((
             provider,
             ProviderChange {
                 enabled: p.enabled,
                 key,
+                priority: p.priority,
+                day_limit: p.day_limit,
+                month_limit: p.month_limit,
             },
         ));
     }

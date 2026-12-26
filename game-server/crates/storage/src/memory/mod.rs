@@ -30,7 +30,7 @@ mod spend;
 mod stats;
 mod topup;
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::Mutex;
 
 use game_core::model::{
@@ -76,6 +76,8 @@ pub struct MemoryStore {
     pub(crate) devices: Mutex<HashMap<i64, game_core::device::DeviceRecord>>,
     /// Cấu hình gửi email (`email.rs`); khoá riêng, không giữ cùng khoá khác.
     pub(crate) email: Mutex<Option<crate::EmailSettingsRow>>,
+    /// Số thư đã gửi theo (dịch vụ, ngày UTC) (`email.rs`); khoá riêng.
+    pub(crate) email_sends: Mutex<BTreeMap<(usize, i64), u32>>,
     /// Luật xác minh Gmail (`email.rs`); khoá riêng, không giữ cùng khoá khác.
     pub(crate) verify: Mutex<Option<crate::VerifySettingsRow>>,
     /// Chống lập nick (`register_guard.rs`); khoá riêng, không giữ cùng khoá khác.

@@ -1,4 +1,4 @@
-//! Cấu hình gửi email (bảng `email_settings`, docs/rules/recover.md) và xác minh Gmail (migration 0070, docs/rules/verify.md):
+//! Cấu hình gửi email (bảng `email_settings`, `email_providers`, số thư đã gửi `email_sends`; docs/rules/recover.md) và xác minh Gmail (migration 0070, docs/rules/verify.md):
 //! mỗi thứ một dòng đặt trên trang quản trị, cộng dấu đã xác minh của từng tài khoản.
 
 use game_core::recover::MailProvider;
@@ -6,12 +6,30 @@ use game_core::verify::VerifyRules;
 
 use crate::{BoxFuture, StoreError};
 
-/// Công tắc và key của một dịch vụ gửi thư. Không derive `Debug`: có key.
-#[derive(Clone, PartialEq, Eq, Default)]
+/// Công tắc, key, độ ưu tiên và giới hạn thư của một dịch vụ gửi thư (bảng `email_providers`). Không derive `Debug`:
+/// có key.
+#[derive(Clone, PartialEq, Eq)]
 pub struct ProviderRow {
     pub enabled: bool,
     /// Key nguyên văn; rỗng: chưa đặt.
     pub api_key: String,
+    /// 1 (gửi trước) tới `recover::PRIORITY_MAX`; cùng số thì chia lần lượt.
+    pub priority: u8,
+    /// Thư mỗi ngày / mỗi tháng (giờ UTC) tối đa; 0: không giới hạn.
+    pub day_limit: u32,
+    pub month_limit: u32,
+}
+
+impl Default for ProviderRow {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            api_key: String::new(),
+            priority: 1,
+            day_limit: 0,
+            month_limit: 0,
+        }
+    }
 }
 
 impl std::fmt::Debug for ProviderRow {
@@ -19,6 +37,9 @@ impl std::fmt::Debug for ProviderRow {
         f.debug_struct("ProviderRow")
             .field("enabled", &self.enabled)
             .field("api_key", &(!self.api_key.is_empty()).then_some("…"))
+            .field("priority", &self.priority)
+            .field("day_limit", &self.day_limit)
+            .field("month_limit", &self.month_limit)
             .finish()
     }
 }
@@ -29,27 +50,24 @@ pub struct EmailSettingsRow {
     pub enabled: bool,
     /// Địa chỉ gửi (`core::recover::check_from`), chung cho mọi dịch vụ.
     pub sender: String,
-    pub resend: ProviderRow,
-    pub brevo: ProviderRow,
+    /// Theo `MailProvider::index`.
+    pub providers: [ProviderRow; MailProvider::COUNT],
     pub updated_at: u64,
     pub updated_by: String,
 }
 
 impl EmailSettingsRow {
     pub fn provider(&self, p: MailProvider) -> &ProviderRow {
-        match p {
-            MailProvider::Resend => &self.resend,
-            MailProvider::Brevo => &self.brevo,
-        }
+        &self.providers[p.index()]
     }
 
     pub fn provider_mut(&mut self, p: MailProvider) -> &mut ProviderRow {
-        match p {
-            MailProvider::Resend => &mut self.resend,
-            MailProvider::Brevo => &mut self.brevo,
-        }
+        &mut self.providers[p.index()]
     }
 }
+
+/// Số thư đã gửi qua một dịch vụ trong một ngày: (dịch vụ, ngày UTC tính từ 1970-01-01, số thư).
+pub type DaySends = (MailProvider, i64, u32);
 
 /// Luật xác minh Gmail đã lưu.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -93,6 +111,11 @@ pub trait EmailStore: Send + Sync {
     /// `None`: chưa cấu hình.
     fn email_settings(&self) -> BoxFuture<'_, Result<Option<EmailSettingsRow>, StoreError>>;
     fn email_settings_set(&self, row: EmailSettingsRow) -> BoxFuture<'_, Result<(), StoreError>>;
+    /// Cộng một thư đã gửi được qua `provider` vào ngày `day` (giờ UTC, số ngày từ 1970-01-01).
+    fn email_sent(&self, provider: MailProvider, day: i64)
+        -> BoxFuture<'_, Result<(), StoreError>>;
+    /// Số thư đã gửi từng ngày từ ngày `from` trở đi: (dịch vụ, ngày, số thư). Dịch vụ lạ bỏ qua.
+    fn email_sends_since(&self, from: i64) -> BoxFuture<'_, Result<Vec<DaySends>, StoreError>>;
 
     /// `None`: chưa cấu hình (mặc định, tắt).
     fn verify_settings(&self) -> BoxFuture<'_, Result<Option<VerifySettingsRow>, StoreError>>;

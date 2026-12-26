@@ -2,6 +2,7 @@
 
 use std::collections::BTreeMap;
 
+use game_core::recover::MailProvider;
 use game_core::verify::gmail_key;
 
 use super::MemoryStore;
@@ -19,6 +20,35 @@ impl EmailStore for MemoryStore {
     fn email_settings_set(&self, row: EmailSettingsRow) -> BoxFuture<'_, Result<(), StoreError>> {
         *self.email.lock().unwrap() = Some(row);
         Box::pin(async move { Ok(()) })
+    }
+
+    fn email_sent(
+        &self,
+        provider: MailProvider,
+        day: i64,
+    ) -> BoxFuture<'_, Result<(), StoreError>> {
+        *self
+            .email_sends
+            .lock()
+            .unwrap()
+            .entry((provider.index(), day))
+            .or_default() += 1;
+        Box::pin(async move { Ok(()) })
+    }
+
+    fn email_sends_since(
+        &self,
+        from: i64,
+    ) -> BoxFuture<'_, Result<Vec<crate::DaySends>, StoreError>> {
+        let rows = self
+            .email_sends
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|((_, day), _)| *day >= from)
+            .map(|((p, day), sent)| (MailProvider::ALL[*p], *day, *sent))
+            .collect();
+        Box::pin(async move { Ok(rows) })
     }
 
     fn verify_settings(&self) -> BoxFuture<'_, Result<Option<VerifySettingsRow>, StoreError>> {

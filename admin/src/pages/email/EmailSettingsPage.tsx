@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react'
-import { Alert, Button, Card, Col, Descriptions, Form, Input, Popconfirm, Row, Select, Space, Switch, Tag, Typography } from 'antd'
-import { CheckCircleOutlined, ClockCircleOutlined, DeleteOutlined, KeyOutlined, MailOutlined, SaveOutlined, SendOutlined, StopOutlined } from '@ant-design/icons'
+import { Alert, Badge, Button, Card, Col, Descriptions, Form, Input, InputNumber, Popconfirm, Progress, Row, Select, Space, Switch, Tabs, Tag, Typography } from 'antd'
+import { CheckCircleOutlined, ClockCircleOutlined, DeleteOutlined, HolderOutlined, KeyOutlined, MailOutlined, SaveOutlined, SendOutlined, StopOutlined, WarningOutlined } from '@ant-design/icons'
 import { Hint } from '@/components/config/fields'
+import { SendOrder, draftState } from './SendOrder'
 import { useEmailSettings, useSaveEmailSettings, useSendTestEmail } from '@/hooks/useEmailQueries'
 import { useLeaveGuard } from '@/hooks/useConfigDraft'
 import { useCan } from '@/hooks/usePerms'
@@ -14,12 +15,16 @@ import {
   inactiveReason,
   isAddress,
   keyProblem,
+  limitProblem,
   pausedMinutes,
+  priorityProblem,
+  routeLine,
   routeSummary,
   senderProblem,
+  usedPercent,
 } from '@/lib/email'
 import { formatCount, formatTime } from '@/lib/format'
-import type { EmailProvider, EmailSettings, MailProvider } from '@/types/email'
+import type { EmailProvider, EmailSettings, MailProvider, ProviderStateCode } from '@/types/email'
 
 function Section({ title, children }: { title: ReactNode; children: ReactNode }) {
   return (
@@ -36,29 +41,96 @@ function replyDetail(e: unknown): string | null {
   return typeof d === 'string' ? d : JSON.stringify(d)
 }
 
-/** Bản nháp của một dịch vụ: công tắc (null = theo bản đã lưu) và key mới đang gõ. */
+/** Bản nháp của một dịch vụ: công tắc, ưu tiên, giới hạn (undefined = theo bản đã lưu) và key mới đang gõ. */
 interface ProviderDraft {
   enabled: boolean | null
   key: string
+  priority?: number | null
+  dayLimit?: number | null
+  monthLimit?: number | null
 }
 
 const NO_DRAFT: ProviderDraft = { enabled: null, key: '' }
+
+/** Giá trị đang hiện của một ô số: bản nháp nếu đã gõ (null = ô trống), không thì bản đã lưu. */
+function numOf(draft: number | null | undefined, saved: number): number | null {
+  return draft === undefined ? saved : draft
+}
 type Drafts = Partial<Record<MailProvider, ProviderDraft>>
 
-/** Thẻ trạng thái của một dịch vụ theo bản đã lưu. */
+/** Thẻ trạng thái của một dịch vụ theo bản đã lưu (server tính: `state`). */
 function ProviderTag({ p }: { p: EmailProvider }) {
-  if (!p.enabled) return <Tag>Tắt</Tag>
-  if (!p.hasKey) return <Tag color="warning">Chưa có key</Tag>
-  if (p.pausedSecs > 0)
-    return (
-      <Tag color="warning" icon={<ClockCircleOutlined />}>
-        Vừa lỗi, xếp sau {formatCount(pausedMinutes(p.pausedSecs))} phút
-      </Tag>
-    )
+  switch (p.state) {
+    case 'off':
+      return <Tag>Tắt</Tag>
+    case 'noKey':
+      return <Tag color="warning">Chưa có key</Tag>
+    case 'dayFull':
+      return (
+        <Tag color="error" icon={<WarningOutlined />}>
+          Hết lượt hôm nay
+        </Tag>
+      )
+    case 'monthFull':
+      return (
+        <Tag color="error" icon={<WarningOutlined />}>
+          Hết lượt tháng này
+        </Tag>
+      )
+    case 'paused':
+      return (
+        <Tag color="warning" icon={<ClockCircleOutlined />}>
+          Vừa lỗi, xếp sau {formatCount(pausedMinutes(p.pausedSecs))} phút
+        </Tag>
+      )
+    default:
+      return (
+        <Tag color="success" icon={<CheckCircleOutlined />}>
+          Sẵn sàng
+        </Tag>
+      )
+  }
+}
+
+/** Chấm màu trên tab dịch vụ theo trạng thái (tính cả bản nháp chưa lưu). */
+const STATE_BADGE: Record<ProviderStateCode, 'success' | 'warning' | 'error' | 'default'> = {
+  ready: 'success',
+  paused: 'warning',
+  noKey: 'warning',
+  dayFull: 'error',
+  monthFull: 'error',
+  off: 'default',
+}
+
+/** Tên tab, kèm chấm trạng thái, dấu chưa lưu và màu đỏ khi trong tab có ô sai (Lưu bị khoá vì ô đó). */
+function TabLabel({ text, status, changed, error }: { text: string; status?: 'success' | 'warning' | 'error' | 'default'; changed?: boolean; error?: boolean }) {
   return (
-    <Tag color="success" icon={<CheckCircleOutlined />}>
-      Đang dùng
-    </Tag>
+    <Space size={6}>
+      {status && <Badge status={status} />}
+      <Typography.Text type={error ? 'danger' : undefined} style={{ color: error ? undefined : 'inherit' }}>
+        {text}
+        {changed ? ' •' : ''}
+      </Typography.Text>
+    </Space>
+  )
+}
+
+/** Số thư đã gửi so với giới hạn của một kỳ. */
+function Usage({ label, sent, limit }: { label: string; sent: number; limit: number }) {
+  const pct = usedPercent(sent, limit)
+  return (
+    <div style={{ minWidth: 180, flex: 1 }}>
+      <Typography.Text type="secondary">{label}: </Typography.Text>
+      <span className="num">
+        {formatCount(sent)}
+        {limit > 0 ? ` / ${formatCount(limit)}` : ''}
+      </span>
+      {limit > 0 ? (
+        <Progress percent={pct ?? 0} size="small" showInfo={false} status={pct !== null && pct >= 100 ? 'exception' : 'normal'} />
+      ) : (
+        <Typography.Text type="secondary"> (không giới hạn)</Typography.Text>
+      )}
+    </div>
   )
 }
 
@@ -85,6 +157,13 @@ function ProviderCard({
   const newKey = draft.key.trim()
   const keyErr = newKey ? keyProblem(newKey, s.keyMin, s.keyMax) : null
   const noKey = enabled && !p.hasKey && !newKey
+  const priority = numOf(draft.priority, p.priority)
+  const dayLimit = numOf(draft.dayLimit, p.dayLimit)
+  const monthLimit = numOf(draft.monthLimit, p.monthLimit)
+  const dayErr = limitProblem(dayLimit, s.sendLimitMax)
+  const monthErr = limitProblem(monthLimit, s.sendLimitMax)
+  const planChanged = dayLimit !== p.dayLimit || monthLimit !== p.monthLimit
+  const isFree = dayLimit === info.freeDay && monthLimit === info.freeMonth
   // Xoá key của dịch vụ cuối cùng còn dùng được thì công tắc chung cũng tắt.
   const lastOne = s.enabled && !clearKeyRequest(s, p.provider).enabled
   return (
@@ -93,6 +172,10 @@ function ProviderCard({
         <Space size={8}>
           {p.name}
           <ProviderTag p={p} />
+          <Tag color={priority !== p.priority ? 'processing' : 'default'}>
+            Lượt {priority}
+            {priority !== p.priority ? ' (chưa lưu)' : ''}
+          </Tag>
         </Space>
       }
     >
@@ -107,10 +190,71 @@ function ProviderCard({
           <Alert
             type="warning"
             showIcon
-            title={p.pausedSecs > 0 ? `${p.name} vừa từ chối thư: thư đang thử dịch vụ kia trước` : `Lần lỗi gần nhất của ${p.name}`}
+            title={p.pausedSecs > 0 ? `${p.name} vừa từ chối thư: thư đang thử dịch vụ khác trước` : `Lần lỗi gần nhất của ${p.name}`}
             description={<Typography.Text code>{p.lastError}</Typography.Text>}
           />
         )}
+        <Space size={16} wrap style={{ width: '100%' }} align="start">
+          <Usage label="Hôm nay" sent={p.sentToday} limit={p.dayLimit} />
+          <Usage label="Tháng này" sent={p.sentMonth} limit={p.monthLimit} />
+        </Space>
+        <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+          {p.lastOkAt ? (
+            <>
+              Gửi được thư gần nhất lúc <span className="num">{formatTime(p.lastOkAt)}</span>.
+            </>
+          ) : (
+            'Chưa gửi thư nào qua dịch vụ này từ lần khởi động server gần nhất.'
+          )}{' '}
+          Ngày, tháng tính theo giờ UTC (sang ngày mới lúc 7 giờ sáng giờ Việt Nam), như các dịch vụ tính hạn mức.
+        </Typography.Text>
+        <Form layout="vertical">
+          <Space size={12} wrap align="start">
+            <Form.Item
+              label="Giới hạn mỗi ngày"
+              validateStatus={dayErr ? 'error' : undefined}
+              help={dayErr ?? '0: không giới hạn'}
+              style={{ marginBottom: 0 }}
+            >
+              <InputNumber
+                className="num"
+                min={0}
+                max={s.sendLimitMax}
+                precision={0}
+                value={dayLimit}
+                disabled={!canEdit}
+                onChange={(v) => onDraft({ ...draft, dayLimit: v })}
+              />
+            </Form.Item>
+            <Form.Item
+              label="Giới hạn mỗi tháng"
+              validateStatus={monthErr ? 'error' : undefined}
+              help={monthErr ?? '0: không giới hạn'}
+              style={{ marginBottom: 0 }}
+            >
+              <InputNumber
+                className="num"
+                min={0}
+                max={s.sendLimitMax}
+                precision={0}
+                value={monthLimit}
+                disabled={!canEdit}
+                onChange={(v) => onDraft({ ...draft, monthLimit: v })}
+              />
+            </Form.Item>
+          </Space>
+          <Space size={8} wrap style={{ marginTop: 8 }}>
+            <Button
+              size="small"
+              disabled={!canEdit || isFree}
+              onClick={() => onDraft({ ...draft, dayLimit: info.freeDay, monthLimit: info.freeMonth })}
+            >
+              Theo gói miễn phí: {formatCount(info.freeDay)}/ngày
+              {info.freeMonth > 0 ? `, ${formatCount(info.freeMonth)}/tháng` : ''}
+            </Button>
+            {planChanged && <Tag color="processing">chưa lưu</Tag>}
+          </Space>
+        </Form>
         <Form layout="vertical">
           <Form.Item
             label={
@@ -125,9 +269,14 @@ function ProviderCard({
                 Lấy ở{' '}
                 <Typography.Link href={info.site} target="_blank" rel="noreferrer">
                   {p.name}
-                </Typography.Link>
-                , thường bắt đầu bằng <Typography.Text code>{info.keyPrefix}</Typography.Text>. Dài {s.keyMin}–{s.keyMax} ký tự, không
-                dấu cách. Bỏ trống thì giữ key đang dùng.
+                </Typography.Link>{' '}
+                › {info.keyWhere}
+                {info.keyPrefix && (
+                  <>
+                    , thường bắt đầu bằng <Typography.Text code>{info.keyPrefix}</Typography.Text>
+                  </>
+                )}
+                . Dài {s.keyMin}–{s.keyMax} ký tự, không dấu cách. Bỏ trống thì giữ key đang dùng.
               </>
             }
             style={{ marginBottom: 0 }}
@@ -164,7 +313,7 @@ function ProviderCard({
               <Input.Password
                 className="num"
                 style={{ maxWidth: 460 }}
-                placeholder={p.hasKey ? 'Nhập key mới để thay (bỏ trống: giữ key đang dùng)' : `Dán key ${p.name} (${info.keyPrefix}…)`}
+                placeholder={p.hasKey ? 'Nhập key mới để thay (bỏ trống: giữ key đang dùng)' : `Dán key ${p.name}${info.keyPrefix ? ` (${info.keyPrefix}…)` : ''}`}
                 value={draft.key}
                 status={keyErr ? 'error' : undefined}
                 disabled={!canEdit}
@@ -185,10 +334,10 @@ function ProviderCard({
 }
 
 /**
- * Hệ thống › Bảo vệ tài khoản › Gửi email (docs/rules/admin.md#gửi-email): gửi mã Quên mật khẩu và mã Gmail qua Resend, Brevo.
- * Công tắc chung, địa chỉ gửi, mỗi dịch vụ một công tắc và một key (server không trả key, chỉ 4 ký tự cuối) lưu riêng,
- * không thuộc khoá cấu hình nào; gửi thử dùng bản đã lưu. Bật cả hai dịch vụ thì thư chia lần lượt, bên lỗi thì chuyển
- * sang bên kia. Chỉ Super admin.
+ * Hệ thống › Bảo vệ tài khoản › Gửi email (docs/rules/admin.md#gửi-email): gửi mã Quên mật khẩu và mã Gmail qua Resend,
+ * Brevo, Mailtrap. Công tắc chung, địa chỉ gửi; mỗi dịch vụ một công tắc, một key (server không trả key, chỉ 4 ký tự cuối),
+ * độ ưu tiên, giới hạn thư mỗi ngày / tháng và số thư đã gửi; lưu riêng, không thuộc khoá cấu hình nào; gửi thử dùng bản
+ * đã lưu. Thư đi qua dịch vụ ưu tiên cao nhất còn dùng được, cùng ưu tiên thì chia lần lượt. Chỉ Super admin.
  */
 export function EmailSettingsPage() {
   const q = useEmailSettings()
@@ -203,6 +352,7 @@ export function EmailSettingsPage() {
   const [drafts, setDrafts] = useState<Drafts>({})
   const [to, setTo] = useState('')
   const [via, setVia] = useState<MailProvider | 'auto'>('auto')
+  const [tab, setTab] = useState('general')
 
   const enabled = enabledDraft ?? s?.enabled ?? false
   const sender = senderDraft ?? s?.sender ?? ''
@@ -211,13 +361,25 @@ export function EmailSettingsPage() {
   const next = (s?.providers ?? []).map((p) => {
     const d = draftOf(p.provider)
     const newKey = d.key.trim()
+    const priority = numOf(d.priority, p.priority)
+    const dayLimit = numOf(d.dayLimit, p.dayLimit)
+    const monthLimit = numOf(d.monthLimit, p.monthLimit)
     return {
       ...p,
       enabled: d.enabled ?? p.enabled,
       hasKey: p.hasKey || newKey !== '',
       newKey,
-      changed: (d.enabled ?? p.enabled) !== p.enabled || newKey !== '',
+      priority: priority ?? p.priority,
+      dayLimit: dayLimit ?? p.dayLimit,
+      monthLimit: monthLimit ?? p.monthLimit,
+      changed:
+        (d.enabled ?? p.enabled) !== p.enabled ||
+        newKey !== '' ||
+        priority !== p.priority ||
+        dayLimit !== p.dayLimit ||
+        monthLimit !== p.monthLimit,
       keyErr: s && newKey ? keyProblem(newKey, s.keyMin, s.keyMax) : null,
+      planErr: !!s && !!(priorityProblem(priority, s.priorityMax) || limitProblem(dayLimit, s.sendLimitMax) || limitProblem(monthLimit, s.sendLimitMax)),
     }
   })
   const dirty = !!s && (enabled !== s.enabled || sender.trim() !== s.sender || next.some((p) => p.changed))
@@ -225,8 +387,8 @@ export function EmailSettingsPage() {
 
   // Như server: địa chỉ gửi trống được khi tắt; dịch vụ bật cần key; công tắc chung bật cần ít nhất một dịch vụ bật.
   const senderErr = sender.trim() || enabled ? senderProblem(sender) : null
-  const noProvider = s && enabled && !next.some((p) => p.enabled) ? 'Chưa bật dịch vụ gửi thư nào: hãy bật Resend hoặc Brevo ở dưới' : null
-  const blocked = !!(senderErr || noProvider || next.some((p) => p.keyErr || (p.enabled && !p.hasKey)))
+  const noProvider = s && enabled && !next.some((p) => p.enabled) ? 'Chưa bật dịch vụ gửi thư nào: hãy bật Resend, Brevo hoặc Mailtrap ở tab của dịch vụ đó' : null
+  const blocked = !!(senderErr || noProvider || next.some((p) => p.keyErr || p.planErr || (p.enabled && !p.hasKey)))
 
   const resetDraft = () => {
     setEnabled(null)
@@ -235,7 +397,18 @@ export function EmailSettingsPage() {
   }
   const submit = () =>
     save.mutate(
-      { enabled, sender: sender.trim(), providers: next.map((p) => ({ provider: p.provider, enabled: p.enabled, apiKey: p.newKey || null })) },
+      {
+        enabled,
+        sender: sender.trim(),
+        providers: next.map((p) => ({
+          provider: p.provider,
+          enabled: p.enabled,
+          apiKey: p.newKey || null,
+          priority: p.priority,
+          dayLimit: p.dayLimit,
+          monthLimit: p.monthLimit,
+        })),
+      },
       { onSuccess: resetDraft },
     )
   const clearing = save.isPending ? save.variables?.providers?.find((p) => p.apiKey === '')?.provider : undefined
@@ -268,95 +441,155 @@ export function EmailSettingsPage() {
       <Space orientation="vertical" size={12} style={{ width: '100%' }}>
         <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
           Người chơi quên mật khẩu nhập tên tài khoản ở trang Quên mật khẩu của web; server gửi mã vào Gmail của tài khoản rồi người
-          chơi nhập mã để đặt mật khẩu mới. Tab Xác minh Gmail cũng gửi mã qua đây. Thư đi qua Resend, Brevo hoặc cả hai: mỗi dịch vụ
-          có hạn mức miễn phí riêng mỗi ngày, bật cả hai thì dùng được cả hai hạn mức. Lưu có hiệu lực ngay, không cần khởi động lại
+          chơi nhập mã để đặt mật khẩu mới. Tab Xác minh Gmail cũng gửi mã qua đây. Thư đi qua Resend, Brevo, Mailtrap: mỗi dịch vụ
+          có hạn mức miễn phí riêng, bật nhiều dịch vụ thì dùng được cả các hạn mức. Lưu có hiệu lực ngay, không cần khởi động lại
           server. Key chỉ nằm trên server: trang và lịch sử thao tác chỉ hiện 4 ký tự cuối.
         </Typography.Paragraph>
         {q.error && <Alert type="error" showIcon title={errorMessage(q.error, 'Không đọc được cấu hình gửi email')} />}
         {s && (
           <Row gutter={[16, 0]}>
             <Col xs={24} xl={14}>
-              <Section title="Trạng thái">
-                <Space orientation="vertical" size={10} style={{ width: '100%' }}>
-                  <Space size={10} align="center" wrap>
-                    {s.active ? (
-                      <Tag color="success" icon={<CheckCircleOutlined />}>
-                        Đang chạy
-                      </Tag>
-                    ) : (
-                      <Tag color="warning" icon={<StopOutlined />}>
-                        Đang tắt
-                      </Tag>
-                    )}
-                    <Typography.Text type="secondary">
-                      {s.active ? routeSummary(s.providers) : 'Người chơi chưa lấy lại mật khẩu qua email được.'}
-                    </Typography.Text>
-                  </Space>
-                  {s.enabled && !s.active && (
-                    <Alert
-                      type="warning"
-                      showIcon
-                      title="Công tắc đang bật nhưng chưa chạy"
-                      description={`Thiếu: ${reason ?? 'cấu hình server chưa đủ (tải lại trang để xem bản mới)'}. Sửa bên dưới rồi Lưu.`}
-                    />
-                  )}
-                  <Space size={10} align="center">
-                    <Switch checked={enabled} disabled={!canEdit} onChange={(v) => setEnabled(v)} />
-                    <Typography.Text strong>Bật gửi thư quên mật khẩu</Typography.Text>
-                    {enabled !== s.enabled && <Tag color="processing">chưa lưu</Tag>}
-                  </Space>
-                  {noProvider && <Hint danger>{noProvider}</Hint>}
-                  <Hint>Tắt thì trang Quên mật khẩu báo “đang tắt, hãy liên hệ quản trị viên” và xác minh Gmail tạm ngừng.</Hint>
-                </Space>
-              </Section>
-
-              <Section title="Địa chỉ gửi">
-                <Form layout="vertical">
-                  <Form.Item
-                    validateStatus={senderErr ? 'error' : undefined}
-                    help={senderErr ?? undefined}
-                    extra={
+              <Tabs
+                activeKey={tab}
+                onChange={setTab}
+                items={[
+                  {
+                    key: 'general',
+                    label: <TabLabel text="Chung" changed={enabled !== s.enabled || sender.trim() !== s.sender} error={!!(senderErr || noProvider)} />,
+                    children: (
                       <>
-                        Dạng <Typography.Text code>no-reply@tên-miền</Typography.Text> hoặc{' '}
-                        <Typography.Text code>Tên &lt;no-reply@tên-miền&gt;</Typography.Text>. Dùng chung cho mọi dịch vụ: tên miền phải
-                        đã xác minh trên từng dịch vụ đang bật, nếu không dịch vụ đó từ chối thư. Dùng Gửi thử để kiểm từng bên.
-                      </>
-                    }
-                    style={{ marginBottom: 0 }}
-                  >
-                    <Input
-                      maxLength={SENDER_MAX}
-                      style={{ maxWidth: 460 }}
-                      placeholder={SENDER_EXAMPLE}
-                      value={sender}
-                      disabled={!canEdit}
-                      onChange={(e) => setSender(e.target.value)}
-                    />
-                  </Form.Item>
-                </Form>
-              </Section>
+                        <Section title="Trạng thái">
+                          <Space orientation="vertical" size={10} style={{ width: '100%' }}>
+                            <Space size={10} align="center" wrap>
+                              {s.active ? (
+                                <Tag color="success" icon={<CheckCircleOutlined />}>
+                                  Đang chạy
+                                </Tag>
+                              ) : (
+                                <Tag color="warning" icon={<StopOutlined />}>
+                                  Đang tắt
+                                </Tag>
+                              )}
+                              <Typography.Text type="secondary">
+                                {s.active ? routeSummary(s.providers) : 'Người chơi chưa lấy lại mật khẩu qua email được.'}
+                              </Typography.Text>
+                            </Space>
+                            {routeLine(s.providers) && (
+                              <Typography.Text>
+                                Thứ tự gửi: <Typography.Text strong>{routeLine(s.providers)}</Typography.Text>
+                                <Typography.Text type="secondary"> (dấu = là cùng ưu tiên, chia lần lượt)</Typography.Text>
+                              </Typography.Text>
+                            )}
+                            {s.enabled && !s.active && (
+                              <Alert
+                                type="warning"
+                                showIcon
+                                title="Công tắc đang bật nhưng chưa chạy"
+                                description={`Thiếu: ${reason ?? 'cấu hình server chưa đủ (tải lại trang để xem bản mới)'}. Sửa ở các tab rồi Lưu.`}
+                              />
+                            )}
+                            <Space size={10} align="center">
+                              <Switch checked={enabled} disabled={!canEdit} onChange={(v) => setEnabled(v)} />
+                              <Typography.Text strong>Bật gửi thư quên mật khẩu</Typography.Text>
+                              {enabled !== s.enabled && <Tag color="processing">chưa lưu</Tag>}
+                            </Space>
+                            {noProvider && <Hint danger>{noProvider}</Hint>}
+                            <Hint>Tắt thì trang Quên mật khẩu báo “đang tắt, hãy liên hệ quản trị viên” và xác minh Gmail tạm ngừng.</Hint>
+                          </Space>
+                        </Section>
 
-              <Section title="Dịch vụ gửi thư">
-                <Hint>
-                  Bật một dịch vụ thì mọi thư qua nó. Bật cả hai thì thư chia lần lượt cho hai bên; bên nào từ chối (hết hạn mức, sai
-                  key) thì thư đó chuyển ngay sang bên kia, và bên vừa lỗi bị xếp sau trong {formatCount(s.pauseMinutes)} phút. Người
-                  chơi chỉ không nhận được thư khi cả hai cùng lỗi.
-                </Hint>
-                <div style={{ marginTop: 10 }}>
-                  {s.providers.map((p) => (
-                    <ProviderCard
-                      key={p.provider}
-                      p={p}
-                      s={s}
-                      draft={draftOf(p.provider)}
-                      canEdit={canEdit}
-                      onDraft={(d) => setDrafts((old) => ({ ...old, [p.provider]: d }))}
-                      onClearKey={() => clearKey(p.provider)}
-                      clearing={clearing === p.provider}
-                    />
-                  ))}
-                </div>
-              </Section>
+                        <Section title="Địa chỉ gửi">
+                          <Form layout="vertical">
+                            <Form.Item
+                              validateStatus={senderErr ? 'error' : undefined}
+                              help={senderErr ?? undefined}
+                              extra={
+                                <>
+                                  Dạng <Typography.Text code>no-reply@tên-miền</Typography.Text> hoặc{' '}
+                                  <Typography.Text code>Tên &lt;no-reply@tên-miền&gt;</Typography.Text>. Dùng chung cho mọi dịch vụ: tên miền phải
+                                  đã xác minh trên từng dịch vụ đang bật, nếu không dịch vụ đó từ chối thư. Dùng Gửi thử để kiểm từng bên.
+                                </>
+                              }
+                              style={{ marginBottom: 0 }}
+                            >
+                              <Input
+                                maxLength={SENDER_MAX}
+                                style={{ maxWidth: 460 }}
+                                placeholder={SENDER_EXAMPLE}
+                                value={sender}
+                                disabled={!canEdit}
+                                onChange={(e) => setSender(e.target.value)}
+                              />
+                            </Form.Item>
+                          </Form>
+                        </Section>
+                      </>
+                    ),
+                  },
+                  {
+                    key: 'order',
+                    label: <TabLabel text="Thứ tự gửi" changed={next.some((p) => p.priority !== s.providers.find((x) => x.provider === p.provider)?.priority)} />,
+                    children: (
+                      <>
+                        <Section title="Thứ tự gửi">
+                          <Hint>
+                            Kéo dòng (giữ nút <HolderOutlined /> bên trái) để đổi thứ tự: mỗi thư đi qua dịch vụ ở lượt nhỏ nhất còn gửi được.
+                            Bấm <b>Gộp với dòng trên</b> để hai bên cùng một lượt, chia thư lần lượt (bấm lại để tách). Dòng mờ là dịch vụ
+                            đang bị bỏ qua (tắt, chưa có key, hết lượt hôm nay hay tháng này). Bên nào từ chối thư (hết hạn mức, sai key) thì thư
+                            đó chuyển ngay sang bên kế tiếp và bên vừa lỗi bị xếp sau trong {formatCount(s.pauseMinutes)} phút. Bấm Lưu để áp dụng.
+                          </Hint>
+                          <div style={{ marginTop: 10 }}>
+                            <SendOrder
+                              providers={next}
+                              canEdit={canEdit}
+                              onChange={(pr) =>
+                                setDrafts((old) => {
+                                  const out: Drafts = { ...old }
+                                  for (const p of s.providers) out[p.provider] = { ...(old[p.provider] ?? NO_DRAFT), priority: pr[p.provider] ?? p.priority }
+                                  return out
+                                })
+                              }
+                            />
+                          </div>
+                        </Section>
+                      </>
+                    ),
+                  },
+                  ...s.providers.map((p) => {
+                    const n = next.find((x) => x.provider === p.provider)
+                    return {
+                      key: p.provider,
+                      label: (
+                        <TabLabel
+                          text={p.name}
+                          status={n ? STATE_BADGE[draftState(n)] : undefined}
+                          changed={!!n?.changed}
+                          error={!!n && !!(n.keyErr || n.planErr || (n.enabled && !n.hasKey))}
+                        />
+                      ),
+                      children: (
+                        <>
+                          <Hint>
+                            Công tắc, key và giới hạn thư mỗi ngày / tháng của {p.name}. Đủ <b>giới hạn ngày</b> hay <b>tháng</b> thì server bỏ
+                            qua {p.name} tới ngày / tháng sau. Thứ tự giữa các dịch vụ đặt ở tab Thứ tự gửi.
+                          </Hint>
+                          <div style={{ marginTop: 10 }}>
+                            <ProviderCard
+                              p={p}
+                              s={s}
+                              draft={draftOf(p.provider)}
+                              canEdit={canEdit}
+                              onDraft={(d) => setDrafts((old) => ({ ...old, [p.provider]: d }))}
+                              onClearKey={() => clearKey(p.provider)}
+                              clearing={clearing === p.provider}
+                            />
+                          </div>
+                        </>
+                      ),
+                    }
+                  }),
+                ]}
+              />
 
               <Space size={8} wrap style={{ marginBottom: 12 }}>
                 <Button
@@ -477,7 +710,10 @@ export function EmailSettingsPage() {
                   </Descriptions.Item>
                 </Descriptions>
                 <div style={{ marginTop: 6 }}>
-                  <Hint>Các giới hạn do server đặt, không sửa ở đây. Hạn mức thư mỗi ngày là của từng dịch vụ, xem trên trang của họ.</Hint>
+                  <Hint>
+                    Các giới hạn trên do server đặt, không sửa ở đây. Giới hạn thư mỗi ngày / tháng của từng dịch vụ đặt ở tab của dịch vụ
+                    đó; số đã gửi chỉ đếm thư server gửi được, xem số chính xác trên trang của dịch vụ.
+                  </Hint>
                 </div>
               </Section>
             </Col>
