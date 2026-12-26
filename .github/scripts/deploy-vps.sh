@@ -16,7 +16,17 @@ target="${1:-}"
 case "$target" in
   production | development) ;;
   *)
-    echo "::error::Dùng: deploy-vps.sh production|development"
+    echo "::error::Dùng: deploy-vps.sh production|development [open|keep]"
+    exit 2
+    ;;
+esac
+# Cổng game: open (mặc định) đặt GAME_BIND_IP=0.0.0.0 và mở tường lửa; keep không đụng GAME_BIND_IP, GAME_PORT trong .env
+# và tường lửa (cổng đang đóng thì vẫn đóng).
+game_port_mode="${2:-open}"
+case "$game_port_mode" in
+  open | keep) ;;
+  *)
+    echo "::error::Cổng game lạ: $game_port_mode (open hay keep)"
     exit 2
     ;;
 esac
@@ -310,7 +320,11 @@ deploy() {
   add_jwt_secret "$dir/.env"
   add_session_secret "$dir/.env"
   set_donate_secret "$dir/.env"
-  open_game_port "$dir/.env" "$game_port"
+  if [ "$game_port_mode" = open ]; then
+    open_game_port "$dir/.env" "$game_port"
+  else
+    echo "  cổng game: giữ như .env (GAME_BIND_IP=$(sed -n 's/^GAME_BIND_IP=//p' "$dir/.env"))"
+  fi
   set_public_port "$dir/.env" "$public_port"
   # Nối bằng &&: bên trong "( … ) ||" bash bỏ qua set -e, viết từng dòng thì pull hay up lỗi vẫn chạy tiếp và báo xanh.
   (
@@ -381,11 +395,11 @@ update_proxy() {
 }
 
 if [ "$target" = production ]; then
-  open_firewall 39217
+  if [ "$game_port_mode" = open ]; then open_firewall 39217; fi
   deploy production 3000 39217 7781 docker-compose.yml docker-compose.production.yml --
   ( update_proxy ) || failed=1
 else
-  open_firewall 39218
+  if [ "$game_port_mode" = open ]; then open_firewall 39218; fi
   deploy development 13000 39218 17781 docker-compose.yml -- --no-build
 fi
 

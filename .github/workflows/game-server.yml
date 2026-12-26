@@ -7,7 +7,8 @@ name: Game Server
 #   - Web: npm ci, npm run lint, npm run build (Next.js).
 #   - Môi trường: push lên main chỉ build và deploy bản development (dev.thapnhisuquan.com, admin-dev., cổng game
 #     39218). Production (thapnhisuquan.com, admin., cổng 39217) chỉ khi chạy tay: Actions › Game Server › Run workflow,
-#     chọn nhánh (thường là main) và environment = production. Chạy tay với development thì như một lần push.
+#     chọn nhánh (thường là main) và environment = production. Chạy tay với development thì như một lần push. Cổng game
+#     production chỉ mở ra ngoài khi chọn thêm `open_game_port`; bỏ chọn thì giữ đúng như .env trên máy chủ đang đặt.
 #   - Image: build tnsq-server (Dockerfile ở gốc repo) và tnsq-admin (admin/Dockerfile), mỗi image hai target, và tnsq-web
 #     (web/Dockerfile, target production cho cả hai môi trường, khác NEXT_PUBLIC_SITE_URL). Trên main chỉ build bản của
 #     môi trường đang chạy và đẩy lên Docker Hub <DOCKERHUB_USERNAME>/tnsq-*: production tag `latest`, development tag
@@ -60,6 +61,10 @@ on:
         description: "Deploy sau khi đẩy image (bỏ chọn: chỉ build và đẩy image, máy chủ giữ bản đang chạy tới lần deploy sau)"
         type: boolean
         default: true
+      open_game_port:
+        description: "Production: mở cổng game 39217 ra ngoài (bỏ chọn: giữ cổng như đang đặt trong .env trên máy chủ)"
+        type: boolean
+        default: false
 
 concurrency:
   # Mỗi môi trường một nhóm: một lần push main không huỷ lần deploy production đang chờ.
@@ -366,6 +371,8 @@ jobs:
       ADMIN_SEED: ${{ secrets.GAME_ADMIN_SEED_PASSWORD }}
       # Khoá webhook ủng hộ (SieuThiCode gửi ở header signature); trống thì giữ giá trị trong .env trên máy chủ.
       DONATE_SECRET: ${{ secrets.GAME_PUBLIC_DONATE_SECRET }}
+      # Cổng game: development luôn mở; production chỉ mở khi chạy tay có chọn open_game_port, không thì giữ nguyên.
+      GAME_PORT_MODE: ${{ (inputs.environment == 'production' && !inputs.open_game_port) && 'keep' || 'open' }}
     steps:
       - name: Có secret máy chủ không
         id: vps
@@ -405,4 +412,4 @@ jobs:
             -C "$seed" admin-seed donate-secret |
             sshpass -e ssh -o StrictHostKeyChecking=yes -o ConnectTimeout=20 -o ServerAliveInterval=15 \
               "$VPS_USER@$VPS_HOST" \
-              'set -e; d=$(mktemp -d); trap "rm -rf $d" EXIT; tar xzf - -C "$d"; bash "$d/deploy-vps.sh" '"$TARGET"
+              'set -e; d=$(mktemp -d); trap "rm -rf $d" EXIT; tar xzf - -C "$d"; bash "$d/deploy-vps.sh" '"$TARGET $GAME_PORT_MODE"
