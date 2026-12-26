@@ -36,8 +36,8 @@ name: Game
 #   - Bản cho người chơi tải KHÔNG tự đăng: thử bản game-v* ở trên xong thì chạy tay workflow "Game publish"
 #     (.github/workflows/game-publish.yml), nó chép đúng các file của bản game-v* đó (dữ liệu tải sau trước, bản cài sau)
 #     sang repo tải công khai.
-# Secret: UNITY_LICENSE (nội dung Unity_lic.ulf), UNITY_EMAIL, UNITY_PASSWORD, GAME_ANDROID_KEYSTORE_B64,
-# GAME_ANDROID_KEYSTORE_PASSWORD, GAME_ANDROID_KEY_ALIAS, GAME_ANDROID_KEY_PASSWORD. Firebase (Crashlytics, không bắt
+# Secret: UNITY_LICENSE (nội dung Unity_lic.ulf), UNITY_EMAIL, UNITY_PASSWORD. Khoá ký Android không ở secret: dùng chung
+# khoá của app Cẩm nang trong android-games/keys/ (game-build.yml, bước "Khoá ký Android"). Firebase (Crashlytics, không bắt
 # buộc): GAME_FIREBASE_ANDROID_JSON (google-services.json), GAME_FIREBASE_IOS_PLIST (GoogleService-Info.plist),
 # GAME_FIREBASE_SERVICE_ACCOUNT (tải symbols).
 

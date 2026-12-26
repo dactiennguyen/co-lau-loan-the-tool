@@ -92,6 +92,26 @@ jobs:
           jq -e '.client[] | select(.client_info.android_client_info.package_name == "com.thapnhi.suquan.vn.org")' \
             games/Assets/google-services.json > /dev/null || { echo "google-services.json không có app com.thapnhi.suquan.vn.org"; exit 1; }
 
+      - name: Khoá ký Android
+        # Game ký chung khoá với app Cẩm nang: android-games/keys/camnang-release.jks, mật khẩu ở camnang-release.txt
+        # (chủ game chọn để khoá trong repo, 26/12/2026; trước đó game dùng khoá riêng qua secret GAME_ANDROID_*). Đổi khoá
+        # thì bản mới không cài đè được bản đã cài, người chơi phải gỡ ra cài lại.
+        if: matrix.platform == 'Android'
+        id: key
+        run: |
+          set -euo pipefail
+          info=android-games/keys/camnang-release.txt
+          val() { sed -n "s/^$1=//p" "$info" | tr -d '\r'; }
+          jks="android-games/keys/$(val storeFile)"
+          test -f "$jks" || { echo "Không thấy khoá $jks"; exit 1; }
+          for k in storePassword keyPassword; do echo "::add-mask::$(val $k)"; done
+          {
+            echo "b64=$(base64 -w0 "$jks")"
+            echo "storePass=$(val storePassword)"
+            echo "alias=$(val keyAlias)"
+            echo "keyPass=$(val keyPassword)"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Build
         uses: game-ci/unity-builder@v4
         env:
@@ -108,11 +128,11 @@ jobs:
           version: ${{ env.VERSION }}
           androidVersionCode: ${{ github.run_number }}
           androidExportType: androidPackage
-          androidKeystoreName: tnsq-game-release.jks
-          androidKeystoreBase64: ${{ secrets.GAME_ANDROID_KEYSTORE_B64 }}
-          androidKeystorePass: ${{ secrets.GAME_ANDROID_KEYSTORE_PASSWORD }}
-          androidKeyaliasName: ${{ secrets.GAME_ANDROID_KEY_ALIAS }}
-          androidKeyaliasPass: ${{ secrets.GAME_ANDROID_KEY_PASSWORD }}
+          androidKeystoreName: tnsq-release.jks
+          androidKeystoreBase64: ${{ steps.key.outputs.b64 }}
+          androidKeystorePass: ${{ steps.key.outputs.storePass }}
+          androidKeyaliasName: ${{ steps.key.outputs.alias }}
+          androidKeyaliasPass: ${{ steps.key.outputs.keyPass }}
 
       - name: Đóng gói
         id: pack

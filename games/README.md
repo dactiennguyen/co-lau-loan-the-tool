@@ -681,10 +681,13 @@ mở game, bằng Addressables (`com.unity.addressables`).
 
 Secret của repo: `UNITY_LICENSE` (nội dung `/Library/Application Support/Unity/Unity_lic.ulf` sau khi Unity Hub ›
 Settings › Licenses › Add › Get a free personal license; hạn ghi trong file, hết hạn thì lấy lại), `UNITY_EMAIL`,
-`UNITY_PASSWORD`, `GAME_ANDROID_KEYSTORE_B64`, `GAME_ANDROID_KEYSTORE_PASSWORD`, `GAME_ANDROID_KEY_ALIAS`,
-`GAME_ANDROID_KEY_PASSWORD` (keystore gốc ở `~/.android-keys/tnsq-game-release.jks` trên máy tạo, cần sao lưu),
-`GAME_CONTENT_KEY` (khoá mã hoá dữ liệu tải sau; đổi khoá thì máy người chơi tải lại toàn bộ). Firebase (mục [Báo crash](#báo-crash)):
+`UNITY_PASSWORD`, `GAME_CONTENT_KEY` (khoá mã hoá dữ liệu tải sau; đổi khoá thì máy người chơi tải lại toàn bộ). Firebase (mục [Báo crash](#báo-crash)):
 `GAME_FIREBASE_ANDROID_JSON`, `GAME_FIREBASE_IOS_PLIST`, `GAME_FIREBASE_SERVICE_ACCOUNT` (không bắt buộc).
+
+Khoá ký Android (từ 26/12/2026): game ký chung khoá với app Cẩm nang, `android-games/keys/camnang-release.jks`, mật khẩu
+và tên khoá trong `android-games/keys/camnang-release.txt`. Chủ game chọn để khoá trong repo dù repo công khai (ai cũng ký
+được APK mang khoá này). Bản build trước 26/12 ký bằng khoá riêng cũ (`~/.android-keys/tnsq-game-release.jks`, secret
+`GAME_ANDROID_*` không còn dùng): Android không cho cài đè bản khác khoá, người chơi đang có bản cũ phải gỡ ra rồi cài bản mới.
 
 ## Báo crash
 

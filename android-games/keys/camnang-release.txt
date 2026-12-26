@@ -1,5 +1,6 @@
 # Khoá ký app Cẩm nang Thập Nhị Sứ Quân (android-games/), tạo 24/12/2026, RSA 4096, hạn 10000 ngày.
 # Chủ game chọn để key và mật khẩu ngay trong repo. Repo public: ai cũng ký được APK mang khoá này.
+# Game Thập Nhị Sứ Quân (games/) cũng ký bằng khoá này từ 26/12/2026: CI đọc file này (game-build.yml, bước "Khoá ký Android").
 # app/build.gradle.kts đọc file này khi không có biến CAMNANG_KEYSTORE. Đổi khoá = bản mới không cài đè được bản cũ.
 storeFile=camnang-release.jks
 storePassword=p1Z828bVesMaIAz37EeZ38dh
