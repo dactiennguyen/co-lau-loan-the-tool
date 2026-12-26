@@ -438,6 +438,8 @@ const detail = (id: number): PlayerDetail => {
       skillPointsPerLevel: 1,
     },
     device: sampleDevice(r.id),
+    devices: sampleAccountDevices(r.id),
+    devicesDays: 30,
   };
 };
 
@@ -449,6 +451,20 @@ const SAMPLE_DEVICES: LoginDevice[] = [
   { platform: "ios", platformName: "iOS", model: "iPhone14,5", os: "iOS 17.5.1", id: "b07e6f19c3d54a28e9f1047d6c2b8a93" },
   { platform: "windows", platformName: "Windows", model: "System Product Name (ASUS)", os: "Windows 11 (10.0.22631) 64bit", id: "" },
 ];
+
+/** Các máy mẫu của một tài khoản: 105 dùng hai máy (một máy chung với nick khác, một máy chỉ có lần sai mật khẩu), 101 chưa có. */
+function sampleAccountDevices(id: number): PlayerDetail["devices"] {
+  if (id === 101) return [];
+  const H = 3_600_000;
+  const at = (h: number) => Date.now() - h * H;
+  const one = (d: LoginDevice, count: number, fails: number, first: number, last: number, others: number) => ({
+    id: d.id, platform: d.platform, platformName: d.platformName, model: d.model, os: d.os,
+    count, fails, firstAt: at(first), lastAt: at(last), others,
+  });
+  if (id === 105)
+    return [one(SAMPLE_DEVICES[0], 14, 1, 26 * 24, 0.05, 2), one(SAMPLE_DEVICES[2], 0, 6, 30, 29, 0)];
+  return [one(SAMPLE_DEVICES[1], 9, 0, 50, 0.5, 0)];
+}
 
 function sampleDevice(id: number): PlayerDetail["device"] {
   const flag = (code: string, name: string) => ({ code, name });
@@ -2303,8 +2319,9 @@ const loginLog: LoginLog[] = Array.from({ length: 60 }, (_, i) => {
     endReason: i % 9 === 4 ? null : reason,
     endReasonName: i % 9 === 4 || reason == null ? null : label(LABELS_HISTORY.sessionEnds, reason),
     endNote: reason === "kicked" ? "Tài khoản đăng nhập ở nơi khác" : null,
-    // Tài khoản 1 và 2 dùng chung máy đầu (nhiều nick một máy); bản game cũ, web, chưa vào nhân vật: không có máy.
-    device: ok && i % 9 !== 4 && i % 7 !== 6 ? SAMPLE_DEVICES[i % 5 === 1 ? 0 : (i % 5) % SAMPLE_DEVICES.length] : null,
+    // Tài khoản 1 và 2 dùng chung máy đầu (nhiều nick một máy). Bản game mới gửi máy trong Hello nên cả lần sai mật khẩu cũng có
+    // máy; bản game cũ, web: không có máy.
+    device: result !== "old_client" && i % 9 !== 4 && i % 7 !== 6 ? SAMPLE_DEVICES[i % 5 === 1 ? 0 : (i % 5) % SAMPLE_DEVICES.length] : null,
   };
 });
 
@@ -2313,10 +2330,11 @@ function sharedDevices(username: string, days: number): SharedDevices {
   const mine = new Set(recent.filter((r) => r.username === username).map((r) => r.device!.id));
   const devices = [...mine].map((id) => {
     const rowsOf = recent.filter((x) => x.device!.id === id);
-    const by = new Map<string, { username: string; count: number; lastAt: number }>();
+    const by = new Map<string, { username: string; count: number; fails: number; lastAt: number }>();
     for (const r of rowsOf) {
-      const a = by.get(r.username) ?? { username: r.username, count: 0, lastAt: 0 };
-      a.count += 1;
+      const a = by.get(r.username) ?? { username: r.username, count: 0, fails: 0, lastAt: 0 };
+      if (r.result === "ok" || r.result === "token" || r.result === "register") a.count += 1;
+      else a.fails += 1;
       a.lastAt = Math.max(a.lastAt, r.at);
       by.set(r.username, a);
     }

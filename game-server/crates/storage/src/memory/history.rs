@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, HashMap};
 
 use game_core::common::text::fold;
-use game_core::history::{ActionKind, ActionResult, JournalKind};
+use game_core::history::{ActionKind, ActionResult, JournalKind, LoginResult};
 
 use super::MemoryStore;
 use crate::history::*;
@@ -99,7 +99,15 @@ impl HistoryStore for MemoryStore {
                         l.end_reason = Some(*reason);
                         l.end_note = note.clone();
                     }
-                    LoginUpdate::Device { device, .. } => l.device = Some(device.clone()),
+                    LoginUpdate::Device { device, .. } => {
+                        // Như PostgreSQL: báo cáo không có mã máy thì giữ mã của Hello.
+                        let kept = l.device.as_ref().map(|d| d.id.clone()).unwrap_or_default();
+                        let mut d = device.clone();
+                        if d.id.is_empty() {
+                            d.id = kept;
+                        }
+                        l.device = Some(d);
+                    }
                 }
             }
         }
@@ -383,6 +391,7 @@ impl HistoryStore for MemoryStore {
             .filter_map(id_of)
             .collect();
         let mut acc: BTreeMap<(String, String), DeviceAccount> = BTreeMap::new();
+        let mut latest: BTreeMap<(String, String), u64> = BTreeMap::new();
         for r in recent().filter(|r| !r.username.is_empty()) {
             let (Some(id), Some(d)) = (id_of(r).filter(|id| mine.contains(id)), &r.device) else {
                 continue;
@@ -393,13 +402,30 @@ impl HistoryStore for MemoryStore {
                     device_id: id,
                     username: r.username.clone(),
                     count: 0,
+                    fails: 0,
+                    first_at: r.at,
                     last_at: 0,
+                    platform: Default::default(),
                     model: String::new(),
                     os: String::new(),
                 });
-            e.count += 1;
-            if r.at >= e.last_at {
-                e.last_at = r.at;
+            if r.result.entered() || r.result == LoginResult::Registered {
+                e.count += 1;
+            } else {
+                e.fails += 1;
+            }
+            e.first_at = e.first_at.min(r.at);
+            e.last_at = e.last_at.max(r.at);
+            // Như PostgreSQL: tên máy của lần mới nhất có tên máy.
+            if !d.model.is_empty()
+                && r.at
+                    >= latest
+                        .get(&(e.device_id.clone(), e.username.clone()))
+                        .copied()
+                        .unwrap_or(0)
+            {
+                latest.insert((e.device_id.clone(), e.username.clone()), r.at);
+                e.platform = d.platform;
                 e.model = d.model.clone();
                 e.os = d.os.clone();
             }

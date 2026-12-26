@@ -766,6 +766,64 @@ pub struct PlayerOut {
     pub leveling: LevelingOut,
     /// Báo cáo thiết bị mới nhất (docs/rules/device.md); null khi client chưa gửi (bản cũ).
     pub device: Option<DeviceOut>,
+    /// Mọi máy tài khoản đã đăng nhập trong `devices_days` ngày lịch sử còn giữ, lần cuối mới trước.
+    pub devices: Vec<AccountDeviceOut>,
+    /// Số ngày lịch sử đăng nhập còn giữ (`GAME_LOG_DAYS`).
+    pub devices_days: u64,
+}
+
+/// Một máy tài khoản đã đăng nhập (lịch sử đăng nhập; mã máy client gửi trong Hello và DeviceReport, docs/rules/device.md#mã-máy).
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct AccountDeviceOut {
+    /// Mã máy đã băm (32 hex).
+    pub id: String,
+    #[schema(example = "android")]
+    pub platform: &'static str,
+    pub platform_name: String,
+    /// Tên máy, hệ điều hành của lần mới nhất có tên máy; rỗng: chỉ có dòng cũ không ghi tên máy.
+    pub model: String,
+    pub os: String,
+    /// Số lần vào được (mật khẩu, mã ghi nhớ, đăng ký) và không vào được (sai mật khẩu, mã xác nhận, khoá…) từ máy này.
+    pub count: u64,
+    pub fails: u64,
+    /// Lần đầu, lần cuối thấy máy này đăng nhập tài khoản (ms Unix).
+    pub first_at: u64,
+    pub last_at: u64,
+    /// Số tài khoản khác đã đăng nhập từ máy này trong cùng khoảng.
+    pub others: usize,
+}
+
+/// Gom kết quả `login_devices` của `user` thành một dòng mỗi máy, lần cuối mới trước.
+pub fn account_devices(
+    user: &str,
+    rows: Vec<game_storage::DeviceAccount>,
+) -> Vec<AccountDeviceOut> {
+    let mut out: Vec<AccountDeviceOut> = Vec::new();
+    let mut others: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
+    for r in rows {
+        if r.username != user {
+            *others.entry(r.device_id).or_default() += 1;
+            continue;
+        }
+        out.push(AccountDeviceOut {
+            platform: r.platform.code(),
+            platform_name: game_i18n::vi(&r.platform),
+            id: r.device_id,
+            model: r.model,
+            os: r.os,
+            count: r.count,
+            fails: r.fails,
+            first_at: r.first_at,
+            last_at: r.last_at,
+            others: 0,
+        });
+    }
+    for d in &mut out {
+        d.others = others.get(&d.id).copied().unwrap_or(0);
+    }
+    out.sort_by_key(|d| std::cmp::Reverse(d.last_at));
+    out
 }
 
 /// Khoá đồ của một nhân vật; không có mã hay băm của mã.
@@ -1009,6 +1067,8 @@ pub fn player_out(cat: &Catalog, a: &Account, p: &Player, now: u64) -> PlayerOut
         account: account_out(a, now),
         leveling: leveling_out(cat),
         device: None,
+        devices: Vec::new(),
+        devices_days: 0,
     }
 }
 
@@ -1045,6 +1105,11 @@ pub(crate) async fn player(
     let mails = a.shared.store.mails(id, game_core::mail::LIST_MAX).await?;
     out.unread_mail = mails.iter().filter(|m| !m.read).count();
     out.device = a.shared.store.device_report(id).await?.map(device_out);
+    let days = game_server::history_days();
+    let since = a.now().saturating_sub(days.saturating_mul(86_400_000));
+    let user = out.account.username.clone();
+    out.devices = account_devices(&user, a.shared.store.login_devices(&user, since).await?);
+    out.devices_days = days;
     Ok(Json(out))
 }
 

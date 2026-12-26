@@ -1,12 +1,11 @@
 //! Ghi nhớ máy (`docs/rules/remember.md`, giao thức 19): đăng nhập bằng mã ghi nhớ (LoginToken), xin mã cho máy này
 //! (RememberDevice), bỏ ghi nhớ (ForgetDevice). Cấp và kiểm mã: `accounts::remember`.
 
-use game_core::history::{LoginChannel, LoginResult};
+use game_core::history::LoginResult;
 use game_core::rules::AccountError;
 use game_core::verify::VerifyNotice;
 
 use crate::accounts::{self, remember};
-use crate::history;
 use crate::packets::auth::{auth_body, token_body};
 use crate::prelude::*;
 
@@ -74,13 +73,11 @@ fn pair(rd: &mut Reader) -> Option<(String, String)> {
 
 /// Dòng lịch sử đăng nhập của một gói LoginToken không vào được.
 fn refused_row(shared: &Shared, conn: &Conn, peer: SocketAddr, user: &str, result: LoginResult) {
-    shared.history.login(history::login_row(
+    shared.history.login(conn.login_row(
         (shared.clock)(),
         game_core::rules::normalize_username(user),
-        LoginChannel::Game,
         result,
         peer.ip(),
-        conn.protocol,
         None,
     ));
 }

@@ -106,7 +106,7 @@ namespace Games.Tests
         /// <summary>Mỗi vector phải có một ca bên dưới: server thêm gói mới thì nhớ thêm cho client.</summary>
         static readonly string[] Covered =
         {
-            "c2s Hello", "s2c Welcome", "c2s Ping", "s2c Pong", "s2c Error", "s2c Kicked", "frame Login",
+            "c2s Hello", "c2s Hello(machine)", "s2c Welcome", "c2s Ping", "s2c Pong", "s2c Error", "s2c Kicked", "frame Login",
             "c2s Register", "c2s Login", "c2s EnterGame", "c2s CharacterOptions", "c2s CreateCharacter",
             "s2c RegisterResult(ok)", "s2c LoginResult(fail)", "s2c EnterResult(none)", "s2c EnterResult(yes)",
             "s2c CharacterOptions", "s2c CreateResult(ok)", "s2c CreateResult(fail)", "s2c CharacterInfo", "s2c CharacterInfo(hide hat)", "s2c CharacterInfo(title)", "s2c SelfId", "s2c StatsHidden",
@@ -148,6 +148,9 @@ namespace Games.Tests
         public void Session_packets()
         {
             Same(V("c2s Hello", Opcodes.C2S.Hello).Bytes, SessionMessages.Hello(), "Hello");
+            var pixel = new Games.Core.Device.DeviceHello(Games.Core.Device.DevicePlatform.Android,
+                new Games.Core.Device.DeviceMachine("Pixel 7", "Android OS 14 / API-34", "0123456789abcdef0123456789abcdef"));
+            Same(V("c2s Hello(machine)", Opcodes.C2S.Hello).Bytes, SessionMessages.Hello(Opcodes.ProtocolVersion, pixel), "Hello kèm máy");
             (int version, string name) = SessionMessages.Welcome(V("s2c Welcome", Opcodes.S2C.Welcome).Bytes);
             Assert.AreEqual(Opcodes.ProtocolVersion, version);
             Assert.AreEqual(21, version, "giao thức 21: đuôi đá trong mọi bản ghi món, SmithGem 125, GemRules 113");

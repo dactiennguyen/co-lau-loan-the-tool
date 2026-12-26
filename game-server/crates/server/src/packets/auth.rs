@@ -81,6 +81,20 @@ pub(crate) fn options_body() -> Vec<u8> {
     w.into_bytes()
 }
 
+/// Phần máy ở đuôi Hello (`docs/rules/device.md#mã-máy`): `u8 nền tảng, str tên máy, str hệ điều hành, str mã máy`. Chữ làm
+/// sạch như DeviceReport; mã máy sai dạng thành rỗng. `None`: thiếu ô.
+pub(crate) fn read_machine(rd: &mut Reader) -> Option<game_storage::LoginDevice> {
+    use game_core::device::{self, Platform};
+    let platform = rd.u8()?;
+    let (model, os, id) = (rd.str()?, rd.str()?, rd.str()?);
+    Some(game_storage::LoginDevice {
+        platform: Platform::from_id(platform),
+        model: device::clean(&model, device::MODEL_LEN),
+        os: device::clean(&os, device::OS_LEN),
+        id: device::device_id(&id),
+    })
+}
+
 pub mod client {
     use super::*;
 
@@ -93,6 +107,17 @@ pub mod client {
     /// Hello của một bản game cũ hơn (`MIN_PROTOCOL_VERSION..PROTOCOL_VERSION`).
     pub fn hello_as(version: u16) -> Vec<u8> {
         Writer::new().u16(version).into_bytes()
+    }
+
+    /// Hello kèm máy như bản game từ 26/12 (`read_machine`).
+    pub fn hello_with_machine(platform: u8, model: &str, os: &str, id: &str) -> Vec<u8> {
+        Writer::new()
+            .u16(PROTOCOL_VERSION)
+            .u8(platform)
+            .str(model)
+            .str(os)
+            .str(id)
+            .into_bytes()
     }
 
     pub fn register(f: &RegisterForm) -> Vec<u8> {

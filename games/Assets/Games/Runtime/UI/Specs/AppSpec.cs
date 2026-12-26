@@ -32,6 +32,8 @@ namespace Games.UI.Specs
             /// app trong <see cref="DeviceCheckVersion"/>. Cờ "đang kiểm" là file <c>dev_chk_running</c>, không nằm trong PlayerPrefs.</summary>
             public const string DeviceCheckCrashes = "dev_chk_crashes";
             public const string DeviceCheckVersion = "dev_chk_version";
+            /// <summary>Mã máy ngẫu nhiên khi nền tảng không đọc được mã máy (<c>Games.Core.Device.DeviceIdentity</c>); không xoá khi đăng xuất.</summary>
+            public const string DeviceFallbackId = "device_fallback_id";
         }
 
         public static class Freeze

@@ -34,7 +34,7 @@ import { cleanFlags, deviceLine, foundFlags } from '@/lib/device'
 import { DeviceFlags } from '@/components/DeviceFlags'
 import { AccountVerifyCell } from '@/components/AccountVerifyCell'
 import { useAccountVerify } from '@/hooks/useEmailVerifyQueries'
-import type { Account, Item, OwnedTitle, PlayerDetail, PlayerPinLock, Quest } from '@/types'
+import type { Account, AccountDevice, Item, OwnedTitle, PlayerDetail, PlayerPinLock, Quest } from '@/types'
 import { LockAccountModal } from './LockAccountModal'
 import { ResetPasswordModal } from './ResetPasswordModal'
 import { EditPlayerModal } from './EditPlayerModal'
@@ -307,8 +307,82 @@ function deviceTabLabel(codes: readonly string[]): string {
   return found ? `Thiết bị (${found})` : 'Thiết bị'
 }
 
-/** Báo cáo thiết bị mới nhất (game-server/docs/rules/device.md). */
+/** Tab Thiết bị: các máy tài khoản đã đăng nhập, rồi báo cáo kiểm tra thiết bị mới nhất (game-server/docs/rules/device.md). */
 function DeviceTab({ d }: { d: PlayerDetail }) {
+  return (
+    <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+      <AccountDevices d={d} />
+      <Typography.Title level={5} style={{ margin: 0 }}>
+        Báo cáo kiểm tra thiết bị mới nhất
+      </Typography.Title>
+      <DeviceReportView d={d} />
+    </Space>
+  )
+}
+
+/** Mọi máy tài khoản đã đăng nhập (lịch sử đăng nhập còn giữ): mỗi máy một dòng, lần cuối mới trước. */
+function AccountDevices({ d }: { d: PlayerDetail }) {
+  const user = encodeURIComponent(d.account.username)
+  const columns: TableColumnsType<AccountDevice> = [
+    {
+      title: 'Máy',
+      key: 'model',
+      render: (_, r) => (
+        <Space orientation="vertical" size={0}>
+          <span>{deviceLine(r.platform, r.model)}</span>
+          {r.os && <Typography.Text type="secondary">{r.os}</Typography.Text>}
+        </Space>
+      ),
+    },
+    {
+      title: 'Mã máy',
+      dataIndex: 'id',
+      render: (id: string) => (
+        <Link to={`/history/logins?device=${id}`} title={id}>
+          <span className="num">{id.slice(0, 12)}…</span>
+        </Link>
+      ),
+    },
+    { title: 'Vào được', dataIndex: 'count', align: 'right', render: (n: number) => formatCount(n) },
+    {
+      title: 'Không vào được',
+      dataIndex: 'fails',
+      align: 'right',
+      render: (n: number) => (n ? <Typography.Text type="danger">{formatCount(n)}</Typography.Text> : '0'),
+    },
+    { title: 'Lần đầu', dataIndex: 'firstAt', render: (t: number) => formatTime(t) },
+    { title: 'Lần cuối', dataIndex: 'lastAt', render: (t: number) => formatTime(t) },
+    {
+      title: 'Nick khác cùng máy',
+      dataIndex: 'others',
+      align: 'right',
+      render: (n: number) => (n ? <Link to={`/history/logins?devicesOf=${user}`}>{formatCount(n)}</Link> : '0'),
+    },
+  ]
+  return (
+    <Space orientation="vertical" size={8} style={{ width: '100%' }}>
+      <Typography.Title level={5} style={{ margin: 0 }}>
+        Các máy đã đăng nhập ({d.devices.length})
+      </Typography.Title>
+      <Table<AccountDevice>
+        size="small"
+        rowKey="id"
+        columns={columns}
+        dataSource={d.devices}
+        pagination={false}
+        scroll={{ x: 'max-content' }}
+        locale={{ emptyText: 'Chưa có lần đăng nhập nào ghi được máy.' }}
+      />
+      <Typography.Text type="secondary">
+        Trong {formatCount(d.devicesDays)} ngày lịch sử đăng nhập còn giữ. Mỗi máy một mã (đã băm, không lộ mã gốc); mã đổi khi
+        khôi phục cài đặt gốc, cài lại hệ điều hành, và trên iOS khi gỡ hết app của nhà phát hành.
+      </Typography.Text>
+    </Space>
+  )
+}
+
+/** Báo cáo thiết bị mới nhất (game-server/docs/rules/device.md). */
+function DeviceReportView({ d }: { d: PlayerDetail }) {
   const v = d.device
   if (!v)
     return <Alert type="info" showIcon title="Chưa có báo cáo thiết bị: người chơi chưa vào game bằng bản có kiểm tra thiết bị." />

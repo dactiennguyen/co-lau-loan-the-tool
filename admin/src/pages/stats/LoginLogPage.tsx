@@ -32,7 +32,8 @@ interface SharedGroup {
   label: ReactNode
   sub?: string
   others: number
-  accounts: { username: string; count: number; lastAt: number }[]
+  /** `fails`: số lần không vào được (chỉ thẻ Cùng máy). */
+  accounts: { username: string; count: number; fails?: number; lastAt: number }[]
 }
 
 /** Thẻ Cùng IP / Cùng máy: nhập tài khoản, chọn số ngày, liệt kê nhóm; bấm nhóm để lọc bảng, bấm tên để xem tài khoản đó. */
@@ -96,7 +97,7 @@ function SharedCard({
                         style={{ cursor: 'pointer' }}
                         onClick={() => onUser(a.username)}
                       >
-                        {a.username} · {formatCount(a.count)} lần · {formatTime(a.lastAt)}
+                        {a.username} · {formatCount(a.count)} lần{a.fails ? ` · ${formatCount(a.fails)} lần sai` : ''} · {formatTime(a.lastAt)}
                       </Tag>
                     ))}
                   </Space>

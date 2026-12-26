@@ -344,11 +344,34 @@ async fn write_logins(
         .map(|r| r.end_reason.map(|e| e.code()))
         .collect();
     let note: Vec<Option<&str>> = rows.iter().map(|r| r.end_note.as_deref()).collect();
+    // Máy client báo trong Hello (dòng của bản game cũ, của web: NULL). Mã máy rỗng lưu NULL như `update_logins`.
+    let dplat: Vec<Option<i16>> = rows
+        .iter()
+        .map(|r| r.device.as_ref().map(|d| d.platform.id() as i16))
+        .collect();
+    let dmodel: Vec<Option<&str>> = rows
+        .iter()
+        .map(|r| r.device.as_ref().map(|d| d.model.as_str()))
+        .collect();
+    let dos: Vec<Option<&str>> = rows
+        .iter()
+        .map(|r| r.device.as_ref().map(|d| d.os.as_str()))
+        .collect();
+    let did: Vec<Option<&str>> = rows
+        .iter()
+        .map(|r| {
+            r.device
+                .as_ref()
+                .filter(|d| !d.id.is_empty())
+                .map(|d| d.id.as_str())
+        })
+        .collect();
     sqlx::query(
         "INSERT INTO login_log (at, username, channel, result, ip, protocol, session, character_id, character_name,
-             entered_at, ended_at, end_reason, end_note)
+             entered_at, ended_at, end_reason, end_note, platform, device_model, device_os, device_id)
          SELECT * FROM UNNEST($1::bigint[], $2::text[], $3::text[], $4::text[], $5::text[], $6::smallint[],
-             $7::bigint[], $8::bigint[], $9::text[], $10::bigint[], $11::bigint[], $12::text[], $13::text[])",
+             $7::bigint[], $8::bigint[], $9::text[], $10::bigint[], $11::bigint[], $12::text[], $13::text[],
+             $14::smallint[], $15::text[], $16::text[], $17::text[])",
     )
     .bind(&at)
     .bind(&user)
@@ -363,6 +386,10 @@ async fn write_logins(
     .bind(&ended)
     .bind(&reason)
     .bind(&note)
+    .bind(&dplat)
+    .bind(&dmodel)
+    .bind(&dos)
+    .bind(&did)
     .execute(&mut **tx)
     .await
     .map_err(backend)?;
@@ -441,7 +468,8 @@ async fn update_logins(
     }
     if !ds.is_empty() {
         sqlx::query(
-            "UPDATE login_log l SET platform = t.platform, device_model = t.model, device_os = t.os, device_id = t.id
+            "UPDATE login_log l SET platform = t.platform, device_model = t.model, device_os = t.os,
+                 device_id = COALESCE(t.id, l.device_id)
              FROM UNNEST($1::bigint[], $2::smallint[], $3::text[], $4::text[], $5::text[])
                  AS t(session, platform, model, os, id)
              WHERE l.session = t.session",
@@ -1006,12 +1034,16 @@ impl HistoryStore for PgStore {
             let rows = sqlx::query(
                 "WITH mine AS (SELECT DISTINCT device_id FROM login_log
                      WHERE username = $1 AND at >= $2 AND device_id IS NOT NULL)
-                 SELECT l.device_id, l.username, count(*) AS n, max(l.at) AS last_at,
-                     (array_agg(l.device_model ORDER BY l.at DESC))[1] AS model,
-                     (array_agg(l.device_os ORDER BY l.at DESC))[1] AS os
+                 SELECT l.device_id, l.username,
+                     count(*) FILTER (WHERE l.result IN ('ok', 'token', 'register')) AS n,
+                     count(*) FILTER (WHERE l.result NOT IN ('ok', 'token', 'register')) AS fails,
+                     min(l.at) AS first_at, max(l.at) AS last_at,
+                     (array_agg(l.platform ORDER BY l.at DESC) FILTER (WHERE l.device_model <> ''))[1] AS platform,
+                     (array_agg(l.device_model ORDER BY l.at DESC) FILTER (WHERE l.device_model <> ''))[1] AS model,
+                     (array_agg(l.device_os ORDER BY l.at DESC) FILTER (WHERE l.device_model <> ''))[1] AS os
                  FROM login_log l JOIN mine ON mine.device_id = l.device_id
                  WHERE l.at >= $2 AND l.username <> ''
-                 GROUP BY 1, 2 ORDER BY 1, 4 DESC, 2",
+                 GROUP BY 1, 2 ORDER BY 1, last_at DESC, 2",
             )
             .bind(username)
             .bind(big(since))
@@ -1024,7 +1056,12 @@ impl HistoryStore for PgStore {
                     device_id: r.get("device_id"),
                     username: r.get("username"),
                     count: u(r, "n"),
+                    fails: u(r, "fails"),
+                    first_at: u(r, "first_at"),
                     last_at: u(r, "last_at"),
+                    platform: game_core::device::Platform::from_id(
+                        r.get::<Option<i16>, _>("platform").unwrap_or(0) as u8,
+                    ),
                     model: r.get::<Option<String>, _>("model").unwrap_or_default(),
                     os: r.get::<Option<String>, _>("os").unwrap_or_default(),
                 })

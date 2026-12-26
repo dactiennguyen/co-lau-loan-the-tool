@@ -268,6 +268,17 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
     let mut v = vec![
         // Bắt tay, Ping, đóng kết nối (bước 0).
         ("c2s", "Hello", c2s::HELLO, auth::hello()),
+        (
+            "c2s",
+            "Hello(machine)",
+            c2s::HELLO,
+            auth::hello_with_machine(
+                1,
+                "Pixel 7",
+                "Android OS 14 / API-34",
+                "0123456789abcdef0123456789abcdef",
+            ),
+        ),
         ("s2c", "Welcome", s2c::WELCOME, welcome_body(PROTOCOL_VERSION)),
         (
             "c2s",

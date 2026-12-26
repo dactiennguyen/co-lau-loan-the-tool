@@ -90,11 +90,8 @@ pub async fn enter(
         return Ok(Err(ReferralError::Own));
     }
     if rules.block_same_device
-        && store
-            .login_devices(&me.username, 0)
-            .await?
-            .iter()
-            .any(|d| d.username == inviter.username)
+        && game_storage::device_mates(&store.login_devices(&me.username, 0).await?, &me.username)
+            .contains(&inviter.username)
     {
         return Ok(Err(ReferralError::SameDevice));
     }

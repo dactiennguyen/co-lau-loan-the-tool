@@ -380,3 +380,98 @@ async fn share(store: Arc<dyn Store>, addr: std::net::SocketAddr, prefix: &str) 
     assert!(pc.iter().all(|d| d.device_id == PC.id));
     users
 }
+
+/// Máy trong Hello (docs/rules/device.md#mã-máy): mọi dòng đăng nhập của kết nối có máy, kể cả lần sai mật khẩu và khi chưa
+/// vào game; `login_devices` đếm riêng lần vào được và không vào được. Đuôi Hello sai bố cục bị từ chối như giao thức lạ.
+#[tokio::test]
+async fn hello_machine_marks_every_login_row() {
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    let addr = start(store.clone(), world(), fixed_day, |s| s).await;
+    hello_rows(store, addr, "hellomay").await;
+
+    let Ok(url) = std::env::var("TEST_DATABASE_URL") else {
+        eprintln!("bỏ qua PostgreSQL: chưa đặt TEST_DATABASE_URL");
+        return;
+    };
+    let pg = Arc::new(PgStore::connect(&url).await.unwrap());
+    let store: Arc<dyn Store> = pg.clone();
+    let tag = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_millis()
+        % 100_000;
+    let user = format!("hellopg{tag}");
+    let addr = start(store.clone(), world(), fixed_day, |s| s).await;
+    hello_rows(store, addr, &user).await;
+    for sql in [
+        "DELETE FROM login_log WHERE username = $1",
+        "DELETE FROM accounts WHERE username = $1",
+    ] {
+        sqlx::query(sql)
+            .bind(&user)
+            .execute(pg.pool())
+            .await
+            .unwrap();
+    }
+}
+
+async fn hello_rows(store: Arc<dyn Store>, addr: std::net::SocketAddr, user: &str) {
+    let hello = client::hello_with_machine(Platform::Android.id(), PIXEL.model, PIXEL.os, PIXEL.id);
+    // Lập nick trên kết nối có máy, không tạo nhân vật (chưa vào game: không có DeviceReport).
+    let (mut r, mut w) = connect(addr).await;
+    assert_eq!(
+        call(&mut r, &mut w, c2s::HELLO, &hello).await.opcode,
+        s2c::WELCOME
+    );
+    let f = call(
+        &mut r,
+        &mut w,
+        c2s::REGISTER,
+        &client::register(&form(user)),
+    )
+    .await;
+    assert!(matches!(client::result(&f.payload), Some(Ok(_))));
+    drop((r, w));
+    // Sai mật khẩu.
+    let (mut r, mut w) = connect(addr).await;
+    call(&mut r, &mut w, c2s::HELLO, &hello).await;
+    let f = call(
+        &mut r,
+        &mut w,
+        c2s::LOGIN,
+        &client::login(user, "sai-mat-khau"),
+    )
+    .await;
+    assert!(matches!(client::result(&f.payload), Some(Err(_))));
+    drop((r, w));
+
+    let rows = logins_with_device(store.as_ref(), user, 2).await;
+    for row in rows.iter().take(2) {
+        let d = row.device.as_ref().unwrap();
+        assert_eq!(
+            (d.platform, d.model.as_str(), d.os.as_str(), d.id.as_str()),
+            (Platform::Android, PIXEL.model, PIXEL.os, PIXEL_ID),
+            "{row:?}"
+        );
+    }
+    let since = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_millis() as u64
+        - 60_000;
+    let devices = store.login_devices(user, since).await.unwrap();
+    let mine: Vec<_> = devices.iter().filter(|d| d.username == user).collect();
+    assert_eq!(mine.len(), 1, "{devices:?}");
+    let d = mine[0];
+    assert_eq!((d.count, d.fails, d.platform), (1, 1, Platform::Android));
+    assert!(d.first_at <= d.last_at);
+
+    // Đuôi thừa sau máy, hay máy thiếu ô: giao thức lạ.
+    for bad in [[hello.clone(), vec![0]].concat(), hello[..3].to_vec()] {
+        let (mut r, mut w) = connect(addr).await;
+        assert_eq!(
+            call(&mut r, &mut w, c2s::HELLO, &bad).await.opcode,
+            s2c::ERROR
+        );
+    }
+}

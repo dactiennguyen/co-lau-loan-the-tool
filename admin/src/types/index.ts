@@ -330,6 +330,29 @@ export interface PlayerDetail {
   leveling: Leveling;
   /** Báo cáo thiết bị mới nhất (game-server/docs/rules/device.md); null khi client chưa gửi (bản cũ). */
   device: DeviceInfo | null;
+  /** Mọi máy tài khoản đã đăng nhập trong `devicesDays` ngày lịch sử còn giữ, lần cuối mới trước. */
+  devices: AccountDevice[];
+  /** Số ngày lịch sử đăng nhập còn giữ (`GAME_LOG_DAYS`). */
+  devicesDays: number;
+}
+
+/** Một máy tài khoản đã đăng nhập (lịch sử đăng nhập, game-server/docs/rules/device.md#mã-máy). */
+export interface AccountDevice {
+  /** Mã máy đã băm (32 hex). */
+  id: string;
+  platform: string;
+  platformName: string;
+  /** Tên máy, hệ điều hành của lần mới nhất có tên máy; rỗng: chỉ có dòng cũ không ghi tên máy. */
+  model: string;
+  os: string;
+  /** Số lần vào được (mật khẩu, mã ghi nhớ, đăng ký). */
+  count: number;
+  /** Số lần không vào được (sai mật khẩu, mã xác nhận, khoá…). */
+  fails: number;
+  firstAt: number;
+  lastAt: number;
+  /** Số tài khoản khác đã đăng nhập từ máy này trong cùng khoảng. */
+  others: number;
 }
 
 export interface DeviceFlagName {
@@ -1481,13 +1504,14 @@ export interface SharedDevices {
   username: string;
   days: number;
   since: number;
-  /** Các máy tài khoản đã vào game, máy có tài khoản khác trước. model, os: của lần vào mới nhất từ máy đó. */
+  /** Các máy tài khoản đã đăng nhập, máy có tài khoản khác trước. model, os: của lần mới nhất có tên máy. */
   devices: {
     id: string;
     model: string;
     os: string;
     others: number;
-    accounts: { username: string; count: number; lastAt: number }[];
+    /** `count`: lần vào được; `fails`: lần không vào được. */
+    accounts: { username: string; count: number; fails: number; lastAt: number }[];
   }[];
 }
 

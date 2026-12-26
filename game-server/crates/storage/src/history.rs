@@ -253,15 +253,33 @@ pub struct IpAccount {
     pub last_at: u64,
 }
 
-/// Một tài khoản đã vào game từ một máy (mã máy đã băm): số lần, lần cuối, tên máy và hệ điều hành của lần cuối.
+/// Một tài khoản đã đăng nhập từ một máy (mã máy đã băm): số lần vào được (mật khẩu, mã ghi nhớ, đăng ký), số lần không vào
+/// được (sai mật khẩu, mã xác nhận, khoá…), lần đầu, lần cuối, nền tảng, tên máy và hệ điều hành của lần cuối có tên máy.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DeviceAccount {
     pub device_id: String,
     pub username: String,
     pub count: u64,
+    pub fails: u64,
+    pub first_at: u64,
     pub last_at: u64,
+    pub platform: game_core::device::Platform,
     pub model: String,
     pub os: String,
+}
+
+/// Tài khoản khác đã **vào được** từ một máy mà `user` cũng đã vào được (kết quả `login_devices` của `user`). Lần không vào được
+/// (sai mật khẩu, mã xác nhận…) không làm hai tài khoản thành cùng máy: gõ thử tên người khác không nối được hai người.
+pub fn device_mates(rows: &[DeviceAccount], user: &str) -> std::collections::HashSet<String> {
+    let mine: std::collections::HashSet<&str> = rows
+        .iter()
+        .filter(|d| d.username == user && d.count > 0)
+        .map(|d| d.device_id.as_str())
+        .collect();
+    rows.iter()
+        .filter(|d| d.username != user && d.count > 0 && mine.contains(d.device_id.as_str()))
+        .map(|d| d.username.clone())
+        .collect()
 }
 
 /// Một dòng Nhật ký nhân vật; `detail` JSON theo `kind` (`core::history::JournalKind`).
@@ -363,8 +381,8 @@ pub trait HistoryStore: Send + Sync {
         username: &'a str,
         since: u64,
     ) -> BoxFuture<'a, Result<Vec<IpAccount>, StoreError>>;
-    /// Mọi tài khoản đã vào game (có tên) từ các máy mà `username` dùng từ `since`, cả chính nó; theo mã máy rồi lần cuối
-    /// mới trước. Dòng không có mã máy không tính.
+    /// Mọi tài khoản đã đăng nhập (có tên, vào được hay không) từ các máy mà `username` dùng từ `since`, cả chính nó; theo mã
+    /// máy rồi lần cuối mới trước. Dòng không có mã máy không tính.
     fn login_devices<'a>(
         &'a self,
         username: &'a str,
@@ -379,4 +397,39 @@ pub trait HistoryStore: Send + Sync {
         limit: usize,
         offset: usize,
     ) -> BoxFuture<'a, Result<HistoryPage<JournalRow>, StoreError>>;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn row(device: &str, user: &str, count: u64, fails: u64) -> DeviceAccount {
+        DeviceAccount {
+            device_id: device.into(),
+            username: user.into(),
+            count,
+            fails,
+            first_at: 1,
+            last_at: 2,
+            platform: Default::default(),
+            model: String::new(),
+            os: String::new(),
+        }
+    }
+
+    #[test]
+    fn only_accounts_that_got_in_on_the_same_device_are_mates() {
+        let rows = [
+            row("may1", "an", 3, 0),
+            row("may1", "binh", 2, 0),
+            // Chỉ gõ sai mật khẩu của "an" từ máy 1: không cùng máy.
+            row("may1", "cuong", 0, 4),
+            // "an" chỉ thử sai ở máy 2, nên chủ máy 2 không cùng máy với "an".
+            row("may2", "an", 0, 1),
+            row("may2", "dung", 5, 0),
+        ];
+        let mates = device_mates(&rows, "an");
+        assert_eq!(mates, ["binh".to_string()].into_iter().collect());
+        assert!(device_mates(&rows, "cuong").is_empty());
+    }
 }

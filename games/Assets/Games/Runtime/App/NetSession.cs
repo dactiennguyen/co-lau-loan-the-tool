@@ -14,7 +14,9 @@ namespace Games
     {
         public NetSession(ServerUri uri)
         {
-            Client = new NetClient(uri ?? throw new ArgumentNullException(nameof(uri)), () => new GameConnection { AutoPing = true });
+            // Đọc trên luồng chính (SystemInfo, PlayerPrefs); kết nối dựng lại khi nối lại dùng chung bản này.
+            Games.Core.Device.DeviceHello hello = DeviceIds.Hello;
+            Client = new NetClient(uri ?? throw new ArgumentNullException(nameof(uri)), () => new GameConnection { AutoPing = true, Device = hello });
             Client.Router.Unhandled += f => { if (Debug.isDebugBuild) Debug.Log($"Mạng: chưa xử lý {f}"); };
             Client.Router.Failed += (f, e) => Debug.LogError($"Mạng: lỗi khi xử lý {f}: {e}");
             Client.Closed += reason =>

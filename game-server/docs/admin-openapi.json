@@ -8898,7 +8898,7 @@
         "tags": [
           "Lịch sử"
         ],
-        "summary": "Cùng máy: các máy (mã máy đã băm client báo lúc vào game) mà một tài khoản đã dùng trong N ngày, và mọi tài khoản khác\nđã vào game từ các máy đó. Chỉ có từ bản game có Kiểm tra thiết bị; mã máy đổi khi cài lại hệ điều hành, khôi phục máy,\nvà trên iOS khi gỡ hết app của nhà phát hành.",
+        "summary": "Cùng máy: các máy (mã máy đã băm client gửi trong Hello và DeviceReport) mà một tài khoản đã dùng trong N ngày, và mọi tài\nkhoản khác đã đăng nhập từ các máy đó (kể cả lần không vào được, đếm riêng ở `fails`); mã máy đổi khi cài lại hệ điều hành, khôi phục máy,\nvà trên iOS khi gỡ hết app của nhà phát hành.",
         "operationId": "login_devices",
         "parameters": [
           {
@@ -14452,6 +14452,69 @@
           }
         },
         "additionalProperties": false
+      },
+      "AccountDeviceOut": {
+        "type": "object",
+        "description": "Một máy tài khoản đã đăng nhập (lịch sử đăng nhập; mã máy client gửi trong Hello và DeviceReport, docs/rules/device.md#mã-máy).",
+        "required": [
+          "id",
+          "platform",
+          "platformName",
+          "model",
+          "os",
+          "count",
+          "fails",
+          "firstAt",
+          "lastAt",
+          "others"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Số lần vào được (mật khẩu, mã ghi nhớ, đăng ký) và không vào được (sai mật khẩu, mã xác nhận, khoá…) từ máy này.",
+            "minimum": 0
+          },
+          "fails": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "firstAt": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Lần đầu, lần cuối thấy máy này đăng nhập tài khoản (ms Unix).",
+            "minimum": 0
+          },
+          "id": {
+            "type": "string",
+            "description": "Mã máy đã băm (32 hex)."
+          },
+          "lastAt": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "model": {
+            "type": "string",
+            "description": "Tên máy, hệ điều hành của lần mới nhất có tên máy; rỗng: chỉ có dòng cũ không ghi tên máy."
+          },
+          "os": {
+            "type": "string"
+          },
+          "others": {
+            "type": "integer",
+            "description": "Số tài khoản khác đã đăng nhập từ máy này trong cùng khoảng.",
+            "minimum": 0
+          },
+          "platform": {
+            "type": "string",
+            "example": "android"
+          },
+          "platformName": {
+            "type": "string"
+          }
+        }
       },
       "AccountEmailReq": {
         "type": "object",
@@ -21561,7 +21624,9 @@
               "welfare",
               "unreadMail",
               "account",
-              "leveling"
+              "leveling",
+              "devices",
+              "devicesDays"
             ],
             "properties": {
               "account": {
@@ -21589,6 +21654,19 @@
                     "description": "Báo cáo thiết bị mới nhất (docs/rules/device.md); null khi client chưa gửi (bản cũ)."
                   }
                 ]
+              },
+              "devices": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/AccountDeviceOut"
+                },
+                "description": "Mọi máy tài khoản đã đăng nhập trong `devices_days` ngày lịch sử còn giữ, lần cuối mới trước."
+              },
+              "devicesDays": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Số ngày lịch sử đăng nhập còn giữ (`GAME_LOG_DAYS`).",
+                "minimum": 0
               },
               "equipment": {
                 "type": "array",
@@ -27004,10 +27082,17 @@
         "required": [
           "username",
           "count",
+          "fails",
           "lastAt"
         ],
         "properties": {
           "count": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Số lần vào được (mật khẩu, mã ghi nhớ, đăng ký) và không vào được (sai mật khẩu, mã xác nhận, khoá…) từ máy này.",
+            "minimum": 0
+          },
+          "fails": {
             "type": "integer",
             "format": "int64",
             "minimum": 0
@@ -31789,7 +31874,9 @@
           "welfare",
           "unreadMail",
           "account",
-          "leveling"
+          "leveling",
+          "devices",
+          "devicesDays"
         ],
         "properties": {
           "account": {
@@ -31817,6 +31904,19 @@
                 "description": "Báo cáo thiết bị mới nhất (docs/rules/device.md); null khi client chưa gửi (bản cũ)."
               }
             ]
+          },
+          "devices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccountDeviceOut"
+            },
+            "description": "Mọi máy tài khoản đã đăng nhập trong `devices_days` ngày lịch sử còn giữ, lần cuối mới trước."
+          },
+          "devicesDays": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Số ngày lịch sử đăng nhập còn giữ (`GAME_LOG_DAYS`).",
+            "minimum": 0
           },
           "equipment": {
             "type": "array",
@@ -34084,7 +34184,7 @@
             "items": {
               "$ref": "#/components/schemas/DeviceAccountOut"
             },
-            "description": "Mọi tài khoản đã vào game từ máy này trong khoảng (cả tài khoản đang xem), lần cuối mới trước."
+            "description": "Mọi tài khoản đã đăng nhập (vào được hay không) từ máy này trong khoảng (cả tài khoản đang xem), lần cuối mới trước."
           },
           "id": {
             "type": "string",

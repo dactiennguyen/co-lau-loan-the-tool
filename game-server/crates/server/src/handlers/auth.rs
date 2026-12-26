@@ -56,13 +56,11 @@ fn begin_session(
     }
     let session = shared.history.new_session();
     conn.login_session = Some(session);
-    shared.history.login(history::login_row(
+    shared.history.login(conn.login_row(
         now,
         username.to_string(),
-        LoginChannel::Game,
         result,
         peer.ip(),
-        conn.protocol,
         Some(session),
     ));
 }
@@ -78,7 +76,14 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     let mut rd = Reader::new(payload);
     match opcode {
         c2s::HELLO => {
-            let version = rd.u16().filter(|_| rd.done());
+            // `u16 giao thức`, rồi máy (`packets::auth::read_machine`) nếu client gửi; đuôi sai bố cục coi như giao thức lạ.
+            let mut version = rd.u16();
+            if !rd.done() {
+                conn.machine = crate::packets::auth::read_machine(&mut rd);
+                if conn.machine.is_none() || !rd.done() {
+                    version = None;
+                }
+            }
             let known = game_protocol::MIN_PROTOCOL_VERSION..=PROTOCOL_VERSION;
             if !version.is_some_and(|v| known.contains(&v)) {
                 // Client cũ hơn server (bố cục gói đã đổi): báo cập nhật như "Phiên bản game đã cũ" của game gốc.
@@ -93,7 +98,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                     ),
                 };
                 // Chưa có tài khoản: dòng tên rỗng, để thấy IP nào còn dùng bản cũ.
-                shared.history.login(history::login_row(
+                let mut row = history::login_row(
                     (shared.clock)(),
                     String::new(),
                     LoginChannel::Game,
@@ -101,7 +106,9 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                     peer.ip(),
                     version,
                     None,
-                ));
+                );
+                row.device = conn.machine.clone();
+                shared.history.login(row);
                 return fail_with(w, &msg).await;
             }
             conn.hello = true;
@@ -210,13 +217,11 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             let (gate, _hold) = match held {
                 Ok(held) => held,
                 Err(e) => {
-                    shared.history.login(history::login_row(
+                    shared.history.login(conn.login_row(
                         now,
                         game_core::rules::normalize_username(&user),
-                        LoginChannel::Game,
                         LoginResult::TooManyFails,
                         peer.ip(),
-                        conn.protocol,
                         None,
                     ));
                     conn.verify = None;
@@ -248,13 +253,11 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                 // này). Không đụng tới phiên cũ của kết nối.
                 Ok(a) if super::verify::ask(w, shared, conn, a).await? => {
                     tracing::info!("[{peer}] {} chưa xác minh Gmail", a.username);
-                    shared.history.login(history::login_row(
+                    shared.history.login(conn.login_row(
                         now,
                         a.username.clone(),
-                        LoginChannel::Game,
                         LoginResult::Unverified,
                         peer.ip(),
-                        conn.protocol,
                         None,
                     ));
                     // Mật khẩu đúng: vé cho lần Login sau khi xác minh xong.
@@ -287,13 +290,11 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                         // Captcha đăng nhập tắt thì không gửi gì thêm (như server cũ).
                         login_captcha(w, shared, conn, peer, Some(&user)).await?;
                     }
-                    shared.history.login(history::login_row(
+                    shared.history.login(conn.login_row(
                         now,
                         game_core::rules::normalize_username(&user),
-                        LoginChannel::Game,
                         e.result(),
                         peer.ip(),
-                        conn.protocol,
                         None,
                     ));
                 }
@@ -602,13 +603,11 @@ pub(super) async fn captcha_refused<W: AsyncWrite + Unpin>(
     now: u64,
     e: &GuardError,
 ) -> SessionResult {
-    shared.history.login(history::login_row(
+    shared.history.login(conn.login_row(
         now,
         game_core::rules::normalize_username(user),
-        LoginChannel::Game,
         LoginResult::Captcha,
         peer.ip(),
-        conn.protocol,
         None,
     ));
     if conn.login_captcha_asked {

@@ -13,7 +13,7 @@ Mã: `game_server::accounts::remember` (cấp, dùng, bỏ), `handlers::remember
 - 32 byte ngẫu nhiên của hệ điều hành (`TOKEN_BYTES`), gửi cho máy đúng một lần dưới dạng 64 chữ số hex. Server chỉ lưu
   SHA-256 của 32 byte đó (bảng `login_tokens`, khoá chính là băm): lộ database không đăng nhập được. Kiểm mã là tìm
   dòng theo băm, không so từng byte với mã nào.
-- Mỗi dòng: tài khoản, mã máy đã băm (như DeviceReport, [device.md](device.md); rỗng khi bản game không đọc được), lúc
+- Mỗi dòng: tài khoản, mã máy đã băm (cùng mã với Hello và DeviceReport, [device.md](device.md#mã-máy); bản game không đọc được mã máy thì dùng mã ngẫu nhiên đã lưu của bản cài), lúc
   cấp, lần dùng gần nhất, hạn.
 - Hạn 30 ngày (`TOKEN_DAYS`) tính từ lần dùng gần nhất: mỗi lần đăng nhập bằng mã là tính lại. Không đổi mã mỗi lần dùng
   (gói trả lời có thể không tới máy lúc mạng chập chờn, đổi mã lúc đó là máy cầm mã chết).

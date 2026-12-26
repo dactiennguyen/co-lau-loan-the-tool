@@ -33,9 +33,8 @@ namespace Games
             try
             {
                 string version = Application.version;
-                string model = SystemInfo.deviceModel;
-                var machine = new DeviceMachine(model, Read(() => SystemInfo.operatingSystem), DeviceMachine.HashId(Read(() => SystemInfo.deviceUniqueIdentifier)));
-                var probe = new DeviceProbe(model);
+                DeviceMachine machine = DeviceIds.Machine;
+                var probe = new DeviceProbe(machine.Model);
                 var guard = new DeviceCrashGuard(version);
                 return new RemoteDevice(client.Router, client.Send, probe, guard, RunInBackground, version, machine);
             }
@@ -164,6 +163,49 @@ namespace Games
     }
 
     /// <summary>
+    /// Mã máy của bản game (<see cref="DeviceIdentity"/>, game-server/docs/rules/device.md#mã-máy): đọc một lần trên luồng chính, dùng chung
+    /// cho Hello, DeviceReport và ghi nhớ đăng nhập, để mỗi máy chỉ có một mã ở server.
+    /// </summary>
+    public static class DeviceIds
+    {
+        static DeviceHello? _hello;
+
+        /// <summary>Nền tảng và máy gửi trong Hello. Gọi trên luồng chính (SystemInfo, PlayerPrefs).</summary>
+        public static DeviceHello Hello => _hello ??= Create();
+
+        public static DeviceMachine Machine => Hello.Machine;
+
+        static DeviceHello Create()
+        {
+            try
+            {
+                string id = DeviceIdentity.Resolve(Read(() => SystemInfo.deviceUniqueIdentifier),
+                    () => PlayerPrefs.GetString(AppSpec.Prefs.DeviceFallbackId, ""),
+                    v => { PlayerPrefs.SetString(AppSpec.Prefs.DeviceFallbackId, v); PlayerPrefs.Save(); });
+                var machine = new DeviceMachine(Read(() => SystemInfo.deviceModel), Read(() => SystemInfo.operatingSystem), id);
+                return new DeviceHello(DeviceProbe.Current, machine);
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"DeviceIds: không đọc được máy ({e.GetType().Name})");
+                return new DeviceHello(DeviceProbe.Current, DeviceMachine.Unknown);
+            }
+        }
+
+        static string Read(Func<string> get)
+        {
+            try
+            {
+                return get() ?? "";
+            }
+            catch (Exception)
+            {
+                return "";
+            }
+        }
+    }
+
+    /// <summary>
     /// Các phần kiểm của từng nền tảng. <see cref="Scan"/> chạy trên luồng nền: không gọi API Unity (tên máy nhận sẵn lúc dựng), mỗi
     /// phần kiểm bọc try/catch riêng (thiếu thư viện, thiếu hàm, bị từ chối quyền, tiến trình đã thoát…), không bao giờ ném ra ngoài.
     /// Phần "native" (plugin C/C++ trên Android, .mm trên iOS, P/Invoke trên PC) nằm sau chốt chặn crash; phần đọc file bằng C#
@@ -175,7 +217,10 @@ namespace Games
 
         public DeviceProbe(string model) => _model = model ?? "";
 
-        public DevicePlatform Platform =>
+        public DevicePlatform Platform => Current;
+
+        /// <summary>Nền tảng của bản build đang chạy.</summary>
+        public static DevicePlatform Current =>
 #if UNITY_ANDROID
             DevicePlatform.Android;
 #elif UNITY_IOS

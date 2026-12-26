@@ -1050,7 +1050,7 @@ pub(crate) fn pick(shared: &Shared, id: i64, clan: u32, force: bool) -> WarPick 
     }
 }
 
-/// Tài khoản khác đã vào game từ cùng máy với người này trong `same_device_days` ngày (luật cùng máy của Tàn Sát). Đọc một
+/// Tài khoản khác đã vào được từ cùng máy với người này trong `same_device_days` ngày (luật cùng máy của Tàn Sát). Đọc một
 /// lần lúc vào chiến trường; lỗi database thì coi như không có ai (không chặn vào).
 async fn device_mates(
     shared: &Shared,
@@ -1064,11 +1064,7 @@ async fn device_mates(
     };
     let since = now.saturating_sub(r.same_device_days as u64 * game_core::common::time::DAY_MS);
     match shared.store.login_devices(user, since).await {
-        Ok(rows) => rows
-            .into_iter()
-            .map(|d| d.username)
-            .filter(|u| u != user)
-            .collect(),
+        Ok(rows) => game_storage::device_mates(&rows, user),
         Err(e) => {
             tracing::error!("[{peer}] Tranh Bá: không đọc được lịch sử máy của {user}: {e:?}");
             HashSet::new()

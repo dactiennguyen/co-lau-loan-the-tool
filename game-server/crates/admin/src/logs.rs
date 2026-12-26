@@ -712,7 +712,9 @@ pub(crate) async fn login_ips(
 #[serde(rename_all = "camelCase")]
 pub struct DeviceAccountOut {
     pub username: String,
+    /// Số lần vào được (mật khẩu, mã ghi nhớ, đăng ký) và không vào được (sai mật khẩu, mã xác nhận, khoá…) từ máy này.
     pub count: u64,
+    pub fails: u64,
     pub last_at: u64,
 }
 
@@ -724,7 +726,7 @@ pub struct SharedDeviceOut {
     /// Tên máy, hệ điều hành của lần vào game mới nhất từ máy này.
     pub model: String,
     pub os: String,
-    /// Mọi tài khoản đã vào game từ máy này trong khoảng (cả tài khoản đang xem), lần cuối mới trước.
+    /// Mọi tài khoản đã đăng nhập (vào được hay không) từ máy này trong khoảng (cả tài khoản đang xem), lần cuối mới trước.
     pub accounts: Vec<DeviceAccountOut>,
     /// Số tài khoản khác tài khoản đang xem.
     pub others: usize,
@@ -740,8 +742,8 @@ pub struct SharedDevicesOut {
     pub devices: Vec<SharedDeviceOut>,
 }
 
-/// Cùng máy: các máy (mã máy đã băm client báo lúc vào game) mà một tài khoản đã dùng trong N ngày, và mọi tài khoản khác
-/// đã vào game từ các máy đó. Chỉ có từ bản game có Kiểm tra thiết bị; mã máy đổi khi cài lại hệ điều hành, khôi phục máy,
+/// Cùng máy: các máy (mã máy đã băm client gửi trong Hello và DeviceReport) mà một tài khoản đã dùng trong N ngày, và mọi tài
+/// khoản khác đã đăng nhập từ các máy đó (kể cả lần không vào được, đếm riêng ở `fails`); mã máy đổi khi cài lại hệ điều hành, khôi phục máy,
 /// và trên iOS khi gỡ hết app của nhà phát hành.
 #[utoipa::path(get, path = "/logins/devices", tag = "Lịch sử", params(IpsQ),
     responses(
@@ -779,6 +781,7 @@ pub(crate) async fn login_devices(
             g.accounts.push(DeviceAccountOut {
                 username: r.username,
                 count: r.count,
+                fails: r.fails,
                 last_at: r.last_at,
             });
         }

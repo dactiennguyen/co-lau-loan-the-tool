@@ -3,8 +3,17 @@ namespace Games.Core.Net
     /// <summary>Các gói của phiên kết nối (bắt tay, giữ kết nối, server đóng): Hello/Welcome, Ping/Pong, Error, Kicked.</summary>
     public static class SessionMessages
     {
-        /// <summary>Hello (C2S 1): <c>u16 phiên bản giao thức</c>. Phải là gói đầu tiên.</summary>
-        public static byte[] Hello(int version = Opcodes.ProtocolVersion) => new PacketWriter().U16(version).ToArray();
+        /// <summary>
+        /// Hello (C2S 1): <c>u16 phiên bản giao thức</c>, rồi máy nếu có (game-server/docs/rules/device.md#mã-máy): <c>u8 nền tảng, str tên
+        /// máy, str hệ điều hành, str mã máy</c>, để server ghi máy vào mọi dòng lịch sử đăng nhập của kết nối. Phải là gói đầu tiên.
+        /// </summary>
+        public static byte[] Hello(int version = Opcodes.ProtocolVersion, Games.Core.Device.DeviceHello device = null)
+        {
+            var w = new PacketWriter().U16(version);
+            if (device != null)
+                w.U8((byte)device.Platform).Str(device.Machine.Model).Str(device.Machine.Os).Str(device.Machine.Id);
+            return w.ToArray();
+        }
 
         /// <summary>Welcome (S2C 1): <c>u16 phiên bản, str tên server</c>.</summary>
         public static (int version, string serverName) Welcome(byte[] payload)

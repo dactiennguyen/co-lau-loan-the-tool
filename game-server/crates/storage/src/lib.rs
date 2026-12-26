@@ -63,9 +63,10 @@ pub use gift::{
 };
 pub use gold_bar::{GoldBarFilter, GoldBarRow, GoldBarStore, GoldBarUpdate};
 pub use history::{
-    ActionFilter, ActionRow, ActionStat, BattleRow, DeviceAccount, DropRow, DropStat, HistoryBatch,
-    HistoryPage, HistoryStore, IpAccount, ItemRow, ItemStat, JournalRow, LoginDevice, LoginFilter,
-    LoginRow, LoginUpdate, Pruned, HISTORY_PAGE_MAX, RESULT_FLED, RESULT_LOST, RESULT_WON,
+    device_mates, ActionFilter, ActionRow, ActionStat, BattleRow, DeviceAccount, DropRow, DropStat,
+    HistoryBatch, HistoryPage, HistoryStore, IpAccount, ItemRow, ItemStat, JournalRow, LoginDevice,
+    LoginFilter, LoginRow, LoginUpdate, Pruned, HISTORY_PAGE_MAX, RESULT_FLED, RESULT_LOST,
+    RESULT_WON,
 };
 pub use login_tokens::{LoginTokenStore, LoginTokenUse, NewLoginToken};
 pub use mail::MailStore;

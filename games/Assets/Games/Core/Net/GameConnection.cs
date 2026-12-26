@@ -124,6 +124,10 @@ namespace Games.Core.Net
         /// <see cref="Ping"/> (test, công cụ thử kết nối), để kịch bản server giả không gặp gói Ping lạ.</summary>
         public bool AutoPing { get; set; }
 
+        /// <summary>Máy gửi kèm Hello (<see cref="SessionMessages.Hello"/>); đặt trước <see cref="ConnectAsync"/>. Null: Hello chỉ có số giao
+        /// thức (test, công cụ thử kết nối).</summary>
+        public Games.Core.Device.DeviceHello Device { get; set; }
+
         /// <summary>Ngoài bản đồ: gửi Ping rồi chờ chừng này không có gói nào về thì đóng như đứt mạng; đặt trước <see cref="ConnectAsync"/>.</summary>
         public TimeSpan SilenceTimeout { get; set; } = ReconnectSpec.SilenceTimeout;
 
@@ -173,7 +177,7 @@ namespace Games.Core.Net
                 {
                     const int asked = Opcodes.ProtocolVersion;
                     _stream = await _transport.ConnectAsync(uri, linked.Token).ConfigureAwait(false);
-                    byte[] hello = FrameCodec.Encode(Opcodes.C2S.Hello, SessionMessages.Hello(asked));
+                    byte[] hello = FrameCodec.Encode(Opcodes.C2S.Hello, SessionMessages.Hello(asked, Device));
                     await _stream.WriteAsync(hello, 0, hello.Length, linked.Token).ConfigureAwait(false);
 
                     var decoder = new FrameDecoder();

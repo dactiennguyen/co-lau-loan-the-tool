@@ -62,6 +62,19 @@ trước ít nhất 60 giây (`REPORT_GAP_MS`) và tối đa 30 báo cáo mỗi 
 
 ## Thông tin máy
 
+<a id="mã-máy"></a>
+
+**Một máy một mã (26/12, chủ game đặt).** Bản game tính mã máy một lần (`DeviceIdentity`, `DeviceIds` trong
+`Runtime/App/DeviceProbe.cs`) và dùng **cùng một mã** ở ba chỗ: Hello, DeviceReport, xin mã ghi nhớ đăng nhập (RememberDevice). Nền
+tảng không đọc được mã máy thì tạo một lần mã ngẫu nhiên 128 bit, lưu ở PlayerPrefs `device_fallback_id` (không xoá khi đăng xuất), dùng
+mãi trên bản cài đó.
+
+**Máy trong Hello.** Hello (C2S 1) có thể kèm máy sau số giao thức: `u16 giao thức, u8 nền tảng, str tên máy, str hệ điều hành, str
+mã máy` (không đổi số giao thức; Hello chỉ có `u16` vẫn nhận). Server làm sạch như DeviceReport (`packets::auth::read_machine`), giữ ở
+`Conn::machine` và ghi vào **mọi** dòng lịch sử đăng nhập của kết nối: đăng ký, đăng nhập bằng mật khẩu hay mã ghi nhớ, sai mật khẩu,
+bị mã xác nhận chặn, chưa xác minh Gmail, Hello cũ. Đuôi sai bố cục (thiếu ô, thừa byte) bị từ chối như giao thức lạ. Bản Dev (không
+chạy Kiểm tra thiết bị) vẫn gửi máy qua Hello.
+
 Mọi báo cáo kèm tên máy (`SystemInfo.deviceModel`), hệ điều hành (`SystemInfo.operatingSystem`) và **mã máy đã băm**: client tính
 SHA-256 của `"thapnhisuquan-device:" + SystemInfo.deviceUniqueIdentifier` rồi chỉ gửi 32 chữ số hex đầu (128 bit). Mã gốc không rời
 máy, server không lưu và không tính ngược được. Đổi muối hay cách băm thì mọi máy thành máy mới trong trang quản trị
@@ -71,11 +84,15 @@ Mã gốc theo nền tảng (Unity): Android là ANDROID_ID (đổi khi khôi ph
 `identifierForVendor` (đổi khi gỡ hết app cùng nhà phát hành rồi cài lại), Windows băm phần cứng, macOS UUID phần cứng. Nền tảng không
 có (`n/a`) hay đọc lỗi thì mã rỗng. Người cố tình đổi được (máy root, giả lập), nên chỉ là manh mối như IP.
 
-- Báo cáo **đầu tiên của mỗi phiên** (`Guard::identify`) ghi máy vào dòng đăng nhập của phiên đó (`login_log`: `platform,
-  device_model, device_os, device_id`; `LoginUpdate::Device`), kể cả khi công tắc kiểm tắt. Chỉ có khi đã vào nhân vật.
+- Dòng đăng nhập có máy ngay lúc ghi khi client gửi máy trong Hello (`login_log`: `platform, device_model, device_os, device_id`).
+  Báo cáo **đầu tiên của mỗi phiên** (`Guard::identify`) ghi lại máy vào dòng của phiên đó (`LoginUpdate::Device`), kể cả khi công
+  tắc kiểm tắt; báo cáo không có mã máy thì giữ mã của Hello.
 - Trang quản trị: cột **Máy** trong Lịch sử đăng nhập (bấm để lọc theo máy), lọc `device=`, thẻ **Cùng máy** (`GET /logins/devices`,
   [admin.md](admin.md#lịch-sử-đăng-nhập)) cạnh thẻ Cùng IP, nút **Cùng máy với tài khoản khác** ở tab Lịch sử → Đăng nhập của người
-  chơi, và hệ điều hành, mã máy ở tab Thiết bị.
+  chơi, và tab Thiết bị của người chơi: bảng **Các máy đã đăng nhập** (`GET /players/{id}` → `devices`, `devicesDays`: mỗi máy một dòng
+  trong số ngày lịch sử còn giữ, gồm tên máy, hệ điều hành, mã máy, số lần vào được, số lần không vào được, lần đầu, lần cuối, số nick
+  khác cùng máy), rồi báo cáo kiểm tra mới nhất.
+- `GET /logins/devices` và bảng trên đếm riêng `count` (kết quả `ok`, `token`, `register`) và `fails` (mọi kết quả khác).
 - [Khoá đồ](pin-lock.md) dùng mã máy của báo cáo đầu: đồ chỉ mở khoá trên máy đã nhập mã.
 
 ## Lưu và cảnh báo

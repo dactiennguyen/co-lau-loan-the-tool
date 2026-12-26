@@ -232,6 +232,9 @@ pub(crate) struct Conn {
     pub(crate) hello: bool,
     /// Giao thức client gửi trong Hello (lịch sử đăng nhập).
     pub(crate) protocol: Option<u16>,
+    /// Máy client báo trong Hello (`docs/rules/device.md#mã-máy`): ghi vào mọi dòng lịch sử đăng nhập của kết nối, kể cả
+    /// lần sai mật khẩu. `None`: client cũ không gửi.
+    pub(crate) machine: Option<game_storage::LoginDevice>,
     /// Mã dòng lịch sử đăng nhập của lần đăng nhập đang dùng (`history::Recorder::new_session`): ghi thêm lúc vào game,
     /// lúc kết nối đóng.
     pub(crate) login_session: Option<i64>,
@@ -315,6 +318,28 @@ impl Conn {
     /// không qua cổng, không được mời; docs/rules/arena.md#xem-trận).
     pub(crate) fn in_battle(&self) -> bool {
         self.fight.is_some() || self.duel.is_some() || self.watch.is_some()
+    }
+
+    /// Dòng lịch sử đăng nhập trong game của kết nối này: giao thức và máy lấy từ Hello.
+    pub(crate) fn login_row(
+        &self,
+        at: u64,
+        username: String,
+        result: game_core::history::LoginResult,
+        ip: std::net::IpAddr,
+        session: Option<i64>,
+    ) -> game_storage::LoginRow {
+        let mut row = crate::history::login_row(
+            at,
+            username,
+            game_core::history::LoginChannel::Game,
+            result,
+            ip,
+            self.protocol,
+            session,
+        );
+        row.device = self.machine.clone();
+        row
     }
 }
 

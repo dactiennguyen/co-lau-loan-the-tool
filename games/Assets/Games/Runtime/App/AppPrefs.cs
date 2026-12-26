@@ -118,12 +118,9 @@ namespace Games
             if (Same(AppPrefs.LastUser, username)) AppPrefs.LoginToken = "";
         }
 
-        /// <summary>Mã máy đã băm như trong DeviceReport, gửi kèm lúc xin mã ghi nhớ để server thay mã cũ của cùng máy; đọc lỗi thì rỗng.</summary>
-        public static string DeviceId()
-        {
-            try { return DeviceMachine.HashId(SystemInfo.deviceUniqueIdentifier); }
-            catch (Exception) { return ""; }
-        }
+        /// <summary>Mã máy (<see cref="DeviceIds"/>, cùng mã với Hello và DeviceReport), gửi kèm lúc xin mã ghi nhớ để server thay mã cũ
+        /// của cùng máy.</summary>
+        public static string DeviceId() => DeviceIds.Machine.Id;
 
         static bool Same(string a, string b) => AccountRules.Normalize(a) == AccountRules.Normalize(b);
     }
