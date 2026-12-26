@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Alert, Button, Card, Select, Space, Table, Tag, Typography, type TableColumnsType } from 'antd'
+import { Alert, Button, Card, Select, Space, Table, Tag, Tooltip, Typography, type TableColumnsType } from 'antd'
 import { EyeOutlined } from '@ant-design/icons'
 import { ELEMENTS, PAGE_SIZE } from '@/lib/constants'
 import { usePlayers } from '@/hooks/usePlayerQueries'
@@ -30,6 +30,7 @@ const SCHEMA = {
   maxGoldBar: 'number',
   locked: 'bool',
   clone: 'bool',
+  character: 'bool',
   clan: 'string',
   platform: 'string',
   ip: 'string',
@@ -39,29 +40,48 @@ const SCHEMA = {
 /** Cột bấm sắp xếp được: key của cột = tên sort của `GET /players` (lớn trước; `-` phía trước là nhỏ trước). */
 const SORTABLE = ['level', 'xu', 'kim', 'goldBar']
 
+/** Ô trống của tài khoản chưa tạo nhân vật. */
+const NONE = <Typography.Text type="secondary">—</Typography.Text>
+
+/** Ô lọc Nhân vật: Tất cả (mặc định, gồm cả tài khoản chưa tạo nhân vật), Đã tạo, Chưa tạo. */
+const scopeOf = (v: boolean | undefined) => (v === undefined ? 'any' : v ? 'with' : 'without')
+
+/** Ô của cột theo nhân vật: tài khoản chưa tạo nhân vật thì "—". */
+const charCell =
+  <T,>(render: (v: T, p: PlayerRow) => React.ReactNode) =>
+  (v: T, p: PlayerRow) =>
+    p.id == null ? NONE : render(v, p)
+
 export function PlayersPage() {
   const navigate = useNavigate()
   const f = useUrlFilters(SCHEMA)
   const maps = useMaps(false)
-  const { data, isFetching, error } = usePlayers({ ...f.values, page: f.page })
+  const { data, isFetching, error } = usePlayers({ ...f.values, character: scopeOf(f.values.character), page: f.page })
+  const open = (p: PlayerRow) => p.id != null && navigate(`/players/${p.id}`)
   const clans = useQuery({ queryKey: ['admin-clans', 'options'], queryFn: () => AdminClansService.list({ limit: 100 }), staleTime: 60_000 })
   const sort = f.values.sort
   const sortOf = (key: string) => (sort === key ? 'descend' : sort === `-${key}` ? 'ascend' : null)
 
   const columns: TableColumnsType<PlayerRow> = [
-    { title: 'Mã', dataIndex: 'id', width: 80, align: 'right', render: (v: number) => <span className="num">{v}</span> },
-    { title: 'ID game', dataIndex: 'gameId', width: 110, align: 'right', render: (v: number) => <span className="num">{v}</span> },
+    { title: 'Mã', dataIndex: 'id', width: 80, align: 'right', render: charCell((v: number) => <span className="num">{v}</span>) },
+    { title: 'ID game', dataIndex: 'gameId', width: 110, align: 'right', render: charCell((v: number) => <span className="num">{v}</span>) },
     {
       title: 'Nhân vật',
       dataIndex: 'name',
-      render: (_, p) => (
-        <div style={{ lineHeight: 1.25 }}>
-          <div style={{ fontWeight: 600 }}>{p.name}</div>
-          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-            {p.username}
-          </Typography.Text>
-        </div>
-      ),
+      render: (_, p) =>
+        p.id == null ? (
+          <div style={{ lineHeight: 1.25 }}>
+            <div style={{ fontWeight: 600 }}>{p.username}</div>
+            <Tag style={{ marginTop: 2 }}>Chưa tạo nhân vật</Tag>
+          </div>
+        ) : (
+          <div style={{ lineHeight: 1.25 }}>
+            <div style={{ fontWeight: 600 }}>{p.name}</div>
+            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+              {p.username}
+            </Typography.Text>
+          </div>
+        ),
     },
     {
       title: 'Cấp',
@@ -71,9 +91,9 @@ export function PlayersPage() {
       align: 'right',
       sorter: true,
       sortOrder: sortOf('level'),
-      render: (v: number) => <span className="num">{v}</span>,
+      render: charCell((v: number) => <span className="num">{v}</span>),
     },
-    { title: 'Hệ', dataIndex: 'element', width: 70, render: (v: number) => <ElementTag element={v} /> },
+    { title: 'Hệ', dataIndex: 'element', width: 70, render: charCell((v: number) => <ElementTag element={v} />) },
     {
       title: 'Xu',
       dataIndex: 'xu',
@@ -81,9 +101,9 @@ export function PlayersPage() {
       align: 'right',
       sorter: true,
       sortOrder: sortOf('xu'),
-      render: (v: number) => <Money kind="xu" value={v} />,
+      render: charCell((v: number) => <Money kind="xu" value={v} />),
     },
-    { title: 'Kim', dataIndex: 'kim', key: 'kim', align: 'right', sorter: true, sortOrder: sortOf('kim'), render: (v: number) => <Money kind="kim" value={v} /> },
+    { title: 'Kim', dataIndex: 'kim', key: 'kim', align: 'right', sorter: true, sortOrder: sortOf('kim'), render: charCell((v: number) => <Money kind="kim" value={v} />) },
     {
       title: 'Thanh vàng',
       dataIndex: 'goldBar',
@@ -91,18 +111,18 @@ export function PlayersPage() {
       align: 'right',
       sorter: true,
       sortOrder: sortOf('goldBar'),
-      render: (v: number) => <span className="num">{formatCount(v)}</span>,
+      render: charCell((v: number) => <span className="num">{formatCount(v)}</span>),
     },
-    { title: 'Bản đồ (đã lưu)', dataIndex: 'mapName' },
-    { title: 'Sứ quân', dataIndex: 'clanName', render: (v: string | null) => v ?? <Typography.Text type="secondary">—</Typography.Text> },
-    { title: 'Nền tảng', dataIndex: 'platform', render: (v: string) => platformLabel(v) },
+    { title: 'Bản đồ (đã lưu)', dataIndex: 'mapName', render: charCell((v: string) => v) },
+    { title: 'Sứ quân', dataIndex: 'clanName', render: (v: string | null) => v ?? NONE },
+    { title: 'Nền tảng', dataIndex: 'platform', render: charCell((v: string) => platformLabel(v)) },
     {
       title: 'Trạng thái',
       dataIndex: 'online',
       width: 120,
       render: (v: boolean, p) => (
         <Space size={4} wrap>
-          <OnlineTag online={v} />
+          {p.id != null && <OnlineTag online={v} />}
           {p.locked && <LockedTag>Khoá</LockedTag>}
           {p.clone && <Tag color="orange">Clone</Tag>}
         </Space>
@@ -112,11 +132,18 @@ export function PlayersPage() {
       title: '',
       key: 'act',
       width: 90,
-      render: (_, p) => (
-        <Button size="small" icon={<EyeOutlined />} onClick={() => navigate(`/players/${p.id}`)}>
-          Xem
-        </Button>
-      ),
+      render: (_, p) =>
+        p.id == null ? (
+          <Tooltip title="Chưa tạo nhân vật nên chưa có trang chi tiết">
+            <Button size="small" icon={<EyeOutlined />} disabled>
+              Xem
+            </Button>
+          </Tooltip>
+        ) : (
+          <Button size="small" icon={<EyeOutlined />} onClick={() => open(p)}>
+            Xem
+          </Button>
+        ),
     },
   ]
 
@@ -160,6 +187,9 @@ export function PlayersPage() {
           <FilterField label="Clone">
             <TriState value={f.values.clone} onChange={(clone) => f.set({ clone })} yes="Clone" no="Không clone" />
           </FilterField>
+          <FilterField label="Nhân vật">
+            <TriState value={f.values.character} onChange={(character) => f.set({ character })} yes="Đã tạo" no="Chưa tạo" />
+          </FilterField>
           <FilterField label="Xu">
             <RangeInput min={f.values.minXu} max={f.values.maxXu} width={120} onChange={(minXu, maxXu) => f.set({ minXu, maxXu })} />
           </FilterField>
@@ -200,13 +230,13 @@ export function PlayersPage() {
         </FilterBar>
         {error && <Alert type="error" showIcon title={errorMessage(error, 'Không đọc được danh sách người chơi')} />}
         <Table
-          rowKey="id"
+          rowKey={(p) => (p.id == null ? `u:${p.username}` : String(p.id))}
           size="small"
           columns={columns}
           dataSource={data?.items}
           loading={isFetching}
           scroll={{ x: 'max-content' }}
-          onRow={(p) => ({ onDoubleClick: () => navigate(`/players/${p.id}`) })}
+          onRow={(p) => ({ onDoubleClick: () => open(p) })}
           onChange={(_, __, sorter) => {
             const s = Array.isArray(sorter) ? sorter[0] : sorter
             const key = String(s?.columnKey ?? '')
@@ -218,7 +248,7 @@ export function PlayersPage() {
             pageSize: PAGE_SIZE,
             total: data?.total ?? 0,
             showSizeChanger: false,
-            showTotal: (t) => `${t.toLocaleString('vi-VN')} nhân vật`,
+            showTotal: (t) => `${t.toLocaleString('vi-VN')} ${f.values.character ? 'nhân vật' : 'tài khoản'}`,
             onChange: f.setPage,
           }}
         />

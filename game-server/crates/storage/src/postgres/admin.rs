@@ -152,7 +152,10 @@ impl AdminStore for PgStore {
     ) -> BoxFuture<'a, Result<SearchPage, StoreError>> {
         Box::pin(async move {
             let like = like_folded(f.query.trim());
-            const WHERE: &str = "(admin_fold(c.username) LIKE $1 OR admin_fold(c.name) LIKE $1)
+            // Tài khoản chưa tạo nhân vật có c.* NULL: ô lọc theo nhân vật (cấp, bản đồ, hệ, tiền, tập mã) thành NULL
+            // nên không khớp, trừ khi ô đó bỏ trống. $19: 0 chỉ có nhân vật, 1 chỉ chưa tạo, 2 cả hai.
+            const WHERE: &str = "($19::smallint = 2 OR (c.id IS NULL) = ($19::smallint = 1))
+                 AND (admin_fold(COALESCE(c.username, a.username)) LIKE $1 OR admin_fold(c.name) LIKE $1)
                  AND ($2::int IS NULL OR c.level >= $2) AND ($3::int IS NULL OR c.level <= $3)
                  AND ($4::int IS NULL OR c.map_id = $4)
                  AND ($5::bigint[] IS NULL OR (c.id = ANY($5)) <> $6)
@@ -161,23 +164,29 @@ impl AdminStore for PgStore {
                  AND ($10::bigint IS NULL OR c.kim >= $10) AND ($11::bigint IS NULL OR c.kim <= $11)
                  AND ($12::bigint IS NULL OR c.gold_bar >= $12) AND ($13::bigint IS NULL OR c.gold_bar <= $13)
                  AND ($14::smallint IS NULL OR COALESCE(d.platform, 0::smallint) = $14)
-                 AND ($15::text IS NULL OR c.username IN
+                 AND ($15::text IS NULL OR COALESCE(c.username, a.username) IN
                       (SELECT l.username FROM login_log l WHERE l.ip = $15 AND l.result IN ('ok', 'token')))
                  AND ($16::bool IS NULL OR (COALESCE(a.locked_until, 0) > $17) = $16)
                  AND ($18::bool IS NULL OR COALESCE(a.clone, false) = $18)";
             const FROM: &str = "characters c
-                 LEFT JOIN accounts a ON a.username = c.username
+                 FULL JOIN accounts a ON a.username = c.username
                  LEFT JOIN device_reports d ON d.character_id = c.id";
+            // Tài khoản chưa có nhân vật xếp sau cùng, theo tên đăng nhập.
             let order = match f.sort {
-                PlayerSort::Id => "c.id",
-                PlayerSort::LevelDesc => "c.level DESC, c.id",
-                PlayerSort::LevelAsc => "c.level, c.id",
-                PlayerSort::XuDesc => "c.xu DESC, c.id",
-                PlayerSort::XuAsc => "c.xu, c.id",
-                PlayerSort::KimDesc => "c.kim DESC, c.id",
-                PlayerSort::KimAsc => "c.kim, c.id",
-                PlayerSort::GoldBarDesc => "c.gold_bar DESC, c.id",
-                PlayerSort::GoldBarAsc => "c.gold_bar, c.id",
+                PlayerSort::Id => "",
+                PlayerSort::LevelDesc => "c.level DESC NULLS LAST,",
+                PlayerSort::LevelAsc => "c.level NULLS LAST,",
+                PlayerSort::XuDesc => "c.xu DESC NULLS LAST,",
+                PlayerSort::XuAsc => "c.xu NULLS LAST,",
+                PlayerSort::KimDesc => "c.kim DESC NULLS LAST,",
+                PlayerSort::KimAsc => "c.kim NULLS LAST,",
+                PlayerSort::GoldBarDesc => "c.gold_bar DESC NULLS LAST,",
+                PlayerSort::GoldBarAsc => "c.gold_bar NULLS LAST,",
+            };
+            let scope: i16 = match f.characters {
+                CharacterScope::With => 0,
+                CharacterScope::Without => 1,
+                CharacterScope::Any => 2,
             };
             let lv = |v: Option<u16>| v.map(i32::from);
             let n = |v: Option<u64>| v.map(big);
@@ -201,6 +210,7 @@ impl AdminStore for PgStore {
                         .bind(f.locked)
                         .bind(big(f.now))
                         .bind(f.clone)
+                        .bind(scope)
                 };
             }
             let total = binds!(sqlx::query_scalar::<_, i64>(&format!(
@@ -210,27 +220,32 @@ impl AdminStore for PgStore {
             .await
             .map_err(backend)?;
             let rows = binds!(sqlx::query(&format!(
-                "SELECT c.id, c.name, c.level, c.map_id, c.username, c.element, c.xu, c.kim,
-                        c.gold_bar, a.locked_until, COALESCE(a.clone, false) AS clone,
-                        COALESCE(d.platform, 0::smallint) AS platform
-                 FROM {FROM} WHERE {WHERE} ORDER BY {order} LIMIT $19 OFFSET $20"
+                "SELECT c.id, c.name, c.level, c.map_id, COALESCE(c.username, a.username) AS username,
+                        c.element, c.xu, c.kim, c.gold_bar, a.locked_until,
+                        COALESCE(a.clone, false) AS clone, COALESCE(d.platform, 0::smallint) AS platform
+                 FROM {FROM} WHERE {WHERE}
+                 ORDER BY {order} c.id NULLS LAST, COALESCE(c.username, a.username) LIMIT $20 OFFSET $21"
             )))
             .bind(limit.min(LIST_MAX) as i64)
             .bind(offset.min(i64::MAX as usize) as i64)
             .fetch_all(self.pool())
             .await
             .map_err(backend)?;
-            let u = |r: &sqlx::postgres::PgRow, c: &str| r.get::<i64, _>(c).max(0) as u64;
+            // Tài khoản chưa tạo nhân vật: mọi cột c.* là NULL.
+            let u = |r: &sqlx::postgres::PgRow, c: &str| {
+                r.get::<Option<i64>, _>(c).unwrap_or(0).max(0) as u64
+            };
+            let int = |r: &sqlx::postgres::PgRow, c: &str| r.get::<Option<i32>, _>(c).unwrap_or(0);
             Ok(SearchPage {
                 rows: rows
                     .iter()
                     .map(|r| SearchRow {
                         character_id: r.get("id"),
-                        name: r.get("name"),
-                        level: r.get::<i32, _>("level") as u16,
-                        map: r.get::<i32, _>("map_id") as u16,
+                        name: r.get::<Option<String>, _>("name").unwrap_or_default(),
+                        level: int(r, "level") as u16,
+                        map: int(r, "map_id") as u16,
                         username: r.get("username"),
-                        element: r.get::<i16, _>("element") as u8,
+                        element: r.get::<Option<i16>, _>("element").unwrap_or(0) as u8,
                         xu: u(r, "xu"),
                         kim: u(r, "kim"),
                         gold_bar: u(r, "gold_bar"),

@@ -15,7 +15,7 @@ use game_core::model::{Account, BagItem, Equipped, Gems, Player, Term};
 use game_core::wallet::Currency;
 use game_protocol::PROTOCOL_VERSION;
 use game_storage::{
-    AmountRange, AuditFilter, ListingFilter, ListingSort, PlayerFilter, PlayerSort,
+    AmountRange, AuditFilter, CharacterScope, ListingFilter, ListingSort, PlayerFilter, PlayerSort,
 };
 
 use super::api::{ApiErrorBody, ApiResponse, Page, PageQ};
@@ -176,6 +176,9 @@ pub(crate) struct SearchQ {
     platform: Option<String>,
     /// Tài khoản từng đăng nhập thành công từ IP này (đúng cả chuỗi).
     ip: Option<String>,
+    /// `with` (mặc định) chỉ tài khoản đã tạo nhân vật, `without` chỉ tài khoản chưa tạo nhân vật, `any` cả hai. Lọc
+    /// theo cấp, bản đồ, hệ, tiền, online, sứ quân thì tài khoản chưa có nhân vật không khớp.
+    character: Option<String>,
     /// `id` (mặc định), `level`/`xu`/`kim`/`goldBar` (lớn trước), thêm `-` phía trước là nhỏ trước.
     sort: Option<String>,
     /// Số dòng tối đa (mặc định 20, tối đa 100).
@@ -187,10 +190,12 @@ pub(crate) struct SearchQ {
 #[derive(Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct PlayerRow {
-    pub id: i64,
+    /// Mã nhân vật; `null`: tài khoản chưa tạo nhân vật (chỉ có khi `character` là `without` hay `any`), lúc đó tên
+    /// trống, cấp, bản đồ, hệ, tiền là 0.
+    pub id: Option<i64>,
     /// ID người chơi thấy trong game (Bản thân, Cài đặt) = 100000000 + mã (docs/rules/characters.md#id-nhân-vật).
     #[schema(example = 100005131)]
-    pub game_id: u64,
+    pub game_id: Option<u64>,
     pub name: String,
     pub level: u16,
     pub map: u16,
@@ -283,6 +288,12 @@ pub(crate) async fn players(
             }))
         }
     };
+    let characters = match q.character.as_deref().map(str::trim).unwrap_or("with") {
+        "" | "with" => CharacterScope::With,
+        "without" => CharacterScope::Without,
+        "any" => CharacterScope::Any,
+        v => return Err(bad_filter("character", v, "with, without, any")),
+    };
     if let Some(e) = q.element.filter(|e| ![1, 2, 4].contains(e)) {
         return Err(bad_filter("element", e, "1, 2, 4"));
     }
@@ -344,6 +355,7 @@ pub(crate) async fn players(
     }
     let now = game_core::common::time::now_ms();
     let filter = PlayerFilter {
+        characters,
         query: if by_code.is_some() {
             String::new()
         } else {
@@ -372,10 +384,16 @@ pub(crate) async fn players(
             .rows
             .into_iter()
             .map(|s| PlayerRow {
-                online: a.shared.presence.is_online(s.character_id),
+                online: s
+                    .character_id
+                    .is_some_and(|id| a.shared.presence.is_online(id)),
                 id: s.character_id,
-                game_id: game_core::characters::code(s.character_id),
-                map_name: cat.map_name(s.map),
+                game_id: s.character_id.map(game_core::characters::code),
+                map_name: if s.character_id.is_some() {
+                    cat.map_name(s.map)
+                } else {
+                    String::new()
+                },
                 name: s.name,
                 level: s.level,
                 map: s.map,
@@ -386,8 +404,11 @@ pub(crate) async fn players(
                 gold_bar: s.gold_bar,
                 locked: s.locked_until.is_some_and(|t| now < t),
                 clone: s.clone,
-                clan_id: clan_of.get(&s.character_id).map(|c| c.0),
-                clan_name: clan_of.get(&s.character_id).map(|c| c.1.to_string()),
+                clan_id: s.character_id.and_then(|id| clan_of.get(&id)).map(|c| c.0),
+                clan_name: s
+                    .character_id
+                    .and_then(|id| clan_of.get(&id))
+                    .map(|c| c.1.to_string()),
                 platform: Platform::from_id(s.platform).code(),
             })
             .collect(),

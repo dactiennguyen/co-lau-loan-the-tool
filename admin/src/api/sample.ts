@@ -155,7 +155,10 @@ const maps: MapRow[] = [
 
 const names = ["Thử Một", "Thử Hai", "Kiếm Khách", "Lam Vũ", "Bạch Vân", "Hắc Long", "Mộc Lan", "Tiểu Hổ", "Thanh Y", "Hoàng Sa"];
 
-const rows: PlayerRow[] = names.map((name, i) => ({
+/** Dòng mẫu có nhân vật (mã chắc chắn có). */
+type SampleRow = PlayerRow & { id: number; gameId: number };
+
+const rows: SampleRow[] = names.map((name, i) => ({
   id: 101 + i,
   gameId: 100_000_101 + i,
   name,
@@ -173,6 +176,27 @@ const rows: PlayerRow[] = names.map((name, i) => ({
   clanId: null,
   clanName: null,
   platform: ["android", "ios", "windows", "unknown"][i % 4],
+}));
+
+/** Tài khoản mẫu chưa tạo nhân vật (chỉ hiện khi lọc `character` là `without` hay `any`). */
+const bareRows: PlayerRow[] = ["moidangky01", "moidangky02"].map((username, i) => ({
+  id: null,
+  gameId: null,
+  name: "",
+  level: 0,
+  map: 0,
+  mapName: "",
+  username,
+  online: false,
+  element: 0,
+  xu: 0,
+  kim: 0,
+  goldBar: 0,
+  locked: false,
+  clone: i === 1,
+  clanId: null,
+  clanName: null,
+  platform: "unknown",
 }));
 
 for (const r of rows.filter((r) => r.online)) {
@@ -229,7 +253,7 @@ function item(slot: number, itemId: number, name: string, extra: Partial<Item> =
 }
 
 /** Nhân vật mẫu cho chỉ số: hệ theo mã, điểm mỗi cấp chia cho chỉ số chính của hệ, Thân Pháp, Thể Lực. */
-const sampleFighter = (r: PlayerRow): SampleFighter => {
+const sampleFighter = (r: SampleRow): SampleFighter => {
   const element = [1, 2, 4][r.id % 3];
   const pts = (r.level - 1) * 4;
   const main = element === 1 ? 0 : element === 2 ? 1 : 2;
@@ -2711,11 +2735,24 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
     const [lo, hi, map, element] = [num("minLevel"), num("maxLevel"), num("map"), num("element")];
     const within = (v: number, k: string) => (num(`min${k}`) == null || v >= num(`min${k}`)!) && (num(`max${k}`) == null || v <= num(`max${k}`)!);
     const [online, locked, clone, clan, platform, ip] = ["online", "locked", "clone", "clan", "platform", "ip"].map((k) => q.get(k));
+    const character = q.get("character") ?? "with";
     const withClan = rows.map((r) => {
       const c = sampleClans.find((c) => c.roster.some((m) => m.id === r.id));
       return { ...r, clanId: c?.id ?? null, clanName: c?.name ?? null };
     });
-    const hits = withClan.filter(
+    // Ô theo nhân vật bỏ trống hết thì tài khoản chưa tạo nhân vật mới khớp (như server).
+    const charFilter = ["minLevel", "maxLevel", "map", "online", "element", "minXu", "maxXu", "minKim", "maxKim", "minGoldBar", "maxGoldBar", "clan"].some((k) => q.get(k));
+    const bare = bareRows.filter(
+      (r) =>
+        character !== "with" &&
+        !charFilter &&
+        startsWithFolded(r.username, s) &&
+        (locked == null || String(r.locked) === locked) &&
+        (clone == null || String(r.clone) === clone) &&
+        (!platform || platform === "unknown") &&
+        !ip,
+    );
+    const hits = (character === "without" ? [] : withClan).filter(
       (r) =>
         (String(r.gameId) === s.trim() || startsWithFolded(r.name, s) || startsWithFolded(r.username, s)) &&
         (lo == null || r.level >= lo) &&
@@ -2736,7 +2773,7 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
     const sort = q.get("sort") ?? "id";
     const key = sort.replace(/^-/, "") as "id" | "level" | "xu" | "kim" | "goldBar";
     if (sort !== "id") hits.sort((a, b) => (sort.startsWith("-") ? a[key] - b[key] : b[key] - a[key]) || a.id - b.id);
-    return page(hits, q);
+    return page([...hits, ...bare], q);
   }
   let m = p.match(/^\/players\/(\d+)$/);
   if (m && method === "PATCH") return { before: { level: 50 }, after: body, kicked: false };

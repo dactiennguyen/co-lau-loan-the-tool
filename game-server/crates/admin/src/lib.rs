@@ -70,7 +70,8 @@ pub use accounts::{
 };
 pub use api::API_PREFIX;
 pub use auth::{
-    Limits, ACCESS_TTL_MS, REFRESH_COOKIE, REFRESH_GRACE_MS, REFRESH_TTL_MS, SESSIONS_PER_ACCOUNT,
+    Limits, ACCESS_TTL_MS, RATE_BURST, RATE_PER_SEC, REFRESH_COOKIE, REFRESH_GRACE_MS,
+    REFRESH_TTL_MS, SESSIONS_PER_ACCOUNT,
 };
 pub use error::ApiError;
 pub use events::Events;

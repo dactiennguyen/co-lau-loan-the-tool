@@ -40,6 +40,8 @@ export interface PlayerListParams {
   platform?: string
   /** Tài khoản từng đăng nhập thành công từ IP này. */
   ip?: string
+  /** `with` (mặc định của server): chỉ tài khoản đã tạo nhân vật; `without`: chỉ tài khoản chưa tạo; `any`: cả hai. */
+  character?: 'with' | 'without' | 'any'
   /** `id`; `level`, `xu`, `kim`, `goldBar` (lớn trước), thêm `-` phía trước là nhỏ trước. */
   sort?: string
 }

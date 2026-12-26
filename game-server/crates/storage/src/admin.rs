@@ -37,7 +37,9 @@ pub struct AuditPage {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SearchRow {
-    pub character_id: i64,
+    /// `None`: tài khoản chưa tạo nhân vật (chỉ có khi `PlayerFilter::characters` không phải `With`); lúc đó tên,
+    /// cấp, bản đồ, hệ, tiền đều là 0 hay trống.
+    pub character_id: Option<i64>,
     pub name: String,
     pub level: u16,
     pub map: u16,
@@ -111,9 +113,23 @@ pub struct AdminRefresh {
 /// Tin vừa gỡ và thư trả món (`None` khi người bán đã có thư cùng khoá).
 pub type Removed = (Listing, Option<Mail>);
 
+/// Tài khoản nào vào danh sách người chơi.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum CharacterScope {
+    /// Chỉ tài khoản đã tạo nhân vật (mặc định; thư gửi mọi người và ô chọn người chơi dùng cách này).
+    #[default]
+    With,
+    /// Chỉ tài khoản chưa tạo nhân vật.
+    Without,
+    /// Cả hai. Lọc theo cấp, bản đồ, hệ, tiền, online, sứ quân thì tài khoản chưa có nhân vật không khớp.
+    Any,
+}
+
 /// Bộ lọc danh sách người chơi (`search`). Mặc định là mọi nhân vật, theo mã.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct PlayerFilter {
+    /// Có nhân vật, chưa tạo nhân vật hay cả hai.
+    pub characters: CharacterScope,
     /// Tiền tố tên đăng nhập hay tên nhân vật, không phân biệt hoa thường; rỗng là bỏ qua.
     pub query: String,
     pub min_level: Option<u16>,
@@ -151,6 +167,11 @@ pub struct AmountRange {
 impl AmountRange {
     pub fn has(&self, v: u64) -> bool {
         self.min.is_none_or(|m| v >= m) && self.max.is_none_or(|m| v <= m)
+    }
+
+    /// Không chặn đầu nào.
+    pub fn is_open(&self) -> bool {
+        self.min.is_none() && self.max.is_none()
     }
 }
 

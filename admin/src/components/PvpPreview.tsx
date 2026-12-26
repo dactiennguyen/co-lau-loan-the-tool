@@ -216,7 +216,7 @@ export function OpponentSelect({ value, onChange, self }: { value: number | null
       value={value ?? undefined}
       onChange={(v) => onChange(v ?? null)}
       notFoundContent={isFetching ? <Spin size="small" /> : 'Không thấy ai'}
-      options={(data?.items ?? []).map((p) => ({ value: p.id, label: `${p.name} · #${p.id} · cấp ${p.level}` }))}
+      options={(data?.items ?? []).flatMap((p) => (p.id == null ? [] : [{ value: p.id, label: `${p.name} · #${p.id} · cấp ${p.level}` }]))}
       style={{ width: 420 }}
     />
   )

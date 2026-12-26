@@ -621,7 +621,8 @@ async fn all_ids(a: &Admin) -> Result<Vec<i64>, ApiError> {
             )
             .await?;
         let n = r.rows.len();
-        ids.extend(r.rows.into_iter().map(|s| s.character_id));
+        // Bộ lọc mặc định chỉ có nhân vật, nên dòng nào cũng có mã (và số mã bằng số dòng đã đọc).
+        ids.extend(r.rows.into_iter().filter_map(|s| s.character_id));
         if n < game_storage::LIST_MAX {
             break;
         }

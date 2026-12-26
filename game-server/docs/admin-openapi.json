@@ -10256,6 +10256,15 @@
             }
           },
           {
+            "name": "character",
+            "in": "query",
+            "description": "`with` (mặc định) chỉ tài khoản đã tạo nhân vật, `without` chỉ tài khoản chưa tạo nhân vật, `any` cả hai. Lọc\ntheo cấp, bản đồ, hệ, tiền, online, sứ quân thì tài khoản chưa có nhân vật không khớp.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "sort",
             "in": "query",
             "description": "`id` (mặc định), `level`/`xu`/`kim`/`goldBar` (lớn trước), thêm `-` phía trước là nhỏ trước.",
@@ -21071,8 +21080,6 @@
                 "items": {
                   "type": "object",
                   "required": [
-                    "id",
-                    "gameId",
                     "name",
                     "level",
                     "map",
@@ -21113,7 +21120,10 @@
                       "minimum": 0
                     },
                     "gameId": {
-                      "type": "integer",
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
                       "format": "int64",
                       "description": "ID người chơi thấy trong game (Bản thân, Cài đặt) = 100000000 + mã (docs/rules/characters.md#id-nhân-vật).",
                       "example": 100005131,
@@ -21125,8 +21135,12 @@
                       "minimum": 0
                     },
                     "id": {
-                      "type": "integer",
-                      "format": "int64"
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "format": "int64",
+                      "description": "Mã nhân vật; `null`: tài khoản chưa tạo nhân vật (chỉ có khi `character` là `without` hay `any`), lúc đó tên\ntrống, cấp, bản đồ, hệ, tiền là 0."
                     },
                     "kim": {
                       "type": "integer",
@@ -31986,8 +32000,6 @@
       "PlayerRow": {
         "type": "object",
         "required": [
-          "id",
-          "gameId",
           "name",
           "level",
           "map",
@@ -32028,7 +32040,10 @@
             "minimum": 0
           },
           "gameId": {
-            "type": "integer",
+            "type": [
+              "integer",
+              "null"
+            ],
             "format": "int64",
             "description": "ID người chơi thấy trong game (Bản thân, Cài đặt) = 100000000 + mã (docs/rules/characters.md#id-nhân-vật).",
             "example": 100005131,
@@ -32040,8 +32055,12 @@
             "minimum": 0
           },
           "id": {
-            "type": "integer",
-            "format": "int64"
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Mã nhân vật; `null`: tài khoản chưa tạo nhân vật (chỉ có khi `character` là `without` hay `any`), lúc đó tên\ntrống, cấp, bản đồ, hệ, tiền là 0."
           },
           "kim": {
             "type": "integer",

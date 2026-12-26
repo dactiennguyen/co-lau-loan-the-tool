@@ -107,9 +107,11 @@ export interface MapRow {
 }
 
 export interface PlayerRow {
-  id: number;
-  /** ID người chơi thấy trong game (Bản thân, Cài đặt) = 100000000 + mã. */
-  gameId: number;
+  /** Mã nhân vật; `null`: tài khoản chưa tạo nhân vật (chỉ có khi lọc `character` là `without` hay `any`), lúc đó tên
+   * và bản đồ trống, cấp, hệ, tiền là 0. */
+  id: number | null;
+  /** ID người chơi thấy trong game (Bản thân, Cài đặt) = 100000000 + mã; `null` khi chưa tạo nhân vật. */
+  gameId: number | null;
   name: string;
   level: number;
   map: number;

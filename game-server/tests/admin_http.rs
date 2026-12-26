@@ -351,6 +351,80 @@ async fn flow(store: Arc<dyn Store>, tag: &str) {
     }
     let (st, _) = http(admin, "GET", "/api/v1/admin/players?sort=khong-co", None).await;
     assert_eq!(st, 400);
+
+    // Tài khoản chưa tạo nhân vật (`GET /players` trong docs/rules/admin.md): mặc định không có trong danh sách (ô chọn
+    // người chơi, thư gửi mọi người giữ như cũ); `character=without`/`any` thì có, mã null. Ô lọc theo nhân vật (cấp,
+    // tiền, online, sứ quân) thì tài khoản đó không khớp; ô theo tài khoản (khoá, clone, IP) vẫn khớp.
+    // Đoạn này gọi nhiều request liền: chờ thùng giới hạn request của admin (`RATE_BURST`) đầy lại trước và sau.
+    let refill = Duration::from_secs_f64(game_admin::RATE_BURST / game_admin::RATE_PER_SEC);
+    tokio::time::sleep(refill).await;
+    let bare = format!("ad{tag}x");
+    store
+        .insert_account(game_core::model::Account {
+            username: bare.clone(),
+            full_name: "Chưa Tạo".into(),
+            birth_date: "2000-01-01".into(),
+            email: format!("{bare}@example.com"),
+            email_verified_at: None,
+            salt: [1; 16],
+            hash: [2; 32],
+            iterations: 1,
+            locked_until: None,
+            lock_reason: None,
+            clone: false,
+        })
+        .await
+        .unwrap();
+    for (query, want) in [
+        (format!("q=AD{tag}"), 1),
+        (format!("q=AD{tag}&character=with"), 1),
+        (format!("q=AD{tag}&character=without"), 1),
+        (format!("q=AD{tag}&character=any"), 2),
+        (
+            format!("q=AD{tag}&character=any&locked=false&clone=false&platform=unknown"),
+            2,
+        ),
+        (format!("q=AD{tag}&character=any&minLevel=1"), 1),
+        (format!("q=AD{tag}&character=any&maxXu=0"), 0),
+        (format!("q=AD{tag}&character=any&online=false"), 1),
+        (format!("q=AD{tag}&character=any&clan=none"), 1),
+        (format!("q=AD{tag}&character=any&ip=203.0.113.250"), 0),
+        (format!("q=AD{tag}&character=without&sort=-level"), 1),
+    ] {
+        let (st, r) = http(
+            admin,
+            "GET",
+            &format!("/api/v1/admin/players?{query}"),
+            None,
+        )
+        .await;
+        assert_eq!((st, &r["total"]), (200, &json!(want)), "{query}: {r}");
+    }
+    for sort in ["id", "level", "-xu"] {
+        let (_, r) = http(
+            admin,
+            "GET",
+            &format!("/api/v1/admin/players?q=AD{tag}&character=any&sort={sort}"),
+            None,
+        )
+        .await;
+        // Có nhân vật trước, tài khoản chưa tạo nhân vật sau cùng (cả khi xếp lớn trước).
+        assert_eq!(r["items"][0]["id"], id, "{sort}: {r}");
+        let b = &r["items"][1];
+        assert_eq!(b["username"], bare.as_str(), "{sort}: {r}");
+        assert!(b["id"].is_null() && b["gameId"].is_null(), "{r}");
+        assert_eq!(
+            (&b["name"], &b["mapName"], &b["level"]),
+            (&json!(""), &json!(""), &json!(0))
+        );
+        assert_eq!(
+            (&b["online"], &b["platform"]),
+            (&json!(false), &json!("unknown"))
+        );
+    }
+    let (st, _) = http(admin, "GET", "/api/v1/admin/players?character=ca-hai", None).await;
+    assert_eq!(st, 400);
+    tokio::time::sleep(refill).await;
     let (st, r) = http(
         admin,
         "GET",

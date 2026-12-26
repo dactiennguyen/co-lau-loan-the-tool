@@ -134,7 +134,8 @@ async fn mail_all(shared: Shared, a: Announcement, title: String, now: u64) {
         let n = page.rows.len();
         offset += n;
         for row in page.rows {
-            let id = row.character_id;
+            // Bộ lọc mặc định chỉ có nhân vật (`CharacterScope::With`), nên dòng nào cũng có mã.
+            let Some(id) = row.character_id else { continue };
             let mail = NewMail::system(sender.clone(), title.clone(), a.text.clone())
                 .with_key(key.clone());
             match shared.store.send_mail(id, mail, now).await {

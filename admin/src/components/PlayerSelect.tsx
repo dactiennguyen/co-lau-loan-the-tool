@@ -17,10 +17,10 @@ export function PlayerSelect({
   const q = useDebounce(search.trim(), 250)
   const { data, isFetching } = usePlayers({ q, page: 1 })
   const [known, setKnown] = useState<Record<number, string>>({})
-  const options = (data?.items ?? []).map((p) => ({
-    value: p.id,
-    label: `${p.name} · #${p.id} · ${p.username} · cấp ${p.level}`,
-  }))
+  // Danh sách mặc định chỉ có người đã tạo nhân vật; bỏ dòng không mã cho chắc.
+  const options = (data?.items ?? []).flatMap((p) =>
+    p.id == null ? [] : [{ value: p.id, label: `${p.name} · #${p.id} · ${p.username} · cấp ${p.level}` }],
+  )
   return (
     <Select
       mode="multiple"

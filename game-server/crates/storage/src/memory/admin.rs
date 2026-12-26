@@ -73,59 +73,96 @@ impl AdminStore for MemoryStore {
                 .collect()
         });
         let m = self.inner.lock().unwrap();
-        let mut hits: Vec<SearchRow> = m
-            .characters
-            .iter()
-            .filter(|c| fold(&c.username).starts_with(&q) || fold(&c.name).starts_with(&q))
-            .filter(|c| f.min_level.is_none_or(|l| c.level >= l))
-            .filter(|c| f.max_level.is_none_or(|l| c.level <= l))
-            .filter(|c| f.map.is_none_or(|map| c.map == map))
-            .filter(|c| {
+        // Người trong danh sách: (nhân vật nếu có, tên đăng nhập). Tài khoản chưa tạo nhân vật chỉ có khi được hỏi.
+        let mut people: Vec<(Option<&game_core::model::Character>, &str)> = Vec::new();
+        if f.characters != CharacterScope::Without {
+            people.extend(m.characters.iter().map(|c| (Some(c), c.username.as_str())));
+        }
+        if f.characters != CharacterScope::With {
+            let taken: std::collections::HashSet<&str> =
+                m.characters.iter().map(|c| c.username.as_str()).collect();
+            people.extend(
+                m.accounts
+                    .keys()
+                    .filter(|u| !taken.contains(u.as_str()))
+                    .map(|u| (None, u.as_str())),
+            );
+        }
+        // Ô theo nhân vật: tài khoản chưa có nhân vật chỉ khớp khi ô đó bỏ trống (như NULL trong câu SQL).
+        let amount = |r: &AmountRange, v: Option<u64>| v.map_or(r.is_open(), |v| r.has(v));
+        let mut hits: Vec<SearchRow> = people
+            .into_iter()
+            .filter(|(c, u)| {
+                fold(u).starts_with(&q) || c.is_some_and(|c| fold(&c.name).starts_with(&q))
+            })
+            .filter(|(c, _)| f.min_level.is_none_or(|l| c.is_some_and(|c| c.level >= l)))
+            .filter(|(c, _)| f.max_level.is_none_or(|l| c.is_some_and(|c| c.level <= l)))
+            .filter(|(c, _)| f.map.is_none_or(|map| c.is_some_and(|c| c.map == map)))
+            .filter(|(c, _)| {
                 f.ids
                     .as_ref()
-                    .is_none_or(|ids| ids.contains(&c.id) != f.exclude)
+                    .is_none_or(|ids| c.is_some_and(|c| ids.contains(&c.id) != f.exclude))
             })
-            .filter(|c| f.element.is_none_or(|e| c.element == e))
-            .filter(|c| f.xu.has(c.xu) && f.kim.has(c.kim) && f.gold_bar.has(c.gold_bar))
-            .filter(|c| {
+            .filter(|(c, _)| f.element.is_none_or(|e| c.is_some_and(|c| c.element == e)))
+            .filter(|(c, _)| {
+                amount(&f.xu, c.map(|c| c.xu))
+                    && amount(&f.kim, c.map(|c| c.kim))
+                    && amount(&f.gold_bar, c.map(|c| c.gold_bar))
+            })
+            .filter(|(c, _)| {
+                let id = c.map(|c| c.id);
                 f.platform
-                    .is_none_or(|p| platforms.get(&c.id).copied().unwrap_or(0) == p)
+                    .is_none_or(|p| id.and_then(|id| platforms.get(&id)).copied().unwrap_or(0) == p)
             })
-            .filter(|c| from_ip.as_ref().is_none_or(|u| u.contains(&c.username)))
-            .filter_map(|c| {
-                let acc = m.accounts.get(&c.username);
+            .filter(|(_, u)| from_ip.as_ref().is_none_or(|set| set.contains(*u)))
+            .filter_map(|(c, u)| {
+                let acc = m.accounts.get(u);
                 let locked_until = acc.and_then(|a| a.locked_until);
                 let locked = locked_until.is_some_and(|t| f.now < t);
                 let clone = acc.is_some_and(|a| a.clone);
                 (f.locked.is_none_or(|want| want == locked)
                     && f.clone.is_none_or(|want| want == clone))
                 .then(|| SearchRow {
-                    character_id: c.id,
-                    name: c.name.clone(),
-                    level: c.level,
-                    map: c.map,
-                    username: c.username.clone(),
-                    element: c.element,
-                    xu: c.xu,
-                    kim: c.kim,
-                    gold_bar: c.gold_bar,
+                    character_id: c.map(|c| c.id),
+                    name: c.map(|c| c.name.clone()).unwrap_or_default(),
+                    level: c.map_or(0, |c| c.level),
+                    map: c.map_or(0, |c| c.map),
+                    username: u.to_string(),
+                    element: c.map_or(0, |c| c.element),
+                    xu: c.map_or(0, |c| c.xu),
+                    kim: c.map_or(0, |c| c.kim),
+                    gold_bar: c.map_or(0, |c| c.gold_bar),
                     locked_until,
                     clone,
-                    platform: platforms.get(&c.id).copied().unwrap_or(0),
+                    platform: c.and_then(|c| platforms.get(&c.id)).copied().unwrap_or(0),
                 })
             })
             .collect();
         use std::cmp::Reverse;
+        // Tài khoản chưa có nhân vật luôn xếp sau, theo tên đăng nhập (như `NULLS LAST` của Postgres).
+        let tail = |r: &SearchRow| (r.character_id.is_none(), r.character_id, r.username.clone());
         match f.sort {
-            PlayerSort::Id => hits.sort_by_key(|r| r.character_id),
-            PlayerSort::LevelDesc => hits.sort_by_key(|r| (Reverse(r.level), r.character_id)),
-            PlayerSort::LevelAsc => hits.sort_by_key(|r| (r.level, r.character_id)),
-            PlayerSort::XuDesc => hits.sort_by_key(|r| (Reverse(r.xu), r.character_id)),
-            PlayerSort::XuAsc => hits.sort_by_key(|r| (r.xu, r.character_id)),
-            PlayerSort::KimDesc => hits.sort_by_key(|r| (Reverse(r.kim), r.character_id)),
-            PlayerSort::KimAsc => hits.sort_by_key(|r| (r.kim, r.character_id)),
-            PlayerSort::GoldBarDesc => hits.sort_by_key(|r| (Reverse(r.gold_bar), r.character_id)),
-            PlayerSort::GoldBarAsc => hits.sort_by_key(|r| (r.gold_bar, r.character_id)),
+            PlayerSort::Id => hits.sort_by_key(tail),
+            PlayerSort::LevelDesc => {
+                hits.sort_by_key(|r| (r.character_id.is_none(), Reverse(r.level), tail(r)))
+            }
+            PlayerSort::LevelAsc => {
+                hits.sort_by_key(|r| (r.character_id.is_none(), r.level, tail(r)))
+            }
+            PlayerSort::XuDesc => {
+                hits.sort_by_key(|r| (r.character_id.is_none(), Reverse(r.xu), tail(r)))
+            }
+            PlayerSort::XuAsc => hits.sort_by_key(|r| (r.character_id.is_none(), r.xu, tail(r))),
+            PlayerSort::KimDesc => {
+                hits.sort_by_key(|r| (r.character_id.is_none(), Reverse(r.kim), tail(r)))
+            }
+            PlayerSort::KimAsc => hits.sort_by_key(|r| (r.character_id.is_none(), r.kim, tail(r))),
+            PlayerSort::GoldBarDesc => {
+                hits.sort_by_key(|r| (r.character_id.is_none(), Reverse(r.gold_bar), tail(r)))
+            }
+            PlayerSort::GoldBarAsc => {
+                hits.sort_by_key(|r| (r.character_id.is_none(), r.gold_bar, tail(r)))
+            }
         }
         let total = hits.len() as u64;
         let rows = hits
