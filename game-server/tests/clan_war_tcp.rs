@@ -325,8 +325,9 @@ async fn flow(
     .unwrap();
     let addr = start(store.clone(), catalog(), fixed_day, |s| s.with_clock(now)).await;
 
-    // Hello dưới MIN_PROTOCOL_VERSION bị từ chối (kể cả bản 17 từng vào được mà không có Tranh Bá).
-    for old in [16u16, 17, game_protocol::MIN_PROTOCOL_VERSION - 1] {
+    // Hello dưới MIN_PROTOCOL_VERSION, hay một số trước khi đặt lại về 1 (kể cả bản 17 từng vào được mà không có Tranh Bá), bị
+    // từ chối.
+    for old in [game_protocol::MIN_PROTOCOL_VERSION - 1, 16u16, 17, 21] {
         let (mut r16, mut w16) = connect(addr).await;
         let f = call(&mut r16, &mut w16, c2s::HELLO, &old.to_be_bytes()).await;
         assert_eq!(f.opcode, s2c::ERROR, "giao thức {old}");

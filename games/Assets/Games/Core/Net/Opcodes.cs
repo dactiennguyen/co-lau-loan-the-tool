@@ -7,79 +7,24 @@ namespace Games.Core.Net
     public static class Opcodes
     {
         /// <summary>
-        /// 2: NpcSay có các nút của hộp thoại, thêm NpcChoose (game-server/docs/rules/npc-menu.md). 3: mọi bản ghi món có thêm
-        /// chỉ số món ở cuối, mã theo bảng <c>it0</c> của game gốc (game-server/docs/rules/items.md#chỉ-số-trong-bản-ghi-món).
-        /// 4: mỗi cổng trong gói Map có thêm <c>u8</c> hình (0 biển, 1 vòng xoáy). 5: Khiêu chiến ở Đấu Trường (DuelInvite,
-        /// DuelAnswer, DuelInvited, DuelRefused, DuelStart; game-server/docs/rules/arena.md); Xem thông tin, Chặn chat, Báo cáo
-        /// người chơi khác (230–232, game-server/docs/rules/social.md). 6: Xem trận (WatchList, WatchStart, WatchLeave, WatchMatch;
-        /// game-server/docs/rules/arena.md#xem-trận); PlayerInfo có thêm độ bền đồ đang mặc ở cuối. 7: BattleTurn, BattleCast có
-        /// thêm <c>u8</c> "đối thủ của bên đi vừa hồi sinh", BattleBlow thêm <c>u8</c> "người chơi vừa hồi sinh" ở cuối
-        /// (game-server/docs/rules/battle.md#hồi-sinh). 8: Đấu Trường xếp hạng (ArenaStatus, ArenaLeaveQueue, ArenaSignup, ArenaMatchFound;
-        /// game-server/docs/rules/arena.md#đấu-trường-xếp-hạng); mỗi trận của WatchList/WatchMatch thêm <c>u8 xếp hạng, u8 bậc</c> ở cuối.
-        /// 9: Sứ quân (C2S Clan 250, S2C Clan 250, ClanTags 251; chat sứ quân là Chat kênh 3; game-server/docs/rules/clan.md).
-        /// 10: Sứ quân đợt 2b: lệnh 2 và loại 2 Detail của Clan (chi tiết một sứ quân), S2C ClanChat 252 (lịch sử kênh sứ quân).
-        /// 10 (cùng đợt): Doanh Trại và Hậu cần: Clan lệnh 26–29 (Binh pháp, nghiên cứu, Quân nhu, mua), loại 26–29 và 104 (mở bảng Hậu cần);
-        /// Config thêm <c>u16 bản đồ doanh trại, u8 n, n × u16 bản đồ không đổi khu</c> (game-server/docs/rules/clan.md#doanh-trại).
-        /// 10 (cùng đợt): Tiễu phỉ: Activity (loại 23) thêm <c>u8 × 4</c> lượt tuần và khối lượt đang diễn ra ở cuối, loại 103
-        /// Raid, lệnh 25 vào ải (game-server/docs/rules/clan.md#tiễu-phỉ). Bản 10 chưa phát hành nên không tăng số.
-        /// 11: Lịch sử Bạch Hổ (C2S BossHistory 73, BossSession 74; S2C BossHistory 73, BossSession 74; game-server/docs/rules/boss.md);
-        /// mỗi bậc của BossBoard gửi tới 255 dòng (trước 64).
-        /// 12: Uy danh trên thẻ sứ quân: mỗi dòng ClanTags (S2C 251) thêm <c>u8 danh</c> sau <c>u8 chức</c> (1 = Uy danh đang có tác dụng;
-        /// game-server/docs/rules/clan.md); khối lượt Phỉ tướng dùng lại định dạng Raid (loại 103).
-        /// 13 (danh hiệu, danh vọng; game-server/docs/rules/arena.md#danh-hiệu): đuôi đồ (PlayerLook, Players, PlayerInfo) thêm
-        /// <c>u16 danh hiệu</c>; CharacterInfo thêm <c>u32 danh vọng, u16 danh hiệu, u64 hạn</c>; PlayerInfo thêm <c>u32 danh vọng</c> ở cuối.
-        /// 13: 12 châu (khối riêng): Clan C2S lệnh 30 <c>u8 châu</c> (0 = huỷ khởi binh), 31 xin bảng; Clan S2C loại 31 bảng 12 châu;
-        /// khu Công thành là khu 100 trở lên (game-server/docs/rules/clan.md#12-châu).
-        /// 14 (Sổ danh hiệu; game-server/docs/rules/arena.md#danh-hiệu): C2S Titles 243 (xin sổ), TitleWear 244 (<c>u16 danh hiệu</c>,
-        /// 0 = Tháo); S2C Titles 243 (<c>u64 giờ máy chủ, u16 đang đeo, u16 n, n × {u16 danh hiệu, u64 hạn}</c>), server tự gửi khi sổ
-        /// đổi (dùng thẻ, Đeo, Tháo, hết hạn). Không gói cũ nào đổi byte.
-        /// 15 (thanh vàng): CharacterInfo thêm <c>u64 thanh vàng, u64 mức đầy</c> ở cuối; BattleEnd thêm <c>u64 điểm thanh vàng</c> ở cuối,
-        /// <c>u64 Xu</c> của nó chỉ còn Xu riêng của quái (viên vàng không còn trả Xu).
-        /// 16 (thưởng mốc Lật hình may mắn; game-server/docs/rules/lucky.md#thưởng-mốc): C2S LuckyMilestones 201 (rỗng, gửi khi mở
-        /// cửa sổ); S2C LuckyMilestones 201 (<c>u8 trạng thái, u64 bắt đầu, u64 kết thúc, u32 đã lật trong đợt, u8 n, n × mốc</c>),
-        /// server gửi sau mỗi LuckyResult được và lúc vào game khi có đợt; chữ LuckyResult có thể thêm dòng "Đạt mốc N lượt…". Không gói
-        /// cũ nào đổi byte.
-        /// 16 (cùng đợt, máu người khác; game-server/docs/rules/multiplayer.md#máu-người-khác-thấy): khối người chơi (Players, PlayerEnter,
-        /// người trong DuelStart, WatchStart, ArenaMatchFound) thêm <c>u32 máu, u32 máu tối đa</c> sau <c>u8 hướng</c>; S2C PlayerHp 58.
-        /// 17 (Chợ trời bán bằng Xu hoặc Kim, khác game gốc, chủ game chọn 13/12; game-server/docs/rules/market.md#bán-bằng-kim):
-        /// C2S MarketSell 92 thêm <c>u8 tiền</c> (0 Xu, 2 Kim) ở cuối; mỗi dòng S2C MarketPage 91 thêm <c>u8 tiền</c> sau <c>u64 giá</c>;
-        /// S2C MarketInfo 90 thêm <c>u8 bật bán Kim, u64 giá Kim thấp nhất, u64 giá Kim cao nhất, u8 phí chợ Kim %</c> ở cuối. Gói cũ
-        /// đổi byte: server và bản Game phải lên cùng lúc.
-        /// 18 (Tranh Bá Sứ Quân, docs/remake/clan-war-plan.md mục 14): C2S ClanWar 310, S2C ClanWarState 310, ClanWarBoard 311; BXH thêm tab
-        /// 12, 13 (dòng là sứ quân). Ở chiến trường M32 giai đoạn Tàn Sát, DuelInvite mở trận ngay: người bị đánh nhận DuelStart không qua
-        /// DuelInvited. Không gói cũ nào đổi byte; server nhận cả client 17 (không vào được Tranh Bá).
-        /// 19, hai việc, không gói cũ nào đổi byte.
-        /// Từ chối có gói riêng (game-server/docs/rules/protocol.md#từ-chối-một-yêu-cầu): S2C Refused 254 (<c>u16 opcode c2s bị từ
-        /// chối</c>) ngay sau Notice mang lời từ chối, chỉ gửi cho client 19; với server 18 client đoán lời từ chối theo Notice như trước
-        /// (<see cref="PendingRequests"/>). Ghi nhớ máy (game-server/docs/rules/remember.md): C2S LoginToken 330, RememberDevice 331,
-        /// ForgetDevice 332, S2C LoginToken 330; sau lần đăng nhập đúng mật khẩu, bản này xin một mã ghi nhớ riêng của máy rồi tự nối
-        /// lại và "Ghi nhớ đăng nhập" bằng mã đó, không giữ và không gửi lại mật khẩu.
-        /// 20 (chỉ còn Xu và Kim, bỏ loại tiền khoá của game gốc: mã tiền 1, món #41; game-server/docs/rules/protocol.md). Gói cũ đổi
-        /// byte nên server và bản Game phải lên cùng lúc, server cũ hơn không chơi được (<see cref="MinServerProtocol"/>): CharacterInfo
-        /// bỏ <c>u64</c> trước <c>u64 Kim</c>; MailContent bỏ <c>u64</c> giữa <c>u64 Xu</c> và <c>u64 Kim</c>; mỗi công thức CraftList bỏ
-        /// <c>u8</c> sau <c>u64 Xu</c>; C2S SmithFuse bỏ <c>u8 cửa sổ</c> sau <c>u8 việc</c>. Giữ byte, đổi nghĩa: <c>u64</c> tiền của mỗi
-        /// quà WelfareInfo là Xu; <c>u8 %</c> thứ nhất của mỗi châu (Clan loại 31) là % Xu nhặt được.
-        /// 21 (Bảo thạch: đục lỗ, khảm, nâng sao; docs/remake/bao-thach-impl.md mục 4). Gói cũ đổi byte nên server và bản Game phải lên cùng
-        /// lúc: mọi bản ghi món có dòng chỉ số (Bag, BagSlots, Equipment, PlayerInfo, Kho, thư, Chợ trời, đồ trên đất, SmithQuote, SmithResult)
-        /// thêm đuôi đá <c>u8 số lỗ, u8 số sao, số lỗ × {u8 loại, u8 cấp}</c> ngay trước dòng chỉ số (<see cref="Items.ItemGemTail"/>);
-        /// SmithQuote của việc bảo thạch (11–16) luôn có <c>u8 0</c> lựa chọn rồi <c>u16 lần hỏi, u8 n × {u32 mã, u8 cấp, u32 số} nguyên liệu</c>; SmithGem làm thì gửi kèm giá đã thấy. Gói mới: C2S SmithGem 125 (6 việc bảo
-        /// thạch), S2C GemRules 113 (luật số, khi vào thế giới và khi admin lưu cấu hình Pháp sư).
+        /// Số giao thức của bố cục gói hiện tại, gửi trong Hello. Đặt lại về 1 ngày 26/12/2026, trước khi mở game: mọi thay đổi bố cục
+        /// của các số 2–21 lúc làm (game-server/docs/rules/*.md, git log) đều gộp vào giao thức 1. Bằng <c>PROTOCOL_VERSION</c> của server
+        /// (game-server/crates/protocol/src/lib.rs); server báo bản game chào bằng số cũ 2–21 là bản cũ.
         /// </summary>
-        public const int ProtocolVersion = 21;
+        public const int ProtocolVersion = 1;
 
         /// <summary>
-        /// Số giao thức cũ nhất của server mà bản game này còn chơi được. Bằng <see cref="ProtocolVersion"/>: giao thức 21 (như 20) đổi byte của
-        /// gói cũ nên không chào lại bằng số cũ hơn. Các nhánh hỏi <see cref="RefusedProtocol"/>, <see cref="LoginTokenProtocol"/> theo số
+        /// Số giao thức cũ nhất của server mà bản game này còn chơi được. Bằng <see cref="ProtocolVersion"/>: không chào lại bằng số cũ hơn. Các nhánh hỏi <see cref="RefusedProtocol"/>, <see cref="LoginTokenProtocol"/> theo số
         /// đã bắt tay (<see cref="NetClient.ServerVersion"/>) vì thế luôn đi nhánh mới.
         /// </summary>
         public const int MinServerProtocol = ProtocolVersion;
 
         /// <summary>Từ số này server báo từ chối bằng gói Refused; số cũ hơn chỉ có Notice (đoán theo hạn chờ như trước).</summary>
-        public const int RefusedProtocol = 19;
+        public const int RefusedProtocol = 1;
 
         /// <summary>Giao thức đầu tiên có các gói ghi nhớ máy (LoginToken, RememberDevice, ForgetDevice): kết nối chào bằng số nhỏ hơn
         /// thì không gửi các gói đó (server coi là gói lạ, đóng kết nối).</summary>
-        public const int LoginTokenProtocol = 19;
+        public const int LoginTokenProtocol = 1;
 
         /// <summary>Client gửi lên server.</summary>
         public static class C2S

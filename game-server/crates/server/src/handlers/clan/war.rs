@@ -28,7 +28,7 @@ use crate::presence::{WarPick, WAR_ZONES};
 use crate::text::tr;
 
 /// Giao thức đầu tiên biết gói Tranh Bá; client cũ hơn không vào chiến trường được.
-pub(crate) const PROTOCOL: u16 = 18;
+pub(crate) const PROTOCOL: u16 = 1;
 
 /// Câu báo theo giờ chỉ nói trong chừng này sau mốc (server khởi động lại muộn thì không nói câu đã qua).
 const SAY_WINDOW_MS: u64 = 60_000;

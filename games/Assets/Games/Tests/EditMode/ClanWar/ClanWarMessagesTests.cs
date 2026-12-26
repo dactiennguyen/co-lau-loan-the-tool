@@ -119,7 +119,7 @@ namespace Games.Tests
             Assert.AreEqual((310, "00"), (sent[0].op, BitConverter.ToString(sent[0].body)));
             Assert.AreEqual((310, "01"), (sent[1].op, BitConverter.ToString(sent[1].body)));
             Assert.AreEqual((310, 310, 311), (Opcodes.C2S.ClanWar, Opcodes.S2C.ClanWarState, Opcodes.S2C.ClanWarBoard));
-            Assert.GreaterOrEqual(Opcodes.ProtocolVersion, 18, "Tranh Bá có từ giao thức 18");
+            Assert.GreaterOrEqual(Opcodes.ProtocolVersion, 1, "Tranh Bá có từ giao thức 1 (đặt lại số 26/12)");
 
             // Server chưa có ClanWarClock: trạng thái vẫn đọc được, giờ server 0 (đồng hồ tự ước).
             router.Dispatch(new Frame(Opcodes.S2C.ClanWarState, Hex(StateHex)));

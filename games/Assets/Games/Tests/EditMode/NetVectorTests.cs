@@ -153,7 +153,7 @@ namespace Games.Tests
             Same(V("c2s Hello(machine)", Opcodes.C2S.Hello).Bytes, SessionMessages.Hello(Opcodes.ProtocolVersion, pixel), "Hello kèm máy");
             (int version, string name) = SessionMessages.Welcome(V("s2c Welcome", Opcodes.S2C.Welcome).Bytes);
             Assert.AreEqual(Opcodes.ProtocolVersion, version);
-            Assert.AreEqual(21, version, "giao thức 21: đuôi đá trong mọi bản ghi món, SmithGem 125, GemRules 113");
+            Assert.AreEqual(1, version, "giao thức đặt lại về 1 trước khi mở game (26/12)");
             Assert.AreEqual("game-server", name);
             Same(V("c2s Ping", Opcodes.C2S.Ping).Bytes, SessionMessages.Ping(0xDEADBEEF), "Ping");
             Assert.AreEqual(0xDEADBEEF, SessionMessages.Pong(V("s2c Pong", Opcodes.S2C.Pong).Bytes));

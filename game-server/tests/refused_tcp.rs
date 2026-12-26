@@ -1,7 +1,7 @@
 //! Gói Refused qua TCP (`docs/rules/protocol.md#từ-chối-một-yêu-cầu`): client nhận Refused (opcode của gói bị từ chối)
-//! ngay sau Notice; gói được làm thì không có Refused. Bản game trước khi có Refused (giao thức 18) nay bị từ chối ngay
-//! ở Hello (`MIN_PROTOCOL_VERSION` 20). Thế giới thật, M1: nhân vật mới ở (90, 672), xa Pháp sư; Gà Điên spawn 2 đi trên
-//! hàng 672.
+//! ngay sau Notice; gói được làm thì không có Refused. Mọi bản game còn vào được (từ `MIN_PROTOCOL_VERSION`) đều hiểu
+//! Refused; bản chào bằng số cũ bị từ chối ngay ở Hello. Thế giới thật, M1: nhân vật mới ở (90, 672), xa Pháp sư; Gà Điên
+//! spawn 2 đi trên hàng 672.
 
 mod common;
 
@@ -145,7 +145,8 @@ async fn a_refused_request_gets_notice_then_refused() {
     refusals(PROTOCOL_VERSION).await;
 }
 
-/// Giao thức 20 đổi byte của gói cũ (bỏ loại tiền thứ ba): bản game cũ hơn không vào được.
+/// Bản game chào bằng số nhỏ hơn `MIN_PROTOCOL_VERSION`, hay bằng một số trước khi đặt lại về 1 (giao thức 20, 21 của các
+/// bản thử), không vào được.
 #[tokio::test]
 async fn an_older_client_is_turned_away_at_hello() {
     let addr = start(
@@ -155,9 +156,15 @@ async fn an_older_client_is_turned_away_at_hello() {
         |s| s,
     )
     .await;
-    for version in [OLD, PROTOCOL_VERSION - 1] {
+    for version in [OLD, 20, 21] {
         let (mut r, mut w) = connect(addr).await;
         let f = call(&mut r, &mut w, c2s::HELLO, &client::hello_as(version)).await;
         assert_eq!(f.opcode, s2c::ERROR, "giao thức {version}");
+        // Cả số trước khi đặt lại về 1 cũng được báo là bản cũ, không phải giao thức lạ.
+        let text = client::notice(&f.payload).unwrap_or_default();
+        assert!(
+            text.starts_with("Phiên bản game đã cũ"),
+            "giao thức {version}: {text}"
+        );
     }
 }

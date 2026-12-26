@@ -108,7 +108,7 @@ namespace Games.Tests
             CollectionAssert.AreEqual(new byte[] { 0, 0 }, LoginTokenMessages.Remember(null));
             Assert.AreEqual("t", LoginTokenMessages.Token(LoginTokenMessages.Token("t")));
             Assert.AreEqual("", LoginTokenMessages.Token(LoginTokenMessages.Token((string)null)));
-            Assert.AreEqual(19, Opcodes.LoginTokenProtocol);
+            Assert.AreEqual(1, Opcodes.LoginTokenProtocol);
             Assert.GreaterOrEqual(Opcodes.MinServerProtocol, Opcodes.LoginTokenProtocol, "mọi server còn chơi được đều có mã ghi nhớ");
         }
     }

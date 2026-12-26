@@ -86,10 +86,14 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             }
             let known = game_protocol::MIN_PROTOCOL_VERSION..=PROTOCOL_VERSION;
             if !version.is_some_and(|v| known.contains(&v)) {
-                // Client cũ hơn server (bố cục gói đã đổi): báo cập nhật như "Phiên bản game đã cũ" của game gốc.
+                // Client cũ hơn server (bố cục gói đã đổi, hay chào bằng một số trước khi đặt lại về 1): báo cập nhật như
+                // "Phiên bản game đã cũ" của game gốc.
                 let server = PROTOCOL_VERSION;
                 let (msg, result) = match version {
-                    Some(v) if v < PROTOCOL_VERSION => {
+                    Some(v)
+                        if v < PROTOCOL_VERSION
+                            || game_protocol::RETIRED_PROTOCOLS.contains(&v) =>
+                    {
                         (AccountError::OldClient { server }, LoginResult::OldClient)
                     }
                     _ => (

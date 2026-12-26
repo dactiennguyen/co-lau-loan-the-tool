@@ -37,7 +37,7 @@ namespace Games.Tests
             CollectionAssert.AreEqual(new byte[] { 0, 110 }, SessionMessages.Refused(Opcodes.C2S.SmithUpgrade));
             Assert.AreEqual(Opcodes.C2S.SmithUpgrade, SessionMessages.Refused(new byte[] { 0, 110 }));
             Assert.AreEqual(254, Opcodes.S2C.Refused);
-            Assert.AreEqual(19, Opcodes.RefusedProtocol);
+            Assert.AreEqual(1, Opcodes.RefusedProtocol);
             Assert.LessOrEqual(Opcodes.MinServerProtocol, Opcodes.ProtocolVersion);
         }
 

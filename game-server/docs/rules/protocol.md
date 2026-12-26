@@ -16,7 +16,7 @@ Bổ sung mục "Giao thức" của README (khung gói, bảng c2s/s2c, "Server 
 
 ## Chi tiết bố cục ngoài bảng
 
-- Hello: server nhận mọi số từ `MIN_PROTOCOL_VERSION` tới `PROTOCOL_VERSION` (từ giao thức 21 cả hai đều là 21: bản ghi món có đuôi đá của [Bảo thạch](smith.md#bảo-thạch), SmithQuote việc 11–16 có lần hỏi; giao thức 20 bỏ loại tiền khoá của game gốc làm đổi byte của CharacterInfo, MailContent, CraftList, SmithFuse; client dưới số tối thiểu bị từ chối với Error "Phiên bản game đã cũ, vui lòng cập nhật bản mới") và Welcome nhắc lại đúng số client gửi; sau số giao thức client có thể gửi kèm máy (`u8 nền tảng, str tên máy, str hệ điều hành, str mã máy`, [device.md](device.md#mã-máy)) để server ghi máy vào mọi dòng lịch sử đăng nhập, đuôi sai bố cục bị từ chối như giao thức lạ; số lớn hơn `PROTOCOL_VERSION` thì Error "Phiên bản giao thức không hỗ trợ" rồi đóng (bản game mới hơn server chào lại bằng số cũ hơn mà nó còn chơi được). Gói chỉ có từ số mới (ClanWar 310, ClanWarState 310, ClanWarBoard 311, tab BXH 12, 13 của giao thức 18; Refused 254, LoginToken 330, RememberDevice 331, ForgetDevice 332 của giao thức 19, [remember.md](remember.md)) server chỉ gửi cho phiên đã chào bằng số đó (`Conn::protocol`); client cũ hơn bị từ chối việc cần gói mới bằng Notice ([Gói Tranh Bá](clan.md#gói-tranh-bá)). Đổi bố cục một gói cũ thì vẫn phải nâng cả `MIN_PROTOCOL_VERSION`.
+- Hello: server nhận mọi số từ `MIN_PROTOCOL_VERSION` tới `PROTOCOL_VERSION` (cả hai đều là 1: số giao thức đặt lại về 1 ngày 26/12/2026 trước khi mở game, mọi đổi bố cục của các số 2–21 lúc làm đều gộp vào giao thức 1; chỗ nào trong docs còn ghi "giao thức N" với N từ 2 tới 21 là lịch sử đó, nay là giao thức 1) và Welcome nhắc lại đúng số client gửi; sau số giao thức client có thể gửi kèm máy (`u8 nền tảng, str tên máy, str hệ điều hành, str mã máy`, [device.md](device.md#mã-máy)) để server ghi máy vào mọi dòng lịch sử đăng nhập, đuôi sai bố cục bị từ chối như giao thức lạ. Số nhỏ hơn `MIN_PROTOCOL_VERSION`, hay một số cũ 2–21 (`RETIRED_PROTOCOLS`, các bản thử trước khi đặt lại), thì Error "Phiên bản game đã cũ, vui lòng cập nhật bản mới"; số lớn hơn `PROTOCOL_VERSION` ngoài khoảng đó thì Error "Phiên bản giao thức không hỗ trợ" rồi đóng. Gói chỉ có từ một số mới server chỉ gửi cho phiên đã chào bằng số đó (`Conn::protocol`); hiện mọi gói (Tranh Bá, Refused, ghi nhớ máy) đều có từ giao thức 1. Đổi bố cục một gói cũ thì tăng cả `PROTOCOL_VERSION` lẫn `MIN_PROTOCOL_VERSION`.
 - Khối chỉ số trong trận: "số nước còn tác dụng" của hiệu ứng gồm cả nước sắp tới, đếm nước của cả hai bên.
 - BattleTurn, BattleCast: bảy số viên đã ăn theo thứ tự kiếm, tim, âm dương, đào, giọt, sao, vàng; với BattleCast gồm cả viên bị phá và viên rơi theo chuỗi.
 - BattleTurn, BattleCast, BattleBlow: ô sát thương là sát thương đầy đủ của đòn, chưa chặn bằng máu còn lại (nhát kết liễu vẫn là cả đòn, như game gốc); máu thật sau đòn nằm trong khối chỉ số ([battle](battle.md#số-sát-thương-hiện)).
@@ -27,9 +27,9 @@ Bổ sung mục "Giao thức" của README (khung gói, bảng c2s/s2c, "Server 
 
 ## Từ chối một yêu cầu
 
-Một gói của client không được làm thì server gửi Notice mang lời từ chối. Notice cũng là gói của nhiều việc khác (thư thưởng boss, Hiệu triệu của sứ quân, báo toàn server), nên client không thể biết một Notice có phải lời từ chối của gói nó vừa gửi hay không: trước giao thức 19 client đoán theo thời gian, và khi kết quả thật về chậm thì đoán sai, người chơi bấm lại, việc (nâng cấp, chế tạo) được làm hai lần. Từ giao thức 19 (`REFUSED_PROTOCOL`) [project đặt]:
+Một gói của client không được làm thì server gửi Notice mang lời từ chối. Notice cũng là gói của nhiều việc khác (thư thưởng boss, Hiệu triệu của sứ quân, báo toàn server), nên client không thể biết một Notice có phải lời từ chối của gói nó vừa gửi hay không: trước giao thức 19 client đoán theo thời gian, và khi kết quả thật về chậm thì đoán sai, người chơi bấm lại, việc (nâng cấp, chế tạo) được làm hai lần. Từ giao thức 19 lúc làm (nay là giao thức 1, `REFUSED_PROTOCOL`) [project đặt]:
 
-- Ngay sau Notice từ chối, server gửi **Refused** (s2c 254): `u16 opcode c2s của gói bị từ chối`. Phiên chào bằng số nhỏ hơn 19 không nhận gói này (từ giao thức 20 server không còn nhận các số đó).
+- Ngay sau Notice từ chối, server gửi **Refused** (s2c 254): `u16 opcode c2s của gói bị từ chối`. Mọi phiên server còn nhận đều nhận gói này.
 - Refused nghĩa là: gói đó đã xử lý xong, bị từ chối, và **không có gói kết quả nào của nó tới nữa**. Nhiều nhất một Refused cho mỗi gói của client. Gói được làm không bao giờ có Refused, kể cả khi sau kết quả còn Notice khác.
 - Opcode là của gói client đã gửi (Flee lúc đang xem trận vẫn là Flee, nút của hộp thoại NPC là NpcChoose).
 - Server tự làm việc (hết giờ lượt, trận boss kết thúc, các gói đẩy tới theo đồng hồ) không gửi Refused: không có gói nào của client đang xử lý (`Conn::request` rỗng).
@@ -54,7 +54,7 @@ Không gửi Refused:
 - Lỗi đóng kết nối (gói sai bố cục, chưa vào game, lỗi database): gói Error.
 - **Chưa chuyển**: handler tự gửi `notice_with(w, &lỗi)` trước khi gọi luật ở các nghiệp vụ khác (đi lại và hộp thoại NPC trong `world.rs`, `elder.rs`, Hòm thư, Chợ trời, bạn bè, khu, BXH, boss, nhặt đồ, sứ quân, Đấu Trường xếp hạng, xem trận, chat). Các gói này vẫn chỉ có Notice ở những lời từ chối đó. Code mới và chỗ sửa dùng `refuse_with`; client chỉ được dựa vào Refused cho gói mà mọi đường từ chối của nó đã ở bảng trên.
 
-Test: `tests/refused_tcp.rs` (Pháp sư, Chế tạo, thách đấu, nước đi, chặn trong trận; giao thức 19 và 18; gói được làm không có Refused).
+Test: `tests/refused_tcp.rs` (Pháp sư, Chế tạo, thách đấu, nước đi, chặn trong trận; bản cũ 0, 20, 21 bị từ chối ở Hello; gói được làm không có Refused).
 
 ## Giữ byte
 
