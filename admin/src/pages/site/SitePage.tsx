@@ -27,11 +27,11 @@ import { RulesShell } from '@/pages/rules/parts'
 import type { SiteRules } from '@/types/site'
 
 /** Bốn nền tảng của mục Tải game trên web. */
-const PLATFORMS: { key: SiteUrlKey; label: string; placeholder: string }[] = [
-  { key: 'android_url', label: 'Android', placeholder: 'https://play.google.com/store/apps/details?id=…' },
-  { key: 'ios_url', label: 'iOS', placeholder: 'https://testflight.apple.com/join/…' },
-  { key: 'pc_url', label: 'Windows', placeholder: 'https://…/ThapNhiSuQuan-Windows-Setup.exe' },
-  { key: 'mac_url', label: 'macOS', placeholder: 'https://…/ThapNhiSuQuan-macOS.zip' },
+const PLATFORMS: { key: SiteUrlKey; show: 'android_show' | 'ios_show' | 'pc_show' | 'mac_show'; label: string; placeholder: string }[] = [
+  { key: 'android_url', show: 'android_show', label: 'Android', placeholder: 'https://play.google.com/store/apps/details?id=…' },
+  { key: 'ios_url', show: 'ios_show', label: 'iOS', placeholder: 'https://testflight.apple.com/join/…' },
+  { key: 'pc_url', show: 'pc_show', label: 'Windows', placeholder: 'https://…/ThapNhiSuQuan-Windows-Setup.exe' },
+  { key: 'mac_url', show: 'mac_show', label: 'macOS', placeholder: 'https://…/ThapNhiSuQuan-macOS.zip' },
 ]
 
 /** Màu của hộp thông báo trên web (`.notice-box` trong web/src/app/globals.css). */
@@ -65,6 +65,7 @@ const isTab = (v: string | null): v is SiteTab => TABS.some((t) => t.key === v)
 
 /** Lời dưới ô link tải, link cộng đồng: ô trống thì trang web làm gì. */
 const SOON = 'Đang trống: nút này trên web ghi "Sắp ra mắt", không bấm được'
+const PLATFORM_OFF = 'Đang tắt: nút này trên web ghi "Sắp ra mắt". Link vẫn giữ, bật lại là mở'
 const CHANNEL_SOON = 'Đang trống: kênh này trên web ghi "Sắp ra mắt", không bấm được'
 
 /** Một khung trong tab: tiêu đề (có thể kèm công tắc) và các ô. */
@@ -88,13 +89,16 @@ function Lead({ children }: { children: ReactNode }) {
 /** Ô link: báo lỗi ngay dưới ô, như kiểm tra của server. */
 function UrlField({
   label,
+  name,
   value,
   onChange,
   placeholder,
   extra,
   disabled,
 }: {
-  label: string
+  label: ReactNode
+  /** Tên đọc cho trình đọc màn hình khi `label` không phải chữ. */
+  name?: string
   value: string | undefined
   onChange: (v: string) => void
   placeholder: string
@@ -114,7 +118,7 @@ function UrlField({
         disabled={disabled}
         inputMode="url"
         spellCheck={false}
-        aria-label={label}
+        aria-label={name ?? (typeof label === 'string' ? label : undefined)}
       />
     </Form.Item>
   )
@@ -227,25 +231,42 @@ export function SitePage() {
             case 'downloads':
               return (
                 <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-                  <Lead>Nút tải ở trang chủ và mục Tải game cuối trang. Nền tảng chưa có link thì nút ghi "Sắp ra mắt".</Lead>
+                  <Lead>Nút tải ở trang chủ và mục Tải game cuối trang. Công tắc bên phải mở hay ẩn cả mục; công tắc cạnh từng nền tảng mở riêng nền tảng đó. Nền tảng đang tắt hay chưa có link thì nút ghi "Sắp ra mắt".</Lead>
                   <Part
                     title="Link tải từng nền tảng"
                     extra={<Switch checked={r.downloads} onChange={(v) => set((d) => void (d.downloads = v))} checkedChildren="Hiện" unCheckedChildren="Ẩn" aria-label="Hiện mục tải game" />}
                   >
                     {!r.downloads && <Alert type="info" showIcon title="Đang ẩn: trang web không có nút tải nào. Link vẫn giữ, bật lại là hiện." style={{ marginBottom: 16 }} />}
                     <Row gutter={[24, 0]}>
-                      {PLATFORMS.map((p) => (
-                        <Col key={p.key} xs={24} lg={12}>
-                          <UrlField
-                            label={p.label}
-                            value={r[p.key]}
-                            onChange={(v) => set((d) => void (d[p.key] = v))}
-                            placeholder={p.placeholder}
-                            extra={r[p.key] ? undefined : SOON}
-                            disabled={!r.downloads}
-                          />
-                        </Col>
-                      ))}
+                      {PLATFORMS.map((p) => {
+                        const on = r[p.show] !== false
+                        return (
+                          <Col key={p.key} xs={24} lg={12}>
+                            <UrlField
+                              label={
+                                <Space size={8}>
+                                  {p.label}
+                                  <Switch
+                                    size="small"
+                                    checked={on}
+                                    onChange={(v) => set((d) => void (d[p.show] = v))}
+                                    checkedChildren="Mở"
+                                    unCheckedChildren="Tắt"
+                                    disabled={!r.downloads}
+                                    aria-label={`Mở nút tải ${p.label}`}
+                                  />
+                                </Space>
+                              }
+                              name={p.label}
+                              value={r[p.key]}
+                              onChange={(v) => set((d) => void (d[p.key] = v))}
+                              placeholder={p.placeholder}
+                              extra={!on ? PLATFORM_OFF : r[p.key] ? undefined : SOON}
+                              disabled={!r.downloads}
+                            />
+                          </Col>
+                        )
+                      })}
                     </Row>
                   </Part>
                 </Space>

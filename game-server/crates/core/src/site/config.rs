@@ -35,6 +35,15 @@ pub struct SiteRules {
     pub pc_url: String,
     /// Link tải bản macOS. Trống: nút ghi "Sắp ra mắt".
     pub mac_url: String,
+    /// Mở nút tải Android. Tắt: nút ghi "Sắp ra mắt" như khi chưa có link (link vẫn giữ, API trả link trống). Mặc định
+    /// bật (ô thêm 26/12): bản `site` đã lưu trước đó không có ô này thì nút theo link như cũ.
+    pub android_show: bool,
+    /// Mở nút tải iOS, như `android_show`.
+    pub ios_show: bool,
+    /// Mở nút tải Windows, như `android_show`.
+    pub pc_show: bool,
+    /// Mở nút tải macOS, như `android_show`.
+    pub mac_show: bool,
     /// Hiện nhóm Zalo ở thanh Cộng đồng ghim trên đầu trang web và các chỗ khác. Tắt: trang web không có kênh này.
     pub zalo_show: bool,
     /// Link nhóm Zalo. Trống: kênh vẫn hiện nhưng ghi "Sắp ra mắt", không bấm được.
@@ -82,6 +91,10 @@ impl Default for SiteRules {
             ios_url: String::new(),
             pc_url: String::new(),
             mac_url: String::new(),
+            android_show: true,
+            ios_show: true,
+            pc_show: true,
+            mac_show: true,
             zalo_show: true,
             zalo_url: String::new(),
             facebook_show: true,
@@ -109,6 +122,24 @@ impl SiteRules {
     pub fn notice(&self) -> Option<(&str, &str)> {
         let title = self.notice_title.trim();
         (self.notice_show && !title.is_empty()).then_some((title, self.notice_text.trim()))
+    }
+
+    /// Link tải trang web dùng cho từng nền tảng (Android, iOS, Windows, macOS): nền tảng đang tắt thì trống (nút ghi "Sắp
+    /// ra mắt"), không thì đúng link đã đặt.
+    pub fn download_urls(&self) -> [&str; 4] {
+        fn shown(show: bool, url: &str) -> &str {
+            if show {
+                url
+            } else {
+                ""
+            }
+        }
+        [
+            shown(self.android_show, &self.android_url),
+            shown(self.ios_show, &self.ios_url),
+            shown(self.pc_show, &self.pc_url),
+            shown(self.mac_show, &self.mac_url),
+        ]
     }
 
     /// Hai mốc đếm ngược, kèm tiền tố tên trường: (tiền tố, bật, tên, giờ mở).

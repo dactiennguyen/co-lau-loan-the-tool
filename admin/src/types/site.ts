@@ -11,6 +11,11 @@ export interface SiteRules {
   ios_url: string
   pc_url: string
   mac_url: string
+  /** Công tắc riêng từng nền tảng (thêm 26/12; server cũ chưa có, thiếu coi như bật). Tắt: nút ghi "Sắp ra mắt", link vẫn giữ. */
+  android_show?: boolean
+  ios_show?: boolean
+  pc_show?: boolean
+  mac_show?: boolean
   /** Bốn kênh ở thanh Cộng đồng ghim trên đầu trang web. `*_show` tắt: không hiện kênh; link trống: kênh ghi "Sắp ra mắt". */
   zalo_show: boolean
   zalo_url: string

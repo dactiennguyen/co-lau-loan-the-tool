@@ -221,6 +221,9 @@ async fn the_site_settings_reach_the_web_and_close_login_and_register() {
         v["notice_url"] = json!("https://zalo.me/g/abc");
         v["android_url"] = json!("https://play.google.com/store/apps/details?id=x");
         v["ios_url"] = json!("https://testflight.apple.com/join/ABC");
+        v["pc_url"] = json!("https://example.com/Setup.exe");
+        // Windows có link nhưng tắt riêng: API trả link trống (nút ghi "Sắp ra mắt").
+        v["pc_show"] = json!(false);
         v["zalo_url"] = json!("https://zalo.me/g/abc");
         v["facebook_show"] = json!(false);
         v["telegram_url"] = json!("https://t.me/abc");
@@ -251,6 +254,7 @@ async fn the_site_settings_reach_the_web_and_close_login_and_register() {
         "https://play.google.com/store/apps/details?id=x"
     );
     assert_eq!(d["iosUrl"], "https://testflight.apple.com/join/ABC");
+    assert_eq!(d["pcUrl"], "");
     assert_eq!(
         d["zalo"],
         json!({ "show": true, "url": "https://zalo.me/g/abc" })

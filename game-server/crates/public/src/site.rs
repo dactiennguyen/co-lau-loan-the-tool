@@ -47,7 +47,7 @@ pub(crate) struct SiteOut {
     login: bool,
     register: bool,
     downloads: bool,
-    /// Link tải từng nền tảng; trống: nút đó trên web ghi "Sắp ra mắt".
+    /// Link tải từng nền tảng; trống (chưa có link hay quản trị tắt nền tảng đó): nút đó trên web ghi "Sắp ra mắt".
     android_url: String,
     ios_url: String,
     pc_url: String,
@@ -63,14 +63,15 @@ pub(crate) struct SiteOut {
 }
 
 fn out(r: &SiteRules) -> SiteOut {
+    let [android, ios, pc, mac] = r.download_urls();
     SiteOut {
         login: r.login,
         register: r.register,
         downloads: r.downloads,
-        android_url: r.android_url.clone(),
-        ios_url: r.ios_url.clone(),
-        pc_url: r.pc_url.clone(),
-        mac_url: r.mac_url.clone(),
+        android_url: android.to_string(),
+        ios_url: ios.to_string(),
+        pc_url: pc.to_string(),
+        mac_url: mac.to_string(),
         zalo: LinkOut {
             show: r.zalo_show,
             url: r.zalo_url.clone(),

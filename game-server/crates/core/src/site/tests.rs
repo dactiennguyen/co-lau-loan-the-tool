@@ -15,6 +15,7 @@ fn without_a_site_section_everything_is_open_and_nothing_is_announced() {
     let r = Catalog::measured().site;
     assert_eq!(r, SiteRules::default());
     assert!(r.login && r.register && r.downloads);
+    assert!(r.android_show && r.ios_show && r.pc_show && r.mac_show);
     assert!(r.zalo_show && r.facebook_show && r.telegram_show);
     // Chưa có link nào: ba kênh cộng đồng vẫn hiện, ghi "Sắp ra mắt". TikTok thêm sau nên mặc định ẩn.
     assert!(r.zalo_url.is_empty() && r.facebook_url.is_empty() && r.telegram_url.is_empty());
@@ -233,4 +234,40 @@ fn a_countdown_needs_a_title_and_a_readable_time() {
         problems_of(|r| r.countdown1_title = "Open\nTest".into()),
         vec!["site: countdown1_title không xuống dòng"]
     );
+}
+
+#[test]
+fn a_platform_turned_off_has_no_download_link_but_keeps_it() {
+    let mut r = SiteRules {
+        android_url: "https://a.example/app.apk".into(),
+        ios_url: "https://testflight.apple.com/join/x".into(),
+        pc_url: "https://a.example/Setup.exe".into(),
+        ..SiteRules::default()
+    };
+    assert_eq!(
+        r.download_urls(),
+        [
+            "https://a.example/app.apk",
+            "https://testflight.apple.com/join/x",
+            "https://a.example/Setup.exe",
+            ""
+        ]
+    );
+    r.ios_show = false;
+    r.pc_show = false;
+    assert_eq!(r.download_urls(), ["https://a.example/app.apk", "", "", ""]);
+    // Link vẫn giữ: bật lại là có ngay.
+    assert_eq!(r.ios_url, "https://testflight.apple.com/join/x");
+    r.ios_show = true;
+    assert_eq!(r.download_urls()[1], "https://testflight.apple.com/join/x");
+}
+
+#[test]
+fn a_saved_site_without_the_platform_switches_keeps_every_platform_on() {
+    // Bản `site` lưu trước 26/12 không có bốn ô *_show: nút theo link như cũ.
+    let r: SiteRules =
+        serde_json::from_str(r#"{"downloads": false, "pc_url": "https://a.example/Setup.exe"}"#)
+            .unwrap();
+    assert!(r.android_show && r.ios_show && r.pc_show && r.mac_show);
+    assert_eq!(r.download_urls()[2], "https://a.example/Setup.exe");
 }
