@@ -558,7 +558,7 @@ Store Connect, App ID + profile App Store mới (đặt `IOS_PROFILE_B64`), app 
 
 `CiBuild` (`Assets/Games/Editor/CiBuild.cs`) chỉ đặt cho lần build trên CI, không đổi ProjectSettings trên máy:
 
-- tên game `Thập Nhị Sứ Quân`, bundle id `com.thapnhi.suquan.vn.org` (Android, Standalone, iOS; ProjectSettings đặt đúng các id này nên build trên máy cùng id), phiên bản `0.1.<số lần chạy workflow>`; bản dev thêm
+- tên game `Thập Nhị Sứ Quân`, bundle id `com.thapnhi.suquan.vn.org` (Android, Standalone, iOS; ProjectSettings đặt đúng các id này nên build trên máy cùng id), phiên bản `1.0.<số lần chạy workflow − 182>` (job `version` của game.yml; trước 26/12/2026 là `0.1.<số lần chạy>`); bản dev thêm
   hậu tố ` Dev` / `.dev` và define `CLLT_MOCK`;
 - `-flavor dev|production`, `-serverUri tcp://host:port` (qua `customParameters`): ghi `Resources/NetConfig.json`;
 - Android: IL2CPP, ARM64 + ARMv7, API 24 (Android 7.0) trở lên vì Firebase, APK, versionCode = số lần chạy, ký bằng
@@ -601,7 +601,7 @@ lần đầu mở game, màn splash tải `version-<nền tảng>.json` của re
 - **Ai viết:** workflow **Game publish** sinh ba file cho mỗi lần đăng: `latestVersion` là bản đang đăng, `updateUrl` là
   link `releases/latest/download/` của `.apk`, `-Windows-Setup.exe`, `-macOS.zip`. Ô **minimum_version** lúc Run workflow là bản
   thấp nhất còn chơi được; để trống thì giữ như lần đăng trước (lần đầu `0.0.0`). Không cho đặt cao hơn bản đang đăng.
-- **So phiên bản** từng số (`0.1.100` > `0.1.99`) với `Application.version` (`0.1.<số lần chạy của game.yml>`).
+- **So phiên bản** từng số (`0.1.100` > `0.1.99`) với `Application.version` (`1.0.<số lần chạy của game.yml − 182>`; 1.0.x lớn hơn mọi bản 0.1.x cũ).
 - **Thấp hơn `minimumVersion`:** hộp "Đã có phiên bản mới, vui lòng cập nhật để tiếp tục chơi." với **Cập nhật** (mở
   `updateUrl` rồi thoát game) và **Thoát**, như game gốc; không vào được game.
 - **Thấp hơn `latestVersion`** (project đặt 04/12; game gốc chỉ ghi log): hộp "Đã có phiên bản X. Bạn có muốn cập nhật ngay

@@ -8,9 +8,10 @@ name: Game
 #     Android (APK, IL2CPP, ký bằng keystore riêng của game), Windows 64 bit và macOS (Mono), mỗi nền tảng hai bản:
 #     production (Online tới server Production) và dev (có dữ liệu giả, mặc định Offline để thử giao diện, đổi được sang
 #     server Dev). Server lấy theo URI (biến GAME_SERVER_URI_PRODUCTION / GAME_SERVER_URI_DEV của repo, mặc định
-#     tcp://server.thapnhisuquan.com:39217 và tcp://server-dev.thapnhisuquan.com:39218). Phiên bản 0.1.<số lần chạy>,
-#     versionCode Android = số lần chạy. Mỗi bản build cũng build dữ liệu tải sau (Addressables: các bộ ảnh lớn, nén
-#     LZMA, games/README.md mục "Dữ liệu tải sau") lên artifact content-<nền tảng>-<flavor>.
+#     tcp://server.thapnhisuquan.com:39217 và tcp://server-dev.thapnhisuquan.com:39218). Phiên bản 1.0.<số lần chạy − 182>
+#     (job version; lần chạy 183 là 1.0.1, trước đó 0.1.<số lần chạy>), versionCode Android = số lần chạy. Mỗi bản build
+#     cũng build dữ liệu tải sau (Addressables: các bộ ảnh lớn, nén LZMA, games/README.md mục "Dữ liệu tải sau") lên
+#     artifact content-<nền tảng>-<flavor>.
 #   - Windows: ngoài file .zip còn bộ cài ThapNhiSuQuan-Windows-Setup (NSIS chạy ngay trên runner Linux,
 #     games/installer, games/README.md mục "Bộ cài Windows"): cài cho người dùng hiện tại, không cần quyền admin.
 #   - iOS: GameCI ra project Xcode trên Linux (job ios-project), job ios biên dịch bằng xcodebuild trên runner macOS, tắt
@@ -65,10 +66,26 @@ permissions:
   contents: read
 
 env:
-  VERSION: "0.1.${{ github.run_number }}"
   ARTIFACT: ThapNhiSuQuan
 
 jobs:
+  # Phiên bản của lần chạy: 1.0.<số lần chạy − 182> (26/12/2026 chủ game đặt bản đầu là 1.0.1). Mỗi lần chạy tăng một vì bản
+  # game so phiên bản theo từng số (AppVersion.Compare) để biết có bản mới; 1.0.x lớn hơn mọi bản 0.1.x cũ. Biểu thức của
+  # Actions không trừ được nên tính ở đây; các job dưới đặt env VERSION từ output này, game-build.yml nhận qua input version.
+  version:
+    name: "Phiên bản"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - id: v
+        run: |
+          set -euo pipefail
+          v="1.0.$((GITHUB_RUN_NUMBER - 182))"
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "Phiên bản $v" >> "$GITHUB_STEP_SUMMARY"
+
   net:
     name: "Net: test Core + lớp mạng + kết nối server thật"
     runs-on: ubuntu-latest
@@ -132,24 +149,31 @@ jobs:
   # không chờ nhau: Release của bản production ra ngay khi ba bản production xong, bản -Dev thêm vào sau (release-dev).
   build-production:
     name: "production"
+    needs: [version]
     uses: ./.github/workflows/game-build.yml
     with:
       flavor: production
+      version: ${{ needs.version.outputs.version }}
     secrets: inherit
 
   build-dev:
     name: "dev"
+    needs: [version]
     uses: ./.github/workflows/game-build.yml
     with:
       flavor: dev
+      version: ${{ needs.version.outputs.version }}
     secrets: inherit
 
   # iOS (games/README.md mục "Build trên CI"): chỉ kiểm biên dịch, chưa ký (bản TestFlight: game-ios-testflight.yml).
   # Không nằm trong `needs` của Release: iOS lỗi không chặn bản Android/Windows/macOS.
   ios-project:
     name: "iOS: project Xcode"
+    needs: [version]
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
     steps:
       - name: Free disk space
         uses: jlumbroso/free-disk-space@v1.3.1
@@ -292,14 +316,15 @@ jobs:
           retention-days: 1
 
   release:
-    name: "Release: game-v${{ github.run_number }}"
+    name: "Release: game-v${{ needs.version.outputs.version }}"
     # Chỉ chờ bản production: ba bản -Dev còn build thì release-dev thêm vào sau.
-    needs: [net, build-production]
+    needs: [version, net, build-production]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write
     env:
+      VERSION: ${{ needs.version.outputs.version }}
       GH_TOKEN: ${{ secrets.GAME_RELEASE_TOKEN || github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
@@ -369,12 +394,13 @@ jobs:
   # lên repo tải game).
   release-dev:
     name: "Release: thêm bản -Dev"
-    needs: [net, build-dev, release]
+    needs: [version, net, build-dev, release]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write
     env:
+      VERSION: ${{ needs.version.outputs.version }}
       GH_TOKEN: ${{ secrets.GAME_RELEASE_TOKEN || github.token }}
       GH_REPO: ${{ github.repository }}
     steps:

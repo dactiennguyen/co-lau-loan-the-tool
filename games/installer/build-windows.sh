@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Đóng bộ cài Windows (.exe) từ thư mục build Unity StandaloneWindows64 bằng NSIS (games/README.md mục "Bộ cài Windows").
-#   games/installer/build-windows.sh <thư mục build> <file .exe ra> <phiên bản 0.1.N> <production|dev>
+#   games/installer/build-windows.sh <thư mục build> <file .exe ra> <phiên bản a.b.c, ví dụ 1.0.1> <production|dev>
 # Cần makensis (gói nsis); có wrestool (gói icoutils) thì bộ cài dùng icon của game, không có thì icon mặc định của NSIS.
 set -euo pipefail
 

@@ -1,5 +1,5 @@
 ; Bộ cài Windows của game (games/README.md mục "Bộ cài Windows"). Bước "Đóng gói" của .github/workflows/game.yml gọi:
-;   makensis -INPUTCHARSET UTF8 -DVERSION=0.1.N -DSRC=<thư mục build Unity> -DOUT=<file .exe> -DSIZE_KB=<n>
+;   makensis -INPUTCHARSET UTF8 -DVERSION=1.0.N -DSRC=<thư mục build Unity> -DOUT=<file .exe> -DSIZE_KB=<n>
 ;            -DFILES=<files.nsh> [-DICON=<file .ico>] [-DDEV] games/installer/windows.nsi
 ; FILES là macro RemoveFiles do CI sinh từ thư mục build: xoá đúng từng file và thư mục cấp đầu của game (không xoá cả
 ; thư mục cài, phòng người chơi chọn thư mục có đồ khác). Cài cho người dùng hiện tại, không hỏi quyền admin.

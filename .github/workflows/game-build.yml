@@ -11,7 +11,7 @@ name: Game build
 #     release đó, ký rồi đăng lại. Lý do (24/12/2026): repo này riêng tư trên gói Free, dung lượng artifact của Actions
 #     chỉ 500 MB mỗi tháng, một lần build đã vượt; release của repo công khai thì không tính. Vì vậy bước artifact của
 #     flavor dev được phép lỗi. Bản dev đăng ngay khi build xong, không chờ job Net. Secret GAME_PUBLIC_RELEASE_TOKEN.
-# Secret lấy của workflow gọi (secrets: inherit). VERSION phải giống game.yml: cùng github.run_number của lần chạy gọi.
+# Secret lấy của workflow gọi (secrets: inherit). Phiên bản do game.yml tính (job version) rồi truyền vào input version.
 
 on:
   workflow_call:
@@ -20,12 +20,16 @@ on:
         description: "production hoặc dev"
         type: string
         required: true
+      version:
+        description: "Phiên bản của lần chạy (game.yml, job version), ví dụ 1.0.1"
+        type: string
+        required: true
 
 permissions:
   contents: read
 
 env:
-  VERSION: "0.1.${{ github.run_number }}"
+  VERSION: ${{ inputs.version }}
   ARTIFACT: ThapNhiSuQuan
   # Hậu tố tên file và server theo flavor (biến GAME_SERVER_URI_PRODUCTION / GAME_SERVER_URI_DEV của repo).
   SUFFIX: ${{ inputs.flavor == 'dev' && '-Dev' || '' }}
