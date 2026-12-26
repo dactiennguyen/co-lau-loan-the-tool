@@ -331,6 +331,20 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
                 out.push(format!("{at}: nguyên liệu {id} ×{q} không hợp lệ"));
             }
         }
+        // Chế hỏng không mất quá số đã kiểm khi bấm (`inputs`): server chỉ kiểm `inputs`, app chỉ cảnh báo mất đá theo đó.
+        for &(id, _) in &c.fail_lose {
+            let sum = |list: &[(u32, u16)]| -> u32 {
+                list.iter()
+                    .filter(|&&(i, _)| i == id)
+                    .map(|&(_, q)| q as u32)
+                    .sum()
+            };
+            if sum(&c.fail_lose) > sum(&c.inputs) {
+                out.push(format!(
+                    "{at}: fail_lose {id} nhiều hơn số cần trong inputs"
+                ));
+            }
+        }
         if c.lock_rate.is_some_and(|r| r > LOCK_SCALE) {
             out.push(format!("{at}: lock_rate 0–{LOCK_SCALE}"));
         }

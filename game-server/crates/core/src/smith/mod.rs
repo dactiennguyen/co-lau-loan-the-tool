@@ -3,6 +3,7 @@
 
 mod charm;
 mod config;
+mod gem;
 mod messages;
 mod pair;
 mod spirit;
@@ -10,6 +11,7 @@ mod wash;
 
 pub use charm::*;
 pub use config::*;
+pub use gem::*;
 pub use messages::*;
 pub use pair::*;
 pub use spirit::*;
@@ -19,7 +21,7 @@ use crate::action::{CommonError, GameError, Outcome};
 use crate::data::{Catalog, EquipSlot, ItemDef, STONE_MAX, TALK_RANGE};
 use crate::history::{Action, ActionItem, ActionKind, ActionResult, Spent};
 use crate::items::{self, Grant};
-use crate::model::{BagItem, Player};
+use crate::model::{BagItem, Gems, Player};
 use crate::rng::Rng;
 use crate::wallet::{self, Currency};
 
@@ -351,6 +353,30 @@ pub enum Job {
     CharmMerge = 9,
     /// Chế tạo → Tẩy cánh, cải trang.
     GearWash = 10,
+    /// Bảo thạch (gói SmithGem, `gem.rs`): Đục lỗ (`Socket` của app).
+    Drill = 11,
+    StarUp = 12,
+    /// Khảm bảo thạch.
+    Inlay = 13,
+    /// Tháo bảo thạch.
+    Unsocket = 14,
+    GemCraft = 15,
+    GemFuse = 16,
+}
+
+impl Job {
+    /// Việc Bảo thạch theo mã trong gói SmithGem.
+    pub fn gem_from_u8(v: u8) -> Option<Self> {
+        Some(match v {
+            11 => Self::Drill,
+            12 => Self::StarUp,
+            13 => Self::Inlay,
+            14 => Self::Unsocket,
+            15 => Self::GemCraft,
+            16 => Self::GemFuse,
+            _ => return None,
+        })
+    }
 }
 
 /// Báo giá (gói SmithQuote). `text`: các dòng, server dịch rồi nối bằng `\n` (`Quote<String>` là bản đã dịch).
@@ -677,11 +703,7 @@ pub fn quote_upgrade(cat: &Catalog, p: &Player, r: &UpgradeRequest) -> Quote {
     let after = Grant {
         plus: plan.item.plus + 1,
         locked: true,
-        element: plan.item.element,
-        quality: plan.item.quality,
-        roll: plan.item.roll,
-        term: plan.item.term,
-        ..Grant::new(plan.item.item_id, 1)
+        ..Grant::of_bag(&plan.item, 1)
     };
     let q = Quote {
         ready: false,
@@ -1046,6 +1068,10 @@ pub fn plan_transmute(
     if src.plus == 0 || dst.plus != 0 || dst.term.ended() {
         return Err(SmithError::NeedTransmute.into());
     }
+    // Lỗ, đá, sao đi theo +N sang món đích, nên đích phải chưa đục lỗ, chưa nâng sao (docs/rules/smith.md#bảo-thạch).
+    if dst.gems.holes > 0 || dst.gems.stars > 0 {
+        return Err(SmithError::TransmuteTargetGems.into());
+    }
     if !upgradable(cat, dst.item_id, dst.roll) {
         return Err(SmithError::NotSuitable.into());
     }
@@ -1101,6 +1127,7 @@ pub fn quote_transmute(cat: &Catalog, p: &Player, r: &TransmuteRequest) -> Quote
         quality: plan.target.quality,
         roll: plan.target.roll,
         term: plan.target.term,
+        gems: plan.source.gems,
         ..Grant::new(plan.target.item_id, 1)
     };
     let q = Quote {
@@ -1129,9 +1156,11 @@ pub fn transmute(
     for b in p.bag.iter_mut() {
         if b.slot == plan.source.slot {
             b.plus = 0;
+            b.gems = Gems::NONE;
             items.push(*b);
         } else if b.slot == plan.target.slot {
             b.plus = plan.plus;
+            b.gems = plan.source.gems;
             b.locked = true;
             items.push(*b);
         }
@@ -1148,6 +1177,7 @@ pub fn transmute(
             .collect(),
         received: vec![ActionItem {
             plus: 0,
+            gems: Gems::NONE,
             ..ActionItem::of_bag(&src, 1)
         }],
         ..Action::on(ActionKind::Transmute, &plan.target)

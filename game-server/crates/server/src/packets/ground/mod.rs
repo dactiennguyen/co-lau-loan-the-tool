@@ -19,7 +19,15 @@ fn write_item(cat: &Catalog, g: &Ground, w: Writer, it: &GroundItem, now: u64) -
         .u32(g.protect_left(it, now).min(u32::MAX as u64) as u32)
         .u32(g.expires_in(it, now).min(u32::MAX as u64) as u32);
     // Đồ trên đất luôn +0.
-    stat_lines(cat, w, it.item_id, it.roll, it.quality, 0)
+    stat_lines(
+        cat,
+        w,
+        it.item_id,
+        it.roll,
+        it.quality,
+        0,
+        &Default::default(),
+    )
 }
 
 pub(crate) fn items_body(cat: &Catalog, g: &Ground, map: u16, items: &[GroundItem]) -> Vec<u8> {

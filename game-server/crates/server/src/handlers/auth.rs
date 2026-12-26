@@ -460,6 +460,9 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             super::effects::seen(conn, &p.character, now);
             super::titles::seen(conn, &p);
             send(w, s2c::DURABILITY, &durability_body(cat, &p)).await?;
+            // Luật Bảo thạch (giao thức 21): app chặn trước, hiện giá tháo và chỉ số đá rời theo gói này.
+            let body = crate::packets::smith::gem_rules_body(cat);
+            send(w, s2c::GEM_RULES, &body).await?;
             // Kiểm tra thiết bị (docs/rules/device.md): client cũ bỏ qua; client mới chỉ gửi DeviceReport sau gói này.
             super::device::invite(w, shared, conn).await?;
             super::pin_lock::send_state(w, shared, conn, &p, None).await?;

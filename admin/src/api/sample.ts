@@ -80,6 +80,7 @@ import type {
   StuckRow,
 } from "@/types";
 import { dropsOf, isMoney, noneOf } from "@/lib/mobDrops";
+import { gemDefault } from "@/lib/gems";
 import { sampleStatsFetch } from "./sampleStats";
 import { samplePvp, sampleStats, type SampleFighter } from "./samplePvp";
 import { ALERT_RULES_DEFAULT, sampleAlertsFetch } from "./sampleAlerts";
@@ -334,6 +335,7 @@ const detail = (id: number): PlayerDetail => {
         lines: [{ stat: "Phòng thủ", base: 26, plus: 0 }],
       }),
       item(5, 90, "Bùa +5", { qty: 3, kind: "Bùa" }),
+      item(6, 904, "Bảo Thạch Tấn Công", { qty: 2, plus: 2, kind: "Khác" }),
     ],
     pinLock: pinUnlocked.has(id) ? null : { autoMinutes: 30, openUntil: 0, fails: 2, blockedUntil: 0 },
     stash: [item(0, 90, "Bùa +5", { qty: 12, kind: "Bùa", locked: true })],
@@ -351,9 +353,16 @@ const detail = (id: number): PlayerDetail => {
         elementMatch: true,
         matchPercent: 5,
         setActive: true,
+        // Bảo thạch: 3 lỗ (khảm 2), 2 sao (+2%); phần đá + sao nằm ở `gem` của dòng.
+        holes: 3,
+        stars: 2,
+        gems: [
+          { hole: 0, kind: 5, kindName: "Bảo Thạch Tấn Công", level: 3, stat: "Tấn công", value: 6 },
+          { hole: 1, kind: 1, kindName: "Bảo Thạch Cường Lực", level: 2, stat: "Cường lực", value: 2 },
+        ],
         lines: [
-          { stat: "Tấn công", base: 40, plus: 19 },
-          { stat: "Cường lực", base: 6, plus: 3 },
+          { stat: "Tấn công", base: 40, plus: 19, gem: 7 },
+          { stat: "Cường lực", base: 6, plus: 3, gem: 2 },
         ],
       }),
       item(1, 331, "Giáp Da", {
@@ -1209,6 +1218,7 @@ const defaults: Record<ConfigKey, unknown> = {
       release_refund: 1,
     },
     gear_wash: { wing: { item: 831, cost: 1 }, costume: { item: 832, cost: 1 } },
+    gem: gemDefault(),
   } satisfies SmithRules,
   crafts: [
     ...(
@@ -2025,6 +2035,12 @@ const LABELS_HISTORY: HistoryLabels = {
     ["open", "Đập, mở"],
     ["craft", "Chế tạo"],
     ["lucky", "Lật hình"],
+    ["drill", "Đục lỗ"],
+    ["star_up", "Nâng sao"],
+    ["inlay", "Khảm bảo thạch"],
+    ["unsocket", "Tháo bảo thạch"],
+    ["gem_craft", "Chế Tạo Bảo Thạch"],
+    ["gem_fuse", "Dung hợp bảo thạch"],
   ].map(([code, name]) => ({ code, name })),
   actionResults: [
     { code: "success", name: "Thành công" },

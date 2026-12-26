@@ -30,6 +30,8 @@ pub fn starter_bag(cat: &Catalog) -> Vec<BagItem> {
             item_id,
             qty,
             durability: cat.max_durability(item_id),
+            // Bảo thạch trong túi khởi tạo: cấp 1 (cấp nằm ở `plus`).
+            plus: u8::from(cat.smith.gem().kind_of(item_id).is_some()),
             ..Default::default()
         })
         .collect()
@@ -92,6 +94,8 @@ pub struct Grant {
     pub roll: u64,
     /// Hạn dùng (cải trang); món khác luôn `Forever`.
     pub term: crate::model::Term,
+    /// Lỗ, bảo thạch, sao (docs/rules/smith.md#bảo-thạch).
+    pub gems: crate::model::Gems,
 }
 
 impl Grant {
@@ -117,6 +121,22 @@ impl Grant {
             && b.element == self.element
             && b.quality == self.quality
             && b.term == self.term
+            && b.gems == self.gems
+    }
+
+    /// Đúng món `b` (mọi thuộc tính), số lượng `qty`.
+    pub fn of_bag(b: &BagItem, qty: u16) -> Self {
+        Grant {
+            item_id: b.item_id,
+            qty,
+            locked: b.locked,
+            plus: b.plus,
+            element: b.element,
+            quality: b.quality,
+            roll: b.roll,
+            term: b.term,
+            gems: b.gems,
+        }
     }
 }
 
@@ -223,6 +243,7 @@ pub fn give(cat: &Catalog, p: &mut Player, items: &[Grant]) -> bool {
 pub fn add_grants(cat: &Catalog, bag: &mut Vec<BagItem>, cap: u8, items: &[Grant]) -> bool {
     let mut next = bag.clone();
     for g in items {
+        let g = &crate::smith::gem_level_set(cat, *g);
         let stack = cat.stack(g.item_id);
         let mut left = g.qty;
         for b in next.iter_mut().filter(|b| g.stacks_on(b)) {
@@ -246,6 +267,7 @@ pub fn add_grants(cat: &Catalog, bag: &mut Vec<BagItem>, cap: u8, items: &[Grant
                 quality: g.quality,
                 roll: crate::gear::ensure_roll(cat, g.item_id, g.roll),
                 term: g.term,
+                gems: g.gems,
             });
             left -= put;
         }
@@ -281,7 +303,7 @@ pub fn compact(cat: &Catalog, bag: &mut Vec<BagItem>) {
     bag.retain(|b| b.qty > 0);
 }
 
-/// Hai món chung một chồng được: cùng mã, khoá, +, hệ, phẩm chất, hạn.
+/// Hai món chung một chồng được: cùng mã, khoá, +, hệ, phẩm chất, hạn, lỗ / đá / sao.
 pub(crate) fn same_stack(a: &BagItem, b: &BagItem) -> bool {
     a.item_id == b.item_id
         && a.locked == b.locked
@@ -289,6 +311,7 @@ pub(crate) fn same_stack(a: &BagItem, b: &BagItem) -> bool {
         && a.element == b.element
         && a.quality == b.quality
         && a.term == b.term
+        && a.gems == b.gems
 }
 
 pub fn changed_slots(before: &[BagItem], after: &[BagItem]) -> Vec<(u8, Option<BagItem>)> {
@@ -301,27 +324,50 @@ pub fn changed_slots(before: &[BagItem], after: &[BagItem]) -> Vec<(u8, Option<B
         .collect()
 }
 
-/// Món "rẻ" trước; không đủ thì không trừ.
+/// Món "rẻ" trước: món trơn, rồi món chỉ có lỗ trống, món có đá hay sao sau cùng (docs/rules/smith.md#bảo-thạch); không
+/// đủ thì không trừ.
 pub fn remove(bag: &mut Vec<BagItem>, item_id: u32, qty: u32) -> bool {
+    remove_taken(bag, item_id, qty).is_some()
+}
+
+/// Như [`remove`], trả các phần đã lấy (mỗi phần là bản sao của ô với `qty` là số lấy ở ô đó) để ghi nhật ký đủ đá, sao.
+pub fn remove_taken(bag: &mut Vec<BagItem>, item_id: u32, qty: u32) -> Option<Vec<BagItem>> {
     if count(bag, item_id) < qty {
-        return false;
+        return None;
     }
     let mut order: Vec<usize> = (0..bag.len())
         .filter(|&i| bag[i].item_id == item_id)
         .collect();
     order.sort_by_key(|&i| {
         let b = &bag[i];
-        (b.plus, b.quality, !b.locked, std::cmp::Reverse(b.slot))
+        (
+            b.gems.stars > 0 || b.gems.filled().next().is_some(),
+            b.gems.holes > 0,
+            b.plus,
+            b.quality,
+            !b.locked,
+            std::cmp::Reverse(b.slot),
+        )
     });
     let mut left = qty;
+    let mut taken = Vec::new();
     for i in order {
+        if left == 0 {
+            break;
+        }
         let b = &mut bag[i];
         let take = (b.qty as u32).min(left);
+        if take > 0 {
+            taken.push(BagItem {
+                qty: take as u16,
+                ..*b
+            });
+        }
         b.qty -= take as u16;
         left -= take;
     }
     bag.retain(|b| b.qty > 0);
-    true
+    Some(taken)
 }
 
 /// Trả mã vật phẩm.

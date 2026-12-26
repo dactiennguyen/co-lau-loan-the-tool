@@ -173,6 +173,42 @@ pub enum SmithError {
         gear: String,
         item: String,
     },
+    /// Chuyển hoá: món đích đã đục lỗ hay nâng sao (docs/rules/smith.md#bảo-thạch).
+    TransmuteTargetGems,
+    /// Bảo thạch: chưa đặt trang bị.
+    NeedGemGear,
+    HolesFull {
+        item: String,
+        max: u8,
+    },
+    StarsFull {
+        item: String,
+        max: u8,
+    },
+    /// Khảm vào món chưa đục lỗ.
+    NoHoles {
+        item: String,
+    },
+    /// Mọi lỗ đã có đá ("không thể khảm thêm").
+    HolesFilled,
+    NeedGem,
+    /// Tắt "cho khảm trùng loại" mà món đã có viên cùng loại.
+    GemSameKind,
+    /// Tháo ở lỗ trống.
+    HoleEmpty,
+    GemFuseCount {
+        min: u32,
+        max: u32,
+    },
+    GemFuseMixed,
+    GemMaxLevel {
+        max: u8,
+    },
+    GemCraftLevel {
+        max: u8,
+    },
+    /// Giá app gửi khác giá theo luật hiện tại (admin vừa đổi số, app chưa nhận `GemRules` mới).
+    GemPriceChanged,
 }
 
 impl Msg for SmithError {
@@ -228,6 +264,20 @@ impl Msg for SmithError {
             Self::GearWashPrompt { .. } => "smith.gear_wash.prompt",
             Self::GearWashNeedItem { .. } => "smith.gear_wash.need_item",
             Self::GearWashWrongItem { .. } => "smith.gear_wash.wrong_item",
+            Self::TransmuteTargetGems => "smith.transmute_target_gems",
+            Self::NeedGemGear => "smith.gem.need_gear",
+            Self::HolesFull { .. } => "smith.gem.holes_full",
+            Self::StarsFull { .. } => "smith.gem.stars_full",
+            Self::NoHoles { .. } => "smith.gem.no_holes",
+            Self::HolesFilled => "smith.gem.holes_filled",
+            Self::NeedGem => "smith.gem.need_gem",
+            Self::GemSameKind => "smith.gem.same_kind",
+            Self::HoleEmpty => "smith.gem.hole_empty",
+            Self::GemFuseCount { .. } => "smith.gem.fuse_count",
+            Self::GemFuseMixed => "smith.gem.fuse_mixed",
+            Self::GemMaxLevel { .. } => "smith.gem.max_level",
+            Self::GemCraftLevel { .. } => "smith.gem.craft_level",
+            Self::GemPriceChanged => "smith.gem.price_changed",
         }
     }
 
@@ -237,12 +287,21 @@ impl Msg for SmithError {
             Self::TransmuteMax { item, max } | Self::CharmTooLow { item, max } => {
                 vec![("item", item.clone()), ("max", max.to_string())]
             }
-            Self::NeedFuseCount { min, max } | Self::CharmPrompt { min, max } => {
+            Self::NeedFuseCount { min, max }
+            | Self::CharmPrompt { min, max }
+            | Self::GemFuseCount { min, max } => {
                 vec![("min", min.to_string()), ("max", max.to_string())]
             }
             Self::FuseRateTooLow { rate } => vec![("rate", rate.to_string())],
             Self::NoCurrency { .. } | Self::ReelementPrompt { .. } => Vec::new(),
             Self::PlusMaxed { item, cap } => vec![("item", item.clone()), ("cap", cap.to_string())],
+            Self::HolesFull { item, max } | Self::StarsFull { item, max } => {
+                vec![("item", item.clone()), ("max", max.to_string())]
+            }
+            Self::NoHoles { item } => vec![("item", item.clone())],
+            Self::GemMaxLevel { max } | Self::GemCraftLevel { max } => {
+                vec![("max", max.to_string())]
+            }
             Self::PlusLevelCap { item, cap, level } => vec![
                 ("item", item.clone()),
                 ("cap", cap.to_string()),
@@ -336,7 +395,15 @@ impl Msg for SmithError {
             | Self::ReelementMixed
             | Self::RingSameTier
             | Self::CharmSameKind
-            | Self::ReleasePrompt => Vec::new(),
+            | Self::ReleasePrompt
+            | Self::TransmuteTargetGems
+            | Self::NeedGemGear
+            | Self::HolesFilled
+            | Self::NeedGem
+            | Self::GemSameKind
+            | Self::HoleEmpty
+            | Self::GemFuseMixed
+            | Self::GemPriceChanged => Vec::new(),
         }
     }
 
@@ -686,6 +753,51 @@ pub enum SmithLine {
     GearLockedNote {
         item: String,
     },
+    /// Bảo thạch: lỗ thứ `hole` cần `need` `item`.
+    DrillHole {
+        hole: u8,
+        need: u16,
+        item: String,
+    },
+    /// Lên `star` sao: `need` `item`; món cộng tổng `pct`% chỉ số.
+    StarStep {
+        star: u8,
+        need: u16,
+        item: String,
+        pct: u32,
+    },
+    /// Khảm viên `gem` cấp `level` vào lỗ `hole` (từ 1), cộng `value` `stat`.
+    InlayGem {
+        gem: String,
+        level: u8,
+        hole: u8,
+        stat: StatLower,
+        value: u32,
+    },
+    UnsocketGem {
+        gem: String,
+        level: u8,
+        hole: u8,
+    },
+    GemCraft {
+        level: u8,
+        blood: u16,
+        blood_item: String,
+        gold: u16,
+        gold_item: String,
+    },
+    GemFuse {
+        n: u32,
+        gem: String,
+        level: u8,
+        next: u8,
+    },
+    /// Có nguyên liệu khoá: bảo thạch ra khoá.
+    GemLockedResult,
+    /// Món chưa khoá sẽ khoá giao dịch sau khi làm.
+    GemGearLocks {
+        item: String,
+    },
 }
 
 impl Msg for SmithLine {
@@ -724,6 +836,14 @@ impl Msg for SmithLine {
             Self::GearWashNow { .. } => "smith.line.gear_wash_now",
             Self::GearWashStep { .. } => "smith.line.gear_wash_step",
             Self::GearLockedNote { .. } => "smith.line.gear_locked_note",
+            Self::DrillHole { .. } => "smith.gem.line_drill",
+            Self::StarStep { .. } => "smith.gem.line_star",
+            Self::InlayGem { .. } => "smith.gem.line_inlay",
+            Self::UnsocketGem { .. } => "smith.gem.line_unsocket",
+            Self::GemCraft { .. } => "smith.gem.line_craft",
+            Self::GemFuse { .. } => "smith.gem.line_fuse",
+            Self::GemLockedResult => "smith.gem.line_locked_result",
+            Self::GemGearLocks { .. } => "smith.gem.line_gear_locks",
         }
     }
 
@@ -776,7 +896,65 @@ impl Msg for SmithLine {
             | Self::CharmResult { item }
             | Self::CharmResultLocked { item }
             | Self::PetLockedNote { item }
-            | Self::GearLockedNote { item } => vec![("item", item.clone())],
+            | Self::GearLockedNote { item }
+            | Self::GemGearLocks { item } => vec![("item", item.clone())],
+            Self::DrillHole { hole, need, item } => vec![
+                ("hole", hole.to_string()),
+                ("need", need.to_string()),
+                ("item", item.clone()),
+            ],
+            Self::StarStep {
+                star,
+                need,
+                item,
+                pct,
+            } => vec![
+                ("star", star.to_string()),
+                ("need", need.to_string()),
+                ("item", item.clone()),
+                ("pct", pct.to_string()),
+            ],
+            Self::InlayGem {
+                gem,
+                level,
+                hole,
+                value,
+                ..
+            } => vec![
+                ("gem", gem.clone()),
+                ("level", level.to_string()),
+                ("hole", hole.to_string()),
+                ("value", value.to_string()),
+            ],
+            Self::UnsocketGem { gem, level, hole } => vec![
+                ("gem", gem.clone()),
+                ("level", level.to_string()),
+                ("hole", hole.to_string()),
+            ],
+            Self::GemCraft {
+                level,
+                blood,
+                blood_item,
+                gold,
+                gold_item,
+            } => vec![
+                ("level", level.to_string()),
+                ("blood", blood.to_string()),
+                ("blood_item", blood_item.clone()),
+                ("gold", gold.to_string()),
+                ("gold_item", gold_item.clone()),
+            ],
+            Self::GemFuse {
+                n,
+                gem,
+                level,
+                next,
+            } => vec![
+                ("n", n.to_string()),
+                ("gem", gem.clone()),
+                ("level", level.to_string()),
+                ("next", next.to_string()),
+            ],
             Self::OpenHeader { pet } | Self::WashHeader { pet } | Self::ReleaseHeader { pet } => {
                 vec![("pet", pet.clone())]
             }
@@ -803,6 +981,7 @@ impl Msg for SmithLine {
             Self::ReelementLockedNote
             | Self::ReleaseGone
             | Self::ReleaseNothing
+            | Self::GemLockedResult
             | Self::GearWashNow { .. } => Vec::new(),
         }
     }
@@ -811,7 +990,9 @@ impl Msg for SmithLine {
         match self {
             Self::Fee { currency, .. } => vec![("currency", Box::new(*currency))],
             Self::GearWashNow { stats } => vec![("stats", Box::new(stats))],
-            Self::WashKeepStep { stat, .. } | Self::KeepChoice { stat, .. } => {
+            Self::WashKeepStep { stat, .. }
+            | Self::KeepChoice { stat, .. }
+            | Self::InlayGem { stat, .. } => {
                 vec![("stat", Box::new(*stat))]
             }
             _ => Vec::new(),
@@ -899,6 +1080,39 @@ pub enum SmithDone {
         gear: String,
         stats: StatList,
     },
+    /// Bảo thạch; `item`: tên kèm cấp +.
+    Drilled {
+        item: String,
+        hole: u8,
+    },
+    StarUp {
+        item: String,
+        stars: u8,
+    },
+    Inlaid {
+        item: String,
+        gem: String,
+        level: u8,
+    },
+    Unsocketed {
+        item: String,
+        gem: String,
+        level: u8,
+    },
+    GemCrafted {
+        gem: String,
+        level: u8,
+    },
+    GemFuseOk {
+        gem: String,
+        level: u8,
+    },
+    /// Mất `lost` viên, còn lại một viên `gem` cấp `level`.
+    GemFuseFail {
+        lost: u32,
+        gem: String,
+        level: u8,
+    },
 }
 
 impl Msg for SmithDone {
@@ -921,6 +1135,13 @@ impl Msg for SmithDone {
             Self::SpiritWashKeep { .. } => "smith.done.spirit_wash_keep",
             Self::SpiritRelease { .. } => "smith.done.spirit_release",
             Self::GearWash { .. } => "smith.done.gear_wash",
+            Self::Drilled { .. } => "smith.gem.done_drill",
+            Self::StarUp { .. } => "smith.gem.done_star",
+            Self::Inlaid { .. } => "smith.gem.done_inlay",
+            Self::Unsocketed { .. } => "smith.gem.done_unsocket",
+            Self::GemCrafted { .. } => "smith.gem.done_craft",
+            Self::GemFuseOk { .. } => "smith.gem.done_fuse_ok",
+            Self::GemFuseFail { .. } => "smith.gem.done_fuse_fail",
         }
     }
 
@@ -953,6 +1174,25 @@ impl Msg for SmithDone {
             }
             Self::SpiritWash { pet } | Self::SpiritRelease { pet } => vec![("pet", pet.clone())],
             Self::GearWash { gear, .. } => vec![("gear", gear.clone())],
+            Self::Drilled { item, hole } => {
+                vec![("item", item.clone()), ("hole", hole.to_string())]
+            }
+            Self::StarUp { item, stars } => {
+                vec![("item", item.clone()), ("stars", stars.to_string())]
+            }
+            Self::Inlaid { item, gem, level } | Self::Unsocketed { item, gem, level } => vec![
+                ("item", item.clone()),
+                ("gem", gem.clone()),
+                ("level", level.to_string()),
+            ],
+            Self::GemCrafted { gem, level } | Self::GemFuseOk { gem, level } => {
+                vec![("gem", gem.clone()), ("level", level.to_string())]
+            }
+            Self::GemFuseFail { lost, gem, level } => vec![
+                ("lost", lost.to_string()),
+                ("gem", gem.clone()),
+                ("level", level.to_string()),
+            ],
         }
     }
 

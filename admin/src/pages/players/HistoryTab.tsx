@@ -12,6 +12,7 @@ import { BRAND } from '@/theme'
 import type { BattleLog, ItemLog } from '@/types'
 import { ActionsTable, JournalTable, LoginsTable, useHistoryLabels } from '@/pages/stats/historyCells'
 import { RestoreCell, RestoreModal, type RestoreTarget } from './RestoreModal'
+import { plusText } from '@/lib/gems'
 
 /** Nguồn có dòng Đập, mở (`core::admin::restore::ACTION_SOURCES`). */
 const ACTION_SOURCES = ['smith', 'craft', 'open', 'lucky']
@@ -156,7 +157,7 @@ function Items({ id }: { id: number }) {
         <Space size={6} wrap>
           <span>
             {itemName(r.item, r.name)}
-            {r.plus ? ` +${r.plus}` : ''}
+            {plusText(r.item, r.plus)}
             {r.term ? ` (${termText(r.term, formatTime)})` : ''}
           </span>
           {r.quality > 0 && <Tag color={QUALITY_COLORS[r.quality]}>{QUALITY_NAMES[r.quality]}</Tag>}
@@ -187,7 +188,7 @@ function Items({ id }: { id: number }) {
                 source: 'item',
                 rowId: r.id,
                 at: r.at,
-                label: `mất ${itemName(r.item, r.name)}${r.plus ? ` +${r.plus}` : ''} ×${formatCount(-r.qty)} (${SOURCE_LABELS[r.source] ?? r.source})`,
+                label: `mất ${itemName(r.item, r.name)}${plusText(r.item, r.plus)} ×${formatCount(-r.qty)} (${SOURCE_LABELS[r.source] ?? r.source})`,
               })
             }
           />

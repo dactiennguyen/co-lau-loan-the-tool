@@ -128,6 +128,7 @@ fn record(shared: &Shared, id: i64, prize: &Prize, qty: i64, balance: u64, now: 
         locked: false,
         term: Default::default(),
         balance_after: signed(balance),
+        gems: Default::default(),
     };
     shared
         .history

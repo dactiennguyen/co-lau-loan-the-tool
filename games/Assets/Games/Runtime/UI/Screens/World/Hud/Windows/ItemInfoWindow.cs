@@ -99,6 +99,9 @@ namespace Games.UI.Screens
             else if (s.Items.CostumeToggle && owner == null && (wornKind >= 0 || bagSlot >= 0 || stashSlot >= 0) && d.type == CostumeSpec.ItemType) Line("Term", L.T("item.info.term_forever"), SqbTeal);
             // Chỉ số trước (quan trọng nhất), rồi sao và bảo thạch chung một dòng.
             foreach (KeyValuePair<int, int> st in it.Stats) Line("Stat", Items.StatText(st.Key, st.Value), StatInk);
+            // Đá rời: bản ghi không có dòng chỉ số, chỉ số đá cấp này lấy ở GemRules của server (admin sửa).
+            (int gemStat, long gemValue) = it.Stats.Count == 0 && GemSpec.IsGem(it.ItemId) ? GemSpec.Rules.StatOf(GemSpec.KindOf(it.ItemId), it.Plus) : (0, 0L);
+            if (gemStat > 0) Line("Stat", Items.StatText(gemStat, (int)Math.Min(gemValue, int.MaxValue)), StatInk);
             if (it.Stars > 0 || it.Holes > 0) cy = StarGemLine(b, it, left, cy, iw);
             List<SetLine> sets = bonus != null ? ItemSets.FromBonus(bonus) : ItemSets.Lines(it, owner != null ? owner.Equipped : s.Items.Equipped, c?.element ?? 0, s.Items.GearSets, Items);
             foreach (SetLine set in sets) Line("Set", set.Text, set.Active ? SqbTeal : SqbGray);
@@ -201,7 +204,7 @@ namespace Games.UI.Screens
                         Ask(ItemSlotRules.RepairAsk(d.name, d.hammers), Repair);
                         break;
                     case ItemAction.Drop:
-                        Ask(ItemSlotRules.DropAsk(d.name), () => Done(Hud.WorldSource?.Drop(s, bagSlot)));
+                        Ask(SmithSpec.Gem.WarnLoss(ItemSlotRules.DropAsk(d.name), GemSpec.HasGemsOrStars(it)), () => Done(Hud.WorldSource?.Drop(s, bagSlot)));
                         break;
                     default:
                         OpenItem();
@@ -238,7 +241,7 @@ namespace Games.UI.Screens
             {
                 UiKit.Img(b, "Star", HudGemSpec.StarOn, x, top + (row - star) / 2, star, star).raycastTarget = false;
                 x += star + HudGemSpec.Info.StarGap;
-                Text stars = Label("Stars", L.F("item.info.stars", ("n", it.Stars), ("max", GemSpec.MaxStars)), AmberInk, HudGemSpec.Info.StarText);
+                Text stars = Label("Stars", L.F("item.info.stars", ("n", it.Stars), ("max", GemSpec.Rules.StarCap)), AmberInk, HudGemSpec.Info.StarText);
                 float w = TextWidth(stars);
                 UiKit.Put(stars.rectTransform, x, top, w + HudGemSpec.Info.LabelSlack, row);
                 x += w + HudGemSpec.Info.GroupGap;

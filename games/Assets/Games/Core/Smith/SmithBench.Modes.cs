@@ -28,7 +28,7 @@ namespace Games.Core.Smith
             public SmithMode Mode { get; }
             public SmithJob Job { get; }
             public string Title { get; }
-            public string Prompt { get; }
+            public virtual string Prompt { get; }
             public int GridSize { get; }
 
             public virtual bool IsFuse => false;
@@ -144,6 +144,8 @@ namespace Games.Core.Smith
                 if (b.IsEquipment(bag))
                 {
                     if (IsHellRing(id) && !Split && !(Transmute && bag.Plus > 0)) return SmithError.NotSuitable;
+                    // +0 có lỗ hay sao: không làm nguồn (cần +N), cũng không làm đích (đích không được có lỗ, sao).
+                    if (Transmute && bag.Plus == 0 && (bag.Holes > 0 || bag.Stars > 0)) return SmithError.TransmuteGems;
                     if (Transmute && bag.Plus == 0) b.Target = Unit(slot, bag, 1, SmithRole.Stone);
                     else if (Split && bag.Plus == 0) return SmithError.NotUpgraded;
                     else
@@ -422,12 +424,15 @@ namespace Games.Core.Smith
 
             bool Stars => Mode == SmithMode.StarUp;
 
+            /// <summary>Đọc lại mỗi lần: số lỗ / sao tối đa theo GemRules mới nhất.</summary>
+            public override string Prompt => Stars ? Window.StarUpPrompt : Window.SocketPrompt;
+
             public override string TabLabel => Stars ? SmithSpec.TabStarUp : SmithSpec.TabSocket;
             public override bool RequotesOnChange => true;
 
-            bool Material(int id) => Stars ? id == GemSpec.StarDust : GemSpec.IsHammer(id);
+            bool Material(int id) => Stars ? id == GemSpec.StarStone : GemSpec.IsHammer(id);
 
-            bool Maxed(ItemStack it) => Stars ? it.Stars >= GemSpec.MaxStars : it.Holes >= GemSpec.MaxHoles;
+            bool Maxed(ItemStack it) => Stars ? it.Stars >= GemSpec.Rules.StarCap : it.Holes >= GemSpec.Rules.HoleCap;
 
             public override bool ByUnit(int itemId) => Material(itemId);
 
@@ -458,8 +463,9 @@ namespace Games.Core.Smith
         }
 
         /// <summary>
-        /// Khảm bảo thạch: ô trái là trang bị đã đục lỗ, ô phải là một viên đá (không trùng loại với viên đã khảm, còn lỗ trống). Bắt đầu khảm
-        /// vào lỗ trống đầu tiên; chạm viên đã khảm để tháo (<see cref="SmithBench.UnsocketRequest"/>, tốn Kim theo cấp đá).
+        /// Khảm bảo thạch: ô trái là trang bị đã đục lỗ, ô phải là một viên đá (còn lỗ trống; trùng loại với viên đã khảm chỉ bị chặn khi
+        /// <see cref="GemRules.AllowSameKind"/> tắt). Bắt đầu khảm vào lỗ trống đầu tiên; chạm viên đã khảm để tháo
+        /// (<see cref="SmithBench.UnsocketRequest"/>, tốn Kim theo cấp đá).
         /// </summary>
         sealed class InlayRules : WindowRules
         {
@@ -500,7 +506,7 @@ namespace Games.Core.Smith
             static SmithError Refuse(ItemStack gear, ItemStack gem)
             {
                 if (GemSpec.FirstFreeHole(gear) < 0) return SmithError.SocketsFull;
-                return GemSpec.HasKind(gear, GemSpec.KindOf(gem.ItemId)) ? SmithError.GemSameKind : SmithError.None;
+                return !GemSpec.Rules.AllowSameKind && GemSpec.HasKind(gear, GemSpec.KindOf(gem.ItemId)) ? SmithError.GemSameKind : SmithError.None;
             }
 
             public override int TakeResult(SmithBench b, SmithResult r, Func<ItemRow, ItemStack> stack)
@@ -568,6 +574,7 @@ namespace Games.Core.Smith
                 SmithError error = b.PrepareGridPut(slot, bag);
                 if (error != SmithError.None) return error;
                 if (!GemSpec.IsGem(bag.ItemId)) return SmithError.NotSuitable;
+                if (bag.Plus >= GemSpec.Rules.MaxLevel) return SmithError.GemMaxLevel;
                 SmithPlaced? first = b.Grid.Find(p => p.Role == SmithRole.Stone);
                 if (first != null && (first.Item.ItemId != bag.ItemId || first.Item.Plus != bag.Plus)) return SmithError.FuseSameGem;
                 return b.PutStones(slot, bag, qty, SmithError.GridFull);

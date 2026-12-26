@@ -388,6 +388,7 @@ pub(crate) fn spec_player(cat: &Catalog, s: &PlayerSpec) -> Result<Player, ApiEr
             quality: g.quality,
             roll: g.roll,
             term: Default::default(),
+            gems: Default::default(),
         });
     }
     let mut skills = Vec::new();

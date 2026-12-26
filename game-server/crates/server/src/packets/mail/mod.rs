@@ -49,7 +49,7 @@ pub(crate) fn content_body(cat: &Catalog, m: &Mail, now: u64) -> Vec<u8> {
 }
 
 /// Một món của MailContent, MailSentList: `u32 mã, str tên, u16 số lượng, u8 khoá, u8 cấp cường hoá, u8 hệ,
-/// u8 phẩm chất`, rồi chỉ số món ([`stat_lines`]). Cải trang có hạn mang số ngày trong tên (`costume::name`).
+/// u8 phẩm chất`, rồi đuôi đá và chỉ số món ([`stat_lines`]). Cải trang có hạn mang số ngày trong tên (`costume::name`).
 pub(crate) fn mail_item(cat: &Catalog, w: Writer, it: &MailItem) -> Writer {
     let w = w
         .u32(it.item_id)
@@ -59,7 +59,7 @@ pub(crate) fn mail_item(cat: &Catalog, w: Writer, it: &MailItem) -> Writer {
         .u8(it.plus)
         .u8(it.element)
         .u8(it.quality);
-    stat_lines(cat, w, it.item_id, it.roll, it.quality, it.plus)
+    stat_lines(cat, w, it.item_id, it.roll, it.quality, it.plus, &it.gems)
 }
 
 pub(crate) fn result_body(id: u64, ok: bool) -> Vec<u8> {

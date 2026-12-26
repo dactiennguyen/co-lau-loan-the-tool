@@ -834,3 +834,16 @@ I	839	29	457	-1	0	151	2	99	0	Hộp Như Ý +18	Chọn loại đồ (vũ khí, á
 I	840	29	458	-1	0	151	2	99	0	Hộp Như Ý +20	Chọn loại đồ (vũ khí, áo, nhẫn...), mở ra ngẫu nhiên 1 món cấp 151 +20 đúng hệ, đúng giới.	-1
 I	841	4	459	130500	7	51	2	1	300	Cánh Liên Hoa		5
 I	842	4	460	130600	7	51	2	1	300	Cánh Điệp Vương		5
+I	900	22	461	-1	0	1	2	999	0	Bảo Thạch Cường Lực	Bảo thạch loại Cường Lực, khảm vào trang bị đã đục lỗ ở Pháp sư; chỉ số cộng thêm xem khi khảm. Dung hợp 2–4 viên cùng loại, cùng cấp ở Pháp sư để lên cấp kế tiếp.	-1
+I	901	22	462	-1	0	1	2	999	0	Bảo Thạch Thân Pháp	Bảo thạch loại Thân Pháp, khảm vào trang bị đã đục lỗ ở Pháp sư; chỉ số cộng thêm xem khi khảm. Dung hợp 2–4 viên cùng loại, cùng cấp ở Pháp sư để lên cấp kế tiếp.	-1
+I	902	22	463	-1	0	1	2	999	0	Bảo Thạch Nội Lực	Bảo thạch loại Nội Lực, khảm vào trang bị đã đục lỗ ở Pháp sư; chỉ số cộng thêm xem khi khảm. Dung hợp 2–4 viên cùng loại, cùng cấp ở Pháp sư để lên cấp kế tiếp.	-1
+I	903	22	464	-1	0	1	2	999	0	Bảo Thạch Thể Lực	Bảo thạch loại Thể Lực, khảm vào trang bị đã đục lỗ ở Pháp sư; chỉ số cộng thêm xem khi khảm. Dung hợp 2–4 viên cùng loại, cùng cấp ở Pháp sư để lên cấp kế tiếp.	-1
+I	904	22	465	-1	0	1	2	999	0	Bảo Thạch Tấn Công	Bảo thạch loại Tấn Công, khảm vào trang bị đã đục lỗ ở Pháp sư; chỉ số cộng thêm xem khi khảm. Dung hợp 2–4 viên cùng loại, cùng cấp ở Pháp sư để lên cấp kế tiếp.	-1
+I	905	22	466	-1	0	1	2	999	0	Bảo Thạch Phòng Thủ	Bảo thạch loại Phòng Thủ, khảm vào trang bị đã đục lỗ ở Pháp sư; chỉ số cộng thêm xem khi khảm. Dung hợp 2–4 viên cùng loại, cùng cấp ở Pháp sư để lên cấp kế tiếp.	-1
+I	906	22	467	-1	0	1	2	999	0	Bảo Thạch Sinh Lực	Bảo thạch loại Sinh Lực, khảm vào trang bị đã đục lỗ ở Pháp sư; chỉ số cộng thêm xem khi khảm. Dung hợp 2–4 viên cùng loại, cùng cấp ở Pháp sư để lên cấp kế tiếp.	-1
+I	907	22	468	-1	0	1	2	999	0	Bảo Thạch Chí Mạng	Bảo thạch loại Chí Mạng, khảm vào trang bị đã đục lỗ ở Pháp sư; chỉ số cộng thêm xem khi khảm. Dung hợp 2–4 viên cùng loại, cùng cấp ở Pháp sư để lên cấp kế tiếp.	-1
+I	908	22	469	-1	0	1	2	999	0	Bảo Thạch Né Tránh	Bảo thạch loại Né Tránh, khảm vào trang bị đã đục lỗ ở Pháp sư; chỉ số cộng thêm xem khi khảm. Dung hợp 2–4 viên cùng loại, cùng cấp ở Pháp sư để lên cấp kế tiếp.	-1
+I	909	22	470	-1	0	1	2	999	0	Bảo Thạch Chính Xác	Bảo thạch loại Chính Xác, khảm vào trang bị đã đục lỗ ở Pháp sư; chỉ số cộng thêm xem khi khảm. Dung hợp 2–4 viên cùng loại, cùng cấp ở Pháp sư để lên cấp kế tiếp.	-1
+I	910	22	471	-1	0	1	2	999	0	Búa Đục Lỗ	Đục lỗ trên trang bị ở Pháp sư, số búa mỗi lỗ xem ở báo giá. Lỗ đã đục để khảm bảo thạch.	-1
+I	911	22	472	-1	0	1	2	999	0	Búa Đục Lỗ Đặc Biệt	Búa đặc biệt để đục lỗ trên trang bị ở Pháp sư, lỗ nào cần búa này xem ở báo giá.	-1
+I	912	22	474	-1	0	1	2	999	0	Đá Tăng Sao	Nâng sao trang bị ở Pháp sư, số đá và chỉ số cộng thêm xem ở báo giá.	-1

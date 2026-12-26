@@ -42,6 +42,25 @@ namespace Games.Tests
         }
 
         [Test]
+        public void A_request_that_does_not_expire_waits_until_answered()
+        {
+            var rig = new Rig();
+            rig.Requests.Sent(Opcodes.C2S.SmithGem, expires: false);
+            rig.Now = Timeout * 10;
+            rig.Requests.Expire();
+            CollectionAssert.IsEmpty(rig.TimedOut);
+            Assert.AreEqual(1, rig.Requests.Count);
+            // Yêu cầu thường gửi sau vẫn có hạn của nó; cái không hạn vẫn chờ.
+            rig.Requests.Sent(Opcodes.C2S.SmithUpgrade);
+            rig.Now += Timeout;
+            rig.Requests.Expire();
+            Assert.AreEqual(1, rig.Requests.Count);
+            Assert.IsTrue(rig.Requests.IsWaiting(Opcodes.C2S.SmithGem));
+            Assert.IsTrue(rig.Requests.Answered());
+            Assert.AreEqual(0, rig.Requests.Count);
+        }
+
+        [Test]
         public void A_notice_never_ends_the_wait()
         {
             var rig = new Rig();

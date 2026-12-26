@@ -9,17 +9,20 @@ use crate::action::{CommonError, GameError};
 use crate::data::{Catalog, EquipDef};
 use crate::rng::Rng;
 
-/// Một dòng chỉ số của món: phần gốc (đã nhân phẩm chất) và phần cường hoá cộng thêm.
+/// Một dòng chỉ số của món: phần gốc (đã nhân phẩm chất), phần cường hoá cộng thêm và phần bảo thạch + % sao
+/// ([`item_lines`], docs/rules/smith.md#bảo-thạch).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Line {
     pub stat: Stat,
     pub base: u32,
     pub plus: u32,
+    /// Bảo thạch đã khảm và phần % sao (của gốc, +N, đá, dòng món); 0 ở [`lines`].
+    pub gem: u32,
 }
 
 impl Line {
     pub fn total(&self) -> u32 {
-        self.base.saturating_add(self.plus)
+        self.base.saturating_add(self.plus).saturating_add(self.gem)
     }
 }
 
@@ -179,6 +182,7 @@ pub fn wing_lines(w: &WingRules, item_id: u32, roll: u64, plus: u8) -> Vec<Line>
                     base.min(r.cap)
                 },
                 plus: 0,
+                gem: 0,
             },
             r.cap,
         ));
@@ -403,6 +407,7 @@ pub fn lines(cat: &Catalog, item_id: u32, roll: u64, quality: u8, plus: u8) -> V
                 stat,
                 base,
                 plus: 0,
+                gem: 0,
             })
             .collect();
         out.extend(crate::smith::spirit_lines(cat, item_id, roll_seed(roll)));
@@ -418,8 +423,48 @@ pub fn lines(cat: &Catalog, item_id: u32, roll: u64, quality: u8, plus: u8) -> V
             stat,
             base,
             plus: plus_add(cat, t, stat, base, plus, quality),
+            gem: 0,
         })
         .collect()
+}
+
+/// Mọi dòng của một món có lỗ, đá, sao (docs/rules/smith.md#bảo-thạch): [`lines`], thêm chỉ số đá (gộp vào dòng cùng
+/// chỉ số, không có thì thêm dòng), rồi nhân `(100 + % sao) / 100` cả dòng, làm tròn xuống. Phần đá và phần sao nằm ở
+/// `gem`. Kích hệ, thưởng đúng hệ không tính ở đây.
+pub fn item_lines(
+    cat: &Catalog,
+    item_id: u32,
+    roll: u64,
+    quality: u8,
+    plus: u8,
+    gems: &crate::model::Gems,
+) -> Vec<Line> {
+    let mut out = lines(cat, item_id, roll, quality, plus);
+    // Món không có dòng gốc vẫn được cộng đá (thêm dòng); chỉ món không phải trang bị mới bỏ qua.
+    let gear = cat.item(item_id).is_some_and(|i| i.equip.is_some());
+    if gems.is_none() || !gear {
+        return out;
+    }
+    for (stat, v) in crate::smith::gem_lines(cat, gems) {
+        match out.iter_mut().find(|l| l.stat == stat) {
+            Some(l) => l.gem = l.gem.saturating_add(v),
+            None => out.push(Line {
+                stat,
+                base: 0,
+                plus: 0,
+                gem: v,
+            }),
+        }
+    }
+    let pct = cat.smith.gem().star_percent(gems.stars) as u64;
+    if pct > 0 {
+        for l in &mut out {
+            let t = l.total() as u64;
+            let up = (t * (100 + pct) / 100 - t).min(u32::MAX as u64) as u32;
+            l.gem = l.gem.saturating_add(up);
+        }
+    }
+    out
 }
 
 /// Ô của chỉ số `s` trong `eq` (để ghi), như [`value`] để đọc.
@@ -500,6 +545,7 @@ pub fn match_bonus(lines: &[Line], pct: u32) -> Vec<Line> {
             stat: l.stat,
             base: ((l.total() as u64 * pct as u64 + 50) / 100) as u32,
             plus: 0,
+            gem: 0,
         })
         .filter(|l| l.base > 0)
         .collect()
@@ -683,14 +729,14 @@ pub fn detail(
     place: u8,
     slot: u8,
 ) -> Result<Detail, GameError> {
-    let (item_id, quality, plus, element, roll) = match place {
+    let (item_id, quality, plus, element, roll, gems) = match place {
         WORN => p
             .equipment
             .iter()
             .find(|e| e.slot == slot)
-            .map(|e| (e.item_id, e.quality, e.plus, e.element, e.roll)),
+            .map(|e| (e.item_id, e.quality, e.plus, e.element, e.roll, e.gems)),
         _ => crate::items::at(if place == STASH { &p.stash } else { &p.bag }, slot)
-            .map(|b| (b.item_id, b.quality, b.plus, b.element, b.roll)),
+            .map(|b| (b.item_id, b.quality, b.plus, b.element, b.roll, b.gems)),
     }
     .ok_or(CommonError::SlotEmpty)?;
     let tier = cat
@@ -705,7 +751,7 @@ pub fn detail(
         plus,
         element,
         tier,
-        lines: lines(cat, item_id, roll, quality, plus),
+        lines: item_lines(cat, item_id, roll, quality, plus, &gems),
     })
 }
 
@@ -731,7 +777,7 @@ pub fn upgrade_preview(cat: &Catalog, p: &crate::model::Player, slot: u8) -> Opt
         plus,
         element: b.element,
         tier: tier(cat, eq),
-        lines: lines(cat, b.item_id, b.roll, b.quality, plus),
+        lines: item_lines(cat, b.item_id, b.roll, b.quality, plus, &b.gems),
     })
 }
 

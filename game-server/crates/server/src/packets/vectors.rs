@@ -749,6 +749,59 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             smith_client::smith_slots(true, &[6, 12]),
         ),
         (
+            "c2s",
+            "SmithGem(inlay)",
+            c2s::SMITH_GEM,
+            smith_client::smith_gem(None, 13, 7, Some(4), Some(9), None, (0, false), &[]),
+        ),
+        (
+            "c2s",
+            "SmithGem(drill)",
+            c2s::SMITH_GEM,
+            smith_client::smith_gem(Some((10_000, 0, 100, vec![(910, 0, 1)])), 11, 8, Some(4), None, None, (0, false), &[(10, 2), (11, 1)]),
+        ),
+        (
+            "c2s",
+            "SmithGem(craft)",
+            c2s::SMITH_GEM,
+            smith_client::smith_gem(Some((30_000, 0, 100, vec![(406, 0, 4600), (413, 0, 2300)])), 15, 9, None, None, None, (3, true), &[]),
+        ),
+        (
+            "s2c",
+            "GemRules",
+            s2c::GEM_RULES,
+            super::smith::gem_rules_body(&cat),
+        ),
+        (
+            "s2c",
+            "SmithQuote(gem)",
+            s2c::SMITH_QUOTE,
+            quote_body(
+                &cat,
+                Job::Inlay,
+                &Quote {
+                    ready: true,
+                    text: "Khảm Bảo Thạch Tấn Công cấp 3 vào lỗ 1".into(),
+                    rate: 100,
+                    fee: 15_000,
+                    fee_currency: Currency::Xu,
+                    kim: 0,
+                    preview: vec![Grant {
+                        plus: 3,
+                        locked: true,
+                        gems: game_core::model::Gems {
+                            holes: 2,
+                            stars: 1,
+                            sockets: [0x53, 0, 0, 0, 0, 0],
+                        },
+                        ..Grant::new(6, 1)
+                    }],
+                    choices: Vec::new(),
+                },
+                Some((7, &[(0x0102_0304, 3, 1)])),
+            ),
+        ),
+        (
             "s2c",
             "SmithCharmLimits",
             s2c::SMITH_CHARM_LIMITS,
@@ -758,7 +811,7 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             "s2c",
             "SmithQuote",
             s2c::SMITH_QUOTE,
-            quote_body(&cat, Job::Upgrade, &smith_quote()),
+            quote_body(&cat, Job::Upgrade, &smith_quote(), None),
         ),
         (
             "s2c",
@@ -777,6 +830,7 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
                     preview: Vec::new(),
                     choices: vec!["9% sức tấn công (về +3)".into(), "6% kinh nghiệm (về +2)".into()],
                 },
+                None,
             ),
         ),
         (
@@ -799,6 +853,7 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
                     }],
                     choices: Vec::new(),
                 },
+                None,
             ),
         ),
         (
@@ -820,7 +875,8 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
                         plus: 3,
                         element: 1,
                         quality: 2,
-                        roll: 0, term: Default::default(), }],
+                        roll: 0, term: Default::default(),
+                        gems: Default::default(), }],
                     log: game_core::history::Action::new(game_core::history::ActionKind::Upgrade, 0),
                 },
             ),
@@ -865,11 +921,13 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
                             stat: Stat::Attack,
                             base: 25,
                             plus: 12,
+                            gem: 0,
                         },
                         Line {
                             stat: Stat::Crit,
                             base: 2,
                             plus: 1,
+                            gem: 0,
                         },
                     ],
                 },

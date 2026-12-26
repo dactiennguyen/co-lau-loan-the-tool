@@ -62,6 +62,9 @@ export const GAME = {
   /** Số cường hoá (+N), Khai Linh. */
   plus: '#4ADE80',
   spirit: '#F0ABFC',
+  /** Bảo thạch trên món (lỗ, viên đá, phần đá + sao của dòng chỉ số) và sao. */
+  gem: '#67E8F9',
+  star: '#FCD34D',
   /** Danh vọng, danh hiệu Đấu Trường. */
   fame: '#FCD34D',
   title: '#FDA4AF',

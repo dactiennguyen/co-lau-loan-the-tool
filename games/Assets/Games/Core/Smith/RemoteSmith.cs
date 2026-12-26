@@ -37,6 +37,12 @@ namespace Games.Core.Smith
         /// </summary>
         bool RefusalShown { get; }
 
+        /// <summary>
+        /// Opcode c2s của yêu cầu mà <see cref="Refused"/> đang báo: 0 khi mất kết nối (mọi yêu cầu đang chờ đã bỏ), −1 khi không biết (server
+        /// cũ đoán bằng Notice, Offline). Đọc trong lúc nghe Refused.
+        /// </summary>
+        int RefusedOpcode { get; }
+
         /// <summary>Số yêu cầu đã gửi chưa có trả lời (đọc trong lúc nghe báo giá: không tính báo giá đang tới). Nguồn giả trả lời ngay: luôn 0.</summary>
         int Pending { get; }
 
@@ -46,7 +52,8 @@ namespace Games.Core.Smith
 
     /// <summary>
     /// Pháp sư của chế độ Online (bước 6 của docs/remake/client-server-plan.md): gửi SmithUpgrade/Fuse/Split/Transmute/Reelement/RingMerge/
-    /// Spirit/Charm/GearWash (110–113, 116–119, 124), nhận SmithQuote 110, SmithResult 111, SmithCharmLimits 112, UpgradePreview 151.
+    /// Spirit/Charm/GearWash/Gem (110–113, 116–119, 124, 125), nhận SmithQuote 110, SmithResult 111, SmithCharmLimits 112, GemRules 113,
+    /// UpgradePreview 151.
     /// Một yêu cầu chờ tới khi SmithQuote / SmithResult của nó về, server báo Refused đúng opcode (lời là Notice ngay trước), quá
     /// <see cref="CraftSpec.AnswerWait"/> giây không có gì về (đếm bằng <see cref="Tick"/>), hay mất kết nối (<see cref="PendingRequests"/>).
     /// Notice tới lúc đang chờ không phải lời từ chối: Notice cũng tới vì việc khác (thư thưởng boss, Hiệu triệu của sứ quân, Đấu Trường),
@@ -74,19 +81,23 @@ namespace Games.Core.Smith
             _send = send ?? throw new ArgumentNullException(nameof(send));
             _protocol = protocol ?? (() => Opcodes.ProtocolVersion);
             _requests = new PendingRequests(r, () => _time, CraftSpec.AnswerWait);
-            _requests.Refused += (_, text) => Refuse(text, true);
-            _requests.TimedOut += _ => Refuse(CraftSpec.NoAnswer, false);
+            _requests.Refused += (op, text) => Refuse(text, true, op);
+            _requests.TimedOut += op => Refuse(CraftSpec.NoAnswer, false, op);
             r.On(Opcodes.S2C.SmithQuote, f =>
             {
-                Answered();
-                Quoted?.Invoke(SmithMessages.Quote(f.Payload));
+                SmithQuote q = SmithMessages.Quote(f.Payload);
+                Answered(q.Job);
+                Quoted?.Invoke(q);
             });
             r.On(Opcodes.S2C.SmithResult, f =>
             {
-                Answered();
-                Finished?.Invoke(SmithMessages.Result(f.Payload));
+                SmithResult d = SmithMessages.Result(f.Payload);
+                Answered(d.Job);
+                Finished?.Invoke(d);
             });
             r.On(Opcodes.S2C.SmithCharmLimits, f => CharmLimits = SmithMessages.CharmLimits(f.Payload));
+            // Luật số bảo thạch: nơi chung cho bàn Pháp sư và bảng chi tiết món (GemSpec.Rules); không thuộc yêu cầu đang chờ nào.
+            r.On(Opcodes.S2C.GemRules, f => GemSpec.Rules = SmithMessages.GemRules(f.Payload));
             r.On(Opcodes.S2C.UpgradePreview, f => Previewed?.Invoke(SmithMessages.Preview(f.Payload)));
             r.On(Opcodes.S2C.Notice, f =>
             {
@@ -106,18 +117,26 @@ namespace Games.Core.Smith
 
         public bool RefusalShown { get; private set; } = true;
 
+        public int RefusedOpcode { get; private set; } = -1;
+
         /// <summary>Server của kết nối này báo từ chối bằng gói Refused.</summary>
         bool Explicit => _protocol() >= Opcodes.RefusedProtocol;
 
-        /// <summary>SmithQuote / SmithResult về: yêu cầu cũ nhất đang chờ có trả lời (server trả lời theo thứ tự gửi).</summary>
-        void Answered()
+        /// <summary>
+        /// SmithQuote / SmithResult của việc <paramref name="job"/> về: yêu cầu cũ nhất đang chờ của opcode gửi việc đó có trả lời. Không lấy
+        /// yêu cầu cũ nhất bất kỳ: trả lời trễ của một yêu cầu đã quá hạn (đã bỏ khỏi hàng) không được lấy mất chỗ của yêu cầu khác, nhất là
+        /// việc Bảo thạch không bao giờ quá hạn (Refused của nó không còn gì để khớp, hộp bận kẹt). Server cũ: đếm như trước.
+        /// </summary>
+        void Answered(SmithJob job)
         {
-            if (!_requests.Answered()) _old.Answered();
+            if (Explicit) _requests.Answered(SmithRequest.OpcodeOf(job));
+            else _old.Answered();
         }
 
-        void Refuse(string text, bool shown)
+        void Refuse(string text, bool shown, int opcode)
         {
             RefusalShown = shown;
+            RefusedOpcode = opcode;
             Refused?.Invoke(text);
         }
 
@@ -127,7 +146,9 @@ namespace Games.Core.Smith
             if (request.Opcode < 0) return false;
             if (!_send(request.Opcode, SmithMessages.Request(request))) return false;
             _dropped = false;
-            if (Explicit) _requests.Sent(request.Opcode);
+            // SmithGem (việc Bảo thạch) không quá hạn khi còn kết nối: server luôn trả lời theo thứ tự (báo giá, kết quả hay Refused; sai bố cục
+            // thì cắt kết nối), nên không có trả lời trễ bị gán cho yêu cầu sau hay áp vào món người chơi đã đổi.
+            if (Explicit) _requests.Sent(request.Opcode, request.Opcode != Opcodes.C2S.SmithGem);
             else _old.Sent();
             return true;
         }
@@ -139,11 +160,11 @@ namespace Games.Core.Smith
             {
                 // Lời đã có màn nối lại / Đăng nhập báo: cửa sổ đang mở chỉ nhả hộp bận.
                 _dropped = false;
-                Refuse(CraftSpec.Lost, true);
+                Refuse(CraftSpec.Lost, true, 0);
             }
             _requests.Expire();
             string? text = _old.Tick(dt);
-            if (text != null) Refuse(text, true);
+            if (text != null) Refuse(text, true, -1);
         }
 
         /// <summary>
@@ -155,6 +176,7 @@ namespace Games.Core.Smith
             _dropped = _requests.Clear() > 0;
             _old.Reset();
             CharmLimits = null;
+            GemSpec.Rules = GemRules.Default();
         }
 
         /// <summary>

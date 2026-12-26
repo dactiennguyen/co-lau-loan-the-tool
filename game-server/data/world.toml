@@ -1122,6 +1122,147 @@ item = 832
 cost = 1
 item = 831
 
+# Bảo thạch (docs/rules/smith.md#bảo-thạch, docs/remake/bao-thach-impl.md mục 1–2): project đặt 25/12, chủ game duyệt.
+# stats: 10 dòng theo loại 1..10 (Cường Lực, Thân Pháp, Nội Lực, Thể Lực, Tấn Công, Phòng Thủ, Sinh Lực, Chí Mạng, Né Tránh,
+# Chính Xác), mỗi dòng max_level số. craft, inlay_fee, unsocket_kim: theo cấp đá. holes: lỗ 1..6. stars: sao 1..10 (pct: %
+# chỉ số món sao đó cộng). fuse_rates: % Dung hợp 2, 3, 4 viên.
+[smith.gem]
+allow_same_kind = true
+craft_weights = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+fuse_rates = [50, 75, 100]
+inlay_fee = [2000, 5000, 15000, 40000, 100000, 250000]
+max_level = 6
+stats = [
+    [1, 2, 4, 6, 9, 12],
+    [1, 2, 4, 6, 9, 12],
+    [1, 2, 4, 6, 9, 12],
+    [1, 2, 4, 6, 9, 12],
+    [2, 4, 6, 9, 13, 18],
+    [2, 4, 6, 9, 13, 18],
+    [20, 40, 70, 110, 160, 220],
+    [1, 1, 2, 3, 4, 6],
+    [1, 1, 2, 3, 4, 6],
+    [1, 1, 2, 3, 4, 6],
+]
+unsocket_kim = [1, 2, 3, 4, 5, 6]
+
+[[smith.gem.craft]]
+blood = 1
+fee = 5000
+gold = 1
+
+[[smith.gem.craft]]
+blood = 4
+fee = 20000
+gold = 4
+
+[[smith.gem.craft]]
+blood = 16
+fee = 60000
+gold = 16
+
+[[smith.gem.craft]]
+blood = 64
+fee = 200000
+gold = 64
+
+[[smith.gem.craft]]
+blood = 256
+fee = 600000
+gold = 256
+
+[[smith.gem.craft]]
+blood = 1024
+fee = 1500000
+gold = 1024
+
+[[smith.gem.holes]]
+count = 1
+fee = 10000
+item = 910
+
+[[smith.gem.holes]]
+count = 2
+fee = 30000
+item = 910
+
+[[smith.gem.holes]]
+count = 3
+fee = 60000
+item = 910
+
+[[smith.gem.holes]]
+count = 4
+fee = 120000
+item = 910
+
+[[smith.gem.holes]]
+count = 5
+fee = 250000
+item = 910
+
+[[smith.gem.holes]]
+count = 1
+fee = 500000
+item = 911
+
+[smith.gem.items]
+blood = 10
+gem_first = 900
+gold = 9
+hammer = 910
+hammer_top = 911
+star_stone = 912
+
+[[smith.gem.stars]]
+count = 1
+fee = 10000
+pct = 1
+
+[[smith.gem.stars]]
+count = 1
+fee = 20000
+pct = 1
+
+[[smith.gem.stars]]
+count = 2
+fee = 40000
+pct = 1
+
+[[smith.gem.stars]]
+count = 2
+fee = 60000
+pct = 1
+
+[[smith.gem.stars]]
+count = 3
+fee = 90000
+pct = 1
+
+[[smith.gem.stars]]
+count = 3
+fee = 130000
+pct = 1
+
+[[smith.gem.stars]]
+count = 4
+fee = 180000
+pct = 1
+
+[[smith.gem.stars]]
+count = 5
+fee = 250000
+pct = 1
+
+[[smith.gem.stars]]
+count = 6
+fee = 350000
+pct = 1
+
+[[smith.gem.stars]]
+count = 8
+fee = 500000
+pct = 1
 [[smith.linh_chau]]
 element = 1
 item = 18
@@ -8843,6 +8984,20 @@ label = "Tẩy Linh"
 label = "Phóng sinh"
 [[npc.menu.menu]]
 label = "Tẩy cánh, cải trang"
+# Của bản làm lại (docs/rules/smith.md#bảo-thạch): chữ khớp ServerTextSpec của app.
+[[npc.menu]]
+label = "Bảo thạch"
+text = "Cậu muốn ta giúp việc gì."
+[[npc.menu.menu]]
+label = "Đục lỗ"
+[[npc.menu.menu]]
+label = "Khảm bảo thạch"
+[[npc.menu.menu]]
+label = "Nâng sao"
+[[npc.menu.menu]]
+label = "Chế Tạo Bảo Thạch"
+[[npc.menu.menu]]
+label = "Dung hợp bảo thạch"
 
 [[npc]]
 id = 104
@@ -23997,6 +24152,24 @@ lock_rate = 10000
 price = 10
 slot = 581
 
+[[shop.rows]]
+item = 910
+lock_rate = 10000
+price = 5
+slot = 586
+
+[[shop.rows]]
+item = 911
+lock_rate = 10000
+price = 100
+slot = 587
+
+[[shop.rows]]
+item = 912
+lock_rate = 10000
+price = 10
+slot = 588
+
 [[shop]]
 currency = 0
 id = 1
@@ -25882,6 +26055,71 @@ id = 842
 name = "Cánh Điệp Vương"
 equip = { slot = "wing", level = 51, graphic = 130600, durability = 300, hammers = 5 }
 
+# Bảo thạch (docs/rules/smith.md#bảo-thạch): đá rời 900–909 theo loại 1..10, cấp ở plus; búa, Đá Tăng Sao. Không bán NPC như Kim Thạch.
+[[item]]
+id = 900
+name = "Bảo Thạch Cường Lực"
+stack = 999
+
+[[item]]
+id = 901
+name = "Bảo Thạch Thân Pháp"
+stack = 999
+
+[[item]]
+id = 902
+name = "Bảo Thạch Nội Lực"
+stack = 999
+
+[[item]]
+id = 903
+name = "Bảo Thạch Thể Lực"
+stack = 999
+
+[[item]]
+id = 904
+name = "Bảo Thạch Tấn Công"
+stack = 999
+
+[[item]]
+id = 905
+name = "Bảo Thạch Phòng Thủ"
+stack = 999
+
+[[item]]
+id = 906
+name = "Bảo Thạch Sinh Lực"
+stack = 999
+
+[[item]]
+id = 907
+name = "Bảo Thạch Chí Mạng"
+stack = 999
+
+[[item]]
+id = 908
+name = "Bảo Thạch Né Tránh"
+stack = 999
+
+[[item]]
+id = 909
+name = "Bảo Thạch Chính Xác"
+stack = 999
+
+[[item]]
+id = 910
+name = "Búa Đục Lỗ"
+stack = 999
+
+[[item]]
+id = 911
+name = "Búa Đục Lỗ Đặc Biệt"
+stack = 999
+
+[[item]]
+id = 912
+name = "Đá Tăng Sao"
+stack = 999
 [[item]]
 id = 399
 name = "Huyết Châu"

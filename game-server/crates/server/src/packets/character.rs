@@ -63,11 +63,11 @@ pub(crate) fn traits(w: Writer, locked: bool, plus: u8, element: u8, quality: u8
     w.u8(locked as u8).u8(plus).u8(element).u8(quality)
 }
 
-/// Thuộc tính món rồi chỉ số món ([`stat_lines`]): đuôi chung của bản ghi món trong Bag, BagSlots, Equipment,
+/// Thuộc tính món rồi đuôi đá và chỉ số món ([`stat_lines`]): đuôi chung của bản ghi món trong Bag, BagSlots, Equipment,
 /// SmithQuote, SmithResult.
 pub(crate) fn traits_and_stats(cat: &Catalog, w: Writer, g: &Grant) -> Writer {
     let w = traits(w, g.locked, g.plus, g.element, g.quality);
-    stat_lines(cat, w, g.item_id, g.roll, g.quality, g.plus)
+    stat_lines(cat, w, g.item_id, g.roll, g.quality, g.plus, &g.gems)
 }
 
 pub(crate) fn equipment_body(cat: &Catalog, p: &Player) -> Vec<u8> {
@@ -76,7 +76,7 @@ pub(crate) fn equipment_body(cat: &Catalog, p: &Player) -> Vec<u8> {
         .fold(Writer::new().u8(p.equipment.len() as u8), |w, e| {
             let w = w.u8(e.slot).u32(e.item_id).str(&cat.item_name(e.item_id));
             let w = traits(w, e.locked, e.plus, e.element, e.quality);
-            stat_lines(cat, w, e.item_id, e.roll, e.quality, e.plus)
+            stat_lines(cat, w, e.item_id, e.roll, e.quality, e.plus, &e.gems)
         })
         .into_bytes()
 }
@@ -127,7 +127,7 @@ pub(crate) fn bag_item(cat: &Catalog, w: Writer, it: &BagItem) -> Writer {
         .str(&cat.item_name(it.item_id))
         .u16(it.qty);
     let w = traits(w, it.locked, it.plus, it.element, it.quality);
-    stat_lines(cat, w, it.item_id, it.roll, it.quality, it.plus)
+    stat_lines(cat, w, it.item_id, it.roll, it.quality, it.plus, &it.gems)
 }
 
 /// Đổi tới bấy nhiêu ô thì gửi BagSlots, nhiều hơn thì gửi lại cả túi.
@@ -225,7 +225,7 @@ pub(crate) fn costume_body(p: &Player) -> Vec<u8> {
 
 pub mod client {
     use super::*;
-    use crate::packets::gear::client::read_stat_lines;
+    use crate::packets::gear::client::{read_gem_tail, read_lines};
 
     /// Các trường không có trong khối để 0 hoặc trống.
     pub(crate) fn read_character(rd: &mut Reader) -> Option<Character> {
@@ -331,6 +331,8 @@ pub mod client {
         pub plus: u8,
         pub element: u8,
         pub quality: u8,
+        /// Đuôi đá (giao thức 21): lỗ, sao, đá đã khảm.
+        pub gems: game_core::model::Gems,
         /// `(mã chỉ số it0, tổng)` của khối chỉ số món.
         pub stats: Vec<(u8, u32)>,
     }
@@ -345,7 +347,8 @@ pub mod client {
             plus: rd.u8()?,
             element: rd.u8()?,
             quality: rd.u8()?,
-            stats: read_stat_lines(rd)?,
+            gems: read_gem_tail(rd)?,
+            stats: read_lines(rd)?,
         })
     }
 
@@ -476,7 +479,8 @@ pub mod client {
                 plus: rd.u8()?,
                 element: rd.u8()?,
                 quality: rd.u8()?,
-                stats: read_stat_lines(rd)?,
+                gems: read_gem_tail(rd)?,
+                stats: read_lines(rd)?,
             })
         })?;
         rd.done().then_some(v)

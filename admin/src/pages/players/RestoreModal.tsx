@@ -9,6 +9,8 @@ import { formatCount, formatTime } from '@/lib/format'
 import { ELEMENTS, LIMITS, QUALITY_COLORS, QUALITY_NAMES, itemName } from '@/lib/constants'
 import { BRAND } from '@/theme'
 import type { Restored, RestoreResult, RestoreSource } from '@/types/alerts'
+import { plusText } from '@/lib/gems'
+import { ItemGemTags } from '@/components/GameCells'
 
 /** Dòng lịch sử cần hoàn: nguồn, mã dòng, câu tả ngắn cho tiêu đề hộp. */
 export interface RestoreTarget {
@@ -59,7 +61,7 @@ function Preview({ p }: { p: RestoreResult }) {
               <Space key={i} size={6} wrap>
                 <span>
                   {itemName(it.item, it.name)}
-                  {it.plus ? ` +${it.plus}` : ''} ×{formatCount(it.qty)}
+                  {plusText(it.item, it.plus)} ×{formatCount(it.qty)}
                 </span>
                 {it.quality > 0 && <Tag color={QUALITY_COLORS[it.quality]}>{QUALITY_NAMES[it.quality]}</Tag>}
                 {it.element > 0 && <Tag>{ELEMENTS[it.element]?.label ?? `hệ ${it.element}`}</Tag>}
@@ -69,6 +71,7 @@ function Preview({ p }: { p: RestoreResult }) {
                   </Typography.Text>
                 )}
                 {it.roll > 0 && <Typography.Text type="secondary">mã bốc {it.roll}</Typography.Text>}
+                <ItemGemTags it={it} />
               </Space>
             ))}
           </Space>

@@ -5,6 +5,7 @@ import type { Item } from '@/types'
 import { ELEMENTS, EQUIP_SLOTS, QUALITY_NAMES, SPIRIT_LEVEL_MAX } from '@/lib/constants'
 import { formatCount, formatTime } from '@/lib/format'
 import { termText } from '@/lib/term'
+import { gemShortName, holeList, holesText, plusText, starsText } from '@/lib/gems'
 import { BRAND, GAME, tint } from '@/theme'
 
 /** Thẻ màu theo một tông của theme: chữ màu, nền và viền mờ cùng màu (chữ đạt AA trên nền thẻ). */
@@ -49,7 +50,42 @@ export function QualityTag({ quality, name }: { quality: number; name?: string }
   return <ToneTag tone={qualityColor(quality)}>{name || QUALITY_NAMES[quality] || `Phẩm chất ${quality}`}</ToneTag>
 }
 
-/** Tên món tô theo phẩm chất như trong game, kèm +cường hoá, số lượng, thẻ phẩm chất (cả Thường) và Khai Linh. */
+/** Thẻ sao, lỗ và từng viên bảo thạch đã khảm của món (docs/rules/smith.md#bảo-thạch); món chưa đục lỗ, chưa có sao thì không có gì. */
+export function ItemGemTags({ it }: { it: Pick<Item, 'holes' | 'stars' | 'gems'> }) {
+  const stars = starsText(it)
+  const holes = holesText(it)
+  if (!stars && !holes) return null
+  const list = holeList(it)
+  return (
+    <Space size={4} wrap>
+      {stars && (
+        <ToneTag tone={GAME.star} title={`${it.stars} sao: mọi dòng chỉ số của món cộng thêm % theo bảng Nâng sao (Pháp sư › Bảo thạch)`}>
+          {stars}
+        </ToneTag>
+      )}
+      {holes && (
+        <Tooltip
+          title={list.map((g, h) => (
+            <div key={h}>
+              Lỗ {h + 1}: {g ? `${g.kindName} cấp ${g.level} (+${formatCount(g.value)} ${g.stat})` : 'trống'}
+            </div>
+          ))}
+        >
+          <span>
+            <ToneTag tone={GAME.gem}>{holes}</ToneTag>
+          </span>
+        </Tooltip>
+      )}
+      {(it.gems ?? []).map((g) => (
+        <ToneTag key={g.hole} tone={GAME.gem} title={`Lỗ ${g.hole + 1}: ${g.kindName} cấp ${g.level}, +${formatCount(g.value)} ${g.stat} (chưa tính % sao)`}>
+          ◆ {gemShortName(g)}
+        </ToneTag>
+      ))}
+    </Space>
+  )
+}
+
+/** Tên món tô theo phẩm chất như trong game, kèm +cường hoá (cấp của bảo thạch rời), số lượng, thẻ phẩm chất (cả Thường), Khai Linh, sao, lỗ, bảo thạch. */
 export function ItemNameCell({ it }: { it: Item }) {
   const term = termText(it.term, formatTime)
   const equip = it.equipSlot != null
@@ -57,7 +93,7 @@ export function ItemNameCell({ it }: { it: Item }) {
     <Space size={4} wrap>
       <Typography.Text strong style={{ color: qualityColor(it.quality) }}>
         {it.name}
-        {it.plus ? ` +${it.plus}` : ''}
+        {plusText(it.itemId, it.plus)}
       </Typography.Text>
       {it.qty > 1 && <Typography.Text type="secondary">×{formatCount(it.qty)}</Typography.Text>}
       {(equip || it.quality > 0) && <QualityTag quality={it.quality} name={it.qualityName} />}
@@ -71,6 +107,7 @@ export function ItemNameCell({ it }: { it: Item }) {
           {term}
         </ToneTag>
       )}
+      <ItemGemTags it={it} />
     </Space>
   )
 }
@@ -130,6 +167,11 @@ export function ItemLinesCell({ it }: { it: Item }) {
             <span style={{ color: statColor(l.stat) }}>{l.stat}</span> {formatCount(l.base)}
             {l.pct ? '%' : ''}
             {l.plus ? <span style={{ color: GAME.plus }}> +{formatCount(l.plus)}</span> : null}
+            {l.gem ? (
+              <span style={{ color: GAME.gem }} title="Phần bảo thạch và % sao">
+                {' '}+{formatCount(l.gem)}
+              </span>
+            ) : null}
           </span>
         )
         return l.spirit ? (

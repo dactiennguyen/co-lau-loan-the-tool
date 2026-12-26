@@ -47,7 +47,8 @@ pub fn plus_stat(v: u32, plus: u8) -> u32 {
     scaled.max(v as u64 + n).min(u32::MAX as u64) as u32
 }
 
-/// Tổng chỉ số đồ đang mặc (món hỏng không tính), kèm thưởng "Đúng hệ nhân vật" của từng món. Thú cưng, cánh không có thưởng
+/// Tổng chỉ số đồ đang mặc (món hỏng không tính, gồm bảo thạch và % sao: `gear::item_lines`), kèm thưởng "Đúng hệ nhân
+/// vật" của từng món. Thú cưng, cánh không có thưởng
 /// này: dòng % của thú tính đúng số hiện trên món (project đặt, docs/rules/smith.md#linh-thú).
 fn gear(cat: &Catalog, p: &Player) -> EquipDef {
     let mut g = EquipDef::default();
@@ -55,13 +56,17 @@ fn gear(cat: &Catalog, p: &Player) -> EquipDef {
         if crate::items::broken(cat, e.item_id, e.durability) || e.term.ended() {
             continue;
         }
-        let lines = crate::gear::lines(cat, e.item_id, e.roll, e.quality, e.plus);
-        crate::gear::add_into(&mut g, &lines);
+        crate::gear::add_into(
+            &mut g,
+            &crate::gear::item_lines(cat, e.item_id, e.roll, e.quality, e.plus, &e.gems),
+        );
         let pct = crate::gear::element_match_percent(cat, e.quality);
         if pct > 0
             && e.element == p.character.element
             && crate::gear::has_element_part(cat, e.item_id)
         {
+            // Đúng hệ tính trên gốc + +N, không cộng đá, không nhân sao (chủ game duyệt 25/12).
+            let lines = crate::gear::lines(cat, e.item_id, e.roll, e.quality, e.plus);
             crate::gear::add_into(&mut g, &crate::gear::match_bonus(&lines, pct));
         }
     }

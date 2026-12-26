@@ -1345,6 +1345,7 @@ fn items_show_kind_slot_level_khai_linh_and_element_bonus() {
             quality: 2,
             roll: 0,
             term: Default::default(),
+            gems: Default::default(),
         });
     }
     let worn =
@@ -3344,6 +3345,7 @@ async fn history_lists_battles_and_items_and_drop_stats_match_the_table() {
         locked: None,
         balance_after: 100,
         term: Default::default(),
+        gems: Default::default(),
     };
     store
         .history_write(game_storage::HistoryBatch {

@@ -99,7 +99,7 @@ namespace Games
         static ItemStack Stack(MailItem it) => RemoteWorldSource.Stack(new ItemRow
         {
             ItemId = it.ItemId, Name = it.Name, Quantity = it.Quantity, Locked = it.Locked, Plus = it.Plus, Element = it.Element, Quality = it.Quality,
-            Stats = it.Stats,
+            Stats = it.Stats, Holes = it.Holes, Stars = it.Stars, Gems = it.Gems,
         }, null);
 
         static ItemStack Money(int itemId, ulong amount) =>
@@ -213,6 +213,7 @@ namespace Games
             ItemStack st = RemoteWorldSource.Stack(new ItemRow
             {
                 ItemId = l.ItemId, Name = l.Name, Quantity = l.Quantity, Plus = l.Plus, Element = l.Element, Quality = l.Quality, Stats = l.Stats,
+                Holes = l.Holes, Stars = l.Stars, Gems = l.Gems,
             }, null);
             ItemDef d = Cat?.Get(st.ItemId);
             return new MarketState.MarketItem
@@ -233,6 +234,9 @@ namespace Games
                 Uuid = "market-" + l.Id,
                 TimeLeft = MailMarketText.TimeLeft(l.ExpiresAt, now),
                 Stats = st.Stats,
+                Holes = st.Holes,
+                Stars = st.Stars,
+                Gems = new List<GemSocket>(st.Gems),
             };
         }
 

@@ -3648,6 +3648,19 @@ label = "Tẩy Linh"
 label = "Phóng sinh"
 [[npc.menu.menu]]
 label = "Tẩy cánh, cải trang"
+[[npc.menu]]
+label = "Bảo thạch"
+text = "Cậu muốn ta giúp việc gì."
+[[npc.menu.menu]]
+label = "Đục lỗ"
+[[npc.menu.menu]]
+label = "Khảm bảo thạch"
+[[npc.menu.menu]]
+label = "Nâng sao"
+[[npc.menu.menu]]
+label = "Chế Tạo Bảo Thạch"
+[[npc.menu.menu]]
+label = "Dung hợp bảo thạch"
 
 [[npc]]
 id = 104
@@ -19353,6 +19366,71 @@ id = 842
 name = "Cánh Điệp Vương"
 equip = { slot = "wing", level = 51, graphic = 130600, durability = 300, hammers = 5 }
 
+# Bảo thạch (docs/rules/smith.md#bảo-thạch): đá rời 900–909 theo loại 1..10, cấp ở plus; búa, Đá Tăng Sao.
+[[item]]
+id = 900
+name = "Bảo Thạch Cường Lực"
+stack = 999
+
+[[item]]
+id = 901
+name = "Bảo Thạch Thân Pháp"
+stack = 999
+
+[[item]]
+id = 902
+name = "Bảo Thạch Nội Lực"
+stack = 999
+
+[[item]]
+id = 903
+name = "Bảo Thạch Thể Lực"
+stack = 999
+
+[[item]]
+id = 904
+name = "Bảo Thạch Tấn Công"
+stack = 999
+
+[[item]]
+id = 905
+name = "Bảo Thạch Phòng Thủ"
+stack = 999
+
+[[item]]
+id = 906
+name = "Bảo Thạch Sinh Lực"
+stack = 999
+
+[[item]]
+id = 907
+name = "Bảo Thạch Chí Mạng"
+stack = 999
+
+[[item]]
+id = 908
+name = "Bảo Thạch Né Tránh"
+stack = 999
+
+[[item]]
+id = 909
+name = "Bảo Thạch Chính Xác"
+stack = 999
+
+[[item]]
+id = 910
+name = "Búa Đục Lỗ"
+stack = 999
+
+[[item]]
+id = 911
+name = "Búa Đục Lỗ Đặc Biệt"
+stack = 999
+
+[[item]]
+id = 912
+name = "Đá Tăng Sao"
+stack = 999
 [[item]]
 id = 399
 name = "Huyết Châu"

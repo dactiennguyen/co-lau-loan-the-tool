@@ -439,7 +439,7 @@ function itemColumns(slot: (it: Item) => string): TableColumnsType<Item> {
     { title: 'Loại', key: 'kind', width: 150, render: (_, it) => <ItemKindCell it={it} /> },
     // Đồ cửa hàng, nhiệm vụ, quà không có hệ; chỉ đồ rơi từ quái mới có (docs/rules/drops.md).
     { title: 'Hệ', key: 'el', width: 150, render: (_, it) => <ItemElementCell it={it} /> },
-    { title: 'Dòng chỉ số (gốc + cường hoá)', key: 'lines', render: (_, it) => <ItemLinesCell it={it} /> },
+    { title: 'Dòng chỉ số (gốc + cường hoá + bảo thạch, sao)', key: 'lines', render: (_, it) => <ItemLinesCell it={it} /> },
     {
       title: 'Độ bền',
       key: 'dur',

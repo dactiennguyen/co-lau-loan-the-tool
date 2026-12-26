@@ -1967,7 +1967,7 @@ fn smith_cases() -> Vec<(Box<dyn Msg>, &'static str)> {
         ),
         (
             Box::new(L::GearWashNow {
-                stats: StatList::new(&[Line { stat: Stat::HpPct, base: 10, plus: 8 }, Line { stat: Stat::Attack, base: 200, plus: 70 }]),
+                stats: StatList::new(&[Line { stat: Stat::HpPct, base: 10, plus: 8, gem: 0 }, Line { stat: Stat::Attack, base: 200, plus: 70, gem: 0 }]),
             }),
             "Đang có: sinh lực +18%, tấn công +270",
         ),
@@ -1984,7 +1984,7 @@ fn smith_cases() -> Vec<(Box<dyn Msg>, &'static str)> {
         (
             Box::new(D::GearWash {
                 gear: s("Cánh Quỷ +5"),
-                stats: StatList::new(&[Line { stat: Stat::HpPct, base: 10, plus: 0 }]),
+                stats: StatList::new(&[Line { stat: Stat::HpPct, base: 10, plus: 0, gem: 0 }]),
             }),
             "Tẩy thành công! Cánh Quỷ +5: sinh lực +10%",
         ),

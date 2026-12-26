@@ -177,6 +177,24 @@ namespace Games.Core.Smith
             public static string CraftRandom => L.T("smith.gem.craft_random");
             public static string Fuse => L.T("smith.gem.fuse");
             public static string FuseHint => L.T("smith.gem.fuse_hint");
+            /// <summary>"Đá và sao trên món sẽ mất." (bán, vứt, làm nguyên liệu món có đá hay sao: docs/remake/bao-thach-plan.md B7).</summary>
+            public static string LostWarning => L.T("smith.gem.lost_warning");
+
+            /// <summary>Câu hỏi <paramref name="ask"/>, thêm <see cref="LostWarning"/> ở dòng dưới khi <paramref name="loses"/>.</summary>
+            public static string WarnLoss(string ask, bool loses) => loses ? ask + "\n" + LostWarning : ask;
+
+            /// <summary>Hộp hỏi khi Bắt đầu dùng món có đá / sao làm nguyên liệu (Ghép Nhẫn).</summary>
+            public static string LostAsk => L.T("smith.gem.lost_ask");
+
+            /// <summary>Giá trong cửa sổ đổi lúc bảng chi tiết món đang che (bấm "Bắt đầu" trong bảng): không gửi, người chơi xem giá mới trước.</summary>
+            public static string PriceChanged => L.T("smith.gem.price_changed");
+
+            /// <summary>Kết quả tới sau khi hết hạn chờ, lúc cửa sổ đã sang món khác: chỉ báo lời, không đè món đang đặt.</summary>
+            public static string LateResult(string text) => L.F("smith.gem.late_result", ("text", text));
+
+            /// <summary>Bấm đồng ý Tháo khi còn một lần hỏi giá đang chờ (vd hỏi lại sau GemRules mới): chưa gửi, báo bấm lại.</summary>
+            public static string WaitQuote => L.T("smith.gem.wait_quote");
+            public static string UnsocketBusy => L.T("smith.gem.unsocket_busy");
         }
 
         /// <summary>Màu của "|n|" (<c>com.a.sqd.b[]</c>, clinit): BLACK, RED, FOREST, BLUE, ORANGE, GOLD, CYAN, WHITE (libGDX <c>Color</c>, RGB).</summary>
@@ -234,11 +252,14 @@ namespace Games.Core.Smith
             public static string GearWash => L.T("smith.window.gear_wash");
             public static string GearWashPrompt => L.T("smith.window.gear_wash_prompt");
 
-            /// <summary>Bảo thạch (docs/remake/bao-thach-plan.md): lời lúc trống chỉ hiện tạm, server trả lời theo luật đang chạy.</summary>
+            /// <summary>
+            /// Bảo thạch (docs/remake/bao-thach-plan.md): lời lúc trống chỉ hiện tạm, server trả lời theo luật đang chạy. Số admin chỉnh được
+            /// (số lỗ, số sao tối đa) lấy từ <see cref="GemSpec.Rules"/> lúc đọc; số không có trong GemRules (% mỗi sao, tỉ lệ Dung hợp) không ghi.
+            /// </summary>
             public static string Socket => L.T("smith.window.socket");
-            public static string SocketPrompt => L.T("smith.window.socket_prompt");
+            public static string SocketPrompt => L.F("smith.window.socket_prompt", ("max", GemSpec.Rules.HoleCap));
             public static string StarUp => L.T("smith.window.star_up");
-            public static string StarUpPrompt => L.T("smith.window.star_up_prompt");
+            public static string StarUpPrompt => L.F("smith.window.star_up_prompt", ("max", GemSpec.Rules.StarCap));
             public static string Inlay => L.T("smith.window.inlay");
             public static string InlayPrompt => L.T("smith.window.inlay_prompt");
             public static string GemCraft => L.T("smith.window.gem_craft");

@@ -679,7 +679,13 @@ impl Patch {
             Self::SpendEvent(x) => cat.spend_event = x.clone(),
             Self::TopupEvent(x) => cat.topup_event = x.clone(),
             Self::SnowEvent(x) => cat.snow_event = (**x).clone(),
-            Self::Smith(x) => cat.smith = (**x).clone(),
+            Self::Smith(x) => {
+                cat.smith = (**x).clone();
+                // Bản sửa lưu trước khi có Bảo thạch: giữ `[smith.gem]` của world.toml.
+                if cat.smith.gem.is_none() {
+                    cat.smith.gem = default.smith.gem.clone();
+                }
+            }
             Self::Crafts(x) => cat.crafts = x.clone(),
             Self::Welfare(x) => cat.welfare = x.clone(),
             Self::Daily(x) => cat.daily = x.clone(),

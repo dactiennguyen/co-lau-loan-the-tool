@@ -9,6 +9,7 @@ import { lookChanges, priceText } from '@/lib/profile'
 import { BRAND } from '@/theme'
 import { ElementTag } from '@/components/GameCells'
 import type { ActionItem, ActionLog, ActionResult, JournalLog, LoginLog, LoginResult } from '@/types'
+import { plusText } from '@/lib/gems'
 
 /** Mã và tên tiếng Việt của loại việc, kết quả, lý do (GET /history/labels; đổi theo server, giữ lâu). */
 export function useHistoryLabels() {
@@ -51,7 +52,7 @@ export function ItemTags({ items, empty = '—' }: { items: ActionItem[]; empty?
       {items.map((it, i) => (
         <Tag key={i} color={it.quality ? QUALITY_COLORS[it.quality] : undefined} style={{ marginInlineEnd: 0 }}>
           {itemName(it.item, it.name)}
-          {it.plus ? ` +${it.plus}` : ''} ×{formatCount(it.qty)}
+          {plusText(it.item, it.plus)} ×{formatCount(it.qty)}
         </Tag>
       ))}
     </Space>

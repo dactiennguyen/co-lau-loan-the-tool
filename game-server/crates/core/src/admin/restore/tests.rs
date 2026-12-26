@@ -12,6 +12,7 @@ fn lost(item: u32) -> Lost {
         element: Some(4),
         locked: Some(false),
         term: Term::Forever,
+        gems: Gems::NONE,
     }
 }
 
@@ -138,4 +139,28 @@ fn source_codes_and_keys() {
     assert_eq!(RestoreSource::from_code("item"), Some(RestoreSource::Item));
     assert_eq!(RestoreSource::from_code("x"), None);
     assert_eq!(RestoreSource::Action.mail_key(5), "restore:action:5");
+}
+
+#[test]
+fn a_failed_fuse_refunds_only_the_gems_really_lost() {
+    let cat = Catalog::builtin();
+    let gem = |qty: u32, locked: bool| ActionItem {
+        plus: 2,
+        locked,
+        ..ActionItem::plain(904, qty)
+    };
+    let a = Action {
+        result: ActionResult::Failed,
+        materials: vec![gem(2, true), gem(1, false)],
+        // Còn lại một viên (khoá vì có viên khoá): hoàn 2, không phải 3.
+        received: vec![gem(1, true)],
+        ..Action::new(ActionKind::GemFuse, 904)
+    };
+    let p = from_action(&cat, &a, false).unwrap();
+    let got: Vec<_> = p
+        .items
+        .iter()
+        .map(|i| (i.item_id, i.qty, i.plus, i.locked))
+        .collect();
+    assert_eq!(got, [(904, 1, 2, true), (904, 1, 2, false)]);
 }

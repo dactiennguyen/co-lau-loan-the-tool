@@ -309,16 +309,36 @@ namespace Games.UI.Screens
             }
             if (!RingBatch.CanStart(Stock(), _plan)) return;
             if (_service == null) { HudToast(RemoteWorldSource.NotConnected); return; }
+            // Chế độ Dùng nhẫn chốt theo túi lúc hiện hộp: túi đổi trong lúc hộp mở (kết quả của lần ghép trước tới) không được đổi đợt sang
+            // dùng nhẫn khác với điều hộp đã hỏi.
+            Confirm(RingBatch.EffectiveMode(Stock(), _plan));
+        }
+
+        /// <summary>Hộp xác nhận cho đợt chạy chế độ <paramref name="mode"/>; lời cảnh báo mất đá / sao khi đợt có thể ăn nhẫn đã khảm.</summary>
+        void Confirm(RingLockMode mode)
+        {
             string ask = _plan.Want > 0 ? SmithSpec.RingQuick.Confirm(_plan.From, _plan.To, _plan.Want, _rate)
                 : SmithSpec.RingQuick.ConfirmAll(_plan.From, _plan.To, _rate);
-            UiKit.Ask(_dialog.transform, ask, StartRun, null, ItemActionSpec.ConfirmYes, ItemActionSpec.ConfirmNo);
+            // Nhẫn đã khảm đá / nâng sao cũng là nguyên liệu của đợt: đá, sao mất theo (docs/remake/bao-thach-plan.md B7).
+            bool warned = RingBatch.MayEatGems(Hud.State.Items.Bag, Hud.State.Items.BagOpen, Def, _plan, mode);
+            ask = SmithSpec.Gem.WarnLoss(ask, warned);
+            UiKit.Ask(_dialog.transform, ask, () => Run(mode, warned), null, ItemActionSpec.ConfirmYes, ItemActionSpec.ConfirmNo);
         }
 
         /// <summary>Bắt đầu đợt với lựa chọn hiện tại, gửi lần đầu ngay.</summary>
-        internal void StartRun()
+        internal void StartRun() => Run(null, true);
+
+        /// <param name="mode">Chế độ Dùng nhẫn đã chốt lúc hiện hộp; null: theo túi lúc này.</param>
+        /// <param name="warned">Hộp đã cảnh báo mất đá / sao. Chưa mà túi lúc bấm đồng ý có nhẫn đã khảm sẽ bị dùng: hỏi lại kèm cảnh báo.</param>
+        void Run(RingLockMode? mode, bool warned)
         {
             if (_dialog == null || Running || _service == null) return;
-            _batch = new RingBatch(_plan, Stock());
+            if (!warned && RingBatch.MayEatGems(Hud.State.Items.Bag, Hud.State.Items.BagOpen, Def, _plan, mode))
+            {
+                Confirm(mode ?? RingBatch.EffectiveMode(Stock(), _plan));
+                return;
+            }
+            _batch = new RingBatch(_plan, Stock(), mode);
             _result = "";
             _resultBad = false;
             SendNext();
@@ -476,6 +496,9 @@ namespace Games.UI.Screens
             _orphanUntil = -1;
             return fresh;
         }
+
+        /// <summary>Cửa sổ Pháp sư đóng hay mất kết nối: kết quả còn chờ không còn ai nhận nhầm, bỏ cờ.</summary>
+        internal void ForgetOrphan() => _orphanUntil = -1;
 
         /// <summary>Gỡ nghe dịch vụ (đóng, hay gốc cửa sổ Pháp sư bị huỷ cùng cửa sổ này).</summary>
         internal void Detach()

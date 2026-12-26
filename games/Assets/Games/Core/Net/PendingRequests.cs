@@ -22,6 +22,7 @@ namespace Games.Core.Net
         {
             public int Opcode;
             public double Since;
+            public bool Expires;
         }
 
         readonly List<Waiting> _waiting = new List<Waiting>();
@@ -62,10 +63,14 @@ namespace Games.Core.Net
         public bool IsWaiting(int opcode) => IndexOf(opcode) >= 0;
 
         /// <summary>Vừa gửi được một yêu cầu <paramref name="opcode"/>: bắt đầu chờ.</summary>
-        public void Sent(int opcode)
+        /// <param name="expires">
+        /// false: không bao giờ quá hạn an toàn, chờ tới khi có trả lời, Refused hay <see cref="Clear"/> (mất kết nối). Dùng cho yêu cầu server
+        /// luôn trả lời theo thứ tự mà trả lời trễ bị gán nhầm thì nguy hiểm (việc Bảo thạch: kết quả trễ đè món đã đổi).
+        /// </param>
+        public void Sent(int opcode, bool expires = true)
         {
             if (_waiting.Count == 0) _notice = null;
-            _waiting.Add(new Waiting { Opcode = opcode, Since = _clock() });
+            _waiting.Add(new Waiting { Opcode = opcode, Since = _clock(), Expires = expires });
         }
 
         /// <summary>Gói kết quả của yêu cầu <paramref name="opcode"/> đã về: thôi chờ yêu cầu cũ nhất của opcode đó. False khi không có.</summary>
@@ -82,7 +87,7 @@ namespace Games.Core.Net
             int last = -1;
             for (int i = _waiting.Count - 1; i >= 0; i--)
             {
-                if (now - _waiting[i].Since < _timeout) continue;
+                if (!_waiting[i].Expires || now - _waiting[i].Since < _timeout) continue;
                 if (last < 0) last = _waiting[i].Opcode;
                 _waiting.RemoveAt(i);
             }

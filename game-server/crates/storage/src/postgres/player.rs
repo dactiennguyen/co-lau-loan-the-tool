@@ -11,8 +11,8 @@ use sqlx::{PgConnection, Row};
 
 use game_core::common::Date;
 use game_core::model::{
-    BagItem, Character, Daily, DailyQuest, Equipped, OwnedTitle, Player, QuestProgress, SkillLevel,
-    Term,
+    BagItem, Character, Daily, DailyQuest, Equipped, Gems, OwnedTitle, Player, QuestProgress,
+    SkillLevel, Term,
 };
 
 use super::{backend, big, character_row, int, small, welfare, CHARACTER_COLUMNS};
@@ -48,7 +48,7 @@ async fn slot_rows(
 ) -> Result<Vec<BagItem>, StoreError> {
     let table = slots.table();
     let rows = sqlx::query(&format!(
-        "SELECT slot, item_id, qty, durability, locked, plus, element, quality, roll, term
+        "SELECT slot, item_id, qty, durability, locked, plus, element, quality, roll, term, holes, stars, gems
          FROM {table} WHERE character_id = $1 ORDER BY slot"
     ))
     .bind(character_id)
@@ -68,8 +68,14 @@ async fn slot_rows(
             quality: r.get::<i16, _>("quality") as u8,
             roll: r.get::<i64, _>("roll").max(0) as u64,
             term: Term::from_code(r.get("term")),
+            gems: gems_of(&r),
         })
         .collect())
+}
+
+/// Cột `holes`, `stars`, `gems` của một dòng món (migration 0004_gems).
+pub(crate) fn gems_of(r: &sqlx::postgres::PgRow) -> Gems {
+    Gems::from_columns(r.get("holes"), r.get("stars"), r.get("gems"))
 }
 
 async fn equipment_rows(
@@ -77,7 +83,7 @@ async fn equipment_rows(
     character_id: i64,
 ) -> Result<Vec<Equipped>, StoreError> {
     let rows = sqlx::query(
-        "SELECT slot, item_id, durability, locked, plus, element, quality, roll, term
+        "SELECT slot, item_id, durability, locked, plus, element, quality, roll, term, holes, stars, gems
          FROM equipment WHERE character_id = $1 ORDER BY slot",
     )
     .bind(character_id)
@@ -96,6 +102,7 @@ async fn equipment_rows(
             quality: r.get::<i16, _>("quality") as u8,
             roll: r.get::<i64, _>("roll").max(0) as u64,
             term: Term::from_code(r.get("term")),
+            gems: gems_of(&r),
         })
         .collect())
 }
@@ -396,13 +403,16 @@ async fn save_slots(
     }
     sqlx::query(&format!(
         "INSERT INTO {table}
-             (character_id, slot, item_id, qty, durability, locked, plus, element, quality, roll, term)
+             (character_id, slot, item_id, qty, durability, locked, plus, element, quality, roll, term,
+              holes, stars, gems)
          SELECT $1, * FROM UNNEST($2::int2[], $3::int4[], $4::int4[], $5::int4[], $6::bool[],
-                                  $7::int2[], $8::int2[], $9::int2[], $10::int8[], $11::int8[])
+                                  $7::int2[], $8::int2[], $9::int2[], $10::int8[], $11::int8[],
+                                  $12::int2[], $13::int2[], $14::int8[])
          ON CONFLICT (character_id, slot) DO UPDATE SET
              item_id = EXCLUDED.item_id, qty = EXCLUDED.qty, durability = EXCLUDED.durability,
              locked = EXCLUDED.locked, plus = EXCLUDED.plus, element = EXCLUDED.element,
-             quality = EXCLUDED.quality, roll = EXCLUDED.roll, term = EXCLUDED.term"
+             quality = EXCLUDED.quality, roll = EXCLUDED.roll, term = EXCLUDED.term,
+             holes = EXCLUDED.holes, stars = EXCLUDED.stars, gems = EXCLUDED.gems"
     ))
     .bind(character_id)
     .bind(put.iter().map(|i| i.slot as i16).collect::<Vec<_>>())
@@ -415,6 +425,9 @@ async fn save_slots(
     .bind(put.iter().map(|i| i.quality as i16).collect::<Vec<_>>())
     .bind(put.iter().map(|i| i.roll as i64).collect::<Vec<_>>())
     .bind(put.iter().map(|i| i.term.code()).collect::<Vec<_>>())
+    .bind(put.iter().map(|i| i.gems.holes as i16).collect::<Vec<_>>())
+    .bind(put.iter().map(|i| i.gems.stars as i16).collect::<Vec<_>>())
+    .bind(put.iter().map(|i| i.gems.sockets_i64()).collect::<Vec<_>>())
     .execute(db)
     .await
     .map_err(backend)?;
@@ -437,13 +450,16 @@ async fn save_equipment(
     }
     sqlx::query(
         "INSERT INTO equipment
-             (character_id, slot, item_id, durability, locked, plus, element, quality, roll, term)
+             (character_id, slot, item_id, durability, locked, plus, element, quality, roll, term,
+              holes, stars, gems)
          SELECT $1, * FROM UNNEST($2::int2[], $3::int4[], $4::int4[], $5::bool[],
-                                  $6::int2[], $7::int2[], $8::int2[], $9::int8[], $10::int8[])
+                                  $6::int2[], $7::int2[], $8::int2[], $9::int8[], $10::int8[],
+                                  $11::int2[], $12::int2[], $13::int8[])
          ON CONFLICT (character_id, slot) DO UPDATE SET
              item_id = EXCLUDED.item_id, durability = EXCLUDED.durability, locked = EXCLUDED.locked,
              plus = EXCLUDED.plus, element = EXCLUDED.element, quality = EXCLUDED.quality,
-             roll = EXCLUDED.roll, term = EXCLUDED.term",
+             roll = EXCLUDED.roll, term = EXCLUDED.term,
+             holes = EXCLUDED.holes, stars = EXCLUDED.stars, gems = EXCLUDED.gems",
     )
     .bind(character_id)
     .bind(put.iter().map(|e| e.slot as i16).collect::<Vec<_>>())
@@ -455,6 +471,9 @@ async fn save_equipment(
     .bind(put.iter().map(|e| e.quality as i16).collect::<Vec<_>>())
     .bind(put.iter().map(|e| e.roll as i64).collect::<Vec<_>>())
     .bind(put.iter().map(|e| e.term.code()).collect::<Vec<_>>())
+    .bind(put.iter().map(|e| e.gems.holes as i16).collect::<Vec<_>>())
+    .bind(put.iter().map(|e| e.gems.stars as i16).collect::<Vec<_>>())
+    .bind(put.iter().map(|e| e.gems.sockets_i64()).collect::<Vec<_>>())
     .execute(db)
     .await
     .map_err(backend)?;

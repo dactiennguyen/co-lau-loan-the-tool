@@ -200,10 +200,8 @@ fn tier_one_pays_xu_and_the_gear_is_tradable() {
     assert_eq!((log.spent.xu, log.rate), (2_140, Some(100)));
     assert_eq!(
         log.materials,
-        [
-            crate::history::ActionItem::plain(598, 24),
-            crate::history::ActionItem::plain(610, 24)
-        ]
+        [free(598, 24), free(610, 24)],
+        "ghi đúng món đã lấy (không khoá)"
     );
     assert_eq!(
         log.received
@@ -351,11 +349,7 @@ fn wings_succeed_half_the_time_and_a_failure_costs_half_the_stones() {
             );
             assert_eq!(
                 log.materials,
-                [
-                    crate::history::ActionItem::plain(13, 1),
-                    crate::history::ActionItem::plain(9, 50),
-                    crate::history::ActionItem::plain(10, 50)
-                ],
+                [free(13, 1), free(9, 50), free(10, 50)],
                 "chỉ nguyên liệu mất thật"
             );
             assert!(log.received.is_empty());
@@ -1298,5 +1292,13 @@ fn tier_four_gear_gives_the_level_151_set_items_of_the_right_gender() {
             }
             assert_eq!(made, want, "{name} giới {gender}: đủ 6 bộ");
         }
+    }
+}
+
+/// Nguyên liệu không khoá đã lấy, như `craft` ghi (`ActionItem::of_bag`).
+fn free(item: u32, qty: u32) -> crate::history::ActionItem {
+    crate::history::ActionItem {
+        locked: false,
+        ..crate::history::ActionItem::plain(item, qty)
     }
 }

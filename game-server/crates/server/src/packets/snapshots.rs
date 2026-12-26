@@ -137,6 +137,7 @@ pub(super) fn player(cat: &Catalog) -> Player {
                 quality: 1,
                 roll: 0,
                 term: Default::default(),
+                gems: Default::default(),
             },
         ],
         quests,
@@ -150,6 +151,7 @@ pub(super) fn player(cat: &Catalog) -> Player {
             quality: 3,
             roll: 0,
             term: Default::default(),
+            gems: Default::default(),
         }],
         skills,
         daily: Default::default(),
@@ -187,19 +189,19 @@ fn character_info_bag_equipment_skills_quests() {
     let cat = Catalog::sample();
     let p = player(&cat);
     check("CharacterInfo", &info_body(&cat, &p, 0), "000d4b69e1babf6d204b68c3a1636801000c01020304050100000000000004d200000000000002bc000000960000008400000000000181cd0001012c00c800000003000400030002000100000002000000180000000d0000000c000000160000001b00000006000000270000001a0000000600000000000000370000000000000000000000000000000000000000000021ca0000000000002710");
-    check("Bag", &bag_body(&cat, 42, &p.bag), "2a020000000001001042c3ac6e68206dc3a175206e68e1bb8f000500000000000300000003000b4b69e1babf6d2067e1bb97000101020401010500000004");
+    check("Bag", &bag_body(&cat, 42, &p.bag), "2a020000000001001042c3ac6e68206dc3a175206e68e1bb8f0005000000000000000300000003000b4b69e1babf6d2067e1bb970001010204010000010500000004");
     // Túi vải mở thêm 12 ô: chỉ byte sức chứa đổi (0x36 = 54).
-    check("Bag54", &bag_body(&cat, 54, &p.bag), "36020000000001001042c3ac6e68206dc3a175206e68e1bb8f000500000000000300000003000b4b69e1babf6d2067e1bb97000101020401010500000004");
+    check("Bag54", &bag_body(&cat, 54, &p.bag), "36020000000001001042c3ac6e68206dc3a175206e68e1bb8f0005000000000000000300000003000b4b69e1babf6d2067e1bb970001010204010000010500000004");
     let slots = vec![(0, Some(p.bag[0])), (1, None)];
     check(
         "BagSlots",
         &bag_slots_body(&cat, &slots),
-        "02000100000001001042c3ac6e68206dc3a175206e68e1bb8f000500000000000100",
+        "02000100000001001042c3ac6e68206dc3a175206e68e1bb8f0005000000000000000100",
     );
     check(
         "Equipment",
         &equipment_body(&cat, &p),
-        "010000000003000b4b69e1babf6d2067e1bb9701010203010500000003",
+        "010000000003000b4b69e1babf6d2067e1bb97010102030000010500000003",
     );
     check("Skills", &skills_body(&cat, &p), "len:2381 head:0009000003e8001348e1bb8f612043e1baa77520546875e1baad740000000002 fnv:8634ef1d388a6b19");
     check("Quests", &quests_body(&cat, &p), "00020000000100164e67c3a07920c490e1baa77520e1bb9e204cc3a06e67002b4cc3a06d207175656e2076e1bb9b69206de1bb8d69206e67c6b0e1bb9d692074726f6e67206cc3a06e672e00000000010300234ec3b3692063687579e1bb876e2076e1bb9b69205472c6b0e1bb9f6e67204cc3a06e670000000100104368c3a06f205468e1bba32052c3a86e00000001001f42c3a16f2063c3a16f2076e1bb9b69205472c6b0e1bb9f6e67204cc3a06e67000000010000000200104769c3ba70205468e1bba32052c3a86e00345468e1bba32052c3a86e20c491616e672063e1baa76e2062c3ac6e68206dc3a1752063686f206e67c6b0e1bb9d69206cc3a06d2e0100000001040014c490e1baa1742063e1baa57020c491e1bb99203200000001001e4ec3b3692063687579e1bb876e2076e1bb9b69205468e1bba32052c3a86e000000010027c490c6b06120352042c3ac6e68206dc3a175206e68e1bb8f2063686f205468e1bba32052c3a86e00000005001f42c3a16f2063c3a16f2076e1bb9b69205472c6b0e1bb9f6e67204cc3a06e6700000001");
@@ -432,10 +434,11 @@ fn shop_smith_and_kim() {
             quality: 2,
             roll: 0,
             term: Default::default(),
+            gems: Default::default(),
         }],
         choices: Vec::new(),
     };
-    check("SmithQuote", &quote_body(&cat, Job::Upgrade, &q), "0001001c5068c3ad20312e3030302058752c2074e1bb89206ce1bb87203830255000000000000003e80000000000000000000100000003000b4b69e1babf6d2067e1bb97000101030102010500000005");
+    check("SmithQuote", &quote_body(&cat, Job::Upgrade, &q, None), "0001001c5068c3ad20312e3030302058752c2074e1bb89206ce1bb87203830255000000000000003e80000000000000000000100000003000b4b69e1babf6d2067e1bb970001010301020000010500000005");
     let d = Done {
         success: false,
         text: "Thất bại".into(),
@@ -450,13 +453,14 @@ fn shop_smith_and_kim() {
             quality: 2,
             roll: 0,
             term: Default::default(),
+            gems: Default::default(),
         }],
         log: game_core::history::Action::new(game_core::history::ActionKind::Upgrade, 0),
     };
     check(
         "SmithResult",
         &smith_result_body(&cat, Job::Fuse, &d),
-        "0100000c5468e1baa5742062e1baa169010400000003000b4b69e1babf6d2067e1bb97000101010102010500000003",
+        "0100000c5468e1baa5742062e1baa169010400000003000b4b69e1babf6d2067e1bb970001010101020000010500000003",
     );
     let menu = [Exchange {
         option: 0,
@@ -497,8 +501,8 @@ fn ground_packets() {
     let cat = Catalog::sample();
     let g = gr::Ground::new(cat.ground);
     let items = [ground_item(5, 1, 3), ground_item(6, 40, 1500)];
-    check("GroundList", &items_body(&cat, &g, 2, &items), "00020002000000000000000500000001001042c3ac6e68206dc3a175206e68e1bb8f000000030190012c0201000000000000000700000000000000000000000000000000060000002800025875000005dc0190012c02010000000000000007000000000000000000");
-    check("GroundAdd", &items_body(&cat, &g, 2, &items[..1]), "00020001000000000000000500000001001042c3ac6e68206dc3a175206e68e1bb8f000000030190012c02010000000000000007000000000000000000");
+    check("GroundList", &items_body(&cat, &g, 2, &items), "00020002000000000000000500000001001042c3ac6e68206dc3a175206e68e1bb8f000000030190012c02010000000000000007000000000000000000000000000000000000060000002800025875000005dc0190012c020100000000000000070000000000000000000000");
+    check("GroundAdd", &items_body(&cat, &g, 2, &items[..1]), "00020001000000000000000500000001001042c3ac6e68206dc3a175206e68e1bb8f000000030190012c020100000000000000070000000000000000000000");
     check(
         "GroundRemove",
         &remove_body(2, 5, gr::EXPIRED),
@@ -528,6 +532,7 @@ fn mail() -> Mail {
             quality: 1,
             roll: 0,
             term: Default::default(),
+            gems: Default::default(),
         }],
     }
 }
@@ -541,7 +546,7 @@ fn mail_packets() {
     let now = 2_000_000;
     check("MailList", &list_body(&[m.clone(), read], now), "02000000000000000c00095175c3a020626f7373000c48e1bb87205468e1bb916e670001000000000000000f42400000000005359e40000000000000000d00095175c3a020626f7373000c48e1bb87205468e1bb916e670101010000000000000f42400000000000000000");
     check("MailNew", &new_body(&m, now), "000000000000000c00095175c3a020626f7373000c48e1bb87205468e1bb916e670001000000000000000f42400000000005359e40");
-    check("MailContent", &content_body(&cat, &m, now), "000000000000000c00095175c3a020626f737300195068e1baa76e207468c6b0e1bb9f6e67207468616d20676961000c48e1bb87205468e1bb916e67000000000000000001f400000000000000020100000003000b4b69e1babf6d2067e1bb97000101000401010500000002");
+    check("MailContent", &content_body(&cat, &m, now), "000000000000000c00095175c3a020626f737300195068e1baa76e207468c6b0e1bb9f6e67207468616d20676961000c48e1bb87205468e1bb916e67000000000000000001f400000000000000020100000003000b4b69e1babf6d2067e1bb970001010004010000010500000002");
     check("MailClaimed", &result_body(12, true), "000000000000000c01");
     check("MailUnread", &unread_body(true), "01");
 }
@@ -585,7 +590,7 @@ fn mail_send_packets() {
             items: mail().items,
         },
     ];
-    check("MailSentList", &sent_list_body(&cat, &sent), "02000000000000002900094cc3a36f204e67c6b0000f47e1bbad6920c3ad7420c491e1bb93000b43e1baa76d206ce1baa57900000000000f4240020100000001001042c3ac6e68206dc3a175206e68e1bb8f000500000000000000000000000028000d5469e1bb8375204d75e1bb996900064b69e1babf6d000000000000000dbba0000100000003000b4b69e1babf6d2067e1bb97000101000401010500000002");
+    check("MailSentList", &sent_list_body(&cat, &sent), "02000000000000002900094cc3a36f204e67c6b0000f47e1bbad6920c3ad7420c491e1bb93000b43e1baa76d206ce1baa57900000000000f4240020100000001001042c3ac6e68206dc3a175206e68e1bb8f0005000000000000000000000000000028000d5469e1bb8375204d75e1bb996900064b69e1babf6d000000000000000dbba0000100000003000b4b69e1babf6d2067e1bb970001010004010000010500000002");
     check("MailSentList empty", &sent_list_body(&cat, &[]), "00");
 }
 
@@ -613,6 +618,7 @@ fn market_packets() {
                 quality: 0,
                 roll: 0,
                 term: Default::default(),
+                gems: Default::default(),
             },
             price: 25_000,
             currency: Currency::Xu,
@@ -620,12 +626,12 @@ fn market_packets() {
             expires_at: 1_000_000 + mk::MarketRules::default().list_ms(),
         }],
     };
-    check("MarketPage", &page_body(&cat, &page), "00000856c5a9204b68c3ad0002000101000000000000004d00000003000b4b69e1babf6d2067e1bb97000d4b69e1babf6d204b68c3a163680001020100000000320000003c00000000000061a8000000000005359e40010500000004");
+    check("MarketPage", &page_body(&cat, &page), "00000856c5a9204b68c3ad0002000101000000000000004d00000003000b4b69e1babf6d2067e1bb97000d4b69e1babf6d204b68c3a163680001020100000000320000003c00000000000061a8000000000005359e400000010500000004");
     // Tin bán bằng Kim (giao thức 17): byte tiền 02 sau giá.
     let mut kim = page.clone();
     kim.rows[0].price = 200;
     kim.rows[0].currency = Currency::Kim;
-    check("MarketPage Kim", &page_body(&cat, &kim), "00000856c5a9204b68c3ad0002000101000000000000004d00000003000b4b69e1babf6d2067e1bb97000d4b69e1babf6d204b68c3a163680001020100000000320000003c00000000000000c8020000000005359e40010500000004");
+    check("MarketPage Kim", &page_body(&cat, &kim), "00000856c5a9204b68c3ad0002000101000000000000004d00000003000b4b69e1babf6d2067e1bb97000d4b69e1babf6d204b68c3a163680001020100000000320000003c00000000000000c8020000000005359e400000010500000004");
     check(
         "MarketListed",
         &listed_body(77, 3, 1),
@@ -915,6 +921,7 @@ fn gear_and_craft_packets() {
             stat: Stat::Attack,
             base: 8,
             plus: 6,
+            gem: 0,
         }],
     };
     check("ItemDetail", &detail_body(&cat, &d), "010700000132000c4e68e1baab6e205472c6a16e02030400010105000b54e1baa56e2063c3b46e670000000800000006");
@@ -1263,4 +1270,78 @@ fn profile_packets() {
     ] {
         assert_eq!(read(bad), None, "{bad:?}");
     }
+}
+
+/// Đuôi đá (giao thức 21) ngay trước dòng chỉ số: `u8 lỗ, u8 sao, lỗ × {u8 loại, u8 cấp}`; lỗ trống là `0, 0`.
+#[test]
+fn gem_tail_sits_before_the_stat_lines() {
+    use game_core::model::{BagItem, Gems};
+    let cat = Catalog::measured();
+    let gems = Gems {
+        holes: 3,
+        stars: 2,
+        sockets: [Gems::socket(5, 3), 0, Gems::socket(10, 6), 0, 0, 0],
+    };
+    let bag = [BagItem {
+        slot: 4,
+        item_id: 179,
+        qty: 1,
+        durability: 60,
+        plus: 1,
+        gems,
+        ..Default::default()
+    }];
+    let body = bag_body(&cat, 42, &bag);
+    // u8 sức chứa, u8 n, u8 ô, u32 mã, str tên, u16 số, 4 × u8 thuộc tính, rồi đuôi đá.
+    let name = cat.item_name(179);
+    let at = 2 + 1 + 4 + 2 + name.len() + 2 + 4;
+    assert_eq!(&body[at..at + 8], [3, 2, 5, 3, 0, 0, 10, 6]);
+    let (_, rows) = super::character::client::bag(&body).unwrap();
+    assert_eq!(rows[0].gems, gems);
+    let want: Vec<(u8, u32)> = game_core::gear::item_lines(&cat, 179, 0, 0, 1, &gems)
+        .iter()
+        .map(|l| (l.stat.code(), l.total()))
+        .collect();
+    assert_eq!(rows[0].stats, want);
+    // Tấn Công cấp 3 (6) và Chính Xác cấp 6 (6) thành dòng mới, 2 sao: +2% làm tròn xuống.
+    assert!(
+        want.contains(&(5, 6)) && want.contains(&(16, 6)),
+        "{want:?}"
+    );
+    // Món không đá: `0, 0` rồi dòng chỉ số.
+    let plain = bag_body(
+        &cat,
+        42,
+        &[BagItem {
+            gems: Gems::NONE,
+            ..bag[0]
+        }],
+    );
+    assert_eq!(&plain[at..at + 2], [0, 0]);
+    assert_eq!(plain.len(), body.len() - 6 - 2 * 5);
+}
+
+#[test]
+fn gem_rules_carry_the_running_numbers() {
+    let mut cat = Catalog::measured();
+    let body = super::smith::gem_rules_body(&cat);
+    let g = super::smith::client::read_gem_rules(&body).unwrap();
+    assert_eq!(
+        (g.max_level, g.allow_same_kind, g.max_holes, g.max_stars),
+        (6, true, 6, 10)
+    );
+    assert_eq!(g.items, [900, 910, 911, 912]);
+    assert_eq!(g.unsocket_kim, [1, 2, 3, 4, 5, 6]);
+    assert_eq!(g.stats.len(), 10);
+    assert_eq!(g.stats[0], (1, vec![1, 2, 4, 6, 9, 12]));
+    assert_eq!(g.stats[6], (9, vec![20, 40, 70, 110, 160, 220]));
+    assert_eq!(g.stats[9].0, 16);
+    cat.smith.gem = Some(game_core::smith::GemRules {
+        allow_same_kind: false,
+        unsocket_kim: vec![9, 9, 9, 9, 9, 9],
+        ..Default::default()
+    });
+    let g = super::smith::client::read_gem_rules(&super::smith::gem_rules_body(&cat)).unwrap();
+    assert!(!g.allow_same_kind);
+    assert_eq!(g.unsocket_kim, [9; 6]);
 }

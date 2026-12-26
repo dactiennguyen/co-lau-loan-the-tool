@@ -12,6 +12,7 @@ import { CraftsTab } from '@/pages/crafts/CraftsPage'
 import { PLUS_MAX } from './smithMath'
 import { UpgradeTab } from './UpgradeTab'
 import { CharmTab, FuseTab, ReelementTab, RingTab, SplitTab, SpiritTab, WashTab } from './OtherTabs'
+import { GemTab } from './GemTab'
 
 const BASE = '/smith'
 // Đọc lúc vẽ, không lúc nạp module: config/pages.ts nạp trang này trước khi MENU có giá trị.
@@ -26,6 +27,7 @@ const TABS = {
   '/smith/charm': CharmTab,
   '/smith/spirit': SpiritTab,
   '/smith/wash': WashTab,
+  '/smith/gem': GemTab,
 } as const
 
 /** Việc người chơi của từng tab, cho nút Lịch sử người chơi (Nâng cấp gồm cả Chuyển hoá: dời cấp sang món khác). */
@@ -45,10 +47,18 @@ const ACTIONS: Record<keyof typeof TABS, readonly { kind: ActionKindCode; label:
     { kind: 'spirit_release', label: 'Phóng sinh' },
   ],
   '/smith/wash': [{ kind: 'gear_wash', label: 'Tẩy cánh, cải trang' }],
+  '/smith/gem': [
+    { kind: 'drill', label: 'Đục lỗ' },
+    { kind: 'star_up', label: 'Nâng sao' },
+    { kind: 'inlay', label: 'Khảm bảo thạch' },
+    { kind: 'unsocket', label: 'Tháo bảo thạch' },
+    { kind: 'gem_craft', label: 'Chế Tạo Bảo Thạch' },
+    { kind: 'gem_fuse', label: 'Dung hợp bảo thạch' },
+  ],
 }
 
 /**
- * Pháp sư (khoá `smith`): mỗi việc một tab (Nâng cấp, Luyện đá, Tách đá, Đổi hệ, Ghép Nhẫn, Ghép bùa, Linh thú, Tẩy chỉ số). Tám tab này sửa chung
+ * Pháp sư (khoá `smith`): mỗi việc một tab (Nâng cấp, Luyện đá, Tách đá, Đổi hệ, Ghép Nhẫn, Ghép bùa, Linh thú, Tẩy chỉ số, Bảo thạch). Chín tab này sửa chung
  * một bản nháp nên chuyển tab không mất chỗ đang sửa; thanh cấu hình (Áp dụng, Xuất TOML…) ở các tab đó là của cả khoá.
  * Tab Chế tạo là khoá riêng `crafts`, có thanh cấu hình riêng.
  */

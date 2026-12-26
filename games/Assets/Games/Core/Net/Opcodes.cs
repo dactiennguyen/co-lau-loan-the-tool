@@ -59,11 +59,16 @@ namespace Games.Core.Net
         /// bỏ <c>u64</c> trước <c>u64 Kim</c>; MailContent bỏ <c>u64</c> giữa <c>u64 Xu</c> và <c>u64 Kim</c>; mỗi công thức CraftList bỏ
         /// <c>u8</c> sau <c>u64 Xu</c>; C2S SmithFuse bỏ <c>u8 cửa sổ</c> sau <c>u8 việc</c>. Giữ byte, đổi nghĩa: <c>u64</c> tiền của mỗi
         /// quà WelfareInfo là Xu; <c>u8 %</c> thứ nhất của mỗi châu (Clan loại 31) là % Xu nhặt được.
+        /// 21 (Bảo thạch: đục lỗ, khảm, nâng sao; docs/remake/bao-thach-impl.md mục 4). Gói cũ đổi byte nên server và bản Game phải lên cùng
+        /// lúc: mọi bản ghi món có dòng chỉ số (Bag, BagSlots, Equipment, PlayerInfo, Kho, thư, Chợ trời, đồ trên đất, SmithQuote, SmithResult)
+        /// thêm đuôi đá <c>u8 số lỗ, u8 số sao, số lỗ × {u8 loại, u8 cấp}</c> ngay trước dòng chỉ số (<see cref="Items.ItemGemTail"/>);
+        /// SmithQuote của việc bảo thạch (11–16) luôn có <c>u8 0</c> lựa chọn rồi <c>u16 lần hỏi, u8 n × {u32 mã, u8 cấp, u32 số} nguyên liệu</c>; SmithGem làm thì gửi kèm giá đã thấy. Gói mới: C2S SmithGem 125 (6 việc bảo
+        /// thạch), S2C GemRules 113 (luật số, khi vào thế giới và khi admin lưu cấu hình Pháp sư).
         /// </summary>
-        public const int ProtocolVersion = 20;
+        public const int ProtocolVersion = 21;
 
         /// <summary>
-        /// Số giao thức cũ nhất của server mà bản game này còn chơi được. Bằng <see cref="ProtocolVersion"/>: giao thức 20 đổi byte của
+        /// Số giao thức cũ nhất của server mà bản game này còn chơi được. Bằng <see cref="ProtocolVersion"/>: giao thức 21 (như 20) đổi byte của
         /// gói cũ nên không chào lại bằng số cũ hơn. Các nhánh hỏi <see cref="RefusedProtocol"/>, <see cref="LoginTokenProtocol"/> theo số
         /// đã bắt tay (<see cref="NetClient.ServerVersion"/>) vì thế luôn đi nhánh mới.
         /// </summary>
@@ -171,6 +176,8 @@ namespace Games.Core.Net
             public const int WelfareClaim = 122;
             public const int GiftCode = 123;
             public const int SmithGearWash = 124;
+            /// <summary>Bảo thạch: Đục lỗ, Nâng sao, Khảm, Tháo, Chế Tạo Bảo Thạch, Dung hợp (giao thức 21, <see cref="Smith.SmithMessages.Request(Smith.SmithRequest)"/>).</summary>
+            public const int SmithGem = 125;
             public const int RankingOpen = 130;
             public const int RankingTab = 131;
             public const int OpenItem = 140;
@@ -365,6 +372,8 @@ namespace Games.Core.Net
             public const int SmithResult = 111;
             /// <summary>Số bùa nhiều nhất mỗi lần Ghép bùa, theo từng loại bùa; server cũ không gửi.</summary>
             public const int SmithCharmLimits = 112;
+            /// <summary>Luật số bảo thạch (giao thức 21, <see cref="Smith.SmithMessages.GemRules(byte[])"/>): khi vào thế giới, khi admin lưu cấu hình.</summary>
+            public const int GemRules = 113;
             public const int KimMenu = 114;
             public const int WelfareInfo = 120;
             public const int WelfareResult = 121;

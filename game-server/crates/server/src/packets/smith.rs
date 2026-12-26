@@ -3,7 +3,7 @@
 use game_core::common::Date;
 use game_core::model::ShopWeek;
 use game_core::shops::{self, Exchange, ShopsNotice};
-use game_core::smith::{Done, Job, Quote};
+use game_core::smith::{Done, GemTake, Job, Quote};
 
 use crate::packets::character::{bag_item, traits_and_stats};
 use crate::prelude::*;
@@ -42,8 +42,16 @@ pub(crate) fn shop_body(cat: &Catalog, npc: u32, week: &ShopWeek, today: Date) -
     w.into_bytes()
 }
 
-/// `q`: báo giá đã dịch (`handlers::smith` dịch các dòng của core rồi nối bằng `\n`).
-pub(crate) fn quote_body(cat: &Catalog, job: Job, q: &Quote<String>) -> Vec<u8> {
+/// `q`: báo giá đã dịch (`handlers::smith` dịch các dòng của core rồi nối bằng `\n`). `gem`: `(lần hỏi, nguyên liệu)` của
+/// SmithGem (việc Bảo thạch): thêm `u8 n` lựa chọn (luôn có, kể cả 0), `u16 lần hỏi` và `u8 n × {u32 mã vật phẩm, u8 cấp,
+/// u32 số}` nguyên liệu bị lấy ở cuối (giao thức 21). App gửi lại nguyên văn phí, Kim, tỉ lệ, nguyên liệu này khi bấm làm
+/// (`game_core::smith::GemPrice`).
+pub(crate) fn quote_body(
+    cat: &Catalog,
+    job: Job,
+    q: &Quote<String>,
+    gem: Option<(u16, &[GemTake])>,
+) -> Vec<u8> {
     let w = Writer::new()
         .u8(job as u8)
         .u8(q.ready as u8)
@@ -59,12 +67,58 @@ pub(crate) fn quote_body(cat: &Catalog, job: Job, q: &Quote<String>) -> Vec<u8> 
     });
     // Lựa chọn (Tẩy Linh có Định Linh Phù) chỉ gửi khi có: client cũ không đọc phần này, mà cũng không đặt được hai vật phẩm
     // vào cửa sổ Tẩy Linh nên không bao giờ nhận.
-    if q.choices.is_empty() {
+    if q.choices.is_empty() && gem.is_none() {
         return w.into_bytes();
     }
-    q.choices
+    let w = q
+        .choices
         .iter()
-        .fold(w.u8(q.choices.len() as u8), |w, c| w.str(c))
+        .fold(w.u8(q.choices.len() as u8), |w, c| w.str(c));
+    match gem {
+        Some((seq, materials)) => gem_takes(w.u16(seq), materials).into_bytes(),
+        None => w.into_bytes(),
+    }
+}
+
+/// Nguyên liệu bị lấy của việc Bảo thạch: `u8 n × {u32 mã vật phẩm, u8 cấp, u32 số}` (báo giá và SmithGem lúc làm).
+pub(crate) fn gem_takes(w: Writer, takes: &[GemTake]) -> Writer {
+    takes
+        .iter()
+        .fold(w.u8(takes.len().min(255) as u8), |w, &(id, plus, n)| {
+            w.u32(id).u8(plus).u32(n)
+        })
+}
+
+/// GemRules (s2c 113, giao thức 21): luật Bảo thạch app dùng để chặn trước, hiện giá tháo và chỉ số đá rời (bố cục ở
+/// `opcodes::s2c::GEM_RULES`). Số theo `[smith.gem]` đang chạy.
+pub(crate) fn gem_rules_body(cat: &Catalog) -> Vec<u8> {
+    let g = cat.smith.gem();
+    let level = g.max_level;
+    let w = Writer::new()
+        .u8(level)
+        .u8(g.allow_same_kind as u8)
+        .u8(g.max_holes())
+        .u8(g.max_stars())
+        .u32(g.items.gem_first)
+        .u32(g.items.hammer)
+        .u32(g.items.hammer_top)
+        .u32(g.items.star_stone);
+    let kim = |l: u8| {
+        g.unsocket_kim
+            .get(l as usize - 1)
+            .copied()
+            .unwrap_or(0)
+            .min(u32::MAX as u64) as u32
+    };
+    let w = (1..=level).fold(w.u8(level), |w, l| w.u32(kim(l)));
+    let kinds = game_core::smith::GemKind::ALL;
+    kinds
+        .iter()
+        .fold(w.u8(kinds.len() as u8), |w, &k| {
+            (1..=level).fold(w.u8(k.stat().code()).u8(level), |w, l| {
+                w.u32(g.stat_of(k, l))
+            })
+        })
         .into_bytes()
 }
 
@@ -259,6 +313,69 @@ pub mod client {
         .into_bytes()
     }
 
+    /// Giá đã thấy gửi kèm SmithGem khi làm: phí, Kim, tỉ lệ, nguyên liệu `(mã, cấp, số)`.
+    pub type GemSeen = (u64, u64, u8, Vec<(u32, u8, u32)>);
+
+    /// SmithGem 125 (giao thức 21): ô, lỗ `None` gửi 255. `start` có giá đã thấy là làm, `None` là hỏi giá.
+    #[allow(clippy::too_many_arguments)]
+    pub fn smith_gem(
+        start: Option<GemSeen>,
+        job: u8,
+        seq: u16,
+        item: Option<u8>,
+        target: Option<u8>,
+        hole: Option<u8>,
+        (level, use_locked): (u8, bool),
+        picks: &[(u8, u16)],
+    ) -> Vec<u8> {
+        let none = u8::MAX;
+        let w = Writer::new()
+            .u8(start.is_some() as u8)
+            .u8(job)
+            .u16(seq)
+            .u8(item.unwrap_or(none))
+            .u8(target.unwrap_or(none))
+            .u8(hole.unwrap_or(none))
+            .u8(level)
+            .u8(use_locked as u8);
+        let w = stones(w, picks);
+        match start {
+            Some((fee, kim, rate, materials)) => {
+                super::gem_takes(w.u64(fee).u64(kim).u8(rate), &materials)
+            }
+            None => w,
+        }
+        .into_bytes()
+    }
+
+    /// GemRules 113.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct GemRulesInfo {
+        pub max_level: u8,
+        pub allow_same_kind: bool,
+        pub max_holes: u8,
+        pub max_stars: u8,
+        /// gem_first, hammer, hammer_top, star_stone.
+        pub items: [u32; 4],
+        pub unsocket_kim: Vec<u32>,
+        /// (mã chỉ số, chỉ số cấp 1..) theo loại 1..10.
+        pub stats: Vec<(u8, Vec<u32>)>,
+    }
+
+    pub fn read_gem_rules(payload: &[u8]) -> Option<GemRulesInfo> {
+        let mut rd = Reader::new(payload);
+        let g = GemRulesInfo {
+            max_level: rd.u8()?,
+            allow_same_kind: rd.u8()? != 0,
+            max_holes: rd.u8()?,
+            max_stars: rd.u8()?,
+            items: [rd.u32()?, rd.u32()?, rd.u32()?, rd.u32()?],
+            unsocket_kim: rd.list_u8(|rd| rd.u32())?,
+            stats: rd.list_u8(|rd| Some((rd.u8()?, rd.list_u8(|rd| rd.u32())?)))?,
+        };
+        rd.done().then_some(g)
+    }
+
     pub fn kim_menu(npc: u32) -> Vec<u8> {
         Writer::new().u32(npc).into_bytes()
     }
@@ -280,6 +397,10 @@ pub mod client {
         pub preview: Vec<BagRow>,
         /// Lựa chọn (Tẩy Linh có Định Linh Phù); gói không có phần này là rỗng.
         pub choices: Vec<String>,
+        /// Lần hỏi của SmithGem (việc Bảo thạch), lặp lại sau lựa chọn.
+        pub seq: Option<u16>,
+        /// Nguyên liệu bị lấy của việc Bảo thạch `(mã, cấp, số)` (sau lần hỏi).
+        pub materials: Option<Vec<(u32, u8, u32)>>,
     }
 
     pub fn read_smith_quote(payload: &[u8]) -> Option<QuoteInfo> {
@@ -294,10 +415,16 @@ pub mod client {
             kim: rd.u64()?,
             preview: rd.list_u8(|rd| read_item(rd, 0))?,
             choices: Vec::new(),
+            seq: None,
+            materials: None,
         };
         let mut q = q;
         if !rd.done() {
             q.choices = rd.list_u8(|rd| rd.str())?;
+        }
+        if !rd.done() {
+            q.seq = Some(rd.u16()?);
+            q.materials = Some(rd.list_u8(|rd| Some((rd.u32()?, rd.u8()?, rd.u32()?)))?);
         }
         rd.done().then_some(q)
     }

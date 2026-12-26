@@ -92,7 +92,16 @@ pub use opcodes::{c2s, s2c};
 /// - SmithFuse (c2s 111) bỏ `u8 cửa sổ` sau `u8 việc`: Luyện đá chỉ còn một kiểu, phí Xu, đá ra khoá khi có viên khoá.
 /// - Giữ byte, đổi nghĩa: `u64` tiền của mỗi quà WelfareInfo (s2c 120) là Xu; `u8 %` thứ nhất của mỗi châu trong bảng 12
 ///   châu (Clan s2c 250, loại 31) là % Xu nhặt được. Mã tiền 1 không còn ở gói nào (Shop, OpenFees, OpenResult, ProfileInfo, SmithQuote, KimMenu…).
-pub const PROTOCOL_VERSION: u16 = 20;
+///
+/// 21: Bảo thạch, đục lỗ, sao (`docs/rules/smith.md#bảo-thạch`, docs/remake/bao-thach-impl.md mục 4). Gói cũ đổi byte nên
+/// client dưới 21 bị từ chối:
+/// - Mọi bản ghi món (Bag 9, BagSlots 42, Equipment 21, Stash, MailContent, MailSentList, MarketPage, GroundList, GroundAdd,
+///   xem trước của SmithQuote, SmithResult, đồ mặc của PlayerInfo 230) thêm **đuôi đá** ngay trước các dòng chỉ số: `u8 số
+///   lỗ, u8 số sao, số lỗ × {u8 loại (0 lỗ trống), u8 cấp}`. Dòng chỉ số đã cộng đá và % sao.
+/// - c2s SmithGem 125 (Đục lỗ 11, Nâng sao 12, Khảm 13, Tháo 14, Chế Tạo Bảo Thạch 15, Dung hợp 16); SmithQuote của các
+///   việc này thêm `u8 0` (không lựa chọn), `u16 lần hỏi`, `u8 n × {u32 mã, u8 cấp, u32 số} nguyên liệu` ở cuối; làm thì SmithGem gửi kèm giá đã thấy;
+///   s2c GemRules 113.
+pub const PROTOCOL_VERSION: u16 = 21;
 /// Client từ số này hiểu gói Refused (s2c 254); client cũ hơn chỉ nhận Notice như trước.
 pub const REFUSED_PROTOCOL: u16 = 19;
 /// Giao thức đầu tiên có các gói ghi nhớ máy (c2s LoginToken, RememberDevice, ForgetDevice; s2c LoginToken): phiên chào
@@ -100,7 +109,7 @@ pub const REFUSED_PROTOCOL: u16 = 19;
 pub const LOGIN_TOKEN_PROTOCOL: u16 = 19;
 /// Số giao thức cũ nhất server còn nhận trong Hello (bố cục gói của các số từ đây tới `PROTOCOL_VERSION` không đổi byte; tính
 /// năng mới hỏi `Conn::protocol` trước khi gửi gói lạ).
-pub const MIN_PROTOCOL_VERSION: u16 = 20;
+pub const MIN_PROTOCOL_VERSION: u16 = 21;
 /// Độ dài N lớn nhất của một gói (opcode + dữ liệu), byte.
 pub const MAX_FRAME: u32 = 64 * 1024;
 

@@ -178,19 +178,41 @@ namespace Games.UI.Screens
             if (b?.Main == null || _smithRoot == null) return;
             GemSocket gem = GemSpec.At(b.Main.Item, hole);
             if (!gem.Filled) return;
-            string ask = SmithSpec.Gem.RemoveAsk(Items.Get(GemSpec.ItemOf(gem.Kind))?.name ?? GemSpec.KindName(gem.Kind), gem.Level, GemSpec.UnsocketKim(gem.Level));
-            UiKit.Ask(_smithRoot, ask, () => SendUnsocket(hole), null, ItemActionSpec.ConfirmYes, ItemActionSpec.ConfirmNo);
+            long kim = GemSpec.UnsocketKim(gem.Level);
+            string ask = SmithSpec.Gem.RemoveAsk(Items.Get(GemSpec.ItemOf(gem.Kind))?.name ?? GemSpec.KindName(gem.Kind), gem.Level, kim);
+            UiKit.Ask(_smithRoot, ask, () => ConfirmUnsocket(hole, gem, kim), null, ItemActionSpec.ConfirmYes, ItemActionSpec.ConfirmNo);
+        }
+
+        /// <summary>
+        /// Bấm đồng ý ở hộp hỏi Tháo: admin đổi giá (GemRules mới) hay viên trong lỗ đã khác trong lúc hộp mở thì hỏi lại với giá mới,
+        /// không gửi theo giá người chơi chưa thấy.
+        /// </summary>
+        void ConfirmUnsocket(int hole, GemSocket asked, long kim)
+        {
+            GemSocket now = _smith?.Main != null ? GemSpec.At(_smith.Main.Item, hole) : GemSocket.Empty;
+            if (!now.Filled) return;
+            if (now.Kind != asked.Kind || now.Level != asked.Level || GemSpec.UnsocketKim(now.Level) != kim)
+            {
+                AskUnsocket(hole);
+                return;
+            }
+            SendUnsocket(hole);
         }
 
         void SendUnsocket(int hole)
         {
             SmithRequest q = _smith?.UnsocketRequest(hole);
-            // Còn yêu cầu chờ (hỏi giá Khảm): lời từ chối của nó sẽ bị tính là của lần Tháo.
-            if (q == null || _smithBusy != null || _smithService?.Pending > 0) return;
+            if (q == null || _smithBusy != null) return;
+            // Còn yêu cầu chờ (hỏi giá Khảm, vd hỏi lại sau GemRules mới): lời từ chối của nó sẽ bị tính là của lần Tháo. Chưa gửi, báo để bấm lại.
+            if (_smithService?.Pending > 0)
+            {
+                HudToast(SmithSpec.Gem.WaitQuote);
+                return;
+            }
             if (_smithService == null) { HudToast(RemoteWorldSource.NotConnected); return; }
             // Như Bắt đầu: hộp bận tới khi có kết quả hay lời từ chối, để lời từ chối Tháo không bị tính là của một lần hỏi giá.
-            _smithBusy = UiKit.Loading(CurrentRoot, _smith.BusyText);
-            _smithBusy.CloseAfter = BenchBusySpec.Timeout;
+            _smithBusy = UiKit.Loading(CurrentRoot, SmithSpec.Gem.UnsocketBusy);
+            _smithBusy.CloseAfter = 0; // chờ tới khi có trả lời hay mất kết nối, như Bắt đầu của việc bảo thạch
             if (_smithService.Send(q)) return;
             SmithIdle();
             HudToast(RemoteWorldSource.Lost);

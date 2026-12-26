@@ -249,6 +249,10 @@ pub struct SmithRules {
     pub spirit: super::SpiritRules,
     /// Tẩy cánh, cải trang (Chế tạo): phù của từng loại và số phù mỗi lần. Project đặt.
     pub gear_wash: super::GearWashRules,
+    /// `[smith.gem]` Bảo thạch (thêm 25/12, `gem.rs`). Bản sửa admin lưu trước đó không có trường này: giữ bảng của
+    /// `world.toml` (`tuning::Patch::apply`). Trống (thế giới thử) thì theo mặc định trong code (`SmithRules::gem`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub gem: Option<super::GemRules>,
 }
 
 impl Default for SmithRules {
@@ -300,6 +304,7 @@ impl Default for SmithRules {
             charm_steps: super::default_charm_steps(),
             spirit: super::SpiritRules::default(),
             gear_wash: super::GearWashRules::default(),
+            gem: None,
         }
     }
 }
@@ -320,6 +325,7 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
     super::spirit::spirit_rule_problems(&s.spirit, out);
     super::charm::charm_rule_problems(&s.charm_steps, out);
     super::wash::wash_rule_problems(&s.gear_wash, out);
+    super::gem::gem_rule_problems(s.gem(), out);
     // Không có Pháp sư (thế giới thử nhỏ) thì không cần các món của Đổi hệ, Ghép Nhẫn.
     if s.npc != 0 {
         for l in &s.linh_chau {
@@ -342,6 +348,7 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
         super::spirit::spirit_problems(cat, out);
         super::charm::charm_problems(cat, out);
         super::wash::wash_problems(cat, out);
+        super::gem::gem_problems(cat, out);
     }
     for it in &cat.items {
         let at = format!("vật phẩm {}", it.id);

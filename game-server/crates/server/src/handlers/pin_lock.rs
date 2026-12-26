@@ -28,6 +28,7 @@ fn guarded(opcode: u16, payload: &[u8]) -> bool {
         | c2s::SMITH_UPGRADE..=c2s::SMITH_TRANSMUTE
         | c2s::KIM_EXCHANGE..=c2s::SMITH_CHARM
         | c2s::SMITH_GEAR_WASH
+        | c2s::SMITH_GEM
         | c2s::CRAFT
         | c2s::OPEN_ITEM
         | c2s::OPEN_CHOOSE

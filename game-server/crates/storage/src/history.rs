@@ -69,6 +69,8 @@ pub struct ItemRow {
     pub locked: Option<bool>,
     /// Hạn dùng của món (migration 0073).
     pub term: Term,
+    /// Lỗ, bảo thạch, sao của món (migration 0004_gems, cột `item_gems`).
+    pub gems: game_core::model::Gems,
     pub balance_after: i64,
 }
 

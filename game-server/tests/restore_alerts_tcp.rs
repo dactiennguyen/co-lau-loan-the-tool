@@ -298,6 +298,7 @@ fn money(id: i64, qty: i64, source: &str, at: u64) -> ItemRow {
         locked: Some(true),
         balance_after: 0,
         term: Default::default(),
+        gems: Default::default(),
     }
 }
 

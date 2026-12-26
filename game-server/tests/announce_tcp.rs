@@ -323,6 +323,7 @@ async fn stats_flow(store: Arc<dyn Store>, tag: &str) {
         locked: None,
         balance_after: 0,
         term: Default::default(),
+        gems: Default::default(),
     };
     store
         .history_write(game_storage::HistoryBatch {

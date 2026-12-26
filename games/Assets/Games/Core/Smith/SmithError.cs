@@ -46,6 +46,13 @@ namespace Games.Core.Smith
         GearFirst,
         /// <summary>Dung hợp: khác loại hay khác cấp với viên đã đặt.</summary>
         FuseSameGem,
+        /// <summary>Dung hợp: viên đã ở cấp tối đa (<see cref="GemRules.MaxLevel"/>).</summary>
+        GemMaxLevel,
+        /// <summary>
+        /// Chuyển hoá: trang bị +0 đã đục lỗ hay nâng sao không làm nguồn (cần +N &gt; 0) cũng không làm đích (đích không được có lỗ, sao):
+        /// hộp "Không thể chuyển" (docs/remake/bao-thach-plan.md A5a, mục 3.8).
+        /// </summary>
+        TransmuteGems,
     }
 
     /// <summary>Chữ của <see cref="SmithError"/>: chỗ duy nhất đổi lỗi thành câu (khoá trong <c>Resources/i18n/vi.json</c>).</summary>
@@ -68,13 +75,15 @@ namespace Games.Core.Smith
             SmithError.NotUpgraded => L.T("smith.error.not_upgraded"),
             SmithError.Enough => L.T("smith.error.enough"),
             SmithError.NotEnough => L.T("smith.error.not_enough"),
-            SmithError.HolesFull => L.F("smith.error.holes_full", ("max", GemSpec.MaxHoles)),
-            SmithError.StarsFull => L.F("smith.error.stars_full", ("max", GemSpec.MaxStars)),
+            SmithError.HolesFull => L.F("smith.error.holes_full", ("max", GemSpec.Rules.HoleCap)),
+            SmithError.StarsFull => L.F("smith.error.stars_full", ("max", GemSpec.Rules.StarCap)),
             SmithError.NoHoles => L.T("smith.error.no_holes"),
             SmithError.SocketsFull => L.T("smith.error.sockets_full"),
             SmithError.GemSameKind => L.T("smith.error.gem_same_kind"),
             SmithError.GearFirst => L.T("smith.error.gear_first"),
             SmithError.FuseSameGem => L.T("smith.error.fuse_same_gem"),
+            SmithError.GemMaxLevel => L.F("smith.error.gem_max_level", ("max", GemSpec.Rules.MaxLevel)),
+            SmithError.TransmuteGems => L.T("smith.error.transmute_gems"),
             _ => "",
         };
     }

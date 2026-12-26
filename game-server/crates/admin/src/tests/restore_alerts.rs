@@ -39,6 +39,7 @@ fn item_row(id: i64, item: u32, qty: i64, source: &str, at: u64) -> ItemRow {
         locked: Some(true),
         balance_after: 0,
         term: Default::default(),
+        gems: Default::default(),
     }
 }
 
@@ -324,6 +325,7 @@ async fn a_downgrade_is_restored_at_the_old_plus_and_the_row_is_tagged() {
                     locked: true,
                     durability: 10,
                     term: Default::default(),
+                    gems: Default::default(),
                 }];
             }),
         )

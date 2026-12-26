@@ -333,6 +333,7 @@ export const MENU: MenuGroup[] = [
           { path: '/smith/charm', label: 'Ghép bùa', title: 'Pháp sư: ghép bùa' },
           { path: '/smith/spirit', label: 'Linh thú', title: 'Pháp sư: Linh thú' },
           { path: '/smith/wash', label: 'Tẩy chỉ số', title: 'Pháp sư: tẩy cánh, cải trang' },
+          { path: '/smith/gem', label: 'Bảo thạch', title: 'Pháp sư: bảo thạch (đục lỗ, khảm, nâng sao)' },
           { path: '/smith/crafts', label: 'Chế tạo', title: 'Pháp sư: chế tạo', keys: ['crafts'] },
         ],
       },

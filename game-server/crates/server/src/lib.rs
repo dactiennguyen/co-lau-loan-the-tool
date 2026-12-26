@@ -129,6 +129,14 @@ pub mod admin_support {
             .send_everyone(game_protocol::s2c::DUEL_PRIZE_RULES, &body)
     }
 
+    /// Bản `smith` vừa đổi: mọi người online nhận lại luật Bảo thạch (GemRules 113). Trả số người.
+    pub fn resend_gem_rules(shared: &crate::Shared) -> usize {
+        let body = crate::packets::smith::gem_rules_body(&shared.cat());
+        shared
+            .presence
+            .send_everyone(game_protocol::s2c::GEM_RULES, &body)
+    }
+
     /// Quản trị viên vừa gỡ khoá đồ của nhân vật: client đang online thôi hỏi mã.
     pub fn pin_lock_removed(shared: &crate::Shared, id: i64) {
         let now = (shared.clock)();

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Games.Core.Character;
 using Games.Core.Common;
@@ -24,7 +25,7 @@ namespace Games.Core.Smith
         CharmMerge = 9,
         /// <summary>Chế tạo → Tẩy cánh, cải trang (gói SmithGearWash 124).</summary>
         GearWash = 10,
-        /// <summary>Bảo thạch (docs/remake/bao-thach-plan.md): Đục lỗ, Nâng sao, Khảm, Tháo, Chế Tạo Bảo Thạch, Dung hợp. Chưa có gói server.</summary>
+        /// <summary>Bảo thạch (docs/remake/bao-thach-plan.md): Đục lỗ, Nâng sao, Khảm, Tháo, Chế Tạo Bảo Thạch, Dung hợp; cùng gói SmithGem (C2S 125).</summary>
         Socket = 11,
         StarUp = 12,
         Inlay = 13,
@@ -62,11 +63,26 @@ namespace Games.Core.Smith
         public int Level;
         /// <summary>Chế Tạo Bảo Thạch: dùng nguyên liệu khoá (ra đá khoá) hay chỉ nguyên liệu không khoá (ra đá không khoá).</summary>
         public bool UseLocked;
+        /// <summary>
+        /// Việc bảo thạch: số thứ tự lần hỏi (u16). SmithQuote trả lại đúng số này (<see cref="SmithQuote.Seq"/>); bàn chỉ nhận báo giá của lần hỏi
+        /// mới nhất (<see cref="SmithBench.Asked"/>).
+        /// </summary>
+        public int Seq;
+        /// <summary>
+        /// Việc bảo thạch, khi làm: giá người chơi đã thấy (báo giá gần nhất, hay giá Tháo trong hộp hỏi). Server tính lại theo luật hiện tại, khác
+        /// thì từ chối không trừ gì (admin vừa đổi số mà app chưa nhận GemRules mới).
+        /// </summary>
+        public GemSeenPrice Seen;
 
-        /// <summary>Việc của bảo thạch: chưa có gói server (<see cref="Opcode"/> là −1, <see cref="RemoteSmith.Send"/> không gửi).</summary>
-        public bool IsGemJob => Job >= SmithJob.Socket && Job <= SmithJob.GemFuse;
+        /// <summary>Việc của bảo thạch: gửi bằng SmithGem (C2S 125, docs/remake/bao-thach-impl.md mục 4).</summary>
+        public bool IsGemJob => IsGem(Job);
 
-        public int Opcode => IsGemJob ? -1 : Job switch
+        public static bool IsGem(SmithJob job) => job >= SmithJob.Socket && job <= SmithJob.GemFuse;
+
+        public int Opcode => OpcodeOf(Job);
+
+        /// <summary>Opcode c2s gửi việc <paramref name="job"/>; server trả SmithQuote / SmithResult kèm đúng việc của gói nhận được.</summary>
+        public static int OpcodeOf(SmithJob job) => IsGem(job) ? Opcodes.C2S.SmithGem : job switch
         {
             SmithJob.Upgrade => Opcodes.C2S.SmithUpgrade,
             SmithJob.Fuse => Opcodes.C2S.SmithFuse,
@@ -78,6 +94,46 @@ namespace Games.Core.Smith
             SmithJob.SpiritOpen or SmithJob.SpiritWash or SmithJob.SpiritRelease => Opcodes.C2S.SmithSpirit,
             _ => Opcodes.C2S.SmithTransmute,
         };
+    }
+
+    /// <summary>Một dòng nguyên liệu bị lấy của việc bảo thạch: mã vật phẩm, cấp, tổng số (server gộp theo mã + cấp, xếp tăng dần).</summary>
+    public readonly struct GemTake : IEquatable<GemTake>
+    {
+        public readonly uint ItemId;
+        public readonly int Plus;
+        public readonly uint Qty;
+
+        public GemTake(uint itemId, int plus, uint qty) => (ItemId, Plus, Qty) = (itemId, plus, qty);
+
+        public bool Equals(GemTake o) => ItemId == o.ItemId && Plus == o.Plus && Qty == o.Qty;
+        public override bool Equals(object? o) => o is GemTake t && Equals(t);
+        public override int GetHashCode() => HashCode.Combine(ItemId, Plus, Qty);
+    }
+
+    /// <summary>Giá của một việc bảo thạch: phí Xu, Kim, tỉ lệ, nguyên liệu bị lấy (gửi lại nguyên văn kèm SmithGem khi làm).</summary>
+    public struct GemSeenPrice : IEquatable<GemSeenPrice>
+    {
+        public ulong Fee;
+        public ulong Kim;
+        public int Rate;
+        /// <summary>Nguyên liệu server báo (loại, cấp, số lượng); app chỉ gửi lại. Tháo không nguyên liệu: rỗng (null như rỗng).</summary>
+        public IReadOnlyList<GemTake>? Materials;
+
+        public bool Equals(GemSeenPrice o) => Fee == o.Fee && Kim == o.Kim && Rate == o.Rate && SameTakes(Materials, o.Materials);
+        public override bool Equals(object? o) => o is GemSeenPrice p && Equals(p);
+        public override int GetHashCode() => HashCode.Combine(Fee, Kim, Rate, Materials?.Count ?? 0);
+
+        static bool SameTakes(IReadOnlyList<GemTake>? a, IReadOnlyList<GemTake>? b)
+        {
+            int n = a?.Count ?? 0;
+            if (n != (b?.Count ?? 0)) return false;
+            for (int i = 0; i < n; i++)
+                if (!a![i].Equals(b![i])) return false;
+            return true;
+        }
+
+        public static GemSeenPrice Of(SmithQuote q) =>
+            new GemSeenPrice { Fee = q.Fee, Kim = q.Kim, Rate = q.Rate, Materials = new List<GemTake>(q.Materials) };
     }
 
     /// <summary>SmithQuote (S2C 110): trả lời hỏi giá, không đổi gì.</summary>
@@ -95,6 +151,10 @@ namespace Games.Core.Smith
         public List<ItemRow> Preview = new List<ItemRow>();
         /// <summary>Lựa chọn phải chọn trước khi bắt đầu (Tẩy Linh có Định Linh Phù: các dòng giữ được); gói không có phần này là rỗng.</summary>
         public List<string> Choices = new List<string>();
+        /// <summary>Việc bảo thạch: số lần hỏi server trả lại (<see cref="SmithRequest.Seq"/>); −1 với việc khác.</summary>
+        public int Seq = -1;
+        /// <summary>Việc bảo thạch: nguyên liệu việc này lấy (búa, Đá Tăng Sao, Huyết Thạch + Kim Thạch, viên đá: loại, cấp, số lượng); gửi lại khi làm.</summary>
+        public List<GemTake> Materials = new List<GemTake>();
     }
 
     /// <summary>SmithResult (S2C 111): kết quả bắt đầu; món sau việc với ô túi của chúng.</summary>
@@ -150,10 +210,23 @@ namespace Games.Core.Smith
         /// SmithTransmute 113: <c>u8 việc, u8 ô nguồn, u8 ô đích, u8 ô vật phẩm</c>; SmithReelement 116, SmithRingMerge 117, SmithGearWash 124:
         /// <c>u8 việc, u8 n, n × u8 ô</c>; SmithSpirit 118: <c>u8 việc, u8 loại, u8 n, n × u8 ô</c> (+ <c>u8 dòng giữ lại</c> của Tẩy Linh
         /// khi đã chọn); SmithCharm 119: <c>u8 việc, u8 n, n × {u8 ô, u16 số bùa}</c>.
+        /// SmithGem 125 (giao thức 21, docs/remake/bao-thach-impl.md mục 4): <c>u8 việc (0 hỏi giá, 1 làm), u8 mã việc (11–16), u16 lần hỏi,
+        /// u8 ô món, u8 ô viên đá (khảm), u8 lỗ (tháo, từ 0), u8 cấp (chế), u8 dùng nguyên liệu khoá (chế), u8 n, n × {u8 ô, u16 số}</c>;
+        /// không có là 255 (cấp, dùng khoá: 0). Làm thì thêm giá đã thấy <c>u64 phí, u64 Kim, u8 tỉ lệ, u8 n × {u32 mã, u8 cấp, u32 số}</c> (nguyên liệu)
+        /// (<see cref="SmithRequest.Seen"/>).
         /// </summary>
         public static byte[] Request(SmithRequest q)
         {
             var w = new PacketWriter().U8(q.Start ? 1 : 0);
+            if (q.IsGemJob)
+            {
+                bool craft = q.Job == SmithJob.GemCraft;
+                w.U8((int)q.Job).U16(q.Seq & 0xFFFF).U8(Slot(q.Item)).U8(Slot(q.Target)).U8(Slot(q.Hole))
+                    .U8(craft ? Math.Max(0, Math.Min(255, q.Level)) : 0).U8(craft && q.UseLocked ? 1 : 0);
+                Stones(w, q.Stones);
+                if (q.Start) Takes(w.U64(q.Seen.Fee).U64(q.Seen.Kim).U8(Math.Max(0, Math.Min(255, q.Seen.Rate))), q.Seen.Materials);
+                return w.ToArray();
+            }
             switch (q.Job)
             {
                 case SmithJob.Upgrade:
@@ -201,6 +274,17 @@ namespace Games.Core.Smith
             var q = new SmithRequest { Start = r.U8() == 1 };
             switch (opcode)
             {
+                case Opcodes.C2S.SmithGem:
+                    q.Job = (SmithJob)r.U8();
+                    q.Seq = r.U16();
+                    q.Item = Back(r.U8());
+                    q.Target = Back(r.U8());
+                    q.Hole = Back(r.U8());
+                    q.Level = r.U8();
+                    q.UseLocked = r.U8() == 1;
+                    ReadStones(r, q.Stones);
+                    if (q.Start) q.Seen = new GemSeenPrice { Fee = r.U64(), Kim = r.U64(), Rate = r.U8(), Materials = ReadTakes(r) };
+                    break;
                 case Opcodes.C2S.SmithUpgrade:
                     q.Job = SmithJob.Upgrade;
                     q.Careful = r.U8() != 0;
@@ -259,7 +343,8 @@ namespace Games.Core.Smith
 
         /// <summary>
         /// SmithQuote (S2C 110): <c>u8 việc, u8 sẵn sàng, str chữ, u8 tỉ lệ, u64 phí, u8 tiền phí, u64 Kim, u8 n</c>, n món sẽ ra
-        /// <c>u32 mã, str tên, u16 số lượng</c> + thuộc tính + chỉ số món; có lựa chọn thì thêm <c>u8 m, m × str</c>.
+        /// <c>u32 mã, str tên, u16 số lượng</c> + thuộc tính + chỉ số món; có lựa chọn thì thêm <c>u8 m, m × str</c>. Việc bảo thạch (11–16):
+        /// luôn có <c>u8 m</c> (0) rồi <c>u16 lần hỏi</c> lặp lại số của SmithGem và nguyên liệu <c>u8 n × {u32 mã, u8 cấp, u32 số}</c> (giao thức 21).
         /// </summary>
         public static SmithQuote Quote(byte[] payload)
         {
@@ -270,8 +355,14 @@ namespace Games.Core.Smith
             };
             int n = r.U8();
             for (int i = 0; i < n; i++) q.Preview.Add(ReadItem(r, 0));
-            if (!r.Done)
+            bool gem = SmithRequest.IsGem(q.Job);
+            if (gem || !r.Done)
                 for (int i = 0, m = r.U8(); i < m; i++) q.Choices.Add(r.Str());
+            if (gem)
+            {
+                q.Seq = r.U16();
+                q.Materials = ReadTakes(r);
+            }
             r.End();
             return q;
         }
@@ -281,12 +372,29 @@ namespace Games.Core.Smith
             var w = new PacketWriter().U8((int)q.Job).U8(q.Ready ? 1 : 0).Str(q.Text).U8(q.Rate).U64(q.Fee).U8(q.FeeCurrency).U64(q.Kim)
                 .U8(q.Preview.Count);
             foreach (ItemRow it in q.Preview) WriteItem(w, it);
-            if (q.Choices.Count > 0)
+            bool gem = SmithRequest.IsGem(q.Job);
+            if (gem || q.Choices.Count > 0)
             {
                 w.U8(q.Choices.Count);
                 foreach (string c in q.Choices) w.Str(c);
             }
+            if (gem) Takes(w.U16(Math.Max(0, q.Seq) & 0xFFFF), q.Materials);
             return w.ToArray();
+        }
+
+        /// <summary>Nguyên liệu bị lấy của việc bảo thạch: <c>u8 n × {u32 mã vật phẩm, u8 cấp, u32 số}</c> (báo giá và SmithGem lúc làm).</summary>
+        static void Takes(PacketWriter w, IReadOnlyList<GemTake>? takes)
+        {
+            int n = Math.Min(255, takes?.Count ?? 0);
+            w.U8(n);
+            for (int i = 0; i < n; i++) w.U32(takes![i].ItemId).U8(Math.Max(0, Math.Min(255, takes[i].Plus))).U32(takes[i].Qty);
+        }
+
+        static List<GemTake> ReadTakes(PacketReader r)
+        {
+            var list = new List<GemTake>();
+            for (int i = 0, n = r.U8(); i < n; i++) list.Add(new GemTake(r.U32(), r.U8(), r.U32()));
+            return list;
         }
 
         /// <summary>SmithResult (S2C 111): <c>u8 việc, u8 kết quả, str chữ, u8 n</c>, n món <c>u8 ô túi</c> + món như Bag.</summary>
@@ -325,6 +433,44 @@ namespace Games.Core.Smith
         {
             var w = new PacketWriter().U8(limits.Count);
             foreach (KeyValuePair<int, int> l in limits) w.U32((uint)l.Key).U8(l.Value);
+            return w.ToArray();
+        }
+
+        /// <summary>
+        /// GemRules (S2C 113, giao thức 21, docs/remake/bao-thach-impl.md mục 4): <c>u8 cấp tối đa, u8 cho khảm trùng loại, u8 số lỗ tối đa,
+        /// u8 số sao tối đa, u32 mã đá đầu, u32 Búa Đục Lỗ, u32 Búa Đặc Biệt, u32 Đá Tăng Sao, u8 n, n × u32 Kim tháo đá cấp 1..n,
+        /// u8 k, k × {u8 mã chỉ số, u8 n, n × u32 chỉ số đá cấp 1..n}</c> (k loại theo thứ tự <see cref="Items.GemKind"/> 1..k).
+        /// </summary>
+        public static GemRules GemRules(byte[] payload)
+        {
+            var r = new PacketReader(payload);
+            var g = new GemRules
+            {
+                MaxLevel = r.U8(), AllowSameKind = r.U8() != 0, MaxHoles = r.U8(), MaxStars = r.U8(),
+                GemFirst = (int)r.U32(), Hammer = (int)r.U32(), HammerTop = (int)r.U32(), StarStone = (int)r.U32(),
+            };
+            for (int i = 0, n = r.U8(); i < n; i++) g.UnsocketKim.Add(r.U32());
+            for (int k = 0, kinds = r.U8(); k < kinds; k++)
+            {
+                var row = new GemStatRow { Stat = r.U8() };
+                for (int i = 0, n = r.U8(); i < n; i++) row.Values.Add(r.U32());
+                g.Stats.Add(row);
+            }
+            r.End();
+            return g;
+        }
+
+        public static byte[] GemRules(GemRules g)
+        {
+            var w = new PacketWriter().U8(g.MaxLevel).U8(g.AllowSameKind ? 1 : 0).U8(g.MaxHoles).U8(g.MaxStars)
+                .U32((uint)g.GemFirst).U32((uint)g.Hammer).U32((uint)g.HammerTop).U32((uint)g.StarStone).U8(g.UnsocketKim.Count);
+            foreach (uint kim in g.UnsocketKim) w.U32(kim);
+            w.U8(g.Stats.Count);
+            foreach (GemStatRow row in g.Stats)
+            {
+                w.U8(row.Stat).U8(row.Values.Count);
+                foreach (uint v in row.Values) w.U32(v);
+            }
             return w.ToArray();
         }
 

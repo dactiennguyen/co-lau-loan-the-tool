@@ -5,14 +5,23 @@ use game_core::gear::{Bonus, Detail};
 
 use crate::prelude::*;
 
-/// Dòng dài nhất: một món có tối đa 10 chỉ số.
-const LINES_MAX: usize = 10;
+/// Dòng dài nhất: một món có tối đa 10 chỉ số, cộng tối đa 6 dòng của bảo thạch khác chỉ số của món.
+const LINES_MAX: usize = 16;
 
-/// **Chỉ số món** ở cuối mọi bản ghi món (Bag, BagSlots, Equipment, MailContent, MailSentList, MarketPage, GroundList,
-/// GroundAdd, SmithQuote, SmithResult): `u8 n, n × {u8 mã chỉ số, u32 giá trị}`. Mã theo bảng `it0` của game gốc
-/// ([`game_core::gear::Stat::code`]), giá trị là **tổng** (gốc đã nhân phẩm chất + cường hoá), như `n × {mã; giá trị}`
-/// cuối bản ghi món của game gốc. Chỉ số của chính món đó, không cộng thưởng đúng hệ, bộ, và vẫn gửi khi món hỏng.
-/// Món không phải trang bị: n = 0.
+/// **Đuôi đá** (giao thức 21, docs/rules/smith.md#bảo-thạch): ngay trước [`stat_lines`] trong mọi bản ghi món, `u8 số lỗ
+/// (0–6), u8 số sao (0–10), số lỗ × {u8 loại (0 = lỗ trống, 1–10), u8 cấp}`. Bảo thạch rời, đồ trên đất: `0, 0`.
+pub(crate) fn gem_tail(w: Writer, gems: &game_core::model::Gems) -> Writer {
+    (0..gems.holes as usize).fold(w.u8(gems.holes).u8(gems.stars), |w, i| {
+        let (kind, level) = gems.at(i).unwrap_or((0, 0));
+        w.u8(kind).u8(level)
+    })
+}
+
+/// [`gem_tail`] rồi **chỉ số món** ở cuối mọi bản ghi món (Bag, BagSlots, Equipment, MailContent, MailSentList,
+/// MarketPage, GroundList, GroundAdd, SmithQuote, SmithResult, đồ mặc của PlayerInfo): `u8 n, n × {u8 mã chỉ số, u32 giá
+/// trị}`. Mã theo bảng `it0` của game gốc ([`game_core::gear::Stat::code`]), giá trị là **tổng** (gốc đã nhân phẩm chất +
+/// cường hoá + bảo thạch, rồi nhân % sao: `gear::item_lines`), như `n × {mã; giá trị}` cuối bản ghi món của game gốc. Chỉ
+/// số của chính món đó, không cộng thưởng đúng hệ, bộ, và vẫn gửi khi món hỏng. Món không phải trang bị: n = 0.
 pub(crate) fn stat_lines(
     cat: &Catalog,
     w: Writer,
@@ -20,8 +29,10 @@ pub(crate) fn stat_lines(
     roll: u64,
     quality: u8,
     plus: u8,
+    gems: &game_core::model::Gems,
 ) -> Writer {
-    let lines = game_core::gear::lines(cat, item_id, roll, quality, plus);
+    let w = gem_tail(w, gems);
+    let lines = game_core::gear::item_lines(cat, item_id, roll, quality, plus, gems);
     let lines = &lines[..lines.len().min(LINES_MAX)];
     lines.iter().fold(w.u8(lines.len() as u8), |w, l| {
         w.u8(l.stat.code()).u32(l.total())
@@ -29,7 +40,8 @@ pub(crate) fn stat_lines(
 }
 
 /// ItemDetail: `u8 nơi, u8 ô, u32 mã, str tên, u8 phẩm chất, u8 cấp cường hoá, u8 hệ, u16 bậc, u8 n,
-/// n × {u8 mã chỉ số (`it0`), str tên chỉ số, u32 gốc, u32 cường hoá}`.
+/// n × {u8 mã chỉ số (`it0`), str tên chỉ số, u32 gốc, u32 cường hoá}`. Món có bảo thạch, sao: phần đá và % sao nằm
+/// chung cột cường hoá (bố cục không đổi ở giao thức 21), nên gốc + cường hoá bằng tổng của bản ghi món.
 pub(crate) fn detail_body(cat: &Catalog, d: &Detail) -> Vec<u8> {
     let lines = &d.lines[..d.lines.len().min(LINES_MAX)];
     lines
@@ -49,7 +61,7 @@ pub(crate) fn detail_body(cat: &Catalog, d: &Detail) -> Vec<u8> {
                 w.u8(l.stat.code())
                     .str(&crate::text::tr(&l.stat))
                     .u32(l.base)
-                    .u32(l.plus)
+                    .u32(l.plus.saturating_add(l.gem))
             },
         )
         .into_bytes()
@@ -86,9 +98,38 @@ pub(crate) fn bonus_body(b: &Bonus) -> Vec<u8> {
 pub mod client {
     use super::*;
 
-    /// Đọc khối [`stat_lines`]: `(mã chỉ số it0, tổng)`.
+    /// Đọc [`gem_tail`] rồi khối chỉ số của [`stat_lines`]: `(mã chỉ số it0, tổng)`; bỏ đuôi đá.
     pub(crate) fn read_stat_lines(rd: &mut Reader) -> Option<Vec<(u8, u32)>> {
+        read_gem_tail(rd)?;
+        read_lines(rd)
+    }
+
+    /// Chỉ khối chỉ số, không có đuôi đá.
+    pub(crate) fn read_lines(rd: &mut Reader) -> Option<Vec<(u8, u32)>> {
         rd.list_u8(|rd| Some((rd.u8()?, rd.u32()?)))
+    }
+
+    /// Đọc [`gem_tail`].
+    pub(crate) fn read_gem_tail(rd: &mut Reader) -> Option<game_core::model::Gems> {
+        let holes = rd.u8()?;
+        let stars = rd.u8()?;
+        if holes > game_core::model::HOLES_MAX {
+            return None;
+        }
+        let mut gems = game_core::model::Gems {
+            holes,
+            stars,
+            ..Default::default()
+        };
+        for i in 0..holes as usize {
+            let (kind, level) = (rd.u8()?, rd.u8()?);
+            gems.sockets[i] = if kind == 0 {
+                0
+            } else {
+                game_core::model::Gems::socket(kind, level)
+            };
+        }
+        Some(gems)
     }
 
     #[derive(Debug, Clone, PartialEq, Eq)]

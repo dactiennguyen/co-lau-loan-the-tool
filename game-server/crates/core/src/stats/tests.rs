@@ -272,3 +272,35 @@ fn base_potentials_leave_out_gear() {
     let worn = of(&cat, &p).potentials;
     assert!(worn.iter().zip(bare).all(|(w, b)| *w >= b));
 }
+
+/// Bảo thạch cộng thẳng vào dòng của món, sao nhân cả dòng; thưởng "Đúng hệ" vẫn tính trên gốc + +N (chủ game duyệt 25/12).
+#[test]
+fn gems_and_stars_count_in_the_stats_but_not_in_the_element_match_bonus() {
+    use crate::gear::Stat;
+    use crate::model::Gems;
+    let (cat, mut p) = measured_lightning(2);
+    let before = of(&cat, &p);
+    let e = p.equipment[0];
+    let agility = |gems: &Gems| {
+        crate::gear::item_lines(&cat, e.item_id, e.roll, e.quality, e.plus, gems)
+            .into_iter()
+            .find(|l| l.stat == Stat::Agility)
+            .unwrap()
+    };
+    let raw = agility(&Gems::NONE).total();
+    // Thân Pháp cấp 6: +12.
+    p.equipment[0].gems = Gems {
+        holes: 1,
+        stars: 0,
+        sockets: [Gems::socket(2, 6), 0, 0, 0, 0, 0],
+    };
+    assert_eq!(of(&cat, &p).potentials[1], before.potentials[1] + 12);
+    // 10 sao: cả dòng (gốc + đá) +10%; thưởng đúng hệ không đổi.
+    p.equipment[0].gems.stars = 10;
+    let line = agility(&p.equipment[0].gems);
+    assert_eq!(line.total(), (raw + 12) * 110 / 100);
+    assert_eq!(
+        of(&cat, &p).potentials[1],
+        before.potentials[1] + line.total() - raw
+    );
+}

@@ -4,6 +4,7 @@ using Games.Core.Auth;
 using Games.Core.Character;
 using Games.Core.Common;
 using Games.Core.Items;
+using Games.Core.Net;
 using Games.Core.Smith;
 using Games.UI;
 using Games.UI.Screens;
@@ -39,6 +40,7 @@ namespace Games.Tests
             public event Action<SmithPreview> Previewed;
             public event Action<string> Refused;
             public bool RefusalShown => true;
+            public int RefusedOpcode { get; set; } = -1;
             public int Pending => 0;
             public void Tick(float dt) { }
             public void Quote(int rate) => Quoted?.Invoke(new SmithQuote { Job = SmithJob.RingMerge, Rate = rate });
@@ -129,6 +131,43 @@ namespace Games.Tests
 
             _smith.Result(r);
             Assert.AreEqual(1, Bench.Grid.Count, "kết quả sau đó là của cửa sổ Pháp sư");
+        }
+
+        void CloseWithPendingStep()
+        {
+            Rings(1, 2);
+            _hud._windows.RingQuick(_smith);
+            _smith.Quote(70);
+            Quick.StartRun();
+            Assert.IsNotNull(Quick.Batch?.Pending, "lần đầu đã gửi, chờ server");
+            Quick.PressClose();
+        }
+
+        [Test]
+        public void The_left_over_quick_step_never_eats_a_gem_answer()
+        {
+            LogAssert.ignoreFailingMessages = true; // Destroy trong EditMode báo lỗi (cửa sổ dùng Destroy như lúc chơi)
+            CloseWithPendingStep();
+            _smith.Result(new SmithResult { Job = SmithJob.Inlay, Success = true });
+            _smith.RefusedOpcode = Opcodes.C2S.SmithGem;
+            _smith.Refuse("x");
+            Assert.IsTrue(Quick.TakeOrphan(), "kết quả và lời từ chối của việc bảo thạch không lấy cờ của Ghép nhanh");
+        }
+
+        [Test]
+        public void Closing_the_smith_window_or_losing_the_connection_forgets_the_quick_step()
+        {
+            LogAssert.ignoreFailingMessages = true; // Destroy trong EditMode báo lỗi (cửa sổ dùng Destroy như lúc chơi)
+            CloseWithPendingStep();
+            _hud._windows.Close();
+            _hud._windows.Smith(SmithMode.RingMerge, _smith);
+            Assert.IsFalse(Quick.TakeOrphan(), "đóng Pháp sư: kết quả tới lúc không ai nghe, cờ không sống sang lần mở sau");
+
+            _hud.State.Items.Bag.Clear();
+            CloseWithPendingStep();
+            _smith.RefusedOpcode = 0;
+            _smith.Refuse("mất kết nối");
+            Assert.IsFalse(Quick.TakeOrphan(), "mất kết nối: không còn yêu cầu nào chờ");
         }
 
         [Test]

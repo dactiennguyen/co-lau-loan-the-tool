@@ -248,9 +248,12 @@ pub fn craft(
         &c.fail_lose
     };
     let locked_before = locked_count(&p.bag, &c.lock_from);
+    let mut materials = Vec::new();
     for &(item, q) in take {
-        if !items::remove(&mut p.bag, item, q as u32) {
-            return Err(lacking(cat, p, c));
+        match items::remove_taken(&mut p.bag, item, q as u32) {
+            // Ghi đủ thuộc tính (đá, sao, +, khoá) của món đã lấy để admin khôi phục đúng món.
+            Some(parts) => materials.extend(parts.iter().map(|b| ActionItem::of_bag(b, b.qty))),
+            None => return Err(lacking(cat, p, c)),
         }
     }
     let used_locked = locked_count(&p.bag, &c.lock_from) < locked_before;
@@ -281,10 +284,7 @@ pub fn craft(
             // Công thức 100% không bốc (hạt giống 0): không ghi số.
             roll: random(c).then_some(roll).filter(|_| c.rate < 100),
             spent: Spent::of(Currency::Xu, c.xu),
-            materials: take
-                .iter()
-                .map(|&(item, q)| ActionItem::plain(item, q as u32))
-                .collect(),
+            materials,
             recipe: Some(id),
             ..Action::new(ActionKind::Craft, c.output.item)
         },

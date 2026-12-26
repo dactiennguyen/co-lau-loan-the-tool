@@ -833,3 +833,221 @@ async fn wash_wing_and_costume() {
     exchange(&mut r, &mut w, c2s::SMITH_GEAR_WASH, &send(true, &[0, 2])).await;
     assert_eq!(store.bag(id).await.unwrap(), bag);
 }
+
+/// Bảo thạch (gói 125, giao thức 21): đục lỗ → khảm → nâng sao → tháo; báo giá lặp lại số lần hỏi, bản ghi món có đuôi đá.
+#[tokio::test]
+async fn gem_drill_inlay_star_unsocket() {
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    let addr = start(store.clone(), world(), fixed_day, |s| {
+        s.with_layouts(Layouts::default()).with_seed(SEED)
+    })
+    .await;
+    let (mut r, mut w) = new_player(addr, "smith_gem", "PhapSuDa").await;
+    let id = store.character("smith_gem").await.unwrap().unwrap().id;
+    store
+        .update_player(
+            id,
+            Box::new(|p| {
+                let c = &mut p.character;
+                (c.level, c.xu, c.kim) = (60, 200_000, 50);
+                p.bag = vec![
+                    item(0, 179, 1, 0, false), // Giáp Đại Tướng +0, chưa khoá
+                    item(1, 910, 5, 0, false), // Búa Đục Lỗ ×5
+                    item(2, 904, 1, 3, false), // Bảo Thạch Tấn Công cấp 3
+                    item(3, 912, 3, 0, false), // Đá Tăng Sao ×3
+                ];
+            }),
+        )
+        .await
+        .unwrap();
+    walk(&mut r, &mut w, SMITH).await;
+    let gem = |start, job, seq, item, target, hole, picks: &[(u8, u16)]| {
+        client::smith_gem(start, job, seq, item, target, hole, (0, false), picks)
+    };
+    // Giá đã thấy lấy từ báo giá (app gửi lại đúng số này khi làm).
+    let seen = |q: &client::QuoteInfo| Some((q.fee, q.kim, q.rate, q.materials.clone().unwrap()));
+
+    // Đục lỗ: hỏi giá có số lần hỏi, xem trước món có 1 lỗ.
+    let got = exchange(
+        &mut r,
+        &mut w,
+        c2s::SMITH_GEM,
+        &gem(None, 11, 41, Some(0), None, None, &[(1, 1)]),
+    )
+    .await;
+    let q = quote(&got);
+    assert_eq!(
+        (q.job, q.ready, q.rate, q.fee, q.seq),
+        (11, true, 100, 10_000, Some(41))
+    );
+    // Búa Đục Lỗ (910) cấp 0, 1 cái.
+    assert_eq!(q.materials, Some(vec![(910, 0, 1)]));
+    assert_eq!(q.preview[0].gems.holes, 1);
+    assert!(q.preview[0].locked);
+    let got = exchange(
+        &mut r,
+        &mut w,
+        c2s::SMITH_GEM,
+        &gem(seen(&q), 11, 42, Some(0), None, None, &[(1, 1)]),
+    )
+    .await;
+    let res = result(&got);
+    assert_eq!((res.job, res.success), (11, true));
+    assert_eq!(res.text, "Giáp Đại Tướng đã đục lỗ thứ 1");
+    assert_eq!((res.items[0].gems.holes, res.items[0].locked), (1, true));
+
+    // Khảm viên Tấn Công cấp 3 vào lỗ trống đầu tiên.
+    let got = exchange(
+        &mut r,
+        &mut w,
+        c2s::SMITH_GEM,
+        &gem(None, 13, 43, Some(0), Some(2), None, &[]),
+    )
+    .await;
+    let q = quote(&got);
+    assert_eq!((q.job, q.ready, q.fee, q.seq), (13, true, 15_000, Some(43)));
+    let got = exchange(
+        &mut r,
+        &mut w,
+        c2s::SMITH_GEM,
+        &gem(seen(&q), 13, 44, Some(0), Some(2), None, &[]),
+    )
+    .await;
+    let res = result(&got);
+    assert_eq!((res.job, res.success), (13, true));
+    assert_eq!(res.items[0].gems.at(0), Some((5, 3)));
+    // Khảm xong món có thêm 6 tấn công (Tấn Công cấp 3), dòng mới vì giáp không có tấn công.
+    assert!(
+        res.items[0].stats.contains(&(5, 6)),
+        "{:?}",
+        res.items[0].stats
+    );
+
+    // Nâng sao 1 (1 Đá Tăng Sao).
+    let got = exchange(
+        &mut r,
+        &mut w,
+        c2s::SMITH_GEM,
+        &gem(None, 12, 45, Some(0), None, None, &[]),
+    )
+    .await;
+    let q = quote(&got);
+    assert_eq!((q.job, q.ready, q.fee), (12, true, 10_000));
+    let got = exchange(
+        &mut r,
+        &mut w,
+        c2s::SMITH_GEM,
+        &gem(seen(&q), 12, 50, Some(0), None, None, &[]),
+    )
+    .await;
+    let res = result(&got);
+    assert_eq!(
+        (res.job, res.success, res.items[0].gems.stars),
+        (12, true, 1)
+    );
+
+    // Tháo lỗ 1: 3 Kim, viên đá về túi khoá.
+    let got = exchange(
+        &mut r,
+        &mut w,
+        c2s::SMITH_GEM,
+        &gem(None, 14, 46, Some(0), None, Some(0), &[]),
+    )
+    .await;
+    let q = quote(&got);
+    assert_eq!(
+        (q.job, q.ready, q.kim, q.seq, q.materials),
+        (14, true, 3, Some(46), Some(vec![]))
+    );
+    // Giá app gửi khác giá hiện tại (admin vừa đổi bảng Kim tháo, app chưa nhận GemRules mới): từ chối, không trừ gì.
+    let before = (store.bag(id).await.unwrap(), {
+        let c = store.character("smith_gem").await.unwrap().unwrap();
+        (c.xu, c.kim)
+    });
+    let got = exchange(
+        &mut r,
+        &mut w,
+        c2s::SMITH_GEM,
+        &gem(
+            Some((0, 2, 100, vec![])),
+            14,
+            47,
+            Some(0),
+            None,
+            Some(0),
+            &[],
+        ),
+    )
+    .await;
+    assert_eq!(
+        notice(&got),
+        "Giá vừa thay đổi, xem lại giá mới rồi bấm lại"
+    );
+    assert!(!opcodes(&got).contains(&s2c::SMITH_RESULT));
+    // Gửi lại luật hiện tại: app đang giữ luật cũ thì tính lại được giá Tháo.
+    assert!(
+        opcodes(&got).contains(&s2c::GEM_RULES),
+        "{:?}",
+        opcodes(&got)
+    );
+    let c = store.character("smith_gem").await.unwrap().unwrap();
+    assert_eq!((store.bag(id).await.unwrap(), (c.xu, c.kim)), before);
+    let got = exchange(
+        &mut r,
+        &mut w,
+        c2s::SMITH_GEM,
+        &gem(
+            Some((0, 3, 100, vec![])),
+            14,
+            48,
+            Some(0),
+            None,
+            Some(0),
+            &[],
+        ),
+    )
+    .await;
+    let res = result(&got);
+    assert_eq!((res.job, res.success), (14, true));
+    assert_eq!(res.items[0].gems.at(0), None);
+    assert!(
+        res.items.iter().any(|b| row(b) == (904, 1, 3, true)),
+        "{:?}",
+        res.items
+    );
+
+    let c = store.character("smith_gem").await.unwrap().unwrap();
+    assert_eq!((c.xu, c.kim), (200_000 - 10_000 - 15_000 - 10_000, 47));
+    let bag = store.bag(id).await.unwrap();
+    let gear = bag.iter().find(|b| b.slot == 0).unwrap();
+    assert_eq!(
+        (gear.gems.holes, gear.gems.stars, gear.gems.at(0)),
+        (1, 1, None)
+    );
+    assert!(gear.locked);
+    let left: Vec<_> = bag
+        .iter()
+        .map(|b| (b.item_id, b.qty, b.plus, b.locked))
+        .collect();
+    assert!(
+        left.contains(&(910, 4, 0, false)) && left.contains(&(912, 2, 0, false)),
+        "{left:?}"
+    );
+
+    // Sai bố cục (việc 10 không phải việc Bảo thạch): server cắt kết nối, không đổi gì.
+    let bad = client::smith_gem(
+        Some((0, 0, 100, vec![])),
+        10,
+        49,
+        Some(0),
+        None,
+        None,
+        (0, false),
+        &[],
+    );
+    client::write_frame(&mut w, c2s::SMITH_GEM, &bad)
+        .await
+        .unwrap();
+    while client::read_frame(&mut r).await.is_ok() {}
+    assert_eq!(store.bag(id).await.unwrap(), bag);
+}

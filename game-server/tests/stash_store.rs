@@ -61,6 +61,7 @@ async fn flow(store: Arc<dyn Store>, tag: u64) {
         // Cánh, cải trang ghi số bảng dòng ở phần cao (`gear::stamp`).
         roll: 3 << 32 | u32::MAX as u64,
         term: Term::Until(1_900_000_000_000),
+        gems: Default::default(),
     };
     let pile = BagItem {
         slot: 0,

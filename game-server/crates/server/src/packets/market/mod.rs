@@ -63,7 +63,7 @@ pub(crate) fn page_body(cat: &Catalog, p: &Page) -> Vec<u8> {
                 .u8(l.currency as u8)
                 .u64(l.expires_at);
             let it = &l.item;
-            stat_lines(cat, w, it.item_id, it.roll, it.quality, it.plus)
+            stat_lines(cat, w, it.item_id, it.roll, it.quality, it.plus, &it.gems)
         })
         .into_bytes()
 }

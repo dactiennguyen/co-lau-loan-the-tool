@@ -274,6 +274,36 @@ namespace Games.Core.Craft
         readonly List<(int item, int quantity)> _before = new List<(int, int)>();
         List<uint>? _made;
 
+        /// <summary>
+        /// Lần chế này có thể ăn một món đã khảm đá hay nâng sao: server lấy món không có đá trước (docs/remake/bao-thach-impl.md mục 3), nên
+        /// chỉ khi món không có đá của một nguyên liệu không đủ số cần. Cửa sổ hỏi trước (docs/remake/bao-thach-plan.md B7).
+        /// </summary>
+        public bool EatsGems(IReadOnlyList<ItemStack?> bag)
+        {
+            CraftRecipe? r = Recipe;
+            if (r == null) return false;
+            // Cộng dồn các dòng cùng mã: server lấy lần lượt từng dòng trên cùng một túi.
+            var need = new Dictionary<int, long>();
+            foreach (CraftInput input in r.Inputs)
+            {
+                int id = ServerItemIds.ClientItemId(input.Item);
+                need[id] = (need.TryGetValue(id, out long n) ? n : 0) + input.Quantity;
+            }
+            foreach (KeyValuePair<int, long> kv in need)
+            {
+                long plain = 0;
+                bool gems = false;
+                foreach (ItemStack? it in bag)
+                {
+                    if (it == null || it.ItemId != kv.Key) continue;
+                    if (Smith.GemSpec.HasGemsOrStars(it)) gems = true;
+                    else plain += it.Quantity;
+                }
+                if (gems && plain < kv.Value) return true;
+            }
+            return false;
+        }
+
         /// <summary>Sắp gửi lệnh chế: nhớ túi đang có.</summary>
         public void Begin(IReadOnlyList<ItemStack?> bag)
         {

@@ -169,9 +169,11 @@ pub fn plan_gear_wash(cat: &Catalog, p: &Player, slots: &[u8]) -> Result<GearWas
     Ok(GearWashPlan { gear, charm, cost })
 }
 
-/// Các dòng của món (gốc cộng phần của cấp +) để ghi vào lời.
+/// Các dòng của món (gốc, phần của cấp +, đá và sao) để ghi vào lời, khớp bản ghi món.
 fn stats(cat: &Catalog, b: &BagItem, roll: u64) -> StatList {
-    StatList::new(&gear::lines(cat, b.item_id, roll, b.quality, b.plus))
+    StatList::new(&gear::item_lines(
+        cat, b.item_id, roll, b.quality, b.plus, &b.gems,
+    ))
 }
 
 pub fn quote_gear_wash(cat: &Catalog, p: &Player, slots: &[u8]) -> Quote {
@@ -217,6 +219,7 @@ pub fn quote_gear_wash(cat: &Catalog, p: &Player, slots: &[u8]) -> Quote {
             quality: g.quality,
             roll: 0,
             term: g.term,
+            gems: g.gems,
             ..Grant::new(g.item_id, 1)
         }],
         choices: Vec::new(),

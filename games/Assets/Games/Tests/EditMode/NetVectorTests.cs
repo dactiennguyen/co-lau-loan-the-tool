@@ -127,7 +127,7 @@ namespace Games.Tests
             "c2s LuckyMilestones", "s2c LuckyMilestones", "s2c LuckyMilestones(off)",
             "c2s AutoOpen", "c2s AutoStart", "c2s AutoStop", "s2c AutoStatus", "s2c AutoStatus(refused)",
             "c2s SmithUpgrade", "c2s SmithUpgrade(start)", "c2s SmithFuse", "c2s SmithSplit", "c2s SmithTransmute", "c2s SmithReelement", "c2s SmithRingMerge", "c2s SmithSpirit", "c2s SmithSpirit(keep)", "c2s SmithCharm", "c2s SmithGearWash",
-            "s2c SmithCharmLimits", "s2c SmithQuote", "s2c SmithQuote(fuse)", "s2c SmithQuote(choices)", "s2c SmithResult", "s2c SmithResult(fail)", "s2c UpgradePreview",
+            "s2c SmithCharmLimits", "s2c SmithQuote", "s2c SmithQuote(fuse)", "s2c SmithQuote(choices)", "s2c SmithQuote(gem)", "c2s SmithGem(inlay)", "c2s SmithGem(drill)", "c2s SmithGem(craft)", "s2c GemRules", "s2c SmithResult", "s2c SmithResult(fail)", "s2c UpgradePreview",
             "c2s Challenge", "c2s BattleMove", "c2s BattleSkill", "c2s UseItem(battle)", "c2s Flee", "s2c BattleStart", "s2c BattleTurn", "s2c BattleTurn(mob)",
             "s2c BattleCast", "s2c BattleItem", "s2c BattleTurn(end)", "s2c BattleTurn(reshuffle)", "s2c BattleTurn(revive)", "s2c BattleSkip", "s2c BattleEnd",
             "s2c BattleEnd(fled)", "s2c BattleBlow", "s2c BattleBlow(end)", "s2c BattleBlow(revive)",
@@ -150,7 +150,7 @@ namespace Games.Tests
             Same(V("c2s Hello", Opcodes.C2S.Hello).Bytes, SessionMessages.Hello(), "Hello");
             (int version, string name) = SessionMessages.Welcome(V("s2c Welcome", Opcodes.S2C.Welcome).Bytes);
             Assert.AreEqual(Opcodes.ProtocolVersion, version);
-            Assert.AreEqual(20, version, "giao thức 20: chỉ còn Xu và Kim");
+            Assert.AreEqual(21, version, "giao thức 21: đuôi đá trong mọi bản ghi món, SmithGem 125, GemRules 113");
             Assert.AreEqual("game-server", name);
             Same(V("c2s Ping", Opcodes.C2S.Ping).Bytes, SessionMessages.Ping(0xDEADBEEF), "Ping");
             Assert.AreEqual(0xDEADBEEF, SessionMessages.Pong(V("s2c Pong", Opcodes.S2C.Pong).Bytes));

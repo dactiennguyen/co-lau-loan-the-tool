@@ -25,7 +25,7 @@ fn big(v: u64) -> i64 {
 
 pub(crate) const LISTING_COLUMNS: &str =
     "id, seller_id, seller_name, category, item_id, qty, durability, plus, element, \
-     quality, roll, term, price, currency, listed_at, expires_at";
+     quality, roll, term, price, currency, listed_at, expires_at, holes, stars, gems";
 
 pub(crate) fn listing_row(r: &PgRow) -> Listing {
     Listing {
@@ -43,6 +43,7 @@ pub(crate) fn listing_row(r: &PgRow) -> Listing {
             quality: r.get::<i16, _>("quality") as u8,
             roll: r.get::<i64, _>("roll").max(0) as u64,
             term: Term::from_code(r.get("term")),
+            gems: super::player::gems_of(r),
         },
         price: r.get::<i64, _>("price").max(0) as u64,
         // Cột chỉ nhận 0, 2 (migration 0069); số lạ coi như Xu.
@@ -223,8 +224,9 @@ impl MarketStore for PgStore {
             };
             let id: i64 = sqlx::query_scalar(
                 "INSERT INTO market_listings (seller_id, seller_name, category, item_id, qty, durability, plus,
-                     element, quality, roll, term, price, currency, listed_at, expires_at)
-                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15) RETURNING id",
+                     element, quality, roll, term, price, currency, listed_at, expires_at, holes, stars, gems)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
+                 RETURNING id",
             )
             .bind(seller)
             .bind(&l.seller)
@@ -241,6 +243,9 @@ impl MarketStore for PgStore {
             .bind(currency as i16)
             .bind(big(now))
             .bind(big(l.expires_at))
+            .bind(item.gems.holes as i16)
+            .bind(item.gems.stars as i16)
+            .bind(item.gems.sockets_i64())
             .fetch_one(&mut *tx)
             .await
             .map_err(db)?;

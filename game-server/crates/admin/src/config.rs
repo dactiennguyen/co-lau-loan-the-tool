@@ -693,6 +693,12 @@ pub(crate) async fn apply(
             // NPC, giờ, công thức, mốc của Sự kiện Noel (docs/rules/snow.md): người online thấy ngay.
             game_server::admin_support::resend_snow(&a.shared);
         }
+        if key == tuning::SMITH {
+            // Luật Bảo thạch (`[smith.gem]`): GemRules gửi lại cho mọi người online; chỉ số đá, % sao nằm trong bản ghi món và
+            // CharacterInfo nên các gói đó cũng gửi lại (như `gear`).
+            game_server::admin_support::resend_gem_rules(&a.shared);
+            game_server::admin_support::resend_gear(&a.shared);
+        }
         if key == tuning::GEAR || key == tuning::PETS {
             // Chỉ số món (bản ghi món), chỉ số nhân vật (CharacterInfo) tính lại theo `[gear]` và dòng gốc của thú cưng:
             // mỗi người online nhận lại các gói đó, phiên của họ tự đọc nhân vật nên không lẫn với gói đang xử lý.

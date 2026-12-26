@@ -486,6 +486,7 @@ pub fn spirit_lines(cat: &Catalog, item: u32, roll: u32) -> Vec<Line> {
                 stat: p.stat,
                 base,
                 plus: 0,
+                gem: 0,
             }),
         }
     }

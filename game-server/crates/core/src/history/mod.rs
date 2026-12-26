@@ -13,7 +13,7 @@ pub use login::*;
 
 use std::collections::BTreeMap;
 
-use crate::model::{BagItem, Character, Equipped, Player, Term};
+use crate::model::{BagItem, Character, Equipped, Gems, Player, Term};
 use crate::wallet::{MONEY_KIM, MONEY_XU};
 
 /// Một dòng được (`qty > 0`) hay mất (`qty < 0`).
@@ -30,14 +30,16 @@ pub struct Delta {
     pub locked: bool,
     /// Hạn dùng của món (cải trang).
     pub term: Term,
+    /// Lỗ, bảo thạch, sao của món (mất món có đá thì dòng mất ghi đủ đá, docs/rules/smith.md#bảo-thạch).
+    pub gems: Gems,
     /// Tổng món này (mọi bản, mọi ô) sau thao tác; tiền là số dư.
     pub balance_after: i64,
 }
 
-/// Cùng món mà khác cấp cường hoá, phẩm chất, mã bốc, hệ hay cờ khoá là hai dòng (đổi +4 thành +5, Đổi hệ ra một dòng
+/// Cùng món mà khác cấp cường hoá, phẩm chất, mã bốc, hệ, cờ khoá hay lỗ / đá / sao là hai dòng (đổi +4 thành +5, Đổi hệ ra một dòng
 /// mất, một dòng được), để mỗi dòng mất đủ thông tin tạo lại đúng món đó (hoàn đồ, docs/rules/admin.md#hoàn-đồ). Hạn dùng
 /// không tách dòng: mặc cải trang lần đầu (bắt đầu đếm) hay hết hạn không phải được hay mất món.
-type Key = (u32, u8, u8, u64, u8, bool);
+type Key = (u32, u8, u8, u64, u8, bool, Gems);
 
 /// Đồ đang có của một nhân vật, gom theo `Key`.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -55,17 +57,21 @@ impl Holdings {
         let mut items = BTreeMap::new();
         for (id, v) in [(MONEY_XU, c.xu), (MONEY_KIM, c.kim)] {
             let v = v.min(i64::MAX as u64) as i64;
-            items.insert((id, 0, 0, 0, 0, false), (v, Term::Forever));
+            items.insert((id, 0, 0, 0, 0, false, Gems::NONE), (v, Term::Forever));
         }
         for b in bags {
             (items
-                .entry((b.item_id, b.plus, b.quality, b.roll, b.element, b.locked))
+                .entry((
+                    b.item_id, b.plus, b.quality, b.roll, b.element, b.locked, b.gems,
+                ))
                 .or_insert((0, b.term)))
             .0 += b.qty as i64;
         }
         for e in equipment {
             (items
-                .entry((e.item_id, e.plus, e.quality, e.roll, e.element, e.locked))
+                .entry((
+                    e.item_id, e.plus, e.quality, e.roll, e.element, e.locked, e.gems,
+                ))
                 .or_insert((0, e.term)))
             .0 += 1;
         }
@@ -78,14 +84,27 @@ impl Holdings {
 
     /// Cộng (trừ) một khoản tiền đã ghi lịch sử ở chỗ khác, để lần so sau không ghi lại.
     pub fn adjust_money(&mut self, c: crate::wallet::Currency, by: i64) {
-        let key = (c.item_id(), 0, 0, 0, 0, false);
+        let key = (c.item_id(), 0, 0, 0, 0, false, Gems::NONE);
         self.items.entry(key).or_insert((0, Term::Forever)).0 += by;
     }
 
     fn total(&self, item_id: u32) -> i64 {
         self.items
             .range(
-                (item_id, 0, 0, 0, 0, false)..=(item_id, u8::MAX, u8::MAX, u64::MAX, u8::MAX, true),
+                (item_id, 0, 0, 0, 0, false, Gems::NONE)
+                    ..=(
+                        item_id,
+                        u8::MAX,
+                        u8::MAX,
+                        u64::MAX,
+                        u8::MAX,
+                        true,
+                        Gems {
+                            holes: u8::MAX,
+                            stars: u8::MAX,
+                            sockets: [u8::MAX; 6],
+                        },
+                    ),
             )
             .map(|(_, v)| v.0)
             .sum()
@@ -110,6 +129,7 @@ pub fn diff(before: &Holdings, after: &Holdings) -> Vec<Delta> {
                 element: k.4,
                 locked: k.5,
                 term: if b < a { had } else { has },
+                gems: k.6,
                 balance_after: after.total(k.0),
             })
         })

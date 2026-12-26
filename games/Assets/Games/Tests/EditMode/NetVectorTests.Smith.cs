@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Games.Core.Character;
 using Games.Core.Common;
 using Games.Core.Net;
+using Games.Core.Items;
 using Games.Core.Smith;
 using NUnit.Framework;
 
@@ -120,6 +121,67 @@ namespace Games.Tests
             Assert.AreEqual(0, q.Preview.Count);
             CollectionAssert.AreEqual(new[] { "9% sức tấn công (về +3)", "6% kinh nghiệm (về +2)" }, q.Choices);
             Same(bytes, SmithMessages.Quote(q), "SmithQuote(choices)");
+
+            // Việc bảo thạch: thêm u8 0 lựa chọn, u16 lần hỏi và nguyên liệu; món xem trước mang đuôi đá (2 lỗ, 1 sao, Tấn Công cấp 3 ở lỗ 1).
+            bytes = V("s2c SmithQuote(gem)", Opcodes.S2C.SmithQuote).Bytes;
+            q = SmithMessages.Quote(bytes);
+            Assert.AreEqual(SmithJob.Inlay, q.Job);
+            Assert.IsTrue(q.Ready);
+            Assert.AreEqual(15000UL, q.Fee);
+            Assert.AreEqual(7, q.Seq);
+            CollectionAssert.AreEqual(new[] { new GemTake(0x01020304u, 3, 1) }, q.Materials);
+            Assert.AreEqual(0, q.Choices.Count);
+            Assert.AreEqual(1, q.Preview.Count);
+            Assert.AreEqual(3, q.Preview[0].Plus);
+            Assert.AreEqual(2, q.Preview[0].Holes);
+            Assert.AreEqual(1, q.Preview[0].Stars);
+            Assert.AreEqual(2, q.Preview[0].Gems.Count);
+            Assert.AreEqual(GemKind.Attack, q.Preview[0].Gems[0].Kind);
+            Assert.AreEqual(3, q.Preview[0].Gems[0].Level);
+            Assert.IsFalse(q.Preview[0].Gems[1].Filled);
+            Same(bytes, SmithMessages.Quote(q), "SmithQuote(gem)");
+        }
+
+        [Test]
+        public void Smith_gem_requests()
+        {
+            SameRequest("c2s SmithGem(inlay)", Opcodes.C2S.SmithGem, new SmithRequest { Job = SmithJob.Inlay, Seq = 7, Item = 4, Target = 9 });
+            SameRequest("c2s SmithGem(drill)", Opcodes.C2S.SmithGem, new SmithRequest
+            {
+                Job = SmithJob.Socket, Start = true, Seq = 8, Item = 4, Stones = new List<(int, int)> { (10, 2), (11, 1) },
+                Seen = new GemSeenPrice { Fee = 10000, Rate = 100, Materials = new[] { new GemTake(910, 0, 1) } },
+            });
+            SameRequest("c2s SmithGem(craft)", Opcodes.C2S.SmithGem, new SmithRequest
+            {
+                Job = SmithJob.GemCraft, Start = true, Seq = 9, Level = 3, UseLocked = true,
+                Seen = new GemSeenPrice { Fee = 30000, Rate = 100, Materials = new[] { new GemTake(406, 0, 4600), new GemTake(413, 0, 2300) } },
+            });
+            SmithRequest craft = SmithMessages.Request(Opcodes.C2S.SmithGem, V("c2s SmithGem(craft)", Opcodes.C2S.SmithGem).Bytes);
+            Assert.AreEqual(9, craft.Seq);
+            Assert.AreEqual(3, craft.Level);
+            Assert.IsTrue(craft.UseLocked);
+            Assert.AreEqual(-1, craft.Item);
+            Assert.AreEqual(30000UL, craft.Seen.Fee);
+            CollectionAssert.AreEqual(new[] { new GemTake(406, 0, 4600), new GemTake(413, 0, 2300) }, craft.Seen.Materials);
+        }
+
+        [Test]
+        public void Gem_rules()
+        {
+            byte[] bytes = V("s2c GemRules", Opcodes.S2C.GemRules).Bytes;
+            GemRules g = SmithMessages.GemRules(bytes);
+            Assert.AreEqual(6, g.MaxLevel);
+            Assert.IsTrue(g.AllowSameKind);
+            Assert.AreEqual(6, g.MaxHoles);
+            Assert.AreEqual(10, g.MaxStars);
+            Assert.AreEqual(900, g.GemFirst);
+            Assert.AreEqual(910, g.Hammer);
+            Assert.AreEqual(911, g.HammerTop);
+            Assert.AreEqual(912, g.StarStone);
+            CollectionAssert.AreEqual(new uint[] { 1, 2, 3, 4, 5, 6 }, g.UnsocketKim);
+            Assert.AreEqual(10, g.Stats.Count);
+            CollectionAssert.AreEqual(new uint[] { 1, 2, 4, 6, 9, 12 }, g.Stats[0].Values);
+            Same(bytes, SmithMessages.GemRules(g), "GemRules");
         }
 
         [Test]

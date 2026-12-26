@@ -298,6 +298,10 @@ namespace Games
                 Named = NamedTerm(d, row.Name),
                 // Chỉ số món đi kèm bản ghi như game gốc (mã it0, tổng đã cộng cường hoá): xem chi tiết không cần hỏi server.
                 Stats = row.Stats != null ? new List<KeyValuePair<int, int>>(row.Stats) : new List<KeyValuePair<int, int>>(),
+                // Lỗ, sao, đá đã khảm đi theo món (giao thức 21, docs/remake/bao-thach-impl.md mục 4).
+                Holes = row.Holes,
+                Stars = row.Stars,
+                Gems = row.Gems != null ? new List<GemSocket>(row.Gems) : new List<GemSocket>(),
             };
         }
 

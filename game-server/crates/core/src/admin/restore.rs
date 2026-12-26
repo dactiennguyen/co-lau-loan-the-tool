@@ -6,7 +6,7 @@ use crate::data::Catalog;
 use crate::history::{Action, ActionItem, ActionResult};
 use crate::items::Grant;
 use crate::mail::{MailItem, ITEMS_MAX};
-use crate::model::Term;
+use crate::model::{Gems, Term};
 use crate::wallet::{MONEY_KIM, MONEY_XU};
 
 use super::AdminError;
@@ -53,6 +53,8 @@ pub struct Lost {
     pub element: Option<u8>,
     pub locked: Option<bool>,
     pub term: Term,
+    /// Lỗ, bảo thạch, sao lúc mất (dòng ghi trước migration 0004_gems: không có).
+    pub gems: Gems,
 }
 
 impl Lost {
@@ -66,6 +68,7 @@ impl Lost {
             element: Some(i.element),
             locked: Some(i.locked),
             term: i.term,
+            gems: i.gems,
         }
     }
 }
@@ -106,6 +109,7 @@ impl Plan {
                             quality: l.quality,
                             roll: l.roll,
                             term: l.term,
+                            gems: l.gems,
                         },
                     ));
                     if self.items.len() > ITEMS_MAX {
@@ -180,6 +184,8 @@ pub fn from_action(cat: &Catalog, a: &Action, refund_cost: bool) -> Result<Plan,
                 element: Some(a.element_before),
                 locked: Some(a.item_locked),
                 term: a.item_term,
+                // Món đã tụt vẫn giữ lỗ, đá, sao trong túi: món hoàn không có, để không nhân đá lên.
+                gems: Gems::NONE,
             },
         )?;
     }
@@ -192,6 +198,30 @@ pub fn from_action(cat: &Catalog, a: &Action, refund_cost: bool) -> Result<Plan,
             None => mats.push(l),
         }
     }
+    // Thất bại mà vẫn nhận lại một phần nguyên liệu (Dung hợp hỏng còn một viên): chỉ hoàn phần mất thật. Trừ dòng khớp
+    // hết thuộc tính trước, rồi dòng cùng mã, cùng cấp, cùng đá (khoá có thể khác).
+    for r in &a.received {
+        let got = Lost::of_action(r);
+        let mut left = got.qty;
+        for exact in [true, false] {
+            for x in mats.iter_mut() {
+                if left == 0 {
+                    break;
+                }
+                let same = if exact {
+                    Lost { qty: x.qty, ..got } == *x
+                } else {
+                    x.item == got.item && x.plus == got.plus && x.gems == got.gems
+                };
+                if same {
+                    let take = x.qty.min(left);
+                    x.qty -= take;
+                    left -= take;
+                }
+            }
+        }
+    }
+    mats.retain(|l| l.qty > 0);
     for l in &mats {
         p.add(cat, l)?;
     }

@@ -213,6 +213,10 @@ pub enum AdminError {
     PlusRange {
         max: u64,
     },
+    /// Tặng bảo thạch: cấp (trường `plus`) ngoài 1..`max_level` (0 là cấp 1).
+    GemLevel {
+        max: u64,
+    },
     BagElement,
     BagQuality,
     BagNoRoom {
@@ -523,6 +527,7 @@ impl Msg for AdminError {
             Self::NoTerm { .. } => "admin.no_term",
             Self::TermDays { .. } => "admin.term_days",
             Self::PlusRange { .. } => "admin.plus_range",
+            Self::GemLevel { .. } => "admin.gem_level",
             Self::BagElement => "admin.bag_element",
             Self::BagQuality => "admin.bag_quality",
             Self::BagNoRoom { .. } => "admin.bag_no_room",
@@ -662,7 +667,7 @@ impl Msg for AdminError {
                 vec![("item", item.to_string()), ("max", max.to_string())]
             }
             Self::TermDays { max } => vec![("max", max.to_string())],
-            Self::PlusRange { max } => vec![("max", max.to_string())],
+            Self::PlusRange { max } | Self::GemLevel { max } => vec![("max", max.to_string())],
             Self::BagNoRoom { free } => vec![("free", free.to_string())],
             Self::BagSlotEmpty { slot } => vec![("slot", slot.to_string())],
             Self::RemoveQty { qty } => vec![("qty", qty.to_string())],

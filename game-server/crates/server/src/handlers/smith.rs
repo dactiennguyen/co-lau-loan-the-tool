@@ -4,7 +4,9 @@ use game_core::shops;
 use game_core::smith::{self as sm, Job};
 
 use crate::packets::gear::detail_body;
-use crate::packets::smith::{charm_limits_body, kim_menu_body, quote_body, result_body, shop_body};
+use crate::packets::smith::{
+    charm_limits_body, gem_rules_body, kim_menu_body, quote_body, result_body, shop_body,
+};
 use crate::prelude::*;
 use crate::text::tr;
 
@@ -88,6 +90,99 @@ fn parse(op: u16, payload: &[u8]) -> Option<(bool, Request)> {
     rd.done().then_some((start, req))
 }
 
+/// SmithGem 125 (giao thức 21): `u8 bắt đầu, u8 việc (11–16), u16 lần hỏi, u8 món, u8 viên đá, u8 lỗ, u8 cấp,
+/// u8 dùng khoá, u8 n × {u8 ô, u16 số}`; ô, lỗ 255 là không có. Làm (`bắt đầu` 1) thêm giá người chơi đã thấy:
+/// `u64 phí, u64 Kim, u8 tỉ lệ, u8 n × {u32 mã vật phẩm, u8 cấp, u32 số}` (nguyên liệu bị lấy). Sai bố cục là `None`; giá `None` là hỏi giá.
+fn parse_gem(payload: &[u8]) -> Option<(Option<sm::GemPrice>, u16, sm::GemRequest)> {
+    let mut rd = Reader::new(payload);
+    let start = rd.flag()?;
+    let job = Job::gem_from_u8(rd.u8()?)?;
+    let seq = rd.u16()?;
+    let some = |v: u8| Some(v).filter(|&v| v != u8::MAX);
+    let (item, target, hole) = (some(rd.u8()?), some(rd.u8()?), some(rd.u8()?));
+    let (level, use_locked) = (rd.u8()?, rd.u8()? != 0);
+    let picks = read_stones(&mut rd)?;
+    let req = sm::GemRequest {
+        job,
+        item,
+        target,
+        hole,
+        level,
+        use_locked,
+        picks,
+    };
+    let seen = if start {
+        Some(sm::GemPrice {
+            fee: rd.u64()?,
+            kim: rd.u64()?,
+            rate: rd.u8()? as u32,
+            materials: rd.list_u8(|rd| Some((rd.u32()?, rd.u8()?, rd.u32()?)))?,
+        })
+    } else {
+        None
+    };
+    rd.done().then_some((seen, seq, req))
+}
+
+/// Việc Bảo thạch: hỏi giá trả SmithQuote có lần hỏi ở cuối; làm trả SmithResult rồi túi.
+async fn gem<W>(
+    w: &mut W,
+    shared: &Shared,
+    conn: &mut Conn,
+    peer: SocketAddr,
+    payload: &[u8],
+) -> SessionResult
+where
+    W: AsyncWrite + Unpin,
+{
+    let Some((seen, seq, req)) = parse_gem(payload) else {
+        return bad_layout(w, &format!("{} (Bảo thạch)", c2s::SMITH_GEM)).await;
+    };
+    let Some(seen) = seen else {
+        let mut quote = None;
+        act(w, shared, conn, peer, |cat, p, _| {
+            let materials = sm::gem_price(cat, p, &req).map_or_else(Vec::new, |g| g.materials);
+            quote = Some((sm::quote_gem(cat, p, &req), materials));
+            Ok(())
+        })
+        .await?;
+        if let Some((q, materials)) = quote {
+            let q = q.map_text(|lines| quote_text(&lines));
+            let body = quote_body(&shared.cat(), req.job, &q, Some((seq, &materials)));
+            send(w, s2c::SMITH_QUOTE, &body).await?;
+        }
+        return Ok(());
+    };
+    let dice = super::conn_rng(shared, conn).next_u64();
+    let mut done = None;
+    let mut changed = false;
+    // Chỉ làm theo đúng giá người chơi đã thấy: admin vừa đổi số mà app chưa nhận GemRules mới thì từ chối, không trừ gì.
+    let r = act(w, shared, conn, peer, |cat, p, out| {
+        let d = sm::gem_at_price(cat, p, &req, seen, dice, out);
+        changed = matches!(&d, Err(e) if *e == GameError::from(sm::SmithError::GemPriceChanged));
+        done = Some(d?);
+        Ok(())
+    })
+    .await?;
+    if changed {
+        // App có thể đang giữ luật cũ (lỡ bản tin lúc admin lưu): gửi lại luật hiện tại để app tính lại giá (Tháo tính giá ở app).
+        let body = gem_rules_body(&shared.cat());
+        send(w, s2c::GEM_RULES, &body).await?;
+    }
+    if let (Some((p, out)), Some(d)) = (r, done) {
+        super::log_action(shared, conn, d.log.clone());
+        let d = d.map_text(|t| tr(&t));
+        send(
+            w,
+            s2c::SMITH_RESULT,
+            &result_body(&shared.cat(), req.job, &d),
+        )
+        .await?;
+        send_outcome(w, (shared.clock)(), &shared.cat(), &p, &out, true).await?;
+    }
+    Ok(())
+}
+
 pub(crate) async fn handle<W>(
     w: &mut W,
     shared: &Shared,
@@ -101,6 +196,9 @@ where
 {
     if op == c2s::KIM_MENU || op == c2s::KIM_EXCHANGE {
         return kim(w, shared, conn, peer, op, payload).await;
+    }
+    if op == c2s::SMITH_GEM {
+        return gem(w, shared, conn, peer, payload).await;
     }
     let Some((start, req)) = parse(op, payload) else {
         return bad_layout(w, &format!("{op} (Pháp sư)")).await;
@@ -147,7 +245,12 @@ where
         }
         if let Some(q) = quote {
             let q = q.map_text(|lines| quote_text(&lines));
-            send(w, s2c::SMITH_QUOTE, &quote_body(&shared.cat(), job, &q)).await?;
+            send(
+                w,
+                s2c::SMITH_QUOTE,
+                &quote_body(&shared.cat(), job, &q, None),
+            )
+            .await?;
         }
         if let Some(d) = preview {
             send(w, s2c::UPGRADE_PREVIEW, &detail_body(&shared.cat(), &d)).await?;

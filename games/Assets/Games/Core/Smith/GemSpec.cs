@@ -17,25 +17,39 @@ namespace Games.Core.Smith
         /// <summary>Số đá dung hợp nhiều nhất mỗi lần (2 viên 50%, 3 viên 75%, 4 viên 100%).</summary>
         public const int FuseSlots = 4;
 
-        /// <summary>Cấp bảo thạch cao nhất app cho chọn ở Chế Tạo Bảo Thạch khi server chưa gửi trần (bản kế hoạch: 6, admin nâng được).</summary>
+        /// <summary>Cấp bảo thạch cao nhất khi server chưa gửi GemRules (bản kế hoạch: 6, admin nâng được).</summary>
         public const int CraftMaxLevel = 6;
 
         /// <summary>
-        /// Kim mỗi cấp đá khi tháo theo bản kế hoạch (cấp 1 = 1 Kim … cấp 6 = 6 Kim). Hộp hỏi Tháo hiện số này; server mới là nơi trừ Kim
-        /// (admin sửa được, khi đó client lấy số của server).
+        /// Luật số server gửi gần nhất (GemRules, S2C 113: khi vào thế giới và khi admin lưu cấu hình); trước đó và ở Offline là số mặc định
+        /// của docs/remake/bao-thach-impl.md mục 1 (<see cref="GemRules.Default"/>). App chỉ dùng để chặn trước và hiện số, server mới quyết.
         /// </summary>
-        public const int UnsocketKimPerLevel = 1;
+        public static GemRules Rules
+        {
+            get => _rules;
+            set
+            {
+                _rules = value;
+                RulesChanged?.Invoke();
+            }
+        }
 
-        public static long UnsocketKim(int level) => (long)Math.Max(1, level) * UnsocketKimPerLevel;
+        static GemRules _rules = GemRules.Default();
+
+        /// <summary>Luật số vừa đổi (server gửi GemRules mới): cửa sổ Bảo thạch đang mở bỏ báo giá cũ, hỏi lại.</summary>
+        public static event Action? RulesChanged;
+
+        /// <summary>Kim tháo một viên cấp <paramref name="level"/> theo <see cref="Rules"/>.</summary>
+        public static long UnsocketKim(int level) => Rules.UnsocketKimOf(level);
 
         /// <summary>Nguyên liệu Chế Tạo Bảo Thạch (data/items.json): Kim Thạch 9, Huyết Thạch 10.</summary>
         public const int KimThach = 9, HuyetThach = 10;
 
         /// <summary>
-        /// Mã vật phẩm dự kiến (chưa có trong data/items.json; chốt mã khi làm server): bảo thạch theo <see cref="GemKind"/>
-        /// (<see cref="GemFirst"/> + loại − 1, cấp lưu ở <see cref="ItemStack.Plus"/>), Búa Đục Lỗ, Búa Đục Lỗ Đặc Biệt, vật phẩm nâng sao.
+        /// Mã vật phẩm (data/items.json, cấu hình <c>smith.gem.items</c> của server): bảo thạch theo <see cref="GemKind"/> (<see cref="GemFirst"/>
+        /// + loại − 1, cấp lưu ở <see cref="ItemStack.Plus"/>), Búa Đục Lỗ, Búa Đục Lỗ Đặc Biệt, Đá Tăng Sao.
         /// </summary>
-        public const int GemFirst = 900, GemLast = GemFirst + 9, Hammer = 910, HammerTop = 911, StarDust = 912;
+        public const int GemFirst = 900, GemLast = GemFirst + 9, Hammer = 910, HammerTop = 911, StarStone = 912;
 
         public static bool IsGem(int itemId) => itemId >= GemFirst && itemId <= GemLast;
 
@@ -99,7 +113,7 @@ namespace Games.Core.Smith
         /// <summary>Viên trong lỗ <paramref name="hole"/>; lỗ trống hay ngoài số lỗ là <see cref="GemSocket.Empty"/>.</summary>
         public static GemSocket At(ItemStack it, int hole) => hole >= 0 && hole < it.Holes && hole < it.Gems.Count ? it.Gems[hole] : GemSocket.Empty;
 
-        /// <summary>Món đã có viên cùng loại <paramref name="kind"/> (mỗi món không khảm hai viên cùng loại).</summary>
+        /// <summary>Món đã có viên cùng loại <paramref name="kind"/> (chặn khi <see cref="GemRules.AllowSameKind"/> tắt).</summary>
         public static bool HasKind(ItemStack it, GemKind kind)
         {
             for (int i = 0; i < it.Holes; i++)
@@ -122,6 +136,9 @@ namespace Games.Core.Smith
             return true;
         }
 
+        /// <summary>Món có đá đã khảm hay sao: bán NPC, vứt, làm nguyên liệu thì mất theo món (app hỏi trước, docs/remake/bao-thach-plan.md B7).</summary>
+        public static bool HasGemsOrStars(ItemStack? it) => it != null && (it.Stars > 0 || Filled(it) > 0);
+
         /// <summary>Số viên đã khảm.</summary>
         public static int Filled(ItemStack it)
         {
@@ -129,6 +146,72 @@ namespace Games.Core.Smith
             for (int i = 0; i < it.Holes; i++)
                 if (At(it, i).Filled) n++;
             return n;
+        }
+    }
+
+    /// <summary>Chỉ số một loại đá theo cấp (GemRules).</summary>
+    public sealed class GemStatRow
+    {
+        /// <summary>Mã chỉ số (bảng <c>it0</c>, như <see cref="GemSpec.StatOf"/>).</summary>
+        public int Stat;
+        /// <summary>Chỉ số đá cấp 1..n.</summary>
+        public List<uint> Values = new List<uint>();
+    }
+
+    /// <summary>
+    /// Luật số bảo thạch của server (GemRules, S2C 113; cấu hình <c>smith.gem</c>, admin Pháp sư › Bảo thạch). App dùng để chặn trước (khảm trùng loại,
+    /// đầy lỗ, cấp tối đa), hiện Kim tháo đá và chỉ số đá rời; không tự đặt số.
+    /// </summary>
+    public sealed class GemRules
+    {
+        public int MaxLevel = GemSpec.CraftMaxLevel;
+        public bool AllowSameKind = true;
+        public int MaxHoles = GemSpec.MaxHoles, MaxStars = GemSpec.MaxStars;
+        public int GemFirst = GemSpec.GemFirst, Hammer = GemSpec.Hammer, HammerTop = GemSpec.HammerTop, StarStone = GemSpec.StarStone;
+        /// <summary>Kim tháo đá cấp 1..n.</summary>
+        public List<uint> UnsocketKim = new List<uint>();
+        /// <summary>Chỉ số đá theo loại 1..10 (<see cref="GemKind"/>).</summary>
+        public List<GemStatRow> Stats = new List<GemStatRow>();
+
+        /// <summary>Số lỗ, số sao tối đa app vẽ được (hàng lỗ, hàng sao có <see cref="GemSpec.MaxHoles"/>, <see cref="GemSpec.MaxStars"/> ô).</summary>
+        public int HoleCap => Math.Max(0, Math.Min(GemSpec.MaxHoles, MaxHoles));
+        public int StarCap => Math.Max(0, Math.Min(GemSpec.MaxStars, MaxStars));
+
+        /// <summary>Kim tháo một viên cấp <paramref name="level"/>; cấp ngoài bảng lấy số của cấp gần nhất (bảng rỗng: cấp × 1).</summary>
+        public long UnsocketKimOf(int level)
+        {
+            level = Math.Max(1, level);
+            if (UnsocketKim.Count == 0) return level;
+            return UnsocketKim[Math.Min(level, UnsocketKim.Count) - 1];
+        }
+
+        /// <summary>Mã chỉ số và số cộng của viên <paramref name="kind"/> cấp <paramref name="level"/>; (0, 0) khi bảng không có.</summary>
+        public (int stat, long value) StatOf(GemKind kind, int level)
+        {
+            int k = (int)kind - 1;
+            if (k < 0 || k >= Stats.Count || level < 1 || level > Stats[k].Values.Count) return (0, 0);
+            return (Stats[k].Stat, Stats[k].Values[level - 1]);
+        }
+
+        /// <summary>Số mặc định của docs/remake/bao-thach-impl.md mục 1 (bảng 1.1, 1.4): Offline và trước khi server gửi.</summary>
+        public static GemRules Default()
+        {
+            var g = new GemRules();
+            for (int i = 1; i <= g.MaxLevel; i++) g.UnsocketKim.Add((uint)i);
+            uint[] attr = { 1, 2, 4, 6, 9, 12 }, atk = { 2, 4, 6, 9, 13, 18 }, hp = { 20, 40, 70, 110, 160, 220 }, rare = { 1, 1, 2, 3, 4, 6 };
+            for (int k = 1; k <= 10; k++)
+            {
+                var kind = (GemKind)k;
+                uint[] values = kind switch
+                {
+                    GemKind.Attack or GemKind.Defense => atk,
+                    GemKind.Hp => hp,
+                    GemKind.Crit or GemKind.Evasion or GemKind.Accuracy => rare,
+                    _ => attr,
+                };
+                g.Stats.Add(new GemStatRow { Stat = GemSpec.StatOf(kind), Values = new List<uint>(values) });
+            }
+            return g;
         }
     }
 }

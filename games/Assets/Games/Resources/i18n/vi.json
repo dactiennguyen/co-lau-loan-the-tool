@@ -1905,7 +1905,9 @@
       "sockets_full": "Các lỗ của trang bị đã khảm đầy",
       "gem_same_kind": "Trang bị đã khảm bảo thạch loại này",
       "gear_first": "Cần đặt trang bị trước",
-      "fuse_same_gem": "Cần các viên cùng loại, cùng cấp"
+      "fuse_same_gem": "Cần các viên cùng loại, cùng cấp",
+      "gem_max_level": "Bảo thạch đã đạt cấp tối đa (cấp {max})",
+      "transmute_gems": "Không thể chuyển.\nTrang bị +0 đã đục lỗ hoặc nâng sao không làm nguồn, cũng không làm đích chuyển hoá được."
     },
     "place": {
       "prefix": "Đặt ",
@@ -1972,15 +1974,15 @@
       "upgrade": "Nâng cấp [thường]",
       "upgrade_prompt": "Cần chọn trang bị và đá (có thể thêm bùa bảo vệ)",
       "socket": "Đục lỗ",
-      "socket_prompt": "Đục lỗ: 1 trang bị và Búa Đục Lỗ\nMỗi lần mở thêm 1 lỗ, tối đa 6 lỗ",
+      "socket_prompt": "Đục lỗ: 1 trang bị và búa đục lỗ\nMỗi lần mở thêm 1 lỗ, tối đa {max} lỗ",
       "star_up": "Nâng sao",
-      "star_up_prompt": "Nâng sao: 1 trang bị và Bụi Sao\nMỗi sao tăng chỉ số trang bị, tối đa 10 sao",
+      "star_up_prompt": "Nâng sao: 1 trang bị và Đá Tăng Sao\nTối đa {max} sao",
       "inlay": "Khảm bảo thạch",
-      "inlay_prompt": "Khảm: 1 trang bị đã đục lỗ và 1 bảo thạch\nMỗi trang bị không khảm hai viên cùng loại",
+      "inlay_prompt": "Khảm: 1 trang bị đã đục lỗ và 1 bảo thạch\nKhảm vào lỗ trống đầu tiên, khảm xong trang bị bị khoá giao dịch",
       "gem_craft": "Chế Tạo Bảo Thạch",
-      "gem_craft_prompt": "Chế tạo: dùng Huyết Thạch và Kim Thạch trong hành trang\nChọn cấp bảo thạch, loại đá ra ngẫu nhiên",
+      "gem_craft_prompt": "Chế tạo: dùng Huyết Thạch và Kim Thạch trong hành trang\nChọn cấp bảo thạch, loại đá ra theo tỉ lệ",
       "gem_fuse": "Dung hợp bảo thạch",
-      "gem_fuse_prompt": "Dung hợp: 2 đến 4 viên cùng loại, cùng cấp\n2 viên 50%, 3 viên 75%, 4 viên 100%"
+      "gem_fuse_prompt": "Dung hợp: 2 đến 4 viên cùng loại, cùng cấp\nTỉ lệ thành công hiện khi đã đặt đá"
     },
     "gem": {
       "hole_empty": "Lỗ trống",
@@ -1994,9 +1996,15 @@
       "craft_use": "Nguyên liệu",
       "craft_locked": "Có khoá",
       "craft_unlocked": "Không khoá",
-      "craft_random": "Loại bảo thạch nhận được là ngẫu nhiên",
+      "craft_random": "Loại bảo thạch nhận được theo tỉ lệ",
       "fuse": "Dung hợp",
-      "fuse_hint": "Đặt 2 đến 4 viên cùng loại, cùng cấp.\nThành công nhận 1 viên cấp kế tiếp."
+      "fuse_hint": "Đặt 2 đến 4 viên cùng loại, cùng cấp.\nThành công nhận 1 viên cấp kế tiếp.",
+      "lost_warning": "Đá và sao trên món có thể mất.",
+      "lost_ask": "Món đặt vào đã khảm bảo thạch hoặc nâng sao.\nĐá và sao trên món có thể mất. Vẫn tiếp tục?",
+      "price_changed": "Giá vừa thay đổi, xem lại giá mới rồi bấm lại",
+      "late_result": "Lần làm trước đã có kết quả: {text}",
+      "wait_quote": "Đang chờ máy chủ báo giá, bấm Tháo lại sau giây lát",
+      "unsocket_busy": "Đang tháo bảo thạch..."
     }
   },
   "snow": {

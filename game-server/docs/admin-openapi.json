@@ -28399,6 +28399,51 @@
         },
         "additionalProperties": false
       },
+      "GemOut": {
+        "type": "object",
+        "description": "Một lỗ đã khảm của món (docs/rules/smith.md#bảo-thạch).",
+        "required": [
+          "hole",
+          "kind",
+          "kindName",
+          "level",
+          "stat",
+          "value"
+        ],
+        "properties": {
+          "hole": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Lỗ, từ 0.",
+            "minimum": 0
+          },
+          "kind": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Loại đá 1–10 (mã vật phẩm = 900 + loại − 1).",
+            "minimum": 0
+          },
+          "kindName": {
+            "type": "string",
+            "description": "Tên viên đá (tên vật phẩm)."
+          },
+          "level": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "stat": {
+            "type": "string",
+            "description": "Tên chỉ số viên đá cộng."
+          },
+          "value": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Số cộng thẳng của viên đá (chưa nhân % sao).",
+            "minimum": 0
+          }
+        }
+      },
       "GiftBatchStatOut": {
         "type": "object",
         "required": [
@@ -28693,7 +28738,7 @@
           "plus": {
             "type": "integer",
             "format": "int32",
-            "description": "Cường hoá 0–16 (vũ khí 0–20), chỉ trang bị.",
+            "description": "Cường hoá 0–16 (vũ khí 0–20), chỉ trang bị. Bảo thạch rời: cấp 1–`smith.gem.max_level` (0 là cấp 1).",
             "minimum": 0
           },
           "qty": {
@@ -29525,7 +29570,10 @@
           "term",
           "elementMatch",
           "matchPercent",
-          "setActive"
+          "setActive",
+          "holes",
+          "stars",
+          "gems"
         ],
         "properties": {
           "durability": {
@@ -29554,6 +29602,13 @@
             "description": "Ô mặc của trang bị (`EquipSlot::index`: 0 vũ khí … 6 thú cưng, 7 cánh, 8 cải trang); `None` với món không phải trang bị.",
             "minimum": 0
           },
+          "gems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GemOut"
+            },
+            "description": "Các lỗ đã khảm (lỗ trống không có trong danh sách)."
+          },
           "gender": {
             "type": [
               "integer",
@@ -29561,6 +29616,12 @@
             ],
             "format": "int32",
             "description": "Trang bị chỉ cho nam (0) hay nữ (1); `None` là cả hai.",
+            "minimum": 0
+          },
+          "holes": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Số lỗ đã đục (0–6).",
             "minimum": 0
           },
           "itemId": {
@@ -29640,6 +29701,12 @@
             ],
             "format": "int32",
             "description": "Số lần Khai Linh của thú cưng (theo mã bốc, docs/rules/smith.md#linh-thú); `None` với món khác.",
+            "minimum": 0
+          },
+          "stars": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Số sao (0–10); mỗi sao cộng % chỉ số theo `[smith.gem]`.",
             "minimum": 0
           },
           "term": {
@@ -29994,12 +30061,19 @@
           "base",
           "plus",
           "pct",
-          "spirit"
+          "spirit",
+          "gem"
         ],
         "properties": {
           "base": {
             "type": "integer",
             "format": "int32",
+            "minimum": 0
+          },
+          "gem": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Phần bảo thạch khảm và % sao thêm vào dòng (`gear::item_lines`); tổng = base + plus + gem.",
             "minimum": 0
           },
           "pct": {
@@ -33190,7 +33264,10 @@
           "roll",
           "locked",
           "durability",
-          "term"
+          "term",
+          "holes",
+          "stars",
+          "gems"
         ],
         "properties": {
           "durability": {
@@ -33201,6 +33278,18 @@
           "element": {
             "type": "integer",
             "format": "int32",
+            "minimum": 0
+          },
+          "gems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GemOut"
+            }
+          },
+          "holes": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Số lỗ, số sao, các lỗ đã khảm của món hoàn (như `ItemOut`).",
             "minimum": 0
           },
           "item": {
@@ -33232,6 +33321,11 @@
           "roll": {
             "type": "integer",
             "format": "int64",
+            "minimum": 0
+          },
+          "stars": {
+            "type": "integer",
+            "format": "int32",
             "minimum": 0
           },
           "term": {

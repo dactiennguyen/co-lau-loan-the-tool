@@ -44,10 +44,14 @@ pub struct MailItem {
     pub roll: u64,
     /// Hạn dùng (cải trang); món khác luôn `Forever`.
     pub term: crate::model::Term,
+    /// Lỗ, bảo thạch, sao (docs/rules/smith.md#bảo-thạch).
+    pub gems: crate::model::Gems,
 }
 
 impl MailItem {
     pub fn grant(cat: &Catalog, g: Grant) -> Self {
+        // Bảo thạch cấp 0 là cấp 1 ngay trong thư, như lúc nhận (`add_grants`).
+        let g = crate::smith::gem_level_set(cat, g);
         MailItem {
             item_id: g.item_id,
             qty: g.qty,
@@ -58,6 +62,7 @@ impl MailItem {
             quality: g.quality,
             roll: g.roll,
             term: g.term,
+            gems: g.gems,
         }
     }
 
@@ -72,6 +77,7 @@ impl MailItem {
             quality: b.quality,
             roll: b.roll,
             term: b.term,
+            gems: b.gems,
         }
     }
 }
@@ -199,6 +205,7 @@ pub fn add_items(cat: &Catalog, bag: &mut Vec<BagItem>, cap: u8, list: &[MailIte
                 quality: it.quality,
                 roll: it.roll,
                 term: it.term,
+                gems: it.gems,
             };
             if !items::add_grants(cat, &mut next, cap, &[g]) {
                 return false;
@@ -223,6 +230,7 @@ pub fn add_items(cat: &Catalog, bag: &mut Vec<BagItem>, cap: u8, list: &[MailIte
                 quality: it.quality,
                 roll: crate::gear::ensure_roll(cat, it.item_id, it.roll),
                 term: it.term,
+                gems: it.gems,
             });
             left -= put;
         }

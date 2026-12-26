@@ -42,6 +42,7 @@ namespace Games.Dev
 
         /// <summary>Không có server: cửa sổ báo lời từ chối.</summary>
         public bool RefusalShown => false;
+        public int RefusedOpcode => -1;
         public int Pending => 0;
 
         /// <summary>Trả lời ngay trong <see cref="Send"/>: không có Notice nào chờ hết hạn.</summary>
@@ -128,7 +129,7 @@ namespace Games.Dev
             if (error != null)
             {
                 if (q.Start) Refused?.Invoke(error);
-                else Quoted?.Invoke(new SmithQuote { Job = q.Job, Text = error });
+                else Quoted?.Invoke(new SmithQuote { Job = q.Job, Text = error, Seq = q.IsGemJob ? q.Seq : -1 });
             }
             return true;
         }
@@ -282,6 +283,7 @@ namespace Games.Dev
                 return SmithSpec.TransmuteNeed;
             if (SmithBench.IsHellRing(dst.ItemId)) return SmithSpec.NotSuitable;
             if (Kind(src) != Kind(dst)) return "Trang bị đích phải cùng loại với trang bị nguồn";
+            if (dst.Holes > 0 || dst.Stars > 0) return "Không thể chuyển: trang bị đích đã đục lỗ hoặc nâng sao";
             int max = tool.ItemId switch { 616 => 10, 617 => 13, SmithSpec.TransmuterTop => 20, _ => 16 };
             if (src.Plus > max) return $"{Name(tool.ItemId)} chỉ chuyển được trang bị tới +{max}";
             int plus = Math.Min(src.Plus, PlusCap(dst));
@@ -295,6 +297,10 @@ namespace Games.Dev
             src.Plus = 0;
             dst.Plus = plus;
             dst.Locked = true;
+            // Lỗ, đá, sao đi hết sang món đích, không xét trần bùa (docs/remake/bao-thach-plan.md mục 3.8).
+            (dst.Holes, dst.Stars, dst.Gems) = (src.Holes, src.Stars, new List<GemSocket>(src.Gems));
+            (src.Holes, src.Stars) = (0, 0);
+            src.Gems.Clear();
             Take(q.Transmuter, 1);
             var r = new SmithResult { Job = SmithJob.Transmute, Success = true, Text = $"Chuyển hoá thành công! {Name(dst.ItemId)} +{plus}, {Name(src.ItemId)} về +0" };
             r.Items.Add(Row(q.Item, src));
@@ -773,6 +779,7 @@ namespace Games.Dev
         {
             Slot = slot, ItemId = (uint)it.ItemId, Name = Name(it.ItemId), Quantity = it.Quantity, Locked = it.Locked, Plus = it.Plus, Element = it.Element,
             Quality = (Quality)Math.Max(0, (int)it.Quality), Stats = new List<KeyValuePair<int, int>>(it.Stats),
+            Holes = it.Holes, Stars = it.Stars, Gems = new List<GemSocket>(it.Gems),
         };
 
         static class SmithSpecText

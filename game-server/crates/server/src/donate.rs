@@ -321,6 +321,7 @@ pub(crate) fn announce(
             locked: false,
             term: Default::default(),
             balance_after: balance.min(i64::MAX as u64) as i64,
+            gems: Default::default(),
         };
         shared.history.items(to, source, now, vec![delta]);
     }

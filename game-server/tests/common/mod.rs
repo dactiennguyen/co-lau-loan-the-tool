@@ -152,6 +152,8 @@ pub async fn enter(r: &mut OwnedReadHalf, w: &mut OwnedWriteHalf) -> client::Inf
         s2c::MAP_GRAPH,
         s2c::EFFECTS,
         s2c::DURABILITY,
+        // Luật Bảo thạch (giao thức 21).
+        s2c::GEM_RULES,
         // Mời kiểm thiết bị (docs/rules/device.md).
         s2c::DEVICE_CHECK,
         // Trạng thái khoá đồ (docs/rules/pin-lock.md).

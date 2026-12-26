@@ -5,6 +5,7 @@ using Games.Core.Art;
 using Games.Core.Character;
 using Games.Core.Common;
 using Games.Core.Items;
+using Games.Core.Net;
 using Games.Core.Smith;
 using Games.UI.Specs;
 using UnityEngine;
@@ -64,6 +65,7 @@ namespace Games.UI.Screens
                 service.Previewed += OnSmithPreview;
                 service.Refused += OnSmithRefused;
             }
+            GemSpec.RulesChanged += OnGemRules;
             SmithWindowLife life = block.gameObject.AddComponent<SmithWindowLife>();
             life.Service = service;
             life.Frame = BatchAdvance;
@@ -74,6 +76,14 @@ namespace Games.UI.Screens
             TakeCharmLimits();
             DrawSmith();
             if (_smith.AsksWhenEmpty) SendAsk();
+        }
+
+        /// <summary>Admin đổi luật số bảo thạch khi cửa sổ Bảo thạch đang mở: bỏ báo giá cũ (phí, nguyên liệu có thể khác) và hỏi lại.</summary>
+        void OnGemRules()
+        {
+            if (_smith == null || _smithService == null || !_smith.GemRulesChanged()) return;
+            SmithAsk();
+            if (Current == SmithName) DrawSmith();
         }
 
         /// <summary>Cửa sổ Ghép bùa lấy số bùa nhiều nhất server gửi gần nhất.</summary>
@@ -93,6 +103,7 @@ namespace Games.UI.Screens
         {
             if (Current != SmithName) return;
             if (_smith != null && _smith.SyncPlaced(SmithBagItem)) SmithAsk();
+            _smith?.SyncMainStats(SmithBagItem);
             if (_smith != null && _smith.Refill(Hud.State.Items.Bag, Hud.State.Items.BagOpen) && !SendAsk())
                 _smith.SkipAfterResult();
             if (_batch != null && _batch.BagCaughtUp(Hud.State.Items.Bag, Hud.State.Items.BagOpen)) BatchNext();
@@ -111,8 +122,13 @@ namespace Games.UI.Screens
                 _smithService.Previewed -= OnSmithPreview;
                 _smithService.Refused -= OnSmithRefused;
             }
+            GemSpec.RulesChanged -= OnGemRules;
             _smithService = null;
             _batch = null;
+            // Pháp sư đóng: kết quả còn chờ của Ghép nhanh / Ghép nhiều tới lúc không ai nghe, cờ không được sống sang lần mở sau (nuốt nhầm
+            // kết quả hay lời từ chối của việc khác, như việc bảo thạch mà hộp bận không tự đóng).
+            _batchOrphanUntil = -1;
+            Host.RingQuickWindow.ForgetOrphan();
             if (_smithBusy != null) _smithBusy.Close();
             _smithBusy = null;
         }
@@ -473,7 +489,21 @@ namespace Games.UI.Screens
         {
             if (p == null) return;
             var buttons = new List<(string, Action)> { (SmithSpec.TakeOut, () => { Host.ClosePopupNamed(ItemInfoWindow.PopupName); SmithTakeOut(p); }) };
-            if (_smith.Main != null) buttons.Add((SmithSpec.Begin, () => { Host.ClosePopupNamed(ItemInfoWindow.PopupName); SmithBegin(); }));
+            if (_smith.Main != null)
+            {
+                GemSeenPrice shown = _smith.SeenPrice;
+                buttons.Add((SmithSpec.Begin, () =>
+                {
+                    Host.ClosePopupNamed(ItemInfoWindow.PopupName);
+                    // Việc bảo thạch: báo giá mới tới lúc bảng này che bảng giá thì không gửi giá người chơi chưa thấy; bảng đóng, họ xem giá rồi bấm lại.
+                    if (_smith != null && _smith.IsGemJob && !_smith.SeenPrice.Equals(shown))
+                    {
+                        HudToast(SmithSpec.Gem.PriceChanged);
+                        return;
+                    }
+                    SmithBegin();
+                }));
+            }
             SmithInfo(p.Item, buttons);
         }
 
@@ -485,7 +515,9 @@ namespace Games.UI.Screens
             if (_batch != null) { HudToast(SmithSpec.Batch.Busy); return; }
             if (!ReferenceEquals(SmithBagItem(slot), raw)) { HudToast(SmithErrorText.Of(SmithError.ItemChanged)); return; }
             SmithError error = _smith.Put(slot, raw, qty);
-            if (error != SmithError.None) HudToast(SmithErrorText.Of(error, _smith.Capacity(raw.ItemId)));
+            // Chuyển hoá món +0 có lỗ, sao: hộp "Không thể chuyển" (chủ game chốt A5a), lỗi khác báo nhanh.
+            if (error == SmithError.TransmuteGems) UiKit.Notice(CurrentRoot, SmithErrorText.Of(error));
+            else if (error != SmithError.None) HudToast(SmithErrorText.Of(error, _smith.Capacity(raw.ItemId)));
             else SmithAsk();
             DrawSmith();
         }
@@ -516,8 +548,8 @@ namespace Games.UI.Screens
         }
 
         /// <summary>
-        /// Gửi một lần hỏi giá; bàn đếm lần hỏi đang chờ để bỏ trả lời của lựa chọn cũ (<see cref="SmithBench.Asked"/>). Đếm trước khi gửi: Offline
-        /// trả lời ngay trong lúc gửi.
+        /// Gửi một lần hỏi giá; cửa sổ bảo thạch lấy số lần hỏi mới để bỏ trả lời của lựa chọn cũ (<see cref="SmithBench.Asked"/>). Lấy số trước khi
+        /// gửi: Offline trả lời ngay trong lúc gửi.
         /// </summary>
         bool SendAsk()
         {
@@ -544,8 +576,23 @@ namespace Games.UI.Screens
             if (_smithBusy != null) return;
             if (_smith.Job == SmithJob.GearWash && GameClock.UnscaledTime - _washedAt < SmithSpec.GearWashRestSeconds) return;
             if (_smithService == null) { HudToast(RemoteWorldSource.NotConnected); return; }
+            // Ghép Nhẫn dùng nhẫn đã khảm đá / nâng sao làm nguyên liệu: đá, sao mất theo nhẫn, hỏi trước (docs/remake/bao-thach-plan.md B7).
+            if (_smith.EatsGems)
+            {
+                UiKit.Ask(CurrentRoot, SmithSpec.Gem.LostAsk, SmithSend, null, ItemActionSpec.ConfirmYes, ItemActionSpec.ConfirmNo);
+                return;
+            }
+            SmithSend();
+        }
+
+        /// <summary>Hộp bận "Đang …" rồi gửi Bắt đầu với các món đang đặt (đã qua các bước kiểm của <see cref="SmithBegin"/>).</summary>
+        void SmithSend()
+        {
+            // Hộp hỏi đang mở thì túi, báo giá có thể đã đổi: kiểm lại.
+            if (_smith == null || _smithBusy != null || _batch != null || _smithService == null || _smith.StartCheck() != SmithError.None) return;
             _smithBusy = UiKit.Loading(CurrentRoot, _smith.BusyText);
-            _smithBusy.CloseAfter = BenchBusySpec.Timeout;
+            // Việc bảo thạch: chờ tới khi có trả lời hay mất kết nối (RemoteSmith không cho SmithGem quá hạn), không tự đóng rồi nhận kết quả trễ.
+            _smithBusy.CloseAfter = _smith.IsGemJob ? 0 : BenchBusySpec.Timeout;
             _smith.NoteStart(Hud.State.Items.Bag, Hud.State.Items.BagOpen);
             if (!_smithService.Send(_smith.Request(true)))
             {
@@ -568,7 +615,6 @@ namespace Games.UI.Screens
             // Ghép nhiều không hỏi giá: báo giá tới lúc đang chạy là của cửa sổ trống trước đó, không đè chữ tiến độ.
             if (_smith == null || Host.RingQuickOpen || _batch != null) return;
             TakeCharmLimits();
-            if (_smithService != null && _smithService.Pending == 0) _smith.NothingElsePending();
             _smith.Quote(q);
             Refresh();
             if (_smith.NeedsChoice && !_smith.ChoiceShown) KeepAsk();
@@ -628,13 +674,27 @@ namespace Games.UI.Screens
 
         void OnSmithResult(SmithResult r)
         {
-            if (_smith == null || Host.RingQuickOpen || Host.RingQuickWindow.TakeOrphan()) return;
-            if (_batch == null && TakeBatchOrphan()) return;
+            if (_smith == null || Host.RingQuickOpen) return;
+            // Kết quả còn chờ của Ghép nhanh / Ghép nhiều đã thôi chạy: chỉ đúng việc của đợt đó (kết quả bảo thạch không bao giờ là của chúng).
+            if (r.Job == SmithJob.RingMerge && Host.RingQuickWindow.TakeOrphan()) return;
+            if (_batch == null && r.Job == SmithJob.Fuse && TakeBatchOrphan()) return;
             if (_batch != null && _batch.Pending != null)
             {
                 _batch.Finished(r.Success);
                 Hud.Refresh(); // Offline: tiền trên HUD
                 if (_batch != null && _batch.BagCaughtUp(Hud.State.Items.Bag, Hud.State.Items.BagOpen)) BatchNext();
+                Refresh();
+                return;
+            }
+            // Việc bảo thạch: kết quả tới sau khi hết hạn chờ (hộp bận đã đóng): người chơi có thể đã đổi món, nên dọn cửa sổ (túi đã theo server)
+            // và báo lời kết quả thay vì áp vào món đang đặt. Chế Tạo (hỏi giá cả khi trống) hỏi lại ngay.
+            if (_smithBusy == null && _smith.IsGemJob)
+            {
+                string said = SmithSpec.Gem.LateResult(System.Text.RegularExpressions.Regex.Replace(r.Text ?? "", @"\|\d+\|", ""));
+                _smith.DropForLateResult(said);
+                HudToast(said);
+                if (_smith.AsksWhenEmpty && _smithService != null) SendAsk();
+                Hud.Refresh();
                 Refresh();
                 return;
             }
@@ -657,13 +717,21 @@ namespace Games.UI.Screens
         void OnSmithRefused(string text)
         {
             if (Host.RingQuickOpen) return; // lời từ chối của Ghép nhanh: cửa sổ đó báo
-            if (Host.RingQuickWindow.TakeOrphan())
+            // Opcode của yêu cầu bị từ chối (−1: không biết, server cũ / Offline). Mất kết nối (0): mọi yêu cầu đã bỏ, không còn kết quả mồ côi
+            // nào sẽ tới; lời này nhả hộp bận của cửa sổ (kể cả việc bảo thạch, hộp không tự đóng).
+            int op = _smithService?.RefusedOpcode ?? -1;
+            if (op == 0)
+            {
+                Host.RingQuickWindow.ForgetOrphan();
+                _batchOrphanUntil = -1;
+            }
+            if ((op < 0 || op == Opcodes.C2S.SmithRingMerge) && Host.RingQuickWindow.TakeOrphan())
             {
                 // lần Ghép nhanh còn chờ lúc bấm Đóng bị từ chối: chỉ báo lời, cửa sổ này không có việc gì đang chờ
                 if (_smithService?.RefusalShown != true) HudToast(text);
                 return;
             }
-            if (_batch == null && TakeBatchOrphan())
+            if (_batch == null && (op < 0 || op == Opcodes.C2S.SmithFuse) && TakeBatchOrphan())
             {
                 if (_smithService?.RefusalShown != true) HudToast(text);
                 return;
@@ -673,13 +741,17 @@ namespace Games.UI.Screens
                 _batch.Abort();
                 BatchEnd();
             }
-            bool starting = _smithBusy != null;
+            bool started = _smithBusy != null; // hộp bận chỉ mở khi bấm làm (Bắt đầu, Tháo)
             SmithIdle();
             _smith?.SkipAfterResult(); // lần hỏi giá sau kết quả bị trả bằng lời từ chối
-            // Mất kết nối, hết hạn chờ (chỉ báo khi không còn yêu cầu nào chờ): mọi yêu cầu đã bỏ. Không thì server từ chối đúng một yêu cầu (lần Bắt
-            // đầu đang chờ, hay một lần hỏi giá).
-            if (text == Games.Core.Craft.CraftSpec.Lost || text == Games.Core.Craft.CraftSpec.NoAnswer) _smith?.ForgetAsks();
-            else if (!starting) _smith?.AskRefused();
+            // Việc bảo thạch bị từ chối lúc làm (giá vừa đổi, thiếu tiền...): hỏi giá lại để nút và bảng chữ theo luật hiện tại.
+            if (started && _smith != null && _smithService != null && _smith.GemRulesChanged())
+            {
+                SmithAsk();
+                if (Current == SmithName) DrawSmith();
+            }
+            // Cửa sổ bảo thạch nhận ra báo giá của lần hỏi mới nhất bằng số lần hỏi (SmithQuote.Seq): lần hỏi bị từ chối, hết hạn hay mất kết nối
+            // không làm lệch gì, không phải đếm.
             // Lời của server đã hiện qua Notice (RefusalShown); lời của client (hết hạn chờ trả lời) và Offline thì báo ở đây.
             if (_smithService?.RefusalShown != true) HudToast(text);
         }

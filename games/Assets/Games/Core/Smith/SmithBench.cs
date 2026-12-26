@@ -104,14 +104,39 @@ namespace Games.Core.Smith
         public bool IsGemCraft => Mode == SmithMode.GemCraft;
         public bool IsGemFuse => Mode == SmithMode.GemFuse;
 
+        /// <summary>Một trong các cửa sổ Bảo thạch (Đục lỗ, Nâng sao, Khảm / Tháo, Chế Tạo, Dung hợp).</summary>
+        public bool IsGemJob => Mode is SmithMode.Socket or SmithMode.StarUp or SmithMode.Inlay or SmithMode.GemCraft or SmithMode.GemFuse;
+
+        /// <summary>
+        /// Luật số bảo thạch vừa đổi (admin lưu cấu hình): báo giá đang hiện có thể sai phí, số nguyên liệu, nên tắt nút cho tới báo giá
+        /// mới. Trả true khi là cửa sổ Bảo thạch (cần hỏi lại).
+        /// </summary>
+        public bool GemRulesChanged()
+        {
+            if (!IsGemJob) return false;
+            // Chế Tạo: cấp chọn được theo luật mới (admin nâng / hạ max_level lúc cửa sổ đang mở).
+            CraftMaxLevel = Math.Max(1, GemSpec.Rules.MaxLevel);
+            if (CraftLevel > CraftMaxLevel) CraftLevel = CraftMaxLevel;
+            DropQuote();
+            return true;
+        }
+
+        /// <summary>Bỏ báo giá đang hiện (tắt nút) cho tới báo giá của lần hỏi kế tiếp.</summary>
+        public void DropQuote()
+        {
+            Ready = false;
+            Stale();
+            Changed();
+        }
+
         /// <summary>Chế Tạo Bảo Thạch: cấp đá đang chọn (1…<see cref="CraftMaxLevel"/>).</summary>
         public int CraftLevel { get; private set; } = 1;
 
         /// <summary>Chế Tạo Bảo Thạch: dùng nguyên liệu khoá (ra đá khoá); false thì chỉ nguyên liệu không khoá.</summary>
         public bool CraftLocked { get; private set; } = true;
 
-        /// <summary>Cấp cao nhất chọn được ở Chế Tạo Bảo Thạch.</summary>
-        public int CraftMaxLevel { get; set; } = GemSpec.CraftMaxLevel;
+        /// <summary>Cấp cao nhất chọn được ở Chế Tạo Bảo Thạch (<see cref="GemRules.MaxLevel"/> server gửi).</summary>
+        public int CraftMaxLevel { get; set; } = Math.Max(1, GemSpec.Rules.MaxLevel);
 
         /// <summary>Đổi cấp đá muốn chế (kẹp trong 1…<see cref="CraftMaxLevel"/>); true khi đã đổi (cửa sổ hỏi giá lại).</summary>
         public bool SetCraftLevel(int level)
@@ -138,6 +163,12 @@ namespace Games.Core.Smith
             return true;
         }
 
+        /// <summary>
+        /// Bắt đầu sẽ dùng một món đã khảm đá hay nâng sao làm nguyên liệu (Ghép Nhẫn: nhẫn mất, đá và sao mất theo): cửa sổ hỏi trước
+        /// (docs/remake/bao-thach-plan.md B7). Nâng cấp, Tách đá, Đổi hệ, Tẩy cánh giữ đá; Chuyển hoá mang đá sang món đích.
+        /// </summary>
+        public bool EatsGems => Job == SmithJob.RingMerge && Grid.Exists(p => p.Role != SmithRole.Received && GemSpec.HasGemsOrStars(p.Item));
+
         /// <summary><see cref="GemSpec.IsGemGear"/>.</summary>
         bool IsGemGear(ItemStack it) => GemSpec.IsGemGear(_def(it.ItemId));
 
@@ -145,7 +176,9 @@ namespace Games.Core.Smith
         public SmithRequest? UnsocketRequest(int hole)
         {
             if (!IsInlay || Main == null || Main.Role == SmithRole.Received || !GemSpec.At(Main.Item, hole).Filled) return null;
-            return new SmithRequest { Job = SmithJob.Unsocket, Start = true, Item = Main.Slot, Hole = hole };
+            // Giá đúng như hộp hỏi Tháo vừa hiện (Kim theo cấp viên đá, không phí Xu, không nguyên liệu).
+            var seen = new GemSeenPrice { Kim = (ulong)Math.Max(0, GemSpec.UnsocketKim(GemSpec.At(Main.Item, hole).Level)), Rate = 100 };
+            return new SmithRequest { Job = SmithJob.Unsocket, Start = true, Item = Main.Slot, Hole = hole, Seen = seen };
         }
 
         /// <summary>Cửa sổ lưới + chữ (<c>sqad</c>): Luyện đá, Ghép bùa và hai cửa sổ 2 ô.</summary>
@@ -179,10 +212,23 @@ namespace Games.Core.Smith
 
         int _quietQuotes;
         /// <summary>
-        /// Lần hỏi giá đã gửi mà chưa có trả lời, chỉ đếm ở cửa sổ <see cref="WindowRules.RequotesOnChange"/>. Server trả lời theo thứ tự gửi: còn lần
-        /// hỏi mới hơn đang chờ thì trả lời này là của lựa chọn cũ (đổi cấp, đổi món trước khi giá về), không được bật nút Bắt đầu.
+        /// Số lần hỏi chung của mọi bàn (u16, vòng lại): cửa sổ đóng rồi mở lại thì bàn mới vẫn không nhận báo giá của bàn cũ.
         /// </summary>
-        int _asksInFlight;
+        static int s_seq;
+        /// <summary>
+        /// Cửa sổ bảo thạch (<see cref="WindowRules.RequotesOnChange"/>): số của lần hỏi giá mới nhất (<see cref="SmithRequest.Seq"/>); −1 khi chưa hỏi.
+        /// Server lặp lại số này trong SmithQuote (<see cref="SmithQuote.Seq"/>): báo giá mang số khác là của lựa chọn cũ (đổi cấp, đổi món trước khi
+        /// giá về, cửa sổ trước), không được bật nút Bắt đầu (docs/remake/bao-thach-impl.md mục 4).
+        /// </summary>
+        int _askSeq = -1;
+        /// <summary>Giá của báo giá nhận gần nhất (<see cref="SmithRequest.Seen"/>).</summary>
+        GemSeenPrice _seen;
+
+        /// <summary>Việc bảo thạch: giá của báo giá đang hiện (gửi kèm khi bấm làm).</summary>
+        public GemSeenPrice SeenPrice => _seen;
+
+        /// <summary>Số của các lần hỏi gửi ngay sau một kết quả (<see cref="AsksAfterResult"/>, <see cref="SyncPlaced"/>): báo giá của chúng giữ lời kết quả.</summary>
+        readonly HashSet<int> _afterResultSeqs = new HashSet<int>();
         /// <summary>Lần hỏi giá của lựa chọn đang đặt không gửi được (<see cref="AskLost"/>): trả lời nào tới cũng là của lựa chọn cũ.</summary>
         bool _unasked;
         /// <summary>Lần hỏi giá sau một lần Khai Linh, Tẩy cánh / cải trang (<see cref="AsksAfterResult"/>): chỉ lấy cờ sẵn sàng, giữ lời "thành công" khi còn nâng tiếp được.</summary>
@@ -334,6 +380,8 @@ namespace Games.Core.Smith
         void Stale()
         {
             if (_rules.RequotesOnChange) Ready = false;
+            // Món đã đổi: bản xem trước của báo giá cũ không còn đúng, chờ báo giá mới.
+            _stepRow = null;
         }
 
         /// <summary>
@@ -395,6 +443,8 @@ namespace Games.Core.Smith
         {
             Text = _emptyText ?? Prompt;
             Ready = false;
+            // Bàn bảo thạch vừa trống: báo giá của lần hỏi trước (lúc còn món) về sau không được ghi đè lời nhắc; lần hỏi lúc trống (Chế tạo) gọi Asked lấy số mới.
+            if (_rules.RequotesOnChange) _unasked = true;
             Changed();
         }
 
@@ -404,6 +454,7 @@ namespace Games.Core.Smith
             Main = Target = null;
             Grid.Clear();
             Preview = null;
+            _stepRow = null;
             Ready = false;
             Text = text;
             _refill = null;
@@ -426,6 +477,8 @@ namespace Games.Core.Smith
             {
                 Job = Job, Start = start, Careful = Mode == SmithMode.Careful,
                 Item = Main != null && Main.Role != SmithRole.Received ? Main.Slot : -1, Target = Target?.Slot ?? -1,
+                Seq = start ? NextSeq() : Math.Max(0, _askSeq),
+                Seen = start ? _seen : default,
             };
             if (IsGemCraft)
             {
@@ -480,25 +533,39 @@ namespace Games.Core.Smith
         public void Quote(SmithQuote q)
         {
             if (q == null || q.Job != Job) return;
-            bool stale = _asksInFlight > 0 && --_asksInFlight > 0 || _unasked;
-            if (_quietQuotes > 0)
+            bool after;
+            if (_rules.RequotesOnChange)
             {
-                _quietQuotes--;
-                return;
+                // Chỉ báo giá của lần hỏi mới nhất; lần hỏi sau kết quả nhận ra bằng số của nó. Chưa hỏi lần nào (test, bàn vừa mở) thì báo giá
+                // không số (−1) khớp −1.
+                if (q.Seq != _askSeq || _unasked) return;
+                after = _afterResultSeqs.Contains(q.Seq) || _afterResultQuotes > 0;
+                _afterResultSeqs.Clear();
+                _afterResultQuotes = 0;
             }
-            if (_afterResultQuotes > 0)
+            else
             {
-                _afterResultQuotes--;
-                if (stale) return;
+                if (_quietQuotes > 0)
+                {
+                    _quietQuotes--;
+                    return;
+                }
+                after = _afterResultQuotes > 0;
+                if (after) _afterResultQuotes--;
+            }
+            if (after)
+            {
+                // Việc bảo thạch: lần hỏi sau kết quả ra giá khác giá vừa làm (admin đổi số) thì hiện báo giá dưới lời kết quả, để người chơi thấy
+                // giá mới trước khi bấm tiếp (nút sáng gửi giá này).
+                bool newPrice = IsGemJob && q.Ready && !GemSeenPrice.Of(q).Equals(_seen);
                 Ready = q.Ready;
                 SetChoices(q);
                 // Hai lần hỏi sau một kết quả (kết quả tới, rồi túi hết vật phẩm): lời hỏi sau thay lời hỏi trước, lời kết quả vẫn ở trên.
                 string shown = _resultText ?? Text;
-                Text = q.Ready && !IsCharmMerge || string.IsNullOrEmpty(q.Text) ? shown : string.IsNullOrEmpty(shown) ? q.Text : shown + "\n|0|" + q.Text;
+                Text = q.Ready && !IsCharmMerge && !newPrice || string.IsNullOrEmpty(q.Text) ? shown : string.IsNullOrEmpty(shown) ? q.Text : shown + "\n|0|" + q.Text;
                 Changed();
                 return;
             }
-            if (stale) return;
             _resultText = null;
             Text = q.Text ?? "";
             Ready = q.Ready;
@@ -509,17 +576,35 @@ namespace Games.Core.Smith
 
         void SetChoices(SmithQuote q)
         {
+            // Đục lỗ / Nâng sao: bản ghi món sau một lần của server (chỉ số đã nhân sao, khoá) cho ô phải.
+            _stepRow = IsGearStep && q.Preview != null && q.Preview.Count > 0 ? q.Preview[0] : null;
+            // Việc bảo thạch: giá của báo giá đang hiện, gửi kèm khi bấm làm để server so (nút chỉ sáng sau báo giá này).
+            _seen = GemSeenPrice.Of(q);
             _choices.Clear();
             if (q.Choices != null) _choices.AddRange(q.Choices);
             if (_choices.Count == 0) ChoiceShown = false;
         }
 
-        /// <summary>Cửa sổ sắp gửi một lần hỏi giá (<see cref="Request"/> với start false); gửi không được thì gọi <see cref="AskLost"/>.</summary>
+        static int NextSeq()
+        {
+            s_seq = (s_seq + 1) & 0xFFFF;
+            return s_seq;
+        }
+
+        /// <summary>
+        /// Cửa sổ sắp gửi một lần hỏi giá (<see cref="Request"/> với start false, gọi sau hàm này); gửi không được thì gọi <see cref="AskLost"/>.
+        /// Cửa sổ bảo thạch lấy số lần hỏi mới: báo giá của các lần hỏi trước bị bỏ.
+        /// </summary>
         public void Asked()
         {
             if (!_rules.RequotesOnChange) return;
-            _asksInFlight++;
+            _askSeq = NextSeq();
             _unasked = false;
+            if (_afterResultQuotes > 0)
+            {
+                _afterResultQuotes = 0;
+                _afterResultSeqs.Add(_askSeq);
+            }
         }
 
         /// <summary>
@@ -529,35 +614,7 @@ namespace Games.Core.Smith
         public void AskLost()
         {
             if (!_rules.RequotesOnChange) return;
-            if (_asksInFlight > 0) _asksInFlight--;
             _unasked = true;
-        }
-
-        /// <summary>Server từ chối một lần hỏi giá (không phải lần Bắt đầu): bớt một lần chờ.</summary>
-        public void AskRefused()
-        {
-            if (_asksInFlight > 0) _asksInFlight--;
-        }
-
-        /// <summary>
-        /// Mất kết nối, hết hạn chờ (mọi yêu cầu đang chờ đã bỏ) hay có kết quả: không còn lần hỏi nào đáng chờ. Cửa sổ đóng rồi mở lại thì bàn mới không biết các
-        /// lần hỏi của bàn cũ; muốn chắc phải có số thứ tự lần hỏi trong gói trả lời của server (docs/remake/bao-thach-plan.md).
-        /// </summary>
-        public void ForgetAsks() => _asksInFlight = 0;
-
-        /// <summary>
-        /// Báo giá đang tới mà dịch vụ không còn yêu cầu nào chờ: nó là trả lời cuối, tính là của lần hỏi mới nhất. Lần hỏi cũ hết hạn im lặng
-        /// (còn lần mới hơn đang chờ thì không có lời báo hết hạn) không giữ mãi một lần đếm dư làm mọi báo giá sau bị coi là cũ. Các lần hỏi
-        /// bị bỏ là các lần cũ nhất; lần hỏi xem trước và lần hỏi sau kết quả gửi ngay sau kết quả nên bỏ theo thứ tự đó trước.
-        /// </summary>
-        public void NothingElsePending()
-        {
-            int dropped = _asksInFlight - 1;
-            if (dropped <= 0) return;
-            _asksInFlight = 1;
-            int quiet = Math.Min(dropped, _quietQuotes);
-            _quietQuotes -= quiet;
-            _afterResultQuotes = Math.Max(0, _afterResultQuotes - (dropped - quiet));
         }
 
         /// <summary>Lần hỏi giá tới chỉ để lấy xem trước cấp sau (server gửi UpgradePreview sau SmithQuote).</summary>
@@ -591,14 +648,27 @@ namespace Games.Core.Smith
             }
         }
 
-        /// <summary>Đục lỗ / Nâng sao: món sau một lần (thêm một lỗ, một sao); null khi đã đủ.</summary>
+        /// <summary>Bản ghi món xem trước của báo giá Đục lỗ / Nâng sao gần nhất (null: chưa có hay báo giá bị từ chối).</summary>
+        ItemRow? _stepRow;
+
+        /// <summary>
+        /// Đục lỗ / Nâng sao: món sau một lần (thêm một lỗ, một sao); null khi đã đủ. Có bản xem trước của server khớp món (cùng mã, đúng
+        /// một lỗ / một sao hơn) thì lấy chỉ số, khoá, đá theo bản đó; không thì chỉ thêm lỗ / sao vào món cũ.
+        /// </summary>
         ItemStack? GearStepNext(ItemStack it)
         {
             bool stars = Mode == SmithMode.StarUp;
-            if (stars ? it.Stars >= GemSpec.MaxStars : it.Holes >= GemSpec.MaxHoles) return null;
+            if (stars ? it.Stars >= GemSpec.Rules.StarCap : it.Holes >= GemSpec.Rules.HoleCap) return null;
             ItemStack c = it.Clone();
             if (stars) c.Stars++;
             else c.Holes++;
+            ItemRow? r = _stepRow;
+            if (r != null && ServerItemIds.ClientItemId(r.ItemId) == it.ItemId && r.Holes == c.Holes && r.Stars == c.Stars && r.Plus == it.Plus)
+            {
+                c.Locked = r.Locked;
+                if (r.Stats != null && r.Stats.Count > 0) c.Stats = new List<KeyValuePair<int, int>>(r.Stats);
+                c.Gems = r.Gems != null ? new List<GemSocket>(r.Gems) : new List<GemSocket>();
+            }
             return c;
         }
 
@@ -625,9 +695,12 @@ namespace Games.Core.Smith
             {
                 ItemId = (int)row.ItemId, Quantity = row.Quantity, Locked = row.Locked, Plus = row.Plus,
                 Stats = new List<KeyValuePair<int, int>>(row.Stats ?? new List<KeyValuePair<int, int>>()),
+                Holes = row.Holes, Stars = row.Stars, Gems = new List<GemSocket>(row.Gems ?? new List<GemSocket>()),
             };
             MainFlash = TargetFlash = (-1, -1);
-            ForgetAsks();
+            // Việc bảo thạch: lần hỏi gửi trước kết quả (luật đổi lúc đang chờ) hỏi cho món cũ; báo giá của nó không bật nút. Lần hỏi sau kết quả
+            // (Asked) lấy số mới.
+            if (_rules.RequotesOnChange) _unasked = true;
             List<SmithPlaced>? kept = _rules.KeepsPlaced(r) ? Grid.FindAll(p => p.Role != SmithRole.Received) : null;
             AsksAfterResult = kept != null && kept.Count > 0 || _rules.AsksAfterResult;
             if (AsksAfterResult) _afterResultQuotes++;
@@ -658,6 +731,19 @@ namespace Games.Core.Smith
         /// Chế Tạo Bảo Thạch không đặt món nhưng cũng hỏi lại (nguyên liệu trong túi đã đổi).
         /// </summary>
         public bool AsksAfterResult { get; private set; }
+
+        /// <summary>
+        /// Việc bảo thạch: kết quả tới sau khi hết hạn chờ. Sau khi hết hạn người chơi có thể đã đặt, bỏ hay đổi món (cả món khác việc, như Tháo ở
+        /// cửa sổ Khảm), nên không đoán món nào còn đúng: bỏ mọi món ra (túi đã theo server), hiện <paramref name="text"/>, và bỏ mọi báo giá
+        /// đang trên đường (không bật nút) tới lần hỏi kế tiếp.
+        /// </summary>
+        public void DropForLateResult(string text)
+        {
+            ClearAll(text);
+            _afterResultQuotes = 0;
+            _afterResultSeqs.Clear();
+            if (_rules.RequotesOnChange) _unasked = true;
+        }
 
         /// <summary>Lần hỏi giá sau kết quả không gửi được (mất kết nối): lần hỏi giá thường sau đó không bị coi là lần hỏi sau kết quả.</summary>
         public void SkipAfterResult()
@@ -695,6 +781,25 @@ namespace Games.Core.Smith
             if (removed && !Empty && _resultText != null) _afterResultQuotes++; // lần hỏi lại này không xoá lời kết quả
             if (removed || changed) Changed();
             return removed;
+        }
+
+        /// <summary>
+        /// Cửa sổ bảo thạch, túi vừa đổi: trang bị đang đặt (cùng món, cùng lỗ / đá / sao, cùng cấp) lấy lại chỉ số theo ô túi, để bảng chi tiết
+        /// hiện đúng sau khi admin đổi chỉ số viên đá (server gửi lại túi). Chỉ để xem: giá không phụ thuộc chỉ số nên không hỏi lại; món khác
+        /// hay đá khác thì để nguyên (kết quả / lần hỏi giá lo).
+        /// </summary>
+        public void SyncMainStats(Func<int, ItemStack?> bagAt)
+        {
+            if (!IsGemJob || Main == null || Main.Role == SmithRole.Received) return;
+            ItemStack? bag = bagAt(Main.Slot);
+            ItemStack m = Main.Item;
+            if (bag == null || bag.ItemId != m.ItemId || bag.Plus != m.Plus || !GemSpec.SameGems(bag, m)) return;
+            if (!string.IsNullOrEmpty(bag.Uid) && !string.IsNullOrEmpty(m.Uid) && bag.Uid != m.Uid) return;
+            if (bag.Locked == m.Locked && SmithResultItem.SameStats(bag.Stats, m.Stats)) return;
+            ItemStack c = bag.Clone();
+            c.Quantity = m.Quantity;
+            Main.Item = c;
+            Changed();
         }
 
         /// <summary>Ghép bùa: các bùa của lần vừa bấm Kết hợp, để đặt lại cho lần sau.</summary>

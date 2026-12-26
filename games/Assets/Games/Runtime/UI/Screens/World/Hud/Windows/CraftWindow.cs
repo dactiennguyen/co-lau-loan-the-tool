@@ -237,6 +237,20 @@ namespace Games.UI.Screens
             if (check != CraftError.None) { HudToast(CraftErrorText.Of(check)); return; }
             if (_craftBusy != null) return;
             if (_craftService == null) { HudToast(RemoteWorldSource.NotConnected); return; }
+            // Nguyên liệu chỉ đủ khi tính cả món đã khảm đá / nâng sao: đá, sao mất theo món, hỏi trước (docs/remake/bao-thach-plan.md B7).
+            if (_craft.EatsGems(Hud.State.Items.Bag))
+            {
+                UiKit.Ask(CurrentRoot, Games.Core.Smith.SmithSpec.Gem.LostAsk, CraftSend, null, Games.Core.Items.ItemActionSpec.ConfirmYes,
+                    Games.Core.Items.ItemActionSpec.ConfirmNo);
+                return;
+            }
+            CraftSend();
+        }
+
+        /// <summary>Hộp bận "Đang chế tạo …" rồi gửi Craft (đã qua các bước kiểm của <see cref="CraftBegin"/>).</summary>
+        void CraftSend()
+        {
+            if (_craft == null || _craftBusy != null || _craftService == null || _craft.Recipe == null) return;
             _craftBusy = UiKit.Loading(CurrentRoot, _craft.BusyText);
             _craftBusy.CloseAfter = BenchBusySpec.Timeout;
             _craft.Begin(Hud.State.Items.Bag);

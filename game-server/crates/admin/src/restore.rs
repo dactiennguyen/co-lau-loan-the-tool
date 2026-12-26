@@ -58,6 +58,10 @@ pub struct RestoreItemOut {
     pub durability: u32,
     /// Hạn dùng (cải trang): 0 vĩnh viễn, −1 đã hết hạn, 1–65535 số ngày chưa bắt đầu đếm, lớn hơn là ms Unix hết hạn.
     pub term: i64,
+    /// Số lỗ, số sao, các lỗ đã khảm của món hoàn (như `ItemOut`).
+    pub holes: u8,
+    pub stars: u8,
+    pub gems: Vec<super::view::GemOut>,
 }
 
 /// Món tụt cấp còn trong túi hay đang mặc (cùng mã, mã bốc, cấp + sau): thư không đổi món đó; muốn bỏ thì xoá ở tab
@@ -126,6 +130,9 @@ fn items_out(cat: &Catalog, p: &Plan) -> Vec<RestoreItemOut> {
             locked: i.locked,
             durability: i.durability,
             term: i.term.code(),
+            holes: i.gems.holes,
+            stars: i.gems.stars,
+            gems: super::view::gems_out(cat, &i.gems),
         })
         .collect()
 }
@@ -227,6 +234,7 @@ async fn run(a: &Admin, actor: &Actor, id: i64, req: &RestoreReq) -> Result<Rest
                 element: row.element,
                 locked: row.locked,
                 term: row.term,
+                gems: row.gems,
             };
             let plan = restore::from_item(&cat, row.qty, lost).map_err(ApiError::invalid)?;
             (plan, row.at, None)

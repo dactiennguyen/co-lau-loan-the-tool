@@ -1,10 +1,15 @@
 import { App, Alert, Checkbox, Col, Form, InputNumber, Modal, Row, Select, Typography } from 'antd'
+import { useQuery } from '@tanstack/react-query'
 import { useGiveItem, useLockItem, useRemoveItem } from '@/hooks/usePlayerQueries'
 import { ItemSelect, useItemNames } from '@/components/config/ItemSelect'
 import { errorMessage } from '@/lib/apiError'
 import { EQUIP_SLOTS, ELEMENTS, QUALITY_NAMES, itemName } from '@/lib/constants'
 import { TERM_DAYS_MAX } from '@/lib/term'
-import type { GiveReq, Item, PlayerDetail } from '@/types'
+import type { GiveReq, Item, PlayerDetail, SmithRules } from '@/types'
+import { CONFIG_KEY } from '@/hooks/useConfigDraft'
+import { useCanViewKey } from '@/hooks/usePerms'
+import { AdminConfigService } from '@/services/adminConfig.service'
+import { GEM_DEFAULT, gemOf, isGemItem, plusText } from '@/lib/gems'
 
 /** Trùng `QTY_MAX`, `smith::slot_plus_max` của game-server: cánh, cải trang tới +16 (thú cưng không cường hoá). */
 const QTY_MAX = 999
@@ -39,6 +44,8 @@ interface GiveValues {
   element: number
   quality: number
   days: number
+  /** Cấp của bảo thạch rời (gửi ở `plus`). */
+  gemLevel: number
   kick: boolean
 }
 
@@ -54,12 +61,25 @@ export function GiveItemModal({ open, player, onClose }: { open: boolean; player
   const def = itemId != null ? names.get(itemId) : undefined
   const gear = def?.kind === 'Trang bị'
   const costume = def?.slot === 'costume'
+  // Bảo thạch rời: `plus` là cấp đá 1–max_level (`smith.gem`). Đọc khoá `smith` (chung cache với trang Pháp sư); không đọc
+  // được (thiếu quyền xem cấu hình) thì theo mặc định, server vẫn chặn cấp sai (`GemLevel`).
+  const canSmith = useCanViewKey('smith')
+  const smith = useQuery({
+    queryKey: [CONFIG_KEY, 'smith'],
+    queryFn: () => AdminConfigService.get<SmithRules>('smith'),
+    enabled: open && canSmith,
+    staleTime: 60_000,
+    retry: false,
+  })
+  const gemRules = smith.data ? gemOf(smith.data.value) : GEM_DEFAULT
+  const gem = itemId != null && isGemItem(itemId, gemRules.items.gem_first)
 
   async function onOk() {
     const v = await form.validateFields().catch(() => null)
     if (!v || v.item == null) return
     const body: GiveReq = { item: v.item, qty: v.qty, locked: v.locked }
     if (gear) Object.assign(body, { plus: v.plus, element: v.element, quality: v.quality })
+    if (gem) body.plus = Math.max(1, Math.min(gemRules.max_level, v.gemLevel ?? 1))
     if (costume) body.days = v.days ?? 0
     if (player.online) body.kick = v.kick
     try {
@@ -88,7 +108,7 @@ export function GiveItemModal({ open, player, onClose }: { open: boolean; player
         form={form}
         layout="vertical"
         preserve={false}
-        initialValues={{ item: null, qty: 1, locked: true, plus: 0, element: 0, quality: 0, days: 0, kick: false }}
+        initialValues={{ item: null, qty: 1, locked: true, plus: 0, element: 0, quality: 0, days: 0, gemLevel: 1, kick: false }}
       >
         <Row gutter={12}>
           <Col xs={24} sm={16}>
@@ -120,6 +140,15 @@ export function GiveItemModal({ open, player, onClose }: { open: boolean; player
               </Form.Item>
             </Col>
           </Row>
+        )}
+        {gem && (
+          <Form.Item
+            name="gemLevel"
+            label="Cấp đá"
+            extra={`1–${gemRules.max_level} (Pháp sư › Bảo thạch). Chỉ tặng được đá rời; không tặng được món có sẵn lỗ, sao.`}
+          >
+            <InputNumber min={1} max={gemRules.max_level} precision={0} style={{ width: 160 }} />
+          </Form.Item>
         )}
         {costume && (
           <Form.Item name="days" label="Hạn dùng" extra="0 là vĩnh viễn; có hạn thì đếm từ lần mặc đầu">
@@ -195,7 +224,7 @@ export function RemoveItemModal({
   return (
     <Modal
       open={target != null}
-      title={it ? `Xoá ${it.name}${it.plus ? ` +${it.plus}` : ''}?` : ''}
+      title={it ? `Xoá ${it.name}${plusText(it.itemId, it.plus)}?` : ''}
       okText={player.online ? 'Đẩy ra rồi xoá' : 'Xoá'}
       okButtonProps={{ danger: true, loading: remove.isPending, disabled: player.online && !kick }}
       cancelText="Huỷ"
@@ -255,7 +284,7 @@ export function LockItemModal({
   return (
     <Modal
       open={target != null}
-      title={it ? `${verb} ${it.name}${it.plus ? ` +${it.plus}` : ''}?` : ''}
+      title={it ? `${verb} ${it.name}${plusText(it.itemId, it.plus)}?` : ''}
       okText={player.online ? `Đẩy ra rồi ${verb.toLowerCase()}` : verb}
       okButtonProps={{ danger: player.online, loading: lock.isPending, disabled: player.online && !kick }}
       cancelText="Huỷ"

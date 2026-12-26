@@ -35,6 +35,9 @@ namespace Games.UI.Screens
             public int Durability = -1, MaxDurability;
             /// <summary>Chỉ số món (mã it0, tổng): Online lấy từ bản ghi của gói <c>MarketPage</c>.</summary>
             public List<KeyValuePair<int, int>> Stats = new List<KeyValuePair<int, int>>();
+            /// <summary>Lỗ, sao, đá của món (đuôi đá trong bản ghi <c>MarketPage</c>, giao thức 21).</summary>
+            public int Holes, Stars;
+            public List<GemSocket> Gems = new List<GemSocket>();
         }
 
         public List<MarketCategory> Categories = new List<MarketCategory>();

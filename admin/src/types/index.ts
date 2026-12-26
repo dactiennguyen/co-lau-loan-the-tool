@@ -139,6 +139,23 @@ export interface Line {
   pct?: boolean;
   /** Dòng thêm của Khai Linh (thú cưng). */
   spirit?: boolean;
+  /** Phần bảo thạch khảm và % sao thêm vào dòng; tổng = base + plus + gem. Server cũ không gửi. */
+  gem?: number;
+}
+
+/** Một lỗ đã khảm của món (`GemOut`). */
+export interface ItemGem {
+  /** Lỗ, từ 0. */
+  hole: number;
+  /** Loại đá 1–10 (mã vật phẩm = 900 + loại − 1). */
+  kind: number;
+  /** Tên viên đá (tên vật phẩm). */
+  kindName: string;
+  level: number;
+  /** Tên chỉ số viên đá cộng. */
+  stat: string;
+  /** Số cộng thẳng của viên đá (chưa nhân % sao). */
+  value: number;
 }
 
 export interface Item {
@@ -174,6 +191,12 @@ export interface Item {
   matchPercent: number;
   /** Món đang mặc nằm trong bộ cùng hệ đang chạy. */
   setActive: boolean;
+  /** Số lỗ đã đục (0–6); server cũ không gửi. */
+  holes?: number;
+  /** Số sao (0–10), mỗi sao cộng % chỉ số theo `smith.gem.stars`. */
+  stars?: number;
+  /** Các lỗ đã khảm (lỗ trống không có trong danh sách). */
+  gems?: ItemGem[];
 }
 
 export interface Character {
@@ -843,7 +866,7 @@ export interface GiveReq {
   item: number
   qty: number
   locked: boolean
-  /** Ba trường dưới chỉ cho trang bị. */
+  /** Ba trường dưới chỉ cho trang bị; `plus` của bảo thạch rời là cấp đá (1–`smith.gem.max_level`). */
   plus?: number
   element?: number
   quality?: number
@@ -1306,7 +1329,13 @@ export type ActionKind =
   | "gear_wash"
   | "open"
   | "craft"
-  | "lucky";
+  | "lucky"
+  | "drill"
+  | "star_up"
+  | "inlay"
+  | "unsocket"
+  | "gem_craft"
+  | "gem_fuse";
 
 export type ActionResult = "success" | "fail" | "downgrade";
 
@@ -1819,6 +1848,66 @@ export interface SmithRules {
   spirit: SpiritRules;
   /** Tẩy cánh, cải trang: phù và số phù mỗi lần của từng loại; server cũ không có. */
   gear_wash?: { wing: WashCost; costume: WashCost };
+  /**
+   * Bảo thạch `[smith.gem]` (`core::smith::GemRules`, 25/12). Bản sửa lưu trước đó không có: server giữ bảng của world.toml;
+   * thế giới không khai thì theo mặc định trong code (`GEM_DEFAULT` ở lib/gems.ts chép đúng số đó).
+   */
+  gem?: GemRules;
+}
+
+/** Một cấp của Chế Tạo Bảo Thạch: Huyết Thạch, Kim Thạch (mỗi loại) và Xu. */
+export interface GemCraftCost {
+  blood: number;
+  gold: number;
+  fee: number;
+}
+
+/** Một lỗ của Đục lỗ: búa (vật phẩm), số búa và Xu. */
+export interface GemHoleCost {
+  item: number;
+  count: number;
+  fee: number;
+}
+
+/** Một sao của Nâng sao: số Đá Tăng Sao, Xu và % chỉ số món sao này cộng thêm. */
+export interface GemStarCost {
+  count: number;
+  fee: number;
+  pct: number;
+}
+
+/** Vật phẩm của Bảo thạch; bảo thạch loại `k` là `gem_first + k − 1`. */
+export interface GemItems {
+  gem_first: number;
+  hammer: number;
+  hammer_top: number;
+  star_stone: number;
+  /** Huyết Thạch, Kim Thạch: nguyên liệu Chế Tạo Bảo Thạch. */
+  blood: number;
+  gold: number;
+}
+
+/** `[smith.gem]`: bảng theo cấp đá có đúng `max_level` dòng; bảng theo loại có 10 dòng (loại 1..10, `GEM_KINDS`). */
+export interface GemRules {
+  max_level: number;
+  /** Cho khảm hai viên cùng loại trên một món. */
+  allow_same_kind: boolean;
+  /** 10 dòng theo loại, mỗi dòng `max_level` số (cấp 1..). */
+  stats: number[][];
+  craft: GemCraftCost[];
+  /** Trọng số ra từng loại khi Chế Tạo Bảo Thạch, 10 số. */
+  craft_weights: number[];
+  /** Lỗ 1..: số dòng là số lỗ tối đa (1–6). */
+  holes: GemHoleCost[];
+  /** Xu khảm một viên theo cấp đá. */
+  inlay_fee: number[];
+  /** Kim tháo một viên theo cấp đá. */
+  unsocket_kim: number[];
+  /** Sao 1..: số dòng là số sao tối đa (1–10). */
+  stars: GemStarCost[];
+  /** % thành công Dung hợp 2, 3, 4 viên. */
+  fuse_rates: [number, number, number];
+  items: GemItems;
 }
 
 export interface WashCost {

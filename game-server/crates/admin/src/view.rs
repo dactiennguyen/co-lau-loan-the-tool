@@ -11,7 +11,7 @@ use game_core::data::Catalog;
 use game_core::device::Platform;
 use game_core::gear;
 use game_core::market::Listing;
-use game_core::model::{Account, BagItem, Equipped, Player, Term};
+use game_core::model::{Account, BagItem, Equipped, Gems, Player, Term};
 use game_core::wallet::Currency;
 use game_protocol::PROTOCOL_VERSION;
 use game_storage::{
@@ -407,6 +407,25 @@ pub struct LineOut {
     pub pct: bool,
     /// Dòng thêm của Khai Linh (thú cưng, `smith::spirit_lines`), không phải dòng mặc định của loài.
     pub spirit: bool,
+    /// Phần bảo thạch khảm và % sao thêm vào dòng (`gear::item_lines`); tổng = base + plus + gem.
+    pub gem: u32,
+}
+
+/// Một lỗ đã khảm của món (docs/rules/smith.md#bảo-thạch).
+#[derive(Debug, Clone, Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct GemOut {
+    /// Lỗ, từ 0.
+    pub hole: u8,
+    /// Loại đá 1–10 (mã vật phẩm = 900 + loại − 1).
+    pub kind: u8,
+    /// Tên viên đá (tên vật phẩm).
+    pub kind_name: String,
+    pub level: u8,
+    /// Tên chỉ số viên đá cộng.
+    pub stat: String,
+    /// Số cộng thẳng của viên đá (chưa nhân % sao).
+    pub value: u32,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -445,6 +464,12 @@ pub struct ItemOut {
     pub match_percent: u32,
     /// Món đang mặc thuộc bộ cùng hệ đang chạy (`gear::active_set`); món trong túi luôn `false`.
     pub set_active: bool,
+    /// Số lỗ đã đục (0–6).
+    pub holes: u8,
+    /// Số sao (0–10); mỗi sao cộng % chỉ số theo `[smith.gem]`.
+    pub stars: u8,
+    /// Các lỗ đã khảm (lỗ trống không có trong danh sách).
+    pub gems: Vec<GemOut>,
 }
 
 pub(crate) fn item_out(
@@ -454,12 +479,12 @@ pub(crate) fn item_out(
     qty: u16,
     durability: u32,
     (locked, term): (bool, Term),
-    (plus, element, quality, roll): (u8, u8, u8, u64),
+    (plus, element, quality, roll, gems): (u8, u8, u8, u64, Gems),
 ) -> ItemOut {
     let equip = cat.item(item_id).and_then(|d| d.equip.as_ref());
     let pet = game_core::smith::is_pet(cat, item_id);
-    let lines = gear::lines(cat, item_id, roll, quality, plus);
-    // Dòng Khai Linh nằm cuối danh sách của thú (`gear::lines`).
+    let lines = gear::item_lines(cat, item_id, roll, quality, plus, &gems);
+    // Dòng Khai Linh nằm cuối danh sách của thú (`gear::lines`); thú không khảm được nên không có dòng đá nào chen sau.
     let spirit_from = if pet {
         lines.len() - game_core::smith::spirit_lines(cat, item_id, gear::roll_seed(roll)).len()
     } else {
@@ -488,6 +513,7 @@ pub(crate) fn item_out(
                 plus: l.plus,
                 pct: l.stat.percent(),
                 spirit: i >= spirit_from,
+                gem: l.gem,
             })
             .collect(),
         kind: item_kind(cat, item_id),
@@ -499,7 +525,27 @@ pub(crate) fn item_out(
         element_match: false,
         match_percent: 0,
         set_active: false,
+        holes: gems.holes,
+        stars: gems.stars,
+        gems: gems_out(cat, &gems),
     }
+}
+
+pub(crate) fn gems_out(cat: &Catalog, gems: &Gems) -> Vec<GemOut> {
+    let rules = cat.smith.gem();
+    gems.filled()
+        .filter_map(|(h, kind, level)| {
+            let k = game_core::smith::GemKind::from_id(kind)?;
+            Some(GemOut {
+                hole: h as u8,
+                kind,
+                kind_name: item_name(cat, rules.item_of(k)),
+                level,
+                stat: game_i18n::vi(&k.stat()),
+                value: rules.stat_of(k, level),
+            })
+        })
+        .collect()
 }
 
 /// Thưởng hệ của một món so với nhân vật `p` (như gói GearBonus): đúng hệ nhân vật, và với món đang mặc, có trong bộ
@@ -528,7 +574,7 @@ pub fn bag_out(cat: &Catalog, b: &BagItem) -> ItemOut {
         b.qty,
         b.durability,
         (b.locked, b.term),
-        (b.plus, b.element, b.quality, b.roll),
+        (b.plus, b.element, b.quality, b.roll, b.gems),
     )
 }
 
@@ -540,7 +586,7 @@ pub fn worn_out(cat: &Catalog, e: &Equipped) -> ItemOut {
         1,
         e.durability,
         (e.locked, e.term),
-        (e.plus, e.element, e.quality, e.roll),
+        (e.plus, e.element, e.quality, e.roll, e.gems),
     )
 }
 
@@ -1380,7 +1426,7 @@ pub fn listing_out(cat: &Catalog, l: &Listing, now: u64) -> ListingOut {
             i.qty,
             i.durability,
             (i.locked, i.term),
-            (i.plus, i.element, i.quality, i.roll),
+            (i.plus, i.element, i.quality, i.roll, i.gems),
         ),
         price: l.price,
         currency: super::economy::currency_key(l.currency).into(),

@@ -2,8 +2,10 @@
 
 use crate::common::Date;
 
+mod gems;
 mod term;
 
+pub use gems::{Gems, HOLES_MAX, STARS_MAX};
 pub use term::{Term, DAYS_MAX, DAY_MS};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -149,6 +151,8 @@ pub struct Equipped {
     pub roll: u64,
     /// Hạn dùng (cải trang); món khác luôn `Forever`.
     pub term: Term,
+    /// Lỗ, bảo thạch, sao (docs/rules/smith.md#bảo-thạch).
+    pub gems: Gems,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -173,6 +177,8 @@ pub struct BagItem {
     pub roll: u64,
     /// Hạn dùng (cải trang); món khác luôn `Forever`.
     pub term: Term,
+    /// Lỗ, bảo thạch, sao của trang bị (docs/rules/smith.md#bảo-thạch); bảo thạch rời để cấp ở `plus`, không ở đây.
+    pub gems: Gems,
 }
 
 impl BagItem {
@@ -188,6 +194,7 @@ impl BagItem {
             quality: e.quality,
             roll: e.roll,
             term: e.term,
+            gems: e.gems,
         }
     }
 }
@@ -204,6 +211,7 @@ impl Equipped {
             quality: b.quality,
             roll: b.roll,
             term: b.term,
+            gems: b.gems,
         }
     }
 }

@@ -74,6 +74,9 @@ namespace Games.Core.Character
         public Quality Quality;
         /// <summary>Chỉ số món: (mã chỉ số theo bảng <c>it0</c>, tổng đã cộng cường hoá), như <see cref="ItemStack.Stats"/>.</summary>
         public List<KeyValuePair<int, int>> Stats = new List<KeyValuePair<int, int>>();
+        /// <summary>Đuôi đá (giao thức 21, <see cref="ItemGemTail"/>): số lỗ, số sao, đá theo lỗ, như <see cref="ItemStack.Holes"/>.</summary>
+        public int Holes, Stars;
+        public List<GemSocket> Gems = new List<GemSocket>();
     }
 
     /// <summary>Độ bền một món (gói Durability): nơi 0 đang mặc, 1 túi, 2 Kho đồ (gói Durability không có, chỉ ItemDetail dùng).</summary>

@@ -1675,6 +1675,7 @@ fn line(stat: crate::gear::Stat, base: u32) -> crate::gear::Line {
         stat,
         base,
         plus: 0,
+        gem: 0,
     }
 }
 

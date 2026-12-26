@@ -407,6 +407,13 @@ async fn enter_seeing(
     assert_eq!(f.opcode, s2c::DURABILITY);
     client::durability(&f.payload).unwrap();
     let f = read_frame(r).await.unwrap();
+    assert_eq!(f.opcode, s2c::GEM_RULES);
+    let rules = client::read_gem_rules(&f.payload).unwrap();
+    assert_eq!(
+        (rules.max_level, rules.max_holes, rules.max_stars),
+        (6, 6, 10)
+    );
+    let f = read_frame(r).await.unwrap();
     assert_eq!(
         f.opcode,
         s2c::DEVICE_CHECK,

@@ -93,6 +93,7 @@ impl Recorder {
                 locked: Some(d.locked),
                 term: d.term,
                 balance_after: d.balance_after,
+                gems: d.gems,
             })
             .collect();
         self.push(Entry::Items(rows));
@@ -292,7 +293,8 @@ pub fn source(op: u16) -> &'static str {
         | c2s::SMITH_RING_MERGE
         | c2s::SMITH_SPIRIT
         | c2s::SMITH_CHARM
-        | c2s::SMITH_GEAR_WASH => "smith",
+        | c2s::SMITH_GEAR_WASH
+        | c2s::SMITH_GEM => "smith",
         c2s::KIM_MENU | c2s::KIM_EXCHANGE => EXCHANGE,
         c2s::MAIL_SEND | c2s::MAIL_SENT_LIST => "mail_send",
         c2s::MAIL_LIST..=c2s::MAIL_DELETE_SPENT => "mail",
@@ -372,6 +374,7 @@ mod tests {
             locked: false,
             balance_after: 1,
             term: Default::default(),
+            gems: Default::default(),
         };
         for i in 0..QUEUE as u32 + 3 {
             r.items(1, "shop", 0, vec![row(i)]);

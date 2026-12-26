@@ -32,15 +32,69 @@ namespace Games.Tests
 
             public void Notice(string text) => Router.Dispatch(new Frame(Opcodes.S2C.Notice, new PacketWriter().Str(text).ToArray()));
             public void Refuse(int opcode) => Router.Dispatch(new Frame(Opcodes.S2C.Refused, SessionMessages.Refused(opcode)));
-            public void Result() => Router.Dispatch(new Frame(Opcodes.S2C.SmithResult,
-                SmithMessages.Result(new SmithResult { Job = SmithJob.Upgrade, Success = true, Text = "x" })));
-            public void Quote() => Router.Dispatch(new Frame(Opcodes.S2C.SmithQuote,
-                SmithMessages.Quote(new SmithQuote { Job = SmithJob.Upgrade, Ready = true, Text = "ok" })));
+            public void Result(SmithJob job = SmithJob.Upgrade) => Router.Dispatch(new Frame(Opcodes.S2C.SmithResult,
+                SmithMessages.Result(new SmithResult { Job = job, Success = true, Text = "x" })));
+            public void Quote(SmithJob job = SmithJob.Upgrade) => Router.Dispatch(new Frame(Opcodes.S2C.SmithQuote,
+                SmithMessages.Quote(new SmithQuote { Job = job, Ready = true, Text = "ok" })));
         }
 
         static SmithRequest Upgrade(bool start) => new SmithRequest { Job = SmithJob.Upgrade, Start = start, Item = 1 };
 
         const string Mail = "Thưởng Boss đã gửi vào hộp thư", NoXu = "Không đủ Xu";
+
+        [Test]
+        public void A_gem_request_waits_for_its_answer_and_never_times_out()
+        {
+            var rig = new Rig(Opcodes.ProtocolVersion);
+            var gem = new SmithRequest { Job = SmithJob.StarUp, Start = true, Item = 1, Seq = 3 };
+            Assert.IsTrue(rig.Smith.Send(gem));
+            Assert.AreEqual(Opcodes.C2S.SmithGem, rig.Sent[0]);
+            // Server chậm: không có lời "không có trả lời", kết quả về muộn vẫn là của yêu cầu này (không phải trả lời trễ gán cho yêu cầu sau).
+            rig.Smith.Tick(CraftSpec.AnswerWait * 10);
+            Assert.AreEqual(1, rig.Smith.Pending);
+            CollectionAssert.IsEmpty(rig.Refused);
+            rig.Result(SmithJob.StarUp);
+            Assert.AreEqual((1, 0), (rig.Finished, rig.Smith.Pending));
+            // Mất kết nối lúc đang chờ: vẫn nhả như mọi yêu cầu.
+            rig.Smith.Send(gem);
+            rig.Smith.Reset();
+            rig.Smith.Tick(0.1f);
+            Assert.AreEqual(1, rig.Refused.Count);
+            Assert.AreEqual(0, rig.Smith.Pending);
+        }
+
+        [Test]
+        public void A_late_answer_of_an_expired_request_does_not_take_a_gem_request_place()
+        {
+            var rig = new Rig(Opcodes.ProtocolVersion);
+            rig.Smith.Send(new SmithRequest { Job = SmithJob.Fuse });         // Luyện đá hỏi giá, quá hạn
+            rig.Smith.Send(new SmithRequest { Job = SmithJob.Inlay, Item = 1 }); // Khảm hỏi giá, không bao giờ quá hạn
+            rig.Smith.Tick(CraftSpec.AnswerWait + 1);
+            Assert.AreEqual(1, rig.Smith.Pending, "chỉ còn yêu cầu bảo thạch");
+            rig.Quote(SmithJob.Fuse); // báo giá Luyện đá về trễ
+            Assert.AreEqual(1, rig.Smith.Pending, "báo giá trễ của Luyện đá không lấy chỗ của Khảm");
+            rig.Quote(SmithJob.Inlay);
+            Assert.AreEqual(0, rig.Smith.Pending);
+            rig.Smith.Send(new SmithRequest { Job = SmithJob.Unsocket, Start = true, Item = 1 });
+            rig.Refuse(Opcodes.C2S.SmithGem);
+            Assert.AreEqual(1, rig.Refused.Count, "lời từ chối Tháo khớp đúng yêu cầu, hộp bận được nhả");
+        }
+
+        [Test]
+        public void A_refusal_says_which_request_it_is_for()
+        {
+            var rig = new Rig(Opcodes.ProtocolVersion);
+            var opcodes = new List<int>();
+            rig.Smith.Refused += _ => opcodes.Add(rig.Smith.RefusedOpcode);
+            rig.Smith.Send(new SmithRequest { Job = SmithJob.RingMerge, Start = true });
+            rig.Smith.Send(new SmithRequest { Job = SmithJob.Inlay, Start = true, Item = 1 });
+            rig.Refuse(Opcodes.C2S.SmithGem);
+            rig.Smith.Tick(CraftSpec.AnswerWait + 1); // Ghép Nhẫn quá hạn, việc bảo thạch không bao giờ
+            rig.Smith.Send(new SmithRequest { Job = SmithJob.Inlay, Start = true, Item = 1 });
+            rig.Smith.Reset();
+            rig.Smith.Tick(0.1f);
+            CollectionAssert.AreEqual(new[] { Opcodes.C2S.SmithGem, Opcodes.C2S.SmithRingMerge, 0 }, opcodes, "từ chối, quá hạn, mất kết nối (0)");
+        }
 
         [Test]
         public void An_unrelated_notice_and_a_late_result_keep_the_request_pending()

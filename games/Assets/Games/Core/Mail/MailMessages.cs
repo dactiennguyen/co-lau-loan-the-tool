@@ -30,6 +30,9 @@ namespace Games.Core.Mail
         public Quality Quality;
         /// <summary>Chỉ số món (<see cref="ItemStatLines"/>): (mã it0, tổng).</summary>
         public List<KeyValuePair<int, int>> Stats = new List<KeyValuePair<int, int>>();
+        /// <summary>Đuôi đá (giao thức 21, <see cref="ItemGemTail"/>).</summary>
+        public int Holes, Stars;
+        public List<GemSocket> Gems = new List<GemSocket>();
     }
 
     /// <summary>Nội dung một thư (MailContent): tiền ở hai trường riêng (Xu, Kim) thay cho vật phẩm tiền của game gốc.</summary>
@@ -134,18 +137,24 @@ namespace Games.Core.Mail
 
         public static byte[] MailNew(MailHeader h) => WriteHeader(new PacketWriter(), h).ToArray();
 
-        static MailItem ReadItem(PacketReader r) => new MailItem
+        static MailItem ReadItem(PacketReader r)
         {
-            ItemId = r.U32(), Name = r.Str(), Quantity = r.U16(), Locked = r.U8() != 0, Plus = r.U8(), Element = r.U8(), Quality = (Quality)r.U8(),
-            Stats = ItemStatLines.Read(r),
-        };
+            var it = new MailItem
+            {
+                ItemId = r.U32(), Name = r.Str(), Quantity = r.U16(), Locked = r.U8() != 0, Plus = r.U8(), Element = r.U8(), Quality = (Quality)r.U8(),
+            };
+            ItemGemTail.Read(r, out it.Holes, out it.Stars, it.Gems);
+            it.Stats = ItemStatLines.Read(r);
+            return it;
+        }
 
         static PacketWriter WriteItem(PacketWriter w, MailItem it) =>
-            ItemStatLines.Write(w.U32(it.ItemId).Str(it.Name).U16(it.Quantity).U8(it.Locked ? 1 : 0).U8(it.Plus).U8(it.Element).U8((int)it.Quality), it.Stats);
+            ItemStatLines.Write(ItemGemTail.Write(w.U32(it.ItemId).Str(it.Name).U16(it.Quantity).U8(it.Locked ? 1 : 0).U8(it.Plus).U8(it.Element)
+                .U8((int)it.Quality), it.Holes, it.Stars, it.Gems), it.Stats);
 
         /// <summary>MailContent 81: <c>u64 mã, str tiêu đề, str nội dung, str người gửi, u8 đã nhận, u8 hết hạn, u64 Xu,
-        /// u64 Kim, u8 n</c>, n món <c>u32 mã, str tên, u16 số lượng, u8 khoá, u8 cấp cường hoá, u8 hệ, u8 phẩm chất</c> + chỉ số món
-        /// (<see cref="ItemStatLines"/>).</summary>
+        /// u64 Kim, u8 n</c>, n món <c>u32 mã, str tên, u16 số lượng, u8 khoá, u8 cấp cường hoá, u8 hệ, u8 phẩm chất</c> + đuôi đá
+        /// (<see cref="ItemGemTail"/>) + chỉ số món (<see cref="ItemStatLines"/>).</summary>
         public static MailContent MailContent(byte[] payload)
         {
             var r = new PacketReader(payload);

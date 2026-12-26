@@ -8,7 +8,7 @@ use strum::EnumIter;
 
 use crate::action::Msg;
 use crate::items::Grant;
-use crate::model::{BagItem, Term};
+use crate::model::{BagItem, Gems, Term};
 use crate::wallet::Currency;
 
 /// Loại việc. Database lưu `code()` (chữ ngắn, không đổi); tên hiển thị ở `admin.text.action_kind.*`.
@@ -42,6 +42,18 @@ pub enum ActionKind {
     Craft,
     /// Lật hình may mắn (một lần bấm, Lật x10 là một dòng).
     Lucky,
+    /// Pháp sư → Bảo thạch → Đục lỗ.
+    Drill,
+    /// Pháp sư → Bảo thạch → Nâng sao.
+    StarUp,
+    /// Pháp sư → Bảo thạch → Khảm bảo thạch.
+    Inlay,
+    /// Pháp sư → Bảo thạch → Tháo bảo thạch.
+    Unsocket,
+    /// Pháp sư → Bảo thạch → Chế Tạo Bảo Thạch.
+    GemCraft,
+    /// Pháp sư → Bảo thạch → Dung hợp bảo thạch.
+    GemFuse,
 }
 
 impl ActionKind {
@@ -61,6 +73,12 @@ impl ActionKind {
             Self::Open => "open",
             Self::Craft => "craft",
             Self::Lucky => "lucky",
+            Self::Drill => "drill",
+            Self::StarUp => "star_up",
+            Self::Inlay => "inlay",
+            Self::Unsocket => "unsocket",
+            Self::GemCraft => "gem_craft",
+            Self::GemFuse => "gem_fuse",
         }
     }
 
@@ -95,6 +113,12 @@ impl Msg for ActionKind {
             Self::Open => "admin.text.action_kind.open",
             Self::Craft => "admin.text.action_kind.craft",
             Self::Lucky => "admin.text.action_kind.lucky",
+            Self::Drill => "admin.text.action_kind.drill",
+            Self::StarUp => "admin.text.action_kind.star_up",
+            Self::Inlay => "admin.text.action_kind.inlay",
+            Self::Unsocket => "admin.text.action_kind.unsocket",
+            Self::GemCraft => "admin.text.action_kind.gem_craft",
+            Self::GemFuse => "admin.text.action_kind.gem_fuse",
         }
     }
 }
@@ -166,6 +190,9 @@ pub struct ActionItem {
     /// Hạn dùng (cải trang).
     #[serde(default, skip_serializing_if = "is_forever")]
     pub term: Term,
+    /// Lỗ, bảo thạch, sao (docs/rules/smith.md#bảo-thạch).
+    #[serde(default, skip_serializing_if = "Gems::is_none")]
+    pub gems: Gems,
 }
 
 fn is_forever(t: &Term) -> bool {
@@ -199,6 +226,7 @@ impl Default for ActionItem {
             element: 0,
             locked: true,
             term: Term::Forever,
+            gems: Gems::NONE,
         }
     }
 }
@@ -214,6 +242,7 @@ impl ActionItem {
             element: b.element,
             locked: b.locked,
             term: b.term,
+            gems: b.gems,
         }
     }
 
@@ -227,6 +256,7 @@ impl ActionItem {
             element: g.element,
             locked: g.locked,
             term: g.term,
+            gems: g.gems,
         }
     }
 
@@ -272,6 +302,8 @@ pub struct Action {
     pub item_roll: u64,
     pub item_locked: bool,
     pub item_term: Term,
+    /// Lỗ, bảo thạch, sao của món làm lúc trước (cột `item_gems`).
+    pub item_gems: Gems,
     pub element_before: u8,
     pub element_after: u8,
     pub plus_before: u8,
@@ -299,6 +331,7 @@ impl Action {
             item_roll: b.roll,
             item_locked: b.locked,
             item_term: b.term,
+            item_gems: b.gems,
             element_before: b.element,
             element_after: b.element,
             plus_before: b.plus,
@@ -318,6 +351,7 @@ impl Action {
             item_roll: 0,
             item_locked: true,
             item_term: Term::Forever,
+            item_gems: Gems::NONE,
             element_before: 0,
             element_after: 0,
             plus_before: 0,

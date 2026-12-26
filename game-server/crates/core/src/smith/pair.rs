@@ -211,6 +211,7 @@ fn reelement_grant(cat: &Catalog, plan: &ReelementPlan) -> Grant {
         element: plan.element,
         quality: g.quality,
         roll: crate::gear::reelement_roll(cat, g.item_id, g.roll, plan.element),
+        gems: g.gems,
         ..Grant::new(g.item_id, 1)
     }
 }

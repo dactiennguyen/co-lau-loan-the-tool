@@ -9,8 +9,8 @@ using Games.UI.Screens;
 namespace Games.EditorTools
 {
     /// <summary>
-    /// Các cửa sổ bảo thạch (docs/remake/bao-thach-plan.md) trên túi giả của MockWorld và Pháp sư giả <c>MockSmith</c>. Mã 900–912 chưa có
-    /// trong bảng vật phẩm nên ghi tạm vào catalog (icon i461–i473).
+    /// Các cửa sổ bảo thạch (docs/remake/bao-thach-plan.md) trên túi giả của MockWorld và Pháp sư giả <c>MockSmith</c>. Mã 900–912 có trong
+    /// data/items.json; catalog chưa xuất lại thì ghi tạm (icon i461–i472, i474).
     /// </summary>
     public static partial class UiMock
     {
@@ -20,7 +20,7 @@ namespace Games.EditorTools
             "gem-inlay-ask", "gem-inlay-removed", "gem-inlay-bag", "gem-craft", "gem-craft-done", "gem-craft-short", "gem-fuse", "gem-fuse-done", "gem-item-gear", "gem-item-gear-end", "gem-item-gem", "gem-bag-broken",
         };
 
-        /// <summary>Ghi tạm 10 bảo thạch, 2 búa, Bụi Sao vào catalog (<see cref="Games.Dev.MockGemItems"/>).</summary>
+        /// <summary>Ghi tạm 10 bảo thạch, 2 búa, Đá Tăng Sao vào catalog (<see cref="Games.Dev.MockGemItems"/>).</summary>
         static void RememberGems() => Games.Dev.MockGemItems.Remember(ItemArt.Catalog);
 
         static ItemStack Gem(GemKind kind, int level, int qty = 1, bool locked = false) =>
@@ -53,7 +53,7 @@ namespace Games.EditorTools
             weapon.Gems.AddRange(new[] { new GemSocket(GemKind.Attack, 3), GemSocket.Empty, new GemSocket(GemKind.Crit, 2) });
             int hammer = Add(new ItemStack { ItemId = GemSpec.Hammer, Quantity = 6 });
             int hammerTop = Add(new ItemStack { ItemId = GemSpec.HammerTop, Quantity = 1, Locked = true });
-            int dust = Add(new ItemStack { ItemId = GemSpec.StarDust, Quantity = 12 });
+            int dust = Add(new ItemStack { ItemId = GemSpec.StarStone, Quantity = 12 });
             int power = Add(Gem(GemKind.Power, 2, 3));
             Add(Gem(GemKind.Attack, 1, 2, true));
             int hp = Add(Gem(GemKind.Hp, 4, 1, true));
@@ -89,9 +89,9 @@ namespace Games.EditorTools
                     Put(hammer, 1);
                     break;
                 case "gem-socket-done":
-                    // Búa Đục Lỗ Đặc Biệt: chắc chắn thành công, ảnh có lỗ thứ 4 vừa đục.
+                    // Lỗ thứ 4 cần 4 Búa Đục Lỗ (Búa Đặc Biệt chỉ cho lỗ thứ 6): ảnh có lỗ thứ 4 vừa đục.
                     Put(14);
-                    Put(hammerTop, 1);
+                    Put(hammer, 4);
                     Call(smith, "SmithBegin");
                     break;
                 case "gem-star":

@@ -1,3 +1,4 @@
+import type { ItemGem } from './index'
 // Kiểu của Hoàn đồ (POST /players/{id}/restore) và Cảnh báo bất thường (/alerts):
 // docs/rules/admin.md#hoàn-đồ, #cảnh-báo-bất-thường, docs/admin-openapi.json.
 
@@ -31,6 +32,9 @@ export interface RestoreItem {
   roll: number
   locked: boolean
   durability: number
+  holes?: number
+  stars?: number
+  gems?: ItemGem[]
 }
 
 export interface RestoreResult {

@@ -28,6 +28,42 @@ namespace Games.Tests
 
         static RingStock Stock(List<ItemStack?> bag) => RingBatch.Count(bag, bag.Count, NoDef);
 
+        [Test]
+        public void Gem_loss_warning_follows_the_lock_mode()
+        {
+            ItemStack gemmed = Ring(1, locked: true);
+            gemmed.Stars = 1;
+            List<ItemStack?> bag = Bag(Ring(1), Ring(1), gemmed);
+            var plan = new RingQuickPlan { From = 1, To = 2 };
+            Assert.IsTrue(RingBatch.MayEatGems(bag, bag.Count, NoDef, plan), "cả hai loại: nhẫn khoá có sao có thể bị dùng");
+            plan.Mode = RingLockMode.Unlocked;
+            Assert.IsFalse(RingBatch.MayEatGems(bag, bag.Count, NoDef, plan), "chỉ không khoá: nhẫn khoá không bị dùng");
+            plan.Mode = RingLockMode.Locked;
+            Assert.IsTrue(RingBatch.MayEatGems(bag, bag.Count, NoDef, plan));
+        }
+
+        [Test]
+        public void The_lock_mode_asked_in_the_confirm_box_is_the_one_the_run_uses()
+        {
+            ItemStack starred = Ring(2, locked: true);
+            starred.Stars = 1;
+            List<ItemStack?> bag = Bag(Ring(1, true), Ring(1, true), Ring(1), Ring(1), starred, Ring(2, true));
+            var plan = new RingQuickPlan { From = 1, To = 3, Want = 0, Mode = RingLockMode.Unlocked };
+            RingLockMode asked = RingBatch.EffectiveMode(Stock(bag), plan);
+            Assert.AreEqual(RingLockMode.Unlocked, asked);
+            Assert.IsFalse(RingBatch.MayEatGems(bag, bag.Count, NoDef, plan, asked), "chỉ không khoá: hộp không cảnh báo");
+            // Lần ghép trước (hai nhẫn khoá tầng 1) xong trong lúc hộp mở: tầng 1 chỉ còn nhẫn không khoá.
+            bag[0] = null;
+            bag[1] = null;
+            Assert.AreEqual(RingLockMode.Both, RingBatch.EffectiveMode(Stock(bag), plan), "theo túi mới thì thành Cả hai");
+            Assert.IsTrue(RingBatch.MayEatGems(bag, bag.Count, NoDef, plan), "Cả hai sẽ dùng nhẫn tầng 2 đã nâng sao");
+            Assert.IsFalse(RingBatch.MayEatGems(bag, bag.Count, NoDef, plan, asked));
+            var batch = new RingBatch(plan, Stock(bag), asked);
+            Assert.AreEqual(RingLockMode.Unlocked, batch.Plan.Mode, "đợt chạy đúng chế độ hộp đã hỏi");
+            SmithRequest q = batch.NextRequest(bag, bag.Count, NoDef)!;
+            CollectionAssert.AreEquivalent(new[] { 2, 3 }, q.Slots, "chỉ ghép cặp không khoá, không đụng nhẫn tầng 2 khoá");
+        }
+
         /// <summary>Server như game-server <c>smith::pair::ring_merge</c>: thành công mất cả hai, nhẫn mới vào ô trống thấp nhất (khoá nếu có nhẫn khoá); thất bại mất nhẫn khoá trước.</summary>
         static bool Apply(List<ItemStack?> bag, SmithRequest q, bool success)
         {

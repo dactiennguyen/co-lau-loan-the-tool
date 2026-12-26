@@ -148,6 +148,33 @@ fn remove_and_take_at() {
 }
 
 #[test]
+fn remove_takes_plain_then_holed_then_gemmed_gear() {
+    use crate::model::Gems;
+    let gear = |slot: u8, gems: Gems| BagItem {
+        slot,
+        item_id: 3,
+        qty: 1,
+        gems,
+        ..Default::default()
+    };
+    let holed = Gems {
+        holes: 1,
+        ..Gems::NONE
+    };
+    let mut gemmed = holed;
+    gemmed.sockets[0] = Gems::socket(5, 6);
+    let mut bag = vec![gear(1, holed), gear(5, gemmed), gear(7, Gems::NONE)];
+    let taken = remove_taken(&mut bag, 3, 2).expect("đủ 2 món");
+    assert_eq!(
+        taken.iter().map(|b| (b.slot, b.gems)).collect::<Vec<_>>(),
+        [(7, Gems::NONE), (1, holed)],
+        "món trơn trước, rồi món chỉ có lỗ trống; món đã khảm giữ lại"
+    );
+    assert_eq!(bag.iter().map(|b| b.slot).collect::<Vec<_>>(), [5]);
+    assert!(remove_taken(&mut bag, 3, 2).is_none());
+}
+
+#[test]
 fn sort_closes_the_gaps_and_keeps_the_order() {
     let cat = Catalog::sample();
     let mut bag = starter_bag(&cat);

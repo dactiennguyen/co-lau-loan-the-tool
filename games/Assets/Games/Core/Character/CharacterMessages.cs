@@ -80,19 +80,33 @@ namespace Games.Core.Character
                 .U8(c.Aura).U8(c.HideHat ? 1 : 0).U32(c.Fame).U16(c.Title).U64((ulong)c.TitleUntil).U64(c.GoldBar).U64(c.GoldBarCap).ToArray();
         }
 
-        /// <summary>Một món như Bag sau <c>u8 ô</c>: <c>u32 mã, str tên, u16 số lượng</c> + thuộc tính + chỉ số món.</summary>
-        internal static ItemRow ReadItem(PacketReader r, int slot) => new ItemRow
+        /// <summary>Một món như Bag sau <c>u8 ô</c>: <c>u32 mã, str tên, u16 số lượng</c> + thuộc tính + đuôi đá + chỉ số món.</summary>
+        internal static ItemRow ReadItem(PacketReader r, int slot)
         {
-            Slot = slot, ItemId = r.U32(), Name = r.Str(), Quantity = r.U16(), Locked = r.U8() == 1, Plus = r.U8(), Element = r.U8(), Quality = (Quality)r.U8(),
-            Stats = ItemStatLines.Read(r),
-        };
+            var it = new ItemRow
+            {
+                Slot = slot, ItemId = r.U32(), Name = r.Str(), Quantity = r.U16(), Locked = r.U8() == 1, Plus = r.U8(), Element = r.U8(), Quality = (Quality)r.U8(),
+            };
+            return Tail(r, it);
+        }
+
+        /// <summary>Đuôi đá (giao thức 21, <see cref="ItemGemTail"/>) rồi chỉ số món.</summary>
+        static ItemRow Tail(PacketReader r, ItemRow it)
+        {
+            ItemGemTail.Read(r, out it.Holes, out it.Stars, it.Gems);
+            it.Stats = ItemStatLines.Read(r);
+            return it;
+        }
+
+        static PacketWriter WriteTail(PacketWriter w, ItemRow it) => ItemStatLines.Write(ItemGemTail.Write(w, it.Holes, it.Stars, it.Gems), it.Stats);
 
         internal static PacketWriter WriteItem(PacketWriter w, ItemRow it) =>
-            ItemStatLines.Write(w.U32(it.ItemId).Str(it.Name).U16(it.Quantity).U8(it.Locked ? 1 : 0).U8(it.Plus).U8(it.Element).U8((int)it.Quality), it.Stats);
+            WriteTail(w.U32(it.ItemId).Str(it.Name).U16(it.Quantity).U8(it.Locked ? 1 : 0).U8(it.Plus).U8(it.Element).U8((int)it.Quality), it);
 
         /// <summary>
         /// Bag (S2C 9): <c>u8 sức chứa, u8 n</c>; mỗi ô <c>u8 ô, u32 mã, str tên, u16 số lượng</c> + thuộc tính
-        /// (<c>u8 khoá, u8 cấp cường hoá, u8 hệ, u8 phẩm chất</c>) + chỉ số món (<see cref="ItemStatLines"/>).
+        /// (<c>u8 khoá, u8 cấp cường hoá, u8 hệ, u8 phẩm chất</c>) + đuôi đá (<see cref="ItemGemTail"/>, giao thức 21) + chỉ số món
+        /// (<see cref="ItemStatLines"/>).
         /// </summary>
         public static (int capacity, List<ItemRow> items) Bag(byte[] payload)
         {
@@ -137,7 +151,7 @@ namespace Games.Core.Character
             return w.ToArray();
         }
 
-        /// <summary>Equipment (S2C 21): <c>u8 n</c>; mỗi món <c>u8 ô trang bị, u32 mã, str tên</c> + thuộc tính + chỉ số món (số lượng luôn 1).</summary>
+        /// <summary>Equipment (S2C 21): <c>u8 n</c>; mỗi món <c>u8 ô trang bị, u32 mã, str tên</c> + thuộc tính + đuôi đá + chỉ số món (số lượng luôn 1).</summary>
         public static List<ItemRow> Equipment(byte[] payload)
         {
             var r = new PacketReader(payload);
@@ -152,11 +166,10 @@ namespace Games.Core.Character
             int n = r.U8();
             var list = new List<ItemRow>(n);
             for (int i = 0; i < n; i++)
-                list.Add(new ItemRow
+                list.Add(Tail(r, new ItemRow
                 {
                     Slot = r.U8(), ItemId = r.U32(), Name = r.Str(), Locked = r.U8() == 1, Plus = r.U8(), Element = r.U8(), Quality = (Quality)r.U8(),
-                    Stats = ItemStatLines.Read(r),
-                });
+                }));
             return list;
         }
 
@@ -166,7 +179,7 @@ namespace Games.Core.Character
         {
             w.U8(items.Count);
             foreach (ItemRow it in items)
-                ItemStatLines.Write(w.U8(it.Slot).U32(it.ItemId).Str(it.Name).U8(it.Locked ? 1 : 0).U8(it.Plus).U8(it.Element).U8((int)it.Quality), it.Stats);
+                WriteTail(w.U8(it.Slot).U32(it.ItemId).Str(it.Name).U8(it.Locked ? 1 : 0).U8(it.Plus).U8(it.Element).U8((int)it.Quality), it);
             return w;
         }
 

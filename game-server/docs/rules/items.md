@@ -263,9 +263,14 @@ thúc bằng **chỉ số món**:
 
 `u8 n, n × {u8 mã chỉ số, u32 giá trị}`
 
+Từ giao thức 21 ngay **trước** khối chỉ số có **đuôi đá** của [Bảo thạch](smith.md#bảo-thạch):
+`u8 lỗ (0–6), u8 sao (0–10), lỗ × {u8 loại (0 lỗ trống, 1–10), u8 cấp}`. Có ở mọi chỗ có khối chỉ số (đồ trên đất luôn
+`0, 0`; Chợ trời nằm sau `u64 hết hạn`). Đá rời (900–909) có `0, 0`, cấp ở byte cấp cường hoá. Code: `packets::gear::gem_tail`.
+
 - Có ở: Bag, BagSlots, Equipment, MailContent, MailSentList, MarketPage, GroundList, GroundAdd, SmithQuote (món sẽ ra),
   SmithResult. Code: `packets::gear::stat_lines`; client `ItemStatLines` (`games/Assets/Games/Core/Items/ItemStatLines.cs`).
-- Giá trị là **tổng** của dòng: gốc theo mã bốc và phẩm chất + phần cường hoá ở +N của món (`gear::lines`, `Line::total`),
+- Giá trị là **tổng** của dòng: gốc theo mã bốc và phẩm chất + phần cường hoá ở +N của món + bảo thạch, cả dòng nhân % sao
+  (`gear::item_lines`, `Line::total`; [Bảo thạch](smith.md#bảo-thạch)),
   không chia chính / phụ, như game gốc. Không cộng thưởng đúng hệ, bộ cùng hệ (đó là trường riêng, gói GearBonus). Món hỏng
   (độ bền 0) vẫn gửi đủ chỉ số; cửa sổ chi tiết giữ cách hiện cũ. Đồ trên đất luôn +0. Món không phải trang bị: n = 0.
 - **Mã chỉ số** là mã của bảng `it0` của game gốc ([13-drops-items](../../../docs/app/events/13-drops-items.md#mã-chỉ-số-it0)),

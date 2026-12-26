@@ -97,10 +97,11 @@ namespace Games.Core.Smith
 
         /// <param name="start">Nhẫn lúc bắt đầu: chế độ Dùng nhẫn chốt theo túi lúc này (<see cref="EffectiveMode"/>), không đổi giữa đợt khi
         /// tầng Từ hết một loại nhẫn.</param>
-        public RingBatch(RingQuickPlan plan, RingStock start)
+        /// <param name="mode">Chế độ đã chốt từ trước (lúc hiện hộp xác nhận, theo túi lúc đó); null: theo <paramref name="start"/>.</param>
+        public RingBatch(RingQuickPlan plan, RingStock start, RingLockMode? mode = null)
         {
             _plan = plan.Clone();
-            _plan.Mode = EffectiveMode(start, plan);
+            _plan.Mode = mode ?? EffectiveMode(start, plan);
             Received = new int[TopTier + 1];
             Lost = new int[TopTier + 1];
         }
@@ -153,6 +154,27 @@ namespace Games.Core.Smith
             if (it == null || it.Quantity <= 0) return 0;
             int tier = TierOf(it.ItemId);
             return tier > 0 && FullDurability(it, def(it.ItemId)) ? tier : 0;
+        }
+
+        /// <summary>
+        /// Đợt ghép có thể dùng một nhẫn đã khảm đá hay nâng sao (tầng <see cref="RingQuickPlan.From"/> tới dưới <see cref="RingQuickPlan.To"/>):
+        /// đá, sao mất theo nhẫn, hộp hỏi thêm lời cảnh báo (docs/remake/bao-thach-plan.md B7).
+        /// </summary>
+        /// <param name="mode">Chế độ đợt sẽ chạy; null: <see cref="EffectiveMode"/> theo túi này (như constructor).</param>
+        public static bool MayEatGems(IReadOnlyList<ItemStack?> bag, int open, Func<int, ItemDef?> def, RingQuickPlan plan,
+            RingLockMode? mode = null)
+        {
+            // Chế độ dùng nhẫn như đợt sẽ chạy, không phải lựa chọn đang lưu.
+            RingLockMode use = mode ?? EffectiveMode(Count(bag, open, def), plan);
+            for (int i = 0; i < Math.Min(open, bag.Count); i++)
+            {
+                int tier = UsableTier(bag[i], def);
+                if (tier < plan.From || tier >= plan.To || !GemSpec.HasGemsOrStars(bag[i])) continue;
+                // Như NextStep: chế độ chỉ không khoá bỏ nhẫn khoá, chỉ khoá bỏ nhẫn không khoá.
+                bool locked = bag[i]!.Locked;
+                if (locked ? use != RingLockMode.Unlocked : use != RingLockMode.Locked) return true;
+            }
+            return false;
         }
 
         /// <summary>Đếm nhẫn trong <paramref name="open"/> ô đầu của túi. Nhẫn không chồng: mỗi ô là một nhẫn.</summary>

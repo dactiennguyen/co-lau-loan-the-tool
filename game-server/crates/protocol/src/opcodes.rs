@@ -110,6 +110,11 @@ pub mod c2s {
     /// Chế tạo → Tẩy cánh, cải trang (`docs/rules/smith.md#tẩy-cánh-cải-trang`): `u8 việc, u8 n, n × u8 ô` (cánh hay cải
     /// trang, chồng phù tẩy).
     pub const SMITH_GEAR_WASH: u16 = 124;
+    /// Bảo thạch (giao thức 21, `docs/rules/smith.md#bảo-thạch`): một mã cho Đục lỗ, Nâng sao, Khảm, Tháo, Chế Tạo Bảo Thạch,
+    /// Dung hợp. `u8 việc (0 hỏi giá, 1 làm), u8 mã việc (11–16), u16 lần hỏi, u8 ô món, u8 ô viên đá (khảm), u8 lỗ (tháo,
+    /// từ 0), u8 cấp (chế), u8 dùng nguyên liệu khoá (chế), u8 n, n × {u8 ô, u16 số lượng}`; không có là 255. Làm (việc 1)
+    /// thêm giá người chơi đã thấy `u64 phí, u64 Kim, u8 tỉ lệ, u8 n × {u32 mã, u8 cấp, u32 số} nguyên liệu`; khác giá hiện tại là từ chối.
+    pub const SMITH_GEM: u16 = 125;
     /// Bảng xếp hạng (`docs/rules/ranking.md`): mở (danh sách tab rồi tab 0), xem một tab. Dùng được trong trận.
     pub const RANKING_OPEN: u16 = 130;
     pub const RANKING_TAB: u16 = 131;
@@ -367,6 +372,11 @@ pub mod s2c {
     /// Số bùa nhiều nhất mỗi lần Ghép bùa (`docs/rules/smith.md#ghép-bùa`) [project đặt]: `u8 n, n × {u32 mã bùa, u8 số bùa}`. Gửi trước
     /// SmithQuote khi hỏi giá Ghép bùa lúc cửa sổ trống. Client cũ không đăng ký nên bỏ qua (giữ 4 bùa): không tăng giao thức.
     pub const SMITH_CHARM_LIMITS: u16 = 112;
+    /// Luật Bảo thạch app cần để chặn trước và hiện giá tháo, chỉ số đá (giao thức 21, `docs/rules/smith.md#bảo-thạch`):
+    /// `u8 cấp tối đa, u8 cho khảm trùng loại, u8 số lỗ tối đa, u8 số sao tối đa, u32 bảo thạch loại 1, u32 Búa Đục Lỗ, u32
+    /// Búa Đặc Biệt, u32 Đá Tăng Sao, u8 n × u32 Kim tháo theo cấp, u8 k × {u8 mã chỉ số, u8 n × u32 chỉ số theo cấp}`. Gửi khi
+    /// vào thế giới và khi admin lưu khoá `smith`.
+    pub const GEM_RULES: u16 = 113;
     pub const KIM_MENU: u16 = 114;
     /// Phúc lợi (docs/rules/welfare.md).
     pub const WELFARE_INFO: u16 = 120;

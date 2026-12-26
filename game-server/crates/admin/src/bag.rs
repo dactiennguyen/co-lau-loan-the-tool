@@ -39,7 +39,7 @@ pub(crate) struct GiveReq {
     /// Khoá (không bán, không giao dịch được); mặc định có.
     #[serde(default = "yes")]
     locked: bool,
-    /// Cường hoá 0–16 (vũ khí 0–20), chỉ trang bị.
+    /// Cường hoá 0–16 (vũ khí 0–20), chỉ trang bị. Bảo thạch rời: cấp 1–`smith.gem.max_level` (0 là cấp 1).
     #[serde(default)]
     plus: u8,
     /// 0 không hệ, 1 Hỏa, 2 Lôi, 4 Thủy; chỉ trang bị.
@@ -80,7 +80,15 @@ pub(crate) fn check_give(
         }));
     }
     let gear = def.equip.is_some();
-    if !gear && (r.plus > 0 || r.element > 0 || r.quality > 0) {
+    // Bảo thạch rời để cấp ở `plus` (docs/rules/smith.md#bảo-thạch); không tặng được món có sẵn lỗ, sao.
+    let gem = cat.smith.gem();
+    if gem.kind_of(r.item).is_some() {
+        if r.plus > gem.max_level || r.element > 0 || r.quality > 0 {
+            return Err(ApiError::invalid(AdminError::GemLevel {
+                max: gem.max_level.into(),
+            }));
+        }
+    } else if !gear && (r.plus > 0 || r.element > 0 || r.quality > 0) {
         return Err(ApiError::invalid(AdminError::NotGearNoStats {
             item: def.name.clone(),
         }));
@@ -100,10 +108,11 @@ pub(crate) fn check_give(
         }
     }
     check_days(cat, r.item, r.days)?;
-    let plus_max = def
-        .equip
-        .as_ref()
-        .map_or(0, |e| game_core::smith::slot_plus_max(e.slot));
+    let plus_max = match &def.equip {
+        Some(e) => game_core::smith::slot_plus_max(e.slot),
+        None if gem.kind_of(r.item).is_some() => gem.max_level,
+        None => 0,
+    };
     if r.plus > plus_max {
         return Err(ApiError::invalid(AdminError::PlusRange {
             max: plus_max.into(),
@@ -124,6 +133,7 @@ pub(crate) fn check_give(
         quality: r.quality,
         roll: 0,
         term: Term::days(r.days),
+        gems: Default::default(),
     };
     if game_core::gear::rollable(cat, r.item) {
         return Ok((0..r.qty)
