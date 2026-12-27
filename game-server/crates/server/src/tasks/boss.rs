@@ -295,7 +295,8 @@ mod tests {
         let now = common::time::now_ms();
         {
             let mut pool = shared.bosses.get(spawn).unwrap();
-            assert!(pool.open_now(now));
+            // Chạy trong giờ mở hằng ngày (21:00–22:00) thì bể đã mở sẵn và `open_now` trả false: chỉ cần bể đang mở.
+            pool.open_now(now);
             let joined = pool.join(id, "An", 60, now).unwrap();
             pool.join(GONE, "Ma", 60, now).unwrap();
             pool.hit(joined.session, GONE, joined.hp as u64 / 2, now);

@@ -1052,6 +1052,21 @@ pub fn quote_gem(cat: &Catalog, p: &Player, r: &GemRequest) -> Quote {
     finish(q, p, enough)
 }
 
+/// Ô túi nhận viên đá của việc này, `qty` là số vừa nhận chứ không phải cả chồng: viên mới gộp vào chồng cùng loại, cùng cấp,
+/// cùng khoá có sẵn, mà app hiện `qty` ở ô kết quả (tester 27/12: chế tạo 1 viên hiện thành 1 + số đang có). Túi của app theo
+/// gói túi riêng, không theo số này.
+fn gained(before: &[BagItem], after: &[BagItem]) -> Vec<BagItem> {
+    received(before, after)
+        .into_iter()
+        .map(|mut b| {
+            if let Some(old) = items::at(before, b.slot).filter(|o| o.item_id == b.item_id) {
+                b.qty = b.qty.saturating_sub(old.qty).max(1);
+            }
+            b
+        })
+        .collect()
+}
+
 /// Bốc loại bảo thạch theo `craft_weights` với số ngẫu nhiên `dice`.
 fn pick_kind(rules: &GemRules, dice: u64) -> GemKind {
     let total: u64 = rules.craft_weights.iter().map(|&w| w as u64).sum();
@@ -1169,7 +1184,7 @@ fn do_gem(
                 return Err(SmithError::BagNoRoom.into());
             }
             let mut got = vec![after];
-            got.extend(received(&before, &p.bag));
+            got.extend(gained(&before, &p.bag));
             let kind = rules.kind_of(gem.item_id).ok_or(SmithError::NeedGem)?;
             Ok(Done {
                 success: true,
@@ -1209,7 +1224,7 @@ fn do_gem(
                     gem: gem_name(cat, kind),
                     level,
                 },
-                items: received(&before, &p.bag),
+                items: gained(&before, &p.bag),
                 log: Action {
                     plus_after: level,
                     rate: Some(100),
@@ -1251,7 +1266,7 @@ fn do_gem(
             Ok(Done {
                 success,
                 text,
-                items: received(&before, &p.bag),
+                items: gained(&before, &p.bag),
                 log: Action {
                     result: if success {
                         ActionResult::Success

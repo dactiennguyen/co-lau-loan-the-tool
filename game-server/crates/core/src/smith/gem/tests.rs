@@ -531,6 +531,73 @@ fn craft_uses_locked_materials_only_when_asked_and_then_locks_the_gem() {
     assert!(!at(&p, 0).locked);
 }
 
+/// Viên nhận được gộp vào chồng có sẵn: kết quả báo số vừa nhận (app hiện ở ô kết quả), túi vẫn cộng đủ (tester 27/12).
+#[test]
+fn results_report_the_gems_received_not_the_whole_stack() {
+    let cat = Catalog::measured();
+    // Chế tạo cấp 1, số 4 ra Tấn Công cấp 1; túi có sẵn 3 viên như vậy.
+    let mut p = player(&cat);
+    put(&mut p, 0, BLOOD, 1, 0, false);
+    put(&mut p, 1, GOLD, 1, 0, false);
+    put(&mut p, 2, ATTACK, 3, 1, false);
+    let craft = GemRequest {
+        level: 1,
+        ..req(Job::GemCraft)
+    };
+    let d = run(&cat, &mut p, &craft, 4).unwrap();
+    let got: Vec<_> = d.items.iter().map(|b| (b.slot, b.item_id, b.qty)).collect();
+    assert_eq!(got, [(2, ATTACK, 1)]);
+    assert_eq!(at(&p, 2).qty, 4);
+    // Gỡ viên Tấn Công cấp 3 (luôn khoá) về chồng 2 viên khoá cùng cấp: món trước, rồi 1 viên.
+    let mut p = player(&cat);
+    put(&mut p, 0, GEAR, 1, 0, false);
+    set_gems(
+        &mut p,
+        0,
+        Gems {
+            holes: 1,
+            ..Gems::NONE
+        },
+    );
+    put(&mut p, 1, ATTACK, 1, 3, false);
+    run(
+        &cat,
+        &mut p,
+        &GemRequest {
+            target: Some(1),
+            ..on(Job::Inlay, 0)
+        },
+        0,
+    )
+    .unwrap();
+    put(&mut p, 1, ATTACK, 2, 3, true);
+    let d = run(
+        &cat,
+        &mut p,
+        &GemRequest {
+            hole: Some(0),
+            ..on(Job::Unsocket, 0)
+        },
+        0,
+    )
+    .unwrap();
+    let got: Vec<_> = d.items.iter().map(|b| (b.slot, b.item_id, b.qty)).collect();
+    assert_eq!(got, [(0, GEAR, 1), (1, ATTACK, 1)]);
+    assert_eq!(at(&p, 1).qty, 3);
+    // Dung hợp 2 trong chồng 5 viên cấp 2, thất bại: còn 3 + 1 viên trả lại = 4, báo 1.
+    let mut p = player(&cat);
+    put(&mut p, 0, AGILITY, 5, 2, false);
+    let fuse = GemRequest {
+        picks: vec![(0, 2)],
+        ..req(Job::GemFuse)
+    };
+    let d = run(&cat, &mut p, &fuse, 99).unwrap();
+    assert!(!d.success);
+    let got: Vec<_> = d.items.iter().map(|b| (b.slot, b.item_id, b.qty)).collect();
+    assert_eq!(got, [(0, AGILITY, 1)]);
+    assert_eq!(at(&p, 0).qty, 4);
+}
+
 #[test]
 fn fuse_rates_are_50_75_100_and_a_failure_keeps_one_gem() {
     let cat = Catalog::measured();
