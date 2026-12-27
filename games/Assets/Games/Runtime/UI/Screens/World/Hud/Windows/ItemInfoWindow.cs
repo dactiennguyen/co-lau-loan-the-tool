@@ -104,7 +104,7 @@ namespace Games.UI.Screens
                 (long own, long gem, long starPart) = GemSpec.Split(it, st.Key, st.Value);
                 float y = cy - lineH / 2;
                 Text t = Line("Stat", Items.StatText(st.Key, st.Value), StatInk);
-                if (gem > 0 || starPart > 0) StatParts(b, own, gem, starPart, left + TextWidth(t) + HudGemSpec.Info.PartGap, y, lineH);
+                if (gem > 0 || starPart > 0) StatParts(b, own, gem, starPart, Items.StatUnit(st.Key), left + TextWidth(t) + HudGemSpec.Info.PartGap, y, lineH);
             }
             // Đá rời: bản ghi không có dòng chỉ số, chỉ số đá cấp này lấy ở GemRules của server (admin sửa).
             (int gemStat, long gemValue) = it.Stats.Count == 0 && GemSpec.IsGem(it.ItemId) ? GemSpec.Rules.StatOf(GemSpec.KindOf(it.ItemId), it.Plus) : (0, 0L);
@@ -281,10 +281,17 @@ namespace Games.UI.Screens
 
         /// <summary>
         /// Phần tách của một dòng chỉ số, bắt đầu ở <paramref name="x"/>, chỉ bằng màu chữ: "(" + của món (xám) + " +đá" (xanh) + " +sao" (cam)
-        /// + ")". Phần nào bằng 0 thì bỏ.
+        /// + ")", mỗi số kèm đơn vị của chỉ số ("%" với chí mạng). Phần nào bằng 0 thì bỏ, kể cả phần của món (món gốc không có chỉ số
+        /// này, chỉ đá cộng vào: "(+1%)").
         /// </summary>
-        void StatParts(RectTransform b, long own, long gem, long star, float x, float y, float h)
+        void StatParts(RectTransform b, long own, long gem, long star, string unit, float x, float y, float h)
         {
+            bool first = true;
+            void Add(string name, long n, Color color)
+            {
+                Part(name, L.F(first ? "item.info.part_first" : "item.info.part_add", ("n", n), ("unit", unit)), color);
+                first = false;
+            }
             void Part(string name, string text, Color color)
             {
                 Text t = UiKit.Txt(b, name, text, TextStyle.Body(InfoSpec.LineSize, color, TextAnchor.MiddleLeft), x, y, HudGemSpec.Info.PartTextW, h);
@@ -293,9 +300,14 @@ namespace Games.UI.Screens
                 UiKit.Put(t.rectTransform, x, y, w, h);
                 x += w;
             }
-            Part("PartOwn", L.F("item.info.part_own", ("n", own)), SqbGray);
-            if (gem > 0) Part("PartGem", L.F("item.info.part_add", ("n", gem)), SqbTeal);
-            if (star > 0) Part("PartStar", L.F("item.info.part_add", ("n", star)), AmberInk);
+            if (own > 0)
+            {
+                Part("PartOwn", L.F("item.info.part_own", ("n", own), ("unit", unit)), SqbGray);
+                first = false;
+            }
+            else Part("PartOpen", L.T("item.info.part_open"), SqbGray);
+            if (gem > 0) Add("PartGem", gem, SqbTeal);
+            if (star > 0) Add("PartStar", star, AmberInk);
             Part("PartEnd", L.T("item.info.part_end"), SqbGray);
         }
 

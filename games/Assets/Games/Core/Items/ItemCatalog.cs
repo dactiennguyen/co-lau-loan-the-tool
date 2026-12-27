@@ -108,6 +108,14 @@ namespace Games.Core.Items
 
         public bool HasStat(int stat) => _statFormats.ContainsKey(stat);
 
+        /// <summary>Đơn vị ngay sau số trong mẫu chỉ số ("%" với "#% chí mạng"), rỗng khi chỉ số là điểm.</summary>
+        public string StatUnit(int stat)
+        {
+            if (!_statFormats.TryGetValue(stat, out string f) || string.IsNullOrEmpty(f)) return "";
+            int at = f.IndexOf('#');
+            return at >= 0 && at + 1 < f.Length && f[at + 1] == '%' ? "%" : "";
+        }
+
         public string StatText(int stat, int value)
         {
             string number = (value >= 0 ? "+ " : "- ") + Math.Abs(value).ToString(CultureInfo.InvariantCulture);
