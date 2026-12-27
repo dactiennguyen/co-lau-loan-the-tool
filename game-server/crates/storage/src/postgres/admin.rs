@@ -153,12 +153,13 @@ impl AdminStore for PgStore {
         Box::pin(async move {
             let like = like_folded(f.query.trim());
             // Tài khoản chưa tạo nhân vật có c.* NULL: ô lọc theo nhân vật (cấp, bản đồ, hệ, tiền, tập mã) thành NULL
-            // nên không khớp, trừ khi ô đó bỏ trống. $19: 0 chỉ có nhân vật, 1 chỉ chưa tạo, 2 cả hai.
+            // nên không khớp, trừ khi ô đó bỏ trống. $19: 0 chỉ có nhân vật, 1 chỉ chưa tạo, 2 cả hai. Tập mã ($5) phải đòi
+            // c.id có: `NULL = ANY('{}')` ra false chứ không NULL, nên online=false lúc không ai online từng khớp cả tài khoản.
             const WHERE: &str = "($19::smallint = 2 OR (c.id IS NULL) = ($19::smallint = 1))
                  AND (admin_fold(COALESCE(c.username, a.username)) LIKE $1 OR admin_fold(c.name) LIKE $1)
                  AND ($2::int IS NULL OR c.level >= $2) AND ($3::int IS NULL OR c.level <= $3)
                  AND ($4::int IS NULL OR c.map_id = $4)
-                 AND ($5::bigint[] IS NULL OR (c.id = ANY($5)) <> $6)
+                 AND ($5::bigint[] IS NULL OR (c.id IS NOT NULL AND (c.id = ANY($5)) <> $6))
                  AND ($7::smallint IS NULL OR c.element = $7)
                  AND ($8::bigint IS NULL OR c.xu >= $8) AND ($9::bigint IS NULL OR c.xu <= $9)
                  AND ($10::bigint IS NULL OR c.kim >= $10) AND ($11::bigint IS NULL OR c.kim <= $11)
