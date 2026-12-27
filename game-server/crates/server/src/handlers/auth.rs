@@ -501,6 +501,9 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             // Luật Bảo thạch (giao thức 21): app chặn trước, hiện giá tháo và chỉ số đá rời theo gói này.
             let body = crate::packets::smith::gem_rules_body(cat);
             send(w, s2c::GEM_RULES, &body).await?;
+            // % mỗi sao (gói mới, client cũ bỏ qua): bảng chi tiết món tách phần đá + sao.
+            let body = crate::packets::smith::gem_stars_body(cat);
+            send(w, s2c::GEM_STARS, &body).await?;
             // Kiểm tra thiết bị (docs/rules/device.md): client cũ bỏ qua; client mới chỉ gửi DeviceReport sau gói này.
             super::device::invite(w, shared, conn).await?;
             super::pin_lock::send_state(w, shared, conn, &p, None).await?;

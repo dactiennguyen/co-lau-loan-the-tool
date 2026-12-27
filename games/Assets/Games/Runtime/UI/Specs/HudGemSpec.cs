@@ -65,6 +65,8 @@ namespace Games.UI.Specs
             public const float Star = 16, StarText = 13, StarGap = 3, GroupGap = 12, Row = 30, Icon = 26, IconGap = 6, IconStep = 28;
             /// <summary>Thêm vào bề ngang đo được của nhãn để chữ cuối không bị xuống dòng vì làm tròn.</summary>
             public const float LabelSlack = 1;
+            /// <summary>Phần tách sau tổng của dòng chỉ số ("(88 +6 +3)", mỗi phần một màu): cách tổng, bề ngang đo chữ tối đa.</summary>
+            public const float PartGap = 8, PartTextW = 120;
         }
     }
 }

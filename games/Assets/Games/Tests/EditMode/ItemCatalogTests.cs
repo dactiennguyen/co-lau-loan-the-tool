@@ -49,6 +49,9 @@ namespace Games.Tests
             Assert.AreEqual("+ 4% chí mạng", Catalog.StatText(8, 4));
             Assert.AreEqual("+ 58 sinh lực", Catalog.StatText(9, 58));
             Assert.AreEqual("+ 62 sức tấn công", Catalog.StatText(5, 62));
+            Assert.AreEqual("%", Catalog.StatUnit(8), "chí mạng ghi %");
+            Assert.AreEqual("", Catalog.StatUnit(5), "tấn công là điểm");
+            Assert.AreEqual("", Catalog.StatUnit(99999), "chỉ số lạ");
         }
 
         [Test]
@@ -76,7 +79,7 @@ namespace Games.Tests
         [Test]
         public void Costumes_are_type_6_with_a_whole_body_sheet_and_no_durability()
         {
-            foreach ((int id, int sheet) in new[] { (799, 140700), (800, 140800), (801, 140900) })
+            foreach ((int id, int sheet) in new[] { (799, 140700), (800, 140800), (801, 140900), (913, 141000), (914, 141100) })
             {
                 ItemDef d = Catalog.Get(id);
                 Assert.AreEqual((CostumeSpec.ItemType, sheet, 1, ItemSpec.AnyGender, 0, 0), (d.type, d.graphic, d.level, d.gender, d.durability, d.elementBits), d.name);

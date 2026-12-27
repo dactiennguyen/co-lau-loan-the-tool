@@ -847,3 +847,5 @@ I	909	22	470	-1	0	1	2	999	0	Bảo Thạch Chính Xác	Bảo thạch loại Chín
 I	910	22	471	-1	0	1	2	999	0	Búa Đục Lỗ	Đục lỗ trên trang bị ở Pháp sư, số búa mỗi lỗ xem ở báo giá. Lỗ đã đục để khảm bảo thạch.	-1
 I	911	22	472	-1	0	1	2	999	0	Búa Đục Lỗ Đặc Biệt	Búa đặc biệt để đục lỗ trên trang bị ở Pháp sư, lỗ nào cần búa này xem ở báo giá.	-1
 I	912	22	474	-1	0	1	2	999	0	Đá Tăng Sao	Nâng sao trang bị ở Pháp sư, số đá và chỉ số cộng thêm xem ở báo giá.	-1
+I	913	6	475	141000	0	1	2	1	0	Titan Lò Lửa	Mặc vào ô Cải trang để thay hình nhân vật và cộng chỉ số. Nâng cấp được ở Pháp sư.	0
+I	914	6	476	141100	0	1	2	1	0	Thợ Săn Rồng	Mặc vào ô Cải trang để thay hình nhân vật và cộng chỉ số. Nâng cấp được ở Pháp sư.	0

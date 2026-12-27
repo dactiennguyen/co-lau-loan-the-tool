@@ -1347,6 +1347,30 @@ fn gem_rules_carry_the_running_numbers() {
 }
 
 #[test]
+fn gem_stars_carry_each_star_percent() {
+    let mut cat = Catalog::measured();
+    let body = super::smith::gem_stars_body(&cat);
+    check(
+        "GemStars",
+        &body,
+        "0a0001000100010001000100010001000100010001",
+    );
+    assert_eq!(
+        super::smith::client::read_gem_stars(&body),
+        Some(vec![1; 10])
+    );
+    let mut g = cat.smith.gem().clone();
+    g.stars.truncate(3);
+    g.stars[2].pct = 5;
+    cat.smith.gem = Some(g);
+    let body = super::smith::gem_stars_body(&cat);
+    assert_eq!(
+        super::smith::client::read_gem_stars(&body),
+        Some(vec![1, 1, 5])
+    );
+}
+
+#[test]
 fn login_notice() {
     let body = login_notice_body("OPEN TEST", "Mở cửa 8h\nngày 27");
     check(

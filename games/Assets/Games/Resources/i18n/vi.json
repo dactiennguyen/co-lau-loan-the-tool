@@ -1080,7 +1080,14 @@
       "gem_title": "{name} cấp {level}",
       "stars": "{n}/{max}",
       "gems": "Bảo thạch:",
-      "gem_empty": "Lỗ trống"
+      "gem_empty": "Lỗ trống",
+      "part_open": "(",
+      "part_own": "({n}{unit}",
+      "part_first": "+{n}{unit}",
+      "part_add": " +{n}{unit}",
+      "part_end": ")",
+      "gem_toast": "{gem}: {stat}",
+      "stars_toast": "{n} sao: +{pct}% mọi chỉ số của món"
     },
     "open_fee": {
       "ask": "Đập 1 ",

@@ -19,7 +19,7 @@ HERE = Path(__file__).resolve().parent; ROOT = HERE.parent.parent
 GA = ROOT / 'games/Assets/GameAssets'; CH, ITEMS = GA / 'characters', GA / 'items'
 ITEM_ART = ROOT / 'games/Assets/Games/Content/ItemArt.asset'
 SETS = {'pirate_c_s': (140700, 411), 'ninja_c_s': (140800, 412), 'samurai_c_s': (140900, 413),
-        'robot_6c': (141000, None), 'dragon_3': (141100, None)}  # 22/12 Titan Lò Lửa, Thợ Săn Rồng: chưa có món, chưa có icon
+        'robot_6c': (141000, 475), 'dragon_3': (141100, 476)}  # 22/12 vẽ Titan Lò Lửa, Thợ Săn Rồng; 27/12 thành món 913, 914
 
 def guid(name): return hashlib.md5(f'cllt-costume-{name}'.encode()).hexdigest()
 
@@ -40,7 +40,7 @@ for key, (sheet, icon) in SETS.items():
                     str(ROOT / f'data/icons/i{icon}.webp')], check=True)
     g = guid(f'i{icon}.png')
     if g not in art:
-        n = len(re.findall(r'^  - \{fileID: 21300000', art, re.M))
+        n = len(re.findall(r'^  - \{fileID: ', art, re.M))  # cả ô trống {fileID: 0}: icons[] theo chỉ số
         assert n == icon, f'ItemArt có {n} icon, cần đúng {icon} trước khi thêm i{icon}'
         art = art.replace('  catalog: ', f'  - {{fileID: 21300000, guid: {g}, type: 3}}\n  catalog: ', 1)
     print(key, sheet, f'i{icon}')

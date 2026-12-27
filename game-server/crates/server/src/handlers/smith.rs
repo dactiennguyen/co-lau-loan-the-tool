@@ -5,7 +5,8 @@ use game_core::smith::{self as sm, Job};
 
 use crate::packets::gear::detail_body;
 use crate::packets::smith::{
-    charm_limits_body, gem_rules_body, kim_menu_body, quote_body, result_body, shop_body,
+    charm_limits_body, gem_rules_body, gem_stars_body, kim_menu_body, quote_body, result_body,
+    shop_body,
 };
 use crate::prelude::*;
 use crate::text::tr;
@@ -168,6 +169,7 @@ where
         // App có thể đang giữ luật cũ (lỡ bản tin lúc admin lưu): gửi lại luật hiện tại để app tính lại giá (Tháo tính giá ở app).
         let body = gem_rules_body(&shared.cat());
         send(w, s2c::GEM_RULES, &body).await?;
+        send(w, s2c::GEM_STARS, &gem_stars_body(&shared.cat())).await?;
     }
     if let (Some((p, out)), Some(d)) = (r, done) {
         super::log_action(shared, conn, d.log.clone());

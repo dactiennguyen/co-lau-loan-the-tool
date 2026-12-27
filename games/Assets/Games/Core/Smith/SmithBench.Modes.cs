@@ -436,6 +436,11 @@ namespace Games.Core.Smith
 
             public override bool ByUnit(int itemId) => Material(itemId);
 
+            /// <summary>Như game gốc: phải đặt cả trang bị và búa / Đá Tăng Sao vào ô thì nút Bắt đầu mới sáng (server không lấy trong túi).</summary>
+            public override bool Lit(SmithBench b) => b.Main != null && b.GridUnits > 0 && b.Ready;
+
+            public override bool Nothing(SmithBench b) => b.Main == null || b.GridUnits == 0;
+
             public override bool Accepts(SmithBench b, ItemStack bag) => b.IsGemGear(bag) ? !Maxed(bag) : Material(bag.ItemId);
 
             public override SmithError Put(SmithBench b, int slot, ItemStack bag, int qty)

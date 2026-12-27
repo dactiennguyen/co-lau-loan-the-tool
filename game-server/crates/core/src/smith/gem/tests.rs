@@ -99,7 +99,25 @@ fn drilling_takes_hammers_by_hole_and_locks_the_item() {
     let mut p = player(&cat);
     put(&mut p, 0, GEAR, 1, 0, false);
     put(&mut p, 1, HAMMER, 20, 0, false);
-    let q = quote_gem(&cat, &p, &on(Job::Drill, 0));
+    // Búa trong túi mà chưa đặt vào ô: chưa đục được (như game gốc), không tự lấy trong túi.
+    assert_eq!(
+        refusal(&quote_gem(&cat, &p, &on(Job::Drill, 0))),
+        Some(
+            E::PlaceItems {
+                need: 1,
+                item: "Búa Đục Lỗ".into()
+            }
+            .into()
+        )
+    );
+    let before = p.clone();
+    assert!(run(&cat, &mut p, &on(Job::Drill, 0), 0).is_err());
+    assert_eq!(p, before);
+    let drill = |n: u16| GemRequest {
+        picks: vec![(1, n)],
+        ..on(Job::Drill, 0)
+    };
+    let q = quote_gem(&cat, &p, &drill(1));
     assert!(q.ready, "{:?}", q.text);
     assert_eq!((q.fee, q.kim, q.rate), (10_000, 0, 100));
     assert_eq!(q.preview[0].gems.holes, 1);
@@ -110,11 +128,11 @@ fn drilling_takes_hammers_by_hole_and_locks_the_item() {
         }
         .into()
     ));
-    // Lỗ 1..5: 1, 2, 3, 4, 5 Búa Đục Lỗ (không đặt búa nào: lấy trong túi).
+    // Lỗ 1..5: 1, 2, 3, 4, 5 Búa Đục Lỗ đặt ở ô 1.
     let fees = [10_000, 30_000, 60_000, 120_000, 250_000];
     let mut xu = p.character.xu;
     for (i, fee) in fees.into_iter().enumerate() {
-        let d = run(&cat, &mut p, &on(Job::Drill, 0), 0).unwrap();
+        let d = run(&cat, &mut p, &drill(i as u16 + 1), 0).unwrap();
         assert_eq!(
             d.text,
             SmithDone::Drilled {
@@ -129,20 +147,17 @@ fn drilling_takes_hammers_by_hole_and_locks_the_item() {
         assert_eq!(d.log.kind, ActionKind::Drill);
     }
     assert_eq!(items::count(&p.bag, HAMMER), 20 - 15);
-    // Lỗ 6 cần Búa Đặc Biệt.
+    // Lỗ 6 cần Búa Đặc Biệt: đặt búa thường là không hợp.
     assert_eq!(
-        refusal(&quote_gem(&cat, &p, &on(Job::Drill, 0))),
-        Some(
-            E::NeedItems {
-                need: 1,
-                item: "Búa Đục Lỗ Đặc Biệt".into(),
-                have: 0
-            }
-            .into()
-        )
+        refusal(&quote_gem(&cat, &p, &drill(1))),
+        Some(E::NotSuitable.into())
     );
     put(&mut p, 2, HAMMER_TOP, 1, 0, true);
-    run(&cat, &mut p, &on(Job::Drill, 0), 0).unwrap();
+    let top = GemRequest {
+        picks: vec![(2, 1)],
+        ..on(Job::Drill, 0)
+    };
+    run(&cat, &mut p, &top, 0).unwrap();
     assert_eq!(at(&p, 0).gems.holes, 6);
     assert_eq!(p.character.xu, xu - 500_000);
     assert_eq!(
@@ -227,12 +242,27 @@ fn ten_stars_take_35_star_stones() {
         10_000, 20_000, 40_000, 60_000, 90_000, 130_000, 180_000, 250_000, 350_000, 500_000,
     ];
     let mut left = 40;
+    // Đá trong túi mà chưa đặt vào ô: chưa nâng được.
+    assert_eq!(
+        refusal(&quote_gem(&cat, &p, &on(Job::StarUp, 0))),
+        Some(
+            E::PlaceItems {
+                need: 1,
+                item: "Đá Tăng Sao".into()
+            }
+            .into()
+        )
+    );
     for i in 0..10 {
-        let q = quote_gem(&cat, &p, &on(Job::StarUp, 0));
+        let star = GemRequest {
+            picks: vec![(1, counts[i] as u16)],
+            ..on(Job::StarUp, 0)
+        };
+        let q = quote_gem(&cat, &p, &star);
         assert!(q.ready);
         assert_eq!(q.fee, fees[i]);
         let xu = p.character.xu;
-        let d = run(&cat, &mut p, &on(Job::StarUp, 0), 0).unwrap();
+        let d = run(&cat, &mut p, &star, 0).unwrap();
         left -= counts[i];
         assert_eq!(items::count(&p.bag, STAR), left);
         assert_eq!(p.character.xu, xu - fees[i]);
@@ -742,7 +772,10 @@ fn a_changed_price_is_refused_until_the_player_sees_it() {
     let mut p = player(&cat);
     put(&mut p, 0, GEAR, 1, 0, false);
     put(&mut p, 1, HAMMER, 20, 0, false);
-    let drill = on(Job::Drill, 0);
+    let drill = GemRequest {
+        picks: vec![(1, 2)],
+        ..on(Job::Drill, 0)
+    };
     let seen = gem_price(&cat, &p, &drill).unwrap();
     assert_eq!((seen.fee, seen.kim, seen.rate), (10_000, 0, 100));
     assert_eq!(seen.materials, vec![(HAMMER, 0, 1)]);

@@ -460,6 +460,23 @@ namespace Games.Core.Smith
             return g;
         }
 
+        /// <summary>GemStars (S2C 115, sau mỗi GemRules): <c>u8 n, n × u16 % của sao 1..n</c>.</summary>
+        public static List<uint> GemStars(byte[] payload)
+        {
+            var r = new PacketReader(payload);
+            var list = new List<uint>();
+            for (int i = 0, n = r.U8(); i < n; i++) list.Add((uint)r.U16());
+            r.End();
+            return list;
+        }
+
+        public static byte[] GemStars(IReadOnlyList<uint> pct)
+        {
+            var w = new PacketWriter().U8(pct.Count);
+            foreach (uint p in pct) w.U16((int)Math.Min(p, ushort.MaxValue));
+            return w.ToArray();
+        }
+
         public static byte[] GemRules(GemRules g)
         {
             var w = new PacketWriter().U8(g.MaxLevel).U8(g.AllowSameKind ? 1 : 0).U8(g.MaxHoles).U8(g.MaxStars)

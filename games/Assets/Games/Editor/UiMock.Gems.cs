@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Games.UI;
@@ -16,12 +17,33 @@ namespace Games.EditorTools
     {
         public static readonly string[] GemScreens =
         {
-            "gem-socket", "gem-socket-empty", "gem-socket-done", "gem-star", "gem-star-done", "gem-inlay", "gem-inlay-empty", "gem-inlay-done", "gem-inlay-info",
-            "gem-inlay-ask", "gem-inlay-removed", "gem-inlay-bag", "gem-craft", "gem-craft-done", "gem-craft-short", "gem-fuse", "gem-fuse-done", "gem-item-gear", "gem-item-gear-end", "gem-item-gem", "gem-bag-broken",
+            "gem-socket", "gem-socket-gear", "gem-socket-empty", "gem-socket-done", "gem-star", "gem-star-gear", "gem-star-done", "gem-inlay", "gem-inlay-empty", "gem-inlay-done", "gem-inlay-info",
+            "gem-inlay-ask", "gem-inlay-removed", "gem-inlay-bag", "gem-craft", "gem-craft-done", "gem-craft-short", "gem-fuse", "gem-fuse-done", "gem-item-gear", "gem-item-gear-gem", "gem-item-gear-star", "gem-item-gear-end", "gem-item-gem", "gem-bag-broken",
         };
 
         /// <summary>Ghi tạm 10 bảo thạch, 2 búa, Đá Tăng Sao vào catalog (<see cref="Games.Dev.MockGemItems"/>).</summary>
         static void RememberGems() => Games.Dev.MockGemItems.Remember(ItemArt.Catalog);
+
+        /// <summary>
+        /// Dòng chỉ số như server gửi (<c>gear::item_lines</c>): cộng chỉ số đá vào dòng cùng chỉ số (không có thì thêm dòng), rồi cả dòng
+        /// × (100 + % sao) / 100, để bảng chi tiết món hiện đúng tổng và phần "(của món +đá +sao)".
+        /// </summary>
+        static void ServerStats(ItemStack it)
+        {
+            var lines = new List<KeyValuePair<int, int>>(it.Stats);
+            for (int i = 0; i < it.Holes; i++)
+            {
+                GemSocket g = GemSpec.At(it, i);
+                (int stat, long v) = GemSpec.Rules.StatOf(g.Kind, g.Level);
+                if (!g.Filled || stat == 0) continue;
+                int at = lines.FindIndex(l => l.Key == stat);
+                if (at >= 0) lines[at] = new KeyValuePair<int, int>(stat, lines[at].Value + (int)v);
+                else lines.Add(new KeyValuePair<int, int>(stat, (int)v));
+            }
+            long pct = GemSpec.Rules.StarPercent(it.Stars);
+            it.Stats.Clear();
+            foreach (KeyValuePair<int, int> l in lines) it.Stats.Add(new KeyValuePair<int, int>(l.Key, (int)(l.Value * (100 + pct) / 100)));
+        }
 
         static ItemStack Gem(GemKind kind, int level, int qty = 1, bool locked = false) =>
             new ItemStack { ItemId = GemSpec.ItemOf(kind), Plus = level, Quantity = qty, Locked = locked };
@@ -51,6 +73,7 @@ namespace Games.EditorTools
             weapon.Holes = 3;
             weapon.Stars = 4;
             weapon.Gems.AddRange(new[] { new GemSocket(GemKind.Attack, 3), GemSocket.Empty, new GemSocket(GemKind.Crit, 2) });
+            ServerStats(weapon);
             int hammer = Add(new ItemStack { ItemId = GemSpec.Hammer, Quantity = 6 });
             int hammerTop = Add(new ItemStack { ItemId = GemSpec.HammerTop, Quantity = 1, Locked = true });
             int dust = Add(new ItemStack { ItemId = GemSpec.StarStone, Quantity = 12 });
@@ -87,6 +110,10 @@ namespace Games.EditorTools
                 case "gem-socket":
                     Put(14);
                     Put(hammer, 1);
+                    break;
+                case "gem-socket-gear":
+                case "gem-star-gear":
+                    Put(14); // chỉ trang bị, chưa đặt búa / Đá Tăng Sao: nút Bắt đầu tắt
                     break;
                 case "gem-socket-done":
                     // Lỗ thứ 4 cần 4 Búa Đục Lỗ (Búa Đặc Biệt chỉ cho lỗ thứ 6): ảnh có lỗ thứ 4 vừa đục.
@@ -138,9 +165,19 @@ namespace Games.EditorTools
                     if (name == "gem-fuse-done") Call(smith, "SmithBegin");
                     break;
                 case "gem-item-gear":
+                case "gem-item-gear-gem":
+                case "gem-item-gear-star":
                 case "gem-item-gear-end":
                     Call(smith, "SmithTab", 1);
                     Call(smith, "SmithBagInfo", 14);
+                    // Chạm viên đá đầu: "tên cấp N: + chỉ số"; chạm sao: "N sao: +P% mọi chỉ số của món".
+                    if (name is "gem-item-gear-gem" or "gem-item-gear-star")
+                    {
+                        // Chờ bảng chi tiết dựng lại xong (thưởng đúng hệ về thì dựng lại) rồi mới chạm, không thì thông báo đi theo bảng cũ.
+                        await Task.Delay(500);
+                        string target = name == "gem-item-gear-gem" ? "GemIcon 0" : "Stars";
+                        Click(FindDeep(screen.Root, "ItemInfo").GetComponentsInChildren<UnityEngine.UI.Button>(true).First(b => b.name == target));
+                    }
                     if (name == "gem-item-gear-end")
                     {
                         await Task.Delay(100);

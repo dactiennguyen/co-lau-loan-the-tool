@@ -23,7 +23,7 @@ const RECOLOR = '53e01c10870f49fab536947d2c3fb8be';
  * Sheets kept out until an item uses them: every listed sheet is loaded with the asset and the RGBA32 ones stay in memory
  * (iOS), so art made ahead of its item only costs memory. Add the sheet number here until its item ships.
  */
-const NOT_YET = new Set<number>([141000, 141100]); // 22/12 cải trang Titan Lò Lửa, Thợ Săn Rồng: chưa có món
+const NOT_YET = new Set<number>([]); // tấm cải trang đã vẽ mà chưa có món (27/12: 141000, 141100 đã thành món 913, 914)
 
 const rows: string[] = [];
 let skipped = 0, waiting = 0;

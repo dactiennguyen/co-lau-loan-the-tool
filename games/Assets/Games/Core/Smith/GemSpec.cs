@@ -139,6 +139,31 @@ namespace Games.Core.Smith
         /// <summary>Món có đá đã khảm hay sao: bán NPC, vứt, làm nguyên liệu thì mất theo món (app hỏi trước, docs/remake/bao-thach-plan.md B7).</summary>
         public static bool HasGemsOrStars(ItemStack? it) => it != null && (it.Stars > 0 || Filled(it) > 0);
 
+        /// <summary>
+        /// Tách dòng chỉ số <paramref name="stat"/> có tổng <paramref name="total"/> thành phần của món (gốc + cường hoá), phần đá và phần sao.
+        /// Bản ghi món chỉ gửi tổng (server <c>gear::item_lines</c>: (gốc + cường hoá + đá cùng chỉ số) × (100 + % sao) / 100, làm tròn
+        /// xuống); phần đá lấy từ đá trong lỗ (chỉ số theo <see cref="Rules"/>), rồi tính ngược phần trước khi nhân sao. Ba phần cộng lại
+        /// đúng bằng tổng.
+        /// </summary>
+        public static (long own, long gem, long star) Split(ItemStack it, int stat, long total)
+        {
+            if (total <= 0) return (Math.Max(0, total), 0, 0);
+            long flat = 0;
+            for (int i = 0; i < it.Holes; i++)
+            {
+                GemSocket g = At(it, i);
+                if (!g.Filled) continue;
+                (int s, long v) = Rules.StatOf(g.Kind, g.Level);
+                if (s == stat) flat += v;
+            }
+            long pct = it.Stars > 0 ? Rules.StarPercent(it.Stars) : 0;
+            // x = gốc + cường hoá + đá; tổng = floor(x × (100 + pct) / 100), mỗi x cho một tổng khác nhau nên x nhỏ nhất ≥ là đúng x.
+            long x = pct > 0 ? (total * 100 + 100 + pct - 1) / (100 + pct) : total;
+            x = Math.Min(x, total);
+            long gem = Math.Min(flat, x);
+            return (x - gem, gem, total - x);
+        }
+
         /// <summary>Số viên đã khảm.</summary>
         public static int Filled(ItemStack it)
         {
@@ -172,6 +197,17 @@ namespace Games.Core.Smith
         public List<uint> UnsocketKim = new List<uint>();
         /// <summary>Chỉ số đá theo loại 1..10 (<see cref="GemKind"/>).</summary>
         public List<GemStatRow> Stats = new List<GemStatRow>();
+        /// <summary>% chỉ số của sao 1..n (GemStars 115, gửi sau GemRules); rỗng khi server chưa gửi: mỗi sao 1% như mặc định.</summary>
+        public List<uint> StarPct = new List<uint>();
+
+        /// <summary>Tổng % của <paramref name="stars"/> sao đầu (như <c>GemRules::star_percent</c> của server): mọi dòng chỉ số món × (100 + %) / 100.</summary>
+        public long StarPercent(int stars)
+        {
+            if (StarPct.Count == 0) return Math.Max(0, stars);
+            long sum = 0;
+            for (int i = 0; i < stars && i < StarPct.Count; i++) sum += StarPct[i];
+            return sum;
+        }
 
         /// <summary>Số lỗ, số sao tối đa app vẽ được (hàng lỗ, hàng sao có <see cref="GemSpec.MaxHoles"/>, <see cref="GemSpec.MaxStars"/> ô).</summary>
         public int HoleCap => Math.Max(0, Math.Min(GemSpec.MaxHoles, MaxHoles));

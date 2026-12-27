@@ -382,6 +382,9 @@ pub mod s2c {
     /// vào thế giới và khi admin lưu khoá `smith`.
     pub const GEM_RULES: u16 = 113;
     pub const KIM_MENU: u16 = 114;
+    /// % chỉ số mỗi sao của Nâng sao (`docs/rules/smith.md#bảo-thạch`) [project đặt 27/12]: `u8 n, n × u16 % của sao 1..n`. Gửi
+    /// ngay sau mỗi GemRules để bảng chi tiết món tách phần đá + sao khỏi tổng. Gói mới, client cũ bỏ qua: không tăng giao thức.
+    pub const GEM_STARS: u16 = 115;
     /// Phúc lợi (docs/rules/welfare.md).
     pub const WELFARE_INFO: u16 = 120;
     pub const WELFARE_RESULT: u16 = 121;

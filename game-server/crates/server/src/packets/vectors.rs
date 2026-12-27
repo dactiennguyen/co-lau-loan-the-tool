@@ -787,6 +787,12 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
         ),
         (
             "s2c",
+            "GemStars",
+            s2c::GEM_STARS,
+            super::smith::gem_stars_body(&cat),
+        ),
+        (
+            "s2c",
             "SmithQuote(gem)",
             s2c::SMITH_QUOTE,
             quote_body(

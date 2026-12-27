@@ -97,6 +97,14 @@ namespace Games.Dev
             int item = stars ? GemSpec.StarStone : step == GemSpec.MaxHoles - 1 ? GemSpec.HammerTop : GemSpec.Hammer;
             int need = stars ? Of(StarStones, step) : Of(HoleHammers, step);
             long fee = stars ? Of(StarFees, step) : Of(HoleFees, step);
+            if (used.Count == 0)
+            {
+                // Như server: phải đặt búa / Đá Tăng Sao vào ô, không tự lấy trong túi (docs/rules/smith.md#bảo-thạch).
+                string place = $"Đặt {need} {Name(item)} vào ô rồi bấm Bắt đầu";
+                if (q.Start) return place;
+                Quoted?.Invoke(new SmithQuote { Seq = q.Seq, Job = q.Job, Ready = false, Text = place });
+                return null;
+            }
             int have = 0;
             foreach ((int slot, int qty) in used)
             {
