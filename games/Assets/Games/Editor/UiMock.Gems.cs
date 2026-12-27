@@ -16,7 +16,7 @@ namespace Games.EditorTools
     {
         public static readonly string[] GemScreens =
         {
-            "gem-socket", "gem-socket-empty", "gem-socket-done", "gem-star", "gem-star-done", "gem-inlay", "gem-inlay-empty", "gem-inlay-done", "gem-inlay-info",
+            "gem-socket", "gem-socket-gear", "gem-socket-empty", "gem-socket-done", "gem-star", "gem-star-gear", "gem-star-done", "gem-inlay", "gem-inlay-empty", "gem-inlay-done", "gem-inlay-info",
             "gem-inlay-ask", "gem-inlay-removed", "gem-inlay-bag", "gem-craft", "gem-craft-done", "gem-craft-short", "gem-fuse", "gem-fuse-done", "gem-item-gear", "gem-item-gear-end", "gem-item-gem", "gem-bag-broken",
         };
 
@@ -87,6 +87,10 @@ namespace Games.EditorTools
                 case "gem-socket":
                     Put(14);
                     Put(hammer, 1);
+                    break;
+                case "gem-socket-gear":
+                case "gem-star-gear":
+                    Put(14); // chỉ trang bị, chưa đặt búa / Đá Tăng Sao: nút Bắt đầu tắt
                     break;
                 case "gem-socket-done":
                     // Lỗ thứ 4 cần 4 Búa Đục Lỗ (Búa Đặc Biệt chỉ cho lỗ thứ 6): ảnh có lỗ thứ 4 vừa đục.

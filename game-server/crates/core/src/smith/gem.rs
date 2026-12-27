@@ -507,8 +507,8 @@ fn gem_name(cat: &Catalog, kind: GemKind) -> String {
 /// Các món sẽ lấy: `(ô, số lượng)`.
 type Takes = Vec<(u8, u16)>;
 
-/// `need` vật phẩm `item` từ các ô người chơi đặt (`picks`), không đặt gì thì từ cả túi (khoá trước). Thiếu thì
-/// "Cần … (đang có …)".
+/// `need` vật phẩm `item` từ các ô người chơi đặt (`picks`). Như game gốc, phải đặt vào ô mới làm được: không đặt ô nào
+/// thì "Đặt … vào ô" (không tự lấy trong túi); đặt thiếu thì "Cần … (đang có …)".
 fn take_plan(
     cat: &Catalog,
     p: &Player,
@@ -521,27 +521,15 @@ fn take_plan(
         item: cat.item_name(item),
         have: have.min(u16::MAX as u32) as u16,
     };
+    if picks.is_empty() {
+        return Err(SmithError::PlaceItems {
+            need,
+            item: cat.item_name(item),
+        }
+        .into());
+    }
     let mut takes: Takes = Vec::new();
     let mut left = need;
-    if picks.is_empty() {
-        let mut order: Vec<&BagItem> = p.bag.iter().filter(|b| b.item_id == item).collect();
-        order.sort_by_key(|b| (b.locked, std::cmp::Reverse(b.slot)));
-        order.reverse();
-        let have: u32 = order.iter().map(|b| b.qty as u32).sum();
-        for b in order {
-            if left == 0 {
-                break;
-            }
-            let n = b.qty.min(left);
-            takes.push((b.slot, n));
-            left -= n;
-        }
-        return if left > 0 {
-            Err(short(have).into())
-        } else {
-            Ok(takes)
-        };
-    }
     let mut seen: Vec<(u8, u16)> = Vec::new();
     for &(slot, qty) in picks {
         if qty == 0 {

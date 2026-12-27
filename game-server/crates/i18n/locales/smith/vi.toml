@@ -135,6 +135,7 @@ gear_wash = "Tẩy thành công! %{gear}: %{stats}"
 # Bảo thạch: Đục lỗ, Nâng sao, Khảm, Tháo, Chế Tạo Bảo Thạch, Dung hợp (gem.rs, project đặt 25/12).
 [smith.gem]
 need_gear = "Cần chọn trang bị"
+place_items = "Đặt %{need} %{item} vào ô rồi bấm Bắt đầu"
 holes_full = "%{item} đã đủ %{max} lỗ"
 stars_full = "%{item} đã đạt %{max} sao"
 no_holes = "%{item} chưa có lỗ, hãy đục lỗ trước"

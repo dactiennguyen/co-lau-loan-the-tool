@@ -923,7 +923,7 @@ async fn gem_drill_inlay_star_unsocket() {
         res.items[0].stats
     );
 
-    // Nâng sao 1 (1 Đá Tăng Sao).
+    // Nâng sao 1 (1 Đá Tăng Sao). Chưa đặt đá vào ô thì chưa làm được (không tự lấy trong túi), như game gốc.
     let got = exchange(
         &mut r,
         &mut w,
@@ -932,12 +932,26 @@ async fn gem_drill_inlay_star_unsocket() {
     )
     .await;
     let q = quote(&got);
+    assert_eq!((q.job, q.ready), (12, false));
+    assert!(
+        q.text.contains("Đặt 1 Đá Tăng Sao vào ô rồi bấm Bắt đầu"),
+        "{}",
+        q.text
+    );
+    let got = exchange(
+        &mut r,
+        &mut w,
+        c2s::SMITH_GEM,
+        &gem(None, 12, 45, Some(0), None, None, &[(3, 1)]),
+    )
+    .await;
+    let q = quote(&got);
     assert_eq!((q.job, q.ready, q.fee), (12, true, 10_000));
     let got = exchange(
         &mut r,
         &mut w,
         c2s::SMITH_GEM,
-        &gem(seen(&q), 12, 50, Some(0), None, None, &[]),
+        &gem(seen(&q), 12, 50, Some(0), None, None, &[(3, 1)]),
     )
     .await;
     let res = result(&got);

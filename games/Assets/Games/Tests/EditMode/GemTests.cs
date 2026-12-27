@@ -358,6 +358,23 @@ namespace Games.Tests
             Assert.AreEqual(SmithError.HolesFull, Bench(SmithMode.Socket).Put(0, Gear(GemSpec.MaxHoles), 1));
         }
 
+        /// <summary>Như game gốc: chỉ đặt trang bị thì nút Bắt đầu chưa sáng dù server báo sẵn sàng; đặt búa / Đá Tăng Sao vào ô mới sáng.</summary>
+        [TestCase(SmithMode.Socket, SmithJob.Socket, GemSpec.Hammer)]
+        [TestCase(SmithMode.StarUp, SmithJob.StarUp, GemSpec.StarStone)]
+        public void Start_lights_only_with_hammers_or_star_stones_placed(SmithMode mode, SmithJob job, int material)
+        {
+            SmithBench b = Bench(mode);
+            b.Put(4, Gear(1, 0), 1);
+            b.Asked();
+            b.Quote(new SmithQuote { Job = job, Ready = true, Text = "ok", Seq = b.Request(false).Seq });
+            Assert.IsFalse(b.StartLit, "chưa đặt búa / đá vào ô");
+            Assert.AreEqual(SmithError.NothingPlaced, b.StartCheck(), "bấm cũng không gửi");
+            b.Put(5, new ItemStack { ItemId = material, Quantity = 3 }, 1);
+            b.Asked();
+            b.Quote(new SmithQuote { Job = job, Ready = true, Text = "ok", Seq = b.Request(false).Seq });
+            Assert.IsTrue(b.StartLit);
+        }
+
         [Test]
         public void Star_up_shows_one_more_star_and_stops_at_ten()
         {
@@ -495,6 +512,7 @@ namespace Games.Tests
         {
             SmithBench b = Bench(SmithMode.StarUp);
             b.Put(4, Gear(2, 0), 1);
+            b.Put(5, new ItemStack { ItemId = GemSpec.StarStone, Quantity = 3 }, 1);
             b.Asked();
             int seq = b.Request(false).Seq;
             b.Quote(new SmithQuote { Job = SmithJob.StarUp, Ready = true, Text = "ok", Seq = seq });
@@ -647,7 +665,7 @@ namespace Games.Tests
             Assert.IsTrue(s.StartLit);
             s.TakeOut(s.Grid[0]);
             Assert.IsFalse(s.StartLit, "bỏ búa cuối cùng: chờ báo giá mới");
-            Assert.AreEqual(SmithError.NotEnough, s.StartCheck());
+            Assert.AreEqual(SmithError.NothingPlaced, s.StartCheck(), "lưới không còn búa: như chưa đặt gì (server không lấy trong túi)");
 
             SmithBench i = Bench(SmithMode.Inlay);
             i.Put(0, Gear(3), 1);

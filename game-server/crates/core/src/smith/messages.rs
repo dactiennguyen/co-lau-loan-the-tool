@@ -177,6 +177,11 @@ pub enum SmithError {
     TransmuteTargetGems,
     /// Bảo thạch: chưa đặt trang bị.
     NeedGemGear,
+    /// Đục lỗ, Nâng sao: chưa đặt búa / vật phẩm nâng sao vào ô (không tự lấy trong túi).
+    PlaceItems {
+        need: u16,
+        item: String,
+    },
     HolesFull {
         item: String,
         max: u8,
@@ -266,6 +271,7 @@ impl Msg for SmithError {
             Self::GearWashWrongItem { .. } => "smith.gear_wash.wrong_item",
             Self::TransmuteTargetGems => "smith.transmute_target_gems",
             Self::NeedGemGear => "smith.gem.need_gear",
+            Self::PlaceItems { .. } => "smith.gem.place_items",
             Self::HolesFull { .. } => "smith.gem.holes_full",
             Self::StarsFull { .. } => "smith.gem.stars_full",
             Self::NoHoles { .. } => "smith.gem.no_holes",
@@ -299,6 +305,9 @@ impl Msg for SmithError {
                 vec![("item", item.clone()), ("max", max.to_string())]
             }
             Self::NoHoles { item } => vec![("item", item.clone())],
+            Self::PlaceItems { need, item } => {
+                vec![("need", need.to_string()), ("item", item.clone())]
+            }
             Self::GemMaxLevel { max } | Self::GemCraftLevel { max } => {
                 vec![("max", max.to_string())]
             }
