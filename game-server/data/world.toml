@@ -26216,8 +26216,8 @@ name = "Thú cưng Gấu Trúc"
 equip = { slot = "pet", level = 1, pet = 9323, hp_pct = 3, defense_pct = 2, absorb = 2, fixed = true, durability = 0 }
 
 # Cải trang (docs/rules/items.md#cải-trang): ô costume, không độ bền, cả nam nữ; graphic = tấm hình cả người
-# (140700…140900, meta graphic + 99). Chỉ số thẳng bốc theo [gear.costume], nâng cấp được tới +8, có thể có hạn dùng. Chỉ phát
-# qua quản trị (thư, mã quà) và hai rương cải trang 802, 803, không bán, không rơi.
+# (140700…141100, meta graphic + 99). Chỉ số thẳng bốc theo [gear.costume], nâng cấp được tới +8, có thể có hạn dùng. Chỉ phát
+# qua quản trị (thư, mã quà) và hai rương cải trang 802, 803 (799–801; 913, 914 chưa có trong rương), không bán, không rơi.
 [[item]]
 id = 799
 name = "Thuyền Trưởng Hải Tặc"
@@ -26232,6 +26232,16 @@ equip = { slot = "costume", level = 1, graphic = 140800, fixed = true, durabilit
 id = 801
 name = "Lãng Khách Samurai"
 equip = { slot = "costume", level = 1, graphic = 140900, fixed = true, durability = 0, hammers = 0 }
+
+[[item]]
+id = 913
+name = "Titan Lò Lửa"
+equip = { slot = "costume", level = 1, graphic = 141000, fixed = true, durability = 0, hammers = 0 }
+
+[[item]]
+id = 914
+name = "Thợ Săn Rồng"
+equip = { slot = "costume", level = 1, graphic = 141100, fixed = true, durability = 0, hammers = 0 }
 
 # Rương mở ra cải trang theo [[open]] (docs/rules/open.md#rương-cải-trang).
 [[item]]
@@ -26910,6 +26920,112 @@ weight = 1
 
 [[gear.costume.items]]
 item = 801
+lines = 3
+
+[[gear.costume.items.pool]]
+cap = 0
+max = 35
+min = 25
+stat = "power"
+weight = 1
+
+[[gear.costume.items.pool]]
+cap = 0
+max = 35
+min = 25
+stat = "inner"
+weight = 1
+
+[[gear.costume.items.pool]]
+cap = 0
+max = 35
+min = 25
+stat = "agility"
+weight = 1
+
+[[gear.costume.items.pool]]
+cap = 0
+max = 35
+min = 25
+stat = "vitality"
+weight = 1
+
+[[gear.costume.items.pool]]
+cap = 0
+max = 35
+min = 25
+stat = "attack"
+weight = 1
+
+[[gear.costume.items.pool]]
+cap = 0
+max = 35
+min = 25
+stat = "defense"
+weight = 1
+
+[[gear.costume.items.pool]]
+cap = 0
+max = 350
+min = 250
+stat = "hp"
+weight = 1
+
+[[gear.costume.items]]
+item = 913
+lines = 3
+
+[[gear.costume.items.pool]]
+cap = 0
+max = 35
+min = 25
+stat = "power"
+weight = 1
+
+[[gear.costume.items.pool]]
+cap = 0
+max = 35
+min = 25
+stat = "inner"
+weight = 1
+
+[[gear.costume.items.pool]]
+cap = 0
+max = 35
+min = 25
+stat = "agility"
+weight = 1
+
+[[gear.costume.items.pool]]
+cap = 0
+max = 35
+min = 25
+stat = "vitality"
+weight = 1
+
+[[gear.costume.items.pool]]
+cap = 0
+max = 35
+min = 25
+stat = "attack"
+weight = 1
+
+[[gear.costume.items.pool]]
+cap = 0
+max = 35
+min = 25
+stat = "defense"
+weight = 1
+
+[[gear.costume.items.pool]]
+cap = 0
+max = 350
+min = 250
+stat = "hp"
+weight = 1
+
+[[gear.costume.items]]
+item = 914
 lines = 3
 
 [[gear.costume.items.pool]]

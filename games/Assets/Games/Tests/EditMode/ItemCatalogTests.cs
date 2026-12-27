@@ -76,7 +76,7 @@ namespace Games.Tests
         [Test]
         public void Costumes_are_type_6_with_a_whole_body_sheet_and_no_durability()
         {
-            foreach ((int id, int sheet) in new[] { (799, 140700), (800, 140800), (801, 140900) })
+            foreach ((int id, int sheet) in new[] { (799, 140700), (800, 140800), (801, 140900), (913, 141000), (914, 141100) })
             {
                 ItemDef d = Catalog.Get(id);
                 Assert.AreEqual((CostumeSpec.ItemType, sheet, 1, ItemSpec.AnyGender, 0, 0), (d.type, d.graphic, d.level, d.gender, d.durability, d.elementBits), d.name);

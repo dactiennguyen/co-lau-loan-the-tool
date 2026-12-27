@@ -542,13 +542,15 @@ Effects mới đã bỏ mục hết giờ (không còn gì thì danh sách rỗn
 Game gốc 1.2.1 có món loại 6 "Cải trang. Mặc vào ô Cải trang để thay hình nhân vật." (746–749, Noel), cấp 1, không chỉ số, không
 độ bền; server gửi mã tấm cải trang `as` trong bản ghi người chơi, client vẽ tấm đó thay cả người
 (`captures/apk-1.2.1-vc11/notes/costume-spirit.md` §1–2, đọc từ binary 13/12) [Đo code].
-Bản làm lại (13/12, chủ game duyệt 3 bộ, chủ đề ở design/costume-art/):
+Bản làm lại (13/12, chủ game duyệt 3 bộ; 27/12 thêm 913, 914 vẽ ngày 22/12; chủ đề ở design/costume-art/):
 
 | mã | tên | icon | tấm (`equip.graphic`) |
 |---|---|---|---|
 | 799 | Thuyền Trưởng Hải Tặc | 411 | 140700 |
 | 800 | Ninja Ảnh Sát | 412 | 140800 |
 | 801 | Lãng Khách Samurai | 413 | 140900 |
+| 913 | Titan Lò Lửa | 475 | 141000 |
+| 914 | Thợ Săn Rồng | 476 | 141100 |
 
 - Mặc ở ô `costume` (8), riêng mọi ô khác: mặc cùng lúc với áo, nón, cánh, thú. Cấp 1, cả nam nữ, không hệ, `fixed`,
   `durability = 0` (không hỏng, không mòn sau trận). `equip.graphic` bắt buộc khác 0 (kiểm lúc khởi động).
@@ -565,7 +567,7 @@ Bản làm lại (13/12, chủ game duyệt 3 bộ, chủ đề ở design/costu
 - **Nâng cấp ở Pháp sư tới +8** (`[gear.costume] plus_cap`, mọi cấp nhân vật như nhau). Đá, phí, Tách đá như cánh cho tới khi admin
   đặt số riêng ([smith.md](smith.md#dữ-liệu)). Không Đổi hệ. Quản trị tặng quá trần thì báo lỗi (`admin.costume_plus`). Không tính vào
   [hào quang](#hào-quang) (`items::aura`), không phần hệ, không bộ cùng hệ (`gear::has_element_part`). Chợ trời xếp vào "Vật Phẩm Khác".
-- Nguồn: [Rương Cải Trang và Rương Thiên Diện](open.md#rương-cải-trang), quản trị phát (thư, mã quà tặng, tặng thẳng vào túi). Không bán ở cửa hàng NPC,
+- Nguồn: [Rương Cải Trang và Rương Thiên Diện](open.md#rương-cải-trang) (799–801; 913, 914 chưa có trong rương), quản trị phát (thư, mã quà tặng, tặng thẳng vào túi). Không bán ở cửa hàng NPC,
   không rơi.
 - Gói: không thêm trường nào, vẫn giao thức 17. Cải trang che cả áo nên `items::look` đặt mã tấm cải trang vào trường áo của khối
   đồ (Players, PlayerEnter, PlayerLook, PlayerInfo, người trong DuelStart / WatchStart / ArenaMatchFound); client thấy mã

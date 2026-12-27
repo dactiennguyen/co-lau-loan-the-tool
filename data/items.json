@@ -872,6 +872,8 @@
   {"id":909,"name":"Bảo Thạch Chính Xác","desc":"Bảo thạch loại Chính Xác, khảm vào trang bị đã đục lỗ ở Pháp sư; chỉ số cộng thêm xem khi khảm. Dung hợp 2–4 viên cùng loại, cùng cấp ở Pháp sư để lên cấp kế tiếp.","type":22,"icon":470,"graphic":-1,"elementBits":0,"level":1,"gender":2,"stack":999,"e":1,"durability":0,"g":-1},
   {"id":910,"name":"Búa Đục Lỗ","desc":"Đục lỗ trên trang bị ở Pháp sư, số búa mỗi lỗ xem ở báo giá. Lỗ đã đục để khảm bảo thạch.","type":22,"icon":471,"graphic":-1,"elementBits":0,"level":1,"gender":2,"stack":999,"e":1,"durability":0,"g":-1},
   {"id":911,"name":"Búa Đục Lỗ Đặc Biệt","desc":"Búa đặc biệt để đục lỗ trên trang bị ở Pháp sư, lỗ nào cần búa này xem ở báo giá.","type":22,"icon":472,"graphic":-1,"elementBits":0,"level":1,"gender":2,"stack":999,"e":1,"durability":0,"g":-1},
-  {"id":912,"name":"Đá Tăng Sao","desc":"Nâng sao trang bị ở Pháp sư, số đá và chỉ số cộng thêm xem ở báo giá.","type":22,"icon":474,"graphic":-1,"elementBits":0,"level":1,"gender":2,"stack":999,"e":1,"durability":0,"g":-1}
+  {"id":912,"name":"Đá Tăng Sao","desc":"Nâng sao trang bị ở Pháp sư, số đá và chỉ số cộng thêm xem ở báo giá.","type":22,"icon":474,"graphic":-1,"elementBits":0,"level":1,"gender":2,"stack":999,"e":1,"durability":0,"g":-1},
+  {"id":913,"name":"Titan Lò Lửa","desc":"Mặc vào ô Cải trang để thay hình nhân vật và cộng chỉ số. Nâng cấp được ở Pháp sư.","type":6,"icon":475,"graphic":141000,"elementBits":0,"level":1,"gender":2,"stack":1,"e":0,"durability":0,"g":0},
+  {"id":914,"name":"Thợ Săn Rồng","desc":"Mặc vào ô Cải trang để thay hình nhân vật và cộng chỉ số. Nâng cấp được ở Pháp sư.","type":6,"icon":476,"graphic":141100,"elementBits":0,"level":1,"gender":2,"stack":1,"e":0,"durability":0,"g":0}
  ]
 }
