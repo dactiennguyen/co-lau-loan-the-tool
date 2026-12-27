@@ -29,12 +29,14 @@ namespace Games.Core.Smith
         /// <summary>Bảo thạch → Đục lỗ (trang bị + Búa Đục Lỗ), Nâng sao (trang bị + vật phẩm nâng sao): docs/remake/bao-thach-plan.md.</summary>
         Socket,
         StarUp,
-        /// <summary>Bảo thạch → Khảm bảo thạch: trang bị, một viên đá; chạm viên đã khảm để tháo.</summary>
+        /// <summary>Bảo thạch → Khảm bảo thạch: trang bị, một viên đá.</summary>
         Inlay,
         /// <summary>Bảo thạch → Chế Tạo Bảo Thạch: chọn cấp, Huyết Thạch + Kim Thạch ra một viên ngẫu nhiên.</summary>
         GemCraft,
         /// <summary>Bảo thạch → Dung hợp: 2–4 viên cùng loại, cùng cấp ra một viên cấp trên.</summary>
         GemFuse,
+        /// <summary>Bảo thạch → Gỡ bảo thạch: trang bị đã khảm, chọn một viên, tốn Kim theo cấp đá (tách khỏi Khảm, chủ game 27/12).</summary>
+        Unsocket,
     }
 
     /// <summary>Vai của một món đã đặt vào lưới.</summary>
@@ -103,9 +105,28 @@ namespace Games.Core.Smith
         public bool IsInlay => Mode == SmithMode.Inlay;
         public bool IsGemCraft => Mode == SmithMode.GemCraft;
         public bool IsGemFuse => Mode == SmithMode.GemFuse;
+        public bool IsUnsocket => Mode == SmithMode.Unsocket;
 
-        /// <summary>Một trong các cửa sổ Bảo thạch (Đục lỗ, Nâng sao, Khảm / Tháo, Chế Tạo, Dung hợp).</summary>
-        public bool IsGemJob => Mode is SmithMode.Socket or SmithMode.StarUp or SmithMode.Inlay or SmithMode.GemCraft or SmithMode.GemFuse;
+        /// <summary>Một trong các cửa sổ Bảo thạch (Đục lỗ, Nâng sao, Khảm, Gỡ, Chế Tạo, Dung hợp).</summary>
+        public bool IsGemJob => Mode is SmithMode.Socket or SmithMode.StarUp or SmithMode.Inlay or SmithMode.Unsocket or SmithMode.GemCraft or SmithMode.GemFuse;
+
+        /// <summary>Gỡ bảo thạch: lỗ đang chọn của trang bị ở ô trái (0…); −1 khi chưa chọn.</summary>
+        public int Hole { get; private set; } = -1;
+
+        /// <summary>Gỡ bảo thạch: viên ở lỗ đang chọn; trống khi chưa chọn hay lỗ không còn đá.</summary>
+        public GemSocket ChosenGem => IsUnsocket && Main != null && Hole >= 0 ? GemSpec.At(Main.Item, Hole) : GemSocket.Empty;
+
+        /// <summary>Gỡ bảo thạch: chọn viên ở lỗ <paramref name="hole"/> để gỡ; true khi đã đổi (cửa sổ hỏi giá lại).</summary>
+        public bool ChooseHole(int hole)
+        {
+            if (!IsUnsocket || Main == null || hole == Hole || !GemSpec.At(Main.Item, hole).Filled) return false;
+            Hole = hole;
+            DropReceived();
+            _resultText = null;
+            Stale();
+            Changed();
+            return true;
+        }
 
         /// <summary>
         /// Luật số bảo thạch vừa đổi (admin lưu cấu hình): báo giá đang hiện có thể sai phí, số nguyên liệu, nên tắt nút cho tới báo giá
@@ -171,15 +192,6 @@ namespace Games.Core.Smith
 
         /// <summary><see cref="GemSpec.IsGemGear"/>.</summary>
         bool IsGemGear(ItemStack it) => GemSpec.IsGemGear(_def(it.ItemId));
-
-        /// <summary>Gói Tháo viên đá ở lỗ <paramref name="hole"/> của trang bị đang đặt (bấm nút Tháo ở bảng chi tiết của lỗ); null khi chưa đặt trang bị.</summary>
-        public SmithRequest? UnsocketRequest(int hole)
-        {
-            if (!IsInlay || Main == null || Main.Role == SmithRole.Received || !GemSpec.At(Main.Item, hole).Filled) return null;
-            // Giá đúng như hộp hỏi Tháo vừa hiện (Kim theo cấp viên đá, không phí Xu, không nguyên liệu).
-            var seen = new GemSeenPrice { Kim = (ulong)Math.Max(0, GemSpec.UnsocketKim(GemSpec.At(Main.Item, hole).Level)), Rate = 100 };
-            return new SmithRequest { Job = SmithJob.Unsocket, Start = true, Item = Main.Slot, Hole = hole, Seen = seen };
-        }
 
         /// <summary>Cửa sổ lưới + chữ (<c>sqad</c>): Luyện đá, Ghép bùa và hai cửa sổ 2 ô.</summary>
         public bool IsGrid => IsFuse || IsPair || IsCharmMerge;
@@ -480,6 +492,11 @@ namespace Games.Core.Smith
                 Seq = start ? NextSeq() : Math.Max(0, _askSeq),
                 Seen = start ? _seen : default,
             };
+            if (IsUnsocket)
+            {
+                q.Hole = ChosenGem.Filled ? Hole : -1;
+                return q;
+            }
             if (IsGemCraft)
             {
                 q.Level = CraftLevel;
@@ -733,9 +750,9 @@ namespace Games.Core.Smith
         public bool AsksAfterResult { get; private set; }
 
         /// <summary>
-        /// Việc bảo thạch: kết quả tới sau khi hết hạn chờ. Sau khi hết hạn người chơi có thể đã đặt, bỏ hay đổi món (cả món khác việc, như Tháo ở
-        /// cửa sổ Khảm), nên không đoán món nào còn đúng: bỏ mọi món ra (túi đã theo server), hiện <paramref name="text"/>, và bỏ mọi báo giá
-        /// đang trên đường (không bật nút) tới lần hỏi kế tiếp.
+        /// Việc bảo thạch: kết quả tới sau khi hết hạn chờ. Sau khi hết hạn người chơi có thể đã đặt, bỏ hay đổi món, nên không đoán món nào
+        /// còn đúng: bỏ mọi món ra (túi đã theo server), hiện <paramref name="text"/>, và bỏ mọi báo giá đang trên đường (không bật nút) tới lần
+        /// hỏi kế tiếp.
         /// </summary>
         public void DropForLateResult(string text)
         {

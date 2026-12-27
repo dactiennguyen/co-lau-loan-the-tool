@@ -469,22 +469,56 @@ namespace Games.Tests
         }
 
         [Test]
-        public void Unsocket_request_points_at_a_filled_hole()
+        public void Unsocket_takes_gear_with_gems_and_asks_for_the_chosen_hole()
         {
-            SmithBench b = Bench(SmithMode.Inlay);
-            Assert.IsNull(b.UnsocketRequest(0), "chưa đặt trang bị");
-            b.Put(3, Gear(2, 0, new GemSocket(GemKind.Attack, 2)), 1);
-            Assert.IsNull(b.UnsocketRequest(1), "lỗ trống");
-            SmithRequest q = b.UnsocketRequest(0);
-            Assert.AreEqual(SmithJob.Unsocket, q.Job);
-            Assert.AreEqual(3, q.Item);
-            Assert.AreEqual(0, q.Hole);
-            Assert.IsTrue(q.Start);
-            // Giá Tháo gửi kèm đúng như hộp hỏi: Kim theo cấp viên đá, không phí, không nguyên liệu.
-            Assert.AreEqual((ulong)GemSpec.UnsocketKim(2), q.Seen.Kim);
-            Assert.AreEqual(0UL, q.Seen.Fee);
-            Assert.AreEqual(100, q.Seen.Rate);
-            Assert.AreEqual(0, q.Seen.Materials?.Count ?? 0);
+            SmithBench b = Bench(SmithMode.Unsocket);
+            ItemStack gear = Gear(3, 0, GemSocket.Empty, new GemSocket(GemKind.Attack, 2), new GemSocket(GemKind.Hp, 1));
+            Assert.IsTrue(b.Accepts(gear));
+            Assert.IsFalse(b.Accepts(Gear(2)), "chưa khảm viên nào thì không hiện ở Hành trang");
+            Assert.IsFalse(b.Accepts(Gem(GemKind.Power, 1)), "đá rời là của Khảm");
+            Assert.AreEqual(SmithError.NoGems, b.Put(0, Gear(2), 1));
+            Assert.AreEqual(SmithError.NothingPlaced, b.StartCheck(), "chưa đặt: bấm không làm gì");
+            Assert.AreEqual(SmithError.None, b.Put(3, gear, 1));
+            Assert.AreEqual(1, b.Hole, "đặt món thì chọn sẵn viên đầu");
+            Assert.AreEqual(GemKind.Attack, b.ChosenGem.Kind);
+            Assert.IsFalse(b.ChooseHole(0), "lỗ trống không chọn được");
+            b.Quote(new SmithQuote { Job = SmithJob.Unsocket, Ready = true, Text = "ok", Kim = 2, Rate = 100 });
+            Assert.IsTrue(b.StartLit);
+            Assert.IsTrue(b.ChooseHole(2));
+            Assert.IsFalse(b.StartLit, "đổi viên: chờ báo giá mới");
+            SmithRequest ask = b.Request(false);
+            Assert.AreEqual(SmithJob.Unsocket, ask.Job);
+            Assert.IsFalse(ask.Start);
+            Assert.AreEqual(3, ask.Item);
+            Assert.AreEqual(2, ask.Hole);
+            b.Quote(new SmithQuote { Job = SmithJob.Unsocket, Ready = true, Text = "ok", Kim = 1, Rate = 100 });
+            Assert.IsTrue(b.StartLit);
+            SmithRequest go = b.Request(true);
+            Assert.IsTrue(go.Start);
+            Assert.AreEqual(2, go.Hole);
+            Assert.AreEqual(1UL, go.Seen.Kim, "gửi kèm giá của báo giá đang hiện");
+            Assert.AreEqual(SmithJob.Unsocket, SmithMessages.Request(Opcodes.C2S.SmithGem, SmithMessages.Request(go)).Job);
+        }
+
+        [Test]
+        public void Unsocket_result_keeps_the_gear_shows_the_gem_back_and_chooses_nothing()
+        {
+            SmithBench b = Bench(SmithMode.Unsocket);
+            b.Put(3, Gear(2, 0, new GemSocket(GemKind.Attack, 2), new GemSocket(GemKind.Hp, 1)), 1);
+            b.Quote(new SmithQuote { Job = SmithJob.Unsocket, Ready = true, Text = "ok", Kim = 2, Rate = 100 });
+            var gear = new ItemRow { Slot = 3, ItemId = Weapon, Quantity = 1, Holes = 2, Locked = true };
+            gear.Gems.AddRange(new[] { GemSocket.Empty, new GemSocket(GemKind.Hp, 1) });
+            var back = new ItemRow { Slot = 7, ItemId = (uint)GemSpec.ItemOf(GemKind.Attack), Quantity = 1, Plus = 2, Locked = true };
+            b.Result(new SmithResult { Job = SmithJob.Unsocket, Success = true, Text = "|2|xong", Items = { gear, back } }, null);
+            Assert.AreEqual(3, b.Main.Slot);
+            Assert.IsFalse(GemSpec.At(b.Main.Item, 0).Filled, "món sau khi gỡ");
+            Assert.AreEqual(-1, b.Hole, "chưa chọn viên kế tiếp: không bấm nhầm gỡ tiếp");
+            Assert.IsFalse(b.StartLit);
+            Assert.AreEqual(SmithError.NothingPlaced, b.StartCheck());
+            SmithPlaced got = b.Grid.Find(x => x.Role == SmithRole.Received);
+            Assert.AreEqual(GemSpec.ItemOf(GemKind.Attack), got.Item.ItemId, "viên nhận lại ở ô phải");
+            Assert.IsTrue(b.ChooseHole(1));
+            Assert.IsNull(b.Grid.Find(x => x.Role == SmithRole.Received), "chọn viên mới: bỏ viên vừa nhận khỏi ô phải");
         }
 
         [Test]

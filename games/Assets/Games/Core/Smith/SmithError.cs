@@ -44,6 +44,8 @@ namespace Games.Core.Smith
         GemSameKind,
         /// <summary>Khảm: chưa đặt trang bị trước khi chọn đá.</summary>
         GearFirst,
+        /// <summary>Gỡ: trang bị chưa khảm viên nào.</summary>
+        NoGems,
         /// <summary>Dung hợp: khác loại hay khác cấp với viên đã đặt.</summary>
         FuseSameGem,
         /// <summary>Dung hợp: viên đã ở cấp tối đa (<see cref="GemRules.MaxLevel"/>).</summary>
@@ -81,6 +83,7 @@ namespace Games.Core.Smith
             SmithError.SocketsFull => L.T("smith.error.sockets_full"),
             SmithError.GemSameKind => L.T("smith.error.gem_same_kind"),
             SmithError.GearFirst => L.T("smith.error.gear_first"),
+            SmithError.NoGems => L.T("smith.error.no_gems"),
             SmithError.FuseSameGem => L.T("smith.error.fuse_same_gem"),
             SmithError.GemMaxLevel => L.F("smith.error.gem_max_level", ("max", GemSpec.Rules.MaxLevel)),
             SmithError.TransmuteGems => L.T("smith.error.transmute_gems"),

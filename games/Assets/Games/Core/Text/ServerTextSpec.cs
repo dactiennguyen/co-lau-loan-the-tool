@@ -37,7 +37,7 @@ namespace Games.Core.Text
             public const string MenuGearWash = "Tẩy cánh, cải trang";
             /// <summary>Nút gốc Bảo thạch và các nút lá (docs/remake/bao-thach-impl.md mục 4): chữ y hệt menu NPC 161 trong world.toml của server (giao thức 21); app bắt nút lá, nút gốc gửi server để lấy menu con.</summary>
             public const string MenuGemRoot = "Bảo thạch";
-            public const string MenuSocket = "Đục lỗ", MenuInlay = "Khảm bảo thạch", MenuStarUp = "Nâng sao", MenuGemCraft = "Chế Tạo Bảo Thạch",
+            public const string MenuSocket = "Đục lỗ", MenuInlay = "Khảm bảo thạch", MenuUnsocket = "Gỡ bảo thạch", MenuStarUp = "Nâng sao", MenuGemCraft = "Chế Tạo Bảo Thạch",
                 MenuGemFuse = "Dung hợp bảo thạch";
         }
 

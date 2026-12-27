@@ -18,7 +18,7 @@ namespace Games.EditorTools
         public static readonly string[] GemScreens =
         {
             "gem-socket", "gem-socket-gear", "gem-socket-empty", "gem-socket-done", "gem-star", "gem-star-gear", "gem-star-done", "gem-inlay", "gem-inlay-empty", "gem-inlay-done", "gem-inlay-info",
-            "gem-inlay-ask", "gem-inlay-removed", "gem-inlay-bag", "gem-craft", "gem-craft-done", "gem-craft-short", "gem-fuse", "gem-fuse-done", "gem-item-gear", "gem-item-gear-gem", "gem-item-gear-star", "gem-item-gear-end", "gem-item-gem", "gem-bag-broken",
+            "gem-inlay-bag", "gem-unsocket", "gem-unsocket-pick", "gem-unsocket-ask", "gem-unsocket-done", "gem-unsocket-bag", "gem-craft", "gem-craft-done", "gem-craft-short", "gem-fuse", "gem-fuse-done", "gem-item-gear", "gem-item-gear-gem", "gem-item-gear-star", "gem-item-gear-end", "gem-item-gem", "gem-bag-broken",
         };
 
         /// <summary>Ghi tạm 10 bảo thạch, 2 búa, Đá Tăng Sao vào catalog (<see cref="Games.Dev.MockGemItems"/>).</summary>
@@ -88,6 +88,7 @@ namespace Games.EditorTools
                 Add(new ItemStack { ItemId = GemSpec.KimThach, Quantity = 7 });
             }
             s.Money.Xu = 2_500_000;
+            s.Money.Kim = 20;
             if (name == "gem-bag-broken")
             {
                 // Đồ có sao mà hỏng: dấu hỏng và "6★" cùng góc trên phải, sao phải lùi xuống.
@@ -100,6 +101,7 @@ namespace Games.EditorTools
                 var n when n.StartsWith("gem-socket") => SmithMode.Socket,
                 var n when n.StartsWith("gem-star") => SmithMode.StarUp,
                 var n when n.StartsWith("gem-inlay") => SmithMode.Inlay,
+                var n when n.StartsWith("gem-unsocket") => SmithMode.Unsocket,
                 var n when n.StartsWith("gem-craft") => SmithMode.GemCraft,
                 var n when n.StartsWith("gem-fuse") => SmithMode.GemFuse,
                 _ => SmithMode.Inlay,
@@ -137,13 +139,18 @@ namespace Games.EditorTools
                     Put(14);
                     Call(smith, "SocketInfo", 0);
                     break;
-                case "gem-inlay-ask":
+                case "gem-unsocket":
+                case "gem-unsocket-pick":
+                case "gem-unsocket-ask":
+                case "gem-unsocket-done":
+                    // Đặt vũ khí: chọn sẵn viên đầu (Tấn Công cấp 3); "-pick" chạm viên Chí Mạng ở lỗ 3; "-ask" bấm Gỡ (hộp hỏi Kim); "-done" đồng ý.
                     Put(14);
-                    Call(smith, "AskUnsocket", 0);
+                    if (name == "gem-unsocket-pick") Call(smith, "ChooseHole", 2);
+                    if (name == "gem-unsocket-ask") Call(smith, "SmithBegin");
+                    if (name == "gem-unsocket-done") Call(smith, "SmithSend");
                     break;
-                case "gem-inlay-removed":
-                    Put(14);
-                    Call(smith, "SendUnsocket", 0);
+                case "gem-unsocket-bag":
+                    Call(smith, "SmithTab", 1);
                     break;
                 case "gem-inlay-bag":
                     Put(14);

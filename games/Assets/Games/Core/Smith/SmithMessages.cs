@@ -69,7 +69,7 @@ namespace Games.Core.Smith
         /// </summary>
         public int Seq;
         /// <summary>
-        /// Việc bảo thạch, khi làm: giá người chơi đã thấy (báo giá gần nhất, hay giá Tháo trong hộp hỏi). Server tính lại theo luật hiện tại, khác
+        /// Việc bảo thạch, khi làm: giá người chơi đã thấy (báo giá gần nhất). Server tính lại theo luật hiện tại, khác
         /// thì từ chối không trừ gì (admin vừa đổi số mà app chưa nhận GemRules mới).
         /// </summary>
         public GemSeenPrice Seen;

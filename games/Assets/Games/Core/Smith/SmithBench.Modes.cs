@@ -95,6 +95,7 @@ namespace Games.Core.Smith
                 SmithMode.Socket => new GearStepRules(mode, SmithJob.Socket, Window.Socket, Window.SocketPrompt),
                 SmithMode.StarUp => new GearStepRules(mode, SmithJob.StarUp, Window.StarUp, Window.StarUpPrompt),
                 SmithMode.Inlay => new InlayRules(mode),
+                SmithMode.Unsocket => new UnsocketRules(mode),
                 SmithMode.GemCraft => new GemCraftRules(mode),
                 SmithMode.GemFuse => new GemFuseRules(mode),
                 _ => new UpgradeRules(mode, SmithJob.Upgrade, Window.Upgrade, Window.UpgradePrompt),
@@ -469,8 +470,7 @@ namespace Games.Core.Smith
 
         /// <summary>
         /// Khảm bảo thạch: ô trái là trang bị đã đục lỗ, ô phải là một viên đá (còn lỗ trống; trùng loại với viên đã khảm chỉ bị chặn khi
-        /// <see cref="GemRules.AllowSameKind"/> tắt). Bắt đầu khảm vào lỗ trống đầu tiên; chạm viên đã khảm để tháo
-        /// (<see cref="SmithBench.UnsocketRequest"/>, tốn Kim theo cấp đá).
+        /// <see cref="GemRules.AllowSameKind"/> tắt). Bắt đầu khảm vào lỗ trống đầu tiên. Gỡ đá là cửa sổ riêng (<see cref="UnsocketRules"/>).
         /// </summary>
         sealed class InlayRules : WindowRules
         {
@@ -517,8 +517,57 @@ namespace Games.Core.Smith
             public override int TakeResult(SmithBench b, SmithResult r, Func<ItemRow, ItemStack> stack)
             {
                 b.Ready = false;
-                b.Text = r.Job == SmithJob.Unsocket ? ResultText(r, SmithSpec.UnsocketOk, SmithSpec.UnsocketFail) : ResultText(r, SmithSpec.InlayOk, SmithSpec.InlayFail);
+                b.Text = ResultText(r, SmithSpec.InlayOk, SmithSpec.InlayFail);
                 b.Target = null;
+                if (r.Items.Count == 0) return 0;
+                b.Main = new SmithPlaced { Slot = r.Items[0].Slot, Item = stack(r.Items[0]), Role = SmithRole.Stone };
+                return 1;
+            }
+        }
+
+        /// <summary>
+        /// Gỡ bảo thạch (chủ game 27/12: tách khỏi Khảm): ô trái là trang bị đã khảm đá, chạm một viên trong bảng lỗ để chọn (đặt món thì chọn sẵn
+        /// viên đầu), ô phải là viên sẽ nhận lại. Server báo giá (Kim theo cấp đá) như các việc bảo thạch khác; viên gỡ ra luôn khoá giao dịch.
+        /// </summary>
+        sealed class UnsocketRules : WindowRules
+        {
+            public UnsocketRules(SmithMode mode) : base(mode, SmithJob.Unsocket, Window.Unsocket, Window.UnsocketPrompt, 1)
+            {
+            }
+
+            public override string TabLabel => SmithSpec.TabUnsocket;
+            public override bool RequotesOnChange => true;
+            public override string StartText => SmithSpec.Gem.Remove;
+            public override bool Lit(SmithBench b) => b.ChosenGem.Filled && b.Ready;
+            public override bool Nothing(SmithBench b) => !b.ChosenGem.Filled;
+
+            public override bool Accepts(SmithBench b, ItemStack bag) => b.IsGemGear(bag) && GemSpec.Filled(bag) > 0;
+
+            public override SmithError Put(SmithBench b, int slot, ItemStack bag, int qty)
+            {
+                SmithError error = b.PrepareGridPut(slot, bag);
+                if (error != SmithError.None) return error;
+                if (!b.IsGemGear(bag)) return SmithError.NotSuitable;
+                int first = FirstGem(bag);
+                if (first < 0) return SmithError.NoGems;
+                b.Main = Unit(slot, bag, 1, SmithRole.Stone);
+                b.Hole = first;
+                return SmithError.None;
+            }
+
+            static int FirstGem(ItemStack gear)
+            {
+                for (int i = 0; i < gear.Holes; i++)
+                    if (GemSpec.At(gear, i).Filled) return i;
+                return -1;
+            }
+
+            /// <summary>Món về ô trái (bản sau khi gỡ), viên nhận lại vào ô phải; chưa chọn viên kế tiếp để không bấm nhầm gỡ tiếp.</summary>
+            public override int TakeResult(SmithBench b, SmithResult r, Func<ItemRow, ItemStack> stack)
+            {
+                b.Ready = false;
+                b.Text = ResultText(r, SmithSpec.UnsocketOk, SmithSpec.UnsocketFail);
+                b.Hole = -1;
                 if (r.Items.Count == 0) return 0;
                 b.Main = new SmithPlaced { Slot = r.Items[0].Slot, Item = stack(r.Items[0]), Role = SmithRole.Stone };
                 return 1;

@@ -154,13 +154,14 @@ namespace Games.Core.Smith
         public static string TabSocket => L.T("smith.tab.socket");
         public static string TabStarUp => L.T("smith.tab.star_up");
         public static string TabInlay => L.T("smith.tab.inlay");
+        public static string TabUnsocket => L.T("smith.tab.unsocket");
         public static string TabGemCraft => L.T("smith.tab.gem_craft");
         public static string TabGemFuse => L.T("smith.tab.gem_fuse");
 
         /// <summary>Ô lưới của Đục lỗ, Nâng sao (2 hàng 6 ô dưới hàng lỗ / sao).</summary>
         public const int GearStepSlots = 12;
 
-        /// <summary>Chữ riêng của các cửa sổ bảo thạch: nhãn, nút, hộp hỏi Tháo.</summary>
+        /// <summary>Chữ riêng của các cửa sổ bảo thạch: nhãn, nút, hộp hỏi Gỡ.</summary>
         public static class Gem
         {
             public static string HoleEmpty => L.T("smith.gem.hole_empty");
@@ -191,10 +192,6 @@ namespace Games.Core.Smith
 
             /// <summary>Kết quả tới sau khi hết hạn chờ, lúc cửa sổ đã sang món khác: chỉ báo lời, không đè món đang đặt.</summary>
             public static string LateResult(string text) => L.F("smith.gem.late_result", ("text", text));
-
-            /// <summary>Bấm đồng ý Tháo khi còn một lần hỏi giá đang chờ (vd hỏi lại sau GemRules mới): chưa gửi, báo bấm lại.</summary>
-            public static string WaitQuote => L.T("smith.gem.wait_quote");
-            public static string UnsocketBusy => L.T("smith.gem.unsocket_busy");
         }
 
         /// <summary>Màu của "|n|" (<c>com.a.sqd.b[]</c>, clinit): BLACK, RED, FOREST, BLUE, ORANGE, GOLD, CYAN, WHITE (libGDX <c>Color</c>, RGB).</summary>
@@ -262,6 +259,8 @@ namespace Games.Core.Smith
             public static string StarUpPrompt => L.F("smith.window.star_up_prompt", ("max", GemSpec.Rules.StarCap));
             public static string Inlay => L.T("smith.window.inlay");
             public static string InlayPrompt => L.T("smith.window.inlay_prompt");
+            public static string Unsocket => L.T("smith.window.unsocket");
+            public static string UnsocketPrompt => L.T("smith.window.unsocket_prompt");
             public static string GemCraft => L.T("smith.window.gem_craft");
             public static string GemCraftPrompt => L.T("smith.window.gem_craft_prompt");
             public static string GemFuse => L.T("smith.window.gem_fuse");
@@ -392,6 +391,7 @@ namespace Games.Core.Smith
         public static readonly IReadOnlyList<(string label, SmithMode mode)> MenuGemJobs = new (string, SmithMode)[]
         {
             (ServerTextSpec.Smith.MenuSocket, SmithMode.Socket), (ServerTextSpec.Smith.MenuInlay, SmithMode.Inlay),
+            (ServerTextSpec.Smith.MenuUnsocket, SmithMode.Unsocket),
             (ServerTextSpec.Smith.MenuStarUp, SmithMode.StarUp), (ServerTextSpec.Smith.MenuGemCraft, SmithMode.GemCraft),
             (ServerTextSpec.Smith.MenuGemFuse, SmithMode.GemFuse),
         };

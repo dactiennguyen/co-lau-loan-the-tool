@@ -15,7 +15,7 @@ using static Games.UI.Screens.HudChrome;
 namespace Games.UI.Screens
 {
     /// <summary>
-    /// Các cửa sổ bảo thạch trong khung Pháp sư (docs/remake/bao-thach-plan.md): Đục lỗ, Nâng sao, Khảm / Tháo, Chế Tạo Bảo Thạch, Dung hợp.
+    /// Các cửa sổ bảo thạch trong khung Pháp sư (docs/remake/bao-thach-plan.md): Đục lỗ, Nâng sao, Khảm, Gỡ, Chế Tạo Bảo Thạch, Dung hợp.
     /// Khung, tab, bảng chữ, dải tiền, nút Bắt đầu dùng chung với các cửa sổ khác; ở đây chỉ vẽ phần nội dung tab đầu.
     /// </summary>
     sealed partial class SmithWindow
@@ -24,10 +24,11 @@ namespace Games.UI.Screens
         bool GemContent(RectTransform stack, SmithGeo g)
         {
             SmithBench b = _smith;
-            if (!b.IsGearStep && !b.IsInlay && !b.IsGemCraft && !b.IsGemFuse) return false;
+            if (!b.IsGearStep && !b.IsInlay && !b.IsUnsocket && !b.IsGemCraft && !b.IsGemFuse) return false;
             RectTransform area = GemArea(stack, g);
             if (b.IsGearStep) GearStep(stack, area, g);
             else if (b.IsInlay) Inlay(area, g);
+            else if (b.IsUnsocket) Unsocket(area, g);
             else if (b.IsGemCraft) GemCraft(area, g);
             else GemFuse(area, g);
             SmithText(stack, g.Portrait ? SmithPortrait.UpgradeText(g.ContentW) : Spec.Upgrade.Text, g);
@@ -118,8 +119,8 @@ namespace Games.UI.Screens
         }
 
         /// <summary>
-        /// Khảm: ô đá (trái) → ô trang bị (phải); bảng 6 lỗ của trang bị với tên đá và cấp; chạm viên đã khảm để xem và tháo. Lỗ sẽ khảm (lỗ trống
-        /// đầu tiên) có khung vàng khi đã chọn đá.
+        /// Khảm: ô đá (trái) → ô trang bị (phải); bảng 6 lỗ của trang bị với tên đá và cấp; chạm viên đã khảm để xem (gỡ đá ở cửa sổ Gỡ bảo
+        /// thạch). Lỗ sẽ khảm (lỗ trống đầu tiên) có khung vàng khi đã chọn đá.
         /// </summary>
         void Inlay(RectTransform area, SmithGeo g)
         {
@@ -131,10 +132,38 @@ namespace Games.UI.Screens
             Image panel = Panel(area, "Sockets", GemUi.Inlay.Sockets);
             ItemStack gear = b.Main?.Item;
             int next = gear != null && b.Target != null ? GemSpec.FirstFreeHole(gear) : -1;
-            for (int i = 0; i < GemSpec.MaxHoles; i++) InlaySocket(panel.transform, gear, i, i == next);
+            for (int i = 0; i < GemSpec.MaxHoles; i++) InlaySocket(panel.transform, gear, i, i == next, SocketInfo);
         }
 
-        void InlaySocket(Transform panel, ItemStack gear, int hole, bool next)
+        /// <summary>
+        /// Gỡ bảo thạch: ô trang bị (trái) → ô viên sẽ nhận lại (phải; sau khi gỡ là viên vừa nhận); bảng 6 lỗ như Khảm, chạm viên đã khảm để
+        /// chọn viên gỡ (khung vàng). Phí Kim, lời "đá gỡ ra bị khoá" do server trả ở bảng chữ.
+        /// </summary>
+        void Unsocket(RectTransform area, SmithGeo g)
+        {
+            SmithBench b = _smith;
+            const float size = Spec.Upgrade.Slot;
+            SmithSlot(area, "Gear", b.Main?.Item, Spec.Upgrade.Left.x, Spec.Upgrade.Left.y, size, b.Main != null ? () => SmithPlacedInfo(b.Main) : (Action)null);
+            Arrow(area, Spec.Upgrade.Arrow);
+            SmithPlaced got = b.Grid.Find(x => x.Role == SmithRole.Received);
+            GemSocket chosen = b.ChosenGem;
+            ItemStack right = got?.Item ?? (chosen.Filled ? GemIcon(chosen, true) : null);
+            SmithSlot(area, "Gem", right, Spec.Upgrade.Right.x, Spec.Upgrade.Right.y, size, right != null ? () => SmithInfo(right, null) : (Action)null);
+            Image panel = Panel(area, "Sockets", GemUi.Inlay.Sockets);
+            ItemStack gear = b.Main?.Item;
+            for (int i = 0; i < GemSpec.MaxHoles; i++) InlaySocket(panel.transform, gear, i, chosen.Filled && i == b.Hole, ChooseHole);
+        }
+
+        /// <summary>Gỡ bảo thạch: chạm viên ở lỗ <paramref name="hole"/> để chọn rồi hỏi giá.</summary>
+        void ChooseHole(int hole)
+        {
+            if (_smith == null || !_smith.ChooseHole(hole)) return;
+            SmithAsk();
+            DrawSmith();
+        }
+
+        /// <summary>Một lỗ của bảng Khảm / Gỡ; chạm viên đã khảm gọi <paramref name="tap"/> với số lỗ.</summary>
+        void InlaySocket(Transform panel, ItemStack gear, int hole, bool focus, Action<int> tap)
         {
             const float cell = GemUi.Inlay.Cell, colW = GemUi.Inlay.ColW;
             float left = (GemUi.Inlay.Sockets.width - GemUi.Inlay.Columns * colW) / 2;
@@ -142,15 +171,15 @@ namespace Games.UI.Screens
             float x = cx + (colW - cell) / 2;
             bool open = gear != null && hole < gear.Holes;
             GemSocket gem = gear != null ? GemSpec.At(gear, hole) : GemSocket.Empty;
-            Action tap = gem.Filled ? () => SocketInfo(hole) : (Action)null;
-            Image slot = SmithSlot(panel, "Socket " + hole, gem.Filled ? GemIcon(gem, gear.Locked) : null, x, y, cell, tap);
+            Action onTap = gem.Filled ? () => tap(hole) : (Action)null;
+            Image slot = SmithSlot(panel, "Socket " + hole, gem.Filled ? GemIcon(gem, gear.Locked) : null, x, y, cell, onTap);
             if (!gem.Filled)
             {
                 const float mark = GemUi.Inlay.Mark;
                 Image m = UiKit.Img(slot.transform, "Mark", open ? GemUi.HoleOpen : GemUi.HoleShut, (cell - mark) / 2, (cell - mark) / 2, mark, mark);
                 m.raycastTarget = false;
             }
-            if (next) Focus(panel, x, y, cell);
+            if (focus) Focus(panel, x, y, cell);
             string name = gem.Filled ? GemSpec.KindName(gem.Kind) : open ? SmithSpec.Gem.HoleEmpty : SmithSpec.Gem.HoleShut;
             Color ink = gem.Filled ? Ink : open ? TextInk : Muted;
             float ty = y + cell + GemUi.Inlay.LabelGap;
@@ -160,62 +189,25 @@ namespace Games.UI.Screens
                     ty + GemUi.Inlay.NameH, colW, GemUi.Inlay.NameH).raycastTarget = false;
         }
 
-        /// <summary>Chạm viên đã khảm: bảng chi tiết viên đá với nút Tháo (hỏi lại, nói rõ số Kim và đá tháo ra bị khoá).</summary>
+        /// <summary>Khảm: chạm viên đã khảm hiện bảng chi tiết viên đá (không nút: gỡ ở cửa sổ Gỡ bảo thạch).</summary>
         void SocketInfo(int hole)
         {
             SmithBench b = _smith;
             if (b?.Main == null) return;
             GemSocket gem = GemSpec.At(b.Main.Item, hole);
-            if (!gem.Filled) return;
-            var buttons = new List<(string, Action)> { (SmithSpec.Gem.Remove, () => AskUnsocket(hole)) };
-            SmithInfo(GemSpec.StackOf(gem, b.Main.Item.Locked), buttons);
-        }
-
-        void AskUnsocket(int hole)
-        {
-            Host.ClosePopupNamed(ItemInfoWindow.PopupName);
-            SmithBench b = _smith;
-            if (b?.Main == null || _smithRoot == null) return;
-            GemSocket gem = GemSpec.At(b.Main.Item, hole);
-            if (!gem.Filled) return;
-            long kim = GemSpec.UnsocketKim(gem.Level);
-            string ask = SmithSpec.Gem.RemoveAsk(Items.Get(GemSpec.ItemOf(gem.Kind))?.name ?? GemSpec.KindName(gem.Kind), gem.Level, kim);
-            UiKit.Ask(_smithRoot, ask, () => ConfirmUnsocket(hole, gem, kim), null, ItemActionSpec.ConfirmYes, ItemActionSpec.ConfirmNo);
+            if (gem.Filled) SmithInfo(GemSpec.StackOf(gem, b.Main.Item.Locked), null);
         }
 
         /// <summary>
-        /// Bấm đồng ý ở hộp hỏi Tháo: admin đổi giá (GemRules mới) hay viên trong lỗ đã khác trong lúc hộp mở thì hỏi lại với giá mới,
-        /// không gửi theo giá người chơi chưa thấy.
+        /// Bắt đầu của Gỡ bảo thạch: hỏi lại trước khi trừ Kim, nói rõ viên nào, số Kim của báo giá đang hiện và đá gỡ ra bị khoá. Đồng ý thì gửi
+        /// (<see cref="SmithSend"/> kiểm lại báo giá: giá đổi trong lúc hộp mở thì nút đã tắt, không gửi).
         /// </summary>
-        void ConfirmUnsocket(int hole, GemSocket asked, long kim)
+        void AskUnsocket()
         {
-            GemSocket now = _smith?.Main != null ? GemSpec.At(_smith.Main.Item, hole) : GemSocket.Empty;
-            if (!now.Filled) return;
-            if (now.Kind != asked.Kind || now.Level != asked.Level || GemSpec.UnsocketKim(now.Level) != kim)
-            {
-                AskUnsocket(hole);
-                return;
-            }
-            SendUnsocket(hole);
-        }
-
-        void SendUnsocket(int hole)
-        {
-            SmithRequest q = _smith?.UnsocketRequest(hole);
-            if (q == null || _smithBusy != null) return;
-            // Còn yêu cầu chờ (hỏi giá Khảm, vd hỏi lại sau GemRules mới): lời từ chối của nó sẽ bị tính là của lần Tháo. Chưa gửi, báo để bấm lại.
-            if (_smithService?.Pending > 0)
-            {
-                HudToast(SmithSpec.Gem.WaitQuote);
-                return;
-            }
-            if (_smithService == null) { HudToast(RemoteWorldSource.NotConnected); return; }
-            // Như Bắt đầu: hộp bận tới khi có kết quả hay lời từ chối, để lời từ chối Tháo không bị tính là của một lần hỏi giá.
-            _smithBusy = UiKit.Loading(CurrentRoot, SmithSpec.Gem.UnsocketBusy);
-            _smithBusy.CloseAfter = 0; // chờ tới khi có trả lời hay mất kết nối, như Bắt đầu của việc bảo thạch
-            if (_smithService.Send(q)) return;
-            SmithIdle();
-            HudToast(RemoteWorldSource.Lost);
+            GemSocket gem = _smith.ChosenGem;
+            string name = Items.Get(GemSpec.ItemOf(gem.Kind))?.name ?? GemSpec.KindName(gem.Kind);
+            string ask = SmithSpec.Gem.RemoveAsk(name, gem.Level, (long)_smith.SeenPrice.Kim);
+            UiKit.Ask(CurrentRoot, ask, SmithSend, null, ItemActionSpec.ConfirmYes, ItemActionSpec.ConfirmNo);
         }
 
         /// <summary>

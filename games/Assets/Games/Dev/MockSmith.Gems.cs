@@ -168,7 +168,7 @@ namespace Games.Dev
             return null;
         }
 
-        /// <summary>Tháo một viên: tốn Kim theo cấp đá, viên tháo ra về túi và bị khoá giao dịch.</summary>
+        /// <summary>Gỡ (Tháo) một viên: tốn Kim theo cấp đá, viên tháo ra về túi và bị khoá giao dịch.</summary>
         string Unsocket(SmithRequest q)
         {
             ItemStack gear = Open(q.Item);
@@ -179,17 +179,20 @@ namespace Games.Dev
             long kim = GemSpec.UnsocketKim(g.Level);
             if (!q.Start)
             {
-                string text = $"Tháo {GemName(g)} ở lỗ {q.Hole + 1}\nCần: {kim} Kim";
+                string text = $"Gỡ {GemName(g)} ở lỗ {q.Hole + 1}\nĐá gỡ ra bị khoá giao dịch\nCần: {kim} Kim";
                 Quoted?.Invoke(new SmithQuote { Seq = q.Seq, Job = q.Job, Ready = _s.Money.Kim >= kim, Text = text, Rate = 100, Kim = (ulong)kim });
                 return null;
             }
             if (_s.Money.Kim < kim) return "Không đủ Kim để thực hiện";
             ItemStack back = GemSpec.StackOf(g, true);
-            if (GiveGem(back) < 0) return BagFull;
+            int got = GiveGem(back);
+            if (got < 0) return BagFull;
             _s.Money.Kim -= kim;
             gear.Gems[q.Hole] = GemSocket.Empty;
-            var r = new SmithResult { Job = q.Job, Success = true, Text = $"Tháo thành công! Nhận lại {GemName(g)} (khoá giao dịch), trừ {kim} Kim" };
+            var r = new SmithResult { Job = q.Job, Success = true, Text = $"Gỡ thành công! Nhận lại {GemName(g)} (khoá giao dịch), trừ {kim} Kim" };
             r.Items.Add(Row(q.Item, gear));
+            r.Items.Add(Row(got, _s.Items.Bag[got])); // như server: viên nhận lại theo sau món
+
             Finished?.Invoke(r);
             return null;
         }

@@ -8997,6 +8997,8 @@ label = "Đục lỗ"
 [[npc.menu.menu]]
 label = "Khảm bảo thạch"
 [[npc.menu.menu]]
+label = "Gỡ bảo thạch"
+[[npc.menu.menu]]
 label = "Nâng sao"
 [[npc.menu.menu]]
 label = "Chế Tạo Bảo Thạch"

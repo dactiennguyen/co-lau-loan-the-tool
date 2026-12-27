@@ -1917,6 +1917,7 @@
       "sockets_full": "Các lỗ của trang bị đã khảm đầy",
       "gem_same_kind": "Trang bị đã khảm bảo thạch loại này",
       "gear_first": "Cần đặt trang bị trước",
+      "no_gems": "Trang bị chưa khảm bảo thạch nào",
       "fuse_same_gem": "Cần các viên cùng loại, cùng cấp",
       "gem_max_level": "Bảo thạch đã đạt cấp tối đa (cấp {max})",
       "transmute_gems": "Không thể chuyển.\nTrang bị +0 đã đục lỗ hoặc nâng sao không làm nguồn, cũng không làm đích chuyển hoá được."
@@ -1938,8 +1939,8 @@
       "star_up_fail": "|1|Nâng sao thất bại",
       "inlay_ok": "|2|Khảm thành công",
       "inlay_fail": "|1|Khảm thất bại",
-      "unsocket_ok": "|2|Tháo bảo thạch thành công",
-      "unsocket_fail": "|1|Tháo bảo thạch thất bại",
+      "unsocket_ok": "|2|Gỡ bảo thạch thành công",
+      "unsocket_fail": "|1|Gỡ bảo thạch thất bại",
       "gem_craft_ok": "|2|Chế tạo thành công",
       "gem_craft_fail": "|1|Chế tạo thất bại",
       "gem_fuse_ok": "|2|Dung hợp thành công",
@@ -1953,6 +1954,7 @@
       "socket": "Đục lỗ",
       "star_up": "Nâng sao",
       "inlay": "Khảm",
+      "unsocket": "Gỡ",
       "gem_craft": "Chế tạo",
       "gem_fuse": "Dung hợp"
     },
@@ -1991,6 +1993,8 @@
       "star_up_prompt": "Nâng sao: 1 trang bị và Đá Tăng Sao\nTối đa {max} sao",
       "inlay": "Khảm bảo thạch",
       "inlay_prompt": "Khảm: 1 trang bị đã đục lỗ và 1 bảo thạch\nKhảm vào lỗ trống đầu tiên, khảm xong trang bị bị khoá giao dịch",
+      "unsocket": "Gỡ bảo thạch",
+      "unsocket_prompt": "Gỡ: 1 trang bị đã khảm bảo thạch\nChạm viên đá muốn gỡ, phí Kim theo cấp đá\nĐá gỡ ra bị khoá giao dịch",
       "gem_craft": "Chế Tạo Bảo Thạch",
       "gem_craft_prompt": "Chế tạo: dùng Huyết Thạch và Kim Thạch trong hành trang\nChọn cấp bảo thạch, loại đá ra theo tỉ lệ",
       "gem_fuse": "Dung hợp bảo thạch",
@@ -2001,8 +2005,8 @@
       "hole_shut": "Chưa đục",
       "level": "Cấp {level}",
       "inlay": "Khảm",
-      "remove": "Tháo",
-      "remove_ask": "Tháo {gem} cấp {level} ra khỏi trang bị?\nPhí tháo: {kim} Kim. Bảo thạch tháo ra sẽ bị khoá giao dịch.",
+      "remove": "Gỡ",
+      "remove_ask": "Gỡ {gem} cấp {level} ra khỏi trang bị?\nPhí gỡ: {kim} Kim. Bảo thạch gỡ ra sẽ bị khoá giao dịch.",
       "craft": "Chế tạo",
       "craft_level": "Cấp bảo thạch",
       "craft_use": "Nguyên liệu",
@@ -2014,9 +2018,7 @@
       "lost_warning": "Đá và sao trên món có thể mất.",
       "lost_ask": "Món đặt vào đã khảm bảo thạch hoặc nâng sao.\nĐá và sao trên món có thể mất. Vẫn tiếp tục?",
       "price_changed": "Giá vừa thay đổi, xem lại giá mới rồi bấm lại",
-      "late_result": "Lần làm trước đã có kết quả: {text}",
-      "wait_quote": "Đang chờ máy chủ báo giá, bấm Tháo lại sau giây lát",
-      "unsocket_busy": "Đang tháo bảo thạch..."
+      "late_result": "Lần làm trước đã có kết quả: {text}"
     }
   },
   "snow": {

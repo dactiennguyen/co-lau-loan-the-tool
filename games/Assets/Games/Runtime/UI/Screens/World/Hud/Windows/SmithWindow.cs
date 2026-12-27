@@ -542,6 +542,8 @@ namespace Games.UI.Screens
                 if (_smith.AsksWhenEmpty) SendAsk(); // không được thì giữ lời đang có, không báo
                 return;
             }
+            // Gỡ bảo thạch chưa chọn viên (vừa gỡ xong): không có gì để hỏi, giữ lời kết quả (hỏi với lỗ trống thì server trả lời lỗi đè lên).
+            if (_smith.IsUnsocket && !_smith.ChosenGem.Filled) return;
             if (SendAsk()) return;
             _smith.SkipAfterResult();
             HudToast(RemoteWorldSource.Lost);
@@ -580,6 +582,12 @@ namespace Games.UI.Screens
             if (_smith.EatsGems)
             {
                 UiKit.Ask(CurrentRoot, SmithSpec.Gem.LostAsk, SmithSend, null, ItemActionSpec.ConfirmYes, ItemActionSpec.ConfirmNo);
+                return;
+            }
+            // Gỡ bảo thạch tốn Kim: hỏi lại như nút Tháo trước đây.
+            if (_smith.IsUnsocket)
+            {
+                AskUnsocket();
                 return;
             }
             SmithSend();
