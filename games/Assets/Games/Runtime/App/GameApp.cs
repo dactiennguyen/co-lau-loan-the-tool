@@ -532,7 +532,8 @@ namespace Games
             if (!focused) return;
             Services?.Network?.CheckAlive();
             // Người chơi có thể vừa gỡ (hay cài) app trong danh sách App nguy hiểm: quét lại, hộp cảnh báo ở màn Đăng nhập theo kết quả mới.
-            Services?.Packages?.Rescan();
+            // Server chỉ xét lúc đăng nhập và vào game, nên trong map, trong trận thì không quét (tới 1000 lần hỏi máy mỗi lần quay lại).
+            if (Screens.Current is not (WorldScreen or BattleScreen)) Services?.Packages?.Rescan();
         }
 
         /// <summary>Ba bước của một lần tự nối lại trên app này (<see cref="IReconnectSteps"/>).</summary>

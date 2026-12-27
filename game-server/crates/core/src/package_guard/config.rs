@@ -238,6 +238,9 @@ pub(crate) fn problems(cat: &Catalog, out: &mut Vec<String>) {
             if name.chars().count() > NAME_MAX || name.chars().any(char::is_control) {
                 out.push(format!("{at}: tên nhóm tối đa {NAME_MAX} ký tự, một dòng"));
             }
+            if !name.is_empty() && groups[..i].iter().any(|o| o.name.trim() == name) {
+                out.push(format!("{at}: tên nhóm \"{name}\" trùng"));
+            }
             let message = message_of(&g.message);
             if message.is_empty() {
                 out.push(format!("{at}: cần lời nhắn"));

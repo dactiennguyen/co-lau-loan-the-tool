@@ -19,6 +19,10 @@ use crate::items::{self, Grant};
 use crate::model::{BagItem, Gems, Player, HOLES_MAX, STARS_MAX};
 use crate::wallet::Currency;
 
+/// Ô búa / Đá Tăng Sao của cửa sổ Đục lỗ, Nâng sao trong app (`SmithSpec.GearStepSlots`, mỗi ô một cái). Phải đặt vào ô mới
+/// làm được, nên một bước cần nhiều hơn số ô thì không bao giờ làm được.
+pub const GEAR_STEP_SLOTS: u16 = 12;
+
 /// Mười loại bảo thạch; số là mã loại trên món và trong gói tin (`GemKind` của app), theo thứ tự của poster.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub enum GemKind {
@@ -345,14 +349,24 @@ pub(super) fn gem_rule_problems(g: &GemRules, out: &mut Vec<String>) {
     {
         out.push("smith: gem.holes.item chỉ được là Búa Đục Lỗ hay Búa Đục Lỗ Đặc Biệt".into());
     }
-    if g.holes.iter().any(|h| h.count == 0) {
-        out.push("smith: gem.holes cần count từ 1".into());
+    if g.holes
+        .iter()
+        .any(|h| !(1..=GEAR_STEP_SLOTS).contains(&h.count))
+    {
+        out.push(format!(
+            "smith: gem.holes cần count 1–{GEAR_STEP_SLOTS} (ô búa của client)"
+        ));
     }
     if g.stars.is_empty() || g.stars.len() > STARS_MAX as usize {
         out.push(format!("smith: gem.stars cần 1–{STARS_MAX} dòng"));
     }
-    if g.stars.iter().any(|s| s.count == 0 || s.pct > 100) {
-        out.push("smith: gem.stars cần count từ 1, pct 0–100".into());
+    if g.stars
+        .iter()
+        .any(|s| !(1..=GEAR_STEP_SLOTS).contains(&s.count) || s.pct > 100)
+    {
+        out.push(format!(
+            "smith: gem.stars cần count 1–{GEAR_STEP_SLOTS} (ô đá của client), pct 0–100"
+        ));
     }
     if g.fuse_rates.iter().any(|&r| !(1..=100).contains(&r)) {
         out.push("smith: gem.fuse_rates cần 1–100".into());
@@ -827,7 +841,14 @@ fn plan_unsocket(cat: &Catalog, p: &Player, r: &GemRequest) -> Result<Plan, Game
         fee: 0,
         kim,
         rate: 100,
-        preview: vec![locked_after(&item, after), gem],
+        // Gỡ không khoá trang bị (Work::Unsocket): xem trước giữ khoá của món như lúc này.
+        preview: vec![
+            Grant {
+                gems: after,
+                ..Grant::of_bag(&item, 1)
+            },
+            gem,
+        ],
         work: Work::Unsocket { item, hole, gem },
     })
 }

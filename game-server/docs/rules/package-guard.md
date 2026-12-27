@@ -65,7 +65,7 @@ Gói thêm, không tăng giao thức. Vector byte: `tests/vectors/protocol.txt` 
 | Gói | Bố cục | Luật |
 |---|---|---|
 | S2C 360 PackageCheck | `u8 n, n × (str lời nhắn, u8 cho vào game, u8 m, m × str gói)` | Gửi trong nhánh Hello ngay sau Welcome (và RegisterGuard), **trước** LoginNotice, cho mọi kết nối kể cả nối lại, khi `enabled` và nền tảng máy (máy trong Hello: 1 Android, 2 iOS) có nhóm có gói. Lời nhắn đã bỏ khoảng trắng hai đầu. Client cũ bỏ qua; client không gửi máy trong Hello thì không được mời |
-| C2S 360 PackageReport | `u8 n (≤ 64), n × str gói` | Chỉ gói trong PackageCheck mà máy có; n = 0: máy sạch. Gửi mỗi lần quét: lúc nhận PackageCheck và mỗi lần app quay lại (có focus). Dùng được trước khi đăng nhập. Báo cáo nào cũng thay danh sách của kết nối; quá 20 báo cáo (`REPORTS_PER_CONN`) thì không ghi `package_hits` lúc nhận nữa (đăng nhập, vào game vẫn ghi). Server không trả lời. Chưa được mời: bỏ im lặng. Quá 20 báo cáo mỗi kết nối: bỏ im lặng. Quá 64 gói hay sai bố cục: Error rồi đóng kết nối |
+| C2S 360 PackageReport | `u8 n (≤ 64), n × str gói` | Chỉ gói trong PackageCheck mà máy có; n = 0: máy sạch. Gửi mỗi lần quét: lúc nhận PackageCheck và mỗi lần app quay lại (có focus) khi chưa vào map (trong map, trong trận không quét). Dùng được trước khi đăng nhập. Báo cáo nào cũng thay danh sách của kết nối; quá 20 báo cáo (`REPORTS_PER_CONN`) thì không ghi `package_hits` lúc nhận nữa (đăng nhập, vào game vẫn ghi). Server không trả lời. Chưa được mời: bỏ im lặng. Quá 64 gói hay sai bố cục: Error rồi đóng kết nối |
 
 Server so báo cáo với cấu hình **lúc dùng** (lúc nhận báo cáo, lúc đăng nhập, lúc vào game), không phải lúc gửi PackageCheck: gói
 không thuộc nhóm nào bị bỏ; quản trị viên đổi nhóm sang chặn thì lần đăng nhập, vào game sau bị chặn.
@@ -91,7 +91,7 @@ Client không gửi báo cáo (bản cũ, bản sửa) thì server không biết
   - Mọi nhóm khớp cho vào: nút OK; bấm xong thì hiện Thông báo. Cùng cảnh báo đã bấm OK thì quét lại không hiện nữa.
   - Có nhóm chặn: thêm dòng "Gỡ ứng dụng rồi quay lại game để tiếp tục.", không nút, Enter/Esc không đóng; bấm Đăng nhập (phím Enter)
     chỉ hiện lại hộp.
-- App quay lại (`GameApp.OnApplicationFocus`): quét lại và gửi lại. Gỡ hết app chặn thì hộp tự đóng (còn app cho vào thì đổi sang hộp
+- App quay lại (`GameApp.OnApplicationFocus`) khi chưa vào map: quét lại và gửi lại. Trong map, trong trận không quét (server chỉ xét lúc đăng nhập, vào game). Gỡ hết app chặn thì hộp tự đóng (còn app cho vào thì đổi sang hộp
   có nút OK); cài thêm app chặn thì hộp chặn hiện.
 - Editor, nền tảng khác Android, iOS: không có gói nào. Chế độ Offline: không có.
 

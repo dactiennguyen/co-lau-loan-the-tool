@@ -1,7 +1,7 @@
 // Bảo thạch (gems.ts): mặc định khớp server, lỗi như server, đổi số cấp, chữ hiện trên món. Chạy: `npm test`.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { GEM_DEFAULT, gemDefault, gemKindOf, gemOf, gemProblems, gemShortName, holeList, holesText, isGemItem, setMaxLevel, starPercent, starsText } from './gems.ts'
+import { GEM_DEFAULT, GEM_LIMITS, gemDefault, gemKindOf, gemOf, gemProblems, gemShortName, holeList, holesText, isGemItem, setMaxLevel, starPercent, starsText } from './gems.ts'
 
 test('mặc định hợp lệ, đúng số của world.toml', () => {
   assert.deepEqual(gemProblems(GEM_DEFAULT), [])
@@ -56,10 +56,20 @@ test('lỗi như server, cùng câu, cùng thứ tự', () => {
     'smith: gem.craft cần blood, gold từ 1',
     'smith: gem.craft_weights cần 10 số, không được toàn 0',
     'smith: gem.holes cần 1–6 dòng',
-    'smith: gem.stars cần count từ 1, pct 0–100',
+    'smith: gem.stars cần count 1–12 (ô đá của client), pct 0–100',
     'smith: gem.fuse_rates cần 1–100',
     'smith: gem phí, Kim tối đa 1000000000',
   ])
+})
+
+test('số búa / Đá Tăng Sao một bước tối đa bằng số ô của app (12)', () => {
+  const g = gemDefault()
+  g.holes[0].count = GEM_LIMITS.stepCountMax
+  g.stars[0].count = GEM_LIMITS.stepCountMax
+  assert.deepEqual(gemProblems(g), [])
+  g.holes[0].count = 13
+  g.stars[0].count = 13
+  assert.deepEqual(gemProblems(g), ['smith: gem.holes cần count 1–12 (ô búa của client)', 'smith: gem.stars cần count 1–12 (ô đá của client), pct 0–100'])
 })
 
 test('bảo thạch rời 900–909', () => {

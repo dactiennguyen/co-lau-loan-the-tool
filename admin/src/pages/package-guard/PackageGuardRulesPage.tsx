@@ -119,6 +119,7 @@ function PackagesInput({
 function GroupCard({
   platform,
   g,
+  before,
   index,
   count,
   onChange,
@@ -127,13 +128,15 @@ function GroupCard({
 }: {
   platform: GuardPlatform
   g: PackageGroup
+  /** Các nhóm đứng trước (báo tên trùng). */
+  before: PackageGroup[]
   index: number
   count: number
   onChange: (fn: (g: PackageGroup) => void) => void
   onMove: (to: number) => void
   onRemove: () => void
 }) {
-  const nameWhy = groupNameError(g)
+  const nameWhy = groupNameError(g, before)
   const messageWhy = groupMessageError(g)
   const packageWhy = groupPackageErrors(platform, g)
   const unknown = platform === 'ios' ? unknownSchemes(g) : []
@@ -299,6 +302,7 @@ function PlatformGroups({ platform, groups, set }: { platform: GuardPlatform; gr
           key={i}
           platform={platform}
           g={g}
+          before={groups.slice(0, i)}
           index={i}
           count={groups.length}
           onChange={(fn) => set((d) => fn(d[platform][i]))}

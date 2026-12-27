@@ -145,11 +145,12 @@ export function parsePackages(platform: GuardPlatform, text: string): string[] {
     .filter(Boolean)
 }
 
-/** Lỗi của tên nhóm, hay `undefined`. */
-export function groupNameError(g: PackageGroup): string | undefined {
+/** Lỗi của tên nhóm, hay `undefined`. `before`: các nhóm đứng trước cùng nền tảng (tên trùng thì báo, như server). */
+export function groupNameError(g: PackageGroup, before: PackageGroup[] = []): string | undefined {
   const name = g.name.trim()
   if (!name) return 'cần tên nhóm'
   if (chars(name) > PG_NAME_MAX || CONTROL.test(name)) return `tên nhóm tối đa ${PG_NAME_MAX} ký tự, một dòng`
+  if (before.some((o) => o.name.trim() === name)) return `tên nhóm "${name}" trùng`
   return undefined
 }
 
@@ -175,8 +176,8 @@ export function groupPackageErrors(platform: GuardPlatform, g: PackageGroup): st
 }
 
 /** Mọi lỗi của một nhóm (không kèm tiền tố). */
-export function groupErrors(platform: GuardPlatform, g: PackageGroup): string[] {
-  return [groupNameError(g), groupMessageError(g), ...groupPackageErrors(platform, g)].filter((x): x is string => !!x)
+export function groupErrors(platform: GuardPlatform, g: PackageGroup, before: PackageGroup[] = []): string[] {
+  return [groupNameError(g, before), groupMessageError(g), ...groupPackageErrors(platform, g)].filter((x): x is string => !!x)
 }
 
 /** Gói iOS hợp lệ nhưng bản game chưa khai (`IOS_SCHEMES`): iOS luôn trả lời "không có". Chỉ cảnh báo, vẫn lưu được. */
@@ -208,7 +209,7 @@ export function platformListErrors(groups: PackageGroup[]): string[] {
 /** Số lỗi của một nền tảng (con số cạnh tên thẻ Android / iOS). */
 export function platformErrorCount(r: PackageGuardRules, platform: GuardPlatform): number {
   const groups = r[platform]
-  return platformListErrors(groups).length + groups.reduce((n, g) => n + groupErrors(platform, g).length, 0)
+  return platformListErrors(groups).length + groups.reduce((n, g, i) => n + groupErrors(platform, g, groups.slice(0, i)).length, 0)
 }
 
 /** Danh sách lỗi như `problems` của server (dữ liệu mẫu, và để biết trước khi lưu). */
@@ -218,7 +219,7 @@ export function packageGuardProblems(r: PackageGuardRules): string[] {
     const groups = r[platform]
     for (const e of platformListErrors(groups)) out.push(`package_guard.${platform}: ${e}`)
     groups.forEach((g, i) => {
-      for (const e of groupErrors(platform, g)) out.push(`package_guard.${platform}[${i + 1}]: ${e}`)
+      for (const e of groupErrors(platform, g, groups.slice(0, i))) out.push(`package_guard.${platform}[${i + 1}]: ${e}`)
     })
   }
   return out

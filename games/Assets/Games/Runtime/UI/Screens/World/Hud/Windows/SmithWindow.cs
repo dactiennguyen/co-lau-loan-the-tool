@@ -597,7 +597,14 @@ namespace Games.UI.Screens
         void SmithSend()
         {
             // Hộp hỏi đang mở thì túi, báo giá có thể đã đổi: kiểm lại.
-            if (_smith == null || _smithBusy != null || _batch != null || _smithService == null || _smith.StartCheck() != SmithError.None) return;
+            if (_smith == null || _smithBusy != null || _batch != null || _smithService == null) return;
+            // Báo giá mới tới khi hộp đang mở (admin đổi giá, túi đổi) làm nút tắt: báo như bấm Bắt đầu, đừng đóng hộp im lặng.
+            SmithError check = _smith.StartCheck();
+            if (check != SmithError.None)
+            {
+                if (check != SmithError.NothingPlaced) HudToast(SmithErrorText.Of(check));
+                return;
+            }
             _smithBusy = UiKit.Loading(CurrentRoot, _smith.BusyText);
             // Việc bảo thạch: chờ tới khi có trả lời hay mất kết nối (RemoteSmith không cho SmithGem quá hạn), không tự đóng rồi nhận kết quả trễ.
             _smithBusy.CloseAfter = _smith.IsGemJob ? 0 : BenchBusySpec.Timeout;

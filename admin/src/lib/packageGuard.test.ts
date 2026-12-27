@@ -71,6 +71,8 @@ test('tên nhóm: bắt buộc, tối đa 40 ký tự, một dòng', () => {
   assert.ok(groupNameError(g('   ', 'x')))
   assert.ok(groupNameError(g('a'.repeat(PG_NAME_MAX + 1), 'x')))
   assert.ok(groupNameError(g('a\nb', 'x')))
+  assert.equal(groupNameError(g(' Hack ', 'x'), [g('Hack', 'y')]), 'tên nhóm "Hack" trùng')
+  assert.equal(groupNameError(g('Hack', 'x'), [g('Khác', 'y')]), undefined)
 })
 
 test('lời nhắn: bắt buộc, tối đa 200 ký tự, 6 dòng, không ký tự điều khiển', () => {

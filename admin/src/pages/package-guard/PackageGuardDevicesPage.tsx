@@ -89,8 +89,9 @@ const COLUMNS: TableColumnsType<PackageHit> = [
     key: 'groups',
     render: (_, r) => (
       <Space orientation="vertical" size={6}>
-        {r.groups.map((g) => (
-          <GroupHit key={g.name} g={g} />
+        {r.groups.map((g, i) => (
+          // Tên nhóm có thể trùng ở dòng ghi trước khi server chặn tên trùng: khoá theo vị trí.
+          <GroupHit key={i} g={g} />
         ))}
       </Space>
     ),

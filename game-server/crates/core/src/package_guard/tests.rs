@@ -181,10 +181,27 @@ fn limits() {
     assert_eq!(out.len(), 9, "{out:?}");
     let many = PackageGuardRules {
         enabled: true,
-        android: vec![group("A", true, "x", &[]); GROUPS_MAX + 1],
+        android: (0..=GROUPS_MAX)
+            .map(|i| group(&format!("G{i}"), true, "x", &[]))
+            .collect(),
         ios: vec![],
     };
     assert_eq!(problems_of(many).len(), 1);
+    // Tên nhóm trùng trong một nền tảng (so sau khi bỏ khoảng trắng); khác nền tảng thì được.
+    let twins = PackageGuardRules {
+        enabled: true,
+        android: vec![
+            group("Hack", true, "x", &[]),
+            group(" Hack ", true, "y", &[]),
+        ],
+        ios: vec![group("Hack", true, "x", &[])],
+    };
+    let out = problems_of(twins);
+    assert_eq!(
+        out,
+        ["package_guard.android[2]: tên nhóm \"Hack\" trùng"],
+        "{out:?}"
+    );
     let packages: Vec<String> = (0..=PACKAGES_MAX).map(|i| format!("com.a.p{i}")).collect();
     let refs: Vec<&str> = packages.iter().map(String::as_str).collect();
     let big = PackageGuardRules {

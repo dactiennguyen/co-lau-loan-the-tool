@@ -269,7 +269,7 @@ function HolesCard({ g, set, names }: { g: GemRules; set: SetGem; names: ReturnT
               title: 'Số búa',
               width: 100,
               render: (_, h, i) => (
-                <IntInput size="small" aria-label={`Lỗ ${i + 1}: số búa`} min={1} max={65535} width={80} value={h.count} onChange={(v) => set((d) => void (d.holes[i].count = v))} />
+                <IntInput size="small" aria-label={`Lỗ ${i + 1}: số búa`} min={1} max={GEM_LIMITS.stepCountMax} width={80} value={h.count} onChange={(v) => set((d) => void (d.holes[i].count = v))} />
               ),
             },
             {
@@ -375,7 +375,7 @@ function StarsCard({ g, set }: { g: GemRules; set: SetGem }) {
             {
               title: 'Đá Tăng Sao',
               render: (_, st, i) => (
-                <IntInput size="small" aria-label={`Sao ${i + 1}: Đá Tăng Sao`} min={1} max={65535} width={90} value={st.count} onChange={(v) => set((d) => void (d.stars[i].count = v))} />
+                <IntInput size="small" aria-label={`Sao ${i + 1}: Đá Tăng Sao`} min={1} max={GEM_LIMITS.stepCountMax} width={90} value={st.count} onChange={(v) => set((d) => void (d.stars[i].count = v))} />
               ),
             },
             {

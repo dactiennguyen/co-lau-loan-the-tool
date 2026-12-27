@@ -737,6 +737,19 @@ fn bad_gem_rules_are_reported() {
     let mut out = Vec::new();
     gem_rule_problems(&GemRules::default(), &mut out);
     assert!(out.is_empty(), "{out:?}");
+    // Một bước cần nhiều búa / Đá Tăng Sao hơn số ô của app thì không đặt đủ được.
+    let mut big = GemRules::default();
+    big.holes[0].count = GEAR_STEP_SLOTS;
+    big.stars[0].count = GEAR_STEP_SLOTS;
+    gem_rule_problems(&big, &mut out);
+    assert!(out.is_empty(), "{out:?}");
+    big.holes[0].count = GEAR_STEP_SLOTS + 1;
+    big.stars[0].count = GEAR_STEP_SLOTS + 1;
+    gem_rule_problems(&big, &mut out);
+    assert_eq!(out.len(), 2, "{out:?}");
+    assert!(out[0].contains("gem.holes cần count 1–12"), "{out:?}");
+    assert!(out[1].contains("gem.stars cần count 1–12"), "{out:?}");
+    out.clear();
     let bad = GemRules {
         max_level: 7,
         craft_weights: vec![0; GEM_KINDS],

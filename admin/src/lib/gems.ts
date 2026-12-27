@@ -16,12 +16,16 @@ export const GEM_KINDS = [
   { id: 10, name: 'Chính Xác', stat: 'Chính xác' },
 ] as const
 
-/** Giới hạn của server: `GEM_KINDS`, `GEM_LEVEL_LIMIT` (4 bit), `HOLES_MAX`, `STARS_MAX`, `FEE_MAX`, chỉ số đá tối đa. */
+/**
+ * Giới hạn của server: `GEM_KINDS`, `GEM_LEVEL_LIMIT` (4 bit), `HOLES_MAX`, `STARS_MAX`, `GEAR_STEP_SLOTS` (số búa / Đá Tăng Sao
+ * một bước: app có 12 ô, phải đặt vào ô mới làm được), `FEE_MAX`, chỉ số đá tối đa.
+ */
 export const GEM_LIMITS = {
   kinds: 10,
   levelMax: 15,
   holesMax: 6,
   starsMax: 10,
+  stepCountMax: 12,
   feeMax: 1_000_000_000,
   statMax: 100_000,
 } as const
@@ -111,11 +115,13 @@ export function gemProblems(g: GemRules): string[] {
   if (g.craft_weights.length !== L.kinds || g.craft_weights.every((w) => w === 0))
     out.push(`smith: gem.craft_weights cần ${L.kinds} số, không được toàn 0`)
   if (g.holes.length === 0 || g.holes.length > L.holesMax) out.push(`smith: gem.holes cần 1–${L.holesMax} dòng`)
-  if (g.holes.some((h) => h.count === 0)) out.push('smith: gem.holes cần count từ 1')
+  if (g.holes.some((h) => h.count < 1 || h.count > L.stepCountMax))
+    out.push(`smith: gem.holes cần count 1–${L.stepCountMax} (ô búa của client)`)
   if (g.holes.some((h) => h.item !== g.items.hammer && h.item !== g.items.hammer_top))
     out.push('smith: gem.holes.item chỉ được là Búa Đục Lỗ hay Búa Đục Lỗ Đặc Biệt')
   if (g.stars.length === 0 || g.stars.length > L.starsMax) out.push(`smith: gem.stars cần 1–${L.starsMax} dòng`)
-  if (g.stars.some((s) => s.count === 0 || s.pct > 100)) out.push('smith: gem.stars cần count từ 1, pct 0–100')
+  if (g.stars.some((s) => s.count < 1 || s.count > L.stepCountMax || s.pct > 100))
+    out.push(`smith: gem.stars cần count 1–${L.stepCountMax} (ô đá của client), pct 0–100`)
   if (g.fuse_rates.some((r) => r < 1 || r > 100)) out.push('smith: gem.fuse_rates cần 1–100')
   const fees = [...g.craft.map((c) => c.fee), ...g.holes.map((h) => h.fee), ...g.stars.map((s) => s.fee), ...g.inlay_fee, ...g.unsocket_kim]
   if (fees.some((f) => f > L.feeMax)) out.push(`smith: gem phí, Kim tối đa ${L.feeMax}`)

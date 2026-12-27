@@ -35,7 +35,10 @@ pub(crate) async fn invite<W: AsyncWrite + Unpin>(
     shared: &Shared,
     conn: &mut Conn,
 ) -> SessionResult {
-    conn.packages = State::default();
+    // Hello lặp lại trên cùng kết nối chỉ mời lại; giữ số báo cáo và lần ghi gần nhất, kẻo Hello → báo cáo → Hello… vượt
+    // `REPORTS_PER_CONN` và ghi `package_hits` liên tục.
+    conn.packages.invited = false;
+    conn.packages.found.clear();
     let groups = shared.cat().package_guard.check(platform(conn));
     let Some(groups) = groups else {
         return Ok(());
