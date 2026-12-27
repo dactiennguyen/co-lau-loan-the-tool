@@ -207,6 +207,7 @@ Server đã làm (25/12, nhánh bao-thach):
 
 NPC 161 (Pháp sư) trong world.toml thêm mục "Bảo thạch" và 5 mục con, chữ khớp `ServerTextSpec` của app ("Bảo thạch",
 "Đục lỗ", "Khảm bảo thạch", "Nâng sao", "Chế Tạo Bảo Thạch", "Dung hợp bảo thạch"). Mục này lên cùng gói tin.
+27/12: thêm "Gỡ bảo thạch" sau "Khảm bảo thạch"; "Nâng sao" dời sang mục "Nâng cấp" (sau "Nâng cấp [Cẩn thận]") theo chủ game.
 
 ## 5. Luật trong server
 

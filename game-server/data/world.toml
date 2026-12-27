@@ -8943,6 +8943,9 @@ label = "Nâng cấp"
 label = "Nâng cấp [Thường]"
 [[npc.menu.menu]]
 label = "Nâng cấp [Cẩn thận]"
+# Nâng sao của Bảo thạch (docs/rules/smith.md#bảo-thạch) đặt ở Nâng cấp cho đồng bộ (chủ game 27/12).
+[[npc.menu.menu]]
+label = "Nâng sao"
 [[npc.menu.menu]]
 label = "Chuyển hoá trang bị"
 [[npc.menu]]
@@ -8998,8 +9001,6 @@ label = "Đục lỗ"
 label = "Khảm bảo thạch"
 [[npc.menu.menu]]
 label = "Gỡ bảo thạch"
-[[npc.menu.menu]]
-label = "Nâng sao"
 [[npc.menu.menu]]
 label = "Chế Tạo Bảo Thạch"
 [[npc.menu.menu]]

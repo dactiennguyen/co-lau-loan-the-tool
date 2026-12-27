@@ -681,13 +681,16 @@ namespace Games.Tests
             Assert.AreEqual(SmithMode.CharmMerge, SmithMenu.ModeOf("Ghép bùa"));
             Assert.AreEqual(6, SmithNpcMenu.Root.Count); // Nâng cấp, Luyện đá, Ghép bùa, Tách đá, Bảo thạch, Chế tạo
             IReadOnlyList<NpcRow> gems = SmithNpcMenu.Sub(SmithNpcMenu.Root[4].Id);
-            Assert.AreEqual(6, gems.Count); // Đục lỗ, Khảm, Gỡ, Nâng sao, Chế Tạo, Dung hợp
+            Assert.AreEqual(5, gems.Count); // Đục lỗ, Khảm, Gỡ, Chế Tạo, Dung hợp (Nâng sao ở Nâng cấp)
             Assert.AreEqual(SmithMode.Inlay, SmithMenu.ModeOf(SmithMenu.LabelOf(gems, gems[1].Id)));
             Assert.AreEqual(SmithMode.Unsocket, SmithMenu.ModeOf(SmithMenu.LabelOf(gems, gems[2].Id)), "Gỡ bảo thạch tách khỏi Khảm");
             Assert.AreEqual("Ghép bùa", SmithNpcMenu.Root[2].Label);
             IReadOnlyList<NpcRow> up = SmithNpcMenu.Sub(SmithNpcMenu.Root[0].Id);
-            Assert.AreEqual(3, up.Count);
+            Assert.AreEqual(4, up.Count); // Thường, Cẩn thận, Nâng sao, Chuyển hoá
             Assert.AreEqual(SmithMode.Careful, SmithMenu.ModeOf(SmithMenu.LabelOf(up, up[1].Id)));
+            Assert.AreEqual(SmithMode.StarUp, SmithMenu.ModeOf(SmithMenu.LabelOf(up, up[2].Id)), "Nâng sao trong menu Nâng cấp");
+            Assert.AreEqual(SmithMode.Transmute, SmithMenu.ModeOf(SmithMenu.LabelOf(up, up[3].Id)));
+            Assert.AreEqual(SmithMode.GemCraft, SmithMenu.ModeOf(SmithMenu.LabelOf(gems, gems[3].Id)));
             Assert.IsNull(SmithNpcMenu.Sub(SmithNpcMenu.Root[2].Id));
             Assert.IsNull(SmithNpcMenu.Sub(SmithNpcMenu.Root[3].Id));
             Assert.AreEqual("", SmithMenu.LabelOf(null, 1));

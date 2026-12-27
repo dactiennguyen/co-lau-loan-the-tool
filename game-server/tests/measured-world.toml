@@ -3604,6 +3604,8 @@ label = "Nâng cấp [Thường]"
 [[npc.menu.menu]]
 label = "Nâng cấp [Cẩn thận]"
 [[npc.menu.menu]]
+label = "Nâng sao"
+[[npc.menu.menu]]
 label = "Chuyển hoá trang bị"
 [[npc.menu]]
 label = "Luyện đá"
@@ -3657,8 +3659,6 @@ label = "Đục lỗ"
 label = "Khảm bảo thạch"
 [[npc.menu.menu]]
 label = "Gỡ bảo thạch"
-[[npc.menu.menu]]
-label = "Nâng sao"
 [[npc.menu.menu]]
 label = "Chế Tạo Bảo Thạch"
 [[npc.menu.menu]]

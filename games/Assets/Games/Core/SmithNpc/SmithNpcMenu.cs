@@ -34,7 +34,7 @@ namespace Games.Core.SmithNpc
             new NpcRow(GemRow, SmithSpec.MenuGemRoot), new NpcRow(CraftRow, CraftSpec.MenuRoot),
         };
 
-        /// <summary>Menu con Offline của Bảo thạch: Đục lỗ, Khảm bảo thạch, Gỡ bảo thạch, Nâng sao, Chế Tạo Bảo Thạch, Dung hợp bảo thạch.</summary>
+        /// <summary>Menu con Offline của Bảo thạch: Đục lỗ, Khảm bảo thạch, Gỡ bảo thạch, Chế Tạo Bảo Thạch, Dung hợp bảo thạch (Nâng sao ở Nâng cấp).</summary>
         public static IReadOnlyList<NpcRow> GemRows { get; } = GemMenu();
 
         static NpcRow[] GemMenu()
@@ -58,7 +58,7 @@ namespace Games.Core.SmithNpc
         /// <summary>Menu con Offline của dòng <paramref name="id"/>; null khi dòng đó không có menu con.</summary>
         public static IReadOnlyList<NpcRow>? Sub(byte id) => id switch
         {
-            UpgradeMenu => Rows(UpgradeBase, SmithSpec.MenuUpgrade),
+            UpgradeMenu => Rows(UpgradeBase, SmithSpec.MenuUpgradeRows),
             CraftRow => CraftRows,
             SpiritRow => SpiritRows,
             GemRow => GemRows,

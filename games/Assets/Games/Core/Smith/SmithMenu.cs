@@ -19,6 +19,7 @@ namespace Games.Core.Smith
             if (label == SmithSpec.MenuUpgrade[0]) return SmithMode.Upgrade;
             if (label == SmithSpec.MenuUpgrade[1]) return SmithMode.Careful;
             if (label == SmithSpec.MenuUpgrade[2]) return SmithMode.Transmute;
+            if (label == SmithSpec.MenuStarUp) return SmithMode.StarUp;
             if (label == SmithSpec.MenuFuse) return SmithMode.Fuse;
             if (label == SmithSpec.MenuSplit) return SmithMode.Split;
             if (label == SmithSpec.MenuCharm) return SmithMode.CharmMerge;

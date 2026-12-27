@@ -372,6 +372,10 @@ namespace Games.Core.Smith
         /// <summary>Nhãn các nút của Pháp sư (NPC 161) mở cửa sổ (game-server data/world.toml, menu đo J1).</summary>
         public const int Npc = 161;
         public static readonly IReadOnlyList<string> MenuUpgrade = ServerTextSpec.Smith.MenuUpgrade;
+        /// <summary>Nút Nâng sao (cửa sổ bảo thạch): nằm trong menu Nâng cấp, sau Nâng cấp [Cẩn thận] (chủ game 27/12).</summary>
+        public const string MenuStarUp = ServerTextSpec.Smith.MenuStarUp;
+        /// <summary>Menu con Nâng cấp theo thứ tự của server: Thường, Cẩn thận, Nâng sao, Chuyển hoá.</summary>
+        public static readonly IReadOnlyList<string> MenuUpgradeRows = new[] { MenuUpgrade[0], MenuUpgrade[1], MenuStarUp, MenuUpgrade[2] };
         public const string MenuFuse = ServerTextSpec.Smith.MenuFuse;
         public const string MenuSplit = ServerTextSpec.Smith.MenuSplit;
         public const string MenuCharm = ServerTextSpec.Smith.MenuCharm;
@@ -387,12 +391,11 @@ namespace Games.Core.Smith
         public const string MenuGearWash = ServerTextSpec.Smith.MenuGearWash;
         public const string MenuGemRoot = ServerTextSpec.Smith.MenuGemRoot;
 
-        /// <summary>Nút lá của Bảo thạch theo thứ tự trong menu, kèm cửa sổ mở ra.</summary>
+        /// <summary>Nút lá của Bảo thạch theo thứ tự trong menu, kèm cửa sổ mở ra. Nâng sao ở menu Nâng cấp (<see cref="MenuStarUp"/>).</summary>
         public static readonly IReadOnlyList<(string label, SmithMode mode)> MenuGemJobs = new (string, SmithMode)[]
         {
             (ServerTextSpec.Smith.MenuSocket, SmithMode.Socket), (ServerTextSpec.Smith.MenuInlay, SmithMode.Inlay),
-            (ServerTextSpec.Smith.MenuUnsocket, SmithMode.Unsocket),
-            (ServerTextSpec.Smith.MenuStarUp, SmithMode.StarUp), (ServerTextSpec.Smith.MenuGemCraft, SmithMode.GemCraft),
+            (ServerTextSpec.Smith.MenuUnsocket, SmithMode.Unsocket), (ServerTextSpec.Smith.MenuGemCraft, SmithMode.GemCraft),
             (ServerTextSpec.Smith.MenuGemFuse, SmithMode.GemFuse),
         };
     }
