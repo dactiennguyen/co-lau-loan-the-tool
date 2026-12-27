@@ -320,6 +320,8 @@ namespace Games.Core.Net
             /// <summary>Luật số bảo thạch (giao thức 21, <see cref="Smith.SmithMessages.GemRules(byte[])"/>): khi vào thế giới, khi admin lưu cấu hình.</summary>
             public const int GemRules = 113;
             public const int KimMenu = 114;
+            /// <summary>% chỉ số mỗi sao (<see cref="Smith.SmithMessages.GemStars(byte[])"/>): ngay sau mỗi GemRules; server cũ không gửi (mỗi sao 1%).</summary>
+            public const int GemStars = 115;
             public const int WelfareInfo = 120;
             public const int WelfareResult = 121;
             public const int WelfareDots = 122;

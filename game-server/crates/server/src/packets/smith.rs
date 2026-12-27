@@ -122,6 +122,19 @@ pub(crate) fn gem_rules_body(cat: &Catalog) -> Vec<u8> {
         .into_bytes()
 }
 
+/// GemStars (s2c 115, `opcodes::s2c::GEM_STARS`): `u8 n, n × u16 %` của từng sao theo `[smith.gem]` đang chạy (sao k cộng tổng
+/// % sao 1..k, `GemRules::star_percent`).
+pub(crate) fn gem_stars_body(cat: &Catalog) -> Vec<u8> {
+    let stars = &cat.smith.gem().stars;
+    let stars = &stars[..stars.len().min(u8::MAX as usize)];
+    stars
+        .iter()
+        .fold(Writer::new().u8(stars.len() as u8), |w, s| {
+            w.u16(s.pct.min(u16::MAX as u32) as u16)
+        })
+        .into_bytes()
+}
+
 /// SmithCharmLimits: `u8 n, n × {u32 mã bùa, u8 số bùa nhiều nhất}`.
 pub(crate) fn charm_limits_body(limits: &[(u32, u8)]) -> Vec<u8> {
     limits
@@ -374,6 +387,13 @@ pub mod client {
             stats: rd.list_u8(|rd| Some((rd.u8()?, rd.list_u8(|rd| rd.u32())?)))?,
         };
         rd.done().then_some(g)
+    }
+
+    /// % của từng sao (GemStars).
+    pub fn read_gem_stars(payload: &[u8]) -> Option<Vec<u16>> {
+        let mut rd = Reader::new(payload);
+        let v = rd.list_u8(|rd| rd.u16())?;
+        rd.done().then_some(v)
     }
 
     pub fn kim_menu(npc: u32) -> Vec<u8> {

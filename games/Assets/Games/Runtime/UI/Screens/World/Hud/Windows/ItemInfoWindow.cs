@@ -97,8 +97,15 @@ namespace Games.UI.Screens
             }
             // Chỉ món của mình: server không gửi hạn cải trang của người khác, của món trên chợ, trong thư.
             else if (s.Items.CostumeToggle && owner == null && (wornKind >= 0 || bagSlot >= 0 || stashSlot >= 0) && d.type == CostumeSpec.ItemType) Line("Term", L.T("item.info.term_forever"), SqbTeal);
-            // Chỉ số trước (quan trọng nhất), rồi sao và bảo thạch chung một dòng.
-            foreach (KeyValuePair<int, int> st in it.Stats) Line("Stat", Items.StatText(st.Key, st.Value), StatInk);
+            // Chỉ số trước (quan trọng nhất), rồi sao và bảo thạch chung một dòng. Số là tổng (đã gồm đá và sao); món có đá hay sao thì
+            // ghi tiếp "(của món +đá +sao)" mỗi phần một màu chữ, để biết đục lỗ khảm đá và nâng sao thêm được bao nhiêu.
+            foreach (KeyValuePair<int, int> st in it.Stats)
+            {
+                (long own, long gem, long starPart) = GemSpec.Split(it, st.Key, st.Value);
+                float y = cy - lineH / 2;
+                Text t = Line("Stat", Items.StatText(st.Key, st.Value), StatInk);
+                if (gem > 0 || starPart > 0) StatParts(b, own, gem, starPart, left + TextWidth(t) + HudGemSpec.Info.PartGap, y, lineH);
+            }
             // Đá rời: bản ghi không có dòng chỉ số, chỉ số đá cấp này lấy ở GemRules của server (admin sửa).
             (int gemStat, long gemValue) = it.Stats.Count == 0 && GemSpec.IsGem(it.ItemId) ? GemSpec.Rules.StatOf(GemSpec.KindOf(it.ItemId), it.Plus) : (0, 0L);
             if (gemStat > 0) Line("Stat", Items.StatText(gemStat, (int)Math.Min(gemValue, int.MaxValue)), StatInk);
@@ -225,7 +232,8 @@ namespace Games.UI.Screens
         /// Sao và bảo thạch gọn trong một dòng dưới các dòng chỉ số (chỉ số là phần quan trọng, phải thấy không cần cuộn):
         /// "★ 6/10", rồi "Bảo thạch:" và ảnh từng lỗ (viên đá có số cấp ở góc, lỗ trống là vòng: số ảnh là số lỗ, nên không ghi thêm
         /// "n/lỗ"; 10 sao + 6 lỗ vừa một dòng ở khung ngang). Không đủ chỗ thì phần bảo thạch
-        /// xuống dòng. Chạm một ô hiện tên viên đá (hay "Lỗ trống") bằng thông báo. Trả về tâm dòng kế tiếp.
+        /// xuống dòng. Chạm một ô hiện tên viên đá và chỉ số nó cộng (hay "Lỗ trống"), chạm sao hiện % sao cộng, bằng thông báo. Trả về
+        /// tâm dòng kế tiếp.
         /// </summary>
         float StarGemLine(RectTransform b, ItemStack it, float left, float cy, float iw)
         {
@@ -239,11 +247,13 @@ namespace Games.UI.Screens
             }
             if (it.Stars > 0)
             {
-                UiKit.Img(b, "Star", HudGemSpec.StarOn, x, top + (row - star) / 2, star, star).raycastTarget = false;
+                string said = L.F("item.info.stars_toast", ("n", it.Stars), ("pct", GemSpec.Rules.StarPercent(it.Stars)));
+                UiKit.Click(UiKit.Img(b, "Star", HudGemSpec.StarOn, x, top + (row - star) / 2, star, star), () => HudToast(said));
                 x += star + HudGemSpec.Info.StarGap;
                 Text stars = Label("Stars", L.F("item.info.stars", ("n", it.Stars), ("max", GemSpec.Rules.StarCap)), AmberInk, HudGemSpec.Info.StarText);
                 float w = TextWidth(stars);
                 UiKit.Put(stars.rectTransform, x, top, w + HudGemSpec.Info.LabelSlack, row);
+                UiKit.Click(stars, () => HudToast(said));
                 x += w + HudGemSpec.Info.GroupGap;
             }
             if (it.Holes > 0)
@@ -260,14 +270,41 @@ namespace Games.UI.Screens
                 for (int i = 0; i < it.Holes; i++, x += HudGemSpec.Info.IconStep)
                 {
                     GemSocket g = GemSpec.At(it, i);
-                    string name = g.Filled ? L.F("item.info.gem_title", ("name", Items.Get(GemSpec.ItemOf(g.Kind))?.name ?? GemSpec.KindName(g.Kind)), ("level", g.Level))
-                        : L.T("item.info.gem_empty");
+                    string name = g.Filled ? GemToast(g) : L.T("item.info.gem_empty");
                     float y = top + (row - icon) / 2;
                     if (g.Filled) ItemSlot(b, "GemIcon " + i, SmithWindow.GemIcon(g, it.Locked), x, y, icon, () => HudToast(name));
                     else UiKit.Click(UiKit.Img(b, "GemIcon " + i, HudGemSpec.HoleOpen, x, y, icon, icon), () => HudToast(name));
                 }
             }
             return cy + row;
+        }
+
+        /// <summary>
+        /// Phần tách của một dòng chỉ số, bắt đầu ở <paramref name="x"/>, chỉ bằng màu chữ: "(" + của món (xám) + " +đá" (xanh) + " +sao" (cam)
+        /// + ")". Phần nào bằng 0 thì bỏ.
+        /// </summary>
+        void StatParts(RectTransform b, long own, long gem, long star, float x, float y, float h)
+        {
+            void Part(string name, string text, Color color)
+            {
+                Text t = UiKit.Txt(b, name, text, TextStyle.Body(InfoSpec.LineSize, color, TextAnchor.MiddleLeft), x, y, HudGemSpec.Info.PartTextW, h);
+                t.raycastTarget = false;
+                float w = TextWidth(t) + HudGemSpec.Info.LabelSlack;
+                UiKit.Put(t.rectTransform, x, y, w, h);
+                x += w;
+            }
+            Part("PartOwn", L.F("item.info.part_own", ("n", own)), SqbGray);
+            if (gem > 0) Part("PartGem", L.F("item.info.part_add", ("n", gem)), SqbTeal);
+            if (star > 0) Part("PartStar", L.F("item.info.part_add", ("n", star)), AmberInk);
+            Part("PartEnd", L.T("item.info.part_end"), SqbGray);
+        }
+
+        /// <summary>"Bảo Thạch Tấn Công cấp 3: + 6 sức tấn công" (chỉ số theo GemRules của server; bảng không có thì chỉ tên).</summary>
+        string GemToast(GemSocket g)
+        {
+            string title = L.F("item.info.gem_title", ("name", Items.Get(GemSpec.ItemOf(g.Kind))?.name ?? GemSpec.KindName(g.Kind)), ("level", g.Level));
+            (int stat, long value) = GemSpec.Rules.StatOf(g.Kind, g.Level);
+            return stat > 0 ? L.F("item.info.gem_toast", ("gem", title), ("stat", Items.StatText(stat, (int)Math.Min(value, int.MaxValue)))) : title;
         }
 
         /// <summary>

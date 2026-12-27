@@ -264,6 +264,66 @@ namespace Games.Tests
         }
 
         [Test]
+        public void Gem_stars_set_each_star_percent_without_requoting()
+        {
+            var router = new PacketRouter();
+            var smith = new RemoteSmith(router, (_, __) => true);
+            Assert.AreEqual(4, GemSpec.Rules.StarPercent(4), "server chưa gửi: mỗi sao 1%");
+            int fired = 0;
+            void Count() => fired++;
+            GemSpec.RulesChanged += Count;
+            try
+            {
+                router.Dispatch(new Frame(Opcodes.S2C.GemStars, SmithMessages.GemStars(new uint[] { 1, 2, 5 })));
+            }
+            finally
+            {
+                GemSpec.RulesChanged -= Count;
+            }
+            Assert.AreEqual(0, fired, "% sao không đổi báo giá");
+            Assert.AreEqual((3L, 8L, 8L), (GemSpec.Rules.StarPercent(2), GemSpec.Rules.StarPercent(3), GemSpec.Rules.StarPercent(10)));
+            smith.Reset();
+            Assert.AreEqual(10, GemSpec.Rules.StarPercent(10), "đăng xuất: về mỗi sao 1%");
+        }
+
+        /// <summary>Tổng như server (<c>gear::item_lines</c>): (gốc + cường hoá + đá) × (100 + % sao) / 100, làm tròn xuống.</summary>
+        static int ServerTotal(int own, int gem, int pct) => (own + gem) * (100 + pct) / 100;
+
+        [TestCase(88, 0, 0, 0)]       // không đá, không sao: cả dòng là của món
+        [TestCase(88, 6, 0, 0)]       // đá Tấn Công cấp 3, chưa sao
+        [TestCase(88, 6, 4, 3)]       // (88 + 6) × 1,04 = 97,76 → 97: sao thêm 3
+        [TestCase(14, 0, 4, 0)]       // 14 × 1,04 = 14,56 → 14: sao chưa thêm được điểm nào
+        [TestCase(1000, 18, 10, 101)] // 1018 × 1,1 = 1119,8 → 1119: sao thêm 101
+        [TestCase(0, 1, 4, 0)]        // dòng chỉ có đá (món không có Chí Mạng gốc): 1 × 1,04 → 1
+        public void A_stat_line_splits_into_own_gem_and_star_parts(int own, int gem, int stars, int star)
+        {
+            // Số mặc định: Tấn Công cấp 3 = 6, cấp 6 = 18; Chí Mạng cấp 2 = 1.
+            GemSocket socket = gem switch
+            {
+                6 => new GemSocket(GemKind.Attack, 3),
+                18 => new GemSocket(GemKind.Attack, 6),
+                1 => new GemSocket(GemKind.Crit, 2),
+                _ => GemSocket.Empty,
+            };
+            var it = Gear(3, stars, socket);
+            int stat = gem == 1 ? GemSpec.StatOf(GemKind.Crit) : GemSpec.StatOf(GemKind.Attack);
+            int total = ServerTotal(own, gem, stars);
+            Assert.AreEqual(((long)own, (long)gem, (long)star), GemSpec.Split(it, stat, total));
+            Assert.AreEqual(total, own + gem + star, "ba phần cộng lại đúng tổng");
+            int hp = ServerTotal(500, 0, stars);
+            Assert.AreEqual((500L, 0L, (long)(hp - 500)), GemSpec.Split(it, GemSpec.StatOf(GemKind.Hp), hp), "dòng không có đá: chỉ phần sao");
+        }
+
+        [Test]
+        public void Split_follows_the_server_star_percent()
+        {
+            GemSpec.Rules.StarPct = new List<uint> { 5, 5, 5 };
+            var it = Gear(1, 3, new GemSocket(GemKind.Defense, 6));   // +18 Phòng Thủ, 3 sao × 5%
+            int total = (100 + 18) * 115 / 100;                          // 135
+            Assert.AreEqual((100L, 18L, 17L), GemSpec.Split(it, GemSpec.StatOf(GemKind.Defense), total));
+        }
+
+        [Test]
         public void Item_records_carry_the_gem_tail_before_the_stat_lines()
         {
             var weapon = new ItemRow { Slot = 3, ItemId = 50, Name = "K", Locked = true, Plus = 5, Holes = 3, Stars = 4 };

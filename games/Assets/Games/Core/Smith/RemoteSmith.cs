@@ -98,6 +98,8 @@ namespace Games.Core.Smith
             r.On(Opcodes.S2C.SmithCharmLimits, f => CharmLimits = SmithMessages.CharmLimits(f.Payload));
             // Luật số bảo thạch: nơi chung cho bàn Pháp sư và bảng chi tiết món (GemSpec.Rules); không thuộc yêu cầu đang chờ nào.
             r.On(Opcodes.S2C.GemRules, f => GemSpec.Rules = SmithMessages.GemRules(f.Payload));
+            // % mỗi sao chỉ để bảng chi tiết món tách phần đá + sao: không đổi báo giá nên không báo RulesChanged.
+            r.On(Opcodes.S2C.GemStars, f => GemSpec.Rules.StarPct = SmithMessages.GemStars(f.Payload));
             r.On(Opcodes.S2C.UpgradePreview, f => Previewed?.Invoke(SmithMessages.Preview(f.Payload)));
             r.On(Opcodes.S2C.Notice, f =>
             {

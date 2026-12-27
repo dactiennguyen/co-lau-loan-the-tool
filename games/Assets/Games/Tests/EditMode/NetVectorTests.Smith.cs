@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Games.Core.Character;
 using Games.Core.Common;
 using Games.Core.Net;
@@ -182,6 +183,15 @@ namespace Games.Tests
             Assert.AreEqual(10, g.Stats.Count);
             CollectionAssert.AreEqual(new uint[] { 1, 2, 4, 6, 9, 12 }, g.Stats[0].Values);
             Same(bytes, SmithMessages.GemRules(g), "GemRules");
+        }
+
+        [Test]
+        public void Gem_stars()
+        {
+            byte[] bytes = V("s2c GemStars", Opcodes.S2C.GemStars).Bytes;
+            List<uint> pct = SmithMessages.GemStars(bytes);
+            CollectionAssert.AreEqual(Enumerable.Repeat(1u, 10).ToArray(), pct);
+            Same(bytes, SmithMessages.GemStars(pct), "GemStars");
         }
 
         [Test]
