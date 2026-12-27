@@ -1,0 +1,5 @@
+# App nguy hiểm trong máy (docs/rules/package-guard.md). Lời: core::package_guard::PackageNotice. [project đặt 27/12] game gốc
+# không có.
+[package-guard]
+# Đăng nhập, vào game khi máy có gói của nhóm không cho vào mà các nhóm đó không có lời nhắn (trang quản trị bắt buộc có lời).
+blocked = "Máy của bạn có ứng dụng không được phép. Hãy gỡ ra rồi mở lại game."

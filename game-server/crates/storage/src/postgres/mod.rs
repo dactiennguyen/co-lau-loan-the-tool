@@ -23,6 +23,7 @@ mod login_tokens;
 mod mail;
 mod market;
 mod metrics;
+mod package_guard;
 mod player;
 mod ranking;
 mod referral;

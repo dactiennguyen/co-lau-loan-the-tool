@@ -529,7 +529,10 @@ namespace Games
 
         void OnApplicationFocus(bool focused)
         {
-            if (focused) Services?.Network?.CheckAlive();
+            if (!focused) return;
+            Services?.Network?.CheckAlive();
+            // Người chơi có thể vừa gỡ (hay cài) app trong danh sách App nguy hiểm: quét lại, hộp cảnh báo ở màn Đăng nhập theo kết quả mới.
+            Services?.Packages?.Rescan();
         }
 
         /// <summary>Ba bước của một lần tự nối lại trên app này (<see cref="IReconnectSteps"/>).</summary>

@@ -5,6 +5,8 @@
 // tên thư viện qua _dyld_get_image_name (chép vào bộ đệm cố định). Mọi lời gọi file, socket kiểm lỗi; connect không chặn, chờ tối đa
 // kPortTimeoutMs; bộ đệm cỡ cố định, ghi có kiểm biên. Bit cờ trùng Games.Core.Device.DeviceFlag và core::device::DeviceFlag.
 
+#import <UIKit/UIKit.h>
+
 #include <arpa/inet.h>
 #include <ctype.h>
 #include <errno.h>
@@ -199,4 +201,17 @@ extern "C" uint32_t games_device_scan(uint32_t* checked_out, char* buf, int cap)
 
     if (checked_out != nullptr) *checked_out = out.checked;
     return out.flags;
+}
+
+// App nguy hiểm (game-server/docs/rules/package-guard.md): máy có app mở được bằng "scheme://" không. iOS chỉ trả lời đúng cho tên có
+// trong LSApplicationQueriesSchemes của Info.plist (Games.EditorTools.IosPackageSchemes); C# gọi trên luồng chính (UIKit). Trả 1 có,
+// 0 không (int32_t, không phải bool: C# đọc cả 4 byte).
+extern "C" int32_t games_can_open_scheme(const char* scheme) {
+    if (scheme == NULL || scheme[0] == 0) return 0;
+    @autoreleasepool {
+        NSString* text = [NSString stringWithFormat:@"%s://", scheme];
+        NSURL* url = [NSURL URLWithString:text];
+        if (url == nil) return 0;
+        return [[UIApplication sharedApplication] canOpenURL:url] ? 1 : 0;
+    }
 }

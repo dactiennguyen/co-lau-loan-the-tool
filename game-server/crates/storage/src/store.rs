@@ -9,8 +9,8 @@ use crate::{
     ActivityStore, AdminStore, AlertStore, AnnounceStore, ArenaStore, BossStore, ClanStore,
     ClanWarStore, ConfigStore, DeviceStore, DonateStore, EmailStore, FriendStore, GiftStore,
     GoldBarStore, GuardStore, HistoryStore, LoginTokenStore, MailStore, MarketStore, MetricsStore,
-    RankingStore, ReferralStore, RestoreStore, SnowStore, SocialStore, SpendStore, StatsStore,
-    TopupStore,
+    PackageHitStore, RankingStore, ReferralStore, RestoreStore, SnowStore, SocialStore, SpendStore,
+    StatsStore, TopupStore,
 };
 
 pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
@@ -51,6 +51,7 @@ pub trait Store:
     + BossStore
     + GoldBarStore
     + DeviceStore
+    + PackageHitStore
     + EmailStore
     + SpendStore
     + TopupStore

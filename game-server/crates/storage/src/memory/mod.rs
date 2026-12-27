@@ -20,6 +20,7 @@ mod login_tokens;
 mod mail;
 mod market;
 mod metrics;
+mod package_guard;
 mod ranking;
 mod referral;
 mod register_guard;
@@ -74,6 +75,8 @@ pub struct MemoryStore {
     pub(crate) clan_war: Mutex<clan_war::MemoryClanWar>,
     /// Báo cáo thiết bị mới nhất theo nhân vật (`device.rs`); khoá riêng, không giữ cùng khoá khác.
     pub(crate) devices: Mutex<HashMap<i64, game_core::device::DeviceRecord>>,
+    /// Máy có gói của nhóm App nguy hiểm theo `device_key` (`package_guard.rs`); khoá riêng, không giữ cùng khoá khác.
+    pub(crate) package_hits: Mutex<HashMap<String, game_core::package_guard::PackageHit>>,
     /// Cấu hình gửi email (`email.rs`); khoá riêng, không giữ cùng khoá khác.
     pub(crate) email: Mutex<Option<crate::EmailSettingsRow>>,
     /// Số thư đã gửi theo (dịch vụ, ngày UTC) (`email.rs`); khoá riêng.

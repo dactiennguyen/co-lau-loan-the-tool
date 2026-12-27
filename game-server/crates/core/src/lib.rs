@@ -40,6 +40,7 @@ pub mod model;
 pub mod movement;
 pub mod npc_menu;
 pub mod open;
+pub mod package_guard;
 pub mod pin_lock;
 pub mod profile;
 pub mod quests;

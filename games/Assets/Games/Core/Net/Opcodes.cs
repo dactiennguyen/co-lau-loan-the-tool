@@ -209,6 +209,9 @@ namespace Games.Core.Net
             /// <summary>Bỏ ghi nhớ máy này: <c>str tên, str mã</c>. Server xoá đúng mã đó, không trả lời; gửi được trước khi đăng nhập. Chỉ
             /// gửi khi kết nối chào bằng <see cref="LoginTokenProtocol"/> trở lên.</summary>
             public const int ForgetDevice = 332;
+            /// <summary>Các gói của PackageCheck mà máy có (<c>u8 n, n × str gói</c>; n = 0: không có). Chỉ gửi sau PackageCheck, mỗi lần quét.
+            /// Server không trả lời.</summary>
+            public const int PackageReport = 360;
             /// <summary>Đổi tên, đổi ngoại hình trả tiền (<c>Games.Core.Profile.ProfileMessages</c>): <c>u8 việc</c>, 0 hỏi giá (trả
             /// ProfileInfo), 1 đổi tên <c>str tên mới</c>, 2 đổi ngoại hình <c>u8 khuôn mặt, u8 kiểu tóc, u8 màu da, u8 màu tóc</c>. Được thì
             /// trả ProfileDone, bị từ chối thì chỉ một Notice.</summary>
@@ -445,6 +448,10 @@ namespace Games.Core.Net
             /// <summary>Thông báo ở màn Đăng nhập (<c>str tiêu đề, str lời</c>; <c>Games.Core.Auth.LoginNoticeMessages.Read</c>): ngay sau
             /// Welcome khi trang quản trị bật thông báo. Không nhận: không có thông báo.</summary>
             public const int LoginNotice = 350;
+            /// <summary>App nguy hiểm (<c>u8 n, n × (str lời nhắn, u8 cho vào, u8 m, m × str gói)</c>;
+            /// <c>Games.Core.Auth.PackageGuardMessages.ReadCheck</c>): ngay sau Welcome, trước LoginNotice, khi trang quản trị bật và nền tảng máy
+            /// có nhóm. Không nhận: không quét.</summary>
+            public const int PackageCheck = 360;
         }
     }
 }

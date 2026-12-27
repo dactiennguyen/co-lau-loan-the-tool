@@ -186,6 +186,7 @@ fn all_messages() -> Vec<Box<dyn Msg>> {
     each::<game_core::donate::DonationStatus>(&mut v);
     each::<GiftPart>(&mut v);
     each::<game_core::device::DeviceNotice>(&mut v);
+    each::<game_core::package_guard::PackageNotice>(&mut v);
     each::<game_core::device::DeviceFlag>(&mut v);
     each::<game_core::recover::RecoverError>(&mut v);
     each::<game_core::recover::RecoverMail>(&mut v);

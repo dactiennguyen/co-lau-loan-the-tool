@@ -21,6 +21,7 @@ mod mail;
 mod market;
 pub mod memory;
 mod metrics;
+mod package_guard;
 pub mod postgres;
 mod ranking;
 mod referral;
@@ -73,6 +74,7 @@ pub use mail::MailStore;
 pub use market::MarketStore;
 pub use memory::MemoryStore;
 pub use metrics::{Cohort, DayCount, MetricsStore, ONLINE_KEEP_MS};
+pub use package_guard::{PackageHitFilter, PackageHitStore, PACKAGE_HITS_PAGE_MAX};
 pub use postgres::PgStore;
 pub use ranking::RankingStore;
 pub use referral::{

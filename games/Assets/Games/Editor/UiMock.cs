@@ -28,7 +28,7 @@ namespace Games.EditorTools
 
         public static readonly string[] Screens =
             { "splash", "login", "wait", "reconnect", "login-busy", "busy", "busy-spark", "register", "register-captcha", "register-captcha-error", "create", "create-female", "create-colors", "create-filled", "lobby", "enter", "world", "world-female",
-              "login-notice", "login-notice-2", "login-admin-notice", "login-quit", "login-clear", "login-verify", "login-verify-remind",
+              "login-notice", "login-notice-2", "login-admin-notice", "login-package-allow", "login-package-block", "login-quit", "login-clear", "login-verify", "login-verify-remind",
               "login-captcha", "login-captcha-error", "login-captcha-long", "login-captcha-relogin", "login-captcha-gone", "login-plain", "login-plain-captcha",
               "login-plain-captcha-gone" };
 
@@ -234,6 +234,30 @@ namespace Games.EditorTools
                     LoginScreen login = app.Show<LoginScreen>();
                     UiKit.Notice(login.Root, name == "login-notice" ? "Tài khoản hiện đang đăng nhập ở một nơi khác"
                         : "Cờ Lau Loạn Thế\nChính thức Open Beta vào 12h ngày 20/11");
+                    return true;
+                }
+                case "login-package-allow":
+                case "login-package-block":
+                {
+                    // App nguy hiểm (game-server/docs/rules/package-guard.md): danh sách tới trước khi màn mở, máy giả có app nhân bản (và app
+                    // hack ở bản chặn); hộp cảnh báo hiện trước Thông báo của trang quản trị.
+                    app.Session = null;
+                    bool block = name == "login-package-block";
+                    var installed = new HashSet<string> { "com.lbe.parallel.intl" };
+                    if (block) installed.Add("com.cih.game_cih");
+                    var packages = new Games.Core.Auth.PackageGuard(null, installed.Contains);
+                    packages.Receive(new[]
+                    {
+                        new Games.Core.Auth.PackageGroup("Máy của bạn có cài phần mềm sửa bộ nhớ game.\nHãy gỡ ra rồi mở lại game.", false, new[] { "com.cih.game_cih" }),
+                        new Games.Core.Auth.PackageGroup("Không nên chạy game trong app nhân bản: dễ mất kết nối và lỗi lưu dữ liệu.", true, new[] { "com.lbe.parallel.intl" }),
+                    });
+                    var board = new Games.Core.Auth.LoginNoticeBoard();
+                    board.Receive(new Games.Core.Auth.LoginNoticeText("OPEN TEST", "Server mở cửa lúc 8h."));
+                    app.Services.Packages = packages;
+                    app.Services.LoginNotice = board;
+                    app.Show<LoginScreen>();
+                    app.Services.Packages = null;
+                    app.Services.LoginNotice = null;
                     return true;
                 }
                 case "login-admin-notice":

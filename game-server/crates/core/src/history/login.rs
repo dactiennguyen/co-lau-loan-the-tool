@@ -73,6 +73,9 @@ pub enum LoginResult {
     OldClient,
     /// Hello với giao thức mới hơn server hay gói Hello sai.
     BadProtocol,
+    /// Đúng mật khẩu (hay mã ghi nhớ) nhưng máy có gói của nhóm App nguy hiểm không cho vào game
+    /// (docs/rules/package-guard.md).
+    AppBlocked,
 }
 
 impl LoginResult {
@@ -101,6 +104,7 @@ impl LoginResult {
             Self::ServerError => "server_error",
             Self::OldClient => "old_client",
             Self::BadProtocol => "bad_protocol",
+            Self::AppBlocked => "app_blocked",
         }
     }
 
@@ -125,6 +129,7 @@ impl Msg for LoginResult {
             Self::ServerError => "admin.text.login_result.server_error",
             Self::OldClient => "admin.text.login_result.old_client",
             Self::BadProtocol => "admin.text.login_result.bad_protocol",
+            Self::AppBlocked => "admin.text.login_result.app_blocked",
         }
     }
 }

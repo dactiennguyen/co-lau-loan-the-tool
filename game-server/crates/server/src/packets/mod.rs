@@ -23,6 +23,7 @@ pub(crate) mod mailsend;
 pub(crate) mod map;
 pub(crate) mod market;
 pub(crate) mod open;
+pub(crate) mod package_guard;
 pub(crate) mod pin_lock;
 pub(crate) mod players;
 pub(crate) mod profile;

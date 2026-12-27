@@ -994,7 +994,8 @@ export type ConfigKey =
   | "clan_war"
   | "profile"
   | "site"
-  | "login_notice";
+  | "login_notice"
+  | "package_guard";
 
 export interface ConfigInfo {
   key: ConfigKey;
@@ -1448,8 +1449,54 @@ export interface ActionStats {
   recorder: Recorder;
 }
 
-export type LoginResult = "ok" | "token" | "bad_token" | "register" | "empty" | "wrong" | "locked" | "unverified" | "captcha" | "too_many_fails" | "server_error" | "old_client" | "bad_protocol";
+export type LoginResult = "ok" | "token" | "bad_token" | "register" | "empty" | "wrong" | "locked" | "unverified" | "captcha" | "too_many_fails" | "server_error" | "old_client" | "bad_protocol" | "app_blocked";
 export type SessionEnd = "quit" | "disconnected" | "timeout" | "idle" | "refused" | "kicked" | "relogin";
+
+/** Một nhóm App nguy hiểm có gói khớp trên máy (`HitGroupOut`). */
+export interface PackageHitGroup {
+  name: string;
+  /** Nhóm cho vào game. */
+  allow: boolean;
+  /** Các gói khớp, theo thứ tự trong nhóm. */
+  packages: string[];
+}
+
+/** Một máy có gói khớp nhóm App nguy hiểm (GET /package-hits, `PackageHitOut`). */
+export interface PackageHit {
+  /** Mã máy đã băm, hay `ip:<IP>` khi client không có mã máy. */
+  deviceKey: string;
+  /** `android`, `ios`, … */
+  platform: string;
+  model: string;
+  os: string;
+  /** Mã máy đã băm; rỗng: client không có. */
+  deviceId: string;
+  /** IP của lần gần nhất. */
+  ip: string;
+  /** Tài khoản gần nhất đăng nhập trên máy khi có gói khớp; rỗng: chưa ai đăng nhập (bị chặn từ màn Đăng nhập). */
+  username: string;
+  /** Nhóm khớp ở lần gần nhất. */
+  groups: PackageHitGroup[];
+  /** Lần gần nhất có nhóm không cho vào game. */
+  blocked: boolean;
+  firstAt: number;
+  at: number;
+  /** Số lần vào game (kết nối) thấy gói khớp. */
+  hits: number;
+}
+
+export interface PackageHitsPage {
+  items: PackageHit[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+/** Lọc của GET /package-hits: `blocked` bỏ trống là mọi máy. */
+export interface PackageHitFilter {
+  blocked?: boolean;
+  search?: string;
+}
 
 export interface LoginLog {
   id: number;

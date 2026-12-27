@@ -417,6 +417,10 @@ where
             c2s::DEVICE_REPORT => {
                 handlers::device::packet(w, shared, conn, peer, &frame.payload).await?;
             }
+            // App nguy hiểm (docs/rules/package-guard.md): trước khi đăng nhập được; chưa được mời thì bỏ.
+            c2s::PACKAGE_REPORT => {
+                handlers::package_guard::packet(w, shared, conn, peer, &frame.payload).await?;
+            }
             c2s::EMAIL_VERIFY_SEND | c2s::EMAIL_VERIFY_CODE => {
                 handlers::verify::packet(w, shared, conn, peer, frame.opcode, &frame.payload)
                     .await?;

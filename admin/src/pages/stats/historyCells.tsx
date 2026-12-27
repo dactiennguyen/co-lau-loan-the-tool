@@ -36,6 +36,7 @@ const LOGIN_RESULT_COLOR: Record<LoginResult, string> = {
   server_error: 'error',
   old_client: 'purple',
   bad_protocol: 'purple',
+  app_blocked: 'error',
 }
 
 const time = (v: number) => <span className="num">{formatTime(v)}</span>

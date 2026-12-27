@@ -60,6 +60,8 @@ const DashboardPage = lazyPage(() => import('@/pages/dashboard/DashboardPage'), 
 const PlayersPage = lazyPage(() => import('@/pages/players/PlayersPage'), 'PlayersPage')
 const AlertsPage = lazyPage(() => import('@/pages/alerts/AlertsPage'), 'AlertsPage')
 const AlertRulesPage = lazyPage(() => import('@/pages/alerts/AlertRulesPage'), 'AlertRulesPage')
+const PackageGuardDevicesPage = lazyPage(() => import('@/pages/package-guard/PackageGuardDevicesPage'), 'PackageGuardDevicesPage')
+const PackageGuardRulesPage = lazyPage(() => import('@/pages/package-guard/PackageGuardRulesPage'), 'PackageGuardRulesPage')
 const ReportsPage = lazyPage(() => import('@/pages/player-reports/ReportsPage'), 'ReportsPage')
 const RankingPage = lazyPage(() => import('@/pages/ranking/RankingPage'), 'RankingPage')
 const ClansPage = lazyPage(() => import('@/pages/clans/ClansPage'), 'ClansPage')
@@ -216,6 +218,9 @@ export const MENU: MenuGroup[] = [
         tabs: [
           { path: '/alerts', label: 'Cảnh báo', page: AlertsPage },
           { path: '/alerts/rules', label: 'Ngưỡng cảnh báo', title: 'Ngưỡng cảnh báo bất thường', page: AlertRulesPage, keys: ['alerts'] },
+          // Game quét app trong máy ở màn Đăng nhập (khoá `package_guard`, docs/rules/package-guard.md).
+          { path: '/alerts/apps', label: 'App nguy hiểm', title: 'App nguy hiểm: máy phát hiện', page: PackageGuardDevicesPage },
+          { path: '/alerts/apps/groups', label: 'Nhóm app', title: 'App nguy hiểm: nhóm app của Android, iOS', page: PackageGuardRulesPage, keys: ['package_guard'] },
         ],
       },
       { path: '/reports', perm: 'watch.view', label: 'Báo cáo', title: 'Báo cáo người chơi', icon: WarningOutlined, page: ReportsPage },

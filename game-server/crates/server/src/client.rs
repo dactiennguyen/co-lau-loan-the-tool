@@ -32,6 +32,11 @@ pub mod pin_lock {
     pub use crate::packets::pin_lock::client::*;
 }
 
+/// App nguy hiểm (PackageCheck, PackageReport).
+pub mod package_guard {
+    pub use crate::packets::package_guard::client::*;
+}
+
 pub mod open {
     pub use crate::packets::open::client::*;
 }

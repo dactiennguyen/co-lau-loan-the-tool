@@ -121,6 +121,9 @@ pub struct Catalog {
     /// Hộp thông báo ở màn Đăng nhập của game (docs/rules/login-notice.md).
     #[serde(default)]
     pub login_notice: crate::login_notice::LoginNoticeRules,
+    /// App nguy hiểm trong máy: nhóm gói của Android, iOS (docs/rules/package-guard.md).
+    #[serde(default)]
+    pub package_guard: crate::package_guard::PackageGuardRules,
     /// Đấu Trường và Khiêu chiến tự do (docs/rules/arena.md).
     #[serde(default)]
     pub arena: crate::arena::ArenaRules,
@@ -376,6 +379,7 @@ impl Catalog {
         crate::profile::problems(self, &mut out);
         crate::site::problems(self, &mut out);
         crate::login_notice::problems(self, &mut out);
+        crate::package_guard::problems(self, &mut out);
         crate::arena::problems(self, &mut out);
         crate::titles::problems(self, &mut out);
         crate::clan::base::problems(self, &mut out);

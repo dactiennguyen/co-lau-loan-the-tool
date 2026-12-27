@@ -335,6 +335,10 @@ name = "login_notice_tcp"
 path = "login_notice_tcp.rs"
 
 [[test]]
+name = "package_guard_tcp"
+path = "package_guard_tcp.rs"
+
+[[test]]
 name = "register_guard_tcp"
 path = "register_guard_tcp.rs"
 

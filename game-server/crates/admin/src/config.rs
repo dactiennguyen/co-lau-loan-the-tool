@@ -74,6 +74,7 @@ pub fn label(key: &str) -> String {
         tuning::PROFILE => T::ConfigProfile,
         tuning::SITE => T::ConfigSite,
         tuning::LOGIN_NOTICE => T::ConfigLoginNotice,
+        tuning::PACKAGE_GUARD => T::ConfigPackageGuard,
         tuning::GROUND => T::ConfigGround,
         tuning::LUYEN_NGUC => T::ConfigLuyenNguc,
         tuning::GOLD_BAR => T::ConfigGoldBar,

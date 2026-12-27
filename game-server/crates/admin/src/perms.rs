@@ -72,6 +72,7 @@ pub(crate) const ROUTES: &[(Method, &str, Need)] = &[
     (Method::GET, "/players/{id}/friends", All(&[WatchView])),
     (Method::GET, "/players/{id}/mails", All(&[WatchView])),
     (Method::GET, "/alerts", All(&[WatchView])),
+    (Method::GET, "/package-hits", All(&[WatchView])),
     (Method::GET, "/ranking", All(&[WatchView])),
     // Sứ quân: xem như người chơi; sửa cáo thị, đổi tên, giải tán là Lệnh (docs/rules/admin.md#sứ-quân)
     (Method::GET, "/clans", All(&[WatchView])),

@@ -14,7 +14,7 @@ const RULES: Rule[] = [
   [any, /^\/admin-accounts(\/.*)?$/, ['accounts']],
   [any, /^\/email-settings(\/test)?$/, ['accounts']],
   // Theo dõi
-  ['GET', /^\/(dashboard\/overview|maps|players|ranking|reports|alerts)$/, ['watch.view']],
+  ['GET', /^\/(dashboard\/overview|maps|players|ranking|reports|alerts|package-hits)$/, ['watch.view']],
   ['GET', /^\/players\/\d+(\/(friends|mails))?$/, ['watch.view']],
   ['GET', /^\/clans(\/\d+)?$/, ['watch.view']],
   ['POST', /^\/clans\/\d+\/(notice|rename|disband|kick|leader|adjust|clear-chat|refund-raid|cancel-disband|tactic)$/, ['commands.edit']],

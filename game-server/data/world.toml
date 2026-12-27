@@ -28994,3 +28994,68 @@ stat = "revive"
 weight = 1
 
 
+
+# App nguy hiểm trong máy (docs/rules/package-guard.md) [project đặt 27/12]. Mặc định tắt; trang quản trị bật và sửa nhóm
+# (khoá `package_guard`). Tên gói Android và tên đường dẫn iOS dưới đây lấy từ bản phát hành công khai của các app, chưa thử
+# trên máy thật: kiểm lại trước khi bật. iOS chỉ trả lời cho đường dẫn có trong `LSApplicationQueriesSchemes` của bản game
+# (`PackageGuardSpec.IosSchemes` trong games/).
+[package_guard]
+enabled = false
+
+[[package_guard.android]]
+name = "Hack bộ nhớ"
+allow = false
+message = "Máy của bạn có cài phần mềm sửa bộ nhớ game.\nHãy gỡ ra rồi mở lại game."
+packages = [
+    "catch_.me_.if_.you_.can_",
+    "com.cih.game_cih",
+    "cn.mc.sq",
+    "com.sbtools.gamehack",
+    "org.sbtools.gamehack",
+    "com.xmodgame",
+    "com.zune.gamekiller",
+    "com.huluxia.gametools",
+]
+
+[[package_guard.android]]
+name = "Sửa app"
+allow = false
+message = "Máy của bạn có cài phần mềm sửa app.\nHãy gỡ ra rồi mở lại game."
+packages = [
+    "com.chelpus.lackypatch",
+    "com.dimonvideo.luckypatcher",
+    "com.android.vending.billing.InAppBillingService.LUCK",
+    "com.forpda.lp",
+]
+
+[[package_guard.android]]
+name = "Nhân bản app"
+allow = true
+message = "Không nên chạy game trong app nhân bản: dễ mất kết nối và lỗi lưu dữ liệu."
+packages = [
+    "com.lbe.parallel.intl",
+    "com.parallel.space.lite",
+    "com.excelliance.dualaid",
+    "com.ludashi.dualspace",
+    "com.polestar.multiaccount",
+    "com.vmos.pro",
+]
+
+[[package_guard.android]]
+name = "Hook, bắt gói tin"
+allow = true
+message = "Máy của bạn có công cụ can thiệp vào app.\nTài khoản có thể bị kiểm tra."
+packages = [
+    "de.robv.android.xposed.installer",
+    "org.lsposed.manager",
+    "org.meowcat.edxposed.manager",
+    "com.guoshi.httpcanary",
+    "app.greyshirts.sslcapture",
+    "com.minhui.networkcapture",
+]
+
+[[package_guard.ios]]
+name = "Jailbreak"
+allow = true
+message = "Máy của bạn đã jailbreak.\nTài khoản có thể bị kiểm tra."
+packages = ["cydia", "sileo", "zbra", "filza", "undecimus", "activator"]

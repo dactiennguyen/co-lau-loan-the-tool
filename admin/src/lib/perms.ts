@@ -178,6 +178,7 @@ export const CONFIG_KEY_GROUP: Record<ConfigKey, PermGroup> = {
   profile: 'economy',
   site: 'commands',
   login_notice: 'commands',
+  package_guard: 'watch',
 }
 
 /** Khoá cần thêm Tặng đồ/tiền cả khi xem (mã quà tặng đổi được ra đồ). */

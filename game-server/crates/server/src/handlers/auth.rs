@@ -130,6 +130,9 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             if register || login {
                 send(w, s2c::REGISTER_GUARD, &guard_body(register, login)).await?;
             }
+            // App nguy hiểm (docs/rules/package-guard.md): trước Thông báo ở màn Đăng nhập, để game so gói và hiện cảnh báo
+            // trước; client cũ bỏ qua.
+            super::package_guard::invite(w, shared, conn).await?;
             // Thông báo ở màn Đăng nhập (docs/rules/login-notice.md): trang quản trị bật và có lời thì gửi; client cũ bỏ qua.
             let notice = shared.cat().login_notice.notice();
             if let Some((title, text)) = notice {
@@ -257,6 +260,26 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             let checked =
                 accounts::login_checked(shared.store.as_ref(), &shared.hashing, &user, &pass, now)
                     .await;
+            // Đúng mật khẩu mà máy có app của nhóm không cho vào game (docs/rules/package-guard.md): từ chối trước cả hỏi
+            // xác minh Gmail. Không tính là lần sai.
+            let blocked = match &checked {
+                Ok(a) => super::package_guard::refused(shared, conn, peer, &a.username).await,
+                Err(_) => None,
+            };
+            if let (Some(text), Ok(a)) = (blocked, &checked) {
+                shared.history.login(conn.login_row(
+                    now,
+                    a.username.clone(),
+                    LoginResult::AppBlocked,
+                    peer.ip(),
+                    None,
+                ));
+                conn.verify = None;
+                if conn.login_captcha_asked && guard_flags(shared).1 {
+                    login_captcha(w, shared, conn, peer, Some(&user)).await?;
+                }
+                return send(w, s2c::LOGIN_RESULT, &auth_body(&Err(text))).await;
+            }
             match &checked {
                 // Đúng mật khẩu nhưng chưa xác minh Gmail: EmailVerify đã gửi, LoginResult báo lỗi (client cũ hiện câu
                 // này). Không đụng tới phiên cũ của kết nối.
@@ -351,6 +374,11 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                     tracing::error!("[{peer}] lỗi database: {e:?}");
                     return fail_with(w, &CommonError::ServerError).await;
                 }
+            }
+            // Chốt cuối của App nguy hiểm (docs/rules/package-guard.md): máy báo gói của nhóm không cho vào sau lúc đăng nhập
+            // (quét lại khi quay lại game), hay trang quản trị vừa đổi nhóm sang không cho vào.
+            if let Some(text) = super::package_guard::refused(shared, conn, peer, &user).await {
+                return fail(w, &text).await;
             }
             let found = match shared.store.character(&user).await {
                 Ok(found) => found,

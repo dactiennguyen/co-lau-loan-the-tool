@@ -308,6 +308,8 @@ pub(crate) struct Conn {
     pub(crate) clock_meter: movement::pace::ClockMeter,
     /// Kiểm tra thiết bị của phiên vào game đang dùng (`handlers::device`): nhịp DeviceReport, cờ đã ghi cảnh báo, đã nhắc.
     pub(crate) device: game_core::device::Guard,
+    /// App nguy hiểm (`handlers::package_guard`): đã mời so gói chưa, gói client báo, lần ghi `package_hits` gần nhất.
+    pub(crate) packages: crate::handlers::package_guard::State,
     /// Mã máy đã băm trong DeviceReport đầu tiên của phiên vào game, rỗng khi client không đọc được; chưa báo thì là mã tạm của
     /// phiên (khoá đồ chỉ mở trên máy đã nhập mã: docs/rules/pin-lock.md).
     pub(crate) device_id: String,

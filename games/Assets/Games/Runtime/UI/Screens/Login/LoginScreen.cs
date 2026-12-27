@@ -24,6 +24,11 @@ namespace Games.UI.Screens
         /// <summary>Thông báo trang quản trị đặt (game-server/docs/rules/login-notice.md) và hộp đang hiện nó.</summary>
         LoginNoticeBoard _notices;
         GameObject _noticeBox;
+        /// <summary>App nguy hiểm (game-server/docs/rules/package-guard.md): cảnh báo đang có, hộp đang hiện nó, cảnh báo đã bấm OK (cùng lời
+        /// thì không hiện lại khi quét lại).</summary>
+        PackageGuard _packages;
+        GameObject _packageBox;
+        PackageWarning _packageSeen;
         /// <summary>Các phần dưới ô Mật khẩu kèm chỗ gốc: có hàng mã thì lùi xuống <see cref="LoginScreenSpec.Captcha.Shift"/>.</summary>
         readonly List<(RectTransform node, Vector2 home)> _belowCaptcha = new List<(RectTransform, Vector2)>();
         bool _captchaLaid;
@@ -173,6 +178,10 @@ namespace Games.UI.Screens
             ShowCaptcha(_captcha?.Current);
             NetModeSwitch.Refresh(_netMode, App);
             Tell(App.TakeNotice(out bool box), box);
+            // App nguy hiểm: danh sách tới ngay sau Welcome, trước Thông báo; hộp cảnh báo hiện trước, Thông báo chờ tới khi đóng nó.
+            _packages = App.Services.Packages;
+            if (_packages != null) _packages.Changed += ShowPackageWarning;
+            ShowPackageWarning();
             // Thông báo của trang quản trị: server gửi ngay sau Welcome, nên thường đã tới trước khi màn mở; tới sau thì hiện lúc tới.
             _notices = App.Services.LoginNotice;
             if (_notices != null)
@@ -202,6 +211,10 @@ namespace Games.UI.Screens
             _notices = null;
             if (_noticeBox != null) Object.Destroy(_noticeBox);
             _noticeBox = null;
+            if (_packages != null) _packages.Changed -= ShowPackageWarning;
+            _packages = null;
+            if (_packageBox != null) Object.Destroy(_packageBox);
+            _packageBox = null;
             if (_captcha != null)
             {
                 _captcha.Changed -= OnCaptcha;
@@ -224,6 +237,12 @@ namespace Games.UI.Screens
         async void Submit()
         {
             if (_busy) return;
+            // Máy có app của nhóm không cho vào: hộp cảnh báo (không nút) che màn; phím Enter vẫn tới đây thì hiện lại hộp, không gửi.
+            if (_packages != null && _packages.Blocked)
+            {
+                ShowPackageWarning();
+                return;
+            }
             if (!_agree.isOn && !App.skipValidation)
             {
                 Say(_message, L.T("auth.agreement.required"));
@@ -334,10 +353,55 @@ namespace Games.UI.Screens
         /// trống thì hộp ghi "Thông báo".</summary>
         void ShowLoginNotice()
         {
+            if (_packageBox != null) return;
             LoginNoticeText notice = _notices?.Take();
             if (notice == null) return;
             if (_noticeBox != null) Object.Destroy(_noticeBox);
             _noticeBox = UiKit.Notice(Root, notice.Text, title: notice.Title);
+        }
+
+        /// <summary>
+        /// Hộp cảnh báo App nguy hiểm (<see cref="PackageGuard"/>): lời nhắn của các nhóm khớp. Mọi nhóm khớp cho vào game: nút OK, bấm
+        /// xong thì tới Thông báo; cùng cảnh báo đã bấm OK thì quét lại không hiện nữa. Có nhóm không cho vào: không nút, không đóng được,
+        /// chỉ mất khi quét lại (quay lại game sau khi gỡ app) không còn nhóm đó.
+        /// </summary>
+        void ShowPackageWarning()
+        {
+            PackageWarning warning = _packages?.Current;
+            if (warning == null || (!warning.Blocked && warning.SameAs(_packageSeen)))
+            {
+                ClosePackageBox();
+                return;
+            }
+            if (_packageBox != null && _packageBox.name == PackageBoxName(warning)) return;
+            if (_packageBox != null) Object.Destroy(_packageBox);
+            string title = L.T("login.package.title");
+            if (warning.Blocked)
+            {
+                string text = warning.Messages.Count > 0 ? warning.Text + "\n\n" + L.T("login.package.blocked") : L.T("login.package.blocked");
+                _packageBox = UiKit.Notice(Root, text, title: title, closable: false);
+            }
+            else
+            {
+                _packageBox = UiKit.Notice(Root, warning.Text, L.T("login.package.ok"), () =>
+                {
+                    _packageBox = null;
+                    _packageSeen = warning;
+                    ShowLoginNotice();
+                }, title: title);
+            }
+            _packageBox.name = PackageBoxName(warning);
+        }
+
+        /// <summary>Tên đối tượng của hộp theo nội dung: cùng cảnh báo thì không dựng lại hộp.</summary>
+        static string PackageBoxName(PackageWarning w) => "PackageWarning" + (w.Blocked ? "!" : "") + w.Text.GetHashCode();
+
+        void ClosePackageBox()
+        {
+            if (_packageBox == null) return;
+            Object.Destroy(_packageBox);
+            _packageBox = null;
+            ShowLoginNotice();
         }
 
         /// <summary>

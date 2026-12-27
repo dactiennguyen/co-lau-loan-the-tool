@@ -1883,6 +1883,42 @@ fn remember_vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             s2c::LOGIN_NOTICE,
             login_notice_body("", "Bảo trì"),
         ),
+        // App nguy hiểm (docs/rules/package-guard.md#gói).
+        (
+            "s2c",
+            "PackageCheck",
+            s2c::PACKAGE_CHECK,
+            super::package_guard::check_body(&package_check_sample()),
+        ),
+        (
+            "c2s",
+            "PackageReport",
+            c2s::PACKAGE_REPORT,
+            super::package_guard::client::package_report(&["com.lbe.parallel.intl"]),
+        ),
+        (
+            "c2s",
+            "PackageReport(none)",
+            c2s::PACKAGE_REPORT,
+            super::package_guard::client::package_report(&[]),
+        ),
+    ]
+}
+
+/// PackageCheck mẫu: một nhóm không cho vào (hai gói, lời hai dòng), một nhóm cho vào.
+pub(super) fn package_check_sample() -> Vec<game_core::package_guard::CheckGroup> {
+    use game_core::package_guard::CheckGroup;
+    vec![
+        CheckGroup {
+            message: "Gỡ app hack\nrồi vào lại".into(),
+            allow: false,
+            packages: vec!["catch_.me_.if_.you_.can_".into(), "com.cih.game_cih".into()],
+        },
+        CheckGroup {
+            message: "Không nên dùng app nhân bản".into(),
+            allow: true,
+            packages: vec!["com.lbe.parallel.intl".into()],
+        },
     ]
 }
 

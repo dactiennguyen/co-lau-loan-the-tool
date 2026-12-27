@@ -85,6 +85,7 @@ import { sampleStatsFetch } from "./sampleStats";
 import { samplePvp, sampleStats, type SampleFighter } from "./samplePvp";
 import { ALERT_RULES_DEFAULT, sampleAlertsFetch } from "./sampleAlerts";
 import { REFERRAL_DEFAULT, sampleReferralFetch } from "./sampleReferral";
+import { samplePackageHitsFetch } from "./samplePackageGuard";
 import { sampleClanWarLive, sampleClanWarMails, sampleClanWarWeeks } from "./sampleClanWar";
 import { DONATE_DEFAULT, DONATE_SAMPLE, sampleDonateFetch } from "./sampleDonate";
 import { sampleEmailFetch } from "./sampleEmail";
@@ -114,6 +115,7 @@ import {
 import { rulesProblems } from "@/lib/donate";
 import { pinLockProblems } from "@/lib/pinLock";
 import { LOGIN_NOTICE_DEFAULT, loginNoticeProblems } from "@/lib/loginNotice";
+import { PACKAGE_GUARD_DEFAULT, packageGuardProblems } from "@/lib/packageGuard";
 import { PROFILE_DEFAULT, profileProblems } from "@/lib/profile";
 import { SITE_DEFAULT, siteProblems } from "@/lib/site";
 import { referralProblems } from "@/lib/referral";
@@ -126,7 +128,7 @@ import { mobAiProblems, sampleSmartness, sampleWeights } from "@/lib/mobAi";
 import { elementsProblems } from "@/lib/elements";
 import { itemGroupUses, itemGroupsProblems } from "@/lib/itemGroups";
 import { gearOfLevel, rollPool, type GearInfo } from "@/lib/dropGroups";
-import type { ActivityRules, AiWeights, BattleRules, CharacterRules, ClanCore, ClanRules, ElementDef, GoldBarRules, GroundRules, LoginNoticeRules, LuyenNgucRules, MobAiRules, PinLockRules, ProfileRules } from "@/types/rules";
+import type { ActivityRules, AiWeights, BattleRules, CharacterRules, ClanCore, ClanRules, ElementDef, GoldBarRules, GroundRules, LoginNoticeRules, LuyenNgucRules, MobAiRules, PackageGuardRules, PinLockRules, ProfileRules } from "@/types/rules";
 import type { DonateRules } from "@/types/donate";
 import type { ReferralRules } from "@/types/referral";
 import type { SiteRules } from "@/types/site";
@@ -1576,6 +1578,7 @@ const defaults: Record<ConfigKey, unknown> = {
   profile: PROFILE_DEFAULT,
   site: SITE_DEFAULT,
   login_notice: LOGIN_NOTICE_DEFAULT,
+  package_guard: PACKAGE_GUARD_DEFAULT,
   mob_ai: MOB_AI_DEFAULT,
   elements: ELEMENTS_DEFAULT,
   item_groups: ITEM_GROUPS_DEFAULT,
@@ -1667,6 +1670,7 @@ const LABELS: Record<ConfigKey, string> = {
   profile: "Đổi tên, ngoại hình",
   site: "Trang web",
   login_notice: "Thông báo lúc vào game",
+  package_guard: "App nguy hiểm",
   mob_ai: "Độ khôn quái",
   elements: "Hệ số theo hệ",
   item_groups: "Nhóm vật phẩm",
@@ -1784,6 +1788,7 @@ function applyConfig(
   if (key === "profile") r.problems.push(...profileProblems(next as ProfileRules));
   if (key === "site") r.problems.push(...siteProblems(next as SiteRules));
   if (key === "login_notice") r.problems.push(...loginNoticeProblems(next as LoginNoticeRules));
+  if (key === "package_guard") r.problems.push(...packageGuardProblems(next as PackageGuardRules));
   if (key === "activity") {
     const a = next as ActivityRules;
     r.problems.push(...activityItemsProblems(a.items ?? [], a.need, (id) => allItems().find((i) => i.id === id)?.stack));
@@ -2105,6 +2110,7 @@ const LABELS_HISTORY: HistoryLabels = {
     ["too_many_fails", "Sai quá nhiều lần, tạm chặn"],
     ["old_client", "Bản game cũ"],
     ["bad_protocol", "Giao thức lạ"],
+    ["app_blocked", "Máy có app bị chặn"],
   ].map(([code, name]) => ({ code, name })),
   loginChannels: [
     { code: "game", name: "Game" },
@@ -2657,6 +2663,8 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
     kimPerThousand: () => (current("donate") as DonateRules).kim_per_thousand,
   });
   if (referral !== undefined) return referral;
+  const packageHits = samplePackageHitsFetch(method, p, q);
+  if (packageHits !== undefined) return packageHits;
   const email = sampleEmailFetch(method, p, body);
   if (email !== undefined) return email;
   const verify = sampleEmailVerifyFetch(method, p, body, {

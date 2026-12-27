@@ -41,6 +41,10 @@ namespace Games
 
         /// <summary>Thông báo ở màn Đăng nhập do trang quản trị đặt (server gửi sau Welcome); null ở chế độ Offline.</summary>
         public LoginNoticeBoard LoginNotice { get; set; }
+
+        /// <summary>App nguy hiểm trong máy (server gửi danh sách sau Welcome, game-server/docs/rules/package-guard.md); null ở chế độ
+        /// Offline.</summary>
+        public PackageGuard Packages { get; set; }
         public Session Session { get; set; }
         public CharacterRecord Character { get; set; }
         public CharacterOptionSet CharacterOptions { get; set; } = CharacterOptionSet.Default();
@@ -193,6 +197,7 @@ namespace Games
                 services.RegisterCaptcha = services.RemoteAuth.RegisterCaptcha;
                 services.LoginCaptcha = services.RemoteAuth.LoginCaptcha;
                 services.LoginNotice = new LoginNoticeBoard(network.Client);
+                services.Packages = new PackageGuard(network.Client, PackageProbe.Installed);
                 services.Device = DeviceChecks.Create(network.Client);
                 services.MailMarket = new RemoteMailMarket(new RemoteMail(network.Client), new RemoteMarket(network.Client), services.RemoteCharacter);
             }

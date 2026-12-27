@@ -24,6 +24,7 @@ pub(crate) mod mail;
 pub(crate) mod mailsend;
 pub(crate) mod market;
 pub(crate) mod open;
+pub(crate) mod package_guard;
 pub(crate) mod pin_lock;
 pub(crate) mod profile;
 pub(crate) mod ranking;

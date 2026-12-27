@@ -125,6 +125,13 @@ async fn login<W: AsyncWrite + Unpin>(
             return send(w, s2c::LOGIN_RESULT, &auth_body(&refused)).await;
         }
     };
+    // Máy có app của nhóm không cho vào game (docs/rules/package-guard.md): như với mật khẩu, không tính là lần sai.
+    let blocked = match &found {
+        Some(a) if !a.locked_at(now) => {
+            super::package_guard::refused(shared, conn, peer, &a.username).await
+        }
+        _ => None,
+    };
     let refused = match &found {
         None => {
             // Mã sai, hết hạn hay đã thu hồi: bảo máy xoá mã đang giữ để hỏi lại mật khẩu, tính vào số lần sai của kết nối.
@@ -149,6 +156,11 @@ async fn login<W: AsyncWrite + Unpin>(
             conn.login_fails += 1;
             refused_row(shared, conn, peer, user, LoginResult::Locked);
             crate::text::tr(&accounts::locked(a))
+        }
+        Some(_) if blocked.is_some() => {
+            conn.verify = None;
+            refused_row(shared, conn, peer, user, LoginResult::AppBlocked);
+            blocked.clone().unwrap_or_default()
         }
         // Chưa xác minh Gmail: EmailVerify đã gửi, kết nối này được gửi lệnh xác minh (mã đúng thay cho mật khẩu đúng).
         Some(a) if super::verify::ask(w, shared, conn, a).await? => {

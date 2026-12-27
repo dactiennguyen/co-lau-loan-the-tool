@@ -83,6 +83,51 @@ namespace Games
     }
 
     /// <summary>
+    /// Hỏi máy một gói của App nguy hiểm (game-server/docs/rules/package-guard.md), trên luồng chính. Android: app có Activity mở được
+    /// từ màn hình chính (<c>getLaunchIntentForPackage</c>; từ Android 11 chỉ thấy app khớp <c>&lt;queries&gt;</c> MAIN/LAUNCHER mà
+    /// <c>AndroidPackageQueries</c> thêm vào manifest). iOS: <c>canOpenURL("tên://")</c>, chỉ đúng cho tên có trong
+    /// <see cref="Games.Core.Auth.PackageGuardSpec.IosSchemes"/> (Info.plist). Nền tảng khác, Editor, lỗi: không có.
+    /// </summary>
+    public static class PackageProbe
+    {
+#if UNITY_ANDROID && !UNITY_EDITOR
+        static AndroidJavaObject? _packages;
+#endif
+
+        public static bool Installed(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return false;
+            try
+            {
+#if UNITY_ANDROID && !UNITY_EDITOR
+                if (_packages == null)
+                {
+                    using var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
+                    using AndroidJavaObject activity = player.GetStatic<AndroidJavaObject>("currentActivity");
+                    _packages = activity.Call<AndroidJavaObject>("getPackageManager");
+                }
+                using AndroidJavaObject? intent = _packages.Call<AndroidJavaObject>("getLaunchIntentForPackage", name);
+                return intent != null;
+#elif UNITY_IOS && !UNITY_EDITOR
+                return games_can_open_scheme(name) != 0;
+#else
+                return false;
+#endif
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
+#if UNITY_IOS && !UNITY_EDITOR
+        /// <summary>GamesDevice.mm: <c>canOpenURL</c> của "tên://", 1 có, 0 không; phải gọi trên luồng chính (UIKit).</summary>
+        [DllImport("__Internal")]
+        static extern int games_can_open_scheme(string scheme);
+#endif
+    }
+
+    /// <summary>
     /// Cờ "đang kiểm" là một file rỗng trong persistentDataPath (<see cref="DeviceCrashPolicy"/>); số lần chết và bản app nằm trong
     /// PlayerPrefs. Dùng file vì <see cref="End"/> chạy trên luồng quét, nơi không gọi được PlayerPrefs: app bị đưa xuống nền giữa lúc
     /// kiểm thì luồng chính dừng, nhưng cờ vẫn được xoá khi quét xong. Mất focus (xuống nền) giữa lúc kiểm thì ghi đè cờ thành

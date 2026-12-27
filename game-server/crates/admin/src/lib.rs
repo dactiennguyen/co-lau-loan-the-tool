@@ -30,6 +30,7 @@ mod map_bosses;
 mod market_stats;
 mod metrics;
 mod mob_ai;
+mod package_hits;
 mod perms;
 mod pvp;
 mod referral;
@@ -315,6 +316,7 @@ fn api_parts(admin: &Admin) -> (Router<Admin>, utoipa::openapi::OpenApi) {
         .routes(routes!(bag::lock))
         .routes(routes!(restore::restore))
         .routes(routes!(alerts::list))
+        .routes(routes!(package_hits::list))
         .routes(routes!(alerts::patch))
         .routes(routes!(alerts::scan))
         .routes(routes!(alerts::seen))

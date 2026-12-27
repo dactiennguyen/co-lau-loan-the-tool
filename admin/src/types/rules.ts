@@ -421,6 +421,31 @@ export interface LoginNoticeRules {
   text: string
 }
 
+/**
+ * `[package_guard]` (`core::package_guard::PackageGuardRules`, docs/rules/package-guard.md): các nhóm app nguy hiểm riêng
+ * cho Android và iOS. Game quét gói trong máy ở màn Đăng nhập; máy có gói của một nhóm thì game hiện lời nhắn của nhóm.
+ */
+export interface PackageGuardRules {
+  /** Công tắc chung. Tắt: server không gửi danh sách, không chặn ai. */
+  enabled: boolean
+  /** Nhóm của Android: `packages` là tên gói (`com.example.app`). */
+  android: PackageGroup[]
+  /** Nhóm của iOS: `packages` là tên đường dẫn (`cydia` cho `cydia://`), chữ thường. */
+  ios: PackageGroup[]
+}
+
+/** Một nhóm gói cùng lời nhắn (`core::package_guard::PackageGroup`). */
+export interface PackageGroup {
+  /** Tên nhóm, chỉ trang quản trị thấy; tối đa 40 ký tự, một dòng. */
+  name: string
+  /** Cho vào game: hộp cảnh báo có nút OK. Không: hộp không có nút, server từ chối đăng nhập. */
+  allow: boolean
+  /** Lời nhắn game hiện, tối đa 200 ký tự và 6 dòng. */
+  message: string
+  /** Tối đa 50 gói, không trùng; nhóm không có gói nào thì không gửi xuống game. */
+  packages: string[]
+}
+
 /** `[pin_lock]` (`core::pin_lock::PinLockRules`): khoá đồ bằng mã 4 số. */
 export interface PinLockRules {
   /** Nhập đúng mã thì đồ mở khoá chừng này giờ rồi tự khoá lại, 1–168; người chơi tự chọn số khác được. */

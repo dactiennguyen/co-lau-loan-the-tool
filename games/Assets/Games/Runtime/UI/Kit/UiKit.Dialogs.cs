@@ -59,7 +59,9 @@ namespace Games.UI
         // docs/app/hud-windows.md#hộp-thông-báo-comgesqg
         /// <param name="button">Nhãn nút; null là <see cref="DialogSpec.Notice.Close"/>.</param>
         /// <param name="title">Tiêu đề; null hay rỗng là <see cref="DialogSpec.Notice.Title"/> ("Thông báo").</param>
-        public static GameObject Notice(Transform parent, string body, string button = null, Action onClose = null, string title = null)
+        /// <param name="closable">false: không có nút, phím Enter/Esc không đóng; chỉ code đóng được (cảnh báo App nguy hiểm khi không cho
+        /// vào game).</param>
+        public static GameObject Notice(Transform parent, string body, string button = null, Action onClose = null, string title = null, bool closable = true)
         {
             button ??= DialogSpec.Notice.Close;
             if (string.IsNullOrEmpty(title)) title = DialogSpec.Notice.Title;
@@ -82,6 +84,7 @@ namespace Games.UI
             frame.transform.SetAsFirstSibling();
             UiKit.Put(t.rectTransform, centre, box.Title);
             UiKit.Put(b.rectTransform, centre, box.Body);
+            if (!closable) return go;
             var slice = new Vector4(buttonBorder, buttonBorder, buttonBorder, buttonBorder);
             Image btn = UiKit.Nine(block.transform, button, HudFrameSpec.Button.Gray, slice, box.Button, centre);
             UiKit.Txt(btn.transform, "Label", button, TextStyle.Heading(DialogSpec.Notice.ButtonFont, UiColor.Of(Palette.White), TextAnchor.MiddleCenter).Outlined(DialogSpec.Notice.ButtonOutline, UiColor.Of(Palette.Black)),

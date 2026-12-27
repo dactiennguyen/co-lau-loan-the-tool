@@ -1170,6 +1170,11 @@
       "offline": "Chế độ: Offline (không cần server) ▸ bấm để đổi",
       "online": "Chế độ: Online · {name}({host}:{port}) ▸ bấm để đổi"
     },
+    "package": {
+      "blocked": "Gỡ ứng dụng rồi quay lại game để tiếp tục.",
+      "ok": "OK",
+      "title": "Cảnh báo"
+    },
     "registered": "Đăng ký thành công, mời bạn đăng nhập",
     "remember": "Ghi nhớ đăng nhập",
     "title": "ĐĂNG NHẬP",

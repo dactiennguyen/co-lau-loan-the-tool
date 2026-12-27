@@ -247,6 +247,10 @@ pub mod c2s {
     /// Bỏ ghi nhớ máy này (`docs/rules/remember.md`) [project đặt]: `str tên, str mã`. Xoá đúng mã đó trên server; dùng được
     /// trước khi đăng nhập (màn Đăng nhập). Không trả lời. Giao thức 19.
     pub const FORGET_DEVICE: u16 = 332;
+    /// Các gói có trong máy (`docs/rules/package-guard.md#gói`) [project đặt 27/12]: `u8 n (≤ 64), n × str gói` (chỉ gói của
+    /// PackageCheck mà máy có; n = 0: không có gói nào). Chỉ gửi sau PackageCheck, mỗi lần quét (lúc nhận và mỗi lần quay lại
+    /// game ở màn Đăng nhập). Dùng được trước khi đăng nhập. Server không trả lời.
+    pub const PACKAGE_REPORT: u16 = 360;
     /// Đổi tên, Ngoại hình ở nhóm "Nhân vật" của menu ba gạch (`docs/rules/profile.md#gói`) [project đặt giá]: `u8 việc`; 0 hỏi
     /// giá (trả ProfileInfo); 1 đổi tên `str tên mới`; 2 đổi ngoại hình `u8 khuôn mặt, u8 kiểu tóc, u8 màu da, u8 màu tóc`. Được
     /// thì Notice, CharacterInfo rồi ProfileDone; từ chối chỉ Notice. Việc 1, 2 không làm được trong trận. Client chỉ gửi khi
@@ -590,4 +594,8 @@ pub mod s2c {
     /// game ghi "Thông báo"; lời có thể nhiều dòng, `\n`). Gửi ngay sau Welcome (và RegisterGuard nếu có), chỉ khi trang quản
     /// trị bật thông báo và có lời. Gói thêm, client cũ bỏ qua: không tăng giao thức.
     pub const LOGIN_NOTICE: u16 = 350;
+    /// App nguy hiểm (`docs/rules/package-guard.md#gói`) [project đặt 27/12]: `u8 n (≤ 20), n × (str lời nhắn, u8 cho vào
+    /// game, u8 m (≤ 50), m × str gói)`. Gửi ngay sau Welcome (và RegisterGuard), trước LoginNotice, chỉ khi trang quản trị bật
+    /// và nền tảng máy (Hello) có nhóm có gói. Gói thêm, client cũ bỏ qua: không tăng giao thức.
+    pub const PACKAGE_CHECK: u16 = 360;
 }

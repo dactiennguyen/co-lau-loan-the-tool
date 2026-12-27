@@ -78,7 +78,7 @@ Từ 06/12 (`game_core::admin::perms`, bảng đường dẫn `crates/admin/src/
 
 | Nhóm (`id`) | Xem | Sửa |
 |---|---|---|
-| Theo dõi (`watch`) | tổng quan, bản đồ (người đang đứng), người chơi và chi tiết, bạn bè, hòm thư, cảnh báo, bảng xếp hạng, báo cáo, sứ quân | ngưỡng cảnh báo (`config/alerts`) |
+| Theo dõi (`watch`) | tổng quan, bản đồ (người đang đứng), người chơi và chi tiết, bạn bè, hòm thư, cảnh báo, máy có app nguy hiểm (`/package-hits`), bảng xếp hạng, báo cáo, sứ quân | ngưỡng cảnh báo (`config/alerts`), nhóm app nguy hiểm (`config/package_guard`) |
 | Lệnh (`commands`) | tin Chợ trời, thông báo hẹn giờ, giá Chợ trời, mục `site` | đẩy ra, sửa nhân vật, thêm/bỏ đồ, hoàn đồ, khoá/mở khoá/đặt lại mật khẩu tài khoản game, thư, thông báo (ngay, hẹn giờ), gỡ tin Chợ trời, sửa cáo thị / đổi tên / giải tán sứ quân, xử lý cảnh báo (đổi trạng thái, Đã xem tất cả, quét), sửa mục `site` |
 | Cấu hình game (`config`) | danh sách mục cấu hình (`GET /config`), Xuất TOML, kiểm world.toml, mô phỏng trận | (không có) |
 | Thế giới (`world`) | mục `maps npcs portals mobs spawns quests item_groups drop_bands mob_drops drop_quality battle mob_ai character elements ground luyen_nguc`, danh sách quái và xem trước đồ rơi, biểu đồ đồ rơi, tính độ khôn quái, nhiệm vụ kẹt | sửa các mục đó |
@@ -1042,6 +1042,10 @@ Server tự quét lịch sử gần đây tìm người chơi bất thường (`
 | `PATCH /alerts/{id}` | `{status?, note?}` | cần ít nhất một trường; ghi chú ≤ 500 ký tự (chuỗi rỗng là xoá); 404 khi không có | cảnh báo như trên |
 | `POST /alerts/seen` | `{rule?, severity?, characterId?}` | `rule` như `GET /alerts`; mã lạ 400; chỉ đổi cảnh báo Mới (một câu UPDATE) | `{updated}` |
 | `POST /alerts/scan` | `{}` | | `{at, created, updated, byRule: [{rule, name, found}], pruned, ms}` |
+
+## App nguy hiểm
+
+Game quét tên gói (Android) hay scheme (iOS) ở màn Đăng nhập theo các nhóm của khoá cấu hình `package_guard` (nhóm quyền Theo dõi), gửi lại gói khớp; nhóm không cho vào thì server từ chối Đăng nhập và Vào game. Hai tab cuối của trang **Cảnh báo**: App nguy hiểm (máy phát hiện, `GET /package-hits?blocked=&search=&limit=&offset=`, bảng `package_hits`, migration 0006) và Nhóm app (cấu hình). Luật đầy đủ ở [package-guard.md](package-guard.md).
 
 ## Endpoint
 
