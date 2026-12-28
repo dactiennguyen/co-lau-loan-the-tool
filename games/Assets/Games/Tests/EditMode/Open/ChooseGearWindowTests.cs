@@ -20,7 +20,7 @@ namespace Games.Tests
     /// <summary>Menu loại đồ của hộp chọn loại (game-server/docs/rules/open.md#hộp-chọn-loại-đồ): đúng các loại server gửi, hỏi lại rồi mới gửi.</summary>
     public class ChooseGearWindowTests
     {
-        const int Slot = 3, Box = 837;
+        const int Slot = 3, Box = 837, PickBox = 916;
         /// <summary>Ô trang bị của client và mã loại của server.</summary>
         const int WeaponKind = 4, RingKind = 5, ServerRing = 4;
 
@@ -84,6 +84,103 @@ namespace Games.Tests
             });
         }
 
+        [TestCase(1)]
+        [TestCase(2)]
+        [TestCase(8)]
+        [TestCase(15)]
+        public void Every_pick_stays_inside_the_window(int count)
+        {
+            var inside = new Rect(0, 0, HudPickItemSpec.W, HudPickItemSpec.Height(count));
+            Assert.LessOrEqual(inside.height, HudStageSpec.Height, "khung ngang cao 500");
+            var parts = new List<Rect> { HudPickItemSpec.Note };
+            for (int i = 0; i < count; i++) parts.Add(HudPickItemSpec.Card.At(i, count));
+            for (int i = 0; i < parts.Count; i++)
+            {
+                Assert.IsTrue(inside.Contains(parts[i].min) && inside.Contains(parts[i].max), $"{parts[i]} ra ngoài {inside}");
+                for (int j = 0; j < i; j++) Assert.IsFalse(parts[i].Overlaps(parts[j]), $"{parts[i]} đè {parts[j]}");
+            }
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void The_picked_item_is_sent_after_one_question(bool portrait)
+        {
+            Run(portrait, rig =>
+            {
+                rig.OfferPicks(PickBox, 630, 834, 393);
+                rig.Hud._windows.PickItem(Slot);
+                Transform window = Find(rig.Root, PickItemWindow.Name);
+                CollectionAssert.AreEqual(new[] { "Item 630", "Item 834", "Item 393" }, Picks(window).Select(c => c.name));
+                Assert.AreEqual(ItemArt.Catalog.Name(834), Find(Find(window, "Item 834"), "Name").GetComponent<Text>().text);
+
+                int sent = rig.Sent.Count;
+                Press(Find(window, "Item 834"));
+                Assert.AreEqual(sent, rig.Sent.Count, "còn hỏi lại");
+                Press(Find(Find(rig.Root.root, "Ask"), ItemActionSpec.ConfirmYes));
+                CollectionAssert.AreEqual(OpenMessages.Pick(Slot, PickBox, 834), rig.Sent.Single(s => s.op == Opcodes.C2S.OpenPick).payload);
+                Assert.IsNull(Find(rig.Root, PickItemWindow.Name), "về túi đồ");
+            });
+        }
+
+        [Test]
+        public void A_pick_box_shows_days_and_quantities()
+        {
+            string name(int id) => ItemArt.Catalog.Name(id);
+            Assert.AreEqual(name(630), PickItemWindow.Label(new ItemState.PickGift { Item = 630, Min = 1, Max = 1 }));
+            Assert.AreEqual(name(799) + " (7 ngày)", PickItemWindow.Label(new ItemState.PickGift { Item = 799, Min = 1, Max = 1, Days = 7 }));
+            Assert.AreEqual(name(220) + " ×2–3", PickItemWindow.Label(new ItemState.PickGift { Item = 220, Min = 2, Max = 3 }));
+            Assert.AreEqual(name(220) + " ×5", PickItemWindow.Label(new ItemState.PickGift { Item = 220, Min = 5, Max = 5 }));
+        }
+
+        [Test]
+        public void A_long_name_shrinks_to_stay_inside_its_card()
+        {
+            Run(false, rig =>
+            {
+                rig.OfferPicks(PickBox, 630);
+                var row = new OpenPickerRow { Box = (uint)PickBox };
+                row.Gifts.Add(new OpenPickGift { Item = 630 });
+                row.Gifts.Add(new OpenPickGift { Item = 799, Days = 7 });
+                rig.Push(Opcodes.S2C.OpenPickers, OpenMessages.OpenPickers(new[] { row }));
+                rig.Hud._windows.PickItem(Slot);
+                Transform window = Find(rig.Root, PickItemWindow.Name);
+                (int used, int size) fit(string card)
+                {
+                    Text t = Find(Find(window, card), "Name").GetComponent<Text>();
+                    Assert.AreEqual(VerticalWrapMode.Truncate, t.verticalOverflow, "không tràn sang ô dưới");
+                    var gen = new TextGenerator();
+                    gen.Populate(t.text, t.GetGenerationSettings(t.rectTransform.rect.size));
+                    return (gen.fontSizeUsedForBestFit, t.fontSize);
+                }
+                var (shortUsed, shortSize) = fit("Item 630");
+                Assert.AreEqual(shortSize, shortUsed, "tên ngắn giữ cỡ chữ");
+                var (longUsed, longSize) = fit("Item 799");
+                Assert.Less(longUsed, longSize, "Thuyền Trưởng Hải Tặc (7 ngày) ba dòng thì thu chữ");
+            });
+        }
+
+        [Test]
+        public void A_pick_box_the_server_does_not_list_has_no_window()
+        {
+            Run(false, rig =>
+            {
+                rig.OfferPicks(PickBox, 630);
+                Assert.AreEqual(630, rig.Hud.State.Items.Pickers[PickBox].Single().Item);
+                rig.Push(Opcodes.S2C.OpenPickers, OpenMessages.OpenPickers(new OpenPickerRow[0]));
+                Assert.IsEmpty(rig.Hud.State.Items.Pickers, "admin tắt chọn món");
+                rig.Hud._windows.PickItem(Slot);
+                Assert.IsNull(Find(rig.Root, PickItemWindow.Name));
+            });
+        }
+
+        static List<Transform> Picks(Transform window)
+        {
+            var cards = new List<Transform>();
+            foreach (Transform t in window.GetComponentsInChildren<Transform>(true))
+                if (t.name.StartsWith("Item ")) cards.Add(t);
+            return cards;
+        }
+
         static List<Transform> Cards(Transform window)
         {
             var cards = new List<Transform>();
@@ -110,6 +207,16 @@ namespace Games.Tests
                 var row = new OpenChooserRow { Box = Box };
                 row.Kinds.AddRange(kinds);
                 Push(Opcodes.S2C.OpenChoosers, OpenMessages.OpenChoosers(new[] { row }));
+            }
+
+            /// <summary>Server gửi hộp chọn món <paramref name="box"/> với các món <paramref name="items"/>, hộp nằm ở ô <see cref="Slot"/>.</summary>
+            public void OfferPicks(int box, params int[] items)
+            {
+                Source.Fill(Hud.State, null);
+                Hud.State.Items.Bag = new List<ItemStack> { null, null, null, new ItemStack { ItemId = box, Locked = true } };
+                var row = new OpenPickerRow { Box = (uint)box };
+                foreach (int id in items) row.Gifts.Add(new OpenPickGift { Item = (uint)id });
+                Push(Opcodes.S2C.OpenPickers, OpenMessages.OpenPickers(new[] { row }));
             }
 
             public void Push(int op, byte[] payload) => Router.Dispatch(new Frame(op, payload));

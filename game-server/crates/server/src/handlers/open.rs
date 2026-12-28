@@ -1,10 +1,11 @@
-//! Đập trứng, mở rương (`docs/rules/open.md`): bảng phí, đập một món ở một ô, mở nhiều món một lần, hộp chọn loại đồ.
+//! Đập trứng, mở rương (`docs/rules/open.md`): bảng phí, đập một món ở một ô, mở nhiều món một lần, hộp chọn loại đồ,
+//! hộp chọn món.
 
 use game_core::action::{GameError, Outcome};
 use game_core::data::{Catalog, EquipSlot};
 use game_core::open;
 
-use crate::packets::open::{batch_body, choosers_body, fees_body, result_body};
+use crate::packets::open::{batch_body, choosers_body, fees_body, pickers_body, result_body};
 use crate::prelude::*;
 
 /// Vừa mở `n` món `item`: tính vào Sự kiện Noel (mốc hộp, Khối Tuyết rơi thêm).
@@ -41,7 +42,8 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
         }
         let cat = shared.cat();
         send(w, s2c::OPEN_FEES, &fees_body(&cat)).await?;
-        return send(w, s2c::OPEN_CHOOSERS, &choosers_body(&cat)).await;
+        send(w, s2c::OPEN_CHOOSERS, &choosers_body(&cat)).await?;
+        return send(w, s2c::OPEN_PICKERS, &pickers_body(&cat)).await;
     }
     let Some(slot) = rd.u8() else {
         return bad_layout(w, "OpenItem").await;
@@ -55,6 +57,17 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                 open_one(w, shared, conn, peer, how).await
             }
             _ => bad_layout(w, "OpenChoose").await,
+        };
+    }
+    if opcode == c2s::OPEN_PICK {
+        return match (rd.u32(), rd.u32()) {
+            (Some(boxed), Some(item)) if rd.done() => {
+                let how = |cat: &Catalog, p: &mut Player, dice, out: &mut Outcome| {
+                    open::pick_item(cat, p, slot, boxed, item, dice, out)
+                };
+                open_one(w, shared, conn, peer, how).await
+            }
+            _ => bad_layout(w, "OpenPick").await,
         };
     }
     if rd.done() {

@@ -28,6 +28,7 @@ namespace Games.Dev
         public string RepairBag(HudState s, int slot) => MockWorld.RepairBag(s, slot);
         public string Open(HudState s, int slot, int count = 1) => MockWorld.Open(s, slot, count);
         public string Choose(HudState s, int slot, int box, int kind) => MockWorld.Choose(s, slot, box, kind);
+        public string Pick(HudState s, int slot, int box, int item) => MockWorld.Pick(s, slot, box, item);
         /// <summary>Mở món xong ngay trong <see cref="Open"/>.</summary>
         public bool OpenWaiting => false;
         /// <summary>Không có server để hỏi: bảng chi tiết dùng thưởng tự tính.</summary>

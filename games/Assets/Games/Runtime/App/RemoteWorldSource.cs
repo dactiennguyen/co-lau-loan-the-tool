@@ -105,6 +105,7 @@ namespace Games
             {
                 s?.Items.OpenFees.Clear();
                 s?.Items.Choosers.Clear();
+                s?.Items.Pickers.Clear();
                 Opener.EnsureFees();
             }
             Apply(s, c);
@@ -404,11 +405,15 @@ namespace Games
         public string Choose(HudState s, int slot, int box, int kind) =>
             Opener == null ? NotConnected : Sent(Opener.Choose(slot, ServerItemIds.ServerItemId(box), Array.IndexOf(ClientKind, kind)));
 
+        public string Pick(HudState s, int slot, int box, int item) =>
+            Opener == null ? NotConnected : Sent(Opener.Pick(slot, ServerItemIds.ServerItemId(box), ServerItemIds.ServerItemId(item)));
+
         /// <summary>Đã gửi OpenItem, server chưa trả lời: cửa sổ vật phẩm giữ hộp chờ (docs/remake/client-server-plan.md, bước 6).</summary>
         public bool OpenWaiting => Opener != null && Opener.Waiting;
 
         /// <summary>
-        /// Bảng phí và các hộp chọn loại đồ của server vào <see cref="ItemState.OpenFees"/>, <see cref="ItemState.Choosers"/> theo mã món của client; loại tiền giữ mã của server
+        /// Bảng phí, các hộp chọn loại đồ và hộp chọn món của server vào <see cref="ItemState.OpenFees"/>, <see cref="ItemState.Choosers"/>,
+        /// <see cref="ItemState.Pickers"/> theo mã món của client; loại tiền giữ mã của server
         /// (0 Xu, 2 Kim). Phí Kim <see cref="ItemSlotRules.OpenCheck"/> coi là không hỏi, server tự kiểm.
         /// </summary>
         void ApplyFees(HudState s)
@@ -419,6 +424,14 @@ namespace Games
                 s.Items.Choosers.Clear();
                 foreach (OpenChooserRow box in choosers)
                     s.Items.Choosers[ServerItemIds.ClientItemId(box.Box)] = box.Kinds.Where(k => k < ClientKind.Length).Select(k => ClientKind[k]).ToArray();
+            }
+            if (Opener?.Pickers is IReadOnlyList<OpenPickerRow> pickers)
+            {
+                s.Items.Pickers.Clear();
+                foreach (OpenPickerRow box in pickers)
+                    s.Items.Pickers[ServerItemIds.ClientItemId(box.Box)] = box.Gifts
+                        .Select(g => new ItemState.PickGift { Item = ServerItemIds.ClientItemId(g.Item), Min = g.Min, Max = g.Max, Days = g.Days })
+                        .ToArray();
             }
             IReadOnlyList<OpenFeeRow> fees = Opener?.Fees;
             if (fees == null) return;

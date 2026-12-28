@@ -32,6 +32,8 @@ namespace Games
         /// <summary>Mở hộp chọn loại đồ (<see cref="ItemState.Choosers"/>) ở ô <paramref name="slot"/>, nhận một món ngẫu nhiên của ô trang bị
         /// <paramref name="kind"/>; chờ như <see cref="Open"/>.</summary>
         string Choose(HudState s, int slot, int box, int kind);
+        /// <summary>Mở hộp chọn món (<see cref="ItemState.Pickers"/>) ở ô <paramref name="slot"/>, nhận món <paramref name="item"/>; chờ như <see cref="Open"/>.</summary>
+        string Pick(HudState s, int slot, int box, int item);
         /// <summary>
         /// Hỏi thưởng đúng hệ, bộ cùng hệ của món đang mặc ở ô <paramref name="kind"/>, ở ô túi <paramref name="bagSlot"/> hay ở ô Kho đồ
         /// <paramref name="stashSlot"/> (−1: không phải nơi đó); trả lời về <see cref="BonusArrived"/> với (<paramref name="place"/>, <paramref name="slot"/>). False khi không hỏi (Offline: bảng chi

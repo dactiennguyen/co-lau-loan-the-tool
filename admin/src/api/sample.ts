@@ -613,6 +613,10 @@ const itemDefs: ItemDef[] = [
   { id: 838, name: "Hộp Như Ý +16", kind: "Khác", stack: 99, level: 101, rollable: false },
   { id: 839, name: "Hộp Như Ý +18", kind: "Khác", stack: 99, level: 151, rollable: false },
   { id: 840, name: "Hộp Như Ý +20", kind: "Khác", stack: 99, level: 151, rollable: false },
+  { id: 915, name: "Hộp Như Ý Thú Cưng", kind: "Khác", stack: 999, level: 0, rollable: false },
+  { id: 916, name: "Hộp Như Ý Thần Thú", kind: "Khác", stack: 999, level: 0, rollable: false },
+  { id: 917, name: "Hộp Như Ý Phi Vũ", kind: "Khác", stack: 999, level: 0, rollable: false },
+  { id: 918, name: "Hộp Như Ý Thiên Dực", kind: "Khác", stack: 999, level: 0, rollable: false },
   { id: 717, name: "Khai Linh Đan", kind: "Khác", stack: 999, level: 0, rollable: false },
   { id: 817, name: "Người Tuyết Đỏ", kind: "Nguyên liệu", stack: 999, level: 0, rollable: false },
   { id: 818, name: "Nón Giáng Sinh", kind: "Nguyên liệu", stack: 999, level: 0, rollable: false },
@@ -1488,6 +1492,11 @@ const defaults: Record<ConfigKey, unknown> = {
     ...([[14, 101], [16, 101], [18, 151], [20, 151]] as const).map(([plus, level], i) => ({
       item: 837 + i, fee: 0, currency: 0, level, choose: true,
       gifts: [{ weight: 1, min: 1, max: 1, gear: { plus, quality: 1, pools: [{ min_level: level, items: chooserGear[level] }] } }],
+    })),
+    // Hộp Như Ý chọn món (project đặt 27/12): người chơi chọn đúng con, đúng cánh.
+    ...([[915, [423, 424, 425]], [916, [627, 630, 733, 798, 833, 834, 835, 836]], [917, [393, 396]], [918, [734, 735, 736, 841, 842]]] as const).map(([item, ids]) => ({
+      item, fee: 0, currency: 0, level: 0, pick: true,
+      gifts: ids.map((id) => ({ weight: 1, item: id, min: 1, max: 1 })),
     })),
   ] satisfies OpenDef[],
   gear: {

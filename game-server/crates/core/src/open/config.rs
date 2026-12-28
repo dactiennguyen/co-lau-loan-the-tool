@@ -20,6 +20,8 @@ const POOLS_MAX: usize = 20;
 const POOL_ITEMS_MAX: usize = 200;
 /// Cấp nhân vật cao nhất một bảng được đòi.
 const LEVEL_MAX: u16 = 1000;
+/// Số món nhiều nhất của một hộp chọn món: cửa sổ chọn trong game xếp tới 3 hàng 5 ô (khung ngang cao 500).
+pub const PICK_MAX: usize = 15;
 
 fn one() -> u32 {
     1
@@ -136,6 +138,10 @@ pub struct OpenDef {
     /// `gear`.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub choose: bool,
+    /// Người chơi chọn đúng một quà trong bảng (thú cưng, cánh…) rồi nhận quà đó (`super::pick_item`); mọi quà là món
+    /// (`item`, không tiền, không `gear`), không lặp mã, `weight` bỏ qua.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub pick: bool,
     pub gifts: Vec<OpenGift>,
 }
 
@@ -154,6 +160,7 @@ impl OpenDef {
             currency: self.currency(),
             level: self.level,
             choose: self.choose,
+            pick: self.pick,
             gifts: &self.gifts,
         }
     }
@@ -166,6 +173,7 @@ pub struct OpenBox<'a> {
     pub currency: Currency,
     pub level: u16,
     pub choose: bool,
+    pub pick: bool,
     pub gifts: &'a [OpenGift],
 }
 
@@ -334,7 +342,8 @@ fn kim_value(cat: &Catalog) -> f64 {
 
 /// Kỳ vọng mỗi lần mở, tính bằng Xu: Σ % ra × số lượng trung bình × giá một đơn vị (`unit_value`). Quà trang bị tính
 /// theo giá trung bình của các món mẫu trong bảng của cấp `level` của hộp (chưa tính +, phẩm chất). `true` là ước: có
-/// quà trang bị, hay có món chưa có giá (tính 0, nên kỳ vọng thật cao hơn).
+/// quà trang bị, hay có món chưa có giá (tính 0, nên kỳ vọng thật cao hơn). Hộp chọn món (`pick`): người chơi luôn lấy
+/// quà đáng giá nhất, nên là giá trị của quà đó chứ không phải trung bình.
 pub fn expected_value(cat: &Catalog, o: &OpenDef) -> (f64, bool) {
     let total = o.total_weight() as f64;
     if total == 0.0 {
@@ -348,6 +357,15 @@ pub fn expected_value(cat: &Catalog, o: &OpenDef) -> (f64, bool) {
             0.0
         })
     };
+    if o.pick {
+        // Hộp chọn món chỉ có quà item (`pick_problems`).
+        let best = o
+            .gifts
+            .iter()
+            .filter_map(|g| g.item.map(|id| (g.min + g.max) as f64 / 2.0 * value(id)))
+            .fold(0.0, f64::max);
+        return (best, rough);
+    }
     for g in &o.gifts {
         let share = g.weight as f64 / total;
         match (g.item, &g.gear) {
@@ -369,7 +387,7 @@ pub fn expected_value(cat: &Catalog, o: &OpenDef) -> (f64, bool) {
 
 /// Cảnh báo (không chặn) cho bản sửa `[[open]]`, chỉ xét hộp khác `world.toml`:
 /// - % ra của một quà hiếm (hộp mở được, Đá cấp ≥ 5, trang bị Sử Thi) tăng quá 3 lần so với mặc định, hay quà hiếm mới;
-/// - kỳ vọng mỗi lần mở (`expected_value`) cao hơn phí.
+/// - kỳ vọng mỗi lần mở (`expected_value`; hộp chọn món: quà đáng giá nhất) cao hơn phí. Hộp chọn món không xét % ra.
 pub fn warnings(next: &Catalog, default: &Catalog) -> Vec<String> {
     table_warnings(next, &next.opens, default, &default.opens)
 }
@@ -389,7 +407,13 @@ pub(crate) fn table_warnings(
         }
         let at = format!("{} ({})", next.item_name(o.item), o.item);
         let before = old.map(|d| rare_shares(default, d)).unwrap_or_default();
-        for (key, pct) in rare_shares(next, o) {
+        // Hộp chọn món không bốc ngẫu nhiên: % ra không có nghĩa, chỉ xét quà đáng giá nhất với phí (bên dưới).
+        let shares = if o.pick {
+            Default::default()
+        } else {
+            rare_shares(next, o)
+        };
+        for (key, pct) in shares {
             let name = match key {
                 Rare::Item(id) => next.item_name(id),
                 Rare::EpicGear => "trang bị Sử Thi".to_string(),
@@ -411,8 +435,13 @@ pub(crate) fn table_warnings(
         };
         let (ev, rough) = expected_value(next, o);
         if o.fee > 0 && ev > fee {
+            let what = if o.pick {
+                "quà đáng giá nhất người chơi chọn được"
+            } else {
+                "kỳ vọng mỗi lần mở"
+            };
             out.push(format!(
-                "{at}: kỳ vọng mỗi lần mở {}{ev:.0} Xu (theo giá mua lại hay giá cửa hàng) cao hơn phí {fee:.0} Xu",
+                "{at}: {what} {}{ev:.0} Xu (theo giá mua lại hay giá cửa hàng) cao hơn phí {fee:.0} Xu",
                 if rough { "ước " } else { "" },
             ));
         }
@@ -455,6 +484,9 @@ pub(crate) fn def_problems(cat: &Catalog, o: &OpenDef, out: &mut Vec<String>) {
     }
     if o.choose && !matches!(o.gifts.as_slice(), [g] if g.gear.is_some()) {
         out.push(format!("{at}: hộp chọn loại đồ cần đúng một phần quà gear"));
+    }
+    if o.pick {
+        pick_problems(&at, o, out);
     }
     for (i, g) in o.gifts.iter().enumerate() {
         if g.weight == 0 {
@@ -504,6 +536,31 @@ pub(crate) fn def_problems(cat: &Catalog, o: &OpenDef, out: &mut Vec<String>) {
     }
 }
 
+/// Hộp chọn món: không cùng lúc chọn loại đồ, tới [`PICK_MAX`] quà, quà nào cũng là món (không tiền, không `gear`), không lặp.
+fn pick_problems(at: &str, o: &OpenDef, out: &mut Vec<String>) {
+    if o.choose {
+        out.push(format!("{at}: chọn món và chọn loại đồ không bật cùng lúc"));
+    }
+    if o.gifts.len() > PICK_MAX {
+        out.push(format!("{at}: hộp chọn món tối đa {PICK_MAX} quà"));
+    }
+    let mut seen = HashSet::new();
+    for (i, g) in o.gifts.iter().enumerate() {
+        match g.item {
+            Some(id) if Currency::of_item(id).is_some() => out.push(format!(
+                "{at}: hộp chọn món không cho tiền (phần quà {})",
+                i + 1
+            )),
+            Some(id) if !seen.insert(id) => out.push(format!("{at}: hộp chọn món lặp quà {id}")),
+            Some(_) => {}
+            None => out.push(format!(
+                "{at}: hộp chọn món chỉ có quà item (phần quà {})",
+                i + 1
+            )),
+        }
+    }
+}
+
 /// Bảng mặc định trong code: dùng khi `world.toml` không khai `[[open]]` nào (bỏ bảng có món không có trong dữ liệu).
 /// Cùng các hộp, cùng thứ tự với `[[open]]` của `data/world.toml`; từ 12/12 world.toml theo admin production nên 10003,
 /// 10004, 5, 17, 744, 745 có số của chủ game (test `the_builtin_world_uses_the_code_tables`). Trứng Gà, Linh Điểu đo; trứng
@@ -541,11 +598,22 @@ pub fn defaults() -> Vec<OpenDef> {
         currency,
         level,
         choose: false,
+        pick: false,
         gifts,
     };
     let chooser = |item: u32, level: u16, plus: u8, items: Vec<u32>| OpenDef {
         choose: true,
         ..def(item, 0, 0, level, vec![gear(plus, vec![(level, items)])])
+    };
+    let picker = |id: u32, items: &[u32]| OpenDef {
+        pick: true,
+        ..def(
+            id,
+            0,
+            0,
+            0,
+            items.iter().map(|&i| item(1, i, 1, 1)).collect(),
+        )
     };
     vec![
         // Trứng Gà
@@ -765,6 +833,11 @@ pub fn defaults() -> Vec<OpenDef> {
         chooser(838, 101, 16, gear_101()),
         chooser(839, 151, 18, gear_151()),
         chooser(840, 151, 20, gear_151()),
+        // Hộp Như Ý Thú Cưng, Thần Thú, Phi Vũ, Thiên Dực (project đặt 27/12): người chơi chọn đúng con, đúng cánh
+        picker(915, &[423, 424, 425]),
+        picker(916, &[627, 630, 733, 798, 833, 834, 835, 836]),
+        picker(917, &[393, 396]),
+        picker(918, &[734, 735, 736, 841, 842]),
     ]
 }
 

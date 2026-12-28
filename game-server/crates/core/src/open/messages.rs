@@ -29,6 +29,12 @@ pub enum OpenError {
     },
     /// Hộp không có loại đã chọn cho nhân vật (bảng vừa đổi).
     NotOffered,
+    /// Hộp chọn món mở bằng OpenItem: client chưa có cửa sổ chọn món.
+    PickNeedsUpdate {
+        item: String,
+    },
+    /// Hộp không còn món đã chọn (bảng vừa đổi).
+    NotPickable,
 }
 
 impl Msg for OpenError {
@@ -40,19 +46,23 @@ impl Msg for OpenError {
             Self::LackFee { .. } => "open.lack_fee",
             Self::ChooseNeedsUpdate { .. } => "open.choose_needs_update",
             Self::NotOffered => "open.not_offered",
+            Self::PickNeedsUpdate { .. } => "open.pick_needs_update",
+            Self::NotPickable => "open.not_pickable",
         }
     }
 
     fn args(&self) -> Vec<(&'static str, String)> {
         match self {
-            Self::NotOpenable { item } | Self::ChooseNeedsUpdate { item } => {
+            Self::NotOpenable { item }
+            | Self::ChooseNeedsUpdate { item }
+            | Self::PickNeedsUpdate { item } => {
                 vec![("item", item.clone())]
             }
             Self::LevelToOpen { level, item } => {
                 vec![("level", level.to_string()), ("item", item.clone())]
             }
             Self::NeedRoom { slots } => vec![("slots", slots.to_string())],
-            Self::LackFee { .. } | Self::NotOffered => Vec::new(),
+            Self::LackFee { .. } | Self::NotOffered | Self::NotPickable => Vec::new(),
         }
     }
 

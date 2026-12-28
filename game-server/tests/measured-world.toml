@@ -3423,6 +3423,110 @@ items = [
   790, 791, 792, 793, 794, 795, 796, 797,    # Âu Cơ
 ]
 
+# Hộp Như Ý Thú Cưng: người chơi chọn đúng một con / đôi (thú thường).
+[[open]]
+item = 915
+fee = 0
+currency = 0
+level = 0
+pick = true
+
+[[open.gifts]]   # Slime
+weight = 1
+item = 423
+
+[[open.gifts]]   # Chồn nhỏ
+weight = 1
+item = 424
+
+[[open.gifts]]   # Dơi nhỏ
+weight = 1
+item = 425
+
+# Hộp Như Ý Thần Thú: người chơi chọn đúng một con / đôi (thú vẽ mới).
+[[open]]
+item = 916
+fee = 0
+currency = 0
+level = 0
+pick = true
+
+[[open.gifts]]   # Linh Điểu
+weight = 1
+item = 627
+
+[[open.gifts]]   # Thần Long
+weight = 1
+item = 630
+
+[[open.gifts]]   # Kim Thiềm
+weight = 1
+item = 733
+
+[[open.gifts]]   # Hồ Ly
+weight = 1
+item = 798
+
+[[open.gifts]]   # Thỏ Ngọc
+weight = 1
+item = 833
+
+[[open.gifts]]   # Kỳ Lân
+weight = 1
+item = 834
+
+[[open.gifts]]   # Mèo Mây
+weight = 1
+item = 835
+
+[[open.gifts]]   # Gấu Trúc
+weight = 1
+item = 836
+
+# Hộp Như Ý Phi Vũ: người chơi chọn đúng một con / đôi (cánh thường).
+[[open]]
+item = 917
+fee = 0
+currency = 0
+level = 0
+pick = true
+
+[[open.gifts]]   # Cánh Tiên
+weight = 1
+item = 393
+
+[[open.gifts]]   # Cánh Quỷ
+weight = 1
+item = 396
+
+# Hộp Như Ý Thiên Dực: người chơi chọn đúng một con / đôi (cánh quý).
+[[open]]
+item = 918
+fee = 0
+currency = 0
+level = 0
+pick = true
+
+[[open.gifts]]   # Phượng Hoàng
+weight = 1
+item = 734
+
+[[open.gifts]]   # Thanh Long
+weight = 1
+item = 735
+
+[[open.gifts]]   # Tinh Hà
+weight = 1
+item = 736
+
+[[open.gifts]]   # Liên Hoa
+weight = 1
+item = 841
+
+[[open.gifts]]   # Điệp Vương
+weight = 1
+item = 842
+
 
 # ---- Thế giới thật: sinh bằng tools/world-from-data.py, đừng sửa tay. Bắt đầu ----
 
@@ -20086,6 +20190,26 @@ stack = 999
 [[item]]
 id = 840
 name = "Hộp Như Ý +20"
+stack = 999
+
+[[item]]
+id = 915
+name = "Hộp Như Ý Thú Cưng"
+stack = 999
+
+[[item]]
+id = 916
+name = "Hộp Như Ý Thần Thú"
+stack = 999
+
+[[item]]
+id = 917
+name = "Hộp Như Ý Phi Vũ"
+stack = 999
+
+[[item]]
+id = 918
+name = "Hộp Như Ý Thiên Dực"
 stack = 999
 
 [[item]]

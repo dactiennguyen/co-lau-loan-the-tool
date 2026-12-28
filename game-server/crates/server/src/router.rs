@@ -158,7 +158,7 @@ where
         ) || (c2s::MAIL_LIST..=c2s::MARKET_SEARCH).contains(&frame.opcode)
             || (c2s::RANKING_OPEN..=c2s::RANKING_TAB).contains(&frame.opcode)
             || (c2s::WELFARE_OPEN..=c2s::WELFARE_CLAIM).contains(&frame.opcode)
-            || (c2s::OPEN_ITEM..=c2s::OPEN_CHOOSE).contains(&frame.opcode)
+            || (c2s::OPEN_ITEM..=c2s::OPEN_PICK).contains(&frame.opcode)
             || frame.opcode == c2s::ITEM_DETAIL
             || (c2s::CRAFT_LIST..=c2s::CRAFT).contains(&frame.opcode)
             || (c2s::FRIEND_LIST..=c2s::WHISPER).contains(&frame.opcode)
@@ -229,6 +229,7 @@ where
                     | c2s::SNOW
                     | c2s::OPEN_ITEM
                     | c2s::OPEN_CHOOSE
+                    | c2s::OPEN_PICK
                     | c2s::CRAFT
                     | c2s::ZONE_SWITCH
                     | c2s::MAIL_SEND
@@ -380,7 +381,7 @@ where
                 handlers::friends::packet(w, shared, conn, peer, frame.opcode, &frame.payload)
                     .await?;
             }
-            c2s::OPEN_ITEM..=c2s::OPEN_CHOOSE => {
+            c2s::OPEN_ITEM..=c2s::OPEN_PICK => {
                 handlers::open::packet(w, shared, conn, peer, frame.opcode, &frame.payload).await?;
             }
             c2s::LUCKY_FLIP => {

@@ -40,6 +40,7 @@ namespace Games.UI.Screens
         readonly BachHoWindow _bachHo;
         readonly BaoDienWindow _baoDien;
         readonly ChooseGearWindow _chooseGear;
+        readonly PickItemWindow _pickItem;
         readonly ClanWindow _clan;
         readonly ClanWarRankingWindow _clanWarRanking;
         readonly CommunityWindow _community;
@@ -91,6 +92,7 @@ namespace Games.UI.Screens
             _bachHo = new BachHoWindow(this);
             _baoDien = new BaoDienWindow(this);
             _chooseGear = new ChooseGearWindow(this);
+            _pickItem = new PickItemWindow(this);
             _clan = new ClanWindow(this);
             _clanWarRanking = new ClanWarRankingWindow(this);
             _community = new CommunityWindow(this);
@@ -278,6 +280,9 @@ namespace Games.UI.Screens
             _openQuantity.Open(item, have, max, fee, currency, open);
         /// <summary>Menu chọn loại đồ của hộp ở ô túi <paramref name="slot"/> (<see cref="ChooseGearWindow.Open"/>).</summary>
         internal void ChooseGear(int slot) => _chooseGear.Open(slot);
+
+        /// <summary>Cửa sổ chọn món của hộp ở ô túi <paramref name="slot"/> (<see cref="PickItemWindow.Open"/>).</summary>
+        internal void PickItem(int slot) => _pickItem.Open(slot);
         /// <summary>Hộp chọn số món đang mở, null khi đóng (test, mock).</summary>
         internal GameObject OpenQuantityDialog => _openQuantity.QuantityDialog;
         /// <summary>Cửa sổ Pháp sư đang mở (mock, test).</summary>

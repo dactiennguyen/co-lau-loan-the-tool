@@ -71,6 +71,10 @@ fn the_builtin_eggs_cost_what_the_game_charges() {
             (838, 0, Currency::Xu),
             (839, 0, Currency::Xu),
             (840, 0, Currency::Xu),
+            (915, 0, Currency::Xu),
+            (916, 0, Currency::Xu),
+            (917, 0, Currency::Xu),
+            (918, 0, Currency::Xu),
         ]
     );
 }
@@ -313,8 +317,22 @@ fn the_project_tables_load_as_documented() {
         shares(&cat, 747).iter().map(|s| s.0).collect::<Vec<_>>(),
         [734, 735, 736]
     );
-    // Chỉ hai rương thú cưng ra thú cưng.
-    for o in cat.opens.iter().filter(|o| ![744, 745].contains(&o.item)) {
+    // Hộp chọn món (project đặt 27/12): đủ thú thường, thú vẽ mới, cánh thường, cánh quý.
+    let picks = |b: u32| -> Vec<u32> {
+        let o = cat.opens.iter().find(|o| o.item == b).unwrap();
+        assert!(o.pick, "hộp {b}");
+        super::picks(o).iter().filter_map(|g| g.item).collect()
+    };
+    assert_eq!(picks(915), [423, 424, 425]);
+    assert_eq!(picks(916), [627, 630, 733, 798, 833, 834, 835, 836]);
+    assert_eq!(picks(917), [393, 396]);
+    assert_eq!(picks(918), [734, 735, 736, 841, 842]);
+    // Chỉ hai rương thú cưng và hai hộp chọn thú ra thú cưng.
+    for o in cat
+        .opens
+        .iter()
+        .filter(|o| ![744, 745, 915, 916].contains(&o.item))
+    {
         for g in &o.gifts {
             let pet = g
                 .item
@@ -1178,4 +1196,95 @@ fn a_chooser_table_has_exactly_one_gear_gift() {
     let json = serde_json::to_value(&cat.opens[0]).unwrap();
     assert!(json.get("choose").is_none());
     assert!(!serde_json::from_value::<OpenDef>(json).unwrap().choose);
+}
+
+/// Hộp chọn món: nhận đúng con đã chọn, khoá như mọi quà, mất hộp; món không có trong hộp hay ô là hộp khác thì không mất gì.
+#[test]
+fn a_picker_gives_exactly_the_chosen_item() {
+    let cat = Catalog::measured();
+    let p = holding(916, 1, 0, 1);
+    let mut q = p.clone();
+    let out = &mut Outcome::default();
+    assert_eq!(
+        pick_item(&cat, &mut q, 0, 916, 423, (1, 2, 3), out).unwrap_err(),
+        GameError::from(OpenError::NotPickable)
+    );
+    assert_eq!(
+        pick_item(&cat, &mut q, 0, 915, 423, (1, 2, 3), out).unwrap_err(),
+        GameError::from(CommonError::SlotEmpty)
+    );
+    // Admin vừa tắt chọn món lúc cửa sổ đang mở: mở lại, không mất gì.
+    let mut plain = cat.clone();
+    let at = plain.opens.iter().position(|o| o.item == 916).unwrap();
+    plain.opens[at].pick = false;
+    assert_eq!(
+        pick_item(&plain, &mut q, 0, 916, 834, (1, 2, 3), out).unwrap_err(),
+        GameError::from(OpenError::NotPickable)
+    );
+    assert_eq!(q, p);
+    let got = pick_item(&cat, &mut q, 0, 916, 834, (1, 2, 3), out).unwrap();
+    assert_eq!((got.item, got.gift, got.qty, got.fee), (916, 834, 1, 0));
+    assert!(q.bag.iter().all(|b| b.item_id != 916));
+    assert!(q.bag.iter().any(|b| b.item_id == 834 && b.locked));
+}
+
+/// Client cũ gửi OpenItem hay mở nhiều trên hộp chọn món: báo cập nhật, không bốc ngẫu nhiên, không mất hộp.
+#[test]
+fn an_old_client_cannot_open_a_picker_at_random() {
+    let cat = Catalog::measured();
+    let need = GameError::from(OpenError::PickNeedsUpdate {
+        item: "Hộp Như Ý Phi Vũ".into(),
+    });
+    let p = holding(917, 1, 0, 1);
+    let mut q = p.clone();
+    let out = &mut Outcome::default();
+    assert_eq!(open(&cat, &mut q, 0, (1, 2, 3), out).unwrap_err(), need);
+    assert_eq!(
+        open_many(&cat, &mut q, 0, &[(1, 2, 3); 5], out).unwrap_err(),
+        need
+    );
+    assert_eq!(q, p);
+}
+
+#[test]
+fn a_picker_table_holds_distinct_items_only() {
+    let mut cat = Catalog::measured();
+    let at = cat.opens.iter().position(|o| o.item == 915).unwrap();
+    let good = cat.opens[at].clone();
+    assert_eq!(picks(&good).len(), 3);
+    let problems = |cat: &Catalog| {
+        let mut out = Vec::new();
+        super::problems(cat, &mut out);
+        out
+    };
+    assert!(problems(&cat).is_empty());
+    cat.opens[at].gifts.push(OpenGift::item(1, 424, 1, 1));
+    assert_eq!(problems(&cat), ["open 915: hộp chọn món lặp quà 424"]);
+    cat.opens[at].gifts = vec![OpenGift::item(1, 40, 5, 5)];
+    assert_eq!(
+        problems(&cat),
+        ["open 915: hộp chọn món không cho tiền (phần quà 1)"]
+    );
+    let gear = cat
+        .opens
+        .iter()
+        .flat_map(|o| &o.gifts)
+        .find(|g| g.gear.is_some())
+        .unwrap()
+        .clone();
+    cat.opens[at].gifts = vec![gear];
+    assert!(
+        problems(&cat).contains(&"open 915: hộp chọn món chỉ có quà item (phần quà 1)".to_string())
+    );
+    cat.opens[at] = good.clone();
+    cat.opens[at].choose = true;
+    assert!(problems(&cat)
+        .contains(&"open 915: chọn món và chọn loại đồ không bật cùng lúc".to_string()));
+    cat.opens[at] = good;
+    let many = (0..16).map(|i| OpenGift::item(1, 300 + i, 1, 1));
+    cat.opens[at].gifts = many.collect();
+    assert!(problems(&cat).contains(&format!("open 915: hộp chọn món tối đa {PICK_MAX} quà")));
+    // Bảng thường viết ra không có khoá `pick`.
+    let json = serde_json::to_value(&cat.opens[0]).unwrap();
+    assert!(json.get("pick").is_none());
 }

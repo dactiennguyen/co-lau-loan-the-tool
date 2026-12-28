@@ -490,4 +490,8 @@ MonoBehaviour:
   - {fileID: 21300000, guid: c9544900b348575f8cc35378d13d2280, type: 3}
   - {fileID: 21300000, guid: b420e12b3677f660453cf1277d88f23f, type: 3}
   - {fileID: 21300000, guid: 5bed3f2d5dc5dcbd20d09e8ab8da32f2, type: 3}
+  - {fileID: 21300000, guid: 134ac01aed11bba665aaa55997c07715, type: 3}
+  - {fileID: 21300000, guid: 1a96bb14808e3de10029cb6536af46f7, type: 3}
+  - {fileID: 21300000, guid: 67901be343c072d8568d615c3aadd8b2, type: 3}
+  - {fileID: 21300000, guid: 9840620a38bc63aa1e55dee621d1f467, type: 3}
   catalog: {fileID: 4900000, guid: ef6c8a41a3e8bddc6ddd22be717f456c, type: 3}

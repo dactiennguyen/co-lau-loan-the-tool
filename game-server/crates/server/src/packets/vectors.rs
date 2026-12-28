@@ -61,7 +61,8 @@ use super::market::{id_body, info_body as market_info_body, listed_body, page_bo
 use super::open::client as open_client;
 use super::open::{
     batch_body as open_batch_body, choosers_body as open_choosers_body,
-    fees_body as open_fees_body, result_body as open_result_body,
+    fees_body as open_fees_body, pickers_body as open_pickers_body,
+    result_body as open_result_body,
 };
 use super::pin_lock::{client as pin_client, state_body as lock_body};
 use super::players::client as players_client;
@@ -1823,6 +1824,18 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             open_client::choose(5, 837, 1),
         ),
         (
+            "s2c",
+            "OpenPickers",
+            s2c::OPEN_PICKERS,
+            open_pickers_body(&open_cat()),
+        ),
+        (
+            "c2s",
+            "OpenPick",
+            c2s::OPEN_PICK,
+            open_client::pick(5, 915, 424),
+        ),
+        (
             "c2s",
             "OpenShop",
             c2s::OPEN_SHOP,
@@ -3447,7 +3460,7 @@ fn mail_market_vectors(cat: &Catalog) -> Vec<(&'static str, &'static str, u16, V
 }
 
 /// Bảng phí mẫu (như `docs/rules/open.md`): Trứng Gà 500 Xu, Trứng Thần Ưng 5.000 Xu; hộp 837 cho chọn vũ khí, áo, nón
-/// (món 3, 4, 5 của bảng mẫu).
+/// (món 3, 4, 5 của bảng mẫu); hộp 915 cho chọn Slime, Chồn nhỏ hay 2–3 Huyết Thạch, cải trang 799 dùng 7 ngày.
 /// Mã tiền thô (`u8`) của dữ liệu mẫu phải là mã của `Currency` (0 Xu, 2 Kim): số 1 của loại tiền đã bỏ thì biên dịch
 /// vẫn qua, nên các mẫu dựng tay đi qua đây.
 fn real_currency(code: u8) -> u8 {
@@ -3466,6 +3479,7 @@ fn open_cat() -> Catalog {
         currency: real_currency(currency),
         level: 0,
         choose: item == 837,
+        pick: item == 915,
         gifts: Vec::new(),
     };
     let mut cat = Catalog::sample();
@@ -3483,7 +3497,14 @@ fn open_cat() -> Catalog {
         gear: Some(gear),
         ..OpenGift::item(1, 0, 1, 1)
     }];
-    cat.opens = vec![fee(10003, 500, 0), fee(5, 5000, 0), boxed];
+    let mut picker = fee(915, 0, 0);
+    picker.gifts = vec![
+        OpenGift::item(1, 423, 1, 1),
+        OpenGift::item(1, 424, 1, 1),
+        OpenGift::item(1, 220, 2, 3),
+        OpenGift::item(1, 799, 1, 1).for_days(7),
+    ];
+    cat.opens = vec![fee(10003, 500, 0), fee(5, 5000, 0), boxed, picker];
     cat
 }
 

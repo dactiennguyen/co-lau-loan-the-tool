@@ -124,6 +124,8 @@ pub mod c2s {
     /// Hộp chọn loại đồ (`docs/rules/open.md#hộp-chọn-loại-đồ`): mở, nhận một món ngẫu nhiên của loại đã chọn
     /// (`u8 ô, u32 mã hộp, u8 loại`).
     pub const OPEN_CHOOSE: u16 = 142;
+    /// Hộp chọn món (`docs/rules/open.md#hộp-chọn-món`): mở, nhận đúng món đã chọn (`u8 ô, u32 mã hộp, u32 mã món`).
+    pub const OPEN_PICK: u16 = 143;
     /// Chỉ số một món (`docs/rules/items.md#chỉ-số-riêng-từng-món`): `u8 nơi (0 đang mặc, 1 túi, 2 kho đồ), u8 ô`. Dùng được trong trận.
     pub const ITEM_DETAIL: u16 = 150;
     /// Chế tạo ở Pháp sư (`docs/rules/craft.md`): hỏi bảng công thức (rỗng); chế `u16 mã, u16 số lần (0 là hết)`.
@@ -403,6 +405,8 @@ pub mod s2c {
     pub const OPEN_BATCH: u16 = 142;
     /// Các hộp chọn loại đồ và loại có trong từng hộp (gửi ngay sau OpenFees).
     pub const OPEN_CHOOSERS: u16 = 143;
+    /// Các hộp chọn món và món chọn được trong từng hộp (gửi ngay sau OpenChoosers).
+    pub const OPEN_PICKERS: u16 = 144;
     /// Chỉ số một món: các dòng gốc và phần cường hoá; chỉ số món sau lần nâng kế tiếp (gửi sau SmithQuote của
     /// nâng cấp, như `s2c/1258`).
     pub const ITEM_DETAIL: u16 = 150;

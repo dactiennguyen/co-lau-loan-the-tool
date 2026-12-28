@@ -12,8 +12,9 @@ namespace Games.Core.Open
     /// <see cref="Open"/> gửi OpenItem và bật <see cref="Waiting"/> tới khi server trả lời: được thì OpenResult (rồi Notice
     /// "Bạn vừa nhận được …", "Đập … thành công, trừ …", CharacterInfo, BagSlots), không được thì chỉ một Notice. Mở nhiều
     /// (<see cref="Open(int, int)"/> với số món &gt; 1) nhận OpenBatch rồi Notice "Nhận: …", "Đập N … thành công, trừ …" (và lý do
-    /// dừng khi túi đầy giữa chừng). Hộp chọn loại đồ (<see cref="Choosers"/>) mở bằng <see cref="Choose"/>, trả lời
-    /// như OpenItem. Lần mở chờ tới khi OpenResult / OpenBatch về, server báo Refused của OpenItem / OpenChoose, quá
+    /// dừng khi túi đầy giữa chừng). Hộp chọn loại đồ (<see cref="Choosers"/>) mở bằng <see cref="Choose"/>, hộp chọn món
+    /// (<see cref="Pickers"/>) bằng <see cref="Pick"/>, trả lời như OpenItem. Lần mở chờ tới khi OpenResult / OpenBatch về, server báo
+    /// Refused của OpenItem / OpenChoose / OpenPick, quá
     /// <see cref="CraftSpec.AnswerWait"/> giây không có gì về, hay mất kết nối (<see cref="PendingRequests"/>). Notice tới lúc chờ
     /// không phải lời từ chối: Notice cũng tới vì việc khác (thư thưởng boss, Hiệu triệu, Đấu Trường). Server cũ không có Refused:
     /// <see cref="NoticeGuess"/>. Event chạy trên luồng gọi Pump (Unity: luồng chính).
@@ -70,6 +71,11 @@ namespace Games.Core.Open
                 Choosers = OpenMessages.OpenChoosers(f.Payload);
                 ChoosersChanged?.Invoke();
             });
+            r.On(Opcodes.S2C.OpenPickers, f =>
+            {
+                Pickers = OpenMessages.OpenPickers(f.Payload);
+                ChoosersChanged?.Invoke();
+            });
             r.On(Opcodes.S2C.Notice, f => _old.Noticed());
         }
 
@@ -86,6 +92,9 @@ namespace Games.Core.Open
         /// <summary>Các hộp người chơi chọn loại đồ; null khi chưa nhận (server cũ không gửi).</summary>
         public IReadOnlyList<OpenChooserRow>? Choosers { get; private set; }
 
+        /// <summary>Các hộp người chơi chọn đúng một món; null khi chưa nhận (server cũ không gửi).</summary>
+        public IReadOnlyList<OpenPickerRow>? Pickers { get; private set; }
+
         /// <summary>Lần đập gần nhất đã được; null khi chưa có.</summary>
         public OpenResultRow? Last { get; private set; }
 
@@ -93,7 +102,7 @@ namespace Games.Core.Open
         public OpenBatchRow? LastBatch { get; private set; }
 
         /// <summary>
-        /// Đã gửi OpenItem (hay OpenChoose), chưa có OpenResult, OpenBatch, Refused của nó, và chưa quá <see cref="CraftSpec.AnswerWait"/>
+        /// Đã gửi OpenItem (hay OpenChoose, OpenPick), chưa có OpenResult, OpenBatch, Refused của nó, và chưa quá <see cref="CraftSpec.AnswerWait"/>
         /// giây. Server cũ: xem <see cref="NoticeGuess"/>.
         /// </summary>
         public bool Waiting
@@ -106,6 +115,7 @@ namespace Games.Core.Open
         }
 
         public event Action? FeesChanged;
+        /// <summary>Danh sách hộp chọn loại đồ hay hộp chọn món vừa đổi.</summary>
         public event Action? ChoosersChanged;
         public event Action<OpenResultRow>? Opened;
         public event Action<OpenBatchRow>? OpenedMany;
@@ -142,6 +152,10 @@ namespace Games.Core.Open
         public bool Choose(int slot, uint box, int kind) =>
             slot >= 0 && slot <= byte.MaxValue && kind >= 0 && Ask(Opcodes.C2S.OpenChoose, OpenMessages.Choose(slot, box, kind));
 
+        /// <summary>Mở hộp chọn món <paramref name="box"/> ở ô <paramref name="slot"/>, nhận món <paramref name="item"/> (mã của server).</summary>
+        public bool Pick(int slot, uint box, uint item) =>
+            slot >= 0 && slot <= byte.MaxValue && Ask(Opcodes.C2S.OpenPick, OpenMessages.Pick(slot, box, item));
+
         /// <summary>Gửi một lệnh có trả lời và bắt đầu chờ.</summary>
         bool Ask(int opcode, byte[] body)
         {
@@ -159,6 +173,7 @@ namespace Games.Core.Open
         {
             Fees = null;
             Choosers = null;
+            Pickers = null;
             Last = null;
             LastBatch = null;
             _requests.Clear();

@@ -32,6 +32,7 @@ fn guarded(opcode: u16, payload: &[u8]) -> bool {
         | c2s::CRAFT
         | c2s::OPEN_ITEM
         | c2s::OPEN_CHOOSE
+        | c2s::OPEN_PICK
         | c2s::LUCKY_FLIP => true,
         // Lấy ra; cất vào và sắp xếp không mất gì.
         c2s::STASH => what == Some(2),

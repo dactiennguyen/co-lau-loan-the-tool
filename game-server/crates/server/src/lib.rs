@@ -170,8 +170,8 @@ pub mod admin_support {
         shared.presence.wake_all()
     }
 
-    /// Bản `open` vừa đổi: mọi người online nhận lại bảng phí đập trứng, mở rương và danh sách hộp chọn loại đồ (client chỉ hỏi
-    /// một lần lúc vào game). Trả số người.
+    /// Bản `open` vừa đổi: mọi người online nhận lại bảng phí đập trứng, mở rương, danh sách hộp chọn loại đồ và hộp chọn
+    /// món (client chỉ hỏi một lần lúc vào game). Trả số người.
     pub fn resend_open_fees(shared: &crate::Shared) -> usize {
         let cat = shared.cat();
         let everyone = |opcode, body: Vec<u8>| shared.presence.send_everyone(opcode, &body);
@@ -182,6 +182,10 @@ pub mod admin_support {
         everyone(
             game_protocol::s2c::OPEN_CHOOSERS,
             crate::packets::open::choosers_body(&cat),
+        );
+        everyone(
+            game_protocol::s2c::OPEN_PICKERS,
+            crate::packets::open::pickers_body(&cat),
         )
     }
 }

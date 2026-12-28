@@ -135,6 +135,7 @@ impl Recipe {
             currency: Currency::Xu,
             level: 0,
             choose: false,
+            pick: false,
             gifts: &self.gifts,
         })
     }
@@ -147,6 +148,7 @@ impl Recipe {
             currency: Currency::Xu as u8,
             level: 0,
             choose: false,
+            pick: false,
             gifts: self.gifts.clone(),
         }
     }

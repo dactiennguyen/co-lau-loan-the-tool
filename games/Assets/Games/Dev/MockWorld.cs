@@ -121,6 +121,9 @@ namespace Games.Dev
             s.Items.Bag.AddRange(items);
             s.Items.Choosers.Clear();
             foreach ((int box, _, _) in ChooserBoxes) s.Items.Choosers[box] = new[] { 4, 1, 0, 8, 5, 9 };
+            s.Items.Pickers.Clear();
+            foreach ((int box, int[] gifts) in PickerBoxes)
+                s.Items.Pickers[box] = gifts.Select(i => new ItemState.PickGift { Item = i, Min = 1, Max = 1 }).ToArray();
             s.Items.OpenFees.Clear();
             foreach ((int id, int fee) f in new[] { (3, 500), (4, 2000), (5, 5000), (6, 15000), (12, 35000) })
                 s.Items.OpenFees[f.id] = new ItemState.OpenFee { Fee = f.fee, Currency = Games.Core.Items.ItemActionSpec.OpenFee.CurrencyXu };
@@ -350,6 +353,23 @@ namespace Games.Dev
             if (--s.Items.Bag[slot].Quantity <= 0) s.Items.Bag[slot] = null;
             AddToBag(s, Gear(d.id, s.Items.Equipped[4]?.Element ?? 1, plus, (int)Quality.Rare));
             return "Bạn vừa nhận được 1 " + d.name;
+        }
+
+        /// <summary>Hộp chọn món và các món chọn được, như bảng mặc định của server (game-server/docs/rules/open.md#hộp-chọn-món).</summary>
+        static readonly (int box, int[] items)[] PickerBoxes =
+        {
+            (915, new[] { 423, 424, 425 }),
+            (916, new[] { 627, 630, 733, 798, 833, 834, 835, 836 }),
+            (917, new[] { 393, 396 }),
+            (918, new[] { 734, 735, 736, 841, 842 }),
+        };
+
+        /// <summary>Nhận đúng món đã chọn, mất hộp.</summary>
+        public static string Pick(HudState s, int slot, int box, int item)
+        {
+            if (--s.Items.Bag[slot].Quantity <= 0) s.Items.Bag[slot] = null;
+            AddToBag(s, new ItemStack { ItemId = item, Quantity = 1, Locked = true });
+            return "Bạn vừa nhận được 1 " + Cat.Name(item);
         }
 
         public static void Sort(HudState s) => s.Items.Bag.RemoveAll(b => b == null);

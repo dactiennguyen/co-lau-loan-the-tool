@@ -2,10 +2,38 @@
 import type { OpenDef } from '@/types'
 import { gearOfLevel, type GearInfo } from './dropGroups.ts'
 
-/** Bật, tắt chọn loại; tắt thì bỏ hẳn khoá như bản mặc định. */
+/** Bật, tắt chọn loại; tắt thì bỏ hẳn khoá như bản mặc định. Bật thì tắt chọn món (server không cho bật cả hai). */
 export function setChoose(o: OpenDef, on: boolean) {
-  if (on) o.choose = true
-  else delete o.choose
+  if (on) {
+    o.choose = true
+    delete o.pick
+  } else delete o.choose
+}
+
+/** Số quà nhiều nhất của hộp chọn món (`PICK_MAX` của server): cửa sổ trong game 3 hàng 5 ô. */
+export const PICK_MAX = 15
+
+/** Mã tiền: quà vào ví, hộp chọn món không cho. */
+const MONEY = new Set([40, 42])
+
+/** Bật, tắt chọn món (docs/rules/open.md#hộp-chọn-món); tắt thì bỏ hẳn khoá. Bật thì tắt chọn loại đồ. */
+export function setPick(o: OpenDef, on: boolean) {
+  if (on) {
+    o.pick = true
+    delete o.choose
+  } else delete o.pick
+}
+
+/** Lỗi của hộp chọn món, như `pick_problems` của server; hộp khác thì không có. */
+export function pickProblem(o: OpenDef): string | null {
+  if (!o.pick) return null
+  if (o.choose) return 'chọn món và chọn loại đồ không bật cùng lúc'
+  if (o.gifts.length > PICK_MAX) return `hộp chọn món tối đa ${PICK_MAX} quà`
+  if (o.gifts.some((g) => g.gear || g.item == null)) return 'hộp chọn món chỉ có quà món, bỏ quà trang bị'
+  if (o.gifts.some((g) => MONEY.has(g.item!))) return 'hộp chọn món không cho tiền'
+  const ids = o.gifts.map((g) => g.item)
+  const dup = ids.find((id, i) => ids.indexOf(id) !== i)
+  return dup != null ? `hộp chọn món lặp quà #${dup}` : null
 }
 
 /** Lỗi của hộp chọn loại đồ, như `def_problems` của server; hộp thường thì không có. */

@@ -9,7 +9,7 @@ import { TERM_DAYS_MAX } from '@/lib/term'
 import { LockCell } from '@/components/config/LockCell'
 import { LOCK_SCALE, lockMode, lockOf, setLockMode, setLockRate } from '@/lib/lock'
 import { addRow, removeRow } from '@/lib/rebalance'
-import { chooseProblem, setChoose, simpleBox } from '@/lib/chooseBox'
+import { chooseProblem, PICK_MAX, pickProblem, setChoose, setPick, simpleBox } from '@/lib/chooseBox'
 import { ChooseBoxForm } from './ChooseBoxForm'
 import { QUALITY_COLORS, QUALITY_NAMES, itemName as nameOf } from '@/lib/constants'
 import type { ItemDef, OpenDef, OpenGift } from '@/types'
@@ -305,7 +305,10 @@ export function BoxEditor({ b, at, extra, giftsOnly }: { b: Boxes; at: number; e
       </Card>
     )
   const chooseError = chooseProblem(box)
-  const full = box.gifts.length >= (box.choose ? 1 : OPEN_LIMITS.giftsMax)
+  const pickError = pickProblem(box)
+  const full = box.gifts.length >= (box.choose ? 1 : box.pick ? PICK_MAX : OPEN_LIMITS.giftsMax)
+  // Hộp chọn món: người chơi lấy đúng món đã chọn, nên tỉ lệ, vòng % không có nghĩa; giá trị so với phí là quà đáng giá nhất.
+  const random = !box.pick
   return (
     <Card
       size="small"
@@ -342,6 +345,15 @@ export function BoxEditor({ b, at, extra, giftsOnly }: { b: Boxes; at: number; e
                 {chooseError && <Hint danger>{chooseError}</Hint>}
               </Space>
             </Form.Item>
+            <Form.Item
+              label="Người chơi chọn món"
+              tooltip={`Bật: mở hộp thì hiện các quà (icon, tên) để người chơi chạm chọn đúng một món, ví dụ chọn thú cưng, chọn cánh. Chỉ quà món, không lặp, tối đa ${PICK_MAX} quà; tỉ lệ không dùng. Tắt: bốc ngẫu nhiên theo tỉ lệ.`}
+            >
+              <Space>
+                <Switch aria-label="Người chơi chọn món" checked={!!box.pick} onChange={(v) => set((o) => setPick(o, v))} />
+                {pickError && <Hint danger>{pickError}</Hint>}
+              </Space>
+            </Form.Item>
           </Form>
         )}
         {detailed === box.item && simpleBox(box, defs.list) && (
@@ -349,17 +361,24 @@ export function BoxEditor({ b, at, extra, giftsOnly }: { b: Boxes; at: number; e
             Về form gọn
           </Button>
         )}
+        {box.pick && (
+          <Alert
+            type="info"
+            showIcon
+            title={`Hộp chọn món: game hiện ${box.gifts.length} quà theo thứ tự trong bảng, người chơi chọn một và nhận đúng món đó (số lượng, hạn dùng, khóa như cột bên dưới). Cột % ra không dùng.`}
+          />
+        )}
         {ev && (
           <Alert
             type={box.fee > 0 && ev.value > fee ? 'warning' : 'info'}
             showIcon
             title={
               <span>
-                Kỳ vọng mỗi lần mở: {ev.rough ? <b>ước </b> : ''}
+                {random ? 'Kỳ vọng mỗi lần mở' : 'Quà đáng giá nhất người chơi chọn được'}: {ev.rough ? <b>ước </b> : ''}
                 <b>{money(ev.value)} Xu</b> theo giá cửa hàng mua lại, không có thì giá rẻ nhất ở cửa hàng NPC (Xu
                 tính thẳng{kim ? `, 1 Kim = ${money(kim)} Xu theo Đổi Kim` : ''}; không có giá nào thì lấy trung vị Chợ trời {MARKET_DAYS} ngày)
                 {box.fee > 0 ? ` · phí ${money(fee)} Xu (${fee ? pct((ev.value * 100) / fee) : '—'})` : ' · không phí'}
-                {box.fee > 0 && ev.value > fee ? ' · kỳ vọng cao hơn phí' : ''}
+                {box.fee > 0 && ev.value > fee ? (random ? ' · kỳ vọng cao hơn phí' : ' · cao hơn phí') : ''}
               </span>
             }
             description={
@@ -374,26 +393,26 @@ export function BoxEditor({ b, at, extra, giftsOnly }: { b: Boxes; at: number; e
             }
           />
         )}
-        {jumps.length > 0 && (
+        {random && jumps.length > 0 && (
           <Alert
             type="warning"
             showIcon
             title={`${jumps.length} quà ra nhiều hơn ${RARE_JUMP} lần so với mặc định (hay mới thêm). Server cảnh báo khi đó là quà hiếm: hộp, Đá cấp ≥ 5, trang bị Sử Thi.`}
           />
         )}
-        <ShareHint />
-        <RateLegend />
-        <GiftWheel
+        {random && <ShareHint />}
+        {random && <RateLegend />}
+        {random && <GiftWheel
           parts={box.gifts.map((g, i) => ({
             label: giftLabel(g),
             value: g.weight,
             color: g.gear ? GAME.quality[g.gear.quality] ?? barColor(i) : barColor(i),
           }))}
-        />
+        />}
         <Table<Keyed<OpenGift>>
           rowKey="_key"
           size="small"
-          columns={giftColumns}
+          columns={random ? giftColumns : giftColumns.filter((c) => c.key !== 'pct' && c.key !== 'value')}
           dataSource={keyed(box.gifts, `${at}-`)}
           pagination={false}
           scroll={{ x: 'max-content' }}
@@ -406,7 +425,7 @@ export function BoxEditor({ b, at, extra, giftsOnly }: { b: Boxes; at: number; e
           <Button
             size="small"
             icon={<PlusOutlined />}
-            disabled={full}
+            disabled={full || !!box.pick}
             onClick={() => addGift({ min: 1, max: 1, gear: { plus: 0, quality: 1, pools: [{ min_level: Math.max(box.level, 1), items: [] }] } })}
           >
             Thêm quà trang bị

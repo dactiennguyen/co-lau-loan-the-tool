@@ -111,7 +111,7 @@ export function usesMarket(o: OpenDef, names: Map<number, ItemDef>, p: Prices): 
 }
 
 /** Kỳ vọng mỗi lần mở (Xu): Σ % ra × giá trị trung bình, như `open::expected_value` của server, trừ giá Chợ trời
- * (server không có, xem `usesMarket`). */
+ * (server không có, xem `usesMarket`). Hộp chọn món: người chơi luôn lấy quà đáng giá nhất, nên là giá trị quà đó. */
 export function expectedValue(o: OpenDef, names: Map<number, ItemDef>, p: Prices): { value: number; rough: boolean } {
   const t = totalWeight(o)
   let value = 0
@@ -119,7 +119,7 @@ export function expectedValue(o: OpenDef, names: Map<number, ItemDef>, p: Prices
   if (!t) return { value, rough }
   for (const g of o.gifts) {
     const v = giftValue(o, g, names, p)
-    value += (g.weight / t) * v.value
+    value = o.pick ? Math.max(value, v.value) : value + (g.weight / t) * v.value
     rough ||= v.rough
   }
   return { value, rough }

@@ -302,7 +302,7 @@ pub fn source(op: u16) -> &'static str {
         c2s::WELFARE_OPEN..=c2s::WELFARE_CLAIM => "welfare",
         c2s::GIFT_CODE => "giftcode",
         c2s::CRAFT_LIST | c2s::CRAFT => "craft",
-        c2s::OPEN_ITEM..=c2s::OPEN_CHOOSE => "open",
+        c2s::OPEN_ITEM..=c2s::OPEN_PICK => "open",
         c2s::LUCKY_FLIP => "lucky",
         c2s::SPEND_CLAIM => "spend",
         c2s::TOPUP_CLAIM => "topup",

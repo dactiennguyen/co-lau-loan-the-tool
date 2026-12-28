@@ -763,6 +763,23 @@ fn open_warnings_flag_rare_jumps_and_expected_value_above_fee() {
     assert_eq!(unit_value(&def, 41), None, "mã 41 không còn là tiền");
     // Trứng Gà mặc định: có quà chưa có giá (đá, trứng) nên kỳ vọng là ước.
     assert!(expected_value(&def, &def.opens[0]).1);
+    // Hộp chọn món phí 500: người chơi luôn chọn 10 Búa (1.000 Xu), không phải trung bình 500; Đá cấp 6 không báo % ra.
+    let at = next.opens.iter().position(|o| o.pick).unwrap();
+    next.opens[at].fee = 500;
+    next.opens[at].currency = 0;
+    next.opens[at].gifts = vec![
+        OpenGift::item(1, 10002, 10, 10),
+        OpenGift::item(1, 416, 1, 1),
+    ];
+    assert_eq!(expected_value(&next, &next.opens[at]), (1000.0, true));
+    let w = warnings(OPEN, &next, &def);
+    let box_name = format!("({})", next.opens[at].item);
+    let mine: Vec<_> = w.iter().filter(|x| x.contains(&box_name)).collect();
+    assert_eq!(mine.len(), 1, "{w:?}");
+    assert!(
+        mine[0].contains("quà đáng giá nhất người chơi chọn được ước 1000 Xu"),
+        "{w:?}"
+    );
 }
 
 /// `[gear]` trừ `drop_quality`: đổi số thì giữ phần khác, sai thì báo câu của `gear::problems`.

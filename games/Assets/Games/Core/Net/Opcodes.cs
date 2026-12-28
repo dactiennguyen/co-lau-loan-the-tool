@@ -129,6 +129,8 @@ namespace Games.Core.Net
             public const int OpenFees = 141;
             /// <summary>Mở hộp chọn loại đồ, nhận một món ngẫu nhiên của loại đã chọn (trả OpenResult như OpenItem).</summary>
             public const int OpenChoose = 142;
+            /// <summary>Hộp chọn món: <c>u8 ô, u32 mã hộp, u32 mã món</c> (game-server/docs/rules/open.md#hộp-chọn-món).</summary>
+            public const int OpenPick = 143;
             public const int ItemDetail = 150;
             public const int CraftList = 160;
             public const int Craft = 161;
@@ -339,6 +341,8 @@ namespace Games.Core.Net
             public const int OpenBatch = 142;
             /// <summary>Các hộp người chơi chọn loại đồ và loại có trong hộp (đi kèm OpenFees).</summary>
             public const int OpenChoosers = 143;
+            /// <summary>Các hộp chọn món và món chọn được trong từng hộp (sau OpenChoosers).</summary>
+            public const int OpenPickers = 144;
             public const int ItemDetail = 150;
             public const int UpgradePreview = 151;
             public const int GearBonus = 152;

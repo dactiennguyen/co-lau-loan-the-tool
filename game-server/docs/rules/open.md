@@ -85,6 +85,10 @@ Cách suy cho trứng, theo khuôn hai trứng đã đo:
 | Ngân Phượng, Hoàng Kim, Huyền Lôi, Thiên Long Bảo Rương (825–828) | 0 | 151 | 1 trang bị cấp 151 +17 / +18 / +19 / +20 ([Bảo rương 151](#bảo-rương-151)) |
 | Hộp Như Ý +14, +16 (837, 838) | 0 | 101 | 1 trang bị ngẫu nhiên cấp 101 +14 / +16, **chọn loại đồ** ([Hộp chọn loại đồ](#hộp-chọn-loại-đồ)) |
 | Hộp Như Ý +18, +20 (839, 840) | 0 | 151 | 1 trang bị ngẫu nhiên cấp 151 +18 / +20, **chọn loại đồ** |
+| Hộp Như Ý Thú Cưng (915) | 0 | | **chọn** 1 trong Slime, Chồn nhỏ, Dơi nhỏ ([Hộp chọn món](#hộp-chọn-món)) |
+| Hộp Như Ý Thần Thú (916) | 0 | | **chọn** 1 trong Linh Điểu, Thần Long, Kim Thiềm, Hồ Ly, Thỏ Ngọc, Kỳ Lân, Mèo Mây, Gấu Trúc |
+| Hộp Như Ý Phi Vũ (917) | 0 | | **chọn** 1 trong Cánh Tiên, Cánh Quỷ |
+| Hộp Như Ý Thiên Dực (918) | 0 | | **chọn** 1 trong Cánh Phượng Hoàng, Thanh Long, Tinh Hà, Liên Hoa, Điệp Vương |
 | Rương Thú Cưng (744) | 0 | | 1 Thú cưng Slime (423) 100% ([Rương thú cưng](#rương-thú-cưng)) |
 | Rương Thần Thú (745) | 0 | | 1 Thú cưng Slime (423) 100% |
 | Rương Phi Vũ (746) | 0 | | 1 cánh: Cánh Tiên (393) 50%, Cánh Quỷ (396) 50% ([Rương cánh](#rương-cánh)) |
@@ -151,6 +155,24 @@ Project đặt 21/12 (chủ game: mở hộp hiện menu chọn vũ khí, nhẫn
 | Client cũ | Không biết menu nên gửi OpenItem hay UseItem: bị từ chối "Hãy cập nhật bản game mới nhất để chọn loại đồ trong …", không mất hộp. Mở nhiều cũng bị từ chối: mỗi hộp chọn một lần |
 | Admin | Mở hộp › **Người chơi chọn loại đồ**, bật tắt cho hộp bất kỳ (tắt là bốc cả bảng như bảo rương). Hộp một bảng, đồ cùng một cấp thì hiện form gọn: cấp đồ, số +, phẩm chất, khoá (Luôn khóa / Không khóa / Ngẫu nhiên với % kéo trên vòng tròn, ghi `lock_rate`), các loại trong menu; phí, từng món, tỉ lệ bốc ở **Sửa chi tiết** |
 | Nguồn, deploy | Chưa có nguồn mặc định: phát qua thư, mã quà, cửa hàng, sự kiện. Deploy server, admin, rồi bản game mới; production đã sửa khoá `open` thì bấm 4 nút thêm hộp mặc định |
+
+### Hộp chọn món
+
+Project đặt 27/12 (chủ game: rương cho người chơi tự chọn thú cưng, tự chọn cánh, mỗi loại hai mức, chỉnh được trong admin). Game gốc
+không có: mã 915 Hộp Như Ý Thú Cưng, 916 Hộp Như Ý Thần Thú, 917 Hộp Như Ý Phi Vũ, 918 Hộp Như Ý Thiên Dực, loại 29, cùng màu thân với rương
+ngẫu nhiên cùng loại 744–747 (`design/pet-chest/pick_cut.py`). Code: `open::pick_item`, `open::picks` (`core/src/open/choose.rs`), client
+`PickItemWindow` (cùng file `ChooseGearWindow.cs`), `HudPickItemSpec`.
+
+| Luật | Server |
+|---|---|
+| `pick = true` | Người chơi chọn đúng một quà trong bảng và nhận quà đó; `weight` bỏ qua. Mọi quà là `item` (không `gear`, không tiền 40, 42), không lặp mã, tối đa **15 quà** (`open::PICK_MAX`: cửa sổ trong game 3 hàng 5 ô, khung ngang cao 500). Không bật cùng `choose` |
+| Quà | Như quà món của hộp thường: số lượng bốc trong `min..=max`, `days` (cải trang), `lock_rate` (mặc định khoá). Cánh vào túi với mã bốc 0 nên có đủ dòng như cánh chế tạo ([Rương cánh](#rương-cánh)) |
+| Mặc định | 915: Slime, Chồn nhỏ, Dơi nhỏ. 916: Linh Điểu, Thần Long, Kim Thiềm, Hồ Ly, Thỏ Ngọc, Kỳ Lân, Mèo Mây, Gấu Trúc (bỏ Thần Ưng 628, Phượng Hoàng 629: chưa có hình riêng). 917: Cánh Tiên, Cánh Quỷ. 918: Cánh Phượng Hoàng, Thanh Long, Tinh Hà, Liên Hoa, Điệp Vương. Không phí, không đòi cấp |
+| Các bước | Server gửi OpenPickers (hộp nào, món nào, số lượng, số ngày) ngay sau OpenChoosers: lúc vào game và khi admin đổi bảng. Nút Mở hiện cửa sổ các món (icon, tên, "(7 ngày)" hay "×2–3"); chạm một món, xác nhận, gửi OpenPick kèm mã hộp và mã món: ô đã đổi thì không mở nhầm. Đóng cửa sổ thì hộp còn nguyên. Vẫn cần 3 ô trống, đủ phí, không trong trận, không khi [đồ đang khoá](pin-lock.md) |
+| Bảng vừa đổi | Món đã chọn không còn trong hộp: "Hộp này không còn món bạn chọn, hãy mở lại", không mất gì |
+| Client cũ | Gửi OpenItem hay UseItem: "Hãy cập nhật bản game mới nhất để chọn món trong …", không mất hộp. Mở nhiều cũng bị từ chối |
+| Admin | Mở hộp › **Người chơi chọn món**, bật tắt cho hộp bất kỳ; bật thì tắt chọn loại đồ. Hộp chọn món ẩn cột % ra, Giá trị TB, vòng %; ô kỳ vọng đổi thành "Quà đáng giá nhất người chơi chọn được" (so với phí); nút Thêm quà trang bị tắt; danh sách có nhãn "chọn món" |
+| Nguồn, deploy | Chưa có nguồn mặc định: phát qua thư, mã quà, cửa hàng, sự kiện. Deploy server, admin, rồi bản game mới (tên, icon, cửa sổ chọn); production đã sửa khoá `open` thì bấm 4 nút thêm hộp mặc định |
 
 ### Rương cải trang
 
@@ -232,12 +254,12 @@ gifts = [
 
 Một lần mở: bảng là dòng cuối có `min_level` ≤ cấp nhân vật; lọc món mặc được của giới tính nhân vật (`appearance[0]`, món không giới tính luôn được); bốc đều. Ba số ngẫu nhiên mỗi lần đập: chọn phần quà, chọn số lượng (hay món của quà `gear`), mã bốc chỉ số.
 
-Lúc khởi động server kiểm: món có thật và không khai hai lần, `currency` 0 (Xu) hay 2 (Kim), phí tối đa 10⁹, `level` tối đa 1.000, 1–50 phần quà, mỗi phần quà `weight` > 0, `lock_rate` 0–10 000 và không khai ở quà tiền, mỗi phần quà đúng một trong `item`, `gear`; quà `item` có thật (hay tiền 40–42), `1 ≤ min ≤ max` (tối đa 1.000.000 với tiền; với món tối đa 999 và không quá số chồng tối đa `stack` của món). Quà `gear`: không khai `min`, `max`; `plus` 0–20 (quá 16 thì phải có món lên được tới đó, tức vũ khí cấp 151), `quality` 0–3; 1–20 bảng, `min_level` tăng dần, bảng đầu không cao hơn `level` của món; mỗi bảng 1–200 món, món là trang bị (không thú cưng, không cánh) có cấp mặc không quá `min_level`, có ít nhất một món cho nam và một món cho nữ. Hộp `choose` có đúng một quà và là quà `gear`.
+Lúc khởi động server kiểm: món có thật và không khai hai lần, `currency` 0 (Xu) hay 2 (Kim), phí tối đa 10⁹, `level` tối đa 1.000, 1–50 phần quà, mỗi phần quà `weight` > 0, `lock_rate` 0–10 000 và không khai ở quà tiền, mỗi phần quà đúng một trong `item`, `gear`; quà `item` có thật (hay tiền 40–42), `1 ≤ min ≤ max` (tối đa 1.000.000 với tiền; với món tối đa 999 và không quá số chồng tối đa `stack` của món). Quà `gear`: không khai `min`, `max`; `plus` 0–20 (quá 16 thì phải có món lên được tới đó, tức vũ khí cấp 151), `quality` 0–3; 1–20 bảng, `min_level` tăng dần, bảng đầu không cao hơn `level` của món; mỗi bảng 1–200 món, món là trang bị (không thú cưng, không cánh) có cấp mặc không quá `min_level`, có ít nhất một món cho nam và một món cho nữ. Hộp `choose` có đúng một quà và là quà `gear`. Hộp `pick` không bật cùng `choose`, tối đa 15 quà (`PICK_MAX`), chỉ quà `item`, không tiền 40, 42, không lặp món.
 
 **Số trong world.toml là mặc định, admin sửa được** (04/12): khoá cấu hình `open` thay cả `[[open]]` lúc chạy, màn **Mở hộp**
 (`/open`, [admin.md](admin.md#mở-hộp-trang-bị-quà-lên-cấp)), kiểm như trên. Lần đập sau dùng bảng mới; lưu xong mọi người online
-nhận lại bảng phí OpenFees và danh sách hộp chọn loại đồ OpenChoosers (client chỉ hỏi một lần lúc vào game). Cảnh báo, không chặn (`open::warnings`, chỉ với hộp khác mặc định): % ra của quà hiếm (đá cấp
+nhận lại bảng phí OpenFees, danh sách hộp chọn loại đồ OpenChoosers và hộp chọn món OpenPickers (client chỉ hỏi một lần lúc vào game). Cảnh báo, không chặn (`open::warnings`, chỉ với hộp khác mặc định): % ra của quà hiếm (đá cấp
 ≥ 5, món đập được khác, trang bị Sử Thi) gấp hơn 3 lần mặc định hay mặc định không có; kỳ vọng mỗi lần mở
-(`open::expected_value`) cao hơn phí. Kỳ vọng tính theo Xu: Xu 1; Kim theo `[kim_exchange]`; món theo `sell`,
+(`open::expected_value`; hộp chọn món: quà đáng giá nhất, không xét % ra) cao hơn phí. Kỳ vọng tính theo Xu: Xu 1; Kim theo `[kim_exchange]`; món theo `sell`,
 không có thì giá rẻ nhất ở cửa hàng NPC; món chưa có giá tính 0 và quà trang bị lấy giá trung bình các món của bảng (chưa tính
 +, phẩm chất), khi đó số in là "ước".

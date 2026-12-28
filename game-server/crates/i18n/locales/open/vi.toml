@@ -10,6 +10,9 @@ lack_fee = "Bạn không đủ %{currency} để đập trứng"
 # Hộp chọn loại đồ (project đặt).
 choose_needs_update = "Hãy cập nhật bản game mới nhất để chọn loại đồ trong %{item}"
 not_offered = "Hộp này không có loại đồ bạn chọn, hãy mở lại"
+# Hộp chọn món (project đặt).
+pick_needs_update = "Hãy cập nhật bản game mới nhất để chọn món trong %{item}"
+not_pickable = "Hộp này không còn món bạn chọn, hãy mở lại"
 
 received_gear = "Bạn vừa nhận được 1 %{item}"
 received_gear_plus = "Bạn vừa nhận được 1 %{item} +%{plus}"

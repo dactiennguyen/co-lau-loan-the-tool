@@ -8762,6 +8762,142 @@ quality = 1
 items = [738, 739, 740, 741, 742, 743, 750, 751, 752, 753, 754, 755, 756, 757, 758, 759, 760, 761, 762, 763, 764, 765, 766, 767, 768, 769, 770, 771, 772, 773, 774, 775, 776, 777, 778, 779, 780, 781, 782, 783, 784, 785, 786, 787, 788, 789, 790, 791, 792, 793, 794, 795, 796, 797]
 min_level = 151
 
+[[open]]
+currency = 0
+fee = 0
+item = 915
+level = 0
+pick = true
+
+[[open.gifts]]
+item = 423
+max = 1
+min = 1
+weight = 1
+
+[[open.gifts]]
+item = 424
+max = 1
+min = 1
+weight = 1
+
+[[open.gifts]]
+item = 425
+max = 1
+min = 1
+weight = 1
+
+[[open]]
+currency = 0
+fee = 0
+item = 916
+level = 0
+pick = true
+
+[[open.gifts]]
+item = 627
+max = 1
+min = 1
+weight = 1
+
+[[open.gifts]]
+item = 630
+max = 1
+min = 1
+weight = 1
+
+[[open.gifts]]
+item = 733
+max = 1
+min = 1
+weight = 1
+
+[[open.gifts]]
+item = 798
+max = 1
+min = 1
+weight = 1
+
+[[open.gifts]]
+item = 833
+max = 1
+min = 1
+weight = 1
+
+[[open.gifts]]
+item = 834
+max = 1
+min = 1
+weight = 1
+
+[[open.gifts]]
+item = 835
+max = 1
+min = 1
+weight = 1
+
+[[open.gifts]]
+item = 836
+max = 1
+min = 1
+weight = 1
+
+[[open]]
+currency = 0
+fee = 0
+item = 917
+level = 0
+pick = true
+
+[[open.gifts]]
+item = 393
+max = 1
+min = 1
+weight = 1
+
+[[open.gifts]]
+item = 396
+max = 1
+min = 1
+weight = 1
+
+[[open]]
+currency = 0
+fee = 0
+item = 918
+level = 0
+pick = true
+
+[[open.gifts]]
+item = 734
+max = 1
+min = 1
+weight = 1
+
+[[open.gifts]]
+item = 735
+max = 1
+min = 1
+weight = 1
+
+[[open.gifts]]
+item = 736
+max = 1
+min = 1
+weight = 1
+
+[[open.gifts]]
+item = 841
+max = 1
+min = 1
+weight = 1
+
+[[open.gifts]]
+item = 842
+max = 1
+min = 1
+weight = 1
+
 
 
 # ---- Thế giới thật: sinh bằng tools/world-from-data.py, đừng sửa tay. Bắt đầu ----
@@ -26780,6 +26916,26 @@ stack = 999
 [[item]]
 id = 840
 name = "Hộp Như Ý +20"
+stack = 999
+
+[[item]]
+id = 915
+name = "Hộp Như Ý Thú Cưng"
+stack = 999
+
+[[item]]
+id = 916
+name = "Hộp Như Ý Thần Thú"
+stack = 999
+
+[[item]]
+id = 917
+name = "Hộp Như Ý Phi Vũ"
+stack = 999
+
+[[item]]
+id = 918
+name = "Hộp Như Ý Thiên Dực"
 stack = 999
 
 [[item]]

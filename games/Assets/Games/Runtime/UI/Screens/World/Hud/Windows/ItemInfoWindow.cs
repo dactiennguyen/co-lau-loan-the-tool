@@ -161,6 +161,11 @@ namespace Games.UI.Screens
                     Host.ChooseGear(bagSlot);
                     return;
                 }
+                if (s.Items.Pickers.ContainsKey(it.ItemId))
+                {
+                    Host.PickItem(bagSlot);
+                    return;
+                }
                 bool listed = s.Items.OpenFees.TryGetValue(it.ItemId, out ItemState.OpenFee fee);
                 int amount = listed ? fee.Fee : -1, currency = listed ? fee.Currency : -1;
                 int check = ItemSlotRules.OpenCheck(amount, currency, s.Money.Xu);

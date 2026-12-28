@@ -121,7 +121,7 @@ namespace Games.Tests
             "s2c DailyQuest(none)", "s2c DailyQuest", "s2c DailyQuest(done)", "s2c DailyQuest(progress)",
             "c2s OpenShop", "c2s Buy", "c2s Sell", "s2c Shop", "s2c ShopWeekly",
             "c2s OpenItem", "c2s OpenFees", "s2c OpenFees", "s2c OpenResult", "s2c OpenResult(item)", "c2s OpenItem(many)", "s2c OpenBatch",
-            "s2c OpenChoosers", "c2s OpenChoose",
+            "s2c OpenChoosers", "c2s OpenChoose", "s2c OpenPickers", "c2s OpenPick",
             "c2s FriendList", "c2s FriendAdd", "c2s FriendRemove", "c2s Whisper", "s2c Friends", "s2c Friends(empty)", "s2c Whisper",
             "c2s LuckyFlip", "s2c LuckyResult", "s2c LuckyResult(refused)", "s2c LuckyResult(milestone)",
             "c2s LuckyMilestones", "s2c LuckyMilestones", "s2c LuckyMilestones(off)",
@@ -793,6 +793,15 @@ namespace Games.Tests
             CollectionAssert.AreEqual(new[] { 0, 1, 2 }, rows[0].Kinds, "vũ khí, áo, nón");
             Same(boxes, OpenMessages.OpenChoosers(rows), "OpenChoosers");
             Same(V("c2s OpenChoose", Opcodes.C2S.OpenChoose).Bytes, OpenMessages.Choose(5, 837, 1), "OpenChoose");
+
+            byte[] pickers = V("s2c OpenPickers", Opcodes.S2C.OpenPickers).Bytes;
+            List<OpenPickerRow> picks = OpenMessages.OpenPickers(pickers);
+            Assert.AreEqual(915u, picks.Single().Box);
+            CollectionAssert.AreEqual(new uint[] { 423, 424, 220, 799 }, picks[0].Gifts.Select(g => g.Item).ToArray(), "Slime, Chồn nhỏ, Huyết Thạch, cải trang");
+            Assert.AreEqual((2, 3, 0), (picks[0].Gifts[2].Min, picks[0].Gifts[2].Max, picks[0].Gifts[2].Days), "2–3 Huyết Thạch");
+            Assert.AreEqual((1, 1, 7), (picks[0].Gifts[3].Min, picks[0].Gifts[3].Max, picks[0].Gifts[3].Days), "cải trang 7 ngày");
+            Same(pickers, OpenMessages.OpenPickers(picks), "OpenPickers");
+            Same(V("c2s OpenPick", Opcodes.C2S.OpenPick).Bytes, OpenMessages.Pick(5, 915, 424), "OpenPick");
         }
 
         [Test]

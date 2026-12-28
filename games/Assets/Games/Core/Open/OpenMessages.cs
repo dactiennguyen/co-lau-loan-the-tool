@@ -68,6 +68,20 @@ namespace Games.Core.Open
         public List<int> Kinds = new List<int>();
     }
 
+    /// <summary>Một món chọn được trong hộp chọn món: mã của server, số lượng ít nhất, nhiều nhất, số ngày dùng (0 vĩnh viễn).</summary>
+    public sealed class OpenPickGift
+    {
+        public uint Item;
+        public int Min = 1, Max = 1, Days;
+    }
+
+    /// <summary>Hộp người chơi chọn đúng một món (thú cưng, cánh…): mã của server, các món chọn được theo thứ tự admin xếp.</summary>
+    public sealed class OpenPickerRow
+    {
+        public uint Box;
+        public List<OpenPickGift> Gifts = new List<OpenPickGift>();
+    }
+
     /// <summary>
     /// Gói đập trứng, mở rương (game-server/docs/rules/open.md; như <c>c2s/51</c>, <c>s2c/1272</c> của game gốc). Vector byte:
     /// game-server/tests/vectors/protocol.txt.
@@ -177,5 +191,37 @@ namespace Games.Core.Open
 
         /// <summary>OpenChoose (C2S 142): <c>u8 ô túi, u32 mã hộp, u8 loại</c>; mã hộp để server không mở nhầm khi ô đã đổi.</summary>
         public static byte[] Choose(int slot, uint box, int kind) => new PacketWriter().U8(slot).U32(box).U8(kind).ToArray();
+
+        /// <summary>OpenPickers (S2C 144): <c>u16 n, n × {u32 mã hộp, u8 m, m × {u32 món, u16 ít nhất, u16 nhiều nhất, u16 số ngày}}</c>; tới sau
+        /// OpenChoosers và khi server đổi bảng.</summary>
+        public static List<OpenPickerRow> OpenPickers(byte[] payload)
+        {
+            var r = new PacketReader(payload);
+            int n = r.U16();
+            var boxes = new List<OpenPickerRow>(n);
+            for (int i = 0; i < n; i++)
+            {
+                var box = new OpenPickerRow { Box = r.U32() };
+                int gifts = r.U8();
+                for (int j = 0; j < gifts; j++) box.Gifts.Add(new OpenPickGift { Item = r.U32(), Min = r.U16(), Max = r.U16(), Days = r.U16() });
+                boxes.Add(box);
+            }
+            r.End();
+            return boxes;
+        }
+
+        public static byte[] OpenPickers(IReadOnlyList<OpenPickerRow> boxes)
+        {
+            var w = new PacketWriter().U16(boxes.Count);
+            foreach (OpenPickerRow box in boxes)
+            {
+                w.U32(box.Box).U8(box.Gifts.Count);
+                foreach (OpenPickGift g in box.Gifts) w.U32(g.Item).U16(g.Min).U16(g.Max).U16(g.Days);
+            }
+            return w.ToArray();
+        }
+
+        /// <summary>OpenPick (C2S 143): <c>u8 ô túi, u32 mã hộp, u32 mã món</c>; mã hộp để server không mở nhầm khi ô đã đổi.</summary>
+        public static byte[] Pick(int slot, uint box, uint item) => new PacketWriter().U8(slot).U32(box).U32(item).ToArray();
     }
 }

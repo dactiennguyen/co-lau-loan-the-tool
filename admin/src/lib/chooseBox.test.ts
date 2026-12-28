@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { chooseProblem, setChoose, setSimple, simpleBox } from './chooseBox.ts'
+import { chooseProblem, PICK_MAX, pickProblem, setChoose, setPick, setSimple, simpleBox } from './chooseBox.ts'
 import type { GearInfo } from './dropGroups.ts'
 import type { OpenDef, OpenGift } from '@/types'
 
@@ -53,4 +53,39 @@ test('form gọn: bật tắt loại giữ món đã chọn, đổi cấp lấy 
   assert.deepEqual(items(o), [84, 84], 'luôn còn ít nhất một loại')
   setSimple(o, all, 151, ['hat', 'weapon'])
   assert.deepEqual([items(o), o.level, o.gifts[0].gear!.pools[0].min_level], [[750, 738], 151, 151])
+})
+
+const pet = (item: number): OpenGift => ({ weight: 1, item, min: 1, max: 1 })
+
+test('bật chọn món thì tắt chọn loại, và ngược lại', () => {
+  const o = box([pet(423), pet(424)])
+  setChoose(o, true)
+  setPick(o, true)
+  assert.equal(o.pick, true)
+  assert.equal(o.choose, undefined)
+  assert.equal(pickProblem(o), null)
+  setChoose(o, true)
+  assert.equal(o.pick, undefined)
+  setChoose(o, false)
+  setPick(o, true)
+  setPick(o, false)
+  assert.deepEqual(o, box([pet(423), pet(424)]), 'tắt thì không còn khoá pick')
+})
+
+test('hộp chọn món: chỉ quà món, không tiền, không lặp, tối đa 15 quà, như server', () => {
+  const on = (gifts: OpenGift[]) => {
+    const o = box(gifts)
+    assert.equal(pickProblem(o), null, 'chưa bật thì không kiểm')
+    setPick(o, true)
+    return pickProblem(o)
+  }
+  assert.equal(on([pet(423), pet(424)]), null)
+  assert.match(on([pet(423), gear])!, /trang bị/)
+  assert.match(on([pet(423), pet(40)])!, /tiền/)
+  assert.equal(on([pet(423), pet(423)]), 'hộp chọn món lặp quà #423')
+  assert.equal(on(Array.from({ length: PICK_MAX + 1 }, (_, i) => pet(300 + i))), `hộp chọn món tối đa ${PICK_MAX} quà`)
+  const both = box([pet(423)])
+  both.pick = true
+  both.choose = true
+  assert.match(pickProblem(both)!, /không bật cùng lúc/)
 })

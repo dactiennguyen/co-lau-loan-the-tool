@@ -71,8 +71,45 @@ pub(crate) fn choosers_body(cat: &Catalog) -> Vec<u8> {
         .into_bytes()
 }
 
+/// OpenPickers: `u16 n, n × {u32 mã hộp, u8 m, m × {u32 món, u16 ít nhất, u16 nhiều nhất, u16 số ngày dùng}}`: hộp người
+/// chơi chọn đúng một món, số ngày 0 là vĩnh viễn.
+pub(crate) fn pickers_body(cat: &Catalog) -> Vec<u8> {
+    let boxes: Vec<_> = cat.opens.iter().filter(|o| o.pick).collect();
+    boxes
+        .iter()
+        .fold(Writer::new().u16(boxes.len() as u16), |w, o| {
+            let gifts = open::picks(o);
+            let w = w.u32(o.item).u8(gifts.len() as u8);
+            gifts.iter().fold(w, |w, g| {
+                let qty = |n: u32| n.min(u16::MAX as u32) as u16;
+                w.u32(g.item.unwrap_or_default())
+                    .u16(qty(g.min))
+                    .u16(qty(g.max))
+                    .u16(g.days)
+            })
+        })
+        .into_bytes()
+}
+
 pub mod client {
     use super::*;
+
+    /// OpenPick: mở hộp chọn món `boxed` ở ô `slot`, nhận món `item`.
+    pub fn pick(slot: u8, boxed: u32, item: u32) -> Vec<u8> {
+        Writer::new().u8(slot).u32(boxed).u32(item).into_bytes()
+    }
+
+    /// Một hộp của OpenPickers: `(mã hộp, [(món, ít nhất, nhiều nhất, số ngày)])`.
+    pub type Picker = (u32, Vec<(u32, u16, u16, u16)>);
+
+    pub fn open_pickers(payload: &[u8]) -> Option<Vec<Picker>> {
+        let mut rd = Reader::new(payload);
+        let v = rd.list_u16(|rd| {
+            let gift = |rd: &mut Reader| Some((rd.u32()?, rd.u16()?, rd.u16()?, rd.u16()?));
+            Some((rd.u32()?, rd.list_u8(gift)?))
+        })?;
+        rd.done().then_some(v)
+    }
 
     /// OpenChoose: mở hộp `boxed` ở ô `slot`, nhận một món loại `kind`.
     pub fn choose(slot: u8, boxed: u32, kind: u8) -> Vec<u8> {

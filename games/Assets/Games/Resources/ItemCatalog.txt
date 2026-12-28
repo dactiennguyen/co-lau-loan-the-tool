@@ -849,3 +849,7 @@ I	911	22	472	-1	0	1	2	999	0	Búa Đục Lỗ Đặc Biệt	Búa đặc biệt đ
 I	912	22	474	-1	0	1	2	999	0	Đá Tăng Sao	Nâng sao trang bị ở Pháp sư, số đá và chỉ số cộng thêm xem ở báo giá.	-1
 I	913	6	475	141000	0	1	2	1	0	Titan Lò Lửa	Mặc vào ô Cải trang để thay hình nhân vật và cộng chỉ số. Nâng cấp được ở Pháp sư.	0
 I	914	6	476	141100	0	1	2	1	0	Thợ Săn Rồng	Mặc vào ô Cải trang để thay hình nhân vật và cộng chỉ số. Nâng cấp được ở Pháp sư.	0
+I	915	29	477	-1	0	1	2	99	0	Hộp Như Ý Thú Cưng	Mở ra chọn 1 thú cưng trong hộp.	-1
+I	916	29	478	-1	0	1	2	99	0	Hộp Như Ý Thần Thú	Mở ra chọn 1 thần thú trong hộp.	-1
+I	917	29	479	-1	0	1	2	99	0	Hộp Như Ý Phi Vũ	Mở ra chọn 1 đôi cánh trong hộp.	-1
+I	918	29	480	-1	0	1	2	99	0	Hộp Như Ý Thiên Dực	Mở ra chọn 1 đôi cánh quý trong hộp.	-1

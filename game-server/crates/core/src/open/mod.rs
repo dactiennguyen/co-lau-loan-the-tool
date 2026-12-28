@@ -4,7 +4,7 @@ mod choose;
 mod config;
 mod messages;
 
-pub use choose::{choose, kinds};
+pub use choose::{choose, kinds, pick_item, picks};
 pub use config::*;
 pub use messages::{OpenError, OpenNotice, OpenRow};
 
@@ -183,8 +183,10 @@ pub fn open(
     if o.choose {
         return Err(OpenError::ChooseNeedsUpdate { item: name }.into());
     }
+    if o.pick {
+        return Err(OpenError::PickNeedsUpdate { item: name }.into());
+    }
     affordable(p, o)?;
-    let cur = o.currency;
     let (g, qty) = pick(o, (dice.0, dice.1));
     if let Some(gear) = &g.gear {
         let c = &p.character;
@@ -195,9 +197,24 @@ pub fn open(
             })?;
         return give_gear(cat, p, slot, (o, g, gear), id, dice.2, out);
     }
+    give_item(cat, p, (slot, item, &name), o, (g, qty), dice.2, out)
+}
+
+/// Trả phí, mất hộp `item` (tên `name`) ở ô `slot`, nhận `qty` phần quà món hay tiền `g` của hộp `o`. `seed`: hạt bốc khoá.
+fn give_item(
+    cat: &Catalog,
+    p: &mut Player,
+    (slot, item, name): (u8, u32, &str),
+    o: OpenBox<'_>,
+    (g, qty): (&OpenGift, u32),
+    seed: u64,
+    out: &mut Outcome,
+) -> Result<Opened, GameError> {
+    let cur = o.currency;
+    let gift = g.item.unwrap_or_default();
     let mut got = Opened {
         item,
-        gift: 0,
+        gift,
         qty,
         fee: o.fee,
         currency: cur,
@@ -208,8 +225,6 @@ pub fn open(
         unlocked: 0,
         term: Term::days(g.days),
     };
-    let gift = g.item.unwrap_or_default();
-    got.gift = gift;
     items::take_at(&mut p.bag, slot, 1).ok_or(CommonError::SlotEmpty)?;
     wallet::pay(&mut p.character, cur, o.fee)?;
     if let Some(money) = Currency::of_item(gift) {
@@ -224,7 +239,7 @@ pub fn open(
     } else {
         // Khoá theo `lock_rate` của quà; tỉ lệ lưng chừng thì một phần khoá, phần còn lại không (hai chồng).
         let n = qty.min(u16::MAX as u32) as u16;
-        let locked = items::locked_count(g.lock(), n, dice.2);
+        let locked = items::locked_count(g.lock(), n, seed);
         let grants: Vec<Grant> = [(locked, true), (n - locked, false)]
             .into_iter()
             .filter(|&(k, _)| k > 0)
@@ -243,7 +258,7 @@ pub fn open(
             item: crate::costume::name(cat, gift, got.term),
         });
     }
-    Ok(finish(o, &name, got, out))
+    Ok(finish(o, name, got, out))
 }
 
 /// Trả phí, mất hộp ở ô `slot`, nhận trang bị `id` của quà `(hộp, quà, gear)`: hệ nhân vật, cường hoá và phẩm chất của quà.
@@ -405,6 +420,9 @@ pub fn open_many(
     let o = def(cat, it.item_id).ok_or_else(|| OpenError::NotOpenable { item: name.clone() })?;
     if o.choose {
         return Err(OpenError::ChooseNeedsUpdate { item: name }.into());
+    }
+    if o.pick {
+        return Err(OpenError::PickNeedsUpdate { item: name }.into());
     }
     let asked = dice.len().min(MAX_BATCH as usize) as u16;
     let want = (asked as u32).min(items::count(&p.bag, it.item_id)) as usize;

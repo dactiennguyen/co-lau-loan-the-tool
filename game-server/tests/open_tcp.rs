@@ -305,6 +305,70 @@ async fn many_eggs_open_in_one_packet() {
     assert_eq!(others, items);
 }
 
+/// Hộp chọn món: danh sách hộp gửi sau bảng phí, nhận đúng con đã chọn; gói mở thường, món không có trong hộp bị từ chối.
+#[tokio::test]
+async fn a_picker_gives_the_chosen_pet() {
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    let addr = start(store.clone(), world(), fixed_day, |s| s.with_seed(SEED)).await;
+    let user = "open_pick";
+    let (mut r, mut w) = new_player(addr, user, "TuPick").await;
+    set_player(&store, user, vec![one(3, 916), one(4, 917)], 1).await;
+
+    let got = exchange(&mut r, &mut w, c2s::OPEN_FEES, &[]).await;
+    let boxes = oc::open_pickers(find(&got, s2c::OPEN_PICKERS)).unwrap();
+    let ids = |b: u32| -> Vec<u32> {
+        let (_, gifts) = boxes.iter().find(|(id, _)| *id == b).unwrap();
+        assert!(gifts
+            .iter()
+            .all(|&(_, min, max, days)| (min, max, days) == (1, 1, 0)));
+        gifts.iter().map(|g| g.0).collect()
+    };
+    assert_eq!(boxes.len(), 4);
+    assert_eq!(ids(915), [423, 424, 425]);
+    assert_eq!(ids(916), [627, 630, 733, 798, 833, 834, 835, 836]);
+    assert_eq!(ids(917), [393, 396]);
+    assert_eq!(ids(918), [734, 735, 736, 841, 842]);
+
+    let got = exchange(&mut r, &mut w, c2s::OPEN_ITEM, &oc::open_item(3)).await;
+    assert_eq!(
+        notices(&got),
+        ["Hãy cập nhật bản game mới nhất để chọn món trong Hộp Như Ý Thần Thú"]
+    );
+    let got = exchange(&mut r, &mut w, c2s::OPEN_PICK, &oc::pick(3, 916, 423)).await;
+    assert_eq!(
+        notices(&got),
+        ["Hộp này không còn món bạn chọn, hãy mở lại"]
+    );
+    let got = exchange(&mut r, &mut w, c2s::OPEN_PICK, &oc::pick(4, 916, 630)).await;
+    assert!(
+        got.iter().all(|f| f.opcode != s2c::OPEN_RESULT),
+        "ô 4 là hộp khác"
+    );
+
+    let got = exchange(&mut r, &mut w, c2s::OPEN_PICK, &oc::pick(3, 916, 630)).await;
+    let (boxed, gift, qty, fee, _) = oc::open_result(find(&got, s2c::OPEN_RESULT)).unwrap();
+    assert_eq!((boxed, gift, qty, fee), (916, 630, 1, 0));
+    assert_eq!(
+        notices(&got),
+        [
+            "Bạn vừa nhận được 1 Thú cưng Thần Long",
+            "Mở Hộp Như Ý Thần Thú thành công"
+        ]
+    );
+    let got = exchange(&mut r, &mut w, c2s::OPEN_PICK, &oc::pick(4, 917, 396)).await;
+    let (_, gift, ..) = oc::open_result(find(&got, s2c::OPEN_RESULT)).unwrap();
+    assert_eq!(gift, 396);
+    let id = store.character(user).await.unwrap().unwrap().id;
+    let bag = store.bag(id).await.unwrap();
+    assert!(bag.iter().any(|b| b.item_id == 630 && b.locked));
+    let wing = bag.iter().find(|b| b.item_id == 396).unwrap();
+    assert!(
+        wing.locked && wing.roll != 0,
+        "cánh có dòng chỉ số: {wing:?}"
+    );
+    assert!(bag.iter().all(|b| b.item_id != 916 && b.item_id != 917));
+}
+
 /// Hộp chọn loại đồ: danh sách hộp gửi sau bảng phí, nhận một món của loại đã chọn; gói mở thường bị từ chối.
 #[tokio::test]
 async fn a_chooser_gives_one_piece_of_the_chosen_kind() {

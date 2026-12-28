@@ -41,6 +41,7 @@ export function OpenPage() {
             <Tag color="gold">sửa</Tag>
           ) : null}
           {o.choose && <Tag color="purple">chọn loại</Tag>}
+          {o.pick && <Tag color="cyan">chọn món</Tag>}
           {dupBoxes.has(o.item) && <Tag color="red">trùng</Tag>}
         </Space>
       ),
@@ -91,7 +92,7 @@ export function OpenPage() {
       <Space orientation="vertical" size={12} style={{ width: '100%' }}>
         <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
           Đập trứng, mở rương: mỗi lần mở trừ phí rồi ra đúng <b>một</b> phần quà chọn theo weight (số lượng bốc đều trong khoảng;
-          quà trang bị bốc một món theo cấp, giới tính của nhân vật, mang hệ nhân vật). Quà ra khóa giao dịch theo cột Khóa: mặc định luôn khóa, đặt Không khóa hay Ngẫu nhiên % thì mỗi món bốc riêng. Hộp <b>chọn loại</b> (Hộp Như Ý) thì người chơi chọn loại đồ trước, món trong loại đó vẫn bốc. Server bốc quà, client chỉ nhận
+          quà trang bị bốc một món theo cấp, giới tính của nhân vật, mang hệ nhân vật). Quà ra khóa giao dịch theo cột Khóa: mặc định luôn khóa, đặt Không khóa hay Ngẫu nhiên % thì mỗi món bốc riêng. Hộp <b>chọn loại</b> (Hộp Như Ý) thì người chơi chọn loại đồ trước, món trong loại đó vẫn bốc. Hộp <b>chọn món</b> (Hộp Như Ý Thú Cưng, Phi Vũ…) thì người chơi chạm chọn đúng một quà trong bảng, weight không dùng. Server bốc quà, client chỉ nhận
           kết quả, nên đổi ở đây là người chơi thấy ngay (bảng phí OpenFees cũng theo bản mới). Số trong world.toml: Trứng Gà,
           Linh Điểu đo trên game gốc, còn lại suy luận (docs/rules/open.md). Hộp của sự kiện Noel sửa ở Sự kiện mùa lễ › Noel.
         </Typography.Paragraph>

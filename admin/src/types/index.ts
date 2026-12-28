@@ -2494,6 +2494,8 @@ export interface OpenDef {
   level: number;
   /** Hộp chọn loại đồ: người chơi chọn nón, áo, vũ khí… rồi server bốc một món của loại đó; hộp có đúng một quà trang bị. */
   choose?: boolean;
+  /** Hộp chọn món: người chơi chọn đúng một quà trong bảng (thú cưng, cánh…); quà nào cũng là món, không tiền, không trang bị, không lặp; weight bỏ qua. */
+  pick?: boolean;
   gifts: OpenGift[];
 }
 

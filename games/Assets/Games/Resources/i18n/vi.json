@@ -1101,6 +1101,13 @@
       "ask": "Mở bao nhiêu {item}? (có {have})",
       "fee": "Tốn {fee} {currency}"
     },
+    "pick": {
+      "ask": "Mở {box}, nhận {item}?",
+      "days": "{days} ngày",
+      "note": "Chạm vào món muốn nhận",
+      "qty": "{min}–{max}",
+      "title": "Chọn món - {item}"
+    },
     "quality": {
       "common": "Thường",
       "epic": "Sử Thi",
