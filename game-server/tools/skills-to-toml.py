@@ -29,11 +29,10 @@ FORMS = [
 ]
 
 
-# Khác game gốc (chủ game chọn 18/12/2026): Hỏa Kiếm Thuật cấp nào cũng mạnh hơn cấp trước. Game gốc dừng số kiếm lửa ở
-# 8–10 từ cấp 9 và chỉ tăng % đi tiếp mỗi 2 cấp, nên 9 lần nâng (cấp 2, 4, 8, 10, 12, …, 20) không được gì. Ở đây số kiếm
-# tăng đúng ở các cấp đó; % đi tiếp giữ như gốc (51 → 60). Client chép câu mô tả mới vào Resources/SkillTree.txt.
-FIRE = {1001: ([5, 5, 6, 6, 6, 7, 7, 7, 8, 8, 8, 9, 9, 9, 9, 10, 10, 10, 10, 11],
-               [7, 8, 8, 9, 9, 9, 9, 10, 10, 11, 11, 11, 11, 12, 12, 12, 12, 13, 13, 13])}
+# Số kiếm lửa chủ game đổi khác game gốc: {mã: (min 20 cấp, max 20 cấp)}. Rỗng = như gốc. 18/12/2026 từng nâng Hỏa Kiếm
+# Thuật 1001 lên 11–13 kiếm ở cấp 20; 28/12/2026 chủ game trả về gốc (8–10 từ cấp 9) vì Hỏa được quá nhiều lượt (kiếm
+# nhiều thì hay ra hàng 4 viên, cộng thêm % đi tiếp). Đổi lại bảng này thì chép câu mô tả vào Resources/SkillTree.txt.
+FIRE = {}
 
 
 def arr(xs):

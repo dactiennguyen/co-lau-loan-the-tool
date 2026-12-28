@@ -92,8 +92,8 @@ fn near_uses_straight_line_distance() {
 }
 
 /// Kỹ năng chủ game đổi số so với game gốc: chỉ hiệu ứng, còn tên, điểm, cấp, nội lực vẫn như gốc.
-/// 1001 Hỏa Kiếm Thuật (18/12/2026): số kiếm lửa tăng ở các cấp gốc không đổi gì (`tools/skills-to-toml.py` FIRE).
-const OWNER_CHANGED: [u32; 1] = [1001];
+/// Rỗng từ 28/12/2026: Hỏa Kiếm Thuật 1001 trả về số kiếm lửa gốc (`tools/skills-to-toml.py` FIRE).
+const OWNER_CHANGED: [u32; 0] = [];
 
 // Đo: gói `s2c/30` của game gốc (`data/skills.json` ở gốc repo).
 #[test]
@@ -148,11 +148,12 @@ fn skills_are_the_original_games() {
     }
 }
 
-// Chủ game 18/12/2026: nâng cấp nào cũng phải được gì đó (game gốc có 9 lần nâng Hỏa Kiếm Thuật không đổi gì).
+// Chủ game 18/12/2026: nâng cấp nào cũng phải được gì đó. Trừ Hỏa Kiếm Thuật 1001: 28/12/2026 trả về game gốc, có 9 lần
+// nâng không đổi gì (số kiếm dừng ở 8–10 từ cấp 9, % đi tiếp tăng mỗi 2 cấp).
 #[test]
 fn every_level_up_changes_the_skill() {
     let cat = Catalog::measured();
-    for k in &cat.skills {
+    for k in cat.skills.iter().filter(|k| k.id != 1001) {
         for n in 2..=k.max_level {
             assert_ne!(k.describe(n - 1), k.describe(n), "{} cấp {n}", k.id);
         }
@@ -167,7 +168,7 @@ fn fire_sword_skill_never_gets_weaker() {
     assert_eq!((f.min.at(1), f.max.at(1)), (5, 7), "cấp 1 như game gốc");
     assert_eq!(
         (f.min.at(20), f.max.at(20), k.keep_turn.at(20)),
-        (11, 13, 60)
+        (8, 10, 60)
     );
     for n in 2..=k.max_level {
         assert!(

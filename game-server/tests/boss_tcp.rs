@@ -161,15 +161,19 @@ async fn players_share_one_boss_hp_until_it_dies() {
             rows.iter().find(|r| r.name == name).map_or(0, |r| r.damage)
         );
         // Ngưỡng 20: 50 Xu + 1 Bình máu nhỏ; top 2: thêm 100 Xu; kết liễu: thêm 1 Bình nội lực nhỏ.
+        // Server gửi BossReward sau khi đã lưu hết thư: chỉ tin danh sách thư hỏi SAU lần thấy BossReward. Hỏi ngay khi thấy
+        // thư đầu tiên thì có lúc mới có một phần thư và chưa có BossReward (CI 28/12/2026).
         let mut list = Vec::new();
+        let mut reward_seen = false;
         for _ in 0..30 {
             tokio::time::sleep(Duration::from_millis(100)).await;
             let got = exchange(&mut c.0, &mut c.1, c2s::MAIL_LIST, &[]).await;
             f.extend(got.iter().cloned());
             list = client::mail_list(find(&got, s2c::MAIL_LIST)).unwrap();
-            if !list.is_empty() || me.damage < 20 {
+            if me.damage < 20 || reward_seen {
                 break;
             }
+            reward_seen = f.iter().any(|f| f.opcode == s2c::BOSS_REWARD);
         }
         if me.damage < 20 {
             assert!(list.is_empty(), "dưới ngưỡng thì không có thư");

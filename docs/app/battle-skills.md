@@ -669,8 +669,8 @@ Theo [checklist 05](checklist/05-skill-select-logic.md#sửa-bước-4).
   open('games/Assets/Games/Resources/SkillTree.txt','w').write('\n'.join(out)+'\n')
   PY
   ```
-  Chạy lại đoạn trên sẽ trả Hỏa Kiếm Thuật 1001 về số gốc: chủ game đổi số kiếm lửa (18/12), câu đúng sinh theo bảng `FIRE` của
-  `game-server/tools/skills-to-toml.py`.
+  Hỏa Kiếm Thuật 1001 dùng số gốc (18/12 từng nâng số kiếm lửa, 28/12 trả về gốc). Nếu bảng `FIRE` của
+  `game-server/tools/skills-to-toml.py` lại có số, chép câu mô tả theo bảng đó thay cho câu của đoạn trên.
   Điểm, cấp nhân vật, nội lực, học trước của từng cấp lấy từ bảng theo đuôi mã `SkillTreeSpec` (giống nhau ở cả ba hệ; test
   `SkillSelectTests` so với số của `data/skills.json`). Cây hiện trong tab là cây của **hệ nhân vật**; client xin hệ nào vẫn ❓ (A9).
 - **Luật nâng cấp** `SkillRules.Check` = `sqom.a` 0x1719f30: 1 → 2 (chỉ khi chưa học) → 3 → 4 → 5, câu báo `SkillRules.Message`.
