@@ -56,8 +56,8 @@ test('hasAll: cần đủ, chưa tải quyền là không', () => {
   assert.ok(hasAll(undefined, []))
 })
 
-test('khoá cấu hình: đủ 53 khoá, gift_codes cần thêm Tặng đồ/tiền', () => {
-  assert.equal(Object.keys(CONFIG_KEY_GROUP).length, 53)
+test('khoá cấu hình: đủ 54 khoá, gift_codes cần thêm Tặng đồ/tiền', () => {
+  assert.equal(Object.keys(CONFIG_KEY_GROUP).length, 54)
   assert.deepEqual(keyViewNeed('site'), ['commands.view'])
   assert.deepEqual(keyEditNeed('site'), ['commands.edit'])
   assert.deepEqual(keyEditNeed('login_notice'), ['commands.edit'])
@@ -74,6 +74,7 @@ test('khoá cấu hình: đủ 53 khoá, gift_codes cần thêm Tặng đồ/ti�
   assert.deepEqual(keyEditNeed('clan_war'), ['events.edit'])
   assert.deepEqual(keyEditNeed('clan_core'), ['events.edit'])
   assert.deepEqual(keyEditNeed('pets'), ['economy.edit'])
+  assert.deepEqual(keyEditNeed('exp_potions'), ['rewards.edit'])
   assert.deepEqual(keyEditNeed('spend_event'), ['rewards.edit'])
   assert.deepEqual(keyViewNeed('topup_event'), ['rewards.view'])
   assert.deepEqual(keyEditNeed('topup_event'), ['rewards.edit'])

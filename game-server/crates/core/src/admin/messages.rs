@@ -889,6 +889,7 @@ pub enum AdminText {
     ConfigItemGroups,
     ConfigClanCore,
     ConfigPets,
+    ConfigExpPotions,
     // Loại vật phẩm (`GET /items`, `kind`)
     KindMoney,
     KindGear,
@@ -984,6 +985,7 @@ impl Msg for AdminText {
             Self::ConfigItemGroups => "admin.text.config.item_groups",
             Self::ConfigClanCore => "admin.text.config.clan_core",
             Self::ConfigPets => "admin.text.config.pets",
+            Self::ConfigExpPotions => "admin.text.config.exp_potions",
             Self::KindMoney => "admin.text.kind.money",
             Self::KindGear => "admin.text.kind.gear",
             Self::KindStone => "admin.text.kind.stone",
@@ -1065,6 +1067,7 @@ impl Msg for AdminText {
             | Self::ConfigItemGroups
             | Self::ConfigClanCore
             | Self::ConfigPets
+            | Self::ConfigExpPotions
             | Self::RestoreTitle
             | Self::KindMoney
             | Self::KindGear

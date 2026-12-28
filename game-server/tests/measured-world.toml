@@ -20224,6 +20224,20 @@ name = "Ẩn Binh Phù (30 ngày)"
 stack = 999
 use = { exp_lock_days = 30 }
 
+# Bình Kinh Nghiệm (chủ game 28/12): dùng ngoài trận là nhận ngay số EXP của `use.exp`, admin sửa số ở khoá `exp_potions`
+# (game-server/docs/rules/items.md#bình-kinh-nghiệm). Chưa bán, chưa rơi: chủ game tự thêm vào Cửa hàng, quà trong admin.
+[[item]]
+id = 919
+name = "Bình Kinh Nghiệm Nhỏ"
+stack = 999
+use = { exp = 1000000 }
+
+[[item]]
+id = 920
+name = "Bình Kinh Nghiệm Lớn"
+stack = 999
+use = { exp = 10000000 }
+
 # ---- Vật phẩm còn lại của game gốc: hết ----
 
 # ---- Chỉ số riêng từng món: sinh bằng tools/items-from-data.py, đừng sửa tay. Bắt đầu ----

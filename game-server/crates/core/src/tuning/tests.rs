@@ -261,8 +261,8 @@ fn exported_toml_reads_back() {
             assert!(text.contains("ai = {"), "{text}");
             continue;
         }
-        if key == PETS {
-            // Dòng `equip` của từng thú: tests_pets.rs đọc lại.
+        if key == PETS || key == EXP_POTIONS {
+            // Dòng `equip` của từng thú (tests_pets.rs đọc lại), `use` của từng bình (tests_exp_potions.rs kiểm dòng in ra).
             assert!(text.is_empty(), "{text}");
             continue;
         }

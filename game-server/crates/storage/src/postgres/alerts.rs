@@ -87,7 +87,7 @@ impl AlertStore for PgStore {
                      SELECT character_id, exp FROM battle_log WHERE at >= $1 AND exp > 0
                      UNION ALL
                      SELECT character_id, (detail->>'exp')::bigint FROM journal_log
-                     WHERE at >= $1 AND kind = 'exp' AND source <> 'admin' AND (detail->>'exp')::bigint > 0
+                     WHERE at >= $1 AND kind = 'exp' AND source NOT IN ('admin', 'use') AND (detail->>'exp')::bigint > 0
                  )
                  SELECT g.character_id, c.level, sum(g.exp)::bigint AS exp
                  FROM g JOIN characters c ON c.id = g.character_id

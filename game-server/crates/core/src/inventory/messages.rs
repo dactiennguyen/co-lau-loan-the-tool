@@ -12,6 +12,8 @@ pub enum InventoryError {
         item: String,
     },
     HpFull,
+    /// Bình Kinh Nghiệm khi đã cấp tối đa và đầy thanh EXP.
+    ExpFull,
     BattleOnly {
         item: String,
     },
@@ -109,6 +111,7 @@ impl Msg for InventoryError {
         match self {
             Self::NotUsable { .. } => "inventory.not_usable",
             Self::HpFull => "inventory.hp_full",
+            Self::ExpFull => "inventory.exp_full",
             Self::BattleOnly { .. } => "inventory.battle_only",
             Self::NoPointsSpent => "inventory.no_points_spent",
             Self::NoSkillsLearned => "inventory.no_skills_learned",
@@ -185,6 +188,7 @@ impl Msg for InventoryError {
                 vec![("level", level.to_string())]
             }
             Self::HpFull
+            | Self::ExpFull
             | Self::NoPointsSpent
             | Self::NoSkillsLearned
             | Self::NoEquipSlot
@@ -218,6 +222,11 @@ pub enum InventoryNotice {
     AutoTime {
         item: String,
         left: String,
+    },
+    /// Bình Kinh Nghiệm: `exp` là số EXP đã viết có dấu chấm (`wallet::amount_text`).
+    ExpGained {
+        item: String,
+        exp: String,
     },
     ExpX2 {
         item: String,
@@ -307,6 +316,7 @@ impl Msg for InventoryNotice {
             Self::PointsReset { .. } => "inventory.points_reset",
             Self::SkillsReset { .. } => "inventory.skills_reset",
             Self::AutoTime { .. } => "inventory.auto_time",
+            Self::ExpGained { .. } => "inventory.exp_gained",
             Self::ExpX2 { .. } => "inventory.exp_x2",
             Self::ExpLocked { .. } => "inventory.exp_locked",
             Self::ExpUnlocked => "inventory.exp_unlocked",
@@ -346,6 +356,7 @@ impl Msg for InventoryNotice {
             }
             Self::AutoTime { item, left } => vec![("item", item.clone()), ("left", left.clone())],
             Self::ExpUnlocked => Vec::new(),
+            Self::ExpGained { item, exp } => vec![("item", item.clone()), ("exp", exp.clone())],
             Self::ExpLocked { item, days, hours } => vec![
                 ("item", item.clone()),
                 ("days", days.to_string()),

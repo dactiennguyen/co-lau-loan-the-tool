@@ -22,9 +22,13 @@ namespace Games.EditorTools
             "mock-self-focus", "mock-self-focus-worn", "mock-market-detail", "mock-market-detail-mine", "mock-market-search", "mock-market-kim-only",
             "mock-market-raoban-kim", "mock-market-detail-kim", "mock-market-buy-kim", "mock-market-selling",
             "mock-whisper", "mock-self-plus20", "mock-self-plus20-scroll", "mock-self-costume", "mock-self-costume-ninja", "mock-self-costume-samurai", "mock-item-costume", "mock-item-costume-ended", "mock-item-costume-new", "mock-item-costume-chest",
+            "mock-exp-potion", "mock-exp-potion-info",
         };
 
         const int SlotFxTicks = 6;
+
+        /// <summary>Bình Kinh Nghiệm Nhỏ, Lớn của "mock-exp-potion".</summary>
+        static readonly int[] ExpPotions = { 919, 920 };
 
         static async Task<bool> MockAt(GameApp app, LocalAuthService auth, string name)
         {
@@ -226,6 +230,17 @@ namespace Games.EditorTools
                 case "mock-item-potion":
                     hud.Open("self");
                     ClickDeep(root, "Item 0");
+                    break;
+                // Bình Kinh Nghiệm Nhỏ, Lớn ở hai ô đầu (túi mẫu đã kín ô mở); "-info" chạm sẵn bình lớn.
+                case "mock-exp-potion":
+                case "mock-exp-potion-info":
+                    hud.Open("self");
+                    hud.State.Items.Bag[0] = new Games.Core.Items.ItemStack { ItemId = ExpPotions[0], Quantity = 5, Locked = true };
+                    hud.State.Items.Bag[1] = new Games.Core.Items.ItemStack { ItemId = ExpPotions[1], Quantity = 2, Locked = true };
+                    hud.CloseAll();
+                    hud.Open("self");
+                    await Task.Delay(100);
+                    if (name == "mock-exp-potion-info") ClickDeep(root, "Item 1");
                     break;
                 case "mock-equip":
                     foreach (int slot in new[] { 12, 13, 14 })

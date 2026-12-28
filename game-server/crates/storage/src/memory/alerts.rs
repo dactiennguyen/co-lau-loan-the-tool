@@ -16,6 +16,10 @@ use crate::alerts::*;
 use crate::history::HistoryPage;
 use crate::{BoxFuture, StoreError};
 
+/// Nguồn nhật ký `exp` không tính vào `exp_rate` (như câu Postgres): admin sửa tay và dùng vật phẩm (Bình Kinh Nghiệm,
+/// docs/rules/items.md#bình-kinh-nghiệm) không phải EXP đánh ra.
+const EXP_NOT_PLAYED: [&str; 2] = ["admin", "use"];
+
 /// Một cặp (từ, tới, cách): (lần, giá, món, lần cuối).
 /// (lần, giá Xu, món, lần cuối, giá Kim).
 type Tally = (u64, u64, u64, u64, u64);
@@ -59,11 +63,11 @@ impl AlertStore for MemoryStore {
             for b in h.battles.iter().filter(|b| b.at >= since && b.exp > 0) {
                 *sums.entry(b.character_id).or_default() += b.exp;
             }
-            for j in h
-                .journal
-                .iter()
-                .filter(|j| j.at >= since && j.kind == JournalKind::Exp && j.source != "admin")
-            {
+            for j in h.journal.iter().filter(|j| {
+                j.at >= since
+                    && j.kind == JournalKind::Exp
+                    && !EXP_NOT_PLAYED.contains(&j.source.as_str())
+            }) {
                 let exp = j.detail["exp"].as_i64().unwrap_or(0);
                 if exp > 0 {
                     *sums.entry(j.character_id).or_default() += exp;
@@ -614,5 +618,50 @@ impl AlertStore for MemoryStore {
         list.retain(|a| a.last_seen >= before);
         let gone = (n - list.len()) as u64;
         Box::pin(async move { Ok(gone) })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::task::{Context, Poll, Waker};
+
+    use game_core::model::Character;
+
+    use super::*;
+    use crate::history::JournalRow;
+
+    fn now_or_never<T>(f: BoxFuture<'_, T>) -> T {
+        let mut f = f;
+        match f.as_mut().poll(&mut Context::from_waker(Waker::noop())) {
+            Poll::Ready(v) => v,
+            Poll::Pending => panic!("bộ nhớ không chờ"),
+        }
+    }
+
+    /// EXP nhật ký của nhiệm vụ tính vào `exp_rate`; admin sửa và Bình Kinh Nghiệm (nguồn `use`) thì không.
+    #[test]
+    fn exp_alert_skips_admin_edits_and_potions() {
+        let store = MemoryStore::default();
+        store.inner.lock().unwrap().characters.push(Character {
+            id: 1,
+            level: 40,
+            ..Character::default()
+        });
+        let row = |id, source: &str, exp: i64| JournalRow {
+            id,
+            at: 100,
+            character_id: 1,
+            kind: JournalKind::Exp,
+            source: source.into(),
+            detail: serde_json::json!({ "exp": exp }),
+        };
+        store.history.lock().unwrap().journal.extend([
+            row(1, "quest", 500),
+            row(2, "admin", 1_000_000),
+            row(3, "use", 10_000_000),
+        ]);
+        let got = now_or_never(store.alert_exp(0)).unwrap();
+        assert_eq!(got.len(), 1);
+        assert_eq!((got[0].character_id, got[0].exp), (1, 500));
     }
 }

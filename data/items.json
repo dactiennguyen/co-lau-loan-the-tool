@@ -878,6 +878,8 @@
   {"id":915,"name":"Hộp Như Ý Thú Cưng","desc":"Mở ra chọn 1 thú cưng trong hộp.","type":29,"icon":477,"graphic":-1,"elementBits":0,"level":1,"gender":2,"stack":99,"e":0,"durability":0,"g":-1},
   {"id":916,"name":"Hộp Như Ý Thần Thú","desc":"Mở ra chọn 1 thần thú trong hộp.","type":29,"icon":478,"graphic":-1,"elementBits":0,"level":1,"gender":2,"stack":99,"e":0,"durability":0,"g":-1},
   {"id":917,"name":"Hộp Như Ý Phi Vũ","desc":"Mở ra chọn 1 đôi cánh trong hộp.","type":29,"icon":479,"graphic":-1,"elementBits":0,"level":1,"gender":2,"stack":99,"e":0,"durability":0,"g":-1},
-  {"id":918,"name":"Hộp Như Ý Thiên Dực","desc":"Mở ra chọn 1 đôi cánh quý trong hộp.","type":29,"icon":480,"graphic":-1,"elementBits":0,"level":1,"gender":2,"stack":99,"e":0,"durability":0,"g":-1}
+  {"id":918,"name":"Hộp Như Ý Thiên Dực","desc":"Mở ra chọn 1 đôi cánh quý trong hộp.","type":29,"icon":480,"graphic":-1,"elementBits":0,"level":1,"gender":2,"stack":99,"e":0,"durability":0,"g":-1},
+  {"id":919,"name":"Bình Kinh Nghiệm Nhỏ","desc":"Dùng ngoài trận để nhận ngay một lượng kinh nghiệm, đủ thì lên cấp. Không nhân với x2 kinh nghiệm hay sự kiện.","type":23,"icon":481,"graphic":-1,"elementBits":0,"level":1,"gender":2,"stack":999,"e":1,"durability":0,"g":-1},
+  {"id":920,"name":"Bình Kinh Nghiệm Lớn","desc":"Dùng ngoài trận để nhận ngay một lượng kinh nghiệm, đủ thì lên cấp. Không nhân với x2 kinh nghiệm hay sự kiện.","type":23,"icon":482,"graphic":-1,"elementBits":0,"level":1,"gender":2,"stack":999,"e":1,"durability":0,"g":-1}
  ]
 }

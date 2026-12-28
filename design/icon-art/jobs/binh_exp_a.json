@@ -1,0 +1,31 @@
+{
+ "family": "vatpham",
+ "key": "magenta",
+ "refs": [0, 1, 7, 16, 17, 47],
+ "cells": [
+  {
+   "name": "Bình EXP Nhỏ A",
+   "desc": "a small potion bottle drawn exactly like the red and blue tilted diamond bottles of in.png (same shape, tilt, gold pointed cap and gold band), but the liquid is fresh leaf green #4DA443 with a lighter #8AD647 top, and one small warm gold #F7C243 five-point star floats inside the liquid; clean white #F2F6FA glass reflection on one side only"
+  },
+  {
+   "name": "Bình EXP Lớn A",
+   "desc": "a larger round-bellied glass flask standing upright, short neck, gold #F7C243 cap and a gold ring around the neck, filled with leaf green #4DA443 liquid lighter #8AD647 near the top, a big warm gold #F7C243 five-point star painted on the middle of the belly, exactly as tall as it is wide"
+  },
+  {
+   "name": "Bình EXP Nhỏ B",
+   "desc": "a small glass jar drawn exactly like the jars of in.png (same cork, same paper label tied on the front, same outline and shading), filled with leaf green #4DA443 liquid, the paper label #F5E4C3 shows one small green five-point star"
+  },
+  {
+   "name": "Bình EXP Lớn B",
+   "desc": "a big wide glass jar drawn like the jars of in.png but wider and fuller, a wooden cork #AF6E45 tied with a red #D5413A string, filled with warm gold #F7C243 liquid, the paper label #F5E4C3 shows one bold leaf-green #4DA443 five-point star"
+  },
+  {
+   "name": "Bình EXP Nhỏ C",
+   "desc": "a slim tall glass vial with a wooden cork #AF6E45, clean white glass #F2F6FA, filled with leaf green #4DA443 liquid, three small round bubbles rising inside and one small gold #F7C243 star bubble at the top of the liquid"
+  },
+  {
+   "name": "Bình EXP Lớn C",
+   "desc": "a round glass orb flask on a small gold #F7C243 three-leg stand, a gold cap with a little loop on top, filled with leaf green #4DA443 liquid, a big gold #F7C243 five-point star glowing softly inside the middle of the liquid, exactly as tall as it is wide"
+  }
+ ]
+}

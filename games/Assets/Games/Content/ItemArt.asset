@@ -494,4 +494,6 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 1a96bb14808e3de10029cb6536af46f7, type: 3}
   - {fileID: 21300000, guid: 67901be343c072d8568d615c3aadd8b2, type: 3}
   - {fileID: 21300000, guid: 9840620a38bc63aa1e55dee621d1f467, type: 3}
+  - {fileID: 21300000, guid: 6c94df71405f8ad92693d768f733376d, type: 3}
+  - {fileID: 21300000, guid: a6c1e2a3c25186258368e860c1af3b67, type: 3}
   catalog: {fileID: 4900000, guid: ef6c8a41a3e8bddc6ddd22be717f456c, type: 3}

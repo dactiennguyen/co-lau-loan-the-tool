@@ -73,7 +73,7 @@ impl EquipSlot {
     }
 }
 
-/// `hp_percent` là % HP tối đa, làm tròn xuống; `mp` chỉ trong trận; `exp_hours`, `exp_lock_days`, `bag_level`,
+/// `hp_percent` là % HP tối đa, làm tròn xuống; `mp` chỉ trong trận; `exp`, `exp_hours`, `exp_lock_days`, `bag_level`,
 /// `reset_points`, `reset_skills`, `auto_minutes` chỉ ngoài trận.
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -86,6 +86,9 @@ pub struct UseEffect {
     pub mp: u32,
     #[serde(default)]
     pub exp_hours: u32,
+    /// Bình Kinh Nghiệm: dùng là nhận ngay N EXP (docs/rules/items.md#bình-kinh-nghiệm); admin sửa số ở khoá `exp_potions`.
+    #[serde(default)]
+    pub exp: u64,
     /// Ẩn Binh Phù: N ngày không nhận EXP khi đánh (docs/rules/items.md#khoá-exp).
     #[serde(default)]
     pub exp_lock_days: u32,
@@ -104,9 +107,10 @@ pub struct UseEffect {
 }
 
 impl UseEffect {
-    /// Số công dụng riêng (x2 EXP, khoá EXP, Túi vải, tẩy điểm, tẩy kỹ năng): mỗi món tối đa một, không đi cùng hồi máu.
+    /// Số công dụng riêng (EXP, x2 EXP, khoá EXP, Túi vải, tẩy điểm, tẩy kỹ năng): mỗi món tối đa một, không đi cùng hồi máu.
     fn kinds(&self) -> usize {
         [
+            self.exp > 0,
             self.exp_hours > 0,
             self.exp_lock_days > 0,
             self.bag_level > 0,
@@ -266,13 +270,19 @@ pub(crate) fn check_items(cat: &Catalog, out: &mut Vec<String>) {
             if e.hp_percent > 100 {
                 out.push(format!("{at}: use.hp_percent phải trong 0..=100"));
             }
+            if e.exp > crate::tuning::EXP_POTION_MAX {
+                out.push(format!(
+                    "{at}: use.exp phải trong 0..={}",
+                    crate::tuning::EXP_POTION_MAX
+                ));
+            }
             if e.bag_level > BAG_LEVELS {
                 out.push(format!("{at}: use.bag_level phải trong 0..={BAG_LEVELS}"));
             }
             // Các công dụng này chỉ ngoài trận: đi cùng hồi máu thì dùng trong trận sẽ mất phần đó.
             if e.kinds() > 1 || (e.kinds() == 1 && restores) {
                 out.push(format!(
-                    "{at}: use.exp_hours, exp_lock_days, bag_level, reset_points, reset_skills, auto_minutes không đi cùng nhau hay cùng hp, hp_percent, mp"
+                    "{at}: use.exp, exp_hours, exp_lock_days, bag_level, reset_points, reset_skills, auto_minutes không đi cùng nhau hay cùng hp, hp_percent, mp"
                 ));
             }
         }

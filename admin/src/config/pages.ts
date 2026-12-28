@@ -94,6 +94,7 @@ const TopupEventPage = lazyPage(() => import('@/pages/topup/TopupEventPage'), 'T
 const SnowEventPage = lazyPage(() => import('@/pages/snow/SnowEventPage'), 'SnowEventPage')
 const GiftCodesPage = lazyPage(() => import('@/pages/gift-codes/GiftCodesPage'), 'GiftCodesPage')
 const LevelExpPage = lazyPage(() => import('@/pages/level-exp/LevelExpPage'), 'LevelExpPage')
+const ExpPotionsPage = lazyPage(() => import('@/pages/level-exp/ExpPotionsPage'), 'ExpPotionsPage')
 const LevelMailPage = lazyPage(() => import('@/pages/level-mail/LevelMailPage'), 'LevelMailPage')
 const EventsPage = lazyPage(() => import('@/pages/events/EventsPage'), 'EventsPage')
 const BossesPage = lazyPage(() => import('@/pages/bosses/BossesPage'), 'BossesPage')
@@ -290,8 +291,18 @@ export const MENU: MenuGroup[] = [
           { path: '/quests/stuck', label: 'Nhiệm vụ kẹt', title: 'Nhiệm vụ kẹt', page: StuckQuestsPage },
         ],
       },
-      // Bảng EXP là tiến trình nhân vật nên ở Thế giới; quyền vẫn là Phần thưởng như khoá `level_exp` của server.
-      { path: '/level', perm: 'rewards.view', label: 'Bảng EXP', title: 'Bảng EXP lên cấp, cấp tối đa', icon: LineChartOutlined, page: LevelExpPage, keys: ['level_exp'] },
+      // Bảng EXP là tiến trình nhân vật nên ở Thế giới; quyền vẫn là Phần thưởng như khoá `level_exp`, `exp_potions` của server.
+      {
+        path: '/level',
+        perm: 'rewards.view',
+        label: 'Bảng EXP',
+        title: 'Bảng EXP lên cấp, cấp tối đa',
+        icon: LineChartOutlined,
+        tabs: [
+          { path: '/level', label: 'Bảng EXP', page: LevelExpPage, keys: ['level_exp'] },
+          { path: '/level/potions', label: 'Bình kinh nghiệm', title: 'Bình kinh nghiệm: EXP nhận khi dùng', page: ExpPotionsPage, keys: ['exp_potions'] },
+        ],
+      },
       {
         path: '/battle',
         perm: 'world.view',

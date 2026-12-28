@@ -86,6 +86,7 @@ pub fn label(key: &str) -> String {
         tuning::ITEM_GROUPS => T::ConfigItemGroups,
         tuning::CLAN_CORE => T::ConfigClanCore,
         tuning::PETS => T::ConfigPets,
+        tuning::EXP_POTIONS => T::ConfigExpPotions,
         _ => return String::new(),
     };
     game_i18n::vi(&t)

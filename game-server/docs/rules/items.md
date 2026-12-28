@@ -373,8 +373,33 @@ lấy 10000 + mã game. Lái Buôn bán chúng ở Dược phẩm. Số đo ở
 |---|---|---|
 | Hoàn Linh Dược | `use = { hp_percent = 25 }`: hồi ⌊25% HP tối đa⌋ | Mô tả ghi 30% nhưng 344/344 lần dùng trong trận (F3) hồi đúng ⌊25%⌋: +36 ở 145, +140 ở 561, +170 ở 682 |
 | Kim Đan Dược | `use = { mp = 25 }` | +25 nội lực mỗi viên (A1), tức 25% của 100 |
+| Bình Kinh Nghiệm Nhỏ, Lớn (919, 920) | `use = { exp = 1000000 }`, `{ exp = 10000000 }` | Không có trong game gốc (project đặt 28/12): [Bình Kinh Nghiệm](#bình-kinh-nghiệm) |
 | Tăng Kinh Nghiệm | `use = { exp_hours = 24 }` | x2 EXP 24 giờ, trôi cả lúc offline (`s2c/84`: 86.400.000 ms); dùng thêm khi còn hiệu lực thì **cộng dồn**: monoko dùng lúc còn 8 giờ 23 phút thì thành 32 giờ 23 phút |
 | Búa Sửa Chữa | `repair = true` | Mỗi món tốn số búa riêng (`equip.hammers`, mục [Độ bền](#độ-bền)); món 1 búa: 1 búa sửa về đầy (0/60 → 60/60; 1.995/1.999 lần "Đã sửa" của app, trận sau độ bền 60), không tốn Xu |
+
+<a id="bình-kinh-nghiệm"></a>
+
+## Bình Kinh Nghiệm
+
+Chủ game xin 28/12: bình dùng là nhận ngay EXP, hai loại. Không có trong game gốc.
+
+- Bình Kinh Nghiệm Nhỏ (919) 1.000.000 EXP, Bình Kinh Nghiệm Lớn (920) 10.000.000 EXP (`use.exp` trong world.toml); admin sửa số ở
+  khoá `exp_potions` ([admin.md](admin.md#bình-kinh-nghiệm)), không thêm bình mới được ở đó. Chưa bán, chưa rơi: chủ game tự thêm vào
+  Cửa hàng, quà trong admin.
+- Chỉ dùng ngoài trận (trong trận: "chỉ dùng ngoài trận" như các công dụng riêng). Nhận đúng `use.exp`, đi qua `characters::gain_exp`
+  như EXP nhiệm vụ: đủ thì lên cấp (điểm tiềm năng, điểm kỹ năng, thư Quà lên cấp), không hồi máu. Notice "Đã dùng Bình Kinh Nghiệm Nhỏ:
+  +1.000.000 kinh nghiệm", lên cấp thì thêm "Lên cấp N!".
+- Không nhân với x2 EXP, % EXP của thú cưng, Luyện Ngục hay sự kiện (các hệ số đó chỉ cho EXP khi đánh). Ẩn Binh Phù không chặn: phù chỉ bỏ
+  EXP khi đánh, như EXP nhiệm vụ [project đặt].
+- Cấp tối đa: EXP dừng ở đầy thanh như mọi EXP khác. Đã đầy thanh thì từ chối "Đã đạt cấp tối đa và đầy kinh nghiệm, không nhận thêm
+  được", giữ bình.
+- Cần bản game mới: bản cũ không có 919, 920 trong bảng vật phẩm nên coi là món lạ (loại 0, nút Mặc, server từ chối). Bản mới có tên,
+  icon (i481, i482), mô tả và nút Sử dụng (món loại 23, không phải trang bị hay hộp, gửi UseItem); notice do server gửi. Mô tả không ghi số
+  vì admin đổi được. Deploy server → admin → game, rồi mới bán hay tặng bình.
+- Ở cấp tối đa chữ báo ghi số EXP thật sự nhận (phần vượt thanh bị bỏ). EXP của bình ghi nhật ký `exp` với nguồn `use`, không tính vào
+  cảnh báo `exp_rate` ([admin.md](admin.md#cảnh-báo-bất-thường)), để người mua bình không bị báo EXP bất thường.
+- Test: `inventory` `exp_potions_give_their_exp_at_once`, `tuning::tests_exp_potions`, storage `memory::alerts` `exp_alert_skips_admin_edits_and_potions`,
+  admin `lib/expPotions.test.ts`.
 
 ## x2 EXP
 

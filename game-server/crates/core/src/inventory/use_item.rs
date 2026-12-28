@@ -1,4 +1,5 @@
-//! Dùng vật phẩm trong túi ngoài trận: mở rộng túi, tẩy điểm, giờ tự động, x2 EXP, khoá EXP, hồi HP. docs/rules/items.md
+//! Dùng vật phẩm trong túi ngoài trận: mở rộng túi, tẩy điểm, giờ tự động, Bình Kinh Nghiệm, x2 EXP, khoá EXP, hồi HP.
+//! docs/rules/items.md
 
 use super::{reset_points, reset_skills, InventoryError, InventoryNotice};
 use crate::action::{CommonError, GameError, Outcome};
@@ -7,6 +8,7 @@ use crate::data::Catalog;
 use crate::items;
 use crate::model::{Character, Player};
 use crate::stats;
+use crate::{characters, wallet};
 
 pub fn exp_x2_left(c: &Character, now: u64) -> u64 {
     c.exp_x2_until.saturating_sub(now)
@@ -114,6 +116,32 @@ pub fn use_item_at(
             left: crate::auto::clock_text(left),
         });
         out.auto_changed = true;
+        return consume(p, slot, out);
+    }
+    if effect.exp > 0 {
+        // Cấp tối đa và thanh EXP đã đầy thì bình mất trắng: từ chối, giữ bình. Ẩn Binh Phù không chặn (phù chỉ bỏ EXP khi
+        // đánh), x2 EXP và sự kiện không nhân (docs/rules/items.md#bình-kinh-nghiệm).
+        let c = &mut p.character;
+        if c.level >= cat.max_level() && c.exp >= cat.exp_to_next(c.level) {
+            return Err(InventoryError::ExpFull.into());
+        }
+        let (level, exp) = (c.level, c.exp);
+        let up = characters::gain_exp(c, effect.exp, cat);
+        // Số thật sự nhận: ở cấp tối đa phần vượt thanh EXP bị bỏ, chữ báo không ghi cả bình.
+        let gained = (level..c.level)
+            .map(|l| cat.exp_to_next(l))
+            .sum::<u64>()
+            .saturating_add(c.exp)
+            .saturating_sub(exp);
+        out.notices.push(InventoryNotice::ExpGained {
+            item: def.name.clone(),
+            exp: wallet::amount_text(gained),
+        });
+        if up > 0 {
+            out.notices
+                .push(crate::action::CommonNotice::LevelUp { level: c.level });
+        }
+        out.character_changed = true;
         return consume(p, slot, out);
     }
     if effect.exp_lock_days > 0 {

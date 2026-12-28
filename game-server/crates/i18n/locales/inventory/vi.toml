@@ -3,6 +3,7 @@
 [inventory]
 not_usable = "%{item} không dùng được"
 hp_full = "HP đã đầy"
+exp_full = "Đã đạt cấp tối đa và đầy kinh nghiệm, không nhận thêm được"
 battle_only = "%{item} chỉ dùng được trong trận"
 no_points_spent = "Chưa cộng điểm tiềm năng nào"
 no_skills_learned = "Chưa học kỹ năng nào"
@@ -41,6 +42,7 @@ bag_expanded = "Đã dùng %{item}: hành trang thêm %{added} ô (%{cap}/%{max}
 points_reset = "Đã dùng %{item}: nhận lại %{points} điểm tiềm năng"
 skills_reset = "Đã dùng %{item}: nhận lại %{points} điểm kỹ năng"
 auto_time = "Đã dùng %{item}: giờ tự động còn %{left}"
+exp_gained = "Đã dùng %{item}: +%{exp} kinh nghiệm"
 exp_x2 = "Đã dùng %{item}: x2 EXP còn %{hours} giờ %{minutes} phút"
 exp_locked = "Đã dùng %{item}: không nhận kinh nghiệm khi đánh, còn %{days} ngày %{hours} giờ"
 exp_unlocked = "Đã gỡ khóa kinh nghiệm: đánh lại nhận kinh nghiệm như thường"

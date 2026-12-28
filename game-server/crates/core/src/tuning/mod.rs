@@ -5,17 +5,20 @@
 //! (`[market]`), luật trận (`[battle]`), chỉ số nhân vật (`[character]`), giờ tự động (`[auto]`), Điểm năng động
 //! (`[activity]`), Đấu Trường (`[arena]`), Doanh Trại và Tiễu phỉ của sứ quân (`[clan_camp]`, `[clan_raid]`), đồ rơi trên
 //! đất (`[ground]`), thanh vàng (`[gold_bar]`), độ khôn quái (`[[ai_tier]]` + `[ai_boss]`), hệ số theo hệ (`[[element]]`),
-//! nhóm vật phẩm đặt tên (`[[item_group]]`), dòng chỉ số gốc của thú cưng (`pets`, trong `[[item]]` ô `pet`).
+//! nhóm vật phẩm đặt tên (`[[item_group]]`), dòng chỉ số gốc của thú cưng (`pets`, trong `[[item]]` ô `pet`), số EXP của
+//! Bình Kinh Nghiệm (`exp_potions`, trong `[[item]]` ô `use.exp`).
 //! `world.toml` là mặc định; một bản sửa thay **cả mục**, không trộn từng ô. Kiểm
 //! bằng `Catalog::problems` như lúc khởi động. Ô chỉ sửa trong world.toml (mã NPC, bản đồ, chỗ đứng, chữ dòng menu, số
 //! client Unity cũng giữ) luôn lấy theo world.toml: `pinned.rs`.
 
 use std::collections::BTreeMap;
 
+mod exp_potions;
 mod export;
 pub mod levels;
 mod pets;
 mod pinned;
+pub use exp_potions::{ExpPotion, EXP_POTION_MAX};
 pub use export::{export, section, toml_of};
 pub use levels::LevelExpRow;
 pub use pets::{PetLine, PetStats, PET_LINES_MAX, PET_PERCENT_MAX, PET_VALUE_MAX};
@@ -99,6 +102,7 @@ pub const ELEMENTS: &str = "elements";
 pub const ITEM_GROUPS: &str = "item_groups";
 pub const CLAN_CORE: &str = "clan_core";
 pub const PETS: &str = "pets";
+pub const EXP_POTIONS: &str = "exp_potions";
 pub const PIN_LOCK: &str = "pin_lock";
 pub const REFERRAL: &str = "referral";
 pub const CLAN_WAR: &str = "clan_war";
@@ -116,14 +120,15 @@ pub const PACKAGE_GUARD: &str = "package_guard";
 /// không nhắc tới mục nào. `mob_ai` (độ khôn quái, thêm 09/12) không nhắc tới mục nào. `item_groups` (nhóm vật phẩm) đi
 /// trước `drop_bands` và `luyen_nguc`: rương của hai bảng đó trỏ tới nhóm theo mã. `elements` (hệ số theo hệ) không nhắc
 /// tới mục nào, đi cạnh `character`. `clan_core` (luật chung của sứ quân) chỉ nhắc tới cấp tối đa (cấp lập), nên đi sau
-/// `level_exp`. `pets` (dòng gốc của thú cưng, thêm 11/12) không nhắc tới mục nào, đi sau `gear`.
+/// `level_exp`. `pets` (dòng gốc của thú cưng, thêm 11/12) không nhắc tới mục nào, đi sau `gear`; `exp_potions` (số EXP
+/// của Bình Kinh Nghiệm) cũng vậy, đi sau `pets`.
 /// `spend_event` (mốc tiêu Kim, thêm 16/12) và `topup_event` (mốc nạp) chỉ nhắc tới vật phẩm, đi cạnh `lucky_flip`.
 /// `snow_event` (Sự kiện Noel, thêm 17/12) nhắc tới bản đồ, NPC (mã không trùng) và vật phẩm, đi sau `open` (bảng quà của hộp).
 /// `pin_lock` (Khoá đồ) và `referral` (Mã giới thiệu) không nhắc tới mục nào. `clan_war` (Tranh Bá Sứ Quân) nhắc tới bản đồ,
 /// NPC, chỗ quái đứng, vật phẩm và đọc `clan_siege` (cảnh báo trùng giờ). `profile` (giá Đổi tên, Ngoại hình) không nhắc tới
 /// mục nào. `site` (cài đặt trang web, thêm 24/12) và `login_notice` (thông báo ở màn Đăng nhập của game, thêm 26/12) không
 /// nhắc tới mục nào. `package_guard` (app nguy hiểm trong máy, thêm 27/12) không nhắc tới mục nào.
-pub const KEYS: [&str; 53] = [
+pub const KEYS: [&str; 54] = [
     LEVEL_EXP,
     MAPS,
     NPCS,
@@ -151,6 +156,7 @@ pub const KEYS: [&str; 53] = [
     SNOW_EVENT,
     GEAR,
     PETS,
+    EXP_POTIONS,
     LEVEL_MAIL,
     MARKET,
     ALERTS,
@@ -404,6 +410,8 @@ pub enum Patch {
     ClanCore(Box<crate::clan::ClanCore>),
     /// Dòng chỉ số gốc của từng loài thú cưng (`[[item]]` ô `pet`); thú không có trong bản sửa giữ dòng của `world.toml`.
     Pets(Vec<PetStats>),
+    /// Số EXP của từng Bình Kinh Nghiệm (`[[item]]` ô `use.exp`); bình không có trong bản sửa giữ số của `world.toml`.
+    ExpPotions(Vec<ExpPotion>),
 }
 
 pub fn is_key(key: &str) -> bool {
@@ -486,6 +494,7 @@ impl Patch {
             ITEM_GROUPS => Self::ItemGroups(read(value)?),
             CLAN_CORE => Self::ClanCore(Box::new(read(value)?)),
             PETS => Self::Pets(read(value)?),
+            EXP_POTIONS => Self::ExpPotions(read(value)?),
             _ => return Err(format!("Không có mục cấu hình {key}")),
         })
     }
@@ -545,6 +554,7 @@ impl Patch {
             Self::ItemGroups(_) => ITEM_GROUPS,
             Self::ClanCore(_) => CLAN_CORE,
             Self::Pets(_) => PETS,
+            Self::ExpPotions(_) => EXP_POTIONS,
         }
     }
 
@@ -603,6 +613,7 @@ impl Patch {
             Self::ItemGroups(x) => serde_json::to_value(x),
             Self::ClanCore(x) => serde_json::to_value(x),
             Self::Pets(x) => serde_json::to_value(x),
+            Self::ExpPotions(x) => serde_json::to_value(x),
         };
         v.unwrap_or(Value::Null)
     }
@@ -776,6 +787,7 @@ impl Patch {
             }
             Self::ItemGroups(x) => cat.item_groups = x.clone(),
             Self::Pets(list) => pets::put(list, cat, default)?,
+            Self::ExpPotions(list) => exp_potions::put(list, cat, default)?,
         }
         Ok(())
     }
@@ -849,6 +861,7 @@ impl Patch {
             ITEM_GROUPS => Self::ItemGroups(cat.item_groups.clone()),
             CLAN_CORE => Self::ClanCore(Box::new(cat.clan_core.clone())),
             PETS => Self::Pets(pets::current(cat)),
+            EXP_POTIONS => Self::ExpPotions(exp_potions::current(cat)),
             _ => return None,
         })
     }
@@ -1213,6 +1226,8 @@ fn flatten(prefix: &str, v: &Value, out: &mut BTreeMap<String, Value>) {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_exp_potions;
 #[cfg(test)]
 mod tests_groups;
 #[cfg(test)]

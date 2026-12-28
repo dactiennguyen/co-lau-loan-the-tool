@@ -278,6 +278,7 @@ item_groups = "Nhóm vật phẩm"
 clan_rules = "Từ cấm, thưởng Bạch Hổ sứ quân"
 clan_core = "Luật chung sứ quân"
 pets = "Thú cưng"
+exp_potions = "Bình kinh nghiệm"
 donate = "Nạp Kim"
 
 [admin.text.action_kind]

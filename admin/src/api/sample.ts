@@ -71,6 +71,7 @@ import type {
   OpsMetrics,
   Page,
   PetStats,
+  ExpPotion,
   PlayerDetail,
   PlayerRow,
   PvpReq,
@@ -123,6 +124,7 @@ import { goldBarProblems, periodStart } from "@/lib/goldBar";
 import { activityItemsProblems } from "@/lib/activityItems";
 import { CLAN_CORE_DEFAULT, clanCoreProblems } from "@/lib/clanCore";
 import { PETS_DEFAULT, petsProblems } from "@/lib/pets";
+import { EXP_POTIONS_DEFAULT, expPotionsProblems } from "@/lib/expPotions";
 import { wingItemProblems } from "@/lib/wings";
 import { mobAiProblems, sampleSmartness, sampleWeights } from "@/lib/mobAi";
 import { elementsProblems } from "@/lib/elements";
@@ -617,6 +619,8 @@ const itemDefs: ItemDef[] = [
   { id: 916, name: "Hộp Như Ý Thần Thú", kind: "Khác", stack: 999, level: 0, rollable: false },
   { id: 917, name: "Hộp Như Ý Phi Vũ", kind: "Khác", stack: 999, level: 0, rollable: false },
   { id: 918, name: "Hộp Như Ý Thiên Dực", kind: "Khác", stack: 999, level: 0, rollable: false },
+  { id: 919, name: "Bình Kinh Nghiệm Nhỏ", kind: "Khác", stack: 999, level: 0, rollable: false },
+  { id: 920, name: "Bình Kinh Nghiệm Lớn", kind: "Khác", stack: 999, level: 0, rollable: false },
   { id: 717, name: "Khai Linh Đan", kind: "Khác", stack: 999, level: 0, rollable: false },
   { id: 817, name: "Người Tuyết Đỏ", kind: "Nguyên liệu", stack: 999, level: 0, rollable: false },
   { id: 818, name: "Nón Giáng Sinh", kind: "Nguyên liệu", stack: 999, level: 0, rollable: false },
@@ -1593,6 +1597,7 @@ const defaults: Record<ConfigKey, unknown> = {
   item_groups: ITEM_GROUPS_DEFAULT,
   clan_core: CLAN_CORE_DEFAULT,
   pets: PETS_DEFAULT,
+  exp_potions: EXP_POTIONS_DEFAULT,
   spend_event: {
     event_start: VN_TODAY - 3 * 86_400_000,
     event_end: VN_TODAY + 7 * 86_400_000,
@@ -1685,6 +1690,7 @@ const LABELS: Record<ConfigKey, string> = {
   item_groups: "Nhóm vật phẩm",
   clan_core: "Luật chung sứ quân",
   pets: "Thú cưng",
+  exp_potions: "Bình kinh nghiệm",
   spend_event: "Mốc tiêu",
   topup_event: "Mốc nạp",
   snow_event: "Sự kiện Noel",
@@ -1791,6 +1797,7 @@ function applyConfig(
   if (key === "clan_core") r.problems.push(...clanCoreProblems(next as ClanCore, (current("level_exp") as unknown[]).length));
   if (key === "gear") r.problems.push(...wingItemProblems((next as GearTuning).wing ?? WING_DEFAULT), ...wingItemProblems((next as GearTuning).costume ?? COSTUME_DEFAULT, "costume", "cải trang"));
   if (key === "pets") r.problems.push(...petsProblems(next as PetStats[], PETS_DEFAULT));
+  if (key === "exp_potions") r.problems.push(...expPotionsProblems(next as ExpPotion[], EXP_POTIONS_DEFAULT));
   if (key === "gold_bar") r.problems.push(...goldBarProblems(next as GoldBarRules));
   if (key === "referral") r.problems.push(...referralProblems(next as ReferralRules));
   if (key === "pin_lock") r.problems.push(...pinLockProblems(next as PinLockRules));

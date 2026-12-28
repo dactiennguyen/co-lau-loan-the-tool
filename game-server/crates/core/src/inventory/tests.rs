@@ -1,5 +1,5 @@
 use super::*;
-use crate::action::{CommonError, GameError, Notice, Outcome};
+use crate::action::{CommonError, CommonNotice, GameError, Notice, Outcome};
 use crate::common::time::{DAY_MS, HOUR_MS};
 use crate::data::{Catalog, EquipSlot};
 use crate::items::{self, starter_bag};
@@ -300,6 +300,84 @@ fn exp_x2_lasts_24_hours_and_stacks() {
     let slot = p.bag.iter().find(|b| b.item_id == 7).unwrap().slot;
     use_item_at(&cat, &mut p, slot, t1, &mut Outcome::default()).unwrap();
     assert_eq!(exp_x2_left(&p.character, t1), 24 * HOUR_MS);
+}
+
+/// Bình Kinh Nghiệm (docs/rules/items.md#bình-kinh-nghiệm): nhận ngay `use.exp`, lên cấp như EXP nhiệm vụ; x2 EXP không nhân,
+/// Ẩn Binh Phù không chặn; cấp tối đa đầy thanh thì từ chối và giữ bình.
+#[test]
+fn exp_potions_give_their_exp_at_once() {
+    let cat = Catalog::measured();
+    let small = cat
+        .item(919)
+        .and_then(|i| i.use_effect.as_ref())
+        .unwrap()
+        .exp;
+    assert_eq!(small, 1_000_000);
+    let mut p = player(&cat);
+    let (level, points) = (p.character.level, p.character.points);
+    p.character.exp_x2_until = u64::MAX;
+    p.character.exp_lock_until = u64::MAX;
+    items::add(&cat, &mut p.bag, items::BAG_CAPACITY, &[(919, 2)]);
+    let slot = p.bag.iter().find(|b| b.item_id == 919).unwrap().slot;
+    let mut out = Outcome::default();
+    use_item_at(&cat, &mut p, slot, 1_000, &mut out).unwrap();
+    let mut want = Character {
+        level,
+        exp: 0,
+        ..Character::default()
+    };
+    let up = crate::characters::gain_exp(&mut want, small, &cat);
+    assert!(up > 0);
+    assert_eq!(
+        (p.character.level, p.character.exp),
+        (want.level, want.exp),
+        "không x2, không bị phù chặn"
+    );
+    assert_eq!(
+        p.character.points - points,
+        up as u32 * cat.character.points_per_level
+    );
+    assert_eq!(
+        out.notices,
+        [
+            Notice::from(N::ExpGained {
+                item: "Bình Kinh Nghiệm Nhỏ".into(),
+                exp: "1.000.000".into()
+            }),
+            Notice::from(CommonNotice::LevelUp { level: want.level }),
+        ]
+    );
+    assert!(out.bag_changed && out.character_changed && !out.effects_changed);
+    assert_eq!(items::count(&p.bag, 919), 1);
+
+    // Cấp tối đa: thanh chưa đầy thì đầy tới mức giữ được, đầy rồi thì từ chối và giữ bình.
+    let max = cat.max_level();
+    p.character.level = max;
+    let cap = cat.exp_to_next(max);
+    assert!(
+        cap > small,
+        "bảng EXP đo: thanh cấp tối đa lớn hơn một bình nhỏ"
+    );
+    p.character.exp = cap - 10;
+    let mut out = Outcome::default();
+    use_item_at(&cat, &mut p, slot, 1_000, &mut out).unwrap();
+    assert_eq!(p.character.exp, cap);
+    assert_eq!(
+        out.notices,
+        [Notice::from(N::ExpGained {
+            item: "Bình Kinh Nghiệm Nhỏ".into(),
+            exp: "10".into()
+        })],
+        "chỉ báo phần nhận được"
+    );
+    p.character.exp = cap;
+    items::add(&cat, &mut p.bag, items::BAG_CAPACITY, &[(920, 1)]);
+    let big = p.bag.iter().find(|b| b.item_id == 920).unwrap().slot;
+    assert_eq!(
+        use_item_at(&cat, &mut p, big, 1_000, &mut Outcome::default()).unwrap_err(),
+        GameError::from(E::ExpFull)
+    );
+    assert_eq!(items::count(&p.bag, 920), 1);
 }
 
 /// Ẩn Binh Phù (docs/rules/items.md#khoá-exp): 7, 30 ngày từ lúc dùng, dùng thêm thì cộng dồn, hết hạn thì tính lại từ đầu.

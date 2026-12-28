@@ -352,6 +352,14 @@ fn items_with_durability_percent_heal_exp_x2_and_hammers() {
             id = 6
             name = "Tẩy cả hai"
             use = { reset_points = true, reset_skills = true }
+            [[item]]
+            id = 7
+            name = "Bình quá to"
+            use = { exp = 100000000001 }
+            [[item]]
+            id = 8
+            name = "Bình hồi máu"
+            use = { exp = 5, hp = 10 }
             [battle]
             wear_hit_chance = 1.5
         "#;
@@ -361,8 +369,10 @@ fn items_with_durability_percent_heal_exp_x2_and_hammers() {
         "vật phẩm 2: use.hp_percent phải trong 0..=100",
         "vật phẩm 3: búa sửa đồ (repair) không thể mặc hay dùng được",
         "vật phẩm 4: use.bag_level phải trong 0..=5",
-        "vật phẩm 5: use.exp_hours, exp_lock_days, bag_level, reset_points, reset_skills, auto_minutes không đi cùng nhau",
-        "vật phẩm 6: use.exp_hours, exp_lock_days, bag_level, reset_points, reset_skills, auto_minutes không đi cùng nhau",
+        "vật phẩm 5: use.exp, exp_hours, exp_lock_days, bag_level, reset_points, reset_skills, auto_minutes không đi cùng nhau",
+        "vật phẩm 6: use.exp, exp_hours, exp_lock_days, bag_level, reset_points, reset_skills, auto_minutes không đi cùng nhau",
+        "vật phẩm 7: use.exp phải trong 0..=100000000000",
+        "vật phẩm 8: use.exp, exp_hours, exp_lock_days, bag_level, reset_points, reset_skills, auto_minutes không đi cùng nhau",
         "battle: wear_skill_chance, wear_hit_chance phải trong 0..=1",
     ] {
         assert!(err.contains(want), "thiếu \"{want}\" trong:\n{err}");
@@ -546,7 +556,7 @@ fn items_are_the_original_games() {
         wrong.len(),
         wrong.join("\n")
     );
-    assert_eq!(checked, 411); // 915–918 Hộp Như Ý Thú Cưng, Thần Thú, Phi Vũ, Thiên Dực (docs/rules/open.md#hộp-chọn-món), 913, 914 cải trang Titan Lò Lửa, Thợ Săn Rồng (docs/rules/items.md#cải-trang), 900–912 bảo thạch, búa đục lỗ, Đá Tăng Sao (docs/rules/smith.md#bảo-thạch), 841, 842 Cánh Liên Hoa / Điệp Vương (docs/remake/wing-pet-art.md#6c), 837–840 Hộp Như Ý +14 … +20 (docs/rules/open.md#hộp-tự-chọn), 833–836 bốn thú cưng Thỏ Ngọc, Kỳ Lân, Mèo Mây, Gấu Trúc (docs/remake/pet-art.md#5d), 831, 832 phù tẩy cánh, cải trang (docs/rules/smith.md#tẩy-cánh-cải-trang), 830 Chuyển hoá trang bị siêu cấp (docs/rules/smith.md#vũ-khí-17-20), 825–828 Bảo rương đồ cấp 151 +17 … +20 (docs/rules/open.md#bảo-rương-151), 817–824 đồ Sự kiện Noel (docs/rules/snow.md), 816 Bùa bảo vệ thần cấp (docs/rules/smith.md#vũ-khí-17-20), bỏ 39 danh hiệu gốc, + 12 danh hiệu mới 804–815 (docs/remake/title-art.md), 802 Rương Cải Trang, 803 Rương Thiên Diện (docs/rules/open.md#rương-cải-trang), 799–801 cải trang (docs/rules/items.md#cải-trang), 798 Thú cưng Hồ Ly (design/pet-art, docs/remake/pet-art.md#5b), 750–797 đồ 6 bộ cấp 151 (design/gear-art, docs/remake/gear-151-art.md), 748/749 Nhẫn Luyện Ngục Tầng 5 / 6 (docs/rules/luyen-nguc.md), 746/747 Rương Phi Vũ / Rương Thiên Dực, 744/745 Rương Thú Cưng / Rương Thần Thú (docs/rules/open.md), 733 Thú cưng Kim Thiềm (design/pet-art), 734/735 Cánh Phượng Hoàng / Thanh Long, 736 Cánh Tinh Hà (design/wing-art), 737 Dũng Sĩ Lôi Đài 7 ngày (thẻ danh hiệu), 738–743 vũ khí cấp 151 (design/gear-art, docs/remake/gear-151-art.md)
+    assert_eq!(checked, 413); // 919, 920 Bình Kinh Nghiệm Nhỏ, Lớn (docs/rules/items.md#bình-kinh-nghiệm), 915–918 Hộp Như Ý Thú Cưng, Thần Thú, Phi Vũ, Thiên Dực (docs/rules/open.md#hộp-chọn-món), 913, 914 cải trang Titan Lò Lửa, Thợ Săn Rồng (docs/rules/items.md#cải-trang), 900–912 bảo thạch, búa đục lỗ, Đá Tăng Sao (docs/rules/smith.md#bảo-thạch), 841, 842 Cánh Liên Hoa / Điệp Vương (docs/remake/wing-pet-art.md#6c), 837–840 Hộp Như Ý +14 … +20 (docs/rules/open.md#hộp-tự-chọn), 833–836 bốn thú cưng Thỏ Ngọc, Kỳ Lân, Mèo Mây, Gấu Trúc (docs/remake/pet-art.md#5d), 831, 832 phù tẩy cánh, cải trang (docs/rules/smith.md#tẩy-cánh-cải-trang), 830 Chuyển hoá trang bị siêu cấp (docs/rules/smith.md#vũ-khí-17-20), 825–828 Bảo rương đồ cấp 151 +17 … +20 (docs/rules/open.md#bảo-rương-151), 817–824 đồ Sự kiện Noel (docs/rules/snow.md), 816 Bùa bảo vệ thần cấp (docs/rules/smith.md#vũ-khí-17-20), bỏ 39 danh hiệu gốc, + 12 danh hiệu mới 804–815 (docs/remake/title-art.md), 802 Rương Cải Trang, 803 Rương Thiên Diện (docs/rules/open.md#rương-cải-trang), 799–801 cải trang (docs/rules/items.md#cải-trang), 798 Thú cưng Hồ Ly (design/pet-art, docs/remake/pet-art.md#5b), 750–797 đồ 6 bộ cấp 151 (design/gear-art, docs/remake/gear-151-art.md), 748/749 Nhẫn Luyện Ngục Tầng 5 / 6 (docs/rules/luyen-nguc.md), 746/747 Rương Phi Vũ / Rương Thiên Dực, 744/745 Rương Thú Cưng / Rương Thần Thú (docs/rules/open.md), 733 Thú cưng Kim Thiềm (design/pet-art), 734/735 Cánh Phượng Hoàng / Thanh Long, 736 Cánh Tinh Hà (design/wing-art), 737 Dũng Sĩ Lôi Đài 7 ngày (thẻ danh hiệu), 738–743 vũ khí cấp 151 (design/gear-art, docs/remake/gear-151-art.md)
 }
 
 #[test]

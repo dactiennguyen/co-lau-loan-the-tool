@@ -986,6 +986,7 @@ export type ConfigKey =
   | "item_groups"
   | "clan_core"
   | "pets"
+  | "exp_potions"
   | "spend_event"
   | "topup_event"
   | "snow_event"
@@ -2012,6 +2013,12 @@ export interface SpiritRules {
   pool: { stat: StatKey; weight: number; pets?: number[] }[];
   /** Phóng sinh trả lại bấy nhiêu Khai Linh Đan mỗi cấp +. */
   release_refund: number;
+}
+
+/** Một Bình Kinh Nghiệm (khoá `exp_potions`, món có `use.exp`): mã món và số EXP người chơi nhận khi dùng. */
+export interface ExpPotion {
+  id: number;
+  exp: number;
 }
 
 /** Một dòng gốc của thú cưng (khoá `pets`): chỉ số và số (dòng % là số %). */
