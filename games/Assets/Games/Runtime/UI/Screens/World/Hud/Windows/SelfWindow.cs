@@ -716,7 +716,10 @@ namespace Games.UI.Screens
             {
                 levels = SkillRules.Levels(tree, s.Skills);
                 points.text = SkillTreeSpec.Detail.Points + Dots(s.Character.SkillPoints);
-                treeView.Draw(levels);
+                var upgradable = new bool[tree.Count];
+                for (int k = 0; k < tree.Count; k++)
+                    upgradable[k] = SkillRules.CanUpgrade(tree, levels, k, c != null ? c.level : 0, s.Character.SkillPoints);
+                treeView.Draw(levels, upgradable);
             }
 
             void DrawDetail()
@@ -810,6 +813,9 @@ namespace Games.UI.Screens
             readonly int _element;
             readonly Image[] _icons;
             readonly Text[] _marks;
+            readonly Image[] _pluses;
+            bool[] _upgradable;
+            int _selected = -1;
             readonly int[] _slots;
             readonly bool _compact;
             internal readonly SkillFocus Focus;
@@ -824,6 +830,7 @@ namespace Games.UI.Screens
                 _compact = compact;
                 _icons = new Image[tree.Count];
                 _marks = new Text[tree.Count];
+                _pluses = new Image[tree.Count];
                 _slots = new int[tree.Count];
                 if (compact) Connectors(view);
                 else UiKit.Img(view, "TreeBg", SkillTab.TreeBg, SkillTab.Background);
@@ -840,8 +847,19 @@ namespace Games.UI.Screens
                         picked?.Invoke(k);
                     });
                 }
+                // Huy hiệu "+" tạo trước dấu chọn; ô đang chọn thì ẩn (ShowPluses).
+                for (int k = 0; k < tree.Count; k++)
+                {
+                    if (_icons[k] == null) continue;
+                    Rect slot = SlotRect(_slots[k]), box = compact ? TreePortrait.PlusBox : SkillTab.PlusBox;
+                    _pluses[k] = UiKit.Img(view, "Plus " + tree[k].Id, SkillTab.PlusIcon, slot.x + box.x, slot.y + box.y, box.width, box.height);
+                    _pluses[k].raycastTarget = false;
+                    _pluses[k].gameObject.SetActive(false);
+                }
                 Focus = SkillFocus.Make(view);
             }
+
+            internal Image Plus(int k) => k >= 0 && k < _pluses.Length ? _pluses[k] : null;
 
             internal Image Icon(int k) => k >= 0 && k < _icons.Length ? _icons[k] : null;
 
@@ -871,11 +889,30 @@ namespace Games.UI.Screens
                 }
             }
 
-            public void Select(int k) => Focus.At(SlotRect(_slots[k]));
+            // Ô đang chọn không hiện huy hiệu "+": bốn góc chọn đã báo ô đó.
+            public void Select(int k)
+            {
+                Focus.At(SlotRect(_slots[k]));
+                _selected = k;
+                ShowPluses();
+            }
 
-            public void Unselect() => Focus.Hide();
+            public void Unselect()
+            {
+                Focus.Hide();
+                _selected = -1;
+                ShowPluses();
+            }
 
-            public void Draw(int[] levels)
+            void ShowPluses()
+            {
+                for (int k = 0; k < _pluses.Length; k++)
+                    if (_pluses[k] != null)
+                        _pluses[k].gameObject.SetActive(k != _selected && _upgradable != null && k < _upgradable.Length && _upgradable[k]);
+            }
+
+            /// <param name="upgradable">Ô k nâng được ngay (<see cref="SkillRules.CanUpgrade"/>): huy hiệu "+" xanh; null là không ô nào.</param>
+            public void Draw(int[] levels, bool[] upgradable = null)
             {
                 for (int k = 0; k < _tree.Count; k++)
                 {
@@ -885,6 +922,8 @@ namespace Games.UI.Screens
                     _icons[k].color = _icons[k].sprite != null ? Color.white : HudColorSpec.MissingSprite;
                     _marks[k].text = levels[k] >= 1 ? levels[k].ToString(System.Globalization.CultureInfo.InvariantCulture) : "";
                 }
+                _upgradable = upgradable;
+                ShowPluses();
             }
         }
 

@@ -13,6 +13,8 @@ MonoBehaviour:
   m_Name: HudArt
   m_EditorClassIdentifier: 
   sprites:
+  - key: ui/skill_plus
+    sprite: {fileID: 21300000, guid: e73fae95d7585551a4dcd26b702219de, type: 3}
   - key: ui/gem_hole_shut
     sprite: {fileID: 21300000, guid: c64e1a139090a03ab8b2fdccdebf38e2, type: 3}
   - key: ui/gem_hole_open

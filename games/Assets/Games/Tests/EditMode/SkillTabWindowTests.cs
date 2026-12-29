@@ -146,6 +146,48 @@ namespace Games.Tests
         }
 
         [Test]
+        public void Green_plus_sits_top_right_on_upgradable_skills_only_hidden_when_selected()
+        {
+            const int element = 2;
+            List<SkillDef> t = Tree.Tree(element);
+            var root = new GameObject("view", typeof(RectTransform));
+            try
+            {
+                var view = new SelfWindow.SkillTreeView(root.transform, t, element, null, null);
+                var levels = new int[t.Count];
+                var up = new bool[t.Count];
+                up[0] = true;
+                view.Draw(levels, up);
+                GameObject Plus(int k) => view.Plus(k).gameObject;
+                Assert.IsTrue(Plus(0).activeSelf);
+                Assert.IsFalse(view.Plus(0).raycastTarget, "không chặn chạm vào ô");
+                int slot0 = t[0].Id - element * BattleSkillSpec.Stride;
+                Rect s0 = Tab.SlotRect(slot0);
+                var probe = new GameObject("probe", typeof(RectTransform));
+                UiKit.Put((RectTransform)probe.transform, new Rect(s0.x + Tab.PlusBox.x, s0.y + Tab.PlusBox.y, Tab.PlusBox.width, Tab.PlusBox.height));
+                Assert.AreEqual(((RectTransform)probe.transform).anchoredPosition, ((RectTransform)Plus(0).transform).anchoredPosition, "góc trên-phải ô");
+                Object.DestroyImmediate(probe);
+                Assert.LessOrEqual(Tab.PlusBox.xMax, Tab.Slot, "không chìa ra mép phải ô");
+                Assert.GreaterOrEqual(Tab.PlusBox.y, 0f, "không chìa lên mép trên ô");
+                const float FrameBand = 3;
+                Assert.Less(Tab.PlusBox.y, FrameBand * Tab.BatchScale, "nằm trên viền ngoài, không lùi sâu vào tranh");
+                for (int k = 1; k < t.Count; k++) Assert.IsFalse(Plus(k).activeSelf, "ô " + k);
+                view.Select(0);
+                Assert.IsFalse(Plus(0).activeSelf, "ô đang chọn thì ẩn");
+                view.Draw(levels, up);
+                Assert.IsFalse(Plus(0).activeSelf, "vẽ lại vẫn ẩn ở ô đang chọn");
+                view.Select(1);
+                Assert.IsTrue(Plus(0).activeSelf, "chọn ô khác thì hiện lại");
+                view.Select(0);
+                view.Unselect();
+                Assert.IsTrue(Plus(0).activeSelf, "bỏ chọn thì hiện lại");
+                view.Draw(levels, null);
+                Assert.IsFalse(Plus(0).activeSelf, "không truyền thì không ô nào");
+            }
+            finally { Object.DestroyImmediate(root); }
+        }
+
+        [Test]
         public void Upgrade_button_shows_only_for_a_picked_skill_below_max()
         {
             List<SkillDef> t = Tree.Tree(2);

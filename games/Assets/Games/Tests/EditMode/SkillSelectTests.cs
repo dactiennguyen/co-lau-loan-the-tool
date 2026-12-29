@@ -86,6 +86,18 @@ namespace Games.Tests
         }
 
         [Test]
+        public void Green_plus_only_when_the_upgrade_would_go_through()
+        {
+            List<SkillDef> t = Tree.Tree(1);
+            int[] L(params int[] v) { var a = new int[9]; Array.Copy(v, a, v.Length); return a; }
+            Assert.IsTrue(SkillRules.CanUpgrade(t, L(1, 0, 0, 0), 3, 10, 2), "đủ cấp, đủ điểm");
+            Assert.IsFalse(SkillRules.CanUpgrade(t, L(20), 0, 999, 999), "tối đa cấp thì không có dấu cộng");
+            Assert.IsFalse(SkillRules.CanUpgrade(t, L(1, 0, 0, 0), 3, 10, 1), "thiếu điểm");
+            Assert.IsFalse(SkillRules.CanUpgrade(t, L(1, 0, 0, 0), 3, 9, 99), "thiếu cấp nhân vật");
+            Assert.IsFalse(SkillRules.CanUpgrade(t, L(0, 0), 1, 99, 99), "chưa học kỹ năng trước");
+        }
+
+        [Test]
         public void Upgrade_messages_match_the_binary_strings()
         {
             List<SkillDef> t = Tree.Tree(1);

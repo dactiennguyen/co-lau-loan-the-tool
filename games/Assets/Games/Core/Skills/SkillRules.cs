@@ -42,6 +42,10 @@ namespace Games.Core.Skills
             return TreeCheck.Ok;
         }
 
+        /// <summary>Nâng cấp ô này sẽ được ngay (<see cref="Check"/> trả Ok).</summary>
+        public static bool CanUpgrade(IReadOnlyList<SkillDef> tree, int[] levels, int slot, int charLevel, int points) =>
+            Check(tree, levels, slot, charLevel, points) == TreeCheck.Ok;
+
         public static string? Message(int code, IReadOnlyList<SkillDef> tree, int[] levels, int slot)
         {
             if (code == TreeCheck.Ok || code == TreeCheck.BadSlot || tree == null || slot < 0 || slot >= tree.Count) return null;

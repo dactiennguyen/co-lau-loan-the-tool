@@ -1,0 +1,15 @@
+Edit in.png and save the result as out.png in the current directory (1024x1024, same magenta #FF00FF background everywhere outside the drawings).
+
+The top row of in.png holds references from our mobile RPG: an orange round "+" coin button, an orange "+" button in a blue square, and a skill icon cell (blue square slot with gold rim and a white level number in its bottom-right corner). Keep the top row exactly as it is.
+
+Below the references, in the empty magenta area, draw FOUR candidate badges in a 2x2 grid, each centred in its own 380x380 area, each badge about 300x300 px. The badge is a small GREEN "+" (plus) notification mark that will sit on the TOP-RIGHT corner of a skill icon to say "this skill can be upgraded now". At game size it will be only about 16-18 px, so it must read instantly when tiny.
+
+Draw them in exactly the same hand-drawn style as the reference "+" buttons: thick, clean, dark outline (a dark green shade, never pure black), two-tone flat shading with a soft lighter area on top, one small soft highlight, rounded chunky shapes, bright leaf green (#4DA443 / #8AD647 range, vivid but not neon), white or very light cream plus sign where a plus sits on a disc.
+1. a round green disc with a thick white plus in the middle and a thin gold rim (same build as the orange coin button, recoloured to green);
+2. a chunky green plus sign on its own (no disc), thick dark green outline, lighter green top half;
+3. a green rounded-square button with a white plus (same build as the orange-on-blue button, but all green);
+4. a green plus on its own with a thin white outer ring outside the dark outline, so it stands out on a dark blue icon.
+
+Rules: no text, no letters, no arrows, no sparkles, no glow halos, no gradients that blur, no grain. Smooth anti-aliased edges against the magenta. Nothing else in the image.
+
+# Đã chọn: ô 3 lượt 1 (nút vuông bo góc). Sau đó dịu màu phần xanh lá (HSV: độ rực ×0,80, độ sáng ×0,78), dấu cộng giữ nguyên; chủ game 29/12 thấy bản gốc quá sáng.

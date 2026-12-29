@@ -38,6 +38,14 @@ namespace Games.UI.Specs
         public const float LevelInset = 1, LevelBoxH = 17, LevelSize = 14;
         public static readonly Rect Level = new Rect(0, (SlotBase - LevelInset - LevelBoxH) * BatchScale, (SlotBase - LevelInset) * BatchScale, LevelBoxH * BatchScale);
 
+        /// <summary>
+        /// [project đặt] Huy hiệu "+" khi kỹ năng nâng được ngay (<c>SkillRules.CanUpgrade</c>): ảnh <c>ui/skill_plus</c>, 10 ở góc trên-phải,
+        /// lùi vào 1 cho nằm trên viền ngoài ô (góc dưới-phải là số cấp); ô đang chọn thì ẩn. Lý do và cách vẽ: docs/app/checklist/09-skill-tab-layout.md.
+        /// </summary>
+        public const string PlusIcon = "ui/skill_plus";
+        public const float PlusSize = 10, PlusInset = 1;
+        public static readonly Rect PlusBox = new Rect((SlotBase - PlusSize - PlusInset) * BatchScale, PlusInset * BatchScale, PlusSize * BatchScale, PlusSize * BatchScale);
+
         public const float FocusImage = 28, FocusSrc = 12, FocusSize = 12 * BatchScale, FocusBounce = 3 * BatchScale;
         public const int FocusTicks = 5;
 
@@ -55,6 +63,7 @@ namespace Games.UI.Specs
             public const float Zoom = 0.72f, ViewW = 190, ViewH = 282, CenterX = ViewW / 2, BaseDx = -21;
             public const float Slot = SlotBase;
             public static readonly Rect Level = new Rect(0, SlotBase - LevelInset - LevelBoxH, SlotBase - LevelInset, LevelBoxH);
+            public static readonly Rect PlusBox = new Rect(SlotBase - PlusSize - PlusInset, PlusInset, PlusSize, PlusSize);
 
             /// <summary>sqfb.a(IF) 0x38d7cd4: x = W/2 − 21 + Math.round((dx + 21) · z); đỉnh = −dy − 42 (y không thu).</summary>
             public static Rect SlotRect(int i) =>

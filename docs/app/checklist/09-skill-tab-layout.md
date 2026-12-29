@@ -62,6 +62,11 @@ Ký hiệu cột **Khớp?**: ✅ khớp · ❌ lệch · ❓ chưa chứng minh
 | 14 | Số cấp | không có | chỉ khi cấp ≥ 1; `String.valueOf(cấp)`; font `sqey.t` = chelthmbd14 (trắng, viền BLACK 0,1), không `setColor`; `sqey.t.a(Batch, s, x + 41, y + q.b() + 1, 16)` với `q` = chelthm14 (`b()` 17): căn phải (Align 16), mép phải cách mép phải ô 1, hộp chữ cao 17, đáy cách đáy ô 1. Trong ô (y xuống): hộp x ≤ 41, y 24…41 (×k) | `sqfb.draw` 0x38db6e8 | giả lập (`t_fbdraw.py`: ô (104, 252) → (145, 270, 16); `q.b()` 22 → y + 23) + ảnh | ❌ |
 | 15 | Khung chọn | `SW:231-234, 271-279`: cả ảnh `slot-focus` kéo giãn quanh ô ± 2 (`HST:17`) | ô `sqfb.u`: `sqfb.b(Batch, x, y, 1)` → `sqbv.a(Batch, x, y, 42, 42, 1)` → `sqbv.draw(…, ±1e9)`: bốn góc 12 × 12 cắt 10 × 10 từ `slot-focus` (`sqh.bk`), lệch −3 mỗi 5 tick ([hud-windows](../hud-windows.md#dấu-chọn-ô-comgtsqbv-đọc-tĩnh-một-phần)); vẽ sau mọi ô | `sqfb.b` 0x38e56fc, `sqbv.a` 0x37574f0, `sqbv.draw` 0x37577c0 | giả lập (`t_fbdraw.py`, u = 4 → `sqbv.a(13, 92, 42, 42, 1)`) | ❌ |
 
+**[project đặt 29/12]** Huy hiệu "+" xanh lá (ảnh `ui/skill_plus` 48 px, nút vuông xanh Codex vẽ theo `ui/btn_coin_plus`; vẽ 10, lùi vào 1 cho nằm trên viền ngoài ô; xanh dịu lại theo chủ game 29/12) ở **góc trên-phải** ô (ô đang chọn thì ẩn)
+khi bấm Nâng cấp sẽ được ngay (`SkillRules.CanUpgrade` = `Check` trả Ok: chưa tối đa, đủ cấp nhân vật, đủ điểm, đã học kỹ năng trước).
+Chủ game nhớ game cũ có dấu cộng xanh; bản đọc `sqfb.draw` (#11–#15) không thấy, APK đã xoá cùng `captures/` nên chưa đối chiếu lại.
+Góc dưới-phải là số cấp (#14) nên dấu cộng lên góc trên. Mã: `HudSkillTabSpec.Plus*`, `SelfWindow.SkillTreeView.Draw(levels, upgradable)`.
+
 ## C. Chữ
 
 | # | Phần tử | Remake (file:line, giá trị) | Binary (giá trị) | Địa chỉ | Cách kiểm | Khớp? |
