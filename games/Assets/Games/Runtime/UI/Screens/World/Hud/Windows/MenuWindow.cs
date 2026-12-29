@@ -69,6 +69,14 @@ namespace Games.UI.Screens
             return items.ToArray();
         }
 
+        /// <summary>Đặc quyền khi server bật (cửa sổ có tab mở Bảo điển), không thì Bảo điển: HUD không còn nút Bảo điển nên đây là lối vào
+        /// duy nhất của cả hai (docs/app/hud-windows.md#đặc-quyền-comgesqfn).</summary>
+        void OpenBaoDien()
+        {
+            if (Hud.State.Privilege.Enabled) Host.Privilege();
+            else Host.BaoDien();
+        }
+
         /// <summary>Bốn nhóm của menu theo thứ tự hiện. Nhóm Nhân vật như game gốc 1.2.1 (<c>com.g.f.sqbi</c>): Đổi tên, Ngoại hình ngay sau Nhiệm
         /// vụ, luôn có mặt (chỉ hỏi server lúc mở mới biết tính năng có bật không).</summary>
         (string name, (string icon, string label, Action open)[] items)[] Groups() => new (string, (string, string, Action)[])[]
@@ -80,7 +88,7 @@ namespace Games.UI.Screens
                 (MenuSpec.Quests, L.T("menu.item.quests"), () => Host.Quests()),
                 (MenuSpec.Rename, L.T("menu.item.rename"), Host.Rename),
                 (MenuSpec.Look, L.T("menu.item.look"), Host.Look),
-                (MenuSpec.BaoDien, L.T("menu.item.bao_dien"), Host.BaoDien),
+                (MenuSpec.BaoDien, L.T("menu.item.bao_dien"), OpenBaoDien),
             }),
             (L.T("menu.group.social"), new (string, string, Action)[]
             {

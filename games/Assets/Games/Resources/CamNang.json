@@ -866,7 +866,7 @@
           "icon": "art:i-rank",
           "blocks": [
             {
-              "text": "Mở **Chức năng**, **BXH** để xem bảng xếp hạng:"
+              "text": "Bấm nút **BXH** ở hàng nút góc trên bên phải (hoặc **Chức năng**, **BXH**) để xem bảng xếp hạng:"
             },
             {
               "text": "- **Cao thủ:** xếp theo cấp; cùng cấp thì ai đạt cấp đó trước đứng trên."

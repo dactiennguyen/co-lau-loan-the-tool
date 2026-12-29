@@ -56,7 +56,8 @@ namespace Games.UI.Specs
             public const float Height = 150;
             public const float Right = 1068, Top = 82, BackingH = 64, WidthPad = 10;
             public const float ToggleW = 26, ToggleH = 40;
-            public static readonly string[] Icons = { "unclassified/i-event", "unclassified/icon10", HudFrameSpec.Menu.BaoDien, "unclassified/i-tiger", "unclassified/i-auto" };
+            // Ô thứ ba: game gốc là Bảo điển (sqfq.m), project đặt BXH; Bảo điển còn trong Menu (docs/app/hud-windows.md#đặc-quyền-comgesqfn).
+            public static readonly string[] Icons = { "unclassified/i-event", "unclassified/icon10", HudFrameSpec.Menu.Ranking, "unclassified/i-tiger", "unclassified/i-auto" };
             public const int RightIconX = 1014, IconStep = 54;
             public const float IconY = 88, IconSize = 44;
             public const float LabelSize = 12;

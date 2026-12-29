@@ -1014,8 +1014,8 @@
     "cluster": {
       "auto": "Tự động",
       "bach_ho": "Bạch Hổ",
-      "bao_dien": "Bảo điển",
       "events": "Sự kiện",
+      "ranking": "BXH",
       "welfare": "Phúc lợi"
     },
     "effect": {

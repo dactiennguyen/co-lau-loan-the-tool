@@ -78,7 +78,7 @@ namespace Games.UI.Screens
                 Zone = TapZone,
                 Events = _windows.Events,
                 Welfare = _windows.Welfare,
-                BaoDien = () => { if (State.Privilege.Enabled) _windows.Privilege(); else _windows.BaoDien(); },
+                Ranking = _windows.Ranking,
                 BachHo = _windows.BachHo,
                 Auto = () => _windows.Auto(),
             });

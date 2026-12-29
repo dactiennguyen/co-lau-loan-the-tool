@@ -103,7 +103,7 @@ Vẽ 44 đơn vị trên nền bảng gần trắng. Ảnh ở `GA/unclassified/
 | Hệ thống | Cẩm nang `i-tutorial` · Cài đặt `i-config` · Bảo mật `i-security` · Đăng xuất `i-logout` |
 
 Dáng chung: một đồ vật đời thường, một đầu chibi hoặc một cụm nhỏ đọc ra thành một khối, lấp đầy ô vuông.
-Cùng họ: hàng sự kiện (`i-event`, `icon10` Phúc lợi, `i-book`, `i-tiger`, `i-auto`) và `i-mail-2`, `i-map`, `i-forge`,
+Cùng họ: hàng sự kiện (`i-event`, `icon10` Phúc lợi, `i-rank`, `i-tiger`, `i-auto`) và `i-mail-2`, `i-map`, `i-forge`,
 `i-pet`, `i-transmute`, `i-giftcode`, `i-loidai`, `i-shop`, `i-setting`, `i-chest-1`.
 
 ### Các icon khác

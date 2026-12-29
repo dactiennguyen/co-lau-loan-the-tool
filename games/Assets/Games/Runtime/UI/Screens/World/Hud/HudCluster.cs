@@ -11,7 +11,7 @@ namespace Games.UI.Screens
     {
         public sealed class Actions
         {
-            public Action Mail, Donate, Topup, Menu, Map, Zone, Events, Welfare, BaoDien, BachHo, Auto;
+            public Action Mail, Donate, Topup, Menu, Map, Zone, Events, Welfare, Ranking, BachHo, Auto;
         }
 
         readonly Text _mapName, _zoneText;
@@ -98,9 +98,9 @@ namespace Games.UI.Screens
             Image arrow = UiKit.Img(_row, "Toggle", HudQuestSpec.Arrow, ToggleRect(Spec.Row.FullCount));
             _toggle = arrow.rectTransform;
             UiKit.Down(arrow, Toggle);
-            string[] names = { L.T("hud.cluster.events"), L.T("hud.cluster.welfare"), L.T("hud.cluster.bao_dien"), L.T("hud.cluster.bach_ho"), L.T("hud.cluster.auto") };
+            string[] names = { L.T("hud.cluster.events"), L.T("hud.cluster.welfare"), L.T("hud.cluster.ranking"), L.T("hud.cluster.bach_ho"), L.T("hud.cluster.auto") };
             string[] icons = Spec.Row.Icons;
-            Action[] taps = { a.Events, a.Welfare, a.BaoDien, a.BachHo, a.Auto };
+            Action[] taps = { a.Events, a.Welfare, a.Ranking, a.BachHo, a.Auto };
             _icons = new GameObject[names.Length];
             for (int i = 0; i < names.Length; i++)
             {

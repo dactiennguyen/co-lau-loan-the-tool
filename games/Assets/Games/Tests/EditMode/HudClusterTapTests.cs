@@ -22,7 +22,7 @@ namespace Games.Tests
                 {
                     Mail = () => hits.Add("mail"), Topup = () => hits.Add("topup"), Menu = () => hits.Add("menu"), Map = () => hits.Add("map"),
                     Zone = () => hits.Add("zone"), Events = () => hits.Add("events"), Welfare = () => hits.Add("welfare"),
-                    BaoDien = () => hits.Add("baodien"), BachHo = () => hits.Add("bachho"), Auto = () => hits.Add("auto"),
+                    Ranking = () => hits.Add("ranking"), BachHo = () => hits.Add("bachho"), Auto = () => hits.Add("auto"),
                 };
                 var cluster = new HudCluster((RectTransform)host.transform, a);
                 Transform root = host.transform.Find("Cluster");
@@ -33,7 +33,7 @@ namespace Games.Tests
                     ("Mail", "mail"), ("Topup", "topup"), ("Menu", "menu"), ("Map", "map"),
                     ("MapTap", "map"),   // x.contains → com.g.sqa.a(false) → sqkm, như nút z
                     ("Zone/Tap", "zone"), // y.contains → sqfq.c() → f() 0x3918710 (đổi khu)
-                    ("QuickRow/Sự kiện", "events"), ("QuickRow/Phúc lợi", "welfare"), ("QuickRow/Bảo điển", "baodien"),
+                    ("QuickRow/Sự kiện", "events"), ("QuickRow/Phúc lợi", "welfare"), ("QuickRow/BXH", "ranking"),
                     ("QuickRow/Bạch Hổ", "bachho"), ("QuickRow/Tự động", "auto"),
                 };
                 foreach (var (path, action) in taps)

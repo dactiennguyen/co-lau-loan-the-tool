@@ -114,7 +114,7 @@ namespace Games.Tests
         Text TextOf(string name) => Find(name).GetComponent<Text>();
         Button ButtonOf(string name) => Find(name).GetComponent<Button>();
         void Press(string name) => ButtonOf(name).onClick.Invoke();
-        /// <summary>Chỗ ô (ảnh) tên <paramref name="name"/> trong menu đang mở; nhãn nhóm "Nhân vật" và nút "Bảo điển" của HUD trùng tên nên chỉ
+        /// <summary>Chỗ ô (ảnh) tên <paramref name="name"/> trong menu đang mở; nhãn nhóm "Nhân vật" và nút "BXH" của HUD trùng tên nên chỉ
         /// tìm ảnh trong cửa sổ.</summary>
         Vector2 At(string name) =>
             ((RectTransform)_hud.Windows.CurrentRoot.GetComponentsInChildren<Image>(true).First(i => i.name == name).transform).anchoredPosition;

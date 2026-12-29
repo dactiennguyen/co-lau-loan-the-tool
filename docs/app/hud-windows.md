@@ -678,7 +678,10 @@ thanh tiến độ và chuỗi. Kịch bản ở `captures/evidence-static-rea/u
 0x3914298. Menu → Bảo điển (id 8) luôn mở Bảo Điển: chữ ký `()Lcom/g/e/sqfn;` chỉ được `sqfr.touchDown` và `com.g.g.sqa.a()` (bộ chia gói
 Phúc lợi) nạp. Cờ `aa.sqa` do `aa.sqa.a(sqm)` (0x2159ba8) ghi: đọc một byte nếu gói còn byte; người gọi là `sqpv.aq` (0x190b7d4), bộ xử lý
 [s2c/1209](events/01-boot.md#s2c-1209), sau ba phần `d.sqj`, `a.sqh`, `u.sqa` (bản 1.1.0 gọi phần cuối là `z.sqa`; mẫu 20/11 có byte cuối 00 →
-Bảo Điển). Remake: `HudState.Privilege.Enabled` (mặc định tắt, server remake chưa gửi `s2c/1209`), `WorldHud` chọn cửa sổ theo cờ.
+Bảo Điển). Remake: `HudState.Privilege.Enabled` (mặc định tắt, server remake chưa gửi `s2c/1209`), `MenuWindow.OpenBaoDien` chọn cửa sổ theo cờ.
+
+**Khác game gốc (chủ game 29/12).** Ô thứ ba của hàng sự kiện là BXH (`hud.cluster.ranking`, icon `i-rank`, mở `RankingWindow`), vì Bảo điển ít
+dùng. Bảo điển còn trong Menu → Nhân vật; khi server bật cờ Đặc quyền thì mục đó mở Đặc quyền.
 
 **Khung.** Như Bảo Điển (`com.g.e.sqr`): Dialog toàn màn, nền `draw-bg-vn-1`, tấm tiêu đề `sqiu(draw-title-bg, 240, 24)` chữ "Đặc quyền"
 (`sqey.x`), hàng tiêu đề `growX().height(44).padTop(−4)`, nút `btn-close` 36 × 36 đặt bởi `j()` (0x2b81af8, cùng công thức `h()` của Bảo
