@@ -59,7 +59,7 @@ namespace Games.UI.Screens
             _tabs[(int)QuestTab.Arena].gameObject.SetActive(false);
 
             _title = UiKit.Txt(_body, "Title", "", TextStyle.Heading(Spec.TitleSize, UiColor.Of(Palette.Name.Gold), TextAnchor.MiddleLeft), P ? Spec.Portrait.Title : Spec.Title);
-            _goal = UiKit.Txt(_body, "Goal", "", TextStyle.Heading(Spec.GoalSize, UiColor.Of(Palette.Gdx.Green), TextAnchor.MiddleLeft), P ? Spec.Portrait.Goal : Spec.Goal);
+            _goal = UiKit.Txt(_body, "Goal", "", TextStyle.Heading(Spec.GoalSize, UiColor.Of(Palette.Gdx.Green), TextAnchor.MiddleLeft).Wrapped(), P ? Spec.Portrait.Goal : Spec.Goal);
             _hint = UiKit.Txt(_body, "Hint", Spec.HintIdle, TextStyle.Heading(Spec.HintSize, UiColor.Of(HudColorSpec.QuestHint), TextAnchor.MiddleLeft), P ? Spec.Portrait.Hint : Spec.Hint);
             Image tap = UiKit.Hit(_body, "Tap", P ? Spec.Portrait.Tap : Spec.Tap);
             // docs/app/hud-windows.md#chạm-bảng-nhiệm-vụ
@@ -194,9 +194,30 @@ namespace Games.UI.Screens
             bool has = !string.IsNullOrEmpty(t);
             _title.text = has ? t : L.T("quest.hud.none");
             _goal.text = has && !string.IsNullOrEmpty(g) ? "- " + g : "";
+            FitText();
             _hint.gameObject.SetActive(has);
             _hint.text = s.Quest.PathFinding ? Spec.HintFinding : Spec.HintIdle;
             _hint.color = s.Quest.PathFinding ? UiColor.Of(Palette.Name.Gold) : UiColor.Of(HudColorSpec.QuestHint);
+        }
+
+        /// <summary>
+        /// Giữ chữ trong nền xám: tên dài thu chữ (nhỏ nhất <see cref="HudQuestSpec.TitleMinSize"/>), mục tiêu dài xuống tối đa
+        /// <see cref="HudQuestSpec.GoalLines"/> dòng và đẩy dòng gợi ý xuống theo.
+        /// </summary>
+        void FitText()
+        {
+            Rect title = P ? Spec.Portrait.Title : Spec.Title, goal = P ? Spec.Portrait.Goal : Spec.Goal, hint = P ? Spec.Portrait.Hint : Spec.Hint;
+            int full = Mathf.RoundToInt(Spec.TitleSize * HudStageSpec.Scale);
+            _title.fontSize = full;
+            float wide = UiKit.TextWidth(_title);
+            // Làm tròn xuống theo cỡ điểm thật để chữ đã thu không lố mép.
+            if (wide > title.width)
+                _title.fontSize = Mathf.Max(Mathf.RoundToInt(Spec.TitleMinSize * HudStageSpec.Scale), Mathf.FloorToInt(full * title.width / wide));
+            UiKit.Put(_goal.rectTransform, goal);
+            int lines = Mathf.Clamp(Mathf.RoundToInt(UiKit.TextHeight(_goal) / Spec.GoalLine), 1, Spec.GoalLines);
+            float extra = Spec.GoalLine * (lines - 1);
+            UiKit.Put(_goal.rectTransform, goal.x, goal.y, goal.width, goal.height + extra);
+            UiKit.Put(_hint.rectTransform, hint.x, hint.y + extra, hint.width, hint.height);
         }
 
         /// <summary>

@@ -2956,6 +2956,9 @@ Tên khai báo là tên lúc đó; sau refactor hằng số nằm trong các l�
   > Color.GREEN [Đo code com.g.t.sqeb.a/n]
 - `hint = Hu.Txt(body, "Hint", "Ấn để tìm đường", 14, Hu.Hex(0xd1d1d1), true, TextAnchor.MiddleLeft, 30, 65, 250, 18);` (dòng 40)
   > d1d1d1 [Đo Frida 30/11 Label, chelthm14]
+  > Từ 29/12 (bản làm lại, chủ game: chữ tràn ra ngoài nền xám): ô chữ ngang rộng 228 / 226, dừng ở mép phải nền (26 + 234) trừ 4.
+  > Mục tiêu dài xuống tối đa 3 dòng (`HudQuestSpec.GoalLines`, số dòng = bề cao chữ đo ÷ 17), dòng gợi ý dời xuống 17 mỗi dòng thêm; tên dài thu chữ, nhỏ nhất
+  > 12 (`HudQuest.FitText`). Mock: `hud-quest-long` (mục tiêu dài nhất của world.toml, nhiệm vụ 14).
 - `arrow = Hu.Img(root, "Toggle", "unclassified/menu-tamgiac", 0.2f, 28.7f, 26, 40);` (dòng 45)
   > Mũi tên thu bảng: menu-tamgiac nguyên cỡ 26 × 40, phần đặc 2,8…23,6 × 182…215,4 (quét điểm ảnh). [Đo-ảnh]
 - `Image bg = Hu.Nine(parent, label, "unclassified/quest-tab-active", 10, 10, 4.5f, 0, x, 7, 72, 22);` (dòng 54)

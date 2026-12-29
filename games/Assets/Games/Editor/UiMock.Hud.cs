@@ -19,7 +19,7 @@ namespace Games.EditorTools
     {
         public static readonly string[] HudScreens =
         {
-            "hud", "hud-donate", "hud-donate-menu", "hud-donate-window", "hud-donate-typed", "hud-dpad", "hud-collapsed", "hud-chat", "hud-menu", "hud-self", "hud-self-stats", "hud-self-stats-many", "hud-self-skills", "hud-mail",
+            "hud", "hud-quest-long", "hud-donate", "hud-donate-menu", "hud-donate-window", "hud-donate-typed", "hud-dpad", "hud-collapsed", "hud-chat", "hud-menu", "hud-self", "hud-self-stats", "hud-self-stats-many", "hud-self-skills", "hud-mail",
             "hud-settings", "hud-settings-idle", "hud-settings-pickup", "hud-settings-pickup-epic", "hud-settings-pickup-noitem", "hud-worldmap", "hud-worldmap-select", "hud-zone", "hud-events", "hud-welfare", "hud-baodien", "hud-bachho", "hud-bachho-history", "hud-bachho-session", "hud-todo",
             "hud-nap", "hud-auto", "hud-auto-skill", "hud-auto-mana", "hud-auto-bottom", "hud-auto-bottom-open", "hud-auto-unlimited", "hud-auto-mobs", "hud-auto-mobs-paused", "hud-auto-mobs-stopped", "hud-titles", "hud-titles-online", "hud-titles-all", "hud-self-stats-fame", "hud-quests", "hud-quests-side", "hud-friends", "hud-clan",
             "hud-clan-wait", "hud-clan-create", "hud-clan-member", "hud-clan-leader", "hud-clan-disbanding", "hud-clan-activity", "hud-clan-members",
@@ -41,6 +41,8 @@ namespace Games.EditorTools
             HudState s = hud.State;
             s.Character.Hp = 1003; s.Character.MaxHp = 1003; s.Character.ExpPercent = 56.5f; s.Zone.Current = 0; s.Mail.Dot = true; s.Welfare.Dots = WelfareMessages.DotCheckIn;
             s.Quest.Title = "Chúa Tể Nguyệt Đàm"; s.Quest.Goal = "Tiêu diệt Mầm Yêu (0/10)";
+            // Mục tiêu dài nhất của world.toml (nhiệm vụ 14) và tên dài nhất (23 chữ): chữ phải nằm trong nền xám của bảng.
+            if (name == "hud-quest-long") (s.Quest.Title, s.Quest.Goal) = ("Người Đứng Đầu Lam Lĩnh", "Gặp Tướng Quân Lê Viễn (đường đi: Vân Sơn - Rìa Hồng Giang)");
             s.Character.Id = 100005016; s.Money.Xu = 9398217; s.Money.Kim = 0; s.Character.GoldBar = 9842; s.Character.GoldBarCap = 10000;
             s.Character.Potential = 0; s.Character.Attributes = new[] { 10, 20, 490, 130 }; s.Items.BagOpen = 42; s.Frame.Ping = 28; s.Character.SkillPoints = 0;
             s.Character.Stats.Clear();
@@ -116,7 +118,7 @@ namespace Games.EditorTools
                 s.Quest.Id = a.Quest.Id; s.Quest.Name = a.Quest.Name; s.Quest.Description = a.Quest.Description;
                 s.Quest.Steps = a.Quest.Steps; s.Quest.StepIndex = a.Quest.StepIndex; s.Quest.Progress = a.Quest.Progress;
             }
-            string part = name == "hud" || name == "hud-donate" || name == "hud-dpad" || name == "hud-collapsed" ? null : name.Substring(4);
+            string part = name == "hud" || name == "hud-quest-long" || name == "hud-donate" || name == "hud-dpad" || name == "hud-collapsed" ? null : name.Substring(4);
             Action<WorldHud> clanAfter = null;
             if (part != null && (part == "clan" || part.StartsWith("clan-"))) (part, clanAfter) = ClanAt(hud, part);
             if (part != null && part.StartsWith("privilege"))

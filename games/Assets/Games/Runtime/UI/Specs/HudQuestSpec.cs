@@ -17,9 +17,18 @@ namespace Games.UI.Specs
         public const float TabLabelSize = 14;
 
         public const float TitleSize = 16, GoalSize = 14, HintSize = 14;
-        public static readonly Rect Title = new Rect(28, 29, 250, 21);
-        public static readonly Rect Goal = new Rect(30, 48, 250, 18);
-        public static readonly Rect Hint = new Rect(30, 65, 250, 18);
+        // Chữ dừng ở mép phải nền xám trừ 4 (nền 26 + 234 = 260): tên dài thu nhỏ, mục tiêu dài xuống dòng, chữ không tràn ra ngoài nền.
+        public static readonly Rect Title = new Rect(28, 29, 228, 21);
+        public static readonly Rect Goal = new Rect(30, 48, 226, 18);
+        public static readonly Rect Hint = new Rect(30, 65, 226, 18);
+        /// <summary>
+        /// Mục tiêu dài xuống tối đa bấy nhiêu dòng; mỗi dòng thêm đẩy dòng gợi ý xuống <see cref="GoalLine"/> (3 dòng: gợi ý ở 99…117,
+        /// vẫn trong nền 29…135). Số dòng = bề cao chữ đo được ÷ <see cref="GoalLine"/>, làm tròn.
+        /// </summary>
+        public const int GoalLines = 3;
+        public static float GoalLine => Hint.y - Goal.y;
+        /// <summary>Tên nhiệm vụ dài quá ô thì thu chữ, nhỏ nhất bằng cỡ này.</summary>
+        public const float TitleMinSize = 12;
         public static string HintIdle => L.T("quest.hud.hint_idle");
         public static string HintFinding => L.T("quest.hud.hint_finding");
         public static readonly Rect Tap = new Rect(0, 29, 260, 106);

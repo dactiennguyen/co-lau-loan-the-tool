@@ -68,5 +68,58 @@ namespace Games.Tests
                 Object.DestroyImmediate(go);
             }
         }
+
+        /// <summary>Ô <paramref name="name"/> theo đơn vị khung thiết kế (x, y xuống, rộng, cao).</summary>
+        static Rect Box(GameObject root, string name)
+        {
+            var rt = (RectTransform)Find(root, name);
+            Vector2 p = rt.anchoredPosition / HudStageSpec.Scale, size = rt.sizeDelta / HudStageSpec.Scale;
+            return new Rect(p.x, -p.y, size.x, size.y);
+        }
+
+        static void Same(Rect want, Rect got, string why)
+        {
+            Assert.AreEqual(want.x, got.x, 0.01f, why);
+            Assert.AreEqual(want.y, got.y, 0.01f, why);
+            Assert.AreEqual(want.width, got.width, 0.01f, why);
+            Assert.AreEqual(want.height, got.height, 0.01f, why);
+        }
+
+        [Test]
+        public void Long_quest_text_stays_inside_the_grey_backing()
+        {
+            Rect backing = HudQuestSpec.Backing;
+            foreach (Rect r in new[] { HudQuestSpec.Title, HudQuestSpec.Goal, HudQuestSpec.Hint })
+                Assert.LessOrEqual(r.xMax, backing.xMax, "ô chữ không vượt mép phải nền");
+            Vector2Int? screen = StageSize.ScreenOverride;
+            StageSize.ScreenOverride = new Vector2Int(2376, 1080); // màn ngang: so với ô ngang của spec
+            var go = new GameObject("root", typeof(RectTransform));
+            try
+            {
+                var quest = new HudQuest((RectTransform)go.transform);
+                var s = new HudState();
+                s.Quest.Title = "Người Đứng Đầu Lam Lĩnh";
+                s.Quest.Goal = "Tiêu diệt Mầm Yêu (0/10)";
+                quest.Show(s);
+                Same(HudQuestSpec.Goal, Box(go, "Goal"), "mục tiêu ngắn: một dòng như cũ");
+                Same(HudQuestSpec.Hint, Box(go, "Hint"), "gợi ý ở chỗ cũ");
+
+                s.Quest.Goal = "Gặp Tướng Quân Lê Viễn (đường đi: Vân Sơn - Rìa Hồng Giang)";
+                s.Quest.Title = "Một Tên Nhiệm Vụ Rất Dài Không Vừa Một Dòng Của Bảng";
+                quest.Show(s);
+                Rect goal = Box(go, "Goal"), hint = Box(go, "Hint");
+                Assert.AreEqual(HudQuestSpec.Goal.height + HudQuestSpec.GoalLine, goal.height, 0.01f, "mục tiêu dài: hai dòng");
+                Assert.AreEqual(HudQuestSpec.Hint.y + HudQuestSpec.GoalLine, hint.y, 0.01f, "dòng gợi ý dời xuống một dòng");
+                Assert.LessOrEqual(hint.yMax, backing.yMax, "gợi ý vẫn trong nền");
+                var title = Find(go, "Title").GetComponent<UnityEngine.UI.Text>();
+                Assert.Less(title.fontSize, Mathf.RoundToInt(HudQuestSpec.TitleSize * HudStageSpec.Scale), "tên dài thu chữ");
+                Assert.GreaterOrEqual(title.fontSize, Mathf.RoundToInt(HudQuestSpec.TitleMinSize * HudStageSpec.Scale));
+            }
+            finally
+            {
+                StageSize.ScreenOverride = screen;
+                Object.DestroyImmediate(go);
+            }
+        }
     }
 }
