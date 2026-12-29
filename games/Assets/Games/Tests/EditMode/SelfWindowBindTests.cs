@@ -244,7 +244,8 @@ namespace Games.Tests
         {
             public IReadOnlyDictionary<int, int> CharmLimits => null;
             public int Listeners => (Quoted?.GetInvocationList().Length ?? 0) + (Finished?.GetInvocationList().Length ?? 0)
-                + (Previewed?.GetInvocationList().Length ?? 0) + (Refused?.GetInvocationList().Length ?? 0);
+                + (Previewed?.GetInvocationList().Length ?? 0) + (Refused?.GetInvocationList().Length ?? 0)
+                + (AutoPicked?.GetInvocationList().Length ?? 0);
             public bool Send(SmithRequest request) => true;
             public event Action<SmithQuote> Quoted;
             public event Action<SmithResult> Finished;
@@ -254,6 +255,9 @@ namespace Games.Tests
             public int RefusedOpcode => -1;
             public int Pending => 0;
             public void Tick(float dt) { }
+            public bool CanAutoStones => false;
+            public bool AutoStones(int item, bool careful) => false;
+            public event Action<SmithAutoPick> AutoPicked;
         }
 
         [Test]
@@ -261,13 +265,13 @@ namespace Games.Tests
         {
             var smith = new FakeSmith();
             _hud._windows.Smith(SmithMode.Upgrade, smith);
-            Assert.AreEqual(4, smith.Listeners);
+            Assert.AreEqual(5, smith.Listeners);
             _hud._windows.Close();
             Assert.AreEqual(0, smith.Listeners, "đóng: OnHide gỡ nghe");
 
             _hud._windows.Smith(SmithMode.Upgrade, smith);
             _hud._windows.Smith(SmithMode.Upgrade, smith);
-            Assert.AreEqual(4, smith.Listeners, "mở lại: cửa sổ cũ gỡ trước khi cửa sổ mới nghe");
+            Assert.AreEqual(5, smith.Listeners, "mở lại: cửa sổ cũ gỡ trước khi cửa sổ mới nghe");
             _hud._windows.Teardown();
             Assert.AreEqual(0, smith.Listeners, "HUD huỷ mà không đóng: Teardown gỡ nghe");
             Assert.IsNull(_hud._windows.Current);

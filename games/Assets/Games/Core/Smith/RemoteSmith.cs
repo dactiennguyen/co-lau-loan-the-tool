@@ -48,12 +48,26 @@ namespace Games.Core.Smith
 
         /// <summary>Mỗi khung (giây) khi cửa sổ đang mở: đếm hạn chờ trả lời, tới hạn thì báo <see cref="Refused"/>.</summary>
         void Tick(float dt);
+
+        /// <summary>
+        /// Server làm Tự chọn đá (cờ <see cref="SmithMessages.FeatureAutoStones"/> của SmithFeatures, game-server/docs/rules/smith.md#tự-chọn-đá).
+        /// False (server cũ, Offline): cửa sổ ẩn nút.
+        /// </summary>
+        bool CanAutoStones { get; }
+
+        /// <summary>
+        /// Xin server chọn đá cho lần nâng món ở ô <paramref name="item"/>; trả lời qua <see cref="AutoPicked"/>, từ chối qua <see cref="Refused"/>
+        /// với <see cref="RefusedOpcode"/> là <see cref="Opcodes.C2S.SmithAutoStones"/>. False khi không gửi được hay server không làm.
+        /// </summary>
+        bool AutoStones(int item, bool careful);
+
+        event Action<SmithAutoPick> AutoPicked;
     }
 
     /// <summary>
     /// Pháp sư của chế độ Online (bước 6 của docs/remake/client-server-plan.md): gửi SmithUpgrade/Fuse/Split/Transmute/Reelement/RingMerge/
-    /// Spirit/Charm/GearWash/Gem (110–113, 116–119, 124, 125), nhận SmithQuote 110, SmithResult 111, SmithCharmLimits 112, GemRules 113,
-    /// UpgradePreview 151.
+    /// Spirit/Charm/GearWash/Gem (110–113, 116–119, 124, 125) và Tự chọn đá (126), nhận SmithQuote 110, SmithResult 111, SmithCharmLimits 112,
+    /// GemRules 113, SmithAutoStones 116, SmithFeatures 117, UpgradePreview 151.
     /// Một yêu cầu chờ tới khi SmithQuote / SmithResult của nó về, server báo Refused đúng opcode (lời là Notice ngay trước), quá
     /// <see cref="CraftSpec.AnswerWait"/> giây không có gì về (đếm bằng <see cref="Tick"/>), hay mất kết nối (<see cref="PendingRequests"/>).
     /// Notice tới lúc đang chờ không phải lời từ chối: Notice cũng tới vì việc khác (thư thưởng boss, Hiệu triệu của sứ quân, Đấu Trường),
@@ -101,6 +115,13 @@ namespace Games.Core.Smith
             // % mỗi sao chỉ để bảng chi tiết món tách phần đá + sao: không đổi báo giá nên không báo RulesChanged.
             r.On(Opcodes.S2C.GemStars, f => GemSpec.Rules.StarPct = SmithMessages.GemStars(f.Payload));
             r.On(Opcodes.S2C.UpgradePreview, f => Previewed?.Invoke(SmithMessages.Preview(f.Payload)));
+            r.On(Opcodes.S2C.SmithFeatures, f => _features = SmithMessages.Features(f.Payload));
+            r.On(Opcodes.S2C.SmithAutoStones, f =>
+            {
+                SmithAutoPick p = SmithMessages.AutoStones(f.Payload);
+                _requests.Answered(Opcodes.C2S.SmithAutoStones);
+                AutoPicked?.Invoke(p);
+            });
             r.On(Opcodes.S2C.Notice, f =>
             {
                 if (_old.Pending > 0) _old.Noticed(WorldMessages.Notice(f.Payload));
@@ -111,8 +132,23 @@ namespace Games.Core.Smith
         public event Action<SmithResult>? Finished;
         public event Action<SmithPreview>? Previewed;
         public event Action<string>? Refused;
+        public event Action<SmithAutoPick>? AutoPicked;
 
         public IReadOnlyDictionary<int, int>? CharmLimits { get; private set; }
+
+        /// <summary>Cờ SmithFeatures của server đang nối; 0 tới khi nhận (server cũ không gửi).</summary>
+        int _features;
+
+        public bool CanAutoStones => Explicit && (_features & SmithMessages.FeatureAutoStones) != 0;
+
+        public bool AutoStones(int item, bool careful)
+        {
+            if (!CanAutoStones || item < 0) return false;
+            if (!_send(Opcodes.C2S.SmithAutoStones, SmithMessages.AutoStonesRequest(item, careful))) return false;
+            _dropped = false;
+            _requests.Sent(Opcodes.C2S.SmithAutoStones, true);
+            return true;
+        }
 
         /// <summary>Số yêu cầu đã gửi chưa có trả lời.</summary>
         public int Pending => _requests.Count + _old.Pending;
@@ -178,6 +214,7 @@ namespace Games.Core.Smith
             _dropped = _requests.Clear() > 0;
             _old.Reset();
             CharmLimits = null;
+            _features = 0;
             GemSpec.Rules = GemRules.Default();
         }
 

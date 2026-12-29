@@ -3,7 +3,7 @@
 use game_core::common::Date;
 use game_core::model::ShopWeek;
 use game_core::shops::{self, Exchange, ShopsNotice};
-use game_core::smith::{Done, GemTake, Job, Quote};
+use game_core::smith::{AutoStones, Done, GemTake, Job, Quote};
 
 use crate::packets::character::{bag_item, traits_and_stats};
 use crate::prelude::*;
@@ -132,6 +132,30 @@ pub(crate) fn gem_stars_body(cat: &Catalog) -> Vec<u8> {
         .fold(Writer::new().u8(stars.len() as u8), |w, s| {
             w.u16(s.pct.min(u16::MAX as u32) as u16)
         })
+        .into_bytes()
+}
+
+/// Cờ của SmithFeatures: Tự chọn đá (`docs/rules/smith.md#tự-chọn-đá`).
+pub(crate) const FEATURE_AUTO_STONES: u8 = 1;
+
+/// SmithFeatures: `u8 cờ` các việc Pháp sư server này làm thêm.
+pub(crate) fn features_body() -> Vec<u8> {
+    Writer::new().u8(FEATURE_AUTO_STONES).into_bytes()
+}
+
+/// SmithAutoStones: `u8 ô món, u8 tỉ lệ, u8 đạt tỉ lệ cao nhất, u8 n, n × {u8 ô, u16 số viên}`.
+pub(crate) fn auto_stones_body(item: u8, a: &AutoStones) -> Vec<u8> {
+    let picks = &a.picks[..a.picks.len().min(u8::MAX as usize)];
+    picks
+        .iter()
+        .fold(
+            Writer::new()
+                .u8(item)
+                .u8(a.rate.min(u8::MAX as u32) as u8)
+                .u8(a.best as u8)
+                .u8(picks.len() as u8),
+            |w, &(slot, qty)| w.u8(slot).u16(qty),
+        )
         .into_bytes()
 }
 
@@ -387,6 +411,36 @@ pub mod client {
             stats: rd.list_u8(|rd| Some((rd.u8()?, rd.list_u8(|rd| rd.u32())?)))?,
         };
         rd.done().then_some(g)
+    }
+
+    /// SmithAutoStones c2s: `u8 ô món, u8 cẩn thận`.
+    pub fn smith_auto_stones(item: u8, careful: bool) -> Vec<u8> {
+        Writer::new().u8(item).u8(careful as u8).into_bytes()
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct AutoStonesInfo {
+        pub item: u8,
+        pub rate: u8,
+        pub best: bool,
+        pub picks: Vec<(u8, u16)>,
+    }
+
+    pub fn read_auto_stones(payload: &[u8]) -> Option<AutoStonesInfo> {
+        let mut rd = Reader::new(payload);
+        let v = AutoStonesInfo {
+            item: rd.u8()?,
+            rate: rd.u8()?,
+            best: rd.u8()? != 0,
+            picks: rd.list_u8(|rd| Some((rd.u8()?, rd.u16()?)))?,
+        };
+        rd.done().then_some(v)
+    }
+
+    pub fn read_smith_features(payload: &[u8]) -> Option<u8> {
+        let mut rd = Reader::new(payload);
+        let v = rd.u8()?;
+        rd.done().then_some(v)
     }
 
     /// % của từng sao (GemStars).

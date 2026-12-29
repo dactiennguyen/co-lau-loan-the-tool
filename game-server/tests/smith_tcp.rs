@@ -647,6 +647,76 @@ async fn charm_merge_over_tcp() {
     assert!(bag.iter().all(|b| b.item_id != 618));
 }
 
+/// Tự chọn đá (gói 126): các viên server chọn cho tỉ lệ cao nhất, đá khoá trước; báo giá với đúng các viên đó cùng tỉ lệ. Túi
+/// không có đá: Notice + Refused, không có gói SmithAutoStones.
+#[tokio::test]
+async fn auto_stones_over_tcp() {
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    let addr = start(store.clone(), world(), fixed_day, |s| {
+        s.with_layouts(Layouts::default()).with_seed(SEED)
+    })
+    .await;
+    let (mut r, mut w) = new_player(addr, "smith_auto", "TuChonDa").await;
+    let id = store.character("smith_auto").await.unwrap().unwrap().id;
+    store
+        .update_player(
+            id,
+            Box::new(|p| {
+                p.character.xu = 1_000;
+                p.bag = vec![
+                    item(0, 306, 1, 0, false),
+                    item(1, stone(1), 20, 0, false),
+                    item(2, stone(1), 20, 0, true),
+                ];
+            }),
+        )
+        .await
+        .unwrap();
+    walk(&mut r, &mut w, SMITH).await;
+    let got = exchange(
+        &mut r,
+        &mut w,
+        c2s::SMITH_AUTO_STONES,
+        &client::smith_auto_stones(0, false),
+    )
+    .await;
+    let a = client::read_auto_stones(find(&got, s2c::SMITH_AUTO_STONES)).unwrap();
+    assert_eq!(a.item, 0);
+    assert!(a.best);
+    assert_eq!(a.picks.len(), 1);
+    assert_eq!(a.picks[0].0, 2, "đá khoá trước");
+    let got = exchange(
+        &mut r,
+        &mut w,
+        c2s::SMITH_UPGRADE,
+        &client::smith_upgrade(false, false, 0, None, &a.picks),
+    )
+    .await;
+    let q = quote(&got);
+    assert!(q.ready);
+    assert_eq!(q.rate, a.rate);
+    // Không đổi gì trong túi.
+    assert_eq!(store.bag(id).await.unwrap().len(), 3);
+
+    store
+        .update_player(id, Box::new(|p| p.bag = vec![item(0, 306, 1, 0, false)]))
+        .await
+        .unwrap();
+    let got = exchange(
+        &mut r,
+        &mut w,
+        c2s::SMITH_AUTO_STONES,
+        &client::smith_auto_stones(0, false),
+    )
+    .await;
+    assert_eq!(notice(&got), "Hành trang không có đá để nâng cấp");
+    assert_eq!(
+        client::request_refused(find(&got, s2c::REFUSED)),
+        Some(c2s::SMITH_AUTO_STONES)
+    );
+    assert!(got.iter().all(|f| f.opcode != s2c::SMITH_AUTO_STONES));
+}
+
 /// Chế tạo → Linh thú (gói 118): Khai Linh, Tẩy Linh, Phóng sinh qua TCP; dòng Khai Linh nằm trong mã bốc của thú.
 #[tokio::test]
 async fn spirit_open_wash_release() {

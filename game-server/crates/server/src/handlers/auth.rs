@@ -504,6 +504,9 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             // % mỗi sao (gói mới, client cũ bỏ qua): bảng chi tiết món tách phần đá + sao.
             let body = crate::packets::smith::gem_stars_body(cat);
             send(w, s2c::GEM_STARS, &body).await?;
+            // Việc Pháp sư làm thêm (Tự chọn đá): app mới chỉ hiện nút khi nhận cờ; client cũ bỏ qua.
+            let body = crate::packets::smith::features_body();
+            send(w, s2c::SMITH_FEATURES, &body).await?;
             // Kiểm tra thiết bị (docs/rules/device.md): client cũ bỏ qua; client mới chỉ gửi DeviceReport sau gói này.
             super::device::invite(w, shared, conn).await?;
             super::pin_lock::send_state(w, shared, conn, &p, None).await?;

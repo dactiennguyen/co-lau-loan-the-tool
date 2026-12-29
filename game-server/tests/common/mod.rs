@@ -155,6 +155,8 @@ pub async fn enter(r: &mut OwnedReadHalf, w: &mut OwnedWriteHalf) -> client::Inf
         // Luật Bảo thạch (giao thức 21).
         s2c::GEM_RULES,
         s2c::GEM_STARS,
+        // Việc Pháp sư làm thêm (Tự chọn đá).
+        s2c::SMITH_FEATURES,
         // Mời kiểm thiết bị (docs/rules/device.md).
         s2c::DEVICE_CHECK,
         // Trạng thái khoá đồ (docs/rules/pin-lock.md).

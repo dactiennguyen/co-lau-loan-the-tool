@@ -64,6 +64,7 @@ namespace Games.UI.Screens
                 service.Finished += OnSmithResult;
                 service.Previewed += OnSmithPreview;
                 service.Refused += OnSmithRefused;
+                service.AutoPicked += OnAutoPicked;
             }
             GemSpec.RulesChanged += OnGemRules;
             SmithWindowLife life = block.gameObject.AddComponent<SmithWindowLife>();
@@ -106,6 +107,7 @@ namespace Games.UI.Screens
             _smith?.SyncMainStats(SmithBagItem);
             if (_smith != null && _smith.Refill(Hud.State.Items.Bag, Hud.State.Items.BagOpen) && !SendAsk())
                 _smith.SkipAfterResult();
+            if (_smith?.TakeRefillNote() is string note) HudToast(note);
             if (_batch != null && _batch.BagCaughtUp(Hud.State.Items.Bag, Hud.State.Items.BagOpen)) BatchNext();
             DrawSmith();
         }
@@ -121,6 +123,7 @@ namespace Games.UI.Screens
                 _smithService.Finished -= OnSmithResult;
                 _smithService.Previewed -= OnSmithPreview;
                 _smithService.Refused -= OnSmithRefused;
+                _smithService.AutoPicked -= OnAutoPicked;
             }
             GemSpec.RulesChanged -= OnGemRules;
             _smithService = null;
@@ -274,7 +277,34 @@ namespace Games.UI.Screens
                 if (right != null) SmithFlash(r.rectTransform, false, size);
             }
             SmithGrid(stack, gridRect, b.GridSize, g);
-            SmithText(stack, textRect, g);
+            // Tự chọn đá (chủ game 29/12): chỉ khi server làm (server cũ không biết gói này sẽ cắt kết nối).
+            bool auto = b.IsUpgrade && _smithService != null && _smithService.CanAutoStones;
+            Image panel = SmithText(stack, textRect, g, auto ? Spec.Batch.ButtonH + Spec.Batch.Inset : 0);
+            if (auto)
+            {
+                Button button = BatchButton(panel.rectTransform, BottomRight(textRect), SmithSpec.Auto.Button, AutoStonesPressed);
+                button.gameObject.name = "AutoStones";
+                button.interactable = b.Main != null && _smithBusy == null;
+            }
+        }
+
+        /// <summary>Nút Tự chọn đá: server chọn đá trong túi cho tỉ lệ cao nhất của lần nâng món ở ô trái (trả lời ở <see cref="OnAutoPicked"/>).</summary>
+        void AutoStonesPressed()
+        {
+            if (_smith == null || _smith.Main == null || _smithBusy != null || _smithService == null) return;
+            if (!_smithService.AutoStones(_smith.Main.Slot, _smith.Mode == SmithMode.Careful)) HudToast(RemoteWorldSource.Lost);
+        }
+
+        /// <summary>
+        /// Các viên server chọn: đặt vào lưới (giữ bùa) rồi hỏi giá; túi không đủ cho tỉ lệ cao nhất thì báo. Bấm Bắt đầu trước khi câu trả
+        /// này tới (hộp bận đang mở) thì bỏ qua: đổi lưới lúc đó làm mất kế hoạch đặt lại đá và lời kết quả.
+        /// </summary>
+        void OnAutoPicked(SmithAutoPick pick)
+        {
+            if (_smith == null || _smithBusy != null || !_smith.ApplyAutoStones(pick, SmithBagItem)) return;
+            SmithAsk();
+            if (!pick.Best) HudToast(SmithSpec.Auto.Short(pick.Rate));
+            Refresh();
         }
 
         void SmithFuse(RectTransform stack, SmithGeo g)
@@ -344,14 +374,18 @@ namespace Games.UI.Screens
             Spec.Batch.ButtonW, Spec.Batch.ButtonH);
 
         /// <summary>Nút "Ghép nhiều" / "Dừng" của Luyện đá, "Ghép nhanh" của Ghép Nhẫn Luyện Ngục ở ô <paramref name="b"/> của <paramref name="panel"/>.</summary>
-        void BatchButton(RectTransform panel, Rect b, string label, Action click)
+        Button BatchButton(RectTransform panel, Rect b, string label, Action click)
         {
             Image bg = UiKit.Nine(panel, "Batch", Spec.StartUp, Spec.StartSlice, b);
             UiKit.Txt(bg.transform, "Label", label,
                 TextStyle.Heading(Spec.Batch.Font, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline), 0, 0, b.width, b.height).raycastTarget = false;
             Button button = UiKit.Click(bg, click);
             button.transition = Selectable.Transition.SpriteSwap;
-            button.spriteState = new SpriteState { pressedSprite = UiKit.Sliced(Spec.StartDown, Spec.StartSlice) };
+            button.spriteState = new SpriteState
+            {
+                pressedSprite = UiKit.Sliced(Spec.StartDown, Spec.StartSlice), disabledSprite = UiKit.Sliced(Spec.StartDisabled, Spec.StartSlice),
+            };
+            return button;
         }
 
         Image SmithGrid(RectTransform stack, Rect r, int cells, SmithGeo g)
@@ -735,6 +769,12 @@ namespace Games.UI.Screens
             // Opcode của yêu cầu bị từ chối (−1: không biết, server cũ / Offline). Mất kết nối (0): mọi yêu cầu đã bỏ, không còn kết quả mồ côi
             // nào sẽ tới; lời này nhả hộp bận của cửa sổ (kể cả việc bảo thạch, hộp không tự đóng).
             int op = _smithService?.RefusedOpcode ?? -1;
+            // Tự chọn đá bị từ chối (không có đá, xa Pháp sư...): không có hộp bận hay báo giá nào đang chờ, chỉ báo lời.
+            if (op == Opcodes.C2S.SmithAutoStones)
+            {
+                if (_smithService?.RefusalShown != true) HudToast(text);
+                return;
+            }
             if (op == 0)
             {
                 Host.RingQuickWindow.ForgetOrphan();

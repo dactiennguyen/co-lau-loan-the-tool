@@ -43,6 +43,9 @@ namespace Games.Tests
             public int RefusedOpcode { get; set; } = -1;
             public int Pending => 0;
             public void Tick(float dt) { }
+            public bool CanAutoStones => false;
+            public bool AutoStones(int item, bool careful) => false;
+            public event Action<SmithAutoPick> AutoPicked { add { } remove { } }
             public void Quote(int rate) => Quoted?.Invoke(new SmithQuote { Job = SmithJob.RingMerge, Rate = rate });
             public void Result(SmithResult r) => Finished?.Invoke(r);
             public void Refuse(string text) => Refused?.Invoke(text);

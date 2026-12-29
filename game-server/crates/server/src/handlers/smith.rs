@@ -5,8 +5,8 @@ use game_core::smith::{self as sm, Job};
 
 use crate::packets::gear::detail_body;
 use crate::packets::smith::{
-    charm_limits_body, gem_rules_body, gem_stars_body, kim_menu_body, quote_body, result_body,
-    shop_body,
+    auto_stones_body, charm_limits_body, gem_rules_body, gem_stars_body, kim_menu_body, quote_body,
+    result_body, shop_body,
 };
 use crate::prelude::*;
 use crate::text::tr;
@@ -185,6 +185,34 @@ where
     Ok(())
 }
 
+/// Tự chọn đá (`docs/rules/smith.md#tự-chọn-đá`): `u8 ô món, u8 cẩn thận` → SmithAutoStones; không làm được thì Notice + Refused.
+/// Không đổi gì của người chơi.
+async fn auto_stones<W>(
+    w: &mut W,
+    shared: &Shared,
+    conn: &mut Conn,
+    peer: SocketAddr,
+    payload: &[u8],
+) -> SessionResult
+where
+    W: AsyncWrite + Unpin,
+{
+    let mut rd = Reader::new(payload);
+    let Some((item, careful)) = (|| Some((rd.u8()?, rd.u8()? != 0)))().filter(|_| rd.done()) else {
+        return bad_layout(w, &format!("{} (Tự chọn đá)", c2s::SMITH_AUTO_STONES)).await;
+    };
+    let mut picked = None;
+    act(w, shared, conn, peer, |cat, p, _| {
+        picked = Some(sm::auto_stones(cat, p, item, careful)?);
+        Ok(())
+    })
+    .await?;
+    if let Some(a) = picked {
+        send(w, s2c::SMITH_AUTO_STONES, &auto_stones_body(item, &a)).await?;
+    }
+    Ok(())
+}
+
 pub(crate) async fn handle<W>(
     w: &mut W,
     shared: &Shared,
@@ -201,6 +229,9 @@ where
     }
     if op == c2s::SMITH_GEM {
         return gem(w, shared, conn, peer, payload).await;
+    }
+    if op == c2s::SMITH_AUTO_STONES {
+        return auto_stones(w, shared, conn, peer, payload).await;
     }
     let Some((start, req)) = parse(op, payload) else {
         return bad_layout(w, &format!("{op} (Pháp sư)")).await;

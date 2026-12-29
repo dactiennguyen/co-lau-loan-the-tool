@@ -123,6 +123,11 @@ namespace Games.Core.Net
             public const int SmithGearWash = 124;
             /// <summary>Bảo thạch: Đục lỗ, Nâng sao, Khảm, Tháo, Chế Tạo Bảo Thạch, Dung hợp (giao thức 21, <see cref="Smith.SmithMessages.Request(Smith.SmithRequest)"/>).</summary>
             public const int SmithGem = 125;
+            /// <summary>
+            /// Tự chọn đá cho Nâng cấp (<see cref="Smith.SmithMessages.AutoStonesRequest(int, bool)"/>): chỉ gửi khi server đã báo cờ trong
+            /// <see cref="S2C.SmithFeatures"/> (server cũ không biết mã này sẽ cắt kết nối).
+            /// </summary>
+            public const int SmithAutoStones = 126;
             public const int RankingOpen = 130;
             public const int RankingTab = 131;
             public const int OpenItem = 140;
@@ -327,6 +332,10 @@ namespace Games.Core.Net
             public const int KimMenu = 114;
             /// <summary>% chỉ số mỗi sao (<see cref="Smith.SmithMessages.GemStars(byte[])"/>): ngay sau mỗi GemRules; server cũ không gửi (mỗi sao 1%).</summary>
             public const int GemStars = 115;
+            /// <summary>Các viên server chọn cho Tự chọn đá (<see cref="Smith.SmithMessages.AutoStones(byte[])"/>).</summary>
+            public const int SmithAutoStones = 116;
+            /// <summary>Việc Pháp sư server làm thêm (<see cref="Smith.SmithMessages.Features(byte[])"/>): khi vào thế giới; server cũ không gửi.</summary>
+            public const int SmithFeatures = 117;
             public const int WelfareInfo = 120;
             public const int WelfareResult = 121;
             public const int WelfareDots = 122;

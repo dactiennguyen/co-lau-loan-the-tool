@@ -194,6 +194,17 @@ namespace Games.Core.Smith
     }
 
     /// <summary>
+    /// SmithAutoStones (S2C 116, game-server/docs/rules/smith.md#tự-chọn-đá): các viên server chọn cho lần nâng của món ở ô
+    /// <see cref="Item"/>: tỉ lệ của chúng, có đạt tỉ lệ cao nhất không, và <c>(ô túi, số viên)</c>.
+    /// </summary>
+    public sealed class SmithAutoPick
+    {
+        public int Item, Rate;
+        public bool Best;
+        public List<(int slot, int qty)> Picks = new List<(int slot, int qty)>();
+    }
+
+    /// <summary>
     /// Gói Pháp sư 110–113, 116–119, 124 và 151 (game-server/README.md, bảng giao thức; game-server/docs/rules/smith.md). Vector byte:
     /// game-server/tests/vectors/protocol.txt.
     /// </summary>
@@ -474,6 +485,49 @@ namespace Games.Core.Smith
         {
             var w = new PacketWriter().U8(pct.Count);
             foreach (uint p in pct) w.U16((int)Math.Min(p, ushort.MaxValue));
+            return w.ToArray();
+        }
+
+        /// <summary>Cờ của SmithFeatures: server làm Tự chọn đá (C2S <see cref="Opcodes.C2S.SmithAutoStones"/>).</summary>
+        public const int FeatureAutoStones = 1;
+
+        /// <summary>SmithFeatures (S2C 117, khi vào thế giới): <c>u8 cờ</c> các việc Pháp sư server làm thêm; server cũ không gửi.</summary>
+        public static int Features(byte[] payload)
+        {
+            var r = new PacketReader(payload);
+            int flags = r.U8();
+            r.End();
+            return flags;
+        }
+
+        public static byte[] Features(int flags) => new PacketWriter().U8(flags).ToArray();
+
+        /// <summary>SmithAutoStones (C2S 126): <c>u8 ô món, u8 cẩn thận</c>.</summary>
+        public static byte[] AutoStonesRequest(int item, bool careful) => new PacketWriter().U8(Slot(item)).U8(careful ? 1 : 0).ToArray();
+
+        public static (int item, bool careful) AutoStonesRequest(byte[] payload)
+        {
+            var r = new PacketReader(payload);
+            int item = Back(r.U8());
+            bool careful = r.U8() != 0;
+            r.End();
+            return (item, careful);
+        }
+
+        /// <summary>SmithAutoStones (S2C 116): <c>u8 ô món, u8 tỉ lệ, u8 đạt tỉ lệ cao nhất, u8 n, n × {u8 ô, u16 số viên}</c>.</summary>
+        public static SmithAutoPick AutoStones(byte[] payload)
+        {
+            var r = new PacketReader(payload);
+            var p = new SmithAutoPick { Item = r.U8(), Rate = r.U8(), Best = r.U8() != 0 };
+            for (int i = 0, n = r.U8(); i < n; i++) p.Picks.Add((r.U8(), r.U16()));
+            r.End();
+            return p;
+        }
+
+        public static byte[] AutoStones(SmithAutoPick p)
+        {
+            var w = new PacketWriter().U8(p.Item).U8(Math.Max(0, Math.Min(255, p.Rate))).U8(p.Best ? 1 : 0).U8(p.Picks.Count);
+            foreach ((int slot, int qty) in p.Picks) w.U8(slot).U16(qty);
             return w.ToArray();
         }
 

@@ -3156,3 +3156,111 @@ fn bad_charm_steps_are_rejected() {
     bad(&|s| s.to = 60_000);
     bad(&|s| s.from = 35);
 }
+
+#[test]
+fn choose_levels_takes_the_least_value_that_reaches_the_target() {
+    // Chỉ số = cấp đá; giá trị Đá k = 4^(k−1).
+    let have = |list: &[(usize, u32)]| {
+        let mut h = vec![0u32; STONE_MAX as usize + 1];
+        for &(k, n) in list {
+            h[k] = n;
+        }
+        h
+    };
+    let want = |list: &[(usize, u32)]| have(list);
+    // Bằng giá trị thì nhiều viên cấp thấp hơn: 6 Đá 1 chứ không 1 Đá 2 + 2 Đá 1.
+    assert_eq!(
+        choose_levels(&have(&[(1, 10), (2, 5)]), 6, 18),
+        want(&[(1, 6)])
+    );
+    // Giới hạn số viên: 3 viên thì 1 Đá 2 + 2 Đá 1.
+    assert_eq!(
+        choose_levels(&have(&[(1, 10), (2, 5)]), 6, 3),
+        want(&[(1, 2), (2, 1)])
+    );
+    // Không có viên nhỏ: dư ít nhất (2 Đá 2 = 8).
+    assert_eq!(choose_levels(&have(&[(2, 5)]), 6, 18), want(&[(2, 2)]));
+    // 18 Đá 1 không đủ 20: 1 Đá 3 + 4 Đá 1.
+    assert_eq!(
+        choose_levels(&have(&[(1, 30), (3, 1)]), 20, 18),
+        want(&[(1, 4), (3, 1)])
+    );
+    // Không đủ: lấy hết từ cấp cao xuống, không quá số viên.
+    assert_eq!(choose_levels(&have(&[(1, 3)]), 10, 18), want(&[(1, 3)]));
+    assert_eq!(
+        choose_levels(&have(&[(1, 30), (2, 30)]), 1_000, 18),
+        want(&[(2, 18)])
+    );
+    // Nhiều cấp, giá trị lớn: tổng đúng bằng đích khi được.
+    let h = have(&[
+        (1, 18),
+        (2, 18),
+        (3, 18),
+        (4, 18),
+        (5, 18),
+        (6, 18),
+        (7, 18),
+    ]);
+    let counts = choose_levels(&h, 5_000, 18);
+    let sum: u64 = (1..=STONE_MAX)
+        .map(|k| counts[k as usize] as u64 * stone_value(k))
+        .sum();
+    assert_eq!(sum, 5_000);
+    assert!(counts.iter().sum::<u32>() <= 18);
+}
+
+#[test]
+fn auto_stones_reach_the_top_rate_with_locked_stones_first() {
+    let cat = Catalog::measured();
+    let sm = &cat.smith;
+    let mut p = player(&cat);
+    put(&mut p, 0, 306, 1, 0, false); // Nhẫn Trơn +0
+    put(&mut p, 1, stone(1), 10, 0, false);
+    put(&mut p, 2, stone(1), 10, 0, true);
+    put(&mut p, 3, stone(5), 2, 0, false);
+    let top = upgrade_rate(sm, EquipSlot::Ring, 0, u64::MAX, false);
+    // Ít Đá 1 nhất cho tỉ lệ cao nhất.
+    let n = (1..=18u64)
+        .find(|&n| upgrade_rate(sm, EquipSlot::Ring, 0, n, false) >= top)
+        .unwrap();
+    let a = auto_stones(&cat, &p, 0, false).unwrap();
+    assert!(a.best);
+    assert_eq!(a.rate, top);
+    // Đá khoá (ô 2) trước, đủ thì không đụng ô 1.
+    assert_eq!(a.picks, vec![(2, n as u16)]);
+    // Báo giá với đúng các viên đó ra cùng tỉ lệ.
+    let req = UpgradeRequest {
+        careful: false,
+        item: 0,
+        charm: None,
+        stones: a.picks.clone(),
+    };
+    let q = quote_upgrade(&cat, &p, &req);
+    assert!(q.ready);
+    assert_eq!(q.rate, a.rate);
+    // Cẩn thận: tỉ lệ cao nhất sau khi nhân, không cần nhiều đá hơn.
+    let c = auto_stones(&cat, &p, 0, true).unwrap();
+    assert!(c.best);
+    assert_eq!(c.rate, upgrade_rate(sm, EquipSlot::Ring, 0, u64::MAX, true));
+    assert!(c.picks.iter().map(|x| x.1 as u64).sum::<u64>() <= n);
+}
+
+#[test]
+fn auto_stones_take_the_best_they_can_and_refuse_without_stones() {
+    let cat = Catalog::measured();
+    let sm = &cat.smith;
+    let mut p = player(&cat);
+    put(&mut p, 0, 306, 1, 3, false); // Nhẫn Trơn +3
+    assert_eq!(auto_stones(&cat, &p, 0, false), Err(err(E::NoStonesInBag)));
+    put(&mut p, 1, stone(1), 1, 0, false);
+    let top = upgrade_rate(sm, EquipSlot::Ring, 3, u64::MAX, false);
+    let a = auto_stones(&cat, &p, 0, false).unwrap();
+    assert_eq!(a.picks, vec![(1, 1)]);
+    assert_eq!(a.rate, upgrade_rate(sm, EquipSlot::Ring, 3, 1, false));
+    assert!(a.rate < top && !a.best);
+    // Ô không phải trang bị nâng được: như Nâng cấp.
+    assert_eq!(auto_stones(&cat, &p, 1, false), Err(err(E::NotSuitable)));
+    // Xa Pháp sư: như mọi việc Pháp sư.
+    p.character.x += 2_000;
+    assert!(auto_stones(&cat, &p, 0, false).is_err());
+}

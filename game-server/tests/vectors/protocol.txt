@@ -95,6 +95,9 @@ s2c DailyQuest(done) 61 0200094e68e1bab774207875020011373237206b696e68206e676869
 s2c DailyQuest(progress) 61 03000000da00000834
 c2s SmithUpgrade 110 00010709020c00020f0001
 c2s SmithUpgrade(start) 110 010007ff010c0003
+c2s SmithAutoStones 126 0701
+s2c SmithAutoStones 116 074101020f00020c012c
+s2c SmithFeatures 117 01
 c2s SmithFuse 111 0102140004150001
 c2s SmithSplit 112 0007
 c2s SmithTransmute 113 0107081a

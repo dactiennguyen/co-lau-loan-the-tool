@@ -865,6 +865,114 @@ namespace Games.Tests
             }
         }
 
+        /// <summary>Nâng cấp (chủ game 29/12): sau mỗi kết quả, túi mới tới thì đặt lại đúng đá và bùa của lần vừa nâng; thiếu đá thì không đặt, hết bùa thì báo.</summary>
+        [Test]
+        public void Upgrade_puts_the_same_stones_and_charm_back_after_each_result()
+        {
+            SmithBench b = Bench(SmithMode.Upgrade);
+            var bag = new List<ItemStack> { It(Sword, 1, 2), It(Stone1, 10), It(Stone3, 5, locked: true), It(Charm, 3) };
+            void Press(bool success, int plus)
+            {
+                b.Quote(new SmithQuote { Job = SmithJob.Upgrade, Ready = true, Text = "Tỉ lệ thành công: 40%" });
+                Assert.AreEqual(SmithError.None, b.StartCheck());
+                b.NoteStart(bag, bag.Count);
+                b.Result(new SmithResult
+                {
+                    Job = SmithJob.Upgrade, Success = success, Text = success ? "|2|Nâng cấp thành công!" : "|1|Nâng cấp thất bại!",
+                    Items = { new ItemRow { Slot = 0, ItemId = Sword, Quantity = 1, Plus = plus } },
+                }, null);
+            }
+            b.Put(0, bag[0], 1);
+            b.Put(1, bag[1], 4);
+            b.Put(2, bag[2], 2);
+            b.Put(3, bag[3], 1);
+            Press(true, 3);
+            Assert.IsFalse(b.Refill(bag, bag.Count), "túi chưa trừ đá");
+            bag[1] = It(Stone1, 6);
+            bag[2] = It(Stone3, 3, locked: true);
+            bag[3] = It(Charm, 2);
+            Assert.IsTrue(b.Refill(bag, bag.Count), "thành công cũng đặt lại");
+            SmithRequest q = b.Request(false);
+            Assert.AreEqual((0, 3), (q.Item, q.Charm));
+            CollectionAssert.AreEqual(new[] { (1, 4), (2, 2) }, q.Stones);
+            Assert.IsNull(b.TakeRefillNote());
+            // Báo giá mới (tỉ lệ của cấp sau) hiện dưới lời kết quả, kể cả khi sẵn sàng.
+            b.Quote(new SmithQuote { Job = SmithJob.Upgrade, Ready = true, Text = "Tỉ lệ thành công: 20%" });
+            Assert.IsTrue(b.Ready);
+            Assert.AreEqual(SmithSpec.UpgradeOk + "\n|0|Tỉ lệ thành công: 20%", b.Text);
+            Assert.IsFalse(b.Refill(bag, bag.Count), "chỉ đặt lại một lần cho mỗi kết quả");
+
+            // Hết bùa: vẫn đặt đá, báo lần này không có bùa.
+            Press(false, 3);
+            bag[1] = It(Stone1, 2);
+            bag[2] = It(Stone3, 2, locked: true);
+            bag[3] = null;
+            bag.Add(It(Stone1, 5, locked: true));
+            Assert.IsTrue(b.Refill(bag, bag.Count));
+            q = b.Request(false);
+            Assert.AreEqual(-1, q.Charm);
+            // Đá khoá trước: 4 Đá 1 lấy ở chồng khoá (ô 4) chứ không ở ô 1.
+            CollectionAssert.AreEqual(new[] { (4, 4), (2, 2) }, q.Stones);
+            Assert.AreEqual(SmithSpec.Auto.NoCharm("Vật phẩm " + Charm), b.TakeRefillNote());
+        }
+
+        [Test]
+        public void Upgrade_refill_needs_every_stone_or_places_nothing()
+        {
+            SmithBench b = Bench(SmithMode.Careful);
+            var bag = new List<ItemStack> { It(Sword, 1, 5), It(Stone1, 10), It(Stone1, 2, locked: true), It(Stone3, 2) };
+            b.Put(0, bag[0], 1);
+            b.Put(1, bag[1], 3);
+            b.Put(3, bag[3], 2);
+            b.Quote(new SmithQuote { Job = SmithJob.Upgrade, Ready = true, Text = "x" });
+            b.NoteStart(bag, bag.Count);
+            b.Result(new SmithResult { Job = SmithJob.Upgrade, Success = false, Text = "|1|y", Items = { new ItemRow { Slot = 0, ItemId = Sword, Plus = 4 } } }, null);
+            bag[1] = It(Stone1, 7);
+            bag[3] = null;
+            Assert.IsFalse(b.Refill(bag, bag.Count), "hết Đá 3: không đặt gì");
+            Assert.AreEqual(SmithSpec.Auto.RefillShort, b.TakeRefillNote());
+            CollectionAssert.IsEmpty(b.Request(false).Stones);
+            Assert.AreEqual(0, b.Request(false).Item, "món vẫn ở ô trái");
+
+            // Đủ đá: chồng khoá trước rồi tới chồng không khoá.
+            bag[3] = It(Stone3, 4);
+            b.Put(1, bag[1], 3);
+            b.Put(3, bag[3], 1);
+            b.NoteStart(bag, bag.Count);
+            b.Result(new SmithResult { Job = SmithJob.Upgrade, Success = false, Text = "|1|y", Items = { new ItemRow { Slot = 0, ItemId = Sword, Plus = 4 } } }, null);
+            bag[1] = It(Stone1, 4);
+            bag[3] = It(Stone3, 3);
+            Assert.IsTrue(b.Refill(bag, bag.Count));
+            CollectionAssert.AreEqual(new[] { (2, 2), (1, 1), (3, 1) }, b.Request(false).Stones);
+        }
+
+        /// <summary>Tự chọn đá: các viên server chọn thay các viên đang đặt, giữ bùa; không còn đúng thì không đổi gì.</summary>
+        [Test]
+        public void Auto_stones_replace_the_placed_stones_and_keep_the_charm()
+        {
+            SmithBench b = Bench(SmithMode.Upgrade);
+            var bag = new List<ItemStack> { It(Sword, 1, 2), It(Stone1, 10), It(Stone3, 5, locked: true), It(Charm, 3) };
+            ItemStack At(int i) => i >= 0 && i < bag.Count ? bag[i] : null;
+            b.Put(0, bag[0], 1);
+            b.Put(1, bag[1], 2);
+            b.Put(3, bag[3], 1);
+            var pick = new SmithAutoPick { Item = 0, Rate = 60, Best = true, Picks = { (2, 3), (1, 1) } };
+            int v = b.Version;
+            Assert.IsTrue(b.ApplyAutoStones(pick, At));
+            Assert.Greater(b.Version, v);
+            SmithRequest q = b.Request(false);
+            Assert.AreEqual((0, 3), (q.Item, q.Charm));
+            CollectionAssert.AreEqual(new[] { (2, 3), (1, 1) }, q.Stones);
+
+            Assert.IsFalse(b.ApplyAutoStones(new SmithAutoPick { Item = 5, Picks = { (1, 1) } }, At), "món ô trái đã đổi");
+            Assert.IsFalse(b.ApplyAutoStones(new SmithAutoPick { Item = 0, Picks = { (1, 11) } }, At), "túi không còn đủ");
+            Assert.IsFalse(b.ApplyAutoStones(new SmithAutoPick { Item = 0, Picks = { (3, 1) } }, At), "không phải đá");
+            Assert.IsFalse(b.ApplyAutoStones(new SmithAutoPick { Item = 0, Picks = { (1, 19) } }, i => It(Stone1, 99)), "quá 18 ô");
+            CollectionAssert.AreEqual(new[] { (2, 3), (1, 1) }, b.Request(false).Stones, "lần sai không đổi gì");
+            Assert.IsFalse(Bench(SmithMode.Fuse).ApplyAutoStones(pick, At), "chỉ Nâng cấp");
+            Assert.IsFalse(Bench(SmithMode.Upgrade).ApplyAutoStones(pick, At), "chưa đặt món");
+        }
+
         [Test]
         public void Upgrade_flash_constants_match_sqbl()
         {

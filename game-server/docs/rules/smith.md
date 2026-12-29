@@ -77,6 +77,35 @@ R đo từ tỉ lệ một viên (O1: Đá 3 ở +2 32%, Đá 5 ở +5 50%, ở 
 - Chỉ số món theo cấp cường hoá: cộng số cố định theo bậc ([items.md](items.md#chỉ-số-riêng-từng-món)). Hỏi giá
   nâng cấp thì server gửi thêm UpgradePreview: chỉ số món ở cấp sau (như `s2c/1258`).
 
+### Tự chọn đá
+
+Không có trong game gốc. Chủ game chọn 29/12 (`smith::auto_stones`, `crates/core/src/smith/auto.rs`).
+
+- Client gửi c2s SmithAutoStones `u8 ô món, u8 cẩn thận`. Server trả s2c SmithAutoStones: `u8 ô món, u8 tỉ lệ, u8 đạt
+  tỉ lệ cao nhất, u8 n, n × {u8 ô, u16 số}`. Server chỉ chọn, không lấy gì khỏi túi. Client đặt các viên đó vào cửa sổ
+  rồi hỏi giá như khi người chơi tự đặt.
+- **Mục tiêu** là tỉ lệ cao nhất món đó có thể đạt: trần Thường, hay min(100, ⌊1,5 × trần⌋) khi Cẩn thận.
+- Server tìm giá trị V nhỏ nhất mà tỉ lệ(V) ≥ mục tiêu. Sau đó chọn đá trong túi có tổng 4^(k−1) nhỏ nhất mà vẫn ≥ V,
+  tối đa `upgrade_stones` viên. Hai cách cùng tổng thì lấy cách nhiều viên hơn, để giữ đá cấp cao.
+  `choose_levels` tìm theo chiều sâu từ đá cấp cao xuống. Tìm quá 200.000 bước thì dừng và lấy cách tốt nhất đã thấy.
+- **Đá khoá dùng trước**: cùng cấp thì lấy từ chồng khoá trước, rồi tới ô nhỏ hơn.
+- Không đủ đá để đạt mục tiêu thì lấy các viên giá trị cao nhất (`đạt` = 0). App báo "Không đủ đá để đạt tỉ lệ cao
+  nhất, đã chọn mức cao nhất có thể (X%)".
+- Từ chối bằng Notice + Refused(126), không gửi SmithAutoStones:
+  - không ở gần Pháp sư;
+  - món không nâng được (lỗi như khi hỏi giá Nâng cấp);
+  - túi không có đá: "Hành trang không có đá để nâng cấp".
+- Gói mới, không tăng giao thức. Server cũ cắt kết nối khi gặp mã c2s lạ, nên lúc vào game server gửi s2c
+  SmithFeatures (`u8 cờ`, bit 0 = có Tự chọn đá). App chỉ hiện nút "Tự chọn đá" sau khi nhận cờ này.
+
+**Đặt lại sau mỗi lần (app).** Sau mỗi lần Nâng cấp (thành công hay thất bại), app đặt lại đúng số đá cùng loại và bùa
+của lần trước, rồi hỏi giá mới. Dòng báo giá hiện dưới dòng kết quả.
+
+- Đá khoá được lấy trước.
+- Thiếu bất kỳ loại đá nào thì không đặt gì, app báo "Không còn đủ đá như lần trước, hãy chọn lại".
+- Hết bùa thì vẫn đặt đá, app báo "Đã hết {bùa}, lần này không có bùa bảo vệ".
+- Logic ở `SmithBench.RefillUpgrade` (`games/Assets/Games/Core/Smith/SmithBench.cs`).
+
 <a id="vũ-khí-17-20"></a>
 
 ### Trang bị cấp 151 +17…+20

@@ -60,6 +60,8 @@ pub enum SmithError {
     TooManyStones {
         max: u32,
     },
+    /// Tự chọn đá: túi không có viên đá nào.
+    NoStonesInBag,
     /// Cửa sổ Đổi hệ lúc trống [Đo CR1]; số Linh Châu theo `smith.reelement` (admin sửa được).
     ReelementPrompt {
         needs: ReelementNeeds,
@@ -241,6 +243,7 @@ impl Msg for SmithError {
             Self::PlusLevelCap { .. } => "smith.plus_level_cap",
             Self::CharmTooLow { .. } => "smith.charm_too_low",
             Self::TooManyStones { .. } => "smith.too_many_stones",
+            Self::NoStonesInBag => "smith.no_stones_in_bag",
             Self::ReelementPrompt { .. } => "smith.pair.reelement_prompt",
             Self::ReelementNeed { .. } => "smith.pair.reelement_need",
             Self::ReelementNeedNoElement { .. } => "smith.pair.reelement_need_no_element",
@@ -393,6 +396,7 @@ impl Msg for SmithError {
             | Self::NotEnoughQty
             | Self::NotSuitable
             | Self::NeedItemAndStones
+            | Self::NoStonesInBag
             | Self::NeedUpgraded
             | Self::BagNoRoom
             | Self::NeedTransmute

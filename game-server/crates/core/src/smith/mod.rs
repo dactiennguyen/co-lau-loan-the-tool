@@ -1,6 +1,7 @@
 //! Pháp sư: mỗi việc là một yêu cầu không trạng thái ("hỏi giá" rồi "bắt đầu" cùng tham số). Luật: docs/rules/smith.md
 //! Hàm ở đây chỉ đổi `Player`; server chạy chúng trong `Store::update_player`, từ chối thì bỏ mọi thay đổi.
 
+mod auto;
 mod charm;
 mod config;
 mod gem;
@@ -9,6 +10,7 @@ mod pair;
 mod spirit;
 mod wash;
 
+pub use auto::*;
 pub use charm::*;
 pub use config::*;
 pub use gem::*;
@@ -621,13 +623,13 @@ pub struct UpgradePlan {
     pub fail_to: u8,
 }
 
-pub fn plan_upgrade(
-    cat: &Catalog,
+/// Món ở ô `slot` nâng thêm được một cấp: trang bị Pháp sư nhận, chưa hết hạn, chưa tới trần theo cấp nhân vật.
+fn upgrade_item<'a>(
+    cat: &'a Catalog,
     p: &Player,
-    r: &UpgradeRequest,
-) -> Result<UpgradePlan, GameError> {
-    near_smith(cat, p)?;
-    let (item, def) = gear_at(cat, p, r.item)?;
+    slot: u8,
+) -> Result<(BagItem, &'a ItemDef), GameError> {
+    let (item, def) = gear_at(cat, p, slot)?;
     // Cải trang hết hạn không mặc lại được: nâng chỉ phí đá. Tách đá để lấy lại đá thì được.
     if item.term.ended() || !upgradable(cat, item.item_id, item.roll) {
         return Err(SmithError::NotSuitable.into());
@@ -641,6 +643,16 @@ pub fn plan_upgrade(
         }
         .into());
     }
+    Ok((item, def))
+}
+
+pub fn plan_upgrade(
+    cat: &Catalog,
+    p: &Player,
+    r: &UpgradeRequest,
+) -> Result<UpgradePlan, GameError> {
+    near_smith(cat, p)?;
+    let (item, def) = upgrade_item(cat, p, r.item)?;
     let target = item.plus + 1;
     let charm = match r.charm {
         None => None,

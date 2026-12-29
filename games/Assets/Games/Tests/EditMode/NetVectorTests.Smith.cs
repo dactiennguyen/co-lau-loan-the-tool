@@ -186,6 +186,24 @@ namespace Games.Tests
         }
 
         [Test]
+        public void Auto_stones_and_smith_features()
+        {
+            byte[] ask = V("c2s SmithAutoStones", Opcodes.C2S.SmithAutoStones).Bytes;
+            Assert.AreEqual((7, true), SmithMessages.AutoStonesRequest(ask));
+            Same(ask, SmithMessages.AutoStonesRequest(7, true), "c2s SmithAutoStones");
+
+            byte[] bytes = V("s2c SmithAutoStones", Opcodes.S2C.SmithAutoStones).Bytes;
+            SmithAutoPick p = SmithMessages.AutoStones(bytes);
+            Assert.AreEqual((7, 65, true), (p.Item, p.Rate, p.Best));
+            CollectionAssert.AreEqual(new[] { (15, 2), (12, 300) }, p.Picks);
+            Same(bytes, SmithMessages.AutoStones(p), "s2c SmithAutoStones");
+
+            byte[] flags = V("s2c SmithFeatures", Opcodes.S2C.SmithFeatures).Bytes;
+            Assert.AreEqual(SmithMessages.FeatureAutoStones, SmithMessages.Features(flags));
+            Same(flags, SmithMessages.Features(SmithMessages.FeatureAutoStones), "s2c SmithFeatures");
+        }
+
+        [Test]
         public void Gem_stars()
         {
             byte[] bytes = V("s2c GemStars", Opcodes.S2C.GemStars).Bytes;

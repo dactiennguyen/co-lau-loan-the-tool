@@ -302,6 +302,18 @@ namespace Games.Core.Smith
         }
 
         /// <summary>
+        /// Nâng cấp (chủ game 29/12, game-server/docs/rules/smith.md#tự-chọn-đá): nút Tự chọn đá (server chọn) và đặt lại đá, bùa của lần
+        /// vừa nâng (<see cref="SmithBench.Refill"/>).
+        /// </summary>
+        public static class Auto
+        {
+            public static string Button => L.T("smith.auto.button");
+            public static string Short(int rate) => L.F("smith.auto.short", ("rate", rate));
+            public static string RefillShort => L.T("smith.auto.refill_short");
+            public static string NoCharm(string item) => L.F("smith.auto.no_charm", ("item", item));
+        }
+
+        /// <summary>
         /// "Ghép nhanh" của Ghép Nhẫn Luyện Ngục (project đặt, <see cref="RingBatch"/>): chữ như cửa sổ <c>com.g.s.sqa</c> của game gốc 1.2.1
         /// (captures/apk-1.2.1-vc11/notes/rings-chests-storage.md §1), tên tầng "Nhẫn LN" + tầng (<c>com.mh.ae.sqc.c(t)</c>).
         /// </summary>

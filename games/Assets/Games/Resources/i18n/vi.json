@@ -1860,6 +1860,12 @@
       "summary": "{steps} lần ghép, chắc chắn thành công, phí {fee} {currency}",
       "used": "Đã dùng: {list}"
     },
+    "auto": {
+      "button": "Tự chọn đá",
+      "no_charm": "Đã hết {item}, lần này không có bùa bảo vệ",
+      "refill_short": "Không còn đủ đá như lần trước, hãy chọn lại",
+      "short": "Không đủ đá để đạt tỉ lệ cao nhất, đã chọn mức cao nhất có thể ({rate}%)"
+    },
     "ring_quick": {
       "amount": "{n} Nhẫn LN{tier}",
       "button": "Ghép nhanh",

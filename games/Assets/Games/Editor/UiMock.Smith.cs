@@ -16,7 +16,7 @@ namespace Games.EditorTools
     {
         public static readonly string[] SmithScreens =
         {
-            "smith-upgrade", "smith-careful", "smith-transmute", "smith-transmute-empty", "smith-transmute-top", "smith-split", "smith-fuse", "smith-bag", "smith-result", "smith-info",
+            "smith-upgrade", "smith-careful", "smith-auto", "smith-auto-again", "smith-transmute", "smith-transmute-empty", "smith-transmute-top", "smith-split", "smith-fuse", "smith-bag", "smith-result", "smith-info",
             "smith-qty", "smith-empty", "smith-reelement", "smith-ring", "smith-ring-empty", "smith-charm", "smith-charm-empty", "smith-charm-bag", "smith-charm-done", "smith-charm-got", "smith-charm-list", "smith-spirit-open", "smith-spirit-done",
             "smith-spirit-wash", "smith-spirit-release", "smith-spirit-empty", "smith-spirit-info", "smith-batch-ask", "smith-batch-done",
             "smith-spirit-keep", "smith-spirit-kept", "smith-ring-quick", "smith-ring-quick-run", "smith-ring-quick-done", "smith-plus17",
@@ -77,6 +77,19 @@ namespace Games.EditorTools
                     Put(Add(new ItemStack { ItemId = 743, Quantity = 1, Plus = 16, Quality = Games.Core.Common.Quality.Epic, Element = 4, Locked = true }));
                     Put(Add(new ItemStack { ItemId = 422, Quantity = 3, Locked = true }));
                     Put(Add(new ItemStack { ItemId = 816, Quantity = 2 }));
+                    break;
+                case "smith-auto":
+                case "smith-auto-again":
+                    // Tự chọn đá: vũ khí +1 (ô 12), Đá 1 ×30 không khoá, Đá 2 ×6 khoá; bấm nút rồi (smith-auto-again) Bắt đầu, đá được đặt lại.
+                    Put(12);
+                    Add(new ItemStack { ItemId = 411, Quantity = 30 });
+                    Add(new ItemStack { ItemId = 412, Quantity = 6, Locked = true });
+                    s.Items.BagOpen = System.Math.Max(s.Items.BagOpen, s.Items.Bag.Count);
+                    Put(10);
+                    Call(smith, "AutoStonesPressed");
+                    if (name != "smith-auto-again") break;
+                    Call(smith, "SmithBegin");
+                    Call(smith, "ServerUpdated"); // Offline không có gói túi: gọi như server vừa gửi
                     break;
                 case "smith-transmute":
                     Put(12);

@@ -127,7 +127,7 @@ namespace Games.Tests
             "c2s LuckyMilestones", "s2c LuckyMilestones", "s2c LuckyMilestones(off)",
             "c2s AutoOpen", "c2s AutoStart", "c2s AutoStop", "s2c AutoStatus", "s2c AutoStatus(refused)",
             "c2s SmithUpgrade", "c2s SmithUpgrade(start)", "c2s SmithFuse", "c2s SmithSplit", "c2s SmithTransmute", "c2s SmithReelement", "c2s SmithRingMerge", "c2s SmithSpirit", "c2s SmithSpirit(keep)", "c2s SmithCharm", "c2s SmithGearWash",
-            "s2c SmithCharmLimits", "s2c SmithQuote", "s2c SmithQuote(fuse)", "s2c SmithQuote(choices)", "s2c SmithQuote(gem)", "c2s SmithGem(inlay)", "c2s SmithGem(drill)", "c2s SmithGem(craft)", "s2c GemRules", "s2c GemStars", "s2c SmithResult", "s2c SmithResult(fail)", "s2c UpgradePreview",
+            "s2c SmithCharmLimits", "s2c SmithQuote", "s2c SmithQuote(fuse)", "s2c SmithQuote(choices)", "s2c SmithQuote(gem)", "c2s SmithGem(inlay)", "c2s SmithGem(drill)", "c2s SmithGem(craft)", "s2c GemRules", "s2c GemStars", "c2s SmithAutoStones", "s2c SmithAutoStones", "s2c SmithFeatures", "s2c SmithResult", "s2c SmithResult(fail)", "s2c UpgradePreview",
             "c2s Challenge", "c2s BattleMove", "c2s BattleSkill", "c2s UseItem(battle)", "c2s Flee", "s2c BattleStart", "s2c BattleTurn", "s2c BattleTurn(mob)",
             "s2c BattleCast", "s2c BattleItem", "s2c BattleTurn(end)", "s2c BattleTurn(reshuffle)", "s2c BattleTurn(revive)", "s2c BattleSkip", "s2c BattleEnd",
             "s2c BattleEnd(fled)", "s2c BattleBlow", "s2c BattleBlow(end)", "s2c BattleBlow(revive)",

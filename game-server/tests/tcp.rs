@@ -417,6 +417,9 @@ async fn enter_seeing(
     assert_eq!(f.opcode, s2c::GEM_STARS, "% mỗi sao ngay sau GemRules");
     assert_eq!(client::read_gem_stars(&f.payload), Some(vec![1; 10]));
     let f = read_frame(r).await.unwrap();
+    assert_eq!(f.opcode, s2c::SMITH_FEATURES, "cờ Tự chọn đá sau GemStars");
+    assert_eq!(client::read_smith_features(&f.payload), Some(1));
+    let f = read_frame(r).await.unwrap();
     assert_eq!(
         f.opcode,
         s2c::DEVICE_CHECK,

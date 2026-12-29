@@ -381,7 +381,7 @@ namespace Games.Core.Smith
             SmithError error = _rules.Put(this, slot, bag, qty);
             if (error != SmithError.None) return error;
             ResetKeep();
-            _refill = null;
+            ForgetRefill();
             _resultText = null;
             Stale();
             Changed();
@@ -440,7 +440,7 @@ namespace Games.Core.Smith
             }
             else if (p == Target) Target = null;
             else if (!Grid.Remove(p)) return;
-            _refill = null;
+            ForgetRefill();
             _resultText = null;
             ResetKeep();
             Stale();
@@ -469,7 +469,7 @@ namespace Games.Core.Smith
             _stepRow = null;
             Ready = false;
             Text = text;
-            _refill = null;
+            ForgetRefill();
             _resultText = null;
             ResetKeep();
             Changed();
@@ -579,7 +579,8 @@ namespace Games.Core.Smith
                 SetChoices(q);
                 // Hai lần hỏi sau một kết quả (kết quả tới, rồi túi hết vật phẩm): lời hỏi sau thay lời hỏi trước, lời kết quả vẫn ở trên.
                 string shown = _resultText ?? Text;
-                Text = q.Ready && !IsCharmMerge && !newPrice || string.IsNullOrEmpty(q.Text) ? shown : string.IsNullOrEmpty(shown) ? q.Text : shown + "\n|0|" + q.Text;
+                // Nâng cấp sau khi đặt lại đá (Refill): luôn hiện báo giá mới (tỉ lệ đổi khi món vừa lên cấp).
+                Text = q.Ready && !IsCharmMerge && !IsUpgrade && !newPrice || string.IsNullOrEmpty(q.Text) ? shown : string.IsNullOrEmpty(shown) ? q.Text : shown + "\n|0|" + q.Text;
                 Changed();
                 return;
             }
@@ -722,6 +723,7 @@ namespace Games.Core.Smith
             AsksAfterResult = kept != null && kept.Count > 0 || _rules.AsksAfterResult;
             if (AsksAfterResult) _afterResultQuotes++;
             if (_refill != null) _refill.Armed = true;
+            if (_upgradeRefill != null) _upgradeRefill.Armed = true;
             Grid.Clear();
             Preview = null;
             ResetKeep();
@@ -842,7 +844,12 @@ namespace Games.Core.Smith
         /// <summary>Vừa gửi Bắt đầu của Ghép bùa: nhớ bùa đang đặt và số bùa đó trong túi.</summary>
         public void NoteStart(IReadOnlyList<ItemStack?> bag, int open)
         {
-            _refill = null;
+            ForgetRefill();
+            if (IsUpgrade)
+            {
+                NoteUpgrade(bag, open);
+                return;
+            }
             if (!IsCharmMerge) return;
             foreach (SmithPlaced p in Grid)
             {
@@ -860,6 +867,7 @@ namespace Games.Core.Smith
         /// </summary>
         public bool Refill(IReadOnlyList<ItemStack?> bag, int open)
         {
+            if (_upgradeRefill != null) return RefillUpgrade(bag, open);
             RefillPlan? f = _refill;
             // Gói túi chưa tới (gói khác tới trước): số bùa vẫn như lúc bấm.
             if (f == null || !f.Armed || CountOf(bag, open, f.ItemId) >= f.Before) return false;
@@ -881,6 +889,151 @@ namespace Games.Core.Smith
             Grid.Clear();
             Grid.AddRange(next);
             _afterResultQuotes++;
+            Changed();
+            return true;
+        }
+
+        /// <summary>Nâng cấp [Thường] / [Cẩn thận]: có Tự chọn đá và đặt lại đá sau mỗi lần nâng.</summary>
+        public bool IsUpgrade => Mode is SmithMode.Upgrade or SmithMode.Careful;
+
+        void ForgetRefill()
+        {
+            _refill = null;
+            _upgradeRefill = null;
+        }
+
+        /// <summary>Nâng cấp: đá (theo mã, mọi cấp khoá lẫn không khoá) và bùa của lần vừa bấm Bắt đầu, để đặt lại cho lần sau.</summary>
+        sealed class UpgradeRefillPlan
+        {
+            /// <summary>Mã đá → số viên, theo thứ tự đã đặt.</summary>
+            public readonly List<(int id, int qty)> Stones = new List<(int id, int qty)>();
+            /// <summary>Mã bùa bảo vệ đã đặt; −1 khi không có.</summary>
+            public int CharmId = -1;
+            /// <summary>Tổng số đá và bùa của các mã trên trong túi lúc bấm: túi mới có ít hơn là gói túi sau kết quả đã tới.</summary>
+            public int Before;
+            public bool Armed;
+
+            public IEnumerable<int> Ids
+            {
+                get
+                {
+                    foreach ((int id, _) in Stones) yield return id;
+                    if (CharmId >= 0) yield return CharmId;
+                }
+            }
+        }
+
+        UpgradeRefillPlan? _upgradeRefill;
+
+        /// <summary>
+        /// Lời cho người chơi của lần đặt lại vừa rồi (thiếu đá nên không đặt, hay hết bùa nên lần này không có bùa); null khi không có.
+        /// Cửa sổ đọc một lần (<see cref="TakeRefillNote"/>).
+        /// </summary>
+        string? _refillNote;
+
+        public string? TakeRefillNote()
+        {
+            string? note = _refillNote;
+            _refillNote = null;
+            return note;
+        }
+
+        static int CountOf(IReadOnlyList<ItemStack?> bag, int open, IEnumerable<int> ids)
+        {
+            int n = 0;
+            foreach (int id in ids) n += CountOf(bag, open, id);
+            return n;
+        }
+
+        void NoteUpgrade(IReadOnlyList<ItemStack?> bag, int open)
+        {
+            if (Main == null) return;
+            var f = new UpgradeRefillPlan();
+            foreach (SmithPlaced p in Grid)
+            {
+                if (p.Role == SmithRole.Charm) f.CharmId = p.Item.ItemId;
+                if (p.Role != SmithRole.Stone) continue;
+                int i = f.Stones.FindIndex(x => x.id == p.Item.ItemId);
+                if (i >= 0) f.Stones[i] = (p.Item.ItemId, f.Stones[i].qty + p.Item.Quantity);
+                else f.Stones.Add((p.Item.ItemId, p.Item.Quantity));
+            }
+            if (f.Stones.Count == 0) return;
+            f.Before = CountOf(bag, open, f.Ids);
+            _upgradeRefill = f;
+        }
+
+        /// <summary>
+        /// Túi mới tới sau kết quả Nâng cấp (thành công, thất bại hay tụt cấp đều vậy, chủ game 29/12): đặt lại đúng số đá từng mã như lần
+        /// trước, chồng khoá trước rồi ô nhỏ trước; còn bùa cùng mã thì đặt lại bùa. Thiếu đá thì không đặt gì (lời <see cref="TakeRefillNote"/>);
+        /// hết bùa thì vẫn đặt đá và báo lần này không có bùa. Trả true khi đã đặt (cửa sổ hỏi giá lại, lời kết quả ở trên báo giá mới).
+        /// </summary>
+        bool RefillUpgrade(IReadOnlyList<ItemStack?> bag, int open)
+        {
+            UpgradeRefillPlan f = _upgradeRefill!;
+            // Gói túi chưa tới (gói khác tới trước): số đá vẫn như lúc bấm.
+            if (!f.Armed || CountOf(bag, open, f.Ids) >= f.Before) return false;
+            _upgradeRefill = null;
+            if (Main == null) return false;
+            int n = Math.Min(open, bag.Count);
+            var order = new List<int>();
+            for (int i = 0; i < n; i++)
+                if (bag[i] is ItemStack it && it.Locked) order.Add(i);
+            for (int i = 0; i < n; i++)
+                if (bag[i] is ItemStack it && !it.Locked) order.Add(i);
+            var next = new List<SmithPlaced>();
+            foreach ((int id, int qty) in f.Stones)
+            {
+                int left = qty;
+                foreach (int slot in order)
+                {
+                    if (left == 0) break;
+                    if (slot == Main.Slot || !(bag[slot] is ItemStack it) || it.ItemId != id) continue;
+                    int take = Math.Min(it.Quantity, left);
+                    for (int k = 0; k < take; k++) next.Add(Unit(slot, it, 1, SmithRole.Stone));
+                    left -= take;
+                }
+                if (left > 0)
+                {
+                    _refillNote = SmithSpec.Auto.RefillShort;
+                    return false;
+                }
+            }
+            if (next.Count > GridSize) return false;
+            if (f.CharmId >= 0)
+            {
+                int at = order.FindIndex(i => i != Main.Slot && bag[i]!.ItemId == f.CharmId);
+                if (at >= 0) next.Add(Unit(order[at], bag[order[at]]!, bag[order[at]]!.Quantity, SmithRole.Charm));
+                else _refillNote = SmithSpec.Auto.NoCharm(_def(f.CharmId)?.name ?? f.CharmId.ToString());
+            }
+            Grid.Clear();
+            Grid.AddRange(next);
+            _afterResultQuotes++;
+            Changed();
+            return true;
+        }
+
+        /// <summary>
+        /// Tự chọn đá (<see cref="ISmithService.AutoStones"/>): đặt các viên server chọn thay các viên đang đặt, giữ bùa. False khi không còn
+        /// đúng (món ô trái đã đổi, túi đã khác, quá số ô): không đổi gì, cửa sổ không hỏi giá.
+        /// </summary>
+        public bool ApplyAutoStones(SmithAutoPick pick, Func<int, ItemStack?> bagAt)
+        {
+            if (!IsUpgrade || pick == null || Main == null || Main.Slot != pick.Item) return false;
+            var next = new List<SmithPlaced>();
+            foreach ((int slot, int qty) in pick.Picks)
+            {
+                ItemStack? bag = bagAt(slot);
+                if (bag == null || slot == Main.Slot || !ItemKinds.IsStone(bag.ItemId) || qty <= 0 || bag.Quantity < qty) return false;
+                for (int k = 0; k < qty; k++) next.Add(Unit(slot, bag, 1, SmithRole.Stone));
+            }
+            if (next.Count == 0 || next.Count > GridSize) return false;
+            DropReceived();
+            Grid.RemoveAll(p => p.Role == SmithRole.Stone);
+            Grid.AddRange(next);
+            ResetKeep();
+            ForgetRefill();
+            _resultText = null;
+            Stale();
             Changed();
             return true;
         }

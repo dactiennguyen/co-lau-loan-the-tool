@@ -83,7 +83,10 @@ use super::security::client as security_client;
 use super::security::{state_body as security_body, Gmail};
 use super::smith::client as smith_client;
 use super::smith::shop_body;
-use super::smith::{charm_limits_body, quote_body, result_body as smith_result_body};
+use super::smith::{
+    auto_stones_body, charm_limits_body, features_body as smith_features_body, quote_body,
+    result_body as smith_result_body,
+};
 use super::snapshots::player;
 use super::snow::client as snow_client;
 use super::snow::{
@@ -707,6 +710,32 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             "SmithUpgrade(start)",
             c2s::SMITH_UPGRADE,
             smith_client::smith_upgrade(true, false, 7, None, &[(12, 3)]),
+        ),
+        // Tự chọn đá (docs/rules/smith.md#tự-chọn-đá): yêu cầu, các viên server chọn, cờ việc làm thêm.
+        (
+            "c2s",
+            "SmithAutoStones",
+            c2s::SMITH_AUTO_STONES,
+            smith_client::smith_auto_stones(7, true),
+        ),
+        (
+            "s2c",
+            "SmithAutoStones",
+            s2c::SMITH_AUTO_STONES,
+            auto_stones_body(
+                7,
+                &game_core::smith::AutoStones {
+                    picks: vec![(15, 2), (12, 300)],
+                    rate: 65,
+                    best: true,
+                },
+            ),
+        ),
+        (
+            "s2c",
+            "SmithFeatures",
+            s2c::SMITH_FEATURES,
+            smith_features_body(),
         ),
         (
             "c2s",

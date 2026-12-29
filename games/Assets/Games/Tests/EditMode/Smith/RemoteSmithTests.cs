@@ -239,5 +239,35 @@ namespace Games.Tests
             CollectionAssert.IsEmpty(rig.Refused);
             Assert.AreEqual(0, rig.Smith.Pending);
         }
+        [Test]
+        public void Auto_stones_only_after_the_server_says_it_can()
+        {
+            var rig = new Rig(Opcodes.ProtocolVersion);
+            var picks = new List<SmithAutoPick>();
+            rig.Smith.AutoPicked += picks.Add;
+
+            // Server cũ không gửi SmithFeatures: không hiện nút, không gửi gói lạ (server cũ cắt kết nối).
+            Assert.IsFalse(rig.Smith.CanAutoStones);
+            Assert.IsFalse(rig.Smith.AutoStones(1, false));
+            CollectionAssert.IsEmpty(rig.Sent);
+
+            rig.Router.Dispatch(new Frame(Opcodes.S2C.SmithFeatures, SmithMessages.Features(SmithMessages.FeatureAutoStones)));
+            Assert.IsTrue(rig.Smith.CanAutoStones);
+            Assert.IsTrue(rig.Smith.AutoStones(1, true));
+            CollectionAssert.AreEqual(new[] { Opcodes.C2S.SmithAutoStones }, rig.Sent);
+            Assert.AreEqual(1, rig.Smith.Pending);
+
+            var answer = new SmithAutoPick { Item = 1, Rate = 65, Best = true };
+            answer.Picks.Add((15, 2));
+            rig.Router.Dispatch(new Frame(Opcodes.S2C.SmithAutoStones, SmithMessages.AutoStones(answer)));
+            Assert.AreEqual(0, rig.Smith.Pending);
+            Assert.AreEqual(1, picks.Count);
+            Assert.AreEqual((1, 65, true), (picks[0].Item, picks[0].Rate, picks[0].Best));
+            CollectionAssert.AreEqual(new[] { (15, 2) }, picks[0].Picks);
+
+            // Nối lại tới server khác: chờ cờ mới.
+            rig.Smith.Reset();
+            Assert.IsFalse(rig.Smith.CanAutoStones);
+        }
     }
 }

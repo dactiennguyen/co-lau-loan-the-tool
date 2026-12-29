@@ -24,6 +24,7 @@ plus_maxed = "%{item} đã đạt cấp cường hoá tối đa (+%{cap})"
 plus_level_cap = "%{item}: nhân vật cần cấp %{level} để nâng quá +%{cap}"
 charm_too_low = "%{item} chỉ dùng cho lần nâng tới +%{max}"
 too_many_stones = "Tối đa %{max} viên đá"
+no_stones_in_bag = "Hành trang không có đá để nâng cấp"
 need_items = "Cần %{need} %{item} (đang có %{have})"
 
 # Đổi hệ, Ghép Nhẫn Luyện Ngục (pair.rs).

@@ -115,6 +115,10 @@ pub mod c2s {
     /// từ 0), u8 cấp (chế), u8 dùng nguyên liệu khoá (chế), u8 n, n × {u8 ô, u16 số lượng}`; không có là 255. Làm (việc 1)
     /// thêm giá người chơi đã thấy `u64 phí, u64 Kim, u8 tỉ lệ, u8 n × {u32 mã, u8 cấp, u32 số} nguyên liệu`; khác giá hiện tại là từ chối.
     pub const SMITH_GEM: u16 = 125;
+    /// Tự chọn đá cho Nâng cấp (`docs/rules/smith.md#tự-chọn-đá`, chủ game 29/12): `u8 ô món, u8 cẩn thận`. Trả SmithAutoStones;
+    /// không làm được thì Notice + Refused như mọi việc Pháp sư. App chỉ gửi khi đã nhận SmithFeatures có cờ này (server cũ không
+    /// biết mã này sẽ cắt kết nối).
+    pub const SMITH_AUTO_STONES: u16 = 126;
     /// Bảng xếp hạng (`docs/rules/ranking.md`): mở (danh sách tab rồi tab 0), xem một tab. Dùng được trong trận.
     pub const RANKING_OPEN: u16 = 130;
     pub const RANKING_TAB: u16 = 131;
@@ -387,6 +391,11 @@ pub mod s2c {
     /// % chỉ số mỗi sao của Nâng sao (`docs/rules/smith.md#bảo-thạch`) [project đặt 27/12]: `u8 n, n × u16 % của sao 1..n`. Gửi
     /// ngay sau mỗi GemRules để bảng chi tiết món tách phần đá + sao khỏi tổng. Gói mới, client cũ bỏ qua: không tăng giao thức.
     pub const GEM_STARS: u16 = 115;
+    /// Các viên server chọn cho Tự chọn đá (`docs/rules/smith.md#tự-chọn-đá`): `u8 ô món, u8 tỉ lệ, u8 đạt tỉ lệ cao nhất, u8 n,
+    /// n × {u8 ô, u16 số viên}`. Gói mới, chỉ trả cho app đã gửi SmithAutoStones.
+    pub const SMITH_AUTO_STONES: u16 = 116;
+    /// Việc Pháp sư server này làm thêm: `u8 cờ` (bit 0: Tự chọn đá). Gửi khi vào thế giới; client cũ bỏ qua, không tăng giao thức.
+    pub const SMITH_FEATURES: u16 = 117;
     /// Phúc lợi (docs/rules/welfare.md).
     pub const WELFARE_INFO: u16 = 120;
     pub const WELFARE_RESULT: u16 = 121;

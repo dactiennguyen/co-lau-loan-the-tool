@@ -42,7 +42,8 @@ namespace Games.Dev
 
         /// <summary>Không có server: cửa sổ báo lời từ chối.</summary>
         public bool RefusalShown => false;
-        public int RefusedOpcode => -1;
+        public int RefusedOpcode => _refusedOpcode;
+        int _refusedOpcode = -1;
         public int Pending => 0;
 
         /// <summary>Trả lời ngay trong <see cref="Send"/>: không có Notice nào chờ hết hạn.</summary>
@@ -52,6 +53,69 @@ namespace Games.Dev
         public event Action<SmithResult> Finished;
         public event Action<SmithPreview> Previewed;
         public event Action<string> Refused;
+
+        public bool CanAutoStones => true;
+        public event Action<SmithAutoPick> AutoPicked;
+
+        /// <summary>
+        /// Tự chọn đá Offline (game-server/docs/rules/smith.md#tự-chọn-đá), gần đúng: giá trị nhỏ nhất cho tỉ lệ cao nhất, rồi lấy đá cấp cao
+        /// xuống (chồng khoá trước) không vượt giá trị đó, thiếu thì thêm một viên cấp thấp nhất đủ bù. Server tìm cách ít giá trị nhất.
+        /// </summary>
+        public bool AutoStones(int item, bool careful)
+        {
+            ItemStack it = At(item);
+            if (it == null || it.Plus >= PlusCap(it)) return AutoRefuse(SmithSpec.NotSuitable);
+            var stacks = new List<(int slot, int level, int qty, bool locked)>();
+            for (int i = 0; i < Math.Min(_s.Items.BagOpen, _s.Items.Bag.Count); i++)
+                if (_s.Items.Bag[i] is ItemStack b && ItemKinds.IsStone(b.ItemId) && b.Quantity > 0) stacks.Add((i, b.ItemId - 410, b.Quantity, b.Locked));
+            if (stacks.Count == 0) return AutoRefuse("Hành trang không có đá để nâng cấp");
+            stacks.Sort((a, b) => a.level != b.level ? b.level.CompareTo(a.level) : a.locked != b.locked ? b.locked.CompareTo(a.locked) : a.slot.CompareTo(b.slot));
+            long need = NeedFor(Kind(it), it.Plus);
+            int cap = Cap[it.Plus];
+            int Rate(long v)
+            {
+                int r = (int)Math.Min(cap, v * 100 / need);
+                return careful ? Math.Min(100, r * 3 / 2) : r;
+            }
+            int top = Rate(long.MaxValue / 200);
+            int n = 0;
+            while (Rate((n * need + 99) / 100) < top) n++;
+            long target = (n * need + 99) / 100, sum = 0;
+            int room = SmithSpec.UpgradeSlots;
+            var take = new int[stacks.Count];
+            for (int i = 0; i < stacks.Count && room > 0 && sum < target; i++)
+            {
+                long v = StoneValue(stacks[i].level);
+                int x = (int)Math.Min(Math.Min(stacks[i].qty, room), (target - sum) / v);
+                take[i] = x;
+                sum += x * v;
+                room -= x;
+            }
+            if (sum < target && room > 0)
+            {
+                for (int i = stacks.Count - 1; i >= 0; i--)
+                    if (take[i] < stacks[i].qty && sum + StoneValue(stacks[i].level) >= target)
+                    {
+                        take[i]++;
+                        sum += StoneValue(stacks[i].level);
+                        break;
+                    }
+            }
+            var pick = new SmithAutoPick { Item = item, Rate = Rate(sum) };
+            pick.Best = pick.Rate >= top;
+            for (int i = 0; i < stacks.Count; i++)
+                if (take[i] > 0) pick.Picks.Add((stacks[i].slot, take[i]));
+            AutoPicked?.Invoke(pick);
+            return true;
+        }
+
+        bool AutoRefuse(string text)
+        {
+            _refusedOpcode = Games.Core.Net.Opcodes.C2S.SmithAutoStones;
+            Refused?.Invoke(text);
+            _refusedOpcode = -1;
+            return true;
+        }
 
         static ItemCatalog Cat => ItemArt.Catalog;
 
