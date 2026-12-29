@@ -139,8 +139,9 @@ namespace Games.Tests
             int clock = flow.TurnElapsedMs;
             router.Dispatch(new Frame(Opcodes.S2C.BattleBlow, Vec("s2c BattleBlow(end)")));
             router.Dispatch(new Frame(Opcodes.S2C.BattleEnd, Vec("s2c BattleEnd(fled)")));
-            Tick(battle, flow, 2);
-            Assert.Less(flow.BlowElapsedMs, BattleFlowSpec.SecondMs, "đòn hết trận cũng đặt lại thanh thời gian (w69)");
+            for (int i = 0; i < 400 && !flow.Ended; i++) Tick(battle, flow, 1);
+            Assert.IsTrue(flow.Ended);
+            Assert.Less(flow.BlowElapsedMs, BattleFlowSpec.SecondMs, "đòn hết trận cũng đặt lại thanh thời gian lúc quái chém (w69)");
             Assert.Greater(flow.TurnElapsedMs, clock, "đồng hồ số không bị đặt lại");
             Tick(battle, flow, 600);
             Assert.IsTrue(flow.Ended);

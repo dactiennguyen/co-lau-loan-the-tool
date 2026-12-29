@@ -788,8 +788,9 @@ Dải 18+ trong trận không làm (người dùng chọn, 05/12). Test `BattleS
     thì boolean thứ tư (`flags[3]` của `s2c/19`) vào `sqsz.e` (0x18c8a68); khi hết trận đúng thì `e` không ghi, `E = true`, byte thắng
     chuyển cho `sqpv.a(sqm, won, …)`. Vậy điều "`A` chỉ bật sau kết quả hết trận" ở dưới dựa trên cách đọc cũ: Còn mở. Nghĩa của
     `d ∈ {3, 4, 5}` và `H`: Còn mở.
-  - Remake (`BattleController.ButtonMode`, gọi mỗi khung trong `Present`): q 0 khi đã `Leave`; q 2 khi `Flow.AcceptsInput`
-    (`State == Input(8) && Side == 0 && !Ended`); còn lại q 1. `A` chỉ bật sau một kết quả hết trận, mà remake rời trạng thái 8 sang
+  - Remake (`BattleController.ButtonMode`, gọi mỗi khung trong `Present`): q 0 khi đã `Leave`; q 2 khi `Flow.AcceptsAction`
+    (`State == Input(8) && Side == 0 && !Ended`; khác `AcceptsInput` của bàn cờ ở chỗ không chờ đòn quái theo giờ: trận tính giờ
+    vẫn bật Kỹ năng/Túi đồ lúc đòn quái chờ diễn hay quái đang chém, [battle.md](../../game-server/docs/rules/battle.md#trận-tính-giờ)); còn lại q 1. `A` chỉ bật sau một kết quả hết trận, mà remake rời trạng thái 8 sang
     `End` (9) ngay khi có kết quả hết trận, nên `!Ended` đã gồm `!A`. Kỹ năng/Túi đồ xám cả trong lúc hoạt ảnh nước của mình (trạng
     thái 1–5, 15). Đầu hàng vẫn bật khi banner hết trận đang hiện (game không xét "hết trận", chỉ xét destroyall).
   - Chế độ xem trận (q 3): chữ "Thoát" và ẩn Kỹ năng/Túi đồ theo `BattleStart.Kind` (`ButtonBar.SetKind`, **Kiểu trận 9** ở trên);
@@ -1537,11 +1538,12 @@ thời gian tới đòn kế.
   không kẹp về 1, không chớp `Z`, không vẽ `power_v`. Vậy nộ của boss không bao giờ hiện ở trận `g == 1`, ngang hay dọc.
 
 **Remake (04/12).** `SidePanelView.UseTimeBar` (bảng bên quái khi `BattleStart.Kind == 1`: Bạch Hổ, Luyện Ngục) đổi ảnh hàng nộ sang
-`bhud_time_*`; `BattleController.Step` mỗi tick đặt `BlowBar.Width(Flow.TurnElapsedMs, Flow.TurnMs)`; `SidePanelView.Blink` chớp theo
-`BlowBar.Full`. Đồng hồ là của `BattleFlow` (từ lúc vào trận, đặt lại ở mỗi BattleBlow kể cả đòn hết trận, [battle.md](../../game-server/docs/rules/battle.md#trận-tính-giờ)).
-Khác game gốc [project đặt]: mẫu số là số giây tới đòn kế server gửi (BattleStart, BattleBlow; 25–31 s ngẫu nhiên) thay vì `sqjr.i` cố
-định, nên thanh đầy đúng lúc boss đánh; đặt lại lúc BattleBlow tới (tính lùi về `ArrivedTick`), không đợi lúc lấy ra như `w69`, nên
-đòn tới giữa lúc nước của mình đang diễn thì thanh nhảy về số giây từ lúc tới. Khung dọc (`bhud_time_*_v`; màn dọc vẫn hiện hàng nộ, `UseTimeBar` bỏ qua) và chớp `ab` chưa làm.
+`bhud_time_*`; `BattleController.Step` mỗi tick đặt `BlowBar.Width(Flow.BlowElapsedMs, Flow.BlowBarMs)`; `SidePanelView.Blink` chớp theo
+`BlowBar.Full`. Đồng hồ là của `BattleFlow` (`TurnClock`, từ lúc vào trận, [battle.md](../../game-server/docs/rules/battle.md#trận-tính-giờ)).
+Như `w69`, thanh về 0 lúc quái chém (`TurnClock.MarkSwing`, kể cả đòn hết trận), không lúc gói BattleBlow tới: quái chém chờ nước
+của mình diễn xong, tới lúc đó thanh vẫn đầy, chớp. Khác game gốc [project đặt]: độ dài thanh là thời gian còn lại từ lúc chém tới đòn
+kế server hẹn (BattleStart, BattleBlow; 25–31 s ngẫu nhiên) thay vì `sqjr.i` cố định, nên thanh đầy đúng lúc boss đánh; đòn hết trận
+giữ độ dài cũ. Khung dọc (`bhud_time_*_v`; màn dọc vẫn hiện hàng nộ, `UseTimeBar` bỏ qua) và chớp `ab` chưa làm.
 
 #### Nộ đầy: thanh nộ chớp
 

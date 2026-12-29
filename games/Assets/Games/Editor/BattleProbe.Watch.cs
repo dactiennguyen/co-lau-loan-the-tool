@@ -112,7 +112,7 @@ namespace Games.EditorTools
                     }
                 }
                 if (s == BattleState.Turn) extra = $" mobDelay {F.MobDelay}, còn lượt thêm {F.TurnsLeft}";
-                if (F.Timed) extra += $" thanh {F.BlowElapsedMs}/{F.TurnMs} ms";
+                if (F.Timed) extra += $" thanh {F.BlowElapsedMs}/{F.BlowBarMs} ms";
                 if (from == BattleState.Input && (s == BattleState.Swap || s == BattleState.Idle))
                 {
                     Plays.Add((F.Now, s, F.Awaiting));
@@ -200,7 +200,7 @@ namespace Games.EditorTools
                     if (_bar >= 0 && bar < _bar - 200)
                     {
                         BarResets.Add((F.Now, _bar));
-                        Ev($"thanh thời gian ĐẶT LẠI {_bar} → {bar} ms (TurnMs {F.TurnMs}); đồng hồ số còn {F.TurnRemainingMs} ms");
+                        Ev($"thanh thời gian ĐẶT LẠI {_bar} → {bar} ms (dài {F.BlowBarMs}); đồng hồ số còn {F.TurnRemainingMs} ms");
                     }
                     _bar = bar;
                 }

@@ -69,6 +69,21 @@ namespace Games.Tests
             Assert.LessOrEqual(X(icon) + W(icon), Side.BadgeRightX - Side.BadgeW / 2f, "không đè huy hiệu");
         }
 
+        // game-server/docs/rules/battle.md#trận-tính-giờ: đòn quái chưa chém thì thanh máu chưa tụt; bình đầy máu lúc đó không hiện quá tối đa.
+        [Test]
+        public void Hp_of_a_blow_not_swung_yet_is_not_shown_and_never_above_max()
+        {
+            BattleStage s = Open((int)Element.Fire, Element.Water);
+            var f = new Fighter { Hp = 700, HpMax = 1000, ManaMax = 100, PowerMax = 100 };
+            s.Panel(0).Set(f, instant: true, unseenHp: -200);
+            Assert.AreEqual(900, s.Panel(0).Shown.hp, "đòn -200 chưa chém");
+            f.Hp = 1000;
+            s.Panel(0).Set(f, instant: true, unseenHp: -200);
+            Assert.AreEqual(1000, s.Panel(0).Shown.hp, "không quá tối đa");
+            s.Panel(0).Set(f, instant: true);
+            Assert.AreEqual(1000, s.Panel(0).Shown.hp);
+        }
+
         [Test]
         public void No_element_keeps_the_old_name_box()
         {

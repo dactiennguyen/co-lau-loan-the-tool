@@ -499,7 +499,7 @@ namespace Games.EditorTools
             {
                 int blows = w.Results.Count(r => r.r.Blow);
                 Fighter me = w.C.Start.Player;
-                int left = w.F.TurnMs - w.F.BlowElapsedMs;
+                int left = w.F.TurnRemainingMs;
                 if (blows == 0 && moves < 4)
                 {
                     // vài nước trước đòn đầu: nước của mình không đặt lại thanh
@@ -509,7 +509,7 @@ namespace Games.EditorTools
                     (Move? m, _) = PickMove(w.F.Board, false);
                     if (m.HasValue)
                     {
-                        w.Ev($"CHẠM nước {m.Value}, thanh {w.F.BlowElapsedMs}/{w.F.TurnMs}");
+                        w.Ev($"CHẠM nước {m.Value}, thanh {w.F.BlowElapsedMs}/{w.F.BlowBarMs}");
                         TapMove(w, m.Value);
                         moves++;
                     }

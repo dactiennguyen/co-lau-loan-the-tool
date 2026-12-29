@@ -118,7 +118,7 @@ namespace Games.UI.Screens
             try { Flow.Tick(); }
             catch (Exception e) when (!Fault(e)) { }
             // docs/app/battle-screen.md#thanh-thời-gian-bạch-hổ
-            if (Flow.Timed) _view.Panel(1).SetTime(BlowBar.Width(Flow.BlowElapsedMs, Flow.TurnMs));
+            if (Flow.Timed) _view.Panel(1).SetTime(BlowBar.Width(Flow.BlowElapsedMs, Flow.BlowBarMs));
             _view.Step(Flow.PacedPieces);
             if (_clockStart >= 0) _view.Clock.Run(Flow.TurnRemainingMs);
         }
@@ -157,7 +157,7 @@ namespace Games.UI.Screens
         }
 
         // docs/app/battle-screen.md#nút-trong-trận-comgtsqad
-        public int ButtonMode => _left ? BattleViewSpec.ButtonMode.Off : Flow.AcceptsInput ? BattleViewSpec.ButtonMode.Mine : BattleViewSpec.ButtonMode.Theirs;
+        public int ButtonMode => _left ? BattleViewSpec.ButtonMode.Off : Flow.AcceptsAction ? BattleViewSpec.ButtonMode.Mine : BattleViewSpec.ButtonMode.Theirs;
 
         public bool HasLeft => _left;
 
@@ -264,6 +264,8 @@ namespace Games.UI.Screens
 
         public void ApplyUnits(MoveResult r)
         {
+            // Hết trận: đòn còn chờ chém không diễn nữa, thanh máu hiện đúng số cuối.
+            if (r.End || r.Aborted) _blows.Clear();
             if (r.Item >= 0) SpendItem(r.Item);
             // Trận tính giờ: đòn theo đồng hồ chỉ áp số ở đây; quái chém, số sát thương, thanh máu diễn ở ShowBlow khi hai người rảnh.
             if (r.Blow)
@@ -291,8 +293,7 @@ namespace Games.UI.Screens
                     BattleSound.Play(BattleFighterSpec.Fx.ReviveSound);
                 }
             }
-            _view.Panel(0).Set(_start.Player);
-            _view.Panel(1).Set(_start.Opponent);
+            SetPanels();
             for (int side = 0; side < 2; side++)
             {
                 int dam = dealt[1 - side];
@@ -305,6 +306,15 @@ namespace Games.UI.Screens
 
         /// <summary>Đòn theo giờ đã áp số, chờ diễn: máu mình đổi bao nhiêu và quái đầy nộ chưa lúc đòn tới (số sát thương như ApplyUnits).</summary>
         readonly Dictionary<MoveResult, (int HpChange, bool MobFull)> _blows = new Dictionary<MoveResult, (int, bool)>();
+
+        /// <summary>Vẽ hai bảng. Máu mình chưa tính các đòn quái chưa chém (chỉ tụt khi quái chém, ShowBlow).</summary>
+        void SetPanels()
+        {
+            int unseen = 0;
+            foreach ((int hpChange, bool _) in _blows.Values) unseen += hpChange;
+            _view.Panel(0).Set(_start.Player, unseenHp: unseen);
+            _view.Panel(1).Set(_start.Opponent);
+        }
 
         /// <summary>Ghi máu, nội lực, nộ của kết quả vào hai bên, không vẽ.</summary>
         void SetUnits(MoveResult r)
@@ -324,10 +334,9 @@ namespace Games.UI.Screens
         {
             _view.Fighter(1).Attack(_view.Fighter(0), BattleFighterSpec.Flags.SwordHits, r.ColorFlag, false);
             _view.Struck(0, BattleFighterSpec.Flags.SwordHits, BattleFighterSpec.Flags.SwordHold, true);
-            _view.Panel(0).Set(_start.Player);
-            _view.Panel(1).Set(_start.Opponent);
             if (!_blows.TryGetValue(r, out (int HpChange, bool MobFull) at)) at = (-1, _start.Opponent.PowerFull);
             _blows.Remove(r);
+            SetPanels();
             foreach (UnitChange u in r.Units)
             {
                 if (u.Id == _start.Player.Id && u.Revive)

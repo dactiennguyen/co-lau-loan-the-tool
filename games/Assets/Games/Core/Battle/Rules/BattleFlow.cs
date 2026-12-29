@@ -110,11 +110,20 @@ namespace Games.Core.Battle.Rules
         public int TurnElapsedMs => _clock.ElapsedMs(Now);
         public int TurnRemainingMs => _clock.RemainingMs(Now);
 
-        /// <summary>Số ms của thanh thời gian (trận tính giờ): như <see cref="TurnElapsedMs"/>, đòn hết trận đếm lại từ lúc tới.</summary>
+        /// <summary>Số ms của thanh thời gian (trận tính giờ): từ lần quái chém gần nhất (<see cref="TurnClock.BlowElapsedMs"/>).</summary>
         public int BlowElapsedMs => _clock.BlowElapsedMs(Now);
+        /// <summary>Thanh thời gian đầy khi <see cref="BlowElapsedMs"/> tới số này.</summary>
+        public int BlowBarMs => _clock.BlowBarMs;
         /// <summary>Nhận nước của mình. Không nhận khi một kết quả đang chờ diễn hay đang lướt con trỏ (<c>_pendingMob</c>: nước của mình
-        /// tới muộn sau khi bị coi là từ chối, diễn như nước quái); trước đây tự chơi tráo viên giữa lúc đó và bàn lệch server.</summary>
-        public bool AcceptsInput => State == BattleState.Input && Side == 0 && !Ended && !_turnLost && !Watching && !MobResultWaiting && _pendingMob == null && !BlowBusy;
+        /// tới muộn sau khi bị coi là từ chối, diễn như nước quái); trước đây tự chơi tráo viên giữa lúc đó và bàn lệch server.
+        /// Đòn quái đang chờ diễn hay đang chém thì không nhận nước trên bàn (<see cref="BlowBusy"/>).</summary>
+        public bool AcceptsInput => AcceptsAction && !BlowBusy;
+
+        /// <summary>
+        /// Bấm Kỹ năng, Túi được: như <see cref="AcceptsInput"/> nhưng không chờ đòn quái diễn xong. Kỹ năng chờ hai người về chỗ rồi mới
+        /// đánh (<c>StartCast</c>), bình chỉ rải lên thanh, nên không chồng lên quái chém; nút không tắt bật theo mỗi đòn.
+        /// </summary>
+        public bool AcceptsAction => State == BattleState.Input && Side == 0 && !Ended && !_turnLost && !Watching && !MobResultWaiting && _pendingMob == null;
 
         /// <summary>
         /// Trận tính giờ: có đòn quái chờ diễn hay đang diễn. Không nhận nước mới tới khi quái chém xong và về chỗ, để nước của mình không
@@ -242,9 +251,8 @@ namespace Games.Core.Battle.Rules
         {
             if (r.End)
             {
-                // docs/app/battle-screen.md#thanh-thời-gian-bạch-hổ: đòn hết trận cũng đặt lại thanh thời gian (w69 đặt lại trước khi xét kiểu
-                // gói); đồng hồ số giữ nguyên tới lúc dừng.
-                _clock.MarkEndBlow(r.ArrivedTick);
+                // docs/app/battle-screen.md#thanh-thời-gian-bạch-hổ: đòn hết trận cũng đặt lại thanh thời gian lúc quái chém (w69 đặt lại trước
+                // khi xét kiểu gói, ShowBlow); đồng hồ số giữ nguyên tới lúc dừng.
                 _queue.Abort = r;
                 if (Awaiting && _active == null) DropRequest();
                 return;
@@ -306,7 +314,7 @@ namespace Games.Core.Battle.Rules
 
         public bool TryCast(int skill)
         {
-            if (!AcceptsInput) return false;
+            if (!AcceptsAction) return false;
             _auto.Delay = 0;
             CancelAutoSwap();
             // docs/app/battle-screen.md#gửi-không-được-hay-không-có-trả-lời: không gửi được thì giữ lượt; tự đánh không thử lại kỹ năng,
@@ -325,7 +333,7 @@ namespace Games.Core.Battle.Rules
 
         public bool TryItem(int slot)
         {
-            if (!AcceptsInput) return false;
+            if (!AcceptsAction) return false;
             _auto.Delay = 0;
             CancelAutoSwap();
             if (!_stage.SendItem(slot))
@@ -454,9 +462,16 @@ namespace Games.Core.Battle.Rules
             }
             if (_queue.BlowShows == 0) return false;
             if (Awaiting || _active != null || !FightersReady()) return true;
-            _stage.ShowBlow(_queue.TakeShow()!);
+            ShowBlow(_queue.TakeShow()!);
             _blowShowing = true;
             return true;
+        }
+
+        /// <summary>Quái chém: diễn đòn, thanh thời gian về 0 từ lúc này (<see cref="TurnClock.MarkSwing"/>).</summary>
+        void ShowBlow(MoveResult blow)
+        {
+            _clock.MarkSwing(Now, blow.End);
+            _stage.ShowBlow(blow);
         }
 
         /// <summary>
@@ -558,7 +573,7 @@ namespace Games.Core.Battle.Rules
             if (!Watching) _auto.Observe(r, r.Skill > 0 ? null : _settled, _start.Side(r.Side), r.Side);
             _settled = null;
             _stage.ApplyUnits(r);
-            if (r.Blow) _stage.ShowBlow(r);
+            if (r.Blow) ShowBlow(r);
             if (!r.End)
                 while (_queue.TakeHeldBlow() is MoveResult blow) OnBlow(blow);
             CheckCrc(r);

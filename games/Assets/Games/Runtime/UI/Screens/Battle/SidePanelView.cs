@@ -90,7 +90,7 @@ namespace Games.UI.Screens
             _hpBar.Start(0, f.Hp, f.HpMax);
             _manaBar.Start(0, f.Mana, f.ManaMax);
             _powerBar.Start(0, f.Power, f.PowerMax);
-            Remember(f);
+            Remember(f, f.Hp);
             Move(x, y);
             Present();
         }
@@ -242,19 +242,21 @@ namespace Games.UI.Screens
 
         static GemTarget Target((int x, int y, int w, int h) r) => GemTarget.Bar(r.x, r.y, r.w, r.h);
 
-        public void Set(Fighter f, bool instant = false)
+        /// <param name="unseenHp">máu đã đổi trong dữ liệu mà chưa diễn (đòn quái theo giờ chờ chém): thanh chưa tính phần này.</param>
+        public void Set(Fighter f, bool instant = false, int unseenHp = 0)
         {
+            int hp = Mathf.Clamp(f.Hp - unseenHp, 0, f.HpMax);
             _level.text = f.Level.ToString();
-            _hpBar.Start(instant ? f.Hp : _hpNow, f.Hp, f.HpMax);
+            _hpBar.Start(instant ? hp : _hpNow, hp, f.HpMax);
             _manaBar.Start(instant ? f.Mana : _manaNow, f.Mana, f.ManaMax);
             _powerBar.Start(instant ? f.Power : _powerNow, f.Power, f.PowerMax);
-            Remember(f);
+            Remember(f, hp);
             Present();
         }
 
-        void Remember(Fighter f)
+        void Remember(Fighter f, int hp)
         {
-            _hpNow = f.Hp;
+            _hpNow = hp;
             _manaNow = f.Mana;
             _powerNow = f.Power;
             _hpMax = f.HpMax;

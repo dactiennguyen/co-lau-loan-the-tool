@@ -51,14 +51,31 @@ namespace Games.Tests
         }
 
         [Test]
-        public void The_end_blow_restarts_only_the_time_bar()
+        public void The_end_blow_restarts_only_the_time_bar_when_the_mob_swings()
         {
             var c = new TurnClock(30000, timed: true);
             c.StartAt(10);
             Assert.AreEqual(10 * Tick, c.BlowElapsedMs(20));
-            c.MarkEndBlow(18);
+            c.MarkSwing(18, end: true);
             Assert.AreEqual(2 * Tick, c.BlowElapsedMs(20));
+            Assert.AreEqual(30000, c.BlowBarMs, "đòn hết trận giữ độ dài cũ");
             Assert.AreEqual(10 * Tick, c.ElapsedMs(20), "đồng hồ số giữ nguyên");
+        }
+
+        // Đòn tới ở tick 100 mà quái chờ nước của mình diễn xong, chém ở tick 150: thanh vẫn đầy tới lúc chém, rồi về 0 và đầy đúng lúc
+        // đòn kế tới (tick 100 + 27 s).
+        [Test]
+        public void The_time_bar_restarts_when_the_mob_swings_and_fills_at_the_next_blow()
+        {
+            var c = new TurnClock(30000, timed: true);
+            c.StartAt(0);
+            c.Restart(100, 27000);
+            Assert.AreEqual(140 * Tick, c.BlowElapsedMs(140), "chưa chém: thanh còn đoạn cũ");
+            Assert.AreEqual(30000, c.BlowBarMs);
+            c.MarkSwing(150, end: false);
+            Assert.AreEqual(0, c.BlowElapsedMs(150));
+            Assert.AreEqual(27000 - 50 * Tick, c.BlowBarMs, "đầy đúng lúc đòn kế tới");
+            Assert.AreEqual(c.RemainingMs(170), c.BlowBarMs - c.BlowElapsedMs(170));
         }
 
         [Test]
