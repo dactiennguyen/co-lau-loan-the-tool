@@ -6,6 +6,8 @@ namespace Games.Core.Items
     public static class ItemActionSpec
     {
         public const int MaxEquipType = 9, TitleType = 7, OpenType = 29;
+        /// <summary>Loại món dùng cộng dồn được (Tăng Kinh Nghiệm, Bùa Tự Động, Ẩn Binh Phù, Bình Kinh Nghiệm): Sử dụng hỏi số món.</summary>
+        public const int BoostType = 23;
 
         public static string Use => L.T("item.action.use");
         public static string Equip => L.T("item.action.equip");

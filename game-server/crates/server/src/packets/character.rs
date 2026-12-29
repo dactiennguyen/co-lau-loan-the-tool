@@ -380,6 +380,13 @@ pub mod client {
         vec![slot]
     }
 
+    /// UseMany: `u8 ô túi, u16 số món`.
+    pub fn use_many(slot: u8, count: u16) -> Vec<u8> {
+        let mut b = vec![slot];
+        b.extend_from_slice(&count.to_be_bytes());
+        b
+    }
+
     /// Repair: `u8 nơi (0 đang mặc, 1 túi), u8 ô`.
     pub fn repair(place: u8, slot: u8) -> Vec<u8> {
         vec![place, slot]

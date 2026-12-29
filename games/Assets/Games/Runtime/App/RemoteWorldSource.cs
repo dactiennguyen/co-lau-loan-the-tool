@@ -354,6 +354,8 @@ namespace Games
         }
 
         public string Use(HudState s, int slot) => Sent(_ch.UseItem(slot));
+        public string UseMany(HudState s, int slot, int count) => Sent(_ch.UseMany(slot, count));
+        public bool CanUseMany => _ch.CanUseMany;
 
         public string Drop(HudState s, int slot) => Sent(_ch.Drop(slot));
 

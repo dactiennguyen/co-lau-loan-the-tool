@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Games.Core.Items;
 using Games.Core.Net;
+using Games.Core.Smith;
 
 namespace Games.Core.Character
 {
@@ -64,6 +65,7 @@ namespace Games.Core.Character
                 Costume = CharacterMessages.Costume(f.Payload);
                 Changed?.Invoke();
             });
+            r.On(Opcodes.S2C.SmithFeatures, f => CanUseMany = (SmithMessages.Features(f.Payload) & SmithMessages.FeatureUseMany) != 0);
             r.On(Opcodes.S2C.StatsHidden, f =>
             {
                 // Gói của người đang xem (trước PlayerInfo) cũng tới đây: chỉ lấy gói của mình, server gửi SelfId trước.
@@ -146,6 +148,7 @@ namespace Games.Core.Character
             Arrived = false;
             Costume = null;
             StatsHidden = null;
+            CanUseMany = false;
             Effects = Array.Empty<EffectRow>();
             Skills = null;
             Titles = null;
@@ -172,6 +175,11 @@ namespace Games.Core.Character
         public bool Equip(int bagSlot) => _send(Opcodes.C2S.Equip, CharacterMessages.Equip(bagSlot));
         public bool Unequip(int equipSlot) => _send(Opcodes.C2S.Unequip, CharacterMessages.Unequip(equipSlot));
         public bool UseItem(int bagSlot) => _send(Opcodes.C2S.UseItem, CharacterMessages.UseItem(bagSlot));
+        /// <summary>Server nhận UseMany (cờ <see cref="SmithMessages.FeatureUseMany"/> lúc vào thế giới); false thì Sử dụng dùng từng cái.</summary>
+        public bool CanUseMany { get; private set; }
+
+        /// <summary>Dùng nhiều; không gửi khi server chưa báo <see cref="CanUseMany"/> (server cũ đóng kết nối khi gặp gói lạ).</summary>
+        public bool UseMany(int bagSlot, int count) => CanUseMany && _send(Opcodes.C2S.UseMany, CharacterMessages.UseMany(bagSlot, count));
         public bool Drop(int bagSlot) => _send(Opcodes.C2S.DropItem, CharacterMessages.DropItem(bagSlot));
         public bool Sort() => _send(Opcodes.C2S.SortBag, Array.Empty<byte>());
         public bool AddPoints(int stat, int amount) => _send(Opcodes.C2S.AddPoints, CharacterMessages.AddPoints(stat, amount));

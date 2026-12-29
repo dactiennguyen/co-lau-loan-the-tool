@@ -96,7 +96,7 @@ Không có trong game gốc. Chủ game chọn 29/12 (`smith::auto_stones`, `cra
   - món không nâng được (lỗi như khi hỏi giá Nâng cấp);
   - túi không có đá: "Hành trang không có đá để nâng cấp".
 - Gói mới, không tăng giao thức. Server cũ cắt kết nối khi gặp mã c2s lạ, nên lúc vào game server gửi s2c
-  SmithFeatures (`u8 cờ`, bit 0 = có Tự chọn đá). App chỉ hiện nút "Tự chọn đá" sau khi nhận cờ này.
+  SmithFeatures (`u8 cờ`, bit 0 = có Tự chọn đá, bit 1 = nhận c2s UseMany: [items.md](items.md#dùng-nhiều)). App chỉ hiện nút "Tự chọn đá" sau khi nhận cờ này.
 
 **Đặt lại sau mỗi lần (app).** Sau mỗi lần Nâng cấp (thành công hay thất bại), app đặt lại đúng số đá cùng loại và bùa
 của lần trước, rồi hỏi giá mới. Dòng báo giá hiện dưới dòng kết quả.

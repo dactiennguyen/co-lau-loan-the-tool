@@ -17,6 +17,10 @@ pub enum InventoryError {
     BattleOnly {
         item: String,
     },
+    /// Dùng nhiều (c2s UseMany) món không cộng dồn được (túi vải, tẩy điểm, bình máu...).
+    OneAtATime {
+        item: String,
+    },
     NoPointsSpent,
     NoSkillsLearned,
     NoEquipSlot,
@@ -113,6 +117,7 @@ impl Msg for InventoryError {
             Self::HpFull => "inventory.hp_full",
             Self::ExpFull => "inventory.exp_full",
             Self::BattleOnly { .. } => "inventory.battle_only",
+            Self::OneAtATime { .. } => "inventory.one_at_a_time",
             Self::NoPointsSpent => "inventory.no_points_spent",
             Self::NoSkillsLearned => "inventory.no_skills_learned",
             Self::NoEquipSlot => "inventory.no_equip_slot",
@@ -152,6 +157,7 @@ impl Msg for InventoryError {
         match self {
             Self::NotUsable { item }
             | Self::BattleOnly { item }
+            | Self::OneAtATime { item }
             | Self::NoDurability { item }
             | Self::NotWearable { item }
             | Self::FemaleOnly { item }
@@ -239,6 +245,29 @@ pub enum InventoryNotice {
         days: u64,
         hours: u64,
     },
+    /// Bốn câu trên khi dùng nhiều một lần (`inventory::use_many`): `count` món.
+    AutoTimeMany {
+        item: String,
+        count: u16,
+        left: String,
+    },
+    ExpGainedMany {
+        item: String,
+        count: u16,
+        exp: String,
+    },
+    ExpX2Many {
+        item: String,
+        count: u16,
+        hours: u64,
+        minutes: u64,
+    },
+    ExpLockedMany {
+        item: String,
+        count: u16,
+        days: u64,
+        hours: u64,
+    },
     /// Gỡ sớm khoá EXP (`inventory::end_exp_lock`).
     ExpUnlocked,
     /// Dùng thẻ danh hiệu (`titles::grant`): danh hiệu vào Sổ danh hiệu và được đeo, số ngày còn lại
@@ -319,6 +348,10 @@ impl Msg for InventoryNotice {
             Self::ExpGained { .. } => "inventory.exp_gained",
             Self::ExpX2 { .. } => "inventory.exp_x2",
             Self::ExpLocked { .. } => "inventory.exp_locked",
+            Self::AutoTimeMany { .. } => "inventory.auto_time_many",
+            Self::ExpGainedMany { .. } => "inventory.exp_gained_many",
+            Self::ExpX2Many { .. } => "inventory.exp_x2_many",
+            Self::ExpLockedMany { .. } => "inventory.exp_locked_many",
             Self::ExpUnlocked => "inventory.exp_unlocked",
             Self::TitleWorn { .. } => "inventory.title_worn",
             Self::TitleSwitched { .. } => "inventory.title_switched",
@@ -370,6 +403,38 @@ impl Msg for InventoryNotice {
                 ("item", item.clone()),
                 ("hours", hours.to_string()),
                 ("minutes", format!("{minutes:02}")),
+            ],
+            Self::AutoTimeMany { item, count, left } => vec![
+                ("item", item.clone()),
+                ("count", count.to_string()),
+                ("left", left.clone()),
+            ],
+            Self::ExpGainedMany { item, count, exp } => vec![
+                ("item", item.clone()),
+                ("count", count.to_string()),
+                ("exp", exp.clone()),
+            ],
+            Self::ExpX2Many {
+                item,
+                count,
+                hours,
+                minutes,
+            } => vec![
+                ("item", item.clone()),
+                ("count", count.to_string()),
+                ("hours", hours.to_string()),
+                ("minutes", format!("{minutes:02}")),
+            ],
+            Self::ExpLockedMany {
+                item,
+                count,
+                days,
+                hours,
+            } => vec![
+                ("item", item.clone()),
+                ("count", count.to_string()),
+                ("days", days.to_string()),
+                ("hours", hours.to_string()),
             ],
             Self::TitleWorn { item, title, days } => vec![
                 ("item", item.clone()),

@@ -74,6 +74,8 @@ namespace Games.Core.Net
             /// <summary>Ẩn Chỉ Số (như <c>c2s/7 u8 3; u8 ẩn</c> của game gốc 1.2.1): <c>u8 ẩn</c>. Chỉ gửi sau khi nhận S2C
             /// <see cref="S2C.StatsHidden"/> trong phiên này: server cũ đóng kết nối khi gặp gói lạ.</summary>
             public const int HideStats = 31;
+            /// <summary>Dùng nhiều món cộng dồn được một lần: <c>u8 ô túi, u16 số món</c> (game-server/docs/rules/items.md#dùng-nhiều).</summary>
+            public const int UseMany = 32;
             public const int Repair = 40;
             public const int DropItem = 41;
             public const int SortBag = 42;

@@ -269,6 +269,17 @@ namespace Games.Dev
             return msg;
         }
 
+        /// <summary>Offline: trừ <paramref name="count"/> món của chồng (tối đa cả chồng), báo như server "Đã dùng N Tên món".</summary>
+        public static string UseMany(HudState s, int slot, int count)
+        {
+            ItemStack it = slot >= 0 && slot < s.Items.Bag.Count ? s.Items.Bag[slot] : null;
+            if (it == null) return "";
+            int n = Math.Max(1, Math.Min(count, it.Quantity));
+            it.Quantity -= n;
+            if (it.Quantity <= 0) s.Items.Bag[slot] = null;
+            return "Đã dùng " + n + " " + Cat.Name(it.ItemId);
+        }
+
         public static string Drop(HudState s, int slot)
         {
             ItemStack it = slot >= 0 && slot < s.Items.Bag.Count ? s.Items.Bag[slot] : null;

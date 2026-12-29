@@ -43,6 +43,10 @@ namespace Games
         /// <summary>Trả lời của <see cref="AskBonus"/>.</summary>
         event Action<GearBonusRow> BonusArrived;
         string Use(HudState s, int slot);
+        /// <summary>Dùng <paramref name="count"/> món của chồng ở ô <paramref name="slot"/> một lần (<see cref="ItemSlotRules.UsesMany"/>).</summary>
+        string UseMany(HudState s, int slot, int count);
+        /// <summary>Server nhận <see cref="UseMany"/>; false thì Sử dụng dùng từng cái như cũ.</summary>
+        bool CanUseMany { get; }
         string Drop(HudState s, int slot);
         void Sort(HudState s);
         string ClaimMail(HudState s, MailState.Mail m);

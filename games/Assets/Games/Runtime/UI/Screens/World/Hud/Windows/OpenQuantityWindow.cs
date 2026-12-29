@@ -9,7 +9,7 @@ using static Games.UI.Screens.HudChrome;
 namespace Games.UI.Screens
 {
     /// <summary>
-    /// Hộp chọn số món khi mở trứng, rương có từ 2 món trở lên (luật bản làm lại, game gốc chỉ đập từng quả;
+    /// Hộp chọn số món khi mở trứng, rương có từ 2 món trở lên (và khi Sử dụng nhiều món cộng dồn được, <see cref="Use"/>) (luật bản làm lại, game gốc chỉ đập từng quả;
     /// game-server/docs/rules/open.md#mở-nhiều): câu hỏi, − số + và "Mở hết", dòng phí theo số đã chọn, "Mở" / "Hủy". Dựng như hộp
     /// "Chọn nhiều" của Pháp sư, căn giữa sân khấu nên dùng được cả màn dọc (rộng hộp nhỏ hơn 500).
     /// </summary>
@@ -37,7 +37,18 @@ namespace Games.UI.Screens
         /// <param name="max">Số "Mở hết" (<see cref="OpenBatch.Max"/>), ≥ 1.</param>
         /// <param name="fee">Phí mỗi món theo mã của client, −1 khi món không có trong bảng phí.</param>
         /// <param name="open">Gửi mở với số đã chọn.</param>
-        public void Open(string item, int have, int max, int fee, int currency, Action<int> open)
+        public void Open(string item, int have, int max, int fee, int currency, Action<int> open) =>
+            Show(OpenBatch.Ask(item, have), OpenBatch.All, ItemActionSpec.Open, max, v => OpenBatch.FeeLine(fee, currency, v), open);
+
+        /// <summary>
+        /// Hộp chọn số món khi Sử dụng nhiều (<see cref="ItemSlotRules.UsesMany"/>, game-server/docs/rules/items.md#dùng-nhiều): như hộp
+        /// mở nhiều, "Dùng hết" là cả chồng, không có dòng phí.
+        /// </summary>
+        /// <param name="have">Số món của chồng đang chọn (≥ 2).</param>
+        public void Use(string item, int have, Action<int> use) =>
+            Show(ItemSlotRules.UseManyAsk(item, have), ItemSlotRules.UseManyAll, ItemActionSpec.Use, have, _ => "", use);
+
+        void Show(string ask, string allLabel, string okLabel, int max, Func<int, string> line, Action<int> go)
         {
             Close();
             if (CurrentRoot == null) return;
@@ -51,7 +62,7 @@ namespace Games.UI.Screens
             Image frame = UiKit.Nine(block.transform, "Box", DialogSpec.Notice.Frame, border, border, border, border, x, y, Geo.W, Geo.H, Edge.C);
             frame.raycastTarget = true;
             Transform fr = frame.transform;
-            UiKit.Txt(fr, "Label", OpenBatch.Ask(item, have), TextStyle.Body(Geo.Font, Color.black, TextAnchor.MiddleCenter).Wrapped(), 0, Geo.LabelTop, Geo.W, Geo.LabelH);
+            UiKit.Txt(fr, "Label", ask, TextStyle.Body(Geo.Font, Color.black, TextAnchor.MiddleCenter).Wrapped(), 0, Geo.LabelTop, Geo.W, Geo.LabelH);
 
             float rowW = Geo.StepW + Geo.Gap + Geo.FieldW + Geo.Gap + Geo.StepW + Geo.AllGap + Geo.AllW;
             float fx = (Geo.W - rowW) / 2 + Geo.StepW + Geo.Gap;
@@ -60,7 +71,7 @@ namespace Games.UI.Screens
             field.text = "1";
             Button minus = Btn(fr, "-", true, fx - Geo.Gap - Geo.StepW, Geo.RowTop, Geo.StepW, Geo.RowH, null);
             Button plus = Btn(fr, "+", true, fx + Geo.FieldW + Geo.Gap, Geo.RowTop, Geo.StepW, Geo.RowH, null);
-            Button all = Btn(fr, OpenBatch.All, true, fx + Geo.FieldW + Geo.Gap + Geo.StepW + Geo.AllGap, Geo.RowTop, Geo.AllW, Geo.RowH, null);
+            Button all = Btn(fr, allLabel, true, fx + Geo.FieldW + Geo.Gap + Geo.StepW + Geo.AllGap, Geo.RowTop, Geo.AllW, Geo.RowH, null);
             Text feeLine = UiKit.Txt(fr, "Fee", "", TextStyle.Body(Geo.Font, Color.black, TextAnchor.MiddleCenter), 0, Geo.FeeTop, Geo.W, Geo.FeeH);
 
             int Value() => OpenBatch.Parse(field.text, max);
@@ -69,7 +80,7 @@ namespace Games.UI.Screens
                 int v = Value();
                 minus.interactable = v > 1;
                 plus.interactable = v < max;
-                feeLine.text = OpenBatch.FeeLine(fee, currency, v);
+                feeLine.text = line(v);
             }
             minus.onClick.AddListener(() => { field.text = Math.Max(1, Value() - 1).ToString(); Sync(); });
             plus.onClick.AddListener(() => { field.text = Math.Min(max, Value() + 1).ToString(); Sync(); });
@@ -79,11 +90,11 @@ namespace Games.UI.Screens
             Sync();
 
             float bx = (Geo.W - 2 * Geo.ButtonW - Geo.ButtonGap) / 2;
-            Button ok = Btn(fr, ItemActionSpec.Open, true, bx, Geo.ButtonTop, Geo.ButtonW, Geo.ButtonH, () =>
+            Button ok = Btn(fr, okLabel, true, bx, Geo.ButtonTop, Geo.ButtonW, Geo.ButtonH, () =>
             {
                 int v = Value();
                 Close();
-                open?.Invoke(v);
+                go?.Invoke(v);
             });
             UiKit.EnterSubmits(field, ok);
             Btn(fr, ItemActionSpec.ConfirmNo, false, bx + Geo.ButtonW + Geo.ButtonGap, Geo.ButtonTop, Geo.ButtonW, Geo.ButtonH, Close);

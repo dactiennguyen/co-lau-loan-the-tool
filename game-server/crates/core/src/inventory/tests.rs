@@ -1007,3 +1007,131 @@ fn the_aura_ignores_the_costume() {
     assert_eq!(items::aura(&cat, &with), 4);
     assert_eq!(items::look(&cat, &with).clothing, 140700);
 }
+
+#[test]
+fn use_many_multiplies_the_effect_and_takes_that_many() {
+    let cat = Catalog::measured();
+    let mut p = player(&cat);
+    items::add(
+        &cat,
+        &mut p.bag,
+        items::BAG_CAPACITY,
+        &[(7, 5), (919, 3), (47, 4)],
+    );
+    let slot = |p: &Player, id: u32| p.bag.iter().find(|b| b.item_id == id).unwrap().slot;
+    let t0 = 1_795_297_931_886;
+
+    // 3 Tăng Kinh Nghiệm: 72 giờ x2, một thông báo, còn 2 món.
+    let mut out = Outcome::default();
+    let at = slot(&p, 7);
+    use_many(&cat, &mut p, at, 3, t0, &mut out).unwrap();
+    assert_eq!(exp_x2_left(&p.character, t0), 3 * 24 * HOUR_MS);
+    assert_eq!(
+        out.notices,
+        [Notice::from(N::ExpX2Many {
+            item: "Tăng Kinh Nghiệm".into(),
+            count: 3,
+            hours: 72,
+            minutes: 0
+        })]
+    );
+    assert!(out.effects_changed && out.bag_changed && out.character_changed);
+    assert_eq!(items::count(&p.bag, 7), 2);
+
+    // Xin nhiều hơn chồng: dùng hết chồng.
+    let mut out = Outcome::default();
+    let at = slot(&p, 7);
+    use_many(&cat, &mut p, at, 99, t0, &mut out).unwrap();
+    assert_eq!(exp_x2_left(&p.character, t0), 5 * 24 * HOUR_MS);
+    assert_eq!(items::count(&p.bag, 7), 0);
+
+    // Bình Kinh Nghiệm: EXP nhân số bình, tên ghi số bình.
+    let small = cat.item(919).unwrap().use_effect.as_ref().unwrap().exp;
+    let mut want = p.character.clone();
+    crate::characters::gain_exp(&mut want, small * 2, &cat);
+    let mut out = Outcome::default();
+    let at = slot(&p, 919);
+    use_many(&cat, &mut p, at, 2, t0, &mut out).unwrap();
+    assert_eq!((p.character.level, p.character.exp), (want.level, want.exp));
+    assert_eq!(
+        out.notices[0],
+        Notice::from(N::ExpGainedMany {
+            item: "Bình Kinh Nghiệm Nhỏ".into(),
+            count: 2,
+            exp: crate::wallet::amount_text(small * 2),
+        })
+    );
+    assert_eq!(items::count(&p.bag, 919), 1);
+
+    // Món không cộng dồn: xin 2 thì từ chối, giữ nguyên món.
+    let mut out = Outcome::default();
+    let at = slot(&p, 47);
+    assert_eq!(
+        use_many(&cat, &mut p, at, 2, t0, &mut out).unwrap_err(),
+        GameError::from(E::OneAtATime {
+            item: "Tẩy Tủy Đan".into()
+        })
+    );
+    assert_eq!(items::count(&p.bag, 47), 4);
+    assert!(out.notices.is_empty());
+}
+
+#[test]
+fn use_many_potions_stop_when_the_last_bar_is_full() {
+    let cat = Catalog::measured();
+    let mut p = player(&cat);
+    let max = cat.max_level();
+    let (cap, small) = (
+        cat.exp_to_next(max),
+        cat.item(919).unwrap().use_effect.as_ref().unwrap().exp,
+    );
+    p.character.level = max;
+    // Còn chỗ cho 2 bình rưỡi: lấy 3 bình, giữ phần còn lại như bấm từng bình rồi bị ExpFull.
+    p.character.exp = cap - small * 5 / 2;
+    items::add(&cat, &mut p.bag, items::BAG_CAPACITY, &[(919, 10)]);
+    let at = p.bag.iter().find(|b| b.item_id == 919).unwrap().slot;
+    let mut out = Outcome::default();
+    use_many(&cat, &mut p, at, 10, 0, &mut out).unwrap();
+    assert_eq!(p.character.exp, cap);
+    assert_eq!(items::count(&p.bag, 919), 7);
+    assert_eq!(
+        out.notices,
+        [Notice::from(N::ExpGainedMany {
+            item: "Bình Kinh Nghiệm Nhỏ".into(),
+            count: 3,
+            exp: crate::wallet::amount_text(small * 5 / 2),
+        })]
+    );
+    assert_eq!(
+        use_many(&cat, &mut p, at, 10, 0, &mut Outcome::default()).unwrap_err(),
+        GameError::from(E::ExpFull)
+    );
+    assert_eq!(items::count(&p.bag, 919), 7);
+}
+
+#[test]
+fn use_many_of_an_unusable_item_says_not_usable() {
+    let cat = Catalog::measured();
+    let mut p = player(&cat);
+    // Một món xếp chồng không có hiệu ứng dùng (đá, nguyên liệu, Bùa Tự Động 8 giờ ở world.toml).
+    let id = cat
+        .items
+        .iter()
+        .find(|d| {
+            d.use_effect.is_none() && crate::titles::card(&cat, d.id).is_none() && {
+                let mut bag = Vec::new();
+                items::add(&cat, &mut bag, items::BAG_CAPACITY, &[(d.id, 3)]) && bag.len() == 1
+            }
+        })
+        .unwrap()
+        .id;
+    items::add(&cat, &mut p.bag, items::BAG_CAPACITY, &[(id, 3)]);
+    let at = p.bag.iter().find(|b| b.item_id == id).unwrap().slot;
+    assert_eq!(
+        use_many(&cat, &mut p, at, 2, 0, &mut Outcome::default()).unwrap_err(),
+        GameError::from(E::NotUsable {
+            item: cat.item(id).unwrap().name.clone()
+        })
+    );
+    assert_eq!(items::count(&p.bag, id), 3);
+}

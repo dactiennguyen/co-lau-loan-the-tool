@@ -469,6 +469,12 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
         ),
         (
             "c2s",
+            "UseMany",
+            c2s::USE_MANY,
+            character_client::use_many(5, 300),
+        ),
+        (
+            "c2s",
             "AddPoints",
             c2s::ADD_POINTS,
             character_client::add_points(2, 7),

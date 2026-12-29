@@ -275,9 +275,8 @@ namespace Games.UI.Screens
         /// <summary>Dòng đang chọn của cửa hàng đang mở, −1 khi chưa chọn.</summary>
         internal int ShopPicked => _shop.Picked;
         public void Smith(SmithMode mode, ISmithService service) => _smith.Open(mode, service);
-        /// <summary>Hộp chọn số món khi mở nhiều trứng, rương (<see cref="OpenQuantityWindow.Open"/>).</summary>
-        internal void OpenQuantity(string item, int have, int max, int fee, int currency, Action<int> open) =>
-            _openQuantity.Open(item, have, max, fee, currency, open);
+        /// <summary>Hộp chọn số món: mở nhiều trứng, rương (<see cref="OpenQuantityWindow.Open"/>) và Sử dụng nhiều (<see cref="OpenQuantityWindow.Use"/>).</summary>
+        internal OpenQuantityWindow Quantity => _openQuantity;
         /// <summary>Menu chọn loại đồ của hộp ở ô túi <paramref name="slot"/> (<see cref="ChooseGearWindow.Open"/>).</summary>
         internal void ChooseGear(int slot) => _chooseGear.Open(slot);
 

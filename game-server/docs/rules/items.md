@@ -377,6 +377,26 @@ lấy 10000 + mã game. Lái Buôn bán chúng ở Dược phẩm. Số đo ở
 | Tăng Kinh Nghiệm | `use = { exp_hours = 24 }` | x2 EXP 24 giờ, trôi cả lúc offline (`s2c/84`: 86.400.000 ms); dùng thêm khi còn hiệu lực thì **cộng dồn**: monoko dùng lúc còn 8 giờ 23 phút thì thành 32 giờ 23 phút |
 | Búa Sửa Chữa | `repair = true` | Mỗi món tốn số búa riêng (`equip.hammers`, mục [Độ bền](#độ-bền)); món 1 búa: 1 búa sửa về đầy (0/60 → 60/60; 1.995/1.999 lần "Đã sửa" của app, trận sau độ bền 60), không tốn Xu |
 
+<a id="dùng-nhiều"></a>
+
+### Dùng nhiều
+
+Bản làm lại, không có ở game gốc (chủ game 29/12: dùng x2 phải bấm từng cái). Gói c2s UseMany 32: `u8 ô túi, u16 số món`.
+
+- Chỉ món cộng dồn được: `exp`, `exp_hours`, `exp_lock_days`, `auto_minutes` (`UseEffect::repeatable`). Server áp hiệu ứng
+  một lần với lượng nhân N (x2 EXP thêm N × 24 giờ, Bình Kinh Nghiệm cộng N × EXP), trừ N món của chồng ở ô đó, gửi **một**
+  thông báo với tên "N Tên món" ("Đã dùng 3 Tăng Kinh Nghiệm: x2 EXP còn 72 giờ 0 phút").
+- Xin nhiều hơn chồng thì dùng hết chồng (không lấy sang chồng khác). Túi vải, tẩy điểm, tẩy kỹ năng, bình máu, nội lực:
+  xin hơn 1 thì từ chối "… chỉ dùng được từng cái một" (Notice + Refused), không mất món. Số 0 là sai bố cục.
+- Món không dùng được (không có `use`, ví dụ Bùa Tự Động 8 giờ, 24 giờ) báo "… không dùng được" như UseItem.
+- Chỉ ngoài trận (router chặn trong trận như OpenItem). Bình Kinh Nghiệm: chỉ lấy đủ số bình để đầy thanh EXP cấp tối đa
+  (bình cuối có thể dư một phần), số còn lại giữ trong túi như bấm từng bình rồi bị từ chối (ExpFull); thông báo ghi
+  số bình đã lấy và số EXP thật sự nhận.
+- Thông báo là các biến thể `AutoTimeMany`, `ExpGainedMany`, `ExpX2Many`, `ExpLockedMany` (khoá `inventory.*_many`, thêm `count`).
+- App: món loại 23 (Tăng Kinh Nghiệm, Bùa Tự Động, Ẩn Binh Phù, Bình Kinh Nghiệm) có từ 2 cái trong chồng thì nút Sử dụng mở
+  hộp chọn số (−, +, "Dùng hết"); 1 cái thì gửi UseItem như cũ. Server cũ không biết mã 32 sẽ cắt kết nối, nên app chỉ làm vậy khi
+  gói cờ SmithFeatures (s2c 117, lúc vào thế giới) có bit 1; không có thì Sử dụng vẫn dùng từng cái.
+
 <a id="bình-kinh-nghiệm"></a>
 
 ## Bình Kinh Nghiệm

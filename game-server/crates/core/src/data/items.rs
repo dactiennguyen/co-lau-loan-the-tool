@@ -123,6 +123,17 @@ impl UseEffect {
         .count()
     }
 
+    /// Dùng N món một lần cộng dồn được (c2s UseMany): EXP, x2 EXP, khoá EXP, giờ tự động. Túi vải, tẩy điểm, tẩy kỹ năng và
+    /// bình thì dùng từng cái (docs/rules/items.md#dùng-nhiều).
+    pub fn repeatable(&self) -> bool {
+        !self.heals()
+            && self.mp == 0
+            && (self.exp > 0
+                || self.exp_hours > 0
+                || self.exp_lock_days > 0
+                || self.auto_minutes > 0)
+    }
+
     pub fn heal(&self, max_hp: u32) -> u32 {
         let pct = (max_hp as u64 * self.hp_percent as u64 / 100) as u32;
         self.hp.saturating_add(pct)

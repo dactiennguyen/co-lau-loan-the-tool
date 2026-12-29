@@ -491,6 +491,12 @@ namespace Games.Core.Smith
         /// <summary>Cờ của SmithFeatures: server làm Tự chọn đá (C2S <see cref="Opcodes.C2S.SmithAutoStones"/>).</summary>
         public const int FeatureAutoStones = 1;
 
+        /// <summary>
+        /// Cờ của SmithFeatures: server nhận C2S <see cref="Opcodes.C2S.UseMany"/> (game-server/docs/rules/items.md#dùng-nhiều). Không phải
+        /// việc của Pháp sư, dùng chung gói cờ để biết server mới.
+        /// </summary>
+        public const int FeatureUseMany = 2;
+
         /// <summary>SmithFeatures (S2C 117, khi vào thế giới): <c>u8 cờ</c> các việc Pháp sư server làm thêm; server cũ không gửi.</summary>
         public static int Features(byte[] payload)
         {

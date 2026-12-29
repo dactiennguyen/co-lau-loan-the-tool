@@ -38,6 +38,9 @@ pub mod c2s {
     /// Ẩn Chỉ Số (ô đánh dấu ở tab Chỉ số của Bản thân, như `c2s/7 u8 3; u8 ẩn` của game gốc 1.2.1,
     /// `docs/rules/social.md#ẩn-chỉ-số`): `u8 ẩn (0, 1)`. Server lưu, trả StatsHidden. Dùng được trong trận.
     pub const HIDE_STATS: u16 = 31;
+    /// Dùng nhiều món một lần (bản làm lại, `docs/rules/items.md#dùng-nhiều`): `u8 ô túi, u16 số món`. Chỉ món cộng dồn được
+    /// (EXP, x2 EXP, khoá EXP, giờ tự động); ngoài trận. Trả như UseItem: một thông báo ghi "N Tên món", túi, hiệu ứng.
+    pub const USE_MANY: u16 = 32;
     /// Xin Bản đồ thế giới (như `c2s/11 "M99"`, `docs/rules/movement.md#bản-đồ-thế-giới`): rỗng. Trả WorldMap. Dùng được
     /// trong trận.
     pub const WORLD_MAP: u16 = 26;
@@ -394,7 +397,7 @@ pub mod s2c {
     /// Các viên server chọn cho Tự chọn đá (`docs/rules/smith.md#tự-chọn-đá`): `u8 ô món, u8 tỉ lệ, u8 đạt tỉ lệ cao nhất, u8 n,
     /// n × {u8 ô, u16 số viên}`. Gói mới, chỉ trả cho app đã gửi SmithAutoStones.
     pub const SMITH_AUTO_STONES: u16 = 116;
-    /// Việc Pháp sư server này làm thêm: `u8 cờ` (bit 0: Tự chọn đá). Gửi khi vào thế giới; client cũ bỏ qua, không tăng giao thức.
+    /// Việc Pháp sư server này làm thêm: `u8 cờ` (bit 0: Tự chọn đá; bit 1: nhận c2s UseMany). Gửi khi vào thế giới; client cũ bỏ qua, không tăng giao thức.
     pub const SMITH_FEATURES: u16 = 117;
     /// Phúc lợi (docs/rules/welfare.md).
     pub const WELFARE_INFO: u16 = 120;

@@ -138,3 +138,53 @@ async fn an_exp_lock_charm_is_used_and_stays_after_login() {
     let again = exchange(&mut r, &mut w, c2s::END_EFFECT, &client::end_effect(2)).await;
     assert!(all(&again, s2c::EFFECTS).is_empty() && all(&again, s2c::NOTICE).is_empty());
 }
+
+/// Dùng nhiều (`docs/rules/items.md#dùng-nhiều`): 2 Tăng Kinh Nghiệm một gói là 48 giờ x2, một thông báo, chồng còn 1.
+/// Món không cộng dồn (Tẩy Tủy Đan) xin 2 thì Notice + Refused, món giữ nguyên.
+#[tokio::test]
+async fn use_many_stacks_x2_hours_in_one_packet() {
+    let store = Arc::new(MemoryStore::default());
+    let addr = start(store.clone(), Catalog::builtin(), fixed_day, |s| s).await;
+    let (mut r, mut w) = new_player(addr, "dung_nhieu", "DungNhieu").await;
+    let id = store.character("dung_nhieu").await.unwrap().unwrap().id;
+    store
+        .update_player(
+            id,
+            Box::new(|p| {
+                p.bag.retain(|b| b.slot != 20 && b.slot != 21);
+                for (slot, item_id, qty) in [(20, 7, 3), (21, 47, 2)] {
+                    p.bag.push(game_core::model::BagItem {
+                        slot,
+                        item_id,
+                        qty,
+                        ..Default::default()
+                    });
+                }
+            }),
+        )
+        .await
+        .unwrap();
+    let got = exchange(&mut r, &mut w, c2s::USE_MANY, &client::use_many(20, 2)).await;
+    let notices = all(&got, s2c::NOTICE);
+    assert_eq!(notices.len(), 1, "một thông báo cho cả 2 món");
+    let text = client::notice(notices[0]).unwrap();
+    assert!(
+        text.contains("2 Tăng Kinh Nghiệm") && text.contains("48 giờ"),
+        "{text}"
+    );
+    let fx = client::effects(find(&got, s2c::EFFECTS)).unwrap();
+    let two_days = 48 * 3_600_000;
+    assert!(
+        fx.iter()
+            .any(|e| (two_days - 60_000..=two_days).contains(&e.2)),
+        "{fx:?}"
+    );
+    let slots = client::bag_slots(find(&got, s2c::BAG_SLOTS)).unwrap();
+    assert_eq!(slots, vec![(20, slots[0].1.clone())]);
+    assert_eq!(slots[0].1.as_ref().map(|b| b.qty), Some(1));
+
+    let got = exchange(&mut r, &mut w, c2s::USE_MANY, &client::use_many(21, 2)).await;
+    assert_eq!(opcodes(&got), [s2c::NOTICE, s2c::REFUSED]);
+    let bag = store.bag(id).await.unwrap();
+    assert_eq!(game_core::items::count(&bag, 47), 2);
+}

@@ -50,6 +50,7 @@ s2c Refused 254 006e
 c2s Equip 15 03
 c2s Unequip 16 00
 c2s UseItem 14 05
+c2s UseMany 32 05012c
 c2s AddPoints 17 020007
 c2s Repair 40 0103
 c2s DropItem 41 04
@@ -97,7 +98,7 @@ c2s SmithUpgrade 110 00010709020c00020f0001
 c2s SmithUpgrade(start) 110 010007ff010c0003
 c2s SmithAutoStones 126 0701
 s2c SmithAutoStones 116 074101020f00020c012c
-s2c SmithFeatures 117 01
+s2c SmithFeatures 117 03
 c2s SmithFuse 111 0102140004150001
 c2s SmithSplit 112 0007
 c2s SmithTransmute 113 0107081a

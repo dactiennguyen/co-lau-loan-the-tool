@@ -176,7 +176,7 @@ namespace Games.UI.Screens
                 int max = OpenBatch.Max(have, amount, currency, s.Money.Xu);
                 if ((check == ActionSpec.OpenFee.Enough || check == ActionSpec.OpenFee.Free) && max > 1)
                 {
-                    Host.OpenQuantity(d.name, have, max, amount, currency, SendOpenMany);
+                    Host.Quantity.Open(d.name, have, max, amount, currency, SendOpenMany);
                     return;
                 }
                 switch (check)
@@ -203,7 +203,10 @@ namespace Games.UI.Screens
                 switch (a)
                 {
                     case ItemAction.Use:
-                        Done(Hud.WorldSource?.Use(s, bagSlot));
+                        // Chồng món cộng dồn được (x2 EXP, Bình Kinh Nghiệm...) có từ 2 cái: hỏi số món, dùng một gói UseMany.
+                        if (Hud.WorldSource is IWorldDataSource src && src.CanUseMany && ItemSlotRules.UsesMany(d.type, it.Quantity))
+                            Host.Quantity.Use(d.name, it.Quantity, n => Done(n > 1 ? src.UseMany(s, bagSlot, n) : src.Use(s, bagSlot)));
+                        else Done(Hud.WorldSource?.Use(s, bagSlot));
                         break;
                     case ItemAction.Equip:
                         if (ItemSlotRules.BindAsk(d.name, !it.Locked) is string bind) Ask(bind, () => Done(Hud.WorldSource?.Equip(s, c, bagSlot)));

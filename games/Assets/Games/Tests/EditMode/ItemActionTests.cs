@@ -13,6 +13,22 @@ namespace Games.Tests
         static string Labels(int type, bool worn, bool repair) => string.Join(",", ItemSlotRules.Actions(type, worn, repair).ConvertAll(ItemSlotRules.Label));
 
         [Test]
+        public void Use_asks_how_many_only_for_boost_stacks_of_two_or_more()
+        {
+            // Tăng Kinh Nghiệm, Bùa Tự Động 1 giờ, Ẩn Binh Phù 7 ngày, Bình Kinh Nghiệm Nhỏ: cộng dồn được.
+            foreach (int id in new[] { 7, 727, 731, 919 })
+            {
+                int type = Catalog.Get(id).type;
+                Assert.IsTrue(ItemSlotRules.UsesMany(type, 2), "món " + id);
+                Assert.IsFalse(ItemSlotRules.UsesMany(type, 1), "món " + id + ": 1 cái thì dùng luôn");
+            }
+            // Hoàn Linh Dược, Túi vải cấp 1, Tẩy Tủy Đan: dùng từng cái.
+            foreach (int id in new[] { 0, 432, 47 })
+                Assert.IsFalse(ItemSlotRules.UsesMany(Catalog.Get(id).type, 50), "món " + id);
+            StringAssert.Contains("Tăng Kinh Nghiệm", ItemSlotRules.UseManyAsk("Tăng Kinh Nghiệm", 12));
+        }
+
+        [Test]
         public void Bag_buttons_follow_com_g_l_sqe_a()
         {
             foreach (int type in new[] { 0, 1, 2, 3, 4, 5, 6, 8, 9 })

@@ -16,7 +16,7 @@ namespace Games.EditorTools
         {
             "mock-world", "mock-world-male", "mock-self", "mock-self-fx", "mock-self-quality", "mock-item", "mock-item-epic", "mock-item-set", "mock-item-worn", "mock-item-phone", "mock-item-potion", "mock-equip", "mock-mail",
             "mock-bag-actions", "mock-item-ring", "mock-item-repair", "mock-item-title", "mock-item-stone", "mock-item-egg", "mock-item-pet-chest", "mock-item-worn-repair",
-            "mock-ask-bind", "mock-ask-open", "mock-ask-drop", "mock-ask-repair", "mock-open-many",
+            "mock-ask-bind", "mock-ask-open", "mock-ask-drop", "mock-ask-repair", "mock-open-many", "mock-use-many",
             "mock-self-stats", "mock-quests", "mock-titles", "mock-market", "mock-welfare", "mock-ranking", "mock-notice", "mock-notice-2", "mock-notice-long", "mock-friends-delete", "mock-toast", "mock-toast3", "mock-toast-tall", "mock-toast-repeat",
             "mock-market-sell", "mock-market-sell-empty", "mock-market-sell-info", "mock-market-raoban", "mock-market-raoban-one", "mock-self-add", "mock-mail-many", "mock-mail-sent", "mock-mail-send", "mock-mail-send-quantity", "mock-mail-send-empty",
             "mock-self-focus", "mock-self-focus-worn", "mock-market-detail", "mock-market-detail-mine", "mock-market-search", "mock-market-kim-only",
@@ -195,6 +195,7 @@ namespace Games.EditorTools
                 case "mock-ask-drop":
                 case "mock-ask-repair":
                 case "mock-open-many":
+                case "mock-use-many":
                 {
                     MockWorld.ActionRow(hud.State, app.Character.element);
                     // Một quả: câu hỏi "Đập 1 …" của game gốc; nhiều quả: hộp chọn số món của bản làm lại.
@@ -205,6 +206,9 @@ namespace Games.EditorTools
                             if (i != 4 && bag[i] != null && bag[i].ItemId == bag[4].ItemId) bag[i] = null;
                         bag[4].Quantity = 1;
                     }
+                    // 5 Tăng Kinh Nghiệm ở ô 4: Sử dụng hỏi số món (game-server/docs/rules/items.md#dùng-nhiều).
+                    if (name == "mock-use-many")
+                        hud.State.Items.Bag[4] = new Games.Core.Items.ItemStack { ItemId = 7, Quantity = 5 };
                     // Rương Thú Cưng (744) ở ô 4, Rương Thần Thú (745) ở ô 5 (project đặt 11/12).
                     if (name == "mock-item-pet-chest")
                     {
@@ -392,6 +396,7 @@ namespace Games.EditorTools
             "mock-ask-bind" => (6, "Trang bị"),
             "mock-ask-open" => (4, "Mở"),
             "mock-open-many" => (4, "Mở"),
+            "mock-use-many" => (4, "Sử dụng"),
             "mock-ask-drop" => (3, "Vứt bỏ"),
             _ => (1, "Sửa chữa"),
         };

@@ -274,6 +274,8 @@ namespace Games.Core.Character
         public static byte[] Equip(int bagSlot) => new PacketWriter().U8(bagSlot).ToArray();
         public static byte[] Unequip(int equipSlot) => new PacketWriter().U8(equipSlot).ToArray();
         public static byte[] UseItem(int bagSlot) => new PacketWriter().U8(bagSlot).ToArray();
+        /// <summary>UseMany (C2S 32): <c>u8 ô túi, u16 số món</c>.</summary>
+        public static byte[] UseMany(int bagSlot, int count) => new PacketWriter().U8(bagSlot).U16(count).ToArray();
         public static byte[] DropItem(int bagSlot) => new PacketWriter().U8(bagSlot).ToArray();
 
         /// <summary>Titles (S2C 243): <c>u64 giờ máy chủ (ms), u16 đang đeo, u16 n</c>; mỗi dòng <c>u16 danh hiệu, u64 hạn (ms)</c>.</summary>

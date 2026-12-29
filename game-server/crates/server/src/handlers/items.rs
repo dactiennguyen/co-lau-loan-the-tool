@@ -68,6 +68,26 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                 }
             }
         }
+        c2s::USE_MANY => {
+            // Dùng nhiều (docs/rules/items.md#dùng-nhiều): router chặn khi đang trong trận.
+            let (Some(slot), Some(count)) = (rd.u8(), rd.u16()) else {
+                return bad_layout(w, "UseMany").await;
+            };
+            if !rd.done() || count == 0 {
+                return bad_layout(w, "UseMany").await;
+            }
+            let now = (shared.clock)();
+            let r = act(w, shared, conn, peer, |cat, p, out| {
+                inventory::use_many(cat, p, slot, count, now, out)
+            })
+            .await?;
+            if let Some((p, out)) = r {
+                send_outcome(w, (shared.clock)(), &shared.cat(), &p, &out, true).await?;
+                if out.auto_changed {
+                    super::auto::changed(w, shared, conn, &p.welfare.auto).await?;
+                }
+            }
+        }
         c2s::EQUIP | c2s::UNEQUIP => {
             let Some(slot) = rd.u8().filter(|_| rd.done()) else {
                 return bad_layout(w, "Equip/Unequip").await;

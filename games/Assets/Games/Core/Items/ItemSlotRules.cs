@@ -47,6 +47,17 @@ namespace Games.Core.Items
 
         public static string RepairLine(int hammers) => hammers >= 1 ? ItemActionSpec.RepairNeed + hammers + ItemActionSpec.RepairNeedEnd : ItemActionSpec.RepairNever;
 
+        /// <summary>
+        /// Sử dụng mở hộp chọn số món (c2s UseMany, game-server/docs/rules/items.md#dùng-nhiều): món loại
+        /// <see cref="ItemActionSpec.BoostType"/> có từ 2 cái trong chồng. Server kiểm lại món có cộng dồn được không.
+        /// </summary>
+        public static bool UsesMany(int type, int quantity) => type == ItemActionSpec.BoostType && quantity > 1;
+
+        /// <summary>Câu hỏi của hộp Sử dụng nhiều: "Dùng bao nhiêu Tăng Kinh Nghiệm? (có 12)".</summary>
+        public static string UseManyAsk(string item, int have) => L.F("item.use_many.ask", ("item", item), ("have", have));
+
+        public static string UseManyAll => L.T("item.use_many.all");
+
         /// <param name="ended">Cải trang đã hết hạn: không mặc lại được.</param>
         public static List<ItemAction> Actions(int type, bool worn, bool canRepair, bool ended = false)
         {

@@ -6,6 +6,7 @@ using Games.Core.Common;
 using Games.Core.Items;
 using Games.Core.Net;
 using Games.Core.Quest;
+using Games.Core.Smith;
 using Games.UI;
 using Games.UI.Screens;
 using NUnit.Framework;
@@ -336,6 +337,27 @@ namespace Games.Tests
 
             rig.Character.Reset();
             Assert.IsNull(rig.Character.Costume, "đăng xuất: quên gói của nhân vật cũ");
+        }
+
+        [Test]
+        public void Use_many_waits_for_the_server_flag()
+        {
+            var rig = new Rig();
+            var s = new HudState();
+            Assert.IsFalse(rig.Source.CanUseMany, "server cũ: không có cờ");
+            rig.Source.UseMany(s, 5, 3);
+            Assert.AreEqual(0, rig.Sent.Count, "server cũ: không gửi gói lạ");
+
+            rig.Push(Opcodes.S2C.SmithFeatures, SmithMessages.Features(SmithMessages.FeatureAutoStones));
+            Assert.IsFalse(rig.Source.CanUseMany, "chỉ bit Tự chọn đá");
+            rig.Push(Opcodes.S2C.SmithFeatures, SmithMessages.Features(SmithMessages.FeatureAutoStones | SmithMessages.FeatureUseMany));
+            Assert.IsTrue(rig.Source.CanUseMany);
+            rig.Source.UseMany(s, 5, 3);
+            Assert.AreEqual(Opcodes.C2S.UseMany, rig.Sent[0].op);
+            CollectionAssert.AreEqual(CharacterMessages.UseMany(5, 3), rig.Sent[0].payload);
+
+            rig.Character.Reset();
+            Assert.IsFalse(rig.Source.CanUseMany, "đăng xuất: đợi cờ của phiên mới");
         }
 
         [Test]

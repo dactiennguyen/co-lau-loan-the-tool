@@ -130,6 +130,7 @@ where
                 | c2s::BATTLE_MOVE
                 | c2s::FLEE
                 | c2s::USE_ITEM
+                | c2s::USE_MANY
                 | c2s::EQUIP
                 | c2s::UNEQUIP
                 | c2s::ADD_POINTS
@@ -233,6 +234,7 @@ where
                     | c2s::TOPUP_CLAIM
                     | c2s::STASH
                     | c2s::SNOW
+                    | c2s::USE_MANY
                     | c2s::OPEN_ITEM
                     | c2s::OPEN_CHOOSE
                     | c2s::OPEN_PICK
@@ -313,6 +315,7 @@ where
                     .await?;
             }
             c2s::USE_ITEM
+            | c2s::USE_MANY
             | c2s::EQUIP
             | c2s::UNEQUIP
             | c2s::ADD_POINTS

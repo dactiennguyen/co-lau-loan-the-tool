@@ -43,6 +43,8 @@ namespace Games.Dev
             remove { }
         }
         public string Use(HudState s, int slot) => MockWorld.Use(s, slot);
+        public string UseMany(HudState s, int slot, int count) => MockWorld.UseMany(s, slot, count);
+        public bool CanUseMany => true;
         public string Drop(HudState s, int slot) => MockWorld.Drop(s, slot);
         public void Sort(HudState s) => MockWorld.Sort(s);
         public string ClaimMail(HudState s, MailState.Mail m) => MockWorld.ClaimMail(s, m);

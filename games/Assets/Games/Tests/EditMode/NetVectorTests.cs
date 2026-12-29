@@ -112,7 +112,7 @@ namespace Games.Tests
             "s2c CharacterOptions", "s2c CreateResult(ok)", "s2c CreateResult(fail)", "s2c CharacterInfo", "s2c CharacterInfo(hide hat)", "s2c CharacterInfo(title)", "s2c SelfId", "s2c StatsHidden",
             "c2s Move", "c2s UsePortal", "c2s WorldMap", "c2s EnterRegion", "s2c WorldMap", "c2s TalkNpc", "c2s NpcChoose", "s2c Position", "s2c Map(layout)", "s2c Map(no layout)", "s2c Map(M15)", "s2c Mobs", "s2c MobBosses",
             "s2c NpcSay", "s2c NpcClose", "s2c Quests", "s2c QuestGoals", "s2c QuestMaps", "s2c MapGraph", "s2c QuestDone", "s2c Notice", "s2c Refused",
-            "c2s Equip", "c2s Unequip", "c2s UseItem", "c2s AddPoints", "c2s Repair", "c2s DropItem", "c2s SortBag", "c2s HideHat", "c2s HideCostume", "c2s HideStats", "c2s EndEffect", "s2c Costume", "s2c Bag", "s2c BagSlots",
+            "c2s Equip", "c2s Unequip", "c2s UseItem", "c2s UseMany", "c2s AddPoints", "c2s Repair", "c2s DropItem", "c2s SortBag", "c2s HideHat", "c2s HideCostume", "c2s HideStats", "c2s EndEffect", "s2c Costume", "s2c Bag", "s2c BagSlots",
             "s2c Equipment", "s2c Durability", "s2c Effects", "c2s LearnSkill", "s2c Skills", "c2s OpenPanel",
             "s2c Players", "s2c PlayerEnter", "s2c PlayerLeave", "s2c PlayerMove", "s2c PlayerUpdate", "s2c PlayerLook", "s2c PlayerHp", "c2s Chat", "s2c Chat", "s2c Chat(server)",
             "c2s ZoneList", "c2s ZoneSwitch", "s2c Zones", "s2c Zone",
@@ -405,6 +405,7 @@ namespace Games.Tests
             Same(V("c2s Equip", Opcodes.C2S.Equip).Bytes, CharacterMessages.Equip(3), "Equip");
             Same(V("c2s Unequip", Opcodes.C2S.Unequip).Bytes, CharacterMessages.Unequip(0), "Unequip");
             Same(V("c2s UseItem", Opcodes.C2S.UseItem).Bytes, CharacterMessages.UseItem(5), "UseItem");
+            Same(V("c2s UseMany", Opcodes.C2S.UseMany).Bytes, CharacterMessages.UseMany(5, 300), "UseMany");
             Same(V("c2s AddPoints", Opcodes.C2S.AddPoints).Bytes, CharacterMessages.AddPoints(2, 7), "AddPoints");
             Same(V("c2s Repair", Opcodes.C2S.Repair).Bytes, CharacterMessages.Repair(1, 3), "Repair");
             Same(V("c2s DropItem", Opcodes.C2S.DropItem).Bytes, CharacterMessages.DropItem(4), "DropItem");

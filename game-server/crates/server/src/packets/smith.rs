@@ -137,10 +137,15 @@ pub(crate) fn gem_stars_body(cat: &Catalog) -> Vec<u8> {
 
 /// Cờ của SmithFeatures: Tự chọn đá (`docs/rules/smith.md#tự-chọn-đá`).
 pub(crate) const FEATURE_AUTO_STONES: u8 = 1;
+/// Cờ của SmithFeatures: server nhận c2s UseMany (`docs/rules/items.md#dùng-nhiều`). Không phải việc của Pháp sư, dùng chung
+/// gói cờ cho app biết server mới (server cũ đóng kết nối khi gặp mã c2s lạ).
+pub(crate) const FEATURE_USE_MANY: u8 = 2;
 
 /// SmithFeatures: `u8 cờ` các việc Pháp sư server này làm thêm.
 pub(crate) fn features_body() -> Vec<u8> {
-    Writer::new().u8(FEATURE_AUTO_STONES).into_bytes()
+    Writer::new()
+        .u8(FEATURE_AUTO_STONES | FEATURE_USE_MANY)
+        .into_bytes()
 }
 
 /// SmithAutoStones: `u8 ô món, u8 tỉ lệ, u8 đạt tỉ lệ cao nhất, u8 n, n × {u8 ô, u16 số viên}`.

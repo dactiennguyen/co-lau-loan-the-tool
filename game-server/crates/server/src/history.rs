@@ -273,7 +273,7 @@ pub const EXCHANGE: &str = "exchange";
 pub fn source(op: u16) -> &'static str {
     match op {
         c2s::CHALLENGE | c2s::BATTLE_MOVE | c2s::FLEE | c2s::BATTLE_SKILL => BATTLE,
-        c2s::USE_ITEM => "use",
+        c2s::USE_ITEM | c2s::USE_MANY => "use",
         c2s::EQUIP | c2s::UNEQUIP => "equip",
         c2s::SELL => "sell",
         c2s::DROP_ITEM => "discard",
