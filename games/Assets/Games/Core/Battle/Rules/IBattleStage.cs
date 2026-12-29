@@ -17,7 +17,10 @@ namespace Games.Core.Battle.Rules
         void ClockStopped();
         void ShowHint(Move move);
         void HideHint();
+        /// <summary>Áp máu, nội lực, nộ của kết quả. Đòn theo giờ (<see cref="MoveResult.Blow"/>) chỉ áp số, diễn ở <see cref="ShowBlow"/>.</summary>
         void ApplyUnits(MoveResult result);
+        /// <summary>Diễn một đòn theo giờ đã áp: quái lao lên chém 3 kiếm, mình trúng đòn, số sát thương, thanh máu hai bên.</summary>
+        void ShowBlow(MoveResult blow);
         bool FightersSettled { get; }
         /// <summary>Lưới an toàn (bản làm lại): đưa hai người về chỗ đứng, đứng yên (<see cref="BattleFlowSpec.End.SettleTicks"/>).</summary>
         void SettleFighters();

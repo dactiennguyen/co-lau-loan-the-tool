@@ -24,6 +24,7 @@ namespace Games.Tests
         public virtual void ShowHint(Move move) { }
         public virtual void HideHint() { }
         public virtual void ApplyUnits(MoveResult result) { }
+        public virtual void ShowBlow(MoveResult blow) { }
         public virtual bool FightersSettled => true;
         public virtual void SettleFighters() { }
         public virtual void TakeEnd(bool won) { }

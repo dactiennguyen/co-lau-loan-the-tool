@@ -42,6 +42,8 @@ namespace Games.Core.Battle.Rules
         Move _move;
         MoveResult? _active, _pendingMob, _end;
         Move? _autoSwap;
+        /// <summary>Đòn theo giờ vừa diễn, hai người chưa về chỗ.</summary>
+        bool _blowShowing;
         int _autoPause;
         Outcome? _settled;
         List<Wave> _waves = new List<Wave>();
@@ -112,7 +114,13 @@ namespace Games.Core.Battle.Rules
         public int BlowElapsedMs => _clock.BlowElapsedMs(Now);
         /// <summary>Nhận nước của mình. Không nhận khi một kết quả đang chờ diễn hay đang lướt con trỏ (<c>_pendingMob</c>: nước của mình
         /// tới muộn sau khi bị coi là từ chối, diễn như nước quái); trước đây tự chơi tráo viên giữa lúc đó và bàn lệch server.</summary>
-        public bool AcceptsInput => State == BattleState.Input && Side == 0 && !Ended && !_turnLost && !Watching && !MobResultWaiting && _pendingMob == null;
+        public bool AcceptsInput => State == BattleState.Input && Side == 0 && !Ended && !_turnLost && !Watching && !MobResultWaiting && _pendingMob == null && !BlowBusy;
+
+        /// <summary>
+        /// Trận tính giờ: có đòn quái chờ diễn hay đang diễn. Không nhận nước mới tới khi quái chém xong và về chỗ, để nước của mình không
+        /// chồng lên đòn quái (game-server/docs/rules/battle.md#trận-tính-giờ).
+        /// </summary>
+        bool BlowBusy => _blowShowing || _queue.BlowShows > 0;
         /// <summary>Người chơi chạm bàn cờ được: như <see cref="AcceptsInput"/> nhưng máy không đang đánh (Tự động hay Đánh hộ). Chủ game 29/12:
         /// đang tự đánh mà tay vẫn tráo viên được; muốn đi tay thì bấm "Tự chơi" trước. Máy đã thôi gửi (mất mạng, gửi hỏng liền mấy lần)
         /// thì tay chạm được, kẻo kẹt tới hết lượt.</summary>
@@ -227,8 +235,9 @@ namespace Games.Core.Battle.Rules
             _queue.Add(r);
         }
 
-        // game-server/docs/rules/battle.md#trận-tính-giờ: đòn theo đồng hồ của quái tới bất cứ lúc nào. Máu trừ ngay, nước đang diễn không bị
-        // ngắt, lượt không đổi, đồng hồ đếm lại tới đòn kế. Đòn hết trận đi đường hết trận không qua nước (như Aborted).
+        // game-server/docs/rules/battle.md#trận-tính-giờ: đòn theo đồng hồ của quái tới bất cứ lúc nào. Máu áp ngay theo thứ tự gói (sau
+        // nước tới trước nó), nước đang diễn không bị ngắt, lượt không đổi, đồng hồ đếm lại tới đòn kế. Quái lao lên chém thì chờ hai người
+        // rảnh (PlayBlows). Đòn hết trận đi đường hết trận không qua nước (như Aborted).
         void OnBlow(MoveResult r)
         {
             if (r.End)
@@ -247,6 +256,7 @@ namespace Games.Core.Battle.Rules
             }
             if (!Watching) _auto.Observe(r, null, _start.Side(r.Side), r.Side);
             _stage.ApplyUnits(r);
+            _queue.ShowLater(r);
             _clock.Restart(r.ArrivedTick, r.NextMs);
             if (State != BattleState.Fill && State != BattleState.End) _stage.ClockStarted(_clock.StartTick, _clock.TurnMs);
         }
@@ -420,6 +430,7 @@ namespace Games.Core.Battle.Rules
         void RunInput()
         {
             if (_queue.Abort != null) Change(BattleState.Idle);
+            else if (PlayBlows()) { }
             else if (MobResultWaiting && _queue.NextIsCast) BeginCast(_queue.Take());
             else if (MobResultWaiting) BeginMobMove();
             else if (TimedOut) TimeOut();
@@ -428,6 +439,24 @@ namespace Games.Core.Battle.Rules
                 if (Side == 0 && !Watching && _hint.Due(Now)) Hint();
                 RearmAuto();
             }
+        }
+
+        /// <summary>
+        /// Diễn đòn theo giờ đang chờ khi rảnh: không chờ kết quả nước, không còn nước chưa áp, hai người đã về chỗ. True khi còn đòn chờ
+        /// hay đang diễn (không nhận nước, không hẹn tự đánh).
+        /// </summary>
+        bool PlayBlows()
+        {
+            if (_blowShowing)
+            {
+                if (!FightersReady()) return true;
+                _blowShowing = false;
+            }
+            if (_queue.BlowShows == 0) return false;
+            if (Awaiting || _active != null || !FightersReady()) return true;
+            _stage.ShowBlow(_queue.TakeShow()!);
+            _blowShowing = true;
+            return true;
         }
 
         /// <summary>
@@ -480,6 +509,8 @@ namespace Games.Core.Battle.Rules
                 return;
             }
             _casting = false;
+            // Đòn hết trận: chờ nước của mình diễn xong rồi quái mới chém.
+            if (_active != null && _active.Blow && !FightersReady()) return;
             if (_active != null)
             {
                 bool item = _active.ItemUsed;
@@ -527,6 +558,7 @@ namespace Games.Core.Battle.Rules
             if (!Watching) _auto.Observe(r, r.Skill > 0 ? null : _settled, _start.Side(r.Side), r.Side);
             _settled = null;
             _stage.ApplyUnits(r);
+            if (r.Blow) _stage.ShowBlow(r);
             if (!r.End)
                 while (_queue.TakeHeldBlow() is MoveResult blow) OnBlow(blow);
             CheckCrc(r);

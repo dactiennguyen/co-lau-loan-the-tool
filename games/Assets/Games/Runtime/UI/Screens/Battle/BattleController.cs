@@ -265,11 +265,14 @@ namespace Games.UI.Screens
         public void ApplyUnits(MoveResult r)
         {
             if (r.Item >= 0) SpendItem(r.Item);
-            // Trận tính giờ: đòn theo đồng hồ của quái không có viên kiếm bay, diễn như một nước 3 kiếm (game-server/docs/rules/battle.md#trận-tính-giờ).
+            // Trận tính giờ: đòn theo đồng hồ chỉ áp số ở đây; quái chém, số sát thương, thanh máu diễn ở ShowBlow khi hai người rảnh.
             if (r.Blow)
             {
-                _view.Fighter(1).Attack(_view.Fighter(0), BattleFighterSpec.Flags.SwordHits, r.ColorFlag, false);
-                _view.Struck(0, BattleFighterSpec.Flags.SwordHits, BattleFighterSpec.Flags.SwordHold, true);
+                int hpBefore = _start.Player.Hp;
+                bool mobFull = _start.Opponent.PowerFull;
+                SetUnits(r);
+                _blows[r] = (_start.Player.Hp - hpBefore, mobFull);
+                return;
             }
             Fighter actor = _start.Side(r.Side);
             bool full = actor.PowerFull;
@@ -298,6 +301,45 @@ namespace Games.UI.Screens
                 _view.Effects.Damage(side, BattleNumbers.Damage(dam), BattleNumbers.ColorRow(r.ColorFlag, full, -dam), () => (hit.X, hit.Y - hit.H, hit.W));
             }
             if (r.ItemUsed) SprayPotion(r.Side, r.ItemBar);
+        }
+
+        /// <summary>Đòn theo giờ đã áp số, chờ diễn: máu mình đổi bao nhiêu và quái đầy nộ chưa lúc đòn tới (số sát thương như ApplyUnits).</summary>
+        readonly Dictionary<MoveResult, (int HpChange, bool MobFull)> _blows = new Dictionary<MoveResult, (int, bool)>();
+
+        /// <summary>Ghi máu, nội lực, nộ của kết quả vào hai bên, không vẽ.</summary>
+        void SetUnits(MoveResult r)
+        {
+            foreach (UnitChange u in r.Units)
+            {
+                Fighter f = u.Id == _start.Player.Id ? _start.Player : u.Id == _start.Opponent.Id ? _start.Opponent : null;
+                if (f == null) continue;
+                if (u.Hp != UnitChange.Same) f.Hp = u.Hp;
+                if (u.Mana != UnitChange.Same) f.Mana = u.Mana;
+                if (u.Power != UnitChange.Same) f.Power = u.Power;
+            }
+        }
+
+        // Trận tính giờ: đòn theo đồng hồ của quái không có viên kiếm bay, diễn như một nước 3 kiếm (game-server/docs/rules/battle.md#trận-tính-giờ).
+        public void ShowBlow(MoveResult r)
+        {
+            _view.Fighter(1).Attack(_view.Fighter(0), BattleFighterSpec.Flags.SwordHits, r.ColorFlag, false);
+            _view.Struck(0, BattleFighterSpec.Flags.SwordHits, BattleFighterSpec.Flags.SwordHold, true);
+            _view.Panel(0).Set(_start.Player);
+            _view.Panel(1).Set(_start.Opponent);
+            if (!_blows.TryGetValue(r, out (int HpChange, bool MobFull) at)) at = (-1, _start.Opponent.PowerFull);
+            _blows.Remove(r);
+            foreach (UnitChange u in r.Units)
+            {
+                if (u.Id == _start.Player.Id && u.Revive)
+                {
+                    _view.Fighter(0).Say(BattleFighterSpec.Fx.Revive);
+                    BattleSound.Play(BattleFighterSpec.Fx.ReviveSound);
+                }
+                // Damage của một bên là sát thương bên đó gây ra (như ApplyUnits): số trên đầu mình lấy từ dòng của quái.
+                if (u.Id != _start.Opponent.Id || !BattleNumbers.Shows(at.HpChange, u.Damage)) continue;
+                FighterMotion hit = _view.Fighter(0).Motion;
+                _view.Effects.Damage(0, BattleNumbers.Damage(u.Damage), BattleNumbers.ColorRow(r.ColorFlag, at.MobFull, -u.Damage), () => (hit.X, hit.Y - hit.H, hit.W));
+            }
         }
 
         // docs/app/battle-screen.md#dùng-bình-trong-trận

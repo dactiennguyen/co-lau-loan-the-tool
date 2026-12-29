@@ -10,6 +10,7 @@ namespace Games.Core.Battle.Rules
     {
         readonly Queue<MoveResult> _waiting = new Queue<MoveResult>();
         readonly Queue<MoveResult> _blows = new Queue<MoveResult>();
+        readonly Queue<MoveResult> _shows = new Queue<MoveResult>();
 
         /// <summary>Kết quả hết trận không qua nước: diễn khi tới Idle/Input, bỏ mọi kết quả khác.</summary>
         public MoveResult? Abort { get; set; }
@@ -22,6 +23,18 @@ namespace Games.Core.Battle.Rules
 
         /// <summary>Số đòn theo giờ đang giữ.</summary>
         public int HeldBlows => _blows.Count;
+
+        /// <summary>
+        /// Đòn theo giờ đã áp máu nhưng chưa diễn (quái lao lên chém, số sát thương, thanh máu): diễn khi hai người rảnh, để không chồng
+        /// lên nước của mình.
+        /// </summary>
+        public void ShowLater(MoveResult b) => _shows.Enqueue(b);
+
+        /// <summary>Số đòn theo giờ chờ diễn.</summary>
+        public int BlowShows => _shows.Count;
+
+        /// <summary>Đòn chờ diễn tới sớm nhất; null khi hết.</summary>
+        public MoveResult? TakeShow() => _shows.Count > 0 ? _shows.Dequeue() : null;
 
         public int Count => _waiting.Count;
         /// <summary>Kết quả kế là kỹ năng (diễn bằng trạng thái Skill, không lướt quân).</summary>
@@ -39,6 +52,7 @@ namespace Games.Core.Battle.Rules
             MoveResult? a = Abort;
             Abort = null;
             _blows.Clear();
+            _shows.Clear();
             _waiting.Clear();
             return a;
         }

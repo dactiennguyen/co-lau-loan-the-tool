@@ -51,6 +51,12 @@ namespace Games.Tests
                 if (ThrowOnUnits) throw new InvalidOperationException("màn lỗi");
             }
             public override bool FightersSettled => Settled;
+            public int Shows;
+            public override void ShowBlow(MoveResult blow)
+            {
+                Shows++;
+                Log.Add("blow");
+            }
             public int Settles;
             public override void SettleFighters()
             {
@@ -903,17 +909,102 @@ namespace Games.Tests
         {
             var stage = new Stage();
             (OfflineBattle battle, BattleStart start) = Open(7);
+            start.Kind = BattleFlowSpec.TimedKind;
             BattleFlow flow = Ready(stage, start);
             Move m = Rules.LegalMoves(flow.Board)[0];
             Assert.IsTrue(flow.TryMove(m));
             MoveResult r = battle.PlayerMove(m);
             Assert.IsFalse(r.End);
             flow.OnResult(r);
+            flow.OnTurn(true); // trận tính giờ: lượt luôn trả lại cho mình
             flow.OnResult(new MoveResult { Side = 1, Blow = true, NextMs = 27 * BattleFlowSpec.SecondMs });
             flow.OnResult(new MoveResult { Side = 1, Blow = true, NextMs = 27 * BattleFlowSpec.SecondMs });
             Assert.AreEqual(0, stage.Units, "nước còn diễn: đòn chờ");
             Run(flow, 400);
             Assert.AreEqual(3, stage.Units, "nước rồi hai đòn");
+            Assert.AreEqual(2, stage.Shows, "hai đòn diễn lần lượt");
+            Assert.Less(stage.Log.LastIndexOf("clear0"), stage.Log.IndexOf("blow"), "quái chém sau nước của mình");
+        }
+
+        // Đòn hết trận tới lúc nhân vật mình còn đang đánh: quái chờ mình về chỗ rồi mới chém, sau đó mới hết trận.
+        [Test]
+        public void The_end_blow_waits_for_my_fighter_to_settle()
+        {
+            var stage = new Stage();
+            (_, BattleStart start) = Open(7);
+            start.Kind = BattleFlowSpec.TimedKind;
+            BattleFlow flow = Ready(stage, start);
+            stage.Settled = false;
+            flow.OnResult(new MoveResult { Side = 1, Blow = true, End = true, Won = false });
+            Run(flow, 60);
+            Assert.AreEqual(0, stage.Shows, "mình chưa về chỗ");
+            Assert.IsFalse(stage.Log.Contains("take"));
+            stage.Settled = true;
+            Run(flow, 5);
+            Assert.AreEqual(1, stage.Shows);
+            Assert.IsTrue(flow.Ended);
+            Assert.Less(stage.Log.IndexOf("blow"), stage.Log.IndexOf("take"), "chém rồi mới hết trận");
+        }
+
+        // Luyện Ngục: đòn quái tới lúc mình vừa đổi viên, chờ server trả. Máu áp ngay (đúng thứ tự gói), quái chỉ lao lên chém khi nước
+        // của mình diễn xong và hai người đã về chỗ; lúc quái chém thì không nhận nước mới.
+        [Test]
+        public void A_timed_blow_during_my_move_swings_after_it_and_holds_input_until_the_mob_is_back()
+        {
+            var stage = new Stage();
+            (OfflineBattle battle, BattleStart start) = Open(7);
+            start.Kind = BattleFlowSpec.TimedKind;
+            BattleFlow flow = Ready(stage, start);
+            Move m = Rules.LegalMoves(flow.Board)[0];
+            Assert.IsTrue(flow.TryMove(m));
+            flow.OnResult(new MoveResult { Side = 1, Blow = true, NextMs = 27 * BattleFlowSpec.SecondMs });
+            Assert.AreEqual(1, stage.Units, "máu của đòn áp ngay: gói nước tới sau mang máu sau đòn");
+            Run(flow, 5);
+            Assert.AreEqual(0, stage.Shows, "đang chờ kết quả nước: quái chưa chém");
+            MoveResult r = battle.PlayerMove(m);
+            Assert.IsFalse(r.End);
+            flow.OnResult(r);
+            flow.OnTurn(true); // trận tính giờ: lượt luôn trả lại cho mình
+            stage.Settled = false; // nhân vật mình còn đang chém, chạy về
+            Run(flow, 60);
+            Assert.AreEqual(0, stage.Shows, "mình chưa về chỗ: quái chưa chém");
+            Assert.AreEqual(0, stage.Settles, "chưa tới lưới an toàn");
+            stage.Settled = true;
+            for (int i = 0; i < 400 && stage.Shows == 0; i++) flow.Tick();
+            Assert.AreEqual(1, stage.Shows);
+            Assert.AreEqual(BattleState.Input, flow.State);
+            Assert.AreEqual(2, stage.Units, "đòn rồi nước, không áp lại");
+            Assert.Less(stage.Log.LastIndexOf("clear0"), stage.Log.IndexOf("blow"), "quái chém sau khi nước của mình đã ăn viên");
+
+            stage.Settled = false; // quái đang lao lên chém
+            Run(flow, 3);
+            Assert.IsFalse(flow.AcceptsInput, "quái chưa về chỗ: chưa đi tiếp");
+            Assert.IsFalse(flow.TryMove(Rules.LegalMoves(flow.Board)[0]));
+            stage.Settled = true;
+            Run(flow, 1);
+            Assert.IsTrue(flow.AcceptsInput, "quái về chỗ: đi tiếp");
+        }
+
+        // Đòn tới lúc mình đang nghĩ nước (Input, hai người đứng yên): chém ngay tick sau; nước mới chờ tới khi quái về chỗ.
+        [Test]
+        public void A_timed_blow_while_I_think_swings_at_once_and_blocks_the_next_move_until_settled()
+        {
+            var stage = new Stage();
+            (_, BattleStart start) = Open(7);
+            start.Kind = BattleFlowSpec.TimedKind;
+            BattleFlow flow = Ready(stage, start);
+            Assert.IsTrue(flow.AcceptsInput);
+            flow.OnResult(new MoveResult { Side = 1, Blow = true, NextMs = 27 * BattleFlowSpec.SecondMs });
+            Assert.IsFalse(flow.AcceptsInput, "có đòn chờ diễn");
+            Run(flow, 1);
+            Assert.AreEqual(1, stage.Shows);
+            stage.Settled = false;
+            Run(flow, 10);
+            Assert.IsFalse(flow.AcceptsInput);
+            stage.Settled = true;
+            Run(flow, 1);
+            Assert.IsTrue(flow.AcceptsInput);
+            Assert.AreEqual(1, stage.Shows, "mỗi đòn diễn một lần");
         }
 
         // docs/app/auto-fight-levels.md#máu-ở-trận-tính-giờ

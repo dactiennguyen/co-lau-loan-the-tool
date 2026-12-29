@@ -454,7 +454,13 @@ quái thường, tỷ thí vẫn theo lượt (người dùng 04/12):
   cho hao độ bền ([items.md](items.md#độ-bền)).
 - Client (`BattleFlow`): đồng hồ tới đòn quái đếm từ lúc vào trận (không chờ màn rải viên) và vẫn chạy khi đang diễn nước.
   Đòn tới lúc kết quả nước của mình chưa áp (cùng tick hay còn đang diễn) thì áp sau nước đó, vì kết quả nước mang HP từ
-  trước đòn; HP cuối luôn là của đòn. Bảng bên quái thay hàng nộ bằng thanh thời gian tới đòn kế, như Bạch Hổ của game gốc
+  trước đòn; HP cuối luôn là của đòn. Máu của đòn áp vào dữ liệu đúng thứ tự gói, còn cảnh quái lao lên chém (số sát thương,
+  thanh máu) chờ tới lúc rảnh: đang ở lượt nhận nước, không chờ kết quả nước, hai người đã về chỗ. Đòn tới lúc nước của mình
+  còn chờ server thì kết quả nước tới sau đã mang máu sau đòn, nên thanh máu tụt theo nước đó trước khi quái chém. Có đòn chờ
+  diễn hay quái đang chém thì không nhận nước mới, kể cả tự đánh, để nước của mình không chồng lên đòn quái (chủ game 29/12: ở
+  Luyện Ngục lượt mình cứ trùng với quái). Đòn hết trận cũng chờ nước của mình diễn xong; đòn thường còn chờ diễn lúc hết trận
+  thì bỏ (máu đã áp). Đồng hồ tới đòn kế vẫn đếm lại lúc gói đòn tới. Bảng bên quái thay hàng nộ bằng thanh thời gian tới đòn
+  kế, như Bạch Hổ của game gốc
   ([battle-screen](../../../docs/app/battle-screen.md#thanh-thời-gian-bạch-hổ)).
 
 ## Quái trên bản đồ
