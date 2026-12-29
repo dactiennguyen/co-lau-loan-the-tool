@@ -113,6 +113,68 @@ namespace Games.UI.Specs
         }
 
         /// <summary>
+        /// Hiệu ứng nâng cấp ở ô món (project đặt, game-server/docs/rules/smith.md#hiệu-ứng-nâng-cấp-app), đơn vị stage và giây; thời điểm chung ở
+        /// <see cref="Games.Core.Smith.SmithFxSpec"/>. Ảnh <c>ui/smith_fx_*</c> vẽ bằng code (tia, vòng, vệt) và sao <c>i-star</c> đổi sang vàng.
+        /// </summary>
+        public static class Fx
+        {
+            public const string Rays = "ui/smith_fx_rays", Ring = "ui/smith_fx_ring", Shine = "ui/smith_fx_shine", Star = "ui/smith_fx_star";
+            public const string Spark = "unclassified/slotfx_glint";
+            public const string StrikeSound = "smith_strike", SuccessSound = "smith_success", TierUpSound = "smith_tier", FailSound = "smith_fail";
+
+            // Đập: ô lún xuống theo nhát búa, mỗi nhát một chùm tia lửa toả lên.
+            public const float StrikeSquash = 0.10f, StrikeDip = 3, ImpactScale = 1.7f, ImpactAlpha = 0.9f;
+            public const int SparksPerHit = 10;
+            public const float SparkLife = 0.38f, SparkFan = 160, SparkSpeedMin = 90, SparkSpeedMax = 190, SparkGravity = 480, SparkRise = 10, SparkSize = 24;
+            /// <summary>Vàng sáng, vàng, cam (bảng màu của icon-art).</summary>
+            public static readonly System.Collections.Generic.IReadOnlyList<uint> SparkColours = new uint[] { 0xF7DF79, 0xF7C243, 0xF08A30 };
+
+            // Thành công.
+            public const float SuccessPop = 0.12f, SuccessPopSeconds = 0.22f, FadeOut = 0.35f;
+            public const float RaysScale = 2.5f, TierRaysScale = 3.4f, RaysGrow = 0.22f, RaysFadeIn = 0.08f, RaysSpin = 40, RaysAlpha = 0.85f;
+            public const float RingSeconds = 0.6f, RingFrom = 0.7f, RingTo = 3.6f;
+            public const float ShineFrom = 0.06f, ShineSeconds = 0.34f, ShineW = 14, ShineH = 90, ShineAngle = -28, ShineAlpha = 0.9f;
+            public const int Stars = 8, TierStars = 12;
+            public const float StarRadius = 0.95f, TierStarRadius = 1.3f, StarSize = 15, StarSeconds = 0.75f, StarDelay = 0.08f;
+
+            // Chữ "Thất bại" (và "Tụt về +N") nổi ngay trên ô.
+            public const float PopSeconds = 0.18f, FailPopFrom = 1.3f, PopFadeIn = 0.05f, Fall = 12, PopGap = 2;
+            public const float WordW = 140, WordH = 18, WordSize = 15, SubSize = 12, SubH = 15, WordOutline = 1.2f;
+            public const uint Red = 0xFF6A55, RedFoot = 0xD83A30, Outline = 0x4B2015;
+
+            // Thất bại: chớp đỏ trong ô.
+            public const float FlashSeconds = 0.38f, FlashAlpha = 0.55f;
+
+            /// <summary>
+            /// Băng "+N chữ" giữa màn khi thành công, theo hạng 1–7 (<see cref="Games.Core.Smith.SmithFxTimeline.Grade"/>): màu số và chữ theo màu viền
+            /// ô của bậc (đo từ <c>slotfx_frame_t1…t5</c>: lục 247A3D, lam 1E62CA, tím 7C33CA, cam CF7811, đỏ C01A26), hạng 6–7 vàng của viền lửa.
+            /// Hạng càng cao: số, chữ, tia sáng to hơn, thêm lớp tia, thêm sao, vòng sóng từ hạng 3.
+            /// </summary>
+            public static class Banner
+            {
+                public const string Rays = "ui/smith_fx_rays_white", GoldRays = "ui/smith_fx_rays", Band = "ui/smith_fx_band", Ring = "ui/smith_fx_ring_white";
+                /// <summary>Hàng của <c>mb_numbers</c>: lục, lam, tím, cam, đỏ, vàng, vàng.</summary>
+                public static readonly System.Collections.Generic.IReadOnlyList<int> NumberRow = new[] { 0, 3, 1, 4, 2, 5, 5 };
+                /// <summary>Chữ: màu trên, màu dưới (chuyển dần), màu tia sáng.</summary>
+                public static readonly System.Collections.Generic.IReadOnlyList<uint> WordColour = new uint[] { 0xE4FFD0, 0xDDF0FF, 0xF4E0FF, 0xFFF0C0, 0xFFE0D8, 0xFFF8C8, 0xFFFFFF };
+                public static readonly System.Collections.Generic.IReadOnlyList<uint> WordFootColour = new uint[] { 0x4CC040, 0x3A8CF0, 0xA860F5, 0xF59020, 0xF04A3A, 0xF5B030, 0xFFC020 };
+                public static readonly System.Collections.Generic.IReadOnlyList<uint> RayColour = new uint[] { 0x9CF07A, 0x8CC8FF, 0xD4A0FF, 0xFFC060, 0xFF8A70, 0xFFE08A, 0xFFF2B0 };
+                public const uint WordOutline = 0x2A1020;
+
+                public const float Seconds = 1.3f, SecondsPerGrade = 0.12f, PopSeconds = 0.24f, PopFrom = 2.4f, FadeOut = 0.35f, Rise = 14;
+                public const float NumberScale = 1.55f, NumberScalePerGrade = 0.14f, NumberLift = -4;
+                public const float WordSize = 21, WordSizePerGrade = 1.6f, WordTop = 6, WordW = 420, WordH = 34, Outline = 2;
+                public const float BandW = 380, BandWPerGrade = 30, BandH = 132, BandY = -8;
+                public const float RaysSize = 150, RaysSizePerGrade = 28, RaysAlpha = 0.55f, RaysAlphaPerGrade = 0.06f, RaysSpin = 30;
+                /// <summary>Lớp tia thứ hai quay ngược, từ hạng này.</summary>
+                public const int SecondRaysFrom = 4, RingFrom = 3;
+                public const float RingSeconds = 0.7f, RingFrom0 = 0.4f, RingTo = 2.6f, RingSize = 120;
+                public const int TwinkleBase = 2, TwinklePerGrade = 2;
+                public const float TwinkleRadiusX = 105, TwinkleRadiusXPerGrade = 9, TwinkleRadiusY = 48, TwinkleSize = 16, TwinkleHz = 1.4f;
+            }
+        }
+
+        /// <summary>
         /// Khi dọc (<c>sqo.g</c>), giả lập 1.1.2 ở stage 500 × 1068 (docs/remake/portrait-mode.md#lò-rèn-chế-tạo). <c>sqjf.b()</c> 0x2d7af00 và
         /// <c>sqad.b()</c> 0x28a4538: <c>q = sqo.g</c> (0x2d7f878), rộng nội dung min(<c>sqo.h</c>, 668) − 20 − 20 (lề <c>draw-bg-dlg-white</c>),
         /// Stack 460 × 400 (400 hằng), ô Stack 460 × 432, thêm một hàng rỗng cao 48 trước nút Bắt đầu (size 110 × 40, padTop 6, right).

@@ -34,6 +34,18 @@ MonoBehaviour:
     clips:
     - {fileID: 8300000, guid: 0a651d623f07940f4a85800d9d674be9, type: 3}
     - {fileID: 8300000, guid: d4922b7249e404258b2a6630deac6851, type: 3}
+  - key: smith_strike
+    clips:
+    - {fileID: 8300000, guid: 56cb52e8e10c74e2c9f2f29eb8679c7b, type: 3}
+  - key: smith_success
+    clips:
+    - {fileID: 8300000, guid: c4806a5931a8e402b999be41b23cb120, type: 3}
+  - key: smith_tier
+    clips:
+    - {fileID: 8300000, guid: c01cd034908a841888d2757e5549f773, type: 3}
+  - key: smith_fail
+    clips:
+    - {fileID: 8300000, guid: 9be3df366c0534e50b98ce6454924f52, type: 3}
   - key: music_title
     clips:
     - {fileID: 8300000, guid: 60a027df86f7944bb835b026c0ce2eb2, type: 3}

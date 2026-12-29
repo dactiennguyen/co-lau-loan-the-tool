@@ -281,11 +281,37 @@ namespace Games.EditorTools
                     Call(smith, "SmithTab", 1);
                     Call(smith, "SmithAskQuantity", 4, Bag(4));
                     break;
+                case var fx when fx.StartsWith(FxPrefix):
+                {
+                    // smith-fx:KIND@GIÂY (strike, success, tier, fail, drop, upN = vừa lên +N): hiệu ứng nâng cấp ở đúng tuổi đó, đồng hồ mock đứng yên.
+                    string[] parts = fx.Substring(FxPrefix.Length).Split('@');
+                    float age = float.Parse(parts[1], System.Globalization.CultureInfo.InvariantCulture);
+                    (SmithFxKind kind, int from, int to) = parts[0] switch
+                    {
+                        "strike" => (SmithFxKind.Strike, 1, 1),
+                        "success" => (SmithFxKind.Success, 1, 2),
+                        "tier" => (SmithFxKind.TierUp, 4, 5),
+                        "drop" => (SmithFxKind.Fail, 7, 4),
+                        var up when up.StartsWith("up") => UpTo(int.Parse(up.Substring(2))),
+                        _ => (SmithFxKind.Fail, 3, 3),
+                    };
+                    ItemStack weapon = Bag(12);
+                    Put(Add(new ItemStack { ItemId = weapon.ItemId, Quantity = 1, Plus = kind == SmithFxKind.Strike ? from : to, Quality = weapon.Quality,
+                        Element = weapon.Element, Locked = true }));
+                    Put(4, 2);
+                    Put(10);
+                    Call(smith, "ShowFx", new SmithFxShot(kind, from, to), age);
+                    break;
+                }
             }
             await Task.Delay(200);
             return true;
         }
 
-        static bool IsSmithScreen(string name) => SmithScreens.Contains(name);
+        const string FxPrefix = "smith-fx:";
+
+        static (SmithFxKind, int, int) UpTo(int plus) => (SmithFxTimeline.Outcome(true, plus - 1, plus).Kind, plus - 1, plus);
+
+        static bool IsSmithScreen(string name) => SmithScreens.Contains(name) || name.StartsWith(FxPrefix);
     }
 }

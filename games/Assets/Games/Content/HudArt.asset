@@ -13,6 +13,20 @@ MonoBehaviour:
   m_Name: HudArt
   m_EditorClassIdentifier: 
   sprites:
+  - key: ui/smith_fx_rays_white
+    sprite: {fileID: 21300000, guid: 794ab5ecd4f04068a4ed2dd41f9b33c2, type: 3}
+  - key: ui/smith_fx_band
+    sprite: {fileID: 21300000, guid: cb28cc87d65b4eb186ef44718ec8cc04, type: 3}
+  - key: ui/smith_fx_rays
+    sprite: {fileID: 21300000, guid: 0deb5ec953774fae89d50959e0fedea3, type: 3}
+  - key: ui/smith_fx_ring
+    sprite: {fileID: 21300000, guid: 00617dae6798485b86a86cc17fa679ee, type: 3}
+  - key: ui/smith_fx_ring_white
+    sprite: {fileID: 21300000, guid: dada32ce0d8f411c875f0ae5fac93feb, type: 3}
+  - key: ui/smith_fx_shine
+    sprite: {fileID: 21300000, guid: fc9e038d911f4bde81df64d05b43464f, type: 3}
+  - key: ui/smith_fx_star
+    sprite: {fileID: 21300000, guid: 4a7d1708546448caa467c4153cd167ec, type: 3}
   - key: ui/skill_plus
     sprite: {fileID: 21300000, guid: e73fae95d7585551a4dcd26b702219de, type: 3}
   - key: ui/gem_hole_shut

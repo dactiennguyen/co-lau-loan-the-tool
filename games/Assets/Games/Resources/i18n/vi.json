@@ -1864,6 +1864,17 @@
       "summary": "{steps} lần ghép, chắc chắn thành công, phí {fee} {currency}",
       "used": "Đã dùng: {list}"
     },
+    "fx": {
+      "dropped": "Tụt về +{plus}",
+      "fail": "Thất bại",
+      "grade_1": "Thành công!",
+      "grade_2": "Tuyệt vời!",
+      "grade_3": "Xuất sắc!",
+      "grade_4": "Phi thường!",
+      "grade_5": "Huyền thoại!",
+      "grade_6": "Thần binh!",
+      "grade_7": "Vô song!"
+    },
     "auto": {
       "button": "Tự chọn đá",
       "no_charm": "Đã hết {item}, lần này không có bùa bảo vệ",

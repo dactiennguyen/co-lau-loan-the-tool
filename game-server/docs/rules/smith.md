@@ -110,6 +110,45 @@ của lần trước, rồi hỏi giá mới. Dòng báo giá hiện dưới dò
   qua, vì nó chọn cho tỉ lệ của chế độ kia.
 - Logic ở `SmithBench.RefillUpgrade` (`games/Assets/Games/Core/Smith/SmithBench.cs`).
 
+<a id="hiệu-ứng-nâng-cấp-app"></a>**Hiệu ứng nâng cấp (app, chủ game 29/12).** Chỉ cửa sổ Nâng cấp [Thường] và [Cẩn thận] có hiệu ứng này; server
+không đổi gì.
+
+- **Đập**: bấm Bắt đầu thì hộp "Đang nâng cấp" (búa đập đe của game gốc) mở như trước. Ô món lún xuống đúng hai nhát búa
+  (0,24 s và 0,40 s), mỗi nhát có chớp sáng và chùm tia lửa vàng cam, kèm tiếng "keng". Kết quả tới sớm thì app giữ lại tới
+  0,56 s mới hiện, để thấy đủ hai nhát. Kết quả tới muộn hơn thì hiện ngay khi tới.
+- **Thành công**: ô nảy nhẹ; tia sáng vàng xoay sau món; vệt lóe quét chéo qua món; 8 sao vàng toả ra. Có tiếng "ting".
+  Hiệu ứng ở ô dài 1 s.
+- **Băng giữa màn** (chủ game 29/12: "+N Thành công" phải ra giữa màn, cộng càng cao càng đẹp): mỗi lần thành công, giữa màn
+  hiện một băng tối có hai chỉ sáng trên dưới, tia sáng xoay, số cấp mới to (chữ số của trận) và một câu khen. Băng bật to rồi
+  thu về, cuối thì bay lên và mờ dần. Cộng càng cao thì số và chữ càng to, tia sáng càng to và rõ, sao càng nhiều, băng càng
+  dài, ở lâu hơn (1,4 s ở hạng 1, 2,1 s ở hạng 7). Màu theo màu viền ô của bậc:
+
+  | Cấp mới | Hạng | Màu | Câu | Thêm |
+  |---|---|---|---|---|
+  | +1…+4 | 1 | lục | Thành công! | |
+  | +5…+8 | 2 | lam | Tuyệt vời! | |
+  | +9…+12 | 3 | tím | Xuất sắc! | vòng sóng |
+  | +13, +14 | 4 | cam | Phi thường! | lớp tia thứ hai quay ngược |
+  | +15, +16 | 5 | đỏ | Huyền thoại! | |
+  | +17, +18 | 6 | vàng (viền lửa) | Thần binh! | tia vàng |
+  | +19, +20 | 7 | vàng (lửa vàng) | Vô song! | |
+
+  Băng không chặn bấm. Bấm Bắt đầu lần nữa hay đóng cửa sổ thì băng tắt ngay.
+- **Lên mốc** (đổi kiểu viền: +1, +5, +9, +13, +15, +17…+20): như thành công, thêm vòng sóng sáng loang ra ở ô, tia sáng to
+  hơn, 12 sao, thêm tiếng thứ hai. Hiệu ứng ở ô dài 1,4 s.
+- **Thất bại**: ô rung ngang, chớp đỏ, chữ "Thất bại" rơi xuống trên ô. Bị tụt cấp thì thêm dòng "Tụt về +N". Có tiếng báo
+  hỏng. Dài 0,9 s.
+- Quầng lên cấp của game gốc (`SmithFlashFx`) vẫn chạy cùng lúc.
+- Tiếng theo mức "Âm thanh" trong Cài đặt. Khoá tiếng là `smith_strike`, `smith_success`, `smith_tier`, `smith_fail` trong
+  `Resources/MapExtraArt.asset`. Hiện dùng tiếng có sẵn: chặn đòn, sao, vàng của bàn cờ, đổi chỗ hỏng.
+- Ảnh `ui/smith_fx_rays`, `smith_fx_ring`, `smith_fx_shine`, `smith_fx_rays_white`, `smith_fx_ring_white`, `smith_fx_band` vẽ
+  bằng code (bản trắng để tô màu bậc). `ui/smith_fx_star` là sao `i-star` của game đổi sang
+  vàng. Tia lửa dùng `slotfx_glint` tô màu.
+- Mock và test không giữ kết quả, vì không có khung hình nào để nhả (`SmithWindow.HoldsResult`).
+- Chụp từng khung: cảnh UiMock `smith-fx:<strike|success|tier|fail|drop|upN>@<giây>` (`upN`: vừa lên +N).
+- Code: `Core/Smith/SmithFx.cs` (thời điểm, tiếng, loại hiệu ứng, `Grade`), `SmithFxView.cs` (hình ở ô), `SmithFxBanner.cs`
+  (băng giữa màn), số đo ở `HudSmithSpec.Fx` và `HudSmithSpec.Fx.Banner`, câu khen `smith.fx.grade_1…7` trong `vi.json`.
+
 <a id="vũ-khí-17-20"></a>
 
 ### Trang bị cấp 151 +17…+20

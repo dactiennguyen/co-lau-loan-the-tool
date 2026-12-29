@@ -48,6 +48,21 @@ namespace Games.UI.Screens
         /// </summary>
         (SmithBench bench, int slot)? _autoAsked;
 
+        /// <summary>Hiệu ứng ở ô món của Nâng cấp (đập, thành công, lên mốc, thất bại) và tiếng của nó.</summary>
+        readonly SmithFxPlayer _fx = new SmithFxPlayer();
+
+        /// <summary>Băng "+N chữ" giữa màn của lần thành công gần nhất (tự huỷ khi hết).</summary>
+        SmithFxBanner _banner;
+
+        /// <summary>
+        /// Kết quả nâng cấp tới khi búa chưa đập đủ hai nhát (<see cref="SmithFxSpec.StrikeSeconds"/>): giữ lại, hộp chờ vẫn mở, hết lúc đập thì
+        /// mới áp (<see cref="FxAdvance"/>).
+        /// </summary>
+        SmithResult _heldResult;
+
+        /// <summary>Test: giữ kết quả cả khi đồng hồ game đứng yên (bình thường chỉ giữ khi game chạy thật, không giữ ở mock và test).</summary>
+        internal bool HoldResultWhenFrozen;
+
         public SmithWindow(HudWindows host) : base(host) { }
 
         /// <summary>Cửa sổ Pháp sư đang mở (mock, test).</summary>
@@ -64,6 +79,9 @@ namespace Games.UI.Screens
             _batch = null;
             _batchOrphanUntil = -1;
             _autoAsked = null;
+            _fx.Clear();
+            HideBanner();
+            _heldResult = null;
             _mainFlashAt = _targetFlashAt = -1;
             if (service != null)
             {
@@ -76,7 +94,7 @@ namespace Games.UI.Screens
             GemSpec.RulesChanged += OnGemRules;
             SmithWindowLife life = block.gameObject.AddComponent<SmithWindowLife>();
             life.Service = service;
-            life.Frame = BatchAdvance;
+            life.Frame = WindowFrame;
             Image dim = UiKit.Nine(block, "Dim", Spec.Dim, Spec.DimSlice, 0, 0, HudStageSpec.Width, HudStageSpec.Height);
             UiKit.Stretch(dim.rectTransform);
             UiKit.Click(dim, CloseSmith).transition = Selectable.Transition.None;
@@ -148,6 +166,9 @@ namespace Games.UI.Screens
             // kết quả hay lời từ chối của việc khác, như việc bảo thạch mà hộp bận không tự đóng).
             _batchOrphanUntil = -1;
             _autoAsked = null;
+            _fx.Clear();
+            HideBanner();
+            _heldResult = null;
             Host.RingQuickWindow.ForgetOrphan();
             if (_smithBusy != null) _smithBusy.Close();
             _smithBusy = null;
@@ -283,6 +304,7 @@ namespace Games.UI.Screens
             }
             Image l = SmithSlot(stack, "Left", b.Main?.Item, left.x, left.y, size, b.Main != null ? () => SmithPlacedInfo(b.Main) : (Action)null);
             if (b.Main != null) SmithFlash(l.rectTransform, true, size);
+            if (b.Main != null && b.IsUpgrade) SmithFxView.Attach(stack, l.rectTransform, size, _fx.Shot, _fx.Start);
             if (b.HasRightSlot)
             {
                 Image arrow = UiKit.Img(stack, "Arrow", Spec.Upgrade.ArrowSheet, arrowRect);
@@ -667,12 +689,69 @@ namespace Games.UI.Screens
             // Việc bảo thạch: chờ tới khi có trả lời hay mất kết nối (RemoteSmith không cho SmithGem quá hạn), không tự đóng rồi nhận kết quả trễ.
             _smithBusy.CloseAfter = _smith.IsGemJob ? 0 : BenchBusySpec.Timeout;
             _smith.NoteStart(Hud.State.Items.Bag, Hud.State.Items.BagOpen);
+            // Bắt đầu đập trước khi gửi: Offline trả kết quả ngay trong lúc gửi.
+            if (_smith.IsUpgrade)
+            {
+                HideBanner();
+                _fx.Play(new SmithFxShot(SmithFxKind.Strike), GameClock.UnscaledTime);
+            }
             if (!_smithService.Send(_smith.Request(true)))
             {
+                _fx.Clear();
                 SmithIdle();
                 HudToast(RemoteWorldSource.Lost);
             }
+            else if (_fx.Shot.Kind == SmithFxKind.Strike) Refresh();
         }
+
+        /// <summary>Mỗi khung hình khi cửa sổ mở: hạn chờ của Ghép nhiều, tiếng hiệu ứng, kết quả nâng cấp đang giữ.</summary>
+        void WindowFrame(float dt)
+        {
+            BatchAdvance(dt);
+            FxAdvance();
+        }
+
+        internal void FxAdvance()
+        {
+            float now = GameClock.UnscaledTime;
+            _fx.Tick(now, sound => MapSounds.Play(SmithFxPlayer.SoundKey(sound)));
+            if (_heldResult != null && !_fx.Running(now)) ReleaseHeldResult();
+        }
+
+        /// <summary>Cho ảnh mock: hiệu ứng ở tuổi <paramref name="age"/> giây (đồng hồ mock đứng yên).</summary>
+        internal void ShowFx(SmithFxShot shot, float age)
+        {
+            PlayFx(shot, GameClock.UnscaledTime - age);
+            Refresh();
+        }
+
+        /// <summary>Hiệu ứng ở ô (vẽ ở lần dựng cửa sổ kế tiếp) và, khi thành công, băng chữ giữa màn.</summary>
+        void PlayFx(SmithFxShot shot, float start)
+        {
+            _fx.Play(shot, start);
+            HideBanner();
+            if ((shot.Kind == SmithFxKind.Success || shot.Kind == SmithFxKind.TierUp) && _smithRoot != null && _smithRoot.parent is RectTransform stage)
+                _banner = SmithFxBanner.Show(stage, Math.Max(0, shot.To), start);
+        }
+
+        void HideBanner()
+        {
+            if (_banner != null) UnityEngine.Object.Destroy(_banner.gameObject);
+            _banner = null;
+        }
+
+        void ReleaseHeldResult()
+        {
+            SmithResult r = _heldResult;
+            _heldResult = null;
+            _fx.Clear(); // thôi đập trước: lần áp này không bị giữ lại nữa (cả khi nhả sớm vì có lời từ chối)
+            if (r != null) OnSmithResult(r);
+        }
+
+        /// <summary>Kết quả nâng cấp tới khi búa còn đang đập (chỉ khi game chạy thật: mock và test không có khung hình nào để nhả).</summary>
+        bool HoldsResult(SmithResult r) =>
+            r.Job == SmithJob.Upgrade && _smithBusy != null && _batch == null && _fx.Shot.Kind == SmithFxKind.Strike && _fx.Running(GameClock.UnscaledTime)
+            && (HoldResultWhenFrozen || Application.isPlaying && !GameClock.Frozen);
 
         /// <summary>Lúc nhận kết quả Tẩy cánh / cải trang gần nhất (<see cref="SmithSpec.GearWashRestSeconds"/>).</summary>
         float _washedAt = float.NegativeInfinity;
@@ -771,9 +850,17 @@ namespace Games.UI.Screens
                 Refresh();
                 return;
             }
+            if (HoldsResult(r))
+            {
+                _heldResult = r;
+                return;
+            }
             SmithIdle();
+            int plusBefore = _smith.Main?.Item.Plus ?? -1;
             _smith.Result(r, SmithStack);
             if (r.Job == SmithJob.GearWash) _washedAt = GameClock.UnscaledTime;
+            if (_smith.IsUpgrade && r.Job == SmithJob.Upgrade)
+                PlayFx(SmithFxTimeline.Outcome(r.Success, plusBefore, _smith.Main?.Item.Plus ?? -1), GameClock.UnscaledTime);
             if (_smith.MainFlash.from >= 0) (_mainFlash, _mainFlashAt) = (_smith.MainFlash, GameClock.UnscaledTime);
             if (_smith.TargetFlash.from >= 0) (_targetFlash, _targetFlashAt) = (_smith.TargetFlash, GameClock.UnscaledTime);
             if (_smith.WantsPreviewAfterResult && _smith.Main != null && _smithService != null)
@@ -791,6 +878,8 @@ namespace Games.UI.Screens
         void OnSmithRefused(string text)
         {
             if (Host.RingQuickOpen) return; // lời từ chối của Ghép nhanh: cửa sổ đó báo
+            // Kết quả đang giữ cho búa đập xong là của lần trước lời này: áp trước (mất kết nối không làm mất kết quả server đã làm).
+            if (_heldResult != null) ReleaseHeldResult();
             // Opcode của yêu cầu bị từ chối (−1: không biết, server cũ / Offline). Mất kết nối (0): mọi yêu cầu đã bỏ, không còn kết quả mồ côi
             // nào sẽ tới; lời này nhả hộp bận của cửa sổ (kể cả việc bảo thạch, hộp không tự đóng).
             int op = _smithService?.RefusedOpcode ?? -1;
@@ -823,6 +912,7 @@ namespace Games.UI.Screens
                 BatchEnd();
             }
             bool started = _smithBusy != null; // hộp bận chỉ mở khi bấm làm (Bắt đầu, Tháo)
+            if (_fx.Shot.Kind == SmithFxKind.Strike) _fx.Clear(); // lần nâng bị từ chối: thôi đập
             SmithIdle();
             _smith?.SkipAfterResult(); // lần hỏi giá sau kết quả bị trả bằng lời từ chối
             // Việc bảo thạch bị từ chối lúc làm (giá vừa đổi, thiếu tiền...): hỏi giá lại để nút và bảng chữ theo luật hiện tại.

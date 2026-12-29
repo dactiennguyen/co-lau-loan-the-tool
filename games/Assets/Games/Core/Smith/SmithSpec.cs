@@ -301,6 +301,27 @@ namespace Games.Core.Smith
             public static string Amount(int n, string name) => L.F("smith.batch.amount", ("n", n), ("name", name));
         }
 
+        /// <summary>Chữ của hiệu ứng nâng cấp: băng giữa màn khi thành công, chữ trên ô khi thất bại (game-server/docs/rules/smith.md#hiệu-ứng-nâng-cấp-app).</summary>
+        public static class Fx
+        {
+            /// <summary>Chữ của băng giữa màn theo hạng 1–7 (<see cref="SmithFxTimeline.Grade"/>): Thành công, Tuyệt vời, Xuất sắc, Phi thường, Huyền thoại, Thần binh, Vô song.</summary>
+            public static string Grade(int grade) => L.T(GradeKeys[System.Math.Clamp(grade, 1, GradeKeys.Length) - 1]);
+
+            static readonly string[] GradeKeys =
+            {
+                "smith.fx.grade_1",
+                "smith.fx.grade_2",
+                "smith.fx.grade_3",
+                "smith.fx.grade_4",
+                "smith.fx.grade_5",
+                "smith.fx.grade_6",
+                "smith.fx.grade_7",
+            };
+
+            public static string Fail => L.T("smith.fx.fail");
+            public static string Dropped(int plus) => L.F("smith.fx.dropped", ("plus", plus));
+        }
+
         /// <summary>
         /// Nâng cấp (chủ game 29/12, game-server/docs/rules/smith.md#tự-chọn-đá): nút Tự chọn đá (server chọn) và đặt lại đá, bùa của lần
         /// vừa nâng (<see cref="SmithBench.Refill"/>).
