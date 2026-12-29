@@ -104,6 +104,10 @@ của lần trước, rồi hỏi giá mới. Dòng báo giá hiện dưới dò
 - Đá khoá được lấy trước.
 - Thiếu bất kỳ loại đá nào thì không đặt gì, app báo "Không còn đủ đá như lần trước, hãy chọn lại".
 - Hết bùa thì vẫn đặt đá, app báo "Đã hết {bùa}, lần này không có bùa bảo vệ".
+- App đặt lại khi túi đã trừ đá của lần vừa nâng: lúc nhận kết quả (Offline trừ túi trước khi báo kết quả) hay lúc gói túi
+  tới sau kết quả, tuỳ cái nào tới sau.
+- Câu trả lời Tự chọn đá chỉ áp cho đúng cửa sổ và món đã hỏi. Đổi Thường ↔ Cẩn thận lúc đang chờ thì câu trả lời cũ bị bỏ
+  qua, vì nó chọn cho tỉ lệ của chế độ kia.
 - Logic ở `SmithBench.RefillUpgrade` (`games/Assets/Games/Core/Smith/SmithBench.cs`).
 
 <a id="vũ-khí-17-20"></a>

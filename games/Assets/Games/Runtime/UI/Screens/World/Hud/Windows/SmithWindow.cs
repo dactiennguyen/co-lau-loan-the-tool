@@ -42,6 +42,12 @@ namespace Games.UI.Screens
         float _batchOrphanUntil = -1;
         const float BatchOrphanSeconds = 5f;
 
+        /// <summary>
+        /// Bàn và ô món của lần bấm Tự chọn đá còn chờ trả lời; null khi không chờ. Đổi Thường ↔ Cẩn thận là mở bàn mới: câu trả lời của bàn
+        /// cũ (chọn cho tỉ lệ của chế độ kia) bỏ qua.
+        /// </summary>
+        (SmithBench bench, int slot)? _autoAsked;
+
         public SmithWindow(HudWindows host) : base(host) { }
 
         /// <summary>Cửa sổ Pháp sư đang mở (mock, test).</summary>
@@ -57,6 +63,7 @@ namespace Games.UI.Screens
             _smithTab = 0;
             _batch = null;
             _batchOrphanUntil = -1;
+            _autoAsked = null;
             _mainFlashAt = _targetFlashAt = -1;
             if (service != null)
             {
@@ -105,11 +112,20 @@ namespace Games.UI.Screens
             if (Current != SmithName) return;
             if (_smith != null && _smith.SyncPlaced(SmithBagItem)) SmithAsk();
             _smith?.SyncMainStats(SmithBagItem);
-            if (_smith != null && _smith.Refill(Hud.State.Items.Bag, Hud.State.Items.BagOpen) && !SendAsk())
-                _smith.SkipAfterResult();
-            if (_smith?.TakeRefillNote() is string note) HudToast(note);
+            RefillAfterResult();
             if (_batch != null && _batch.BagCaughtUp(Hud.State.Items.Bag, Hud.State.Items.BagOpen)) BatchNext();
             DrawSmith();
+        }
+
+        /// <summary>
+        /// Đặt lại bùa (Ghép bùa) hay đá và bùa (Nâng cấp) của lần trước khi túi đã trừ phần vừa dùng, rồi hỏi giá. Gọi khi có kết quả (Offline
+        /// trừ túi trước khi báo kết quả; Online gói túi tới trước kết quả) và khi gói túi tới sau kết quả; túi chưa trừ thì không làm gì.
+        /// </summary>
+        void RefillAfterResult()
+        {
+            if (_smith == null) return;
+            if (_smith.Refill(Hud.State.Items.Bag, Hud.State.Items.BagOpen) && !SendAsk()) _smith.SkipAfterResult();
+            if (_smith.TakeRefillNote() is string note) HudToast(note);
         }
 
         /// <summary>Đóng (nút, chạm ngoài, mở cửa sổ khác) hay HUD bị huỷ: gỡ nghe dịch vụ, đóng hộp chờ.</summary>
@@ -131,6 +147,7 @@ namespace Games.UI.Screens
             // Pháp sư đóng: kết quả còn chờ của Ghép nhanh / Ghép nhiều tới lúc không ai nghe, cờ không được sống sang lần mở sau (nuốt nhầm
             // kết quả hay lời từ chối của việc khác, như việc bảo thạch mà hộp bận không tự đóng).
             _batchOrphanUntil = -1;
+            _autoAsked = null;
             Host.RingQuickWindow.ForgetOrphan();
             if (_smithBusy != null) _smithBusy.Close();
             _smithBusy = null;
@@ -292,16 +309,23 @@ namespace Games.UI.Screens
         void AutoStonesPressed()
         {
             if (_smith == null || _smith.Main == null || _smithBusy != null || _smithService == null) return;
-            if (!_smithService.AutoStones(_smith.Main.Slot, _smith.Mode == SmithMode.Careful)) HudToast(RemoteWorldSource.Lost);
+            _autoAsked = (_smith, _smith.Main.Slot); // ghi trước khi gửi: Offline trả lời ngay trong lúc gửi
+            if (_smithService.AutoStones(_smith.Main.Slot, _smith.Mode == SmithMode.Careful)) return;
+            _autoAsked = null;
+            HudToast(RemoteWorldSource.Lost);
         }
 
         /// <summary>
         /// Các viên server chọn: đặt vào lưới (giữ bùa) rồi hỏi giá; túi không đủ cho tỉ lệ cao nhất thì báo. Bấm Bắt đầu trước khi câu trả
-        /// này tới (hộp bận đang mở) thì bỏ qua: đổi lưới lúc đó làm mất kế hoạch đặt lại đá và lời kết quả.
+        /// này tới (hộp bận đang mở) thì bỏ qua: đổi lưới lúc đó làm mất kế hoạch đặt lại đá và lời kết quả. Câu trả lời của bàn khác (đã đổi
+        /// Thường ↔ Cẩn thận) hay của món khác cũng bỏ qua.
         /// </summary>
         void OnAutoPicked(SmithAutoPick pick)
         {
-            if (_smith == null || _smithBusy != null || !_smith.ApplyAutoStones(pick, SmithBagItem)) return;
+            (SmithBench bench, int slot)? asked = _autoAsked;
+            _autoAsked = null;
+            if (_smith == null || asked == null || asked.Value.bench != _smith || asked.Value.slot != pick?.Item) return;
+            if (_smithBusy != null || !_smith.ApplyAutoStones(pick, SmithBagItem)) return;
             SmithAsk();
             if (!pick.Best) HudToast(SmithSpec.Auto.Short(pick.Rate));
             Refresh();
@@ -759,6 +783,7 @@ namespace Games.UI.Screens
             }
             // Khai Linh, Tẩy cánh / cải trang: món và vật phẩm ở lại, hỏi còn làm tiếp được không.
             if (_smith.AsksAfterResult && !SendAsk()) _smith.SkipAfterResult();
+            RefillAfterResult();
             Hud.Refresh(); // Offline: tiền trên HUD (Online: gói nhân vật của server)
             Refresh();
         }
@@ -772,6 +797,7 @@ namespace Games.UI.Screens
             // Tự chọn đá bị từ chối (không có đá, xa Pháp sư...): không có hộp bận hay báo giá nào đang chờ, chỉ báo lời.
             if (op == Opcodes.C2S.SmithAutoStones)
             {
+                _autoAsked = null;
                 if (_smithService?.RefusalShown != true) HudToast(text);
                 return;
             }
