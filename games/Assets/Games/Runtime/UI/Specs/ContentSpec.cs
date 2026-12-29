@@ -19,7 +19,7 @@ namespace Games.UI.Specs
         /// Đời dữ liệu. App chỉ đọc dữ liệu cùng đời: đổi kiểu dữ liệu của bộ ảnh (thêm lớp, đổi tên trường, bỏ trường
         /// đang dùng, bỏ hay thêm tấm mà app cũ sẽ vẽ sai) thì tăng số này, CI đăng dữ liệu sang chỗ mới và app cũ vẫn đọc chỗ cũ.
         /// </summary>
-        public const string Generation = "g5"; // g2: gói mã hoá (ContentCrypto), app tự tải vào ContentCache; g3 (14/12): BattleArt bỏ bốn nền bkplay*; g4 (16/12): bỏ danh hiệu gốc 9288–9291, thêm cải trang (app cũ vẽ cải trang như áo); g5 (22/12): tách chỗ ảnh của bản mới, app 0.1.158 (g4) không thấy danh mục mới nên không bị hỏi tải; gói không đổi lấy lại từ kho g4 (ContentCache.Adopt)
+        public const string Generation = "g6"; // g2: gói mã hoá (ContentCrypto), app tự tải vào ContentCache; g3 (14/12): BattleArt bỏ bốn nền bkplay*; g4 (16/12): bỏ danh hiệu gốc 9288–9291, thêm cải trang (app cũ vẽ cải trang như áo); g5 (22/12): tách chỗ ảnh của bản mới, app 0.1.158 (g4) không thấy danh mục mới nên không bị hỏi tải; gói không đổi lấy lại từ kho g4 (ContentCache.Adopt); g6 (29/12): ảnh hiệu ứng nâng cấp + dấu đang mặc ở HudArt, app 1.0.9 (g5) không bị hỏi tải
 
         /// <summary>
         /// Chỗ để dữ liệu của bản thường: mỗi nền tảng một release <c>assets-&lt;nền tảng&gt;-&lt;đời&gt;</c> trong repo tải game,

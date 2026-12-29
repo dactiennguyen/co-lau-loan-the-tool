@@ -646,7 +646,7 @@ mở game, bằng Addressables (`com.unity.addressables`).
 - Chỗ để: release `assets-<nền tảng>-<đời>` (`Android`, `StandaloneWindows64`, `StandaloneOSX`, `iOS`) của repo tải game,
   `ContentSpec.RemoteUrl`; bản dev đọc `assets-<nền tảng>-<đời>-dev` (`ContentSpec.DevRemoteUrl`). Chỉ workflow **Game
   publish** (và Game iOS TestFlight cho iOS) ghi chỗ của bản thường, cùng lúc đăng bản cài; push `main` chỉ ghi chỗ `-dev`.
-  Đời (`ContentSpec.Generation`, hiện `g5`; `g2`: gói mã hoá, `g3` 14/12: bỏ bốn nền trận `bkplay*`, `g4` 16/12: bỏ danh hiệu gốc, thêm cải trang, `g5` 22/12: tách chỗ của bản mới khỏi bản 0.1.158): đổi kiểu dữ liệu của bộ ảnh (thêm lớp, đổi hay bỏ
+  Đời (`ContentSpec.Generation`, hiện `g6`; `g2`: gói mã hoá, `g3` 14/12: bỏ bốn nền trận `bkplay*`, `g4` 16/12: bỏ danh hiệu gốc, thêm cải trang, `g5` 22/12: tách chỗ của bản mới khỏi bản 0.1.158, `g6` 29/12: ảnh mới ở HudArt, bản 1.0.9 không bị hỏi tải): đổi kiểu dữ liệu của bộ ảnh (thêm lớp, đổi hay bỏ
   trường đang dùng) thì tăng đời; publish đăng sang release mới, app cũ vẫn đọc release cũ.
 - **Ra bản có ảnh mới mà bản cũ không bị hỏi tải:** tăng đời. Người chơi bản cũ đọc danh mục đời cũ, không đổi. Bản mới chỉ
   tải các gói đổi tên (bộ ảnh có sửa), gói không đổi lấy lại từ kho đời cũ trên máy (`ContentCache.Adopt`). Đăng bản mới cùng
