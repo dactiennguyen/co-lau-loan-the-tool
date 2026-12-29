@@ -134,7 +134,7 @@ Quà từng hạng (chủ game điền; mỗi bảng một bảng riêng, admin 
 | Khung Tranh Bá | Góc trên: giai đoạn, đồng hồ đếm ngược, điểm sứ quân mình, điểm và chuỗi của mình, nút Xếp hạng |
 | Nút Khiêu chiến | Sáng ở M32 trong giai đoạn 2; bấm là vào trận luôn |
 | Người bị đánh | Bị kéo vào trận khi đang đi trên map: hiện trận ngay, không hộp hỏi |
-| Tự động | Đang bật Tự động mà bị kéo vào trận thì máy đánh trận đó, kể cả khi trận tới ngay sau trận trước (đang nhặt, sửa đồ). Tạm dừng hay tắt thì tự đánh tay |
+| Tự động | Đang bật Tự động mà bị kéo vào trận thì máy đánh trận đó, kể cả khi trận tới ngay sau trận trước (đang nhặt đồ). Tạm dừng hay tắt thì tự đánh tay |
 | Hộp khu | Ở M32 ghi "Tranh Bá · Khu N" (N là số khu của gói ClanWarState, cùng số với hộp khu thường); không đổi khu được |
 | Đồng hồ | Đếm ngược và đổi giai đoạn theo giờ server của gói ClanWarClock (đi ngay trước ClanWarState), không theo giờ máy |
 | Tên trên đầu | Người khác sứ quân tên đỏ, cùng sứ quân tên xanh [đề xuất], để biết ai đánh được |

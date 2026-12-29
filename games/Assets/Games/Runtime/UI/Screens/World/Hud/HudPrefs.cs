@@ -186,7 +186,7 @@ namespace Games.UI.Screens
             set => Set("auto_pick_genders", value.ToString(System.Globalization.CultureInfo.InvariantCulture));
         }
 
-        /// <summary>"Tự sửa đồ hỏng sau trận" (<c>sqlr.o()</c> 0x12ab9b4 / <c>n(Z)</c> 0x12ac4c8, tệp <c>auto_repair</c>), mặc định tắt.</summary>
+        /// <summary>"Tự sửa đồ hỏng trước khi đánh" (<c>sqlr.o()</c> 0x12ab9b4 / <c>n(Z)</c> 0x12ac4c8, tệp <c>auto_repair</c>), mặc định tắt.</summary>
         public static bool AutoRepair
         {
             get => Get("auto_repair", "off") == "on";

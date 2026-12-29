@@ -97,8 +97,10 @@ namespace Games.Core.AutoFarm
             public const long UnreachableMs = 10000;
             /// <summary>Đi tới một con quá chừng này tick (30 s) mà chưa tới tầm thì bỏ con đó, chọn con khác.</summary>
             public const int SeekTicksMax = 750;
-            /// <summary>Sau trận (đóng hộp kết quả, nhặt, sửa xong) chờ chừng này ms rồi mới tìm quái tiếp.</summary>
+            /// <summary>Sau trận (đóng hộp kết quả, nhặt xong) chờ chừng này ms rồi mới tìm quái tiếp.</summary>
             public const long SeekDelayMs = 500;
+            /// <summary>Xin sửa đồ rồi chờ độ bền mới tối đa chừng này ms mới đi tìm quái; quá thì cứ đi đánh.</summary>
+            public const long RepairWaitMs = 3000;
             /// <summary>Xin đổi nhẫn rồi chờ nhẫn mới hiện ra tối đa chừng này ms; quá thì dừng. Không xin lại: túi của client còn cũ thì ô đó
             /// giờ là nhẫn hỏng vừa tháo, xin lại là đeo nó vào.</summary>
             public const long RingWaitMs = 15000;

@@ -356,8 +356,8 @@ namespace Games.Core.AutoFarm
         /// Vào trận khi đang tìm quái hay đã chém: C = 5, trả true (trận tự chơi). Tạm dừng, đang chờ server hay tắt thì trả false: người
         /// chơi tự đánh tay. Trận bị kéo vào (<paramref name="forced"/>: bị khiêu chiến ở Tàn Sát của Tranh Bá,
         /// docs/remake/clan-war-plan.md mục 9) tới lúc nào cũng phải có người đánh, không thì thua vì lỡ lượt: tự động đang chạy ở bước nào
-        /// ngoài trận (cả lúc nhặt đồ, sửa đồ sau trận trước, lúc chờ server trả lời gói bắt đầu) cũng thành trận tự chơi; xong trận thì
-        /// nhặt, sửa rồi chạy tiếp như mọi trận, "Dừng sau trận" đã bấm vẫn giữ. Đang chờ server thì chưa biết server đã chạy tự động
+        /// ngoài trận (cả lúc nhặt đồ sau trận trước, lúc chờ server trả lời gói bắt đầu) cũng thành trận tự chơi; xong trận thì
+        /// nhặt rồi chạy tiếp như mọi trận, "Dừng sau trận" đã bấm vẫn giữ. Đang chờ server thì chưa biết server đã chạy tự động
         /// chưa, nên xong trận gửi lại gói bắt đầu (như <see cref="JoinBattle"/>).
         /// </summary>
         public bool EnteredBattle(bool forced = false)
@@ -402,7 +402,7 @@ namespace Games.Core.AutoFarm
             return true;
         }
 
-        /// <summary>Trận tự động xong: C = 6 (nhặt, sửa rồi về 2). Thua thì đếm; đủ số trận thua đặt trong cửa sổ
+        /// <summary>Trận tự động xong: C = 6 (nhặt rồi về 2). Thua thì đếm; đủ số trận thua đặt trong cửa sổ
         /// (<see cref="AutoSettings.LossLimit"/>, 0 là không dừng) thì dừng có lời. Phần đếm thua là của bản làm lại.</summary>
         /// <param name="lost">trận có kết quả và là thua; trận bị huỷ (không có gói kết quả) không tính là thua.</param>
         public void LeftBattle(bool lost, long now)
@@ -416,7 +416,7 @@ namespace Games.Core.AutoFarm
             if (limit > 0 && Losses >= limit) StopWith(FarmText.Lost(Losses), now);
         }
 
-        /// <summary>Sau trận đã nhặt, sửa xong (C = 6): đã bấm "Dừng sau trận" thì dừng có lời; bật lại giữa trận
+        /// <summary>Sau trận đã nhặt xong (C = 6): đã bấm "Dừng sau trận" thì dừng có lời; bật lại giữa trận
         /// (<see cref="JoinBattle"/>) thì giờ mới gửi gói bắt đầu; không thì về tìm quái (C = 2).</summary>
         public void AfterBattleDone(long now)
         {

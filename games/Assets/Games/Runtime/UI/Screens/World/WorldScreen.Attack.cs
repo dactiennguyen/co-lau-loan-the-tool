@@ -278,7 +278,7 @@ namespace Games.UI.Screens
             _transitionForced = false;
             // docs/app/quest-pathfind.md#vào-trận-và-đổi-bản-đồ: vào trận thì bỏ đường, không nhắn, không đi tiếp sau trận.
             Host.PathDriver.BattleStarted();
-            // Trận bị kéo vào tới ngay sau trận trước (tự động còn đang nhặt, sửa đồ) cũng là trận tự chơi: không ai đánh thì thua vì lỡ lượt.
+            // Trận bị kéo vào tới ngay sau trận trước (tự động còn đang nhặt đồ) cũng là trận tự chơi: không ai đánh thì thua vì lỡ lượt.
             if (!_watching && AutoFarm.EnteredBattle(forced)) start.AutoFight = true;
             start.Map = Host._view?.Map?.id ?? 0; // docs/app/battle-screen.md#nền-theo-bản-đồ-remake
             BattleScreen battle = App.Get<BattleScreen>();

@@ -297,7 +297,7 @@ namespace Games.Tests
                 Assert.IsFalse(nonBox.gameObject.activeInHierarchy, "Tự sửa tắt: 7 ô ẩn hẳn (không mờ)");
                 Assert.IsFalse(Exists(root, "Check Tự nhặt rương rơi trong tầm"), "nhặt rương ở Cài đặt › NHẶT ĐỒ");
                 Assert.IsFalse(Exists(root, "Check Đá"));
-                Press(root, "CheckLabel Tự sửa đồ hỏng sau trận");
+                Press(root, "CheckLabel Tự sửa đồ hỏng trước khi đánh");
                 Settle(root);
                 Assert.IsTrue(nonBox.gameObject.activeInHierarchy);
                 Assert.AreEqual(1, nonBox.color.a, 1e-4f);
@@ -571,9 +571,9 @@ namespace Games.Tests
                 float repair = ringY + 49 + 14;
                 Assert.AreEqual(repair + TextDy.Header, Y("RepairTitle"), 0.01f);
                 Assert.AreEqual(repair + 29 + TextDy.Hint, Y("RepairNote"), 0.01f);
-                Assert.AreEqual(repair + 48, Y("Check Tự sửa đồ hỏng sau trận"), 0.01f, "nhặt rương đã sang Cài đặt");
+                Assert.AreEqual(repair + 48, Y("Check Tự sửa đồ hỏng trước khi đánh"), 0.01f, "nhặt rương đã sang Cài đặt");
                 Assert.AreEqual(repair + 80, t.sizeDelta.y / HudStageSpec.Scale, 0.01f, "chưa tích ô nào: không có 7 ô, không có ô nhẫn chưa khoá");
-                Press(root, "CheckLabel Tự sửa đồ hỏng sau trận");
+                Press(root, "CheckLabel Tự sửa đồ hỏng trước khi đánh");
                 Settle(root);
                 Assert.AreEqual(repair + 84, Y("Check Nón"), 0.01f);
                 Assert.AreEqual(103, X("Check Áo"), 0.01f, "cột thứ hai");
@@ -713,7 +713,7 @@ namespace Games.Tests
         public void Sliding_open_or_shut_ends_where_a_freshly_opened_window_puts_every_row()
         {
             LogAssert.ignoreFailingMessages = true;
-            string[] rows = { "Check Tự sửa đồ hỏng sau trận", "Check Nón", "Check Dây chuyền" };
+            string[] rows = { "Check Tự sửa đồ hỏng trước khi đánh", "Check Nón", "Check Dây chuyền" };
             (float[] y, bool[] on, float h) Shot(Transform root)
             {
                 RectTransform t = Content(root);
@@ -748,10 +748,10 @@ namespace Games.Tests
                 try
                 {
                     Same(shut, Shot(root), "mở cửa sổ khi chưa tích: hiện ngay, không trượt");
-                    Press(root, "CheckLabel Tự sửa đồ hỏng sau trận");
+                    Press(root, "CheckLabel Tự sửa đồ hỏng trước khi đánh");
                     Settle(root);
                     Same(open, Shot(root), "trượt xuống xong");
-                    Press(root, "CheckLabel Tự sửa đồ hỏng sau trận");
+                    Press(root, "CheckLabel Tự sửa đồ hỏng trước khi đánh");
                     Settle(root);
                     Same(shut, Shot(root), "thu lên xong");
                 }

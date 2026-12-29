@@ -770,7 +770,7 @@ Quét danh mục cửa sổ 1.1.2 (nhóm ui-a, jadx `com.g.*` + chỗ gọi `com
     số + "%" (4). Hai ô số ở x 284. Hàng mana lưu prefs (`auto_mp_potion`, `auto_mp_pct`), tự đánh dùng qua `AutoPlay.Settings.MpPotion`.
     Tích ô nào thì dưới ô đó hiện thêm hàng số bình mỗi trận (4): chữ ở x 38, hai ô số 48 × 36 (`auto_hp_min`, `auto_hp_max`,
     `auto_mp_min`, `auto_mp_max`).
-  - Mục "Nhặt rương, sửa đồ (miễn phí)" (14): khối `sqo` (4): lời chú, "Tự nhặt rương rơi trong tầm", "Tự sửa đồ hỏng sau trận", bảy
+  - Mục "Nhặt rương, sửa đồ (miễn phí)" (14): khối `sqo` (4): lời chú, "Tự nhặt rương rơi trong tầm", "Tự sửa đồ hỏng sau trận" (từ 29/12 là "trước khi đánh"), bảy
     ô sửa đồ 4 cột.
   - Nút "Bắt đầu" (`blue-bd-2-16`, ô 130 × 40, chữ cỡ 16). Đang chạy thì "Bắt đầu" bị tắt và có thêm "Dừng" (`btn-red-bd-16`) bên phải,
     cách 16; tạm dừng thì nút trái là "Tiếp tục" ([auto-fight-original](auto-fight-original.md#hàng-nút-sqak-0x27b4104-gọi-mỗi-khung-hình-từ-act)).

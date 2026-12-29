@@ -4,6 +4,7 @@ using Games.Controls;
 using Games.Core.AutoFarm;
 using Games.Core.Battle.Rules;
 using Games.Core.Character;
+using Games.Core.Items;
 using Games.Core.Map;
 using Games.UI.Specs;
 using UnityEngine;
@@ -56,7 +57,7 @@ namespace Games.UI.Screens
     /// <summary>
     /// Tự động trên màn bản đồ: nối <see cref="AutoFarmController"/> với gói (Online: <see cref="RemoteAuto"/>; Offline:
     /// <see cref="OfflineMocks.Auto"/> của Games.Dev), với cửa sổ và thanh của HUD, tạm dừng khi người chơi chạm hay bấm phím, và vòng
-    /// tìm quái → đi tới → chém → trận tự chơi → đóng hộp kết quả → nhặt, sửa → lặp lại.
+    /// tìm quái → đi tới → chém → trận tự chơi → đóng hộp kết quả → nhặt → sửa đồ hỏng → lặp lại.
     /// </summary>
     sealed class WorldAuto
     {
@@ -70,7 +71,9 @@ namespace Games.UI.Screens
         long _afterAt = -1;
         // Lúc xong việc sau trận (chờ SeekDelayMs); −1: chưa chờ.
         long _doneAt = -1;
-        readonly HashSet<int> _repaired = new HashSet<int>();
+        // Ô đang mặc đã xin sửa trước trận sắp tới (mỗi ô một lần); true: túi đủ búa nên chờ sửa xong.
+        readonly Dictionary<int, bool> _repairs = new Dictionary<int, bool>();
+        long _repairAt = -1;
 
         public WorldAuto(WorldScreen host)
         {
@@ -126,7 +129,11 @@ namespace Games.UI.Screens
         bool SendAuto(byte[] payload)
         {
             // Mọi lối chạy (Bắt đầu, Tiếp tục, nối lại) đều qua gói này; server từ chối khi nhẫn hỏng nên xin đổi nhẫn trước nó.
-            if (AutoMessages.IsBegin(payload)) Host.SwapRingBeforeAuto(AutoNow);
+            if (AutoMessages.IsBegin(payload))
+            {
+                Host.SwapRingBeforeAuto(AutoNow);
+                _repairs.Clear();
+            }
             if (_auto != null) return _auto.Send(payload);
             AutoStatus st = Host.Mocks?.Auto?.Invoke(payload, Level);
             if (st != null) OnAutoStatus(st);
@@ -136,8 +143,13 @@ namespace Games.UI.Screens
         /// <summary>Thôi gửi gói Auto tới lần gắn sau (<see cref="Attach"/>): ảnh mock đặt trạng thái tự động mà không gửi gì.</summary>
         internal void UnlinkSend() => _autoTransport.Linked = false;
 
-        /// <summary>Ra khỏi trận của mình (không phải xem): các mốc chờ sau trận (đóng hộp kết quả, tìm quái) đếm lại từ đầu.</summary>
-        internal void BattleLeft() => ResetAfter();
+        /// <summary>Ra khỏi trận của mình (không phải xem): các mốc chờ sau trận (đóng hộp kết quả, tìm quái) đếm lại từ đầu, đồ hỏng được xin
+        /// sửa lại trước trận sau.</summary>
+        internal void BattleLeft()
+        {
+            ResetAfter();
+            _repairs.Clear();
+        }
 
         /// <summary>Hộp VS bị huỷ (server từ chối, hết giờ chờ): thách đấu con đang nhắm hỏng.</summary>
         internal void ChallengeFailed() => AutoFarm.ChallengeFailed(_challengeKey, AutoNow);
@@ -420,7 +432,7 @@ namespace Games.UI.Screens
         void Seek(long now)
         {
             if (Host.Transition != null || Host._view.Fighting >= 0 || Host._view.Body == null || Host._view.Entities == null) return;
-            if (Host.TickRing(now))
+            if (Host.TickRing(now) || TickRepair(now))
             {
                 Host._keys.Stick(0);
                 return;
@@ -507,8 +519,8 @@ namespace Games.UI.Screens
 
         // docs/app/auto-fight-original.md#khác-với-bản-làm-lại
         /// <summary>Sau trận (C = 6): đóng hộp kết quả sau <see cref="AutoFarmSpec.Loop.ResultCloseMs"/>, chờ nhặt rương xong
-        /// (<paramref name="picking"/>, <see cref="WorldPickup"/>), sửa đồ hỏng theo các ô đã tích, rồi về tìm quái. Thứ tự là của bản
-        /// làm lại.</summary>
+        /// (<paramref name="picking"/>, <see cref="WorldPickup"/>), rồi về tìm quái; đồ hỏng sửa ở đó (<see cref="TickRepair"/>). Thứ tự là
+        /// của bản làm lại.</summary>
         void AfterBattle(long now, bool picking)
         {
             if (_afterAt < 0) _afterAt = now;
@@ -522,38 +534,61 @@ namespace Games.UI.Screens
                 _doneAt = -1;
                 return;
             }
-            AutoState auto = Host._hud.State.Auto;
-            if (_doneAt < 0)
-            {
-                if (auto.Repair) RepairBroken(auto.RepairMask);
-                _doneAt = now;
-            }
+            if (_doneAt < 0) _doneAt = now;
+            // Sắp dừng thì không còn lượt tìm quái nào để sửa.
+            if (AutoFarm.StopAfterBattle) TickRepair(now);
             if (now - _doneAt < FarmLoop.SeekDelayMs) return;
             ResetAfter();
-            _repaired.Clear();
             _seek.Reset();
             AutoFarm.AfterBattleDone(now);
         }
 
         void ResetAfter() => _afterAt = _doneAt = -1;
 
-        void RepairBroken(int mask)
+        /// <summary>"Tự sửa đồ hỏng trước khi đánh": xin sửa các món đang mặc đã hết độ bền ở những ô đã tích. True khi chưa được đi tìm quái: đang
+        /// chờ sửa xong (<see cref="FarmLoop.RepairWaitMs"/>), hay vừa mất kết nối. Thiếu búa thì vẫn xin để server báo, nhưng không chờ.</summary>
+        bool TickRepair(long now)
         {
+            AutoState auto = Host._hud.State.Auto;
             RemoteCharacter c = Host._character;
-            if (c == null) return;
-            bool hellRing = AutoRing.WornTier(c) > 0;
+            if (c == null || !auto.Repair) return false;
+            int hammers = -1, mask = auto.RepairMask;
+            bool waiting = false;
             for (int i = 0; i < AutoFarmSpec.RepairSlots.Count; i++)
             {
                 int slot = AutoFarmSpec.RepairSlots[i];
-                if ((mask & (1 << i)) == 0 || _repaired.Contains(slot)) continue;
+                if ((mask & (1 << i)) == 0 || !(c.DurabilityOf(DurabilityRow.Worn, slot) is DurabilityRow d) || d.Max == 0 || d.Current > 0) continue;
                 // Server không cho sửa nhẫn Luyện Ngục.
-                if (slot == AutoRing.EquipSlot && hellRing) continue;
-                if (c.DurabilityOf(0, slot) is DurabilityRow d && d.Max > 0 && d.Current == 0)
+                if (slot == AutoRing.EquipSlot && AutoRing.WornTier(c) > 0) continue;
+                if (!_repairs.TryGetValue(slot, out bool enough))
                 {
-                    _repaired.Add(slot);
-                    c.Repair(0, slot);
+                    if (hammers < 0) hammers = Hammers(c);
+                    int need = HammersFor(c, slot);
+                    if (!c.Repair(DurabilityRow.Worn, slot)) return true;
+                    enough = need <= hammers;
+                    if (enough) hammers -= need;
+                    _repairs[slot] = enough;
+                    _repairAt = now;
                 }
+                waiting |= enough;
             }
+            return waiting && now - _repairAt < FarmLoop.RepairWaitMs;
+        }
+
+        static int Hammers(RemoteCharacter c)
+        {
+            int count = 0;
+            foreach (ItemRow it in c.Bag)
+                if (ItemArt.Catalog.Get(ServerItemIds.ClientItemId(it.ItemId))?.type == ItemActionSpec.HammerType) count += it.Quantity;
+            return count;
+        }
+
+        /// <summary>Số búa để sửa món đang mặc ở ô <paramref name="slot"/> (bảng vật phẩm, như dòng "Cần N búa" của cửa sổ món).</summary>
+        static int HammersFor(RemoteCharacter c, int slot)
+        {
+            foreach (ItemRow it in c.Equipment)
+                if (it.Slot == slot) return Math.Max(1, ItemArt.Catalog.Get(ServerItemIds.ClientItemId(it.ItemId))?.hammers ?? 1);
+            return 1;
         }
     }
 }

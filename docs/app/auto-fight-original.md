@@ -422,8 +422,11 @@ Những phần dưới đây là [project đặt], số ở `AutoFarmSpec.Loop`;
   `AttackTests.Auto_swing_hits_the_chosen_mob_not_the_first_one_in_the_box`.
 - **Sau trận** (C = 6): hộp kết quả tự đóng sau 1,5 s (tick gốc đóng hộp phần thưởng `com.mh.sqdn` mã −241219 sau 1,5 s). Từ lúc ra trận
   đã nhặt rương ([tự nhặt sau trận](map-entities.md#tự-nhặt-sau-trận)); tự động chờ nhặt xong, kể cả chờ server trả lời tối đa 1,5 s
-  (`Loop.PickWaitMs`), rồi sửa các món đang mặc đã hết độ bền theo các ô đã tích (gói Repair, tốn Búa như sửa tay; Offline không sửa; nhẫn
-  Luyện Ngục thì bỏ qua vì server không cho sửa), rồi **chờ 0,5 s** (`Loop.SeekDelayMs`) mới về tìm quái.
+  (`Loop.PickWaitMs`), rồi **chờ 0,5 s** (`Loop.SeekDelayMs`) mới về tìm quái.
+- **Tự sửa đồ hỏng trước khi đánh** (29/12, chủ game chọn; trước đó và ở game gốc là sau trận, nên trận đầu vẫn đánh với đồ hỏng): mỗi lần đi tìm
+  quái, kể cả ngay sau Bắt đầu và Tiếp tục, món đang mặc đã hết độ bền ở các ô đã tích thì gửi gói Repair (tốn Búa như sửa tay) và đứng chờ sửa
+  xong mới đi, tối đa 3 s (`Loop.RepairWaitMs`). Mỗi món xin một lần cho tới trận sau. Thiếu búa thì vẫn xin để server báo, nhưng đi đánh luôn
+  không chờ. Đã bấm "Dừng sau trận" thì sửa luôn sau trận đó rồi dừng. Nhẫn Luyện Ngục bỏ qua vì server không cho sửa; Offline không sửa. Code: `WorldAuto.TickRepair`, test ở `WorldRingTests`.
 - <a id="tự-đổi-nhẫn-luyện-ngục"></a>**Tự đổi nhẫn Luyện Ngục** (16/12, chủ game chọn): ô "Tự đổi nhẫn Luyện Ngục khi hỏng" trong mục
   "Luyện Ngục", mặc định tắt (prefs `auto_ring`). Chọn nhẫn ở `AutoRing`, gửi và chờ ở `WorldRing`; không có gói mới.
   - **Khi nào**: đang ở Luyện Ngục (M18–M23), nhẫn đang đeo là nhẫn Luyện Ngục đủ tầng cho chỗ đó và đã hết độ bền
@@ -553,6 +556,7 @@ nay…"), mục nhặt / sửa và hàng nút (Bắt đầu / Tiếp tục / D�
 | Bình | một hàng "Dùng bình máu khi HP dưới [30]%" | mục "Bình máu, mana": "Dùng bình máu khi máu dưới [50]%" (gốc 30; vẫn là `AutoPlay.Settings.Potion` / `PotionPct`) và **"Dùng bình mana khi mana dưới [30]%"** mới; hai ô số thẳng cột ở x 284, cùng luật (chỉ 0–9, rỗng → 50 ở ô máu, 30 ở ô mana, kẹp 1…100, viết lại lúc Bắt đầu). Tích ô máu hay ô mana thì ngay dưới nó trượt ra hàng **"Số bình mỗi trận: tối thiểu [1] tối đa [3]"** (tối thiểu từ 0, tối đa từ 1 và không dưới tối thiểu, rỗng → 1 và 3). Dưới đó là mục **"Luyện Ngục"**: Thông minh hay Farm nhanh ([luật](auto-fight-levels.md#luyện-ngục-farm-nhanh)) |
 | Dòng "Chỉ tự dừng khi hết giờ tự động." | có | thay bằng hàng **"Thua [ô] trận thì dừng (0 là không dừng)"** (padTop 10, cao 36, ô số như ô %) |
 | Hai dòng giờ | luôn có | ẩn khi giờ không giới hạn; hàng thua lên đầu |
+| Tự sửa đồ hỏng | sau trận, "Tự sửa đồ hỏng sau trận" | trước mỗi trận, "Tự sửa đồ hỏng trước khi đánh" ([Khi đang tự động](#khi-đang-tự-động)) |
 | Ô sửa đồ | 7 ô luôn hiện, mờ 0,35 khi "Tự sửa" tắt (U9) | **ẩn hẳn** khi "Tự sửa" tắt; tích thì trượt xuống, bỏ thì thu lên (0,18 s, chậm dần cuối, `HudAutoSpec.SlideSeconds`), các hàng dưới dời theo |
 | Đổi nhẫn Luyện Ngục | không có | trong mục "Luyện Ngục", dưới lựa chọn Thông minh / Farm nhanh (mục cuối chỉ còn "Sửa đồ"): ô "Tự đổi nhẫn Luyện Ngục khi hỏng" + lời chú "Chỉ đổi sang nhẫn Luyện Ngục cùng cấp có trong túi."; tích thì trượt ra ô "Dùng cả nhẫn chưa khóa" ([luật](#tự-đổi-nhẫn-luyện-ngục)) |
 | Loại đồ nhặt | không có | năm ô ở Cài đặt › NHẶT ĐỒ: **Đồ** (mục con: Đồ nam / Đồ nữ, bốn ô phẩm chất trang bị), **Nguyên liệu / Đá**, **Xu / Xu khóa** |
@@ -590,7 +594,7 @@ cao 0 và tắt. Mở cửa sổ khi đã tích thì khối mở sẵn, không t
 - [x] **Kỹ năng khi đã bỏ dải chọn**: `AutoAi.Decide` cân mọi kỹ năng đã học đủ nội lực (`AutoActions.Best`), không còn đọc `cfg.Skill`.
 - [x] **Thứ tự ăn quân và ba ô** (`AutoPieceOrder`, `AutoRows45`, `AutoHeartWhenLow`, `AutoRows45BeforeSkill`) không hiện: người dùng
   chốt 04/12 không cần, `best_action` tự chọn nước đi; thứ tự quân giữ mặc định, chỉ để `AutoActions.Best` phân hạng.
-- [x] **Chú thích "Nhặt rương, sửa đồ"**: nhặt và sửa chỉ chạy sau mỗi trận tự động (`WorldScreen.AfterBattle`), nên chú thích ghi
+- [x] **Chú thích "Nhặt rương, sửa đồ"** (từ 29/12 ghi "Kiểm tra trước mỗi trận tự động.", vì sửa đồ chuyển sang trước trận): lúc đó nhặt và sửa chỉ chạy sau mỗi trận tự động (`WorldScreen.AfterBattle`), nên chú thích ghi
   "Làm sau mỗi trận tự động. Đổi là có hiệu lực ngay." (bỏ "không tốn thêm giờ" khi tự động không tính giờ, 04/12; trước ghi "không cần bấm Bắt đầu", dễ hiểu là
   không bật tự động cũng nhặt).
 

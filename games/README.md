@@ -44,7 +44,7 @@ xanh theo sứ quân; `Core/ClanWar/RemoteClanWar.cs`, luật `Core/ClanWar/Clan
 `ClanWarRules.ClockOffset`), nên máy chỉnh sai giờ vẫn đổi giai đoạn đúng lúc; gói không có giờ server (0) thì ước từ giai đoạn như Đấu
 Trường. Hộp khu ở M32 ghi "Tranh Bá · Khu N", N là số khu của gói (từ 0, cùng số với hộp khu thường và lời vào chiến trường của server),
 không đổi khu được. Tự động đang chạy mà bị kéo vào trận ở Tàn Sát thì máy đánh trận đó ở bước nào của tự động cũng được, kể cả lúc còn
-nhặt, sửa đồ sau trận trước (`AutoFarmController.EnteredBattle(forced)`); hộp VS quái bị trận đó thay không tính là thách đấu hỏng). Các hệ thống còn lại (nhiệm vụ ngày, điểm danh, boss…) vẫn là dữ liệu giả
+nhặt đồ sau trận trước (`AutoFarmController.EnteredBattle(forced)`); hộp VS quái bị trận đó thay không tính là thách đấu hỏng). Các hệ thống còn lại (nhiệm vụ ngày, điểm danh, boss…) vẫn là dữ liệu giả
 ở cả hai chế độ cho tới khi xong bước 6.
 
 | Chế độ | Dữ liệu | Khi nào |

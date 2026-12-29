@@ -3,7 +3,9 @@ using System.Linq;
 using Games.Core.AutoFarm;
 using Games.Core.Battle.Rules;
 using Games.Core.Character;
+using Games.Core.Items;
 using Games.Core.Net;
+using Games.UI;
 using Games.UI.Screens;
 using Games.UI.Specs;
 using NUnit.Framework;
@@ -16,12 +18,14 @@ namespace Games.Tests
 {
     // docs/app/auto-fight-original.md#tự-đổi-nhẫn-luyện-ngục
     /// <summary>Tự đổi nhẫn Luyện Ngục trên màn bản đồ thật, với server giả theo game-server: Equip đổi nhẫn ở đúng ô túi (nhẫn cũ vào ô đó),
-    /// gói bắt đầu bị từ chối khi nhẫn không đủ tầng hay hết độ bền.</summary>
+    /// gói bắt đầu bị từ chối khi nhẫn không đủ tầng hay hết độ bền; Repair trừ búa trong túi. Cả "Tự sửa đồ hỏng trước khi đánh".</summary>
     public class WorldRingTests
     {
         const long TickMs = 40;
         const int Hell1 = 18, Hell2 = 19;
         const uint Ring1 = 375, Ring2 = 402, PlainRing = 100;
+        const int Weapon = 0, Armor = 1, HammerSlot = 19;
+        const uint Hammer = 10002;
 
         static readonly string[] Keys = { "cllt.auto_pick", "cllt.auto_repair", "cllt.auto_repair_slots", "cllt.auto_ring", "cllt.auto_ring_unlocked" };
 
@@ -35,6 +39,8 @@ namespace Games.Tests
         readonly Dictionary<string, string> _kept = new Dictionary<string, string>();
         readonly SortedDictionary<int, Ring> _bag = new SortedDictionary<int, Ring>();
         readonly List<string> _log = new List<string>();
+        readonly SortedDictionary<int, Ring> _gear = new SortedDictionary<int, Ring>();
+        int _hammers;
         Ring _worn;
         GameObject _host;
         WorldScreen _world;
@@ -55,6 +61,8 @@ namespace Games.Tests
             _now = 0;
             _online = _answers = true;
             _bag.Clear();
+            _gear.Clear();
+            _hammers = 0;
             _log.Clear();
             SetClock();
             _host = new GameObject("Host", typeof(RectTransform));
@@ -95,7 +103,14 @@ namespace Games.Tests
                 _log.Add("equip " + slot);
                 if (_answers) Equip(slot);
             }
-            else if (op == Opcodes.C2S.Repair) _log.Add("repair");
+            else if (op == Opcodes.C2S.Repair)
+            {
+                var r = new PacketReader(payload);
+                Assert.AreEqual(DurabilityRow.Worn, r.U8());
+                int slot = r.U8();
+                _log.Add("repair " + slot);
+                if (_answers) Repair(slot);
+            }
             else if (op == Opcodes.C2S.Auto && AutoMessages.IsBegin(payload))
             {
                 bool ok = _worn != null && _worn.Left > 0 && AutoTier(_worn.Item) >= AutoRing.Floor(_map);
@@ -120,12 +135,25 @@ namespace Games.Tests
             SendCharacter();
         }
 
+        void Repair(int slot)
+        {
+            if (!_gear.TryGetValue(slot, out Ring it) || _hammers < Need(it.Item)) return;
+            _hammers -= Need(it.Item);
+            it.Left = 60;
+            SendCharacter();
+        }
+
+        static int Need(uint item) => ItemArt.Catalog.Get((int)item).hammers;
+
         void SendCharacter()
         {
             ItemRow Row(int slot, Ring r) => new ItemRow { Slot = slot, ItemId = r.Item, Name = "x", Quantity = 1, Locked = r.Locked };
-            _router.Dispatch(new Frame(Opcodes.S2C.Bag, CharacterMessages.Bag(20, _bag.Select(b => Row(b.Key, b.Value)).ToList())));
-            var worn = new List<ItemRow>();
+            List<ItemRow> bag = _bag.Select(b => Row(b.Key, b.Value)).ToList();
+            if (_hammers > 0) bag.Add(new ItemRow { Slot = HammerSlot, ItemId = Hammer, Name = "x", Quantity = _hammers });
+            _router.Dispatch(new Frame(Opcodes.S2C.Bag, CharacterMessages.Bag(20, bag)));
+            List<ItemRow> worn = _gear.Select(g => Row(g.Key, g.Value)).ToList();
             var left = _bag.Select(b => new DurabilityRow(DurabilityRow.Bag, b.Key, b.Value.Left, 60)).ToList();
+            left.AddRange(_gear.Select(g => new DurabilityRow(DurabilityRow.Worn, g.Key, g.Value.Left, 60)));
             if (_worn != null)
             {
                 worn.Add(Row(AutoRing.EquipSlot, _worn));
@@ -329,7 +357,174 @@ namespace Games.Tests
             Seeking();
             _world.AutoFarm.Phase = AutoFarmPhase.AfterBattle;
             Run(1000);
-            CollectionAssert.AreEqual(item == Ring1 ? new string[0] : new[] { "repair" }, _log, "server không cho sửa nhẫn Luyện Ngục");
+            CollectionAssert.AreEqual(item == Ring1 ? new string[0] : new[] { "repair 4" }, _log, "server không cho sửa nhẫn Luyện Ngục");
+        }
+
+        // ---- Tự sửa đồ hỏng trước khi đánh ----
+
+        static uint GearWith(int hammers)
+        {
+            for (int id = 5; id < 900; id++)
+                if (ItemArt.Catalog.Get(id) is ItemDef d && d.durability > 0 && d.hammers == hammers) return (uint)id;
+            throw new AssertionException("không có món cần " + hammers + " búa");
+        }
+
+        /// <summary>Đang đi tìm mọi loại quái của bản đồ; <see cref="Hunting"/> khi đã nhắm một con.</summary>
+        void HuntAnyMob(bool repair = true)
+        {
+            _worn = null;
+            At(1);
+            _world.Hud.State.Auto.Repair = repair;
+            Seeking();
+            _world.AutoFarm.TargetMob = -1;
+            _world.AutoFarm.Running = new AutoSettings { Mobs = _world.View.Entities.Mobs.Where(m => m.Kind != null).Select(m => WorldAuto.MobId(m.Kind)).Distinct().ToList() };
+        }
+
+        bool Hunting => _world.AutoFarm.TargetMob >= 0 || _world.AutoFarm.Phase == AutoFarmPhase.Challenging;
+
+        [Test]
+        public void Broken_gear_is_repaired_before_the_hunt()
+        {
+            _answers = false;
+            _hammers = 6;
+            _gear[Weapon] = New(GearWith(1), 0);
+            _gear[Armor] = New(GearWith(5), 0);
+            HuntAnyMob();
+            Run(400);
+            CollectionAssert.AreEquivalent(new[] { "repair 0", "repair 1" }, _log);
+            Assert.IsFalse(Hunting, "chờ sửa xong cả hai món");
+
+            Repair(Weapon);
+            Run(200);
+            Assert.IsFalse(Hunting, "còn món thứ hai");
+
+            Repair(Armor);
+            Run(200);
+            Assert.IsTrue(Hunting);
+            Assert.AreEqual(2, _log.Count, "mỗi món xin một lần");
+        }
+
+        [Test]
+        public void Starting_with_broken_gear_repairs_it()
+        {
+            _hammers = 1;
+            _gear[Weapon] = New(GearWith(1), 0);
+            _world.Hud.State.Auto.Repair = true;
+            _worn = New(Ring1);
+            Start();
+            Run(200);
+            CollectionAssert.AreEqual(new[] { "start", "repair 0" }, _log);
+            Assert.AreEqual(60, _gear[Weapon].Left);
+        }
+
+        [Test]
+        public void Short_of_hammers_goes_on_and_asks_again_after_the_next_battle()
+        {
+            _hammers = 4;
+            _gear[Weapon] = New(GearWith(5), 0);
+            HuntAnyMob();
+            Run(80);
+            Assert.IsTrue(Hunting, "không đủ búa thì không chờ");
+            CollectionAssert.AreEqual(new[] { "repair 0" }, _log);
+
+            _world.OwnBattleLeft();
+            _world.AutoFarm.Phase = AutoFarmPhase.AfterBattle;
+            _hammers = 5;
+            SendCharacter();
+            Run(FarmLoop.PickMs + FarmLoop.SeekDelayMs + 500);
+            CollectionAssert.AreEqual(new[] { "repair 0", "repair 0" }, _log);
+            Assert.AreEqual(60, _gear[Weapon].Left);
+        }
+
+        [Test]
+        public void Hammers_for_one_of_two_items_wait_only_for_that_one()
+        {
+            _answers = false;
+            _hammers = 5;
+            _gear[Weapon] = New(GearWith(1), 0);
+            _gear[Armor] = New(GearWith(5), 0);
+            HuntAnyMob();
+            Run(200);
+            CollectionAssert.AreEqual(new[] { "repair 1", "repair 0" }, _log);
+            Assert.IsFalse(Hunting);
+
+            Repair(Armor);
+            Run(200);
+            Assert.IsTrue(Hunting, "món thiếu búa thì không chờ");
+        }
+
+        [Test]
+        public void A_lost_connection_holds_the_hunt_until_the_repair_is_sent()
+        {
+            _online = false;
+            _hammers = 1;
+            _gear[Weapon] = New(GearWith(1), 0);
+            HuntAnyMob();
+            Run(FarmLoop.RepairWaitMs + 200);
+            Assert.IsFalse(Hunting);
+
+            _online = true;
+            Run(200);
+            CollectionAssert.AreEqual(new[] { "repair 0" }, _log);
+            Assert.IsTrue(Hunting);
+        }
+
+        [Test]
+        public void Resuming_asks_again_for_a_repair_that_got_no_answer()
+        {
+            _answers = false;
+            _hammers = 1;
+            _gear[Weapon] = New(GearWith(1), 0);
+            HuntAnyMob();
+            _worn = New(PlainRing);
+            Run(200);
+            _world.AutoFarm.Pause();
+            _answers = true;
+            _world.AutoFarm.Resume(_map, 0, _world.AutoNow);
+            Run(200);
+            CollectionAssert.AreEqual(new[] { "repair 0", "start", "repair 0" }, _log);
+            Assert.AreEqual(60, _gear[Weapon].Left);
+        }
+
+        [Test]
+        public void Stopping_after_the_battle_still_repairs()
+        {
+            _hammers = 1;
+            _gear[Weapon] = New(GearWith(1), 0);
+            HuntAnyMob();
+            _world.AutoFarm.Phase = AutoFarmPhase.Battle;
+            Assert.AreEqual(AutoFarmController.BarTap.StopAfterBattle, _world.AutoFarm.TapBar(true, true, _map, 0, _world.AutoNow));
+            _world.AutoFarm.LeftBattle(false, _world.AutoNow);
+            Run(FarmLoop.PickMs + FarmLoop.SeekDelayMs + 500);
+            CollectionAssert.AreEqual(new[] { "repair 0" }, _log);
+            Assert.AreEqual(60, _gear[Weapon].Left);
+            Assert.AreEqual(AutoFarmPhase.Off, _world.AutoFarm.Phase);
+        }
+
+        [Test]
+        public void No_answer_to_a_repair_does_not_hold_auto()
+        {
+            _answers = false;
+            _hammers = 9;
+            _gear[Weapon] = New(GearWith(1), 0);
+            HuntAnyMob();
+            Run(FarmLoop.RepairWaitMs - 200);
+            Assert.IsFalse(Hunting);
+            Run(600);
+            Assert.IsTrue(Hunting);
+            CollectionAssert.AreEqual(new[] { "repair 0" }, _log);
+        }
+
+        [Test]
+        public void Repair_leaves_alone_what_it_should([Values("off", "slot", "left")] string why)
+        {
+            _hammers = 9;
+            _gear[Weapon] = New(GearWith(1), why == "left" ? 1u : 0u);
+            HuntAnyMob(why != "off");
+            if (why == "slot") _world.Hud.State.Auto.RepairMask = AutoFarmSpec.Window.RepairMaskDefault & ~(1 << 2);
+            Run(80);
+            Assert.IsEmpty(_log);
+            Assert.IsTrue(Hunting);
         }
     }
 }

@@ -508,7 +508,7 @@
    {
     "icon": "item:2",
     "title": "Bật tự sửa đồ",
-    "text": "Ô Tự sửa đồ hỏng sau trận cần có Búa Sửa Chữa trong túi."
+    "text": "Ô Tự sửa đồ hỏng trước khi đánh cần có Búa Sửa Chữa trong túi."
    },
    {
     "icon": "art:i-config",
