@@ -201,11 +201,12 @@ SIGINT (Ctrl+C, `docker compose stop`: image đặt `STOPSIGNAL SIGINT`) hay SIG
 (`crates/server/src/shutdown.rs`, `net::serve`), theo thứ tự:
 
 1. Thôi nhận kết nối mới (đóng cổng game).
-2. Mọi kết nối, kể cả chưa đăng nhập, nhận gói Kicked "Server bảo trì, vui lòng đăng nhập lại sau ít phút"
-   (`ProtocolError::Maintenance`) rồi tự rời game như mọi lần bị đẩy ra (`leave_game`): lưu vị trí, phút online của
-   Phúc lợi, giờ tự động, rời trận đang đánh, ghi lúc và lý do kết thúc vào lịch sử đăng nhập. Client Unity hiện câu đó
-   và không tự nối lại. Gói Kicked này có hạn ghi riêng 2 giây (`shutdown::KICK_WRITE`, gói khác là 10 giây): client
-   không đọc không làm kết nối đó hết giờ lưu. **Trận khiêu chiến đang đánh dở thì huỷ**, không bên nào bị coi là bỏ
+2. Mọi kết nối, kể cả chưa đăng nhập, dừng phiên **không gửi gói nào** rồi tự rời game như mọi lần bị đẩy ra
+   (`leave_game`): lưu vị trí, phút online của Phúc lợi, giờ tự động, rời trận đang đánh, ghi lúc và lý do kết thúc vào
+   lịch sử đăng nhập (câu "Server bảo trì, vui lòng đăng nhập lại sau ít phút", `ProtocolError::Maintenance`), rồi mới
+   đóng socket. Không gửi Kicked là cố ý (chủ game 29/12): client Unity coi Kicked là bị chặn và về màn Đăng nhập; đóng
+   không kèm câu thì client coi là đứt mạng, hiện hộp "Mất kết nối, đang kết nối lại..." và tự vào lại khi server mới
+   lên (thử trong 5 phút, games/README.md#kết-nối-lại), cả bản app cũ. **Trận khiêu chiến đang đánh dở thì huỷ**, không bên nào bị coi là bỏ
    trận (mọi kết nối cùng bị đẩy ra, kết nối nào rời trước là ngẫu nhiên): phần thưởng đang giữ hoàn đủ cho cả hai ngay
    lúc đó, không cộng thắng thua, trận xếp hạng không ghi điểm và không tính trận, trận Tàn Sát của Tranh Bá không ghi
    điểm (`arena::void`). Trận đã có kết quả trên bàn cờ trước lúc dừng thì khép như thường.
@@ -554,7 +555,7 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 53 | PlayerMove | `u64 mã nhân vật, u16 x, u16 y, u8 trạng thái, u8 hướng`: để client vẽ đúng tư thế (chạy, nhảy, rơi, leo thang). Mỗi người tối đa một gói mỗi 100 ms (game gốc gửi c2s/1169 khoảng 100–145 ms một gói), mang vị trí và tư thế mới nhất |
 | 54 | PlayerUpdate | `u64 mã nhân vật, u16 cấp, u8 đang trong trận`: khi người đó lên cấp, vào trận, hết trận |
 | 55 | Chat | `u8 kênh (0 bản đồ, 1 thế giới, 2 server, 3 sứ quân: chỉ thành viên nhận; dòng hệ thống của sứ quân có mã 0, tên rỗng), u64 mã người gửi (0 là server), str tên (rỗng với server; `chat` = tin server chỉ vào khung chat, không lên thanh tin chạy), str nội dung` (chữ đã làm sạch). Người gửi cũng nhận tin của mình |
-| 56 | Kicked | `str lý do` ("Nhân vật đã vào game ở nơi khác", "Kết nối quá chậm, server đã ngắt", "Server bảo trì, vui lòng đăng nhập lại sau ít phút" lúc server dừng: cả kết nối chưa đăng nhập cũng nhận). Server đóng kết nối ngay sau gói này |
+| 56 | Kicked | `str lý do` ("Nhân vật đã vào game ở nơi khác", "Kết nối quá chậm, server đã ngắt", …). Server đóng kết nối ngay sau gói này. Lúc server dừng thì không gửi Kicked, chỉ đóng ([Dừng server](#dừng-server)): client tự nối lại |
 | 57 | PlayerLook | `u64 mã nhân vật` rồi khối đồ như Players: khi người đó mặc, cởi đồ hay thú cưng, cường hoá vũ khí (như `s2c/1166` và `s2c/1212` của game gốc). Thú cưng là mã hình (0 không có); nón, áo, vũ khí, cánh là `graphic` (0 là không mặc); hào quang 0–4; hệ vũ khí 1/2/4 (0 không hệ), −1 khi không cầm vũ khí ([Đồ người khác thấy](docs/rules/multiplayer.md#đồ-người-khác-thấy)) |
 | 58 | PlayerHp | `u64 mã nhân vật, u32 máu, u32 máu tối đa` (như đoạn máu của khối người chơi): khi máu hay máu tối đa của người đó đổi so với lần báo trước (hết trận, uống bình, hồi sinh, lên cấp, đổi đồ, cộng điểm…; giao thức 16). Người nhận sửa thẻ mục tiêu "tên lv cấp: máu/máu tối đa" ([Máu người khác thấy](docs/rules/multiplayer.md#máu-người-khác-thấy)) |
 | 60 | DailyMenu | `u32 mã NPC, str tên NPC, str lời ("Hôm nay con đã nhận 1/3 nhiệm vụ hàng ngày."), u8 đã nhận hôm nay, u8 tối đa, u8 n, n × {u8 việc, str chữ}`. Việc như DailyAction, theo thứ tự hiện: chưa giữ nhiệm vụ thì Nhận; đang giữ thì Hủy, đã đủ tiến độ thì Hoàn thành đứng trước |
@@ -668,7 +669,7 @@ Cũng như game, không có gói để client hỏi túi đồ hay nhiệm vụ:
 - 120 giây không nhận gói nào (client Unity gửi Ping mỗi 2 giây ngoài bản đồ, mỗi 30 giây trên bản đồ, như game gốc; tắt màn hình lâu hơn thì client tự nối lại khi mở lại);
 - sai mật khẩu (hay gửi mã ghi nhớ máy không dùng được) 5 lần trong một kết nối (tính cả lần Login bị từ chối vì IP hay tài khoản đang bị [chặn dò mật khẩu](docs/rules/register-guard.md#chặn-dò-mật-khẩu));
 - nhân vật vào game ở kết nối khác (gói Kicked trước);
-- server đang dừng để bảo trì: mọi kết nối nhận Kicked "Server bảo trì, vui lòng đăng nhập lại sau ít phút" ([Dừng server](#dừng-server));
+- server đang dừng để bảo trì: mọi kết nối bị đóng không kèm gói nào, client tự nối lại ([Dừng server](#dừng-server));
 - client không đọc kịp: 256 gói của người khác đang chờ ghi (Kicked), hoặc ghi một gói quá 10 giây;
 - gửi gói quá nhanh ("Gửi gói quá nhanh", [Giới hạn](docs/rules/limits.md));
 - IP đã có đủ số kết nối cùng lúc: kết nối mới nhận Error "Quá nhiều kết nối từ địa chỉ này" rồi bị đóng ngay.

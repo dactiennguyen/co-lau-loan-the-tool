@@ -9,7 +9,7 @@ using NUnit.Framework;
 namespace Games.Tests
 {
     /// <summary>
-    /// Lần nối bị bỏ dở (bấm "Về đăng nhập" lúc đang thử) mà báo hỏng muộn, sau khi đã có kết nối mới: không được đụng tới kết nối
+    /// Lần nối bị bỏ dở (bấm "Hủy" lúc đang thử) mà báo hỏng muộn, sau khi đã có kết nối mới: không được đụng tới kết nối
     /// mới. games/README.md#kết-nối-lại
     /// </summary>
     public class AbandonedConnectTests

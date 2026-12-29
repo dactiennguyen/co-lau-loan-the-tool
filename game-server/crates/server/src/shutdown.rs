@@ -1,8 +1,9 @@
 //! Dừng server có trật tự và trông các việc nền (README.md, mục "Dừng server").
 //!
 //! `net::serve` dừng khi [`Shutdown::stop`] được gọi (tín hiệu SIGINT / SIGTERM ở `crates/bin`, hay một việc nền chết):
-//! thôi nhận kết nối, mọi kết nối nhận gói Kicked "server bảo trì" rồi tự rời game như khi bị đẩy ra (`leave_game`: vị
-//! trí, phút online, giờ tự động, rời trận, dòng lịch sử đăng nhập), chờ chúng xong tối đa [`CONNECTIONS_WAIT`], ghi
+//! thôi nhận kết nối, mọi kết nối dừng phiên (không gửi gói Kicked: client coi đó là đứt mạng và tự nối lại khi server mới
+//! lên) rồi tự rời game như khi bị đẩy ra (`leave_game`: vị trí, phút online, giờ tự động, rời trận, dòng lịch sử đăng nhập
+//! ghi câu bảo trì) trước khi đóng socket, chờ chúng xong tối đa [`CONNECTIONS_WAIT`], ghi
 //! phần sổ sứ quân chỉ có trong bộ nhớ, gửi nốt thư quà boss đang chờ trong bộ nhớ và chờ các việc gửi dở
 //! ([`Shutdown::job`]) tối đa [`FLUSH_WAIT`], rồi ghi nốt hàng đợi lịch sử (thêm tối đa [`FLUSH_WAIT`]).
 //!
@@ -27,14 +28,6 @@ pub const CONNECTIONS_WAIT: Duration = Duration::from_secs(15);
 /// cùng `CONNECTIONS_WAIT` phải nhỏ hơn `stop_grace_period` của Docker (docker-compose.yml: 45 giây), không thì Docker
 /// gửi SIGKILL giữa chừng.
 pub const FLUSH_WAIT: Duration = Duration::from_secs(10);
-
-/// Hạn ghi gói Kicked "server bảo trì" lúc dừng, thay cho `WRITE_TIMEOUT` (10 giây) của mọi gói khác: client không đọc
-/// (mạng treo, app ở nền) không được ăn gần hết `CONNECTIONS_WAIT` trước khi kết nối đó kịp lưu (`leave_game` chạy sau
-/// gói này).
-pub const KICK_WRITE: Duration = Duration::from_secs(2);
-
-// Sau gói Kicked, mỗi kết nối còn phần lớn `CONNECTIONS_WAIT` để rời game.
-const _: () = assert!(KICK_WRITE.as_secs() * 4 <= CONNECTIONS_WAIT.as_secs());
 
 /// Vì sao server dừng.
 #[derive(Debug, Clone, PartialEq, Eq)]

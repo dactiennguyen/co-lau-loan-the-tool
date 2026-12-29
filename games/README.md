@@ -65,8 +65,9 @@ nhặt đồ sau trận trước (`AutoFarmController.EnteredBattle(forced)`); h
 - Bản build: `CiBuild` ghi `Assets/Games/Resources/NetConfig.json` (không lên git) theo `-flavor` và `-serverUri`;
   không có file thì Offline, server Local. Chạy Online thì `GameApp` nối server lúc mở game và ghi kết quả vào log; bấm
   Đăng nhập khi chưa nối được thì nối lại, không được thì báo "Không kết nối được máy chủ (…)" trên form.
-- Online, đã đăng nhập mà mất kết nối: đang trong game và chỉ đứt mạng thì tự nối lại ([Kết nối lại](#kết-nối-lại)); còn lại
-  (Kicked, Error, chưa vào game, hết lần thử) về màn Đăng nhập, báo lý do. Đăng xuất đóng kết nối (server lưu nhân vật); lần
+- Online, đã đăng nhập mà mất kết nối: đang trong game và chỉ đứt mạng thì tự nối lại ([Kết nối lại](#kết-nối-lại)), kể cả server
+  khởi động lại hay bảo trì (server dừng không gửi Kicked, chỉ đóng); còn lại (Kicked: vào game ở nơi khác, khoá tài khoản, quản
+  trị viên đẩy ra, đổi mật khẩu; Error; chưa vào game; hết lần thử) về màn Đăng nhập, báo lý do. Đăng xuất đóng kết nối (server lưu nhân vật); lần
   đăng nhập sau nối lại.
 
 ### Kết nối lại
@@ -106,8 +107,8 @@ Không nối lại sau "vào game ở nơi khác" là cố ý: nối lại sẽ 
 
 1. Dừng tự động không gửi gói (`AutoFarmController.Suspend`, giữ cài đặt trong trận, giờ, số trận), đóng hộp kết quả trận, xoá
    dữ liệu server của phiên (`RemoteWorld`, túi, người chơi…, `RemoteBattleSession.Clear`: trận đang đánh mất cùng kết nối cũ).
-   Màn đang hiện (bản đồ hay trận) đứng yên dưới hộp chờ riêng (`UiWait.Own`, modal) "Mất kết nối, đang kết nối lại..."; từ lần thử
-   thứ hai có nút "Về đăng nhập" (như đăng xuất) cho ai không muốn chờ. Tự động đang chạy thì trong lúc nối lại vẫn giữ màn hình sáng,
+   Màn đang hiện (bản đồ hay trận) đứng yên dưới hộp chờ riêng (`UiWait.Own`, modal) "Mất kết nối, đang kết nối lại..." có vòng quay và
+   nút "Hủy" ngay từ lần thử đầu (về màn Đăng nhập như đăng xuất; chủ game 29/12, trước là từ lần thứ hai) cho ai không muốn chờ. Tự động đang chạy thì trong lúc nối lại vẫn giữ màn hình sáng,
    cửa sổ nổi Android và chặn ngủ trên máy tính (`GameApp.AutoReturning`): để máy tắt màn là game dừng, không nối lại được.
 2. Mỗi lần thử: nối + bắt tay → `RemoteAuthService.Relogin()` (gửi LoginToken: tài khoản và mã ghi nhớ của phiên, không gửi mật khẩu,
    [Ghi nhớ đăng nhập](#ghi-nhớ-đăng-nhập); phiên chưa có mã (server cũ hơn giao thức 19, hay server không cấp mã) thì tài khoản, mật

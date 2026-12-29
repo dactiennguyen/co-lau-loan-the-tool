@@ -480,14 +480,14 @@ namespace Games
             }
         }
 
-        /// <summary>Hộp nằm thẳng trên canvas nên còn nguyên khi lần thử đổi sang màn bản đồ. Nối lâu thì có nút thôi chờ.</summary>
+        /// <summary>Hộp nằm thẳng trên canvas nên còn nguyên khi lần thử đổi sang màn bản đồ. Nút "Hủy" có từ lần thử <see cref="ReconnectSpec.CancelFromAttempt"/>.</summary>
         void ShowReconnectBox(int attempt)
         {
             UiScreen now = Screens?.Current;
             if (now == null) return;
             if (_reconnectBox == null) _reconnectBox = UiWait.Own(now.Root, L.T("app.reconnect.waiting"));
             _reconnectBox.transform.SetAsLastSibling();
-            if (attempt >= ReconnectSpec.CancelFromAttempt) _reconnectBox.AddButton(L.T("app.reconnect.to_login"), Logout);
+            if (attempt >= ReconnectSpec.CancelFromAttempt) _reconnectBox.AddButton(L.T("app.reconnect.cancel"), Logout);
         }
 
         void HideReconnectBox()

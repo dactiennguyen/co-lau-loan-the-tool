@@ -25,11 +25,12 @@ namespace Games.Core.Net
         public const int EnterRefusals = 3;
 
         /// <summary>Vào lại được rồi mà rớt tiếp trong chừng này thì tính là chưa yên: lần nối lại sau chờ <see cref="RetryDelay"/> rồi mới
-        /// thử và đếm tiếp số lần, để hộp chờ có nút về màn Đăng nhập và không đăng nhập dồn dập.</summary>
+        /// thử và đếm tiếp số lần, để không đăng nhập dồn dập.</summary>
         public static readonly TimeSpan StableAfter = TimeSpan.FromSeconds(10);
 
-        /// <summary>Từ lần thử này hộp chờ có nút về màn Đăng nhập (nối lại được ngay thì không cần hiện).</summary>
-        public const int CancelFromAttempt = 2;
+        /// <summary>Từ lần thử này hộp chờ có nút "Hủy" về màn Đăng nhập. Chủ game 29/12: có ngay từ lần đầu (trước là lần 2), server
+        /// bảo trì vài phút thì người chơi chọn được chờ hay thôi.</summary>
+        public const int CancelFromAttempt = 1;
 
         /// <summary>Hạn chờ gói thử khi app quay lại (<see cref="NetClient.CheckAlive"/>): mạng di động vừa thức có thể chậm vài giây.</summary>
         public static readonly TimeSpan ProbeTimeout = TimeSpan.FromSeconds(8);

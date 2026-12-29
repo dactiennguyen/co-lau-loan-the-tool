@@ -166,8 +166,8 @@ pub enum ProtocolError {
     HelloFirst,
     /// Gói trong game khi chưa đăng nhập.
     NotLoggedIn,
-    /// Server đang dừng để bảo trì (không phải lỗi của client): câu đi trong gói Kicked tới mọi kết nối rồi server đóng
-    /// kết nối (`game_server::shutdown`).
+    /// Server đang dừng để bảo trì (không phải lỗi của client): câu ghi vào lịch sử đăng nhập của mọi kết nối; không gửi
+    /// cho client (đóng không kèm câu để client tự nối lại, `game_server::shutdown`).
     Maintenance,
 }
 

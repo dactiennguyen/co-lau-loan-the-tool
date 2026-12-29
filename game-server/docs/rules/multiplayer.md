@@ -94,7 +94,7 @@ Mỗi lần vào game là một phiên (`token`); mục trong danh sách chỉ b
 
 ## Client không đọc kịp
 
-Server đang dừng (README.md, mục "Dừng server"): vòng chính của mọi kết nối, kể cả chưa vào game, thấy công tắc dừng (`Shared::shutdown`), gửi Kicked "Server bảo trì, vui lòng đăng nhập lại sau ít phút" (`ProtocolError::Maintenance`) rồi rời game như các lần bị đẩy ra khác (`leave_game`).
+Server đang dừng (README.md, mục "Dừng server"): vòng chính của mọi kết nối, kể cả chưa vào game, thấy công tắc dừng (`Shared::shutdown`), dừng phiên không gửi gói nào (lịch sử đăng nhập ghi câu `ProtocolError::Maintenance`), rời game như các lần bị đẩy ra khác (`leave_game`) rồi mới đóng socket: client coi là đứt mạng và tự nối lại.
 
 Kênh 256 gói đầy thì kết nối đó bị đẩy ra ("Kết nối quá chậm, server đã ngắt", `KICK_SLOW`); ghi một gói quá 10 giây (`WRITE_TIMEOUT`) thì đóng. Một client chậm không làm chậm người khác: gửi chéo dùng `try_send`, không bao giờ chờ dưới khoá.
 

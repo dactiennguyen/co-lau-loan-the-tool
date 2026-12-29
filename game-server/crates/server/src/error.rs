@@ -1,5 +1,6 @@
 //! Lý do một phiên (kết nối TCP) dừng. Chỉ để ghi log ở `net::serve`: câu cho người chơi, nếu có, đã đi trong gói Error
-//! hoặc Kicked trước khi trả lỗi này. Luật: docs/rules/code.md#log.
+//! hoặc Kicked trước khi trả lỗi này (trừ lúc server dừng: `Kicked` mang câu bảo trì chỉ để ghi lịch sử, không gửi). Luật:
+//! docs/rules/code.md#log.
 
 use std::fmt;
 
@@ -14,7 +15,8 @@ pub enum SessionError {
     Idle,
     /// Server gửi gói Error rồi đóng (`net::fail`): câu đã gửi.
     Refused(String),
-    /// Bị đẩy ra (đăng nhập nơi khác, quản trị…): câu đã gửi trong gói Kicked.
+    /// Bị đẩy ra (đăng nhập nơi khác, quản trị…): câu đã gửi trong gói Kicked. Lúc server dừng thì không gửi gói nào, câu
+    /// bảo trì chỉ vào lịch sử đăng nhập (client thấy đóng không kèm câu và tự nối lại).
     Kicked(String),
 }
 

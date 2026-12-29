@@ -113,7 +113,7 @@ Server dừng có trật tự khi nhận SIGINT / SIGTERM, hay khi một việc 
 
 - Mỗi thao tác của người chơi đã là một transaction, nên dừng lúc nào cũng không để lại thao tác ghi dở. Phần chỉ nằm
   trong bộ nhớ của **kết nối** (vị trí đang đứng, phút online của Phúc lợi, giờ tự động, trận đang đánh) được ghi lúc kết
-  nối rời game (`leave_game`); lúc dừng, mọi kết nối được báo "bảo trì" và rời game như thường trước khi tiến trình thoát
+  nối rời game (`leave_game`); lúc dừng, mọi kết nối dừng phiên (không gửi Kicked, client tự nối lại) và rời game như thường trước khi tiến trình thoát
   (chờ tối đa `shutdown::CONNECTIONS_WAIT`, 15 giây).
 - Lịch sử (`HistoryStore::history_write`) đi qua một hàng đợi trong bộ nhớ: lúc dừng, task ghi nhận dấu dừng
   (`Recorder::close`), ghi nốt mọi dòng đã vào hàng đợi rồi mới thôi; `serve` chờ nó (tối đa `shutdown::FLUSH_WAIT`, 10 giây).

@@ -89,7 +89,8 @@ services:
       # X-Forwarded-For). Dev trên máy: next dev (web/) chuyển /api/* vào đây (PUBLIC_API_UPSTREAM).
       - "${PUBLIC_BIND_IP:-127.0.0.1}:${GAME_PUBLIC_PORT:-7781}:7781"
     init: true
-    # Dừng (SIGINT của image): server báo mọi kết nối "bảo trì", chờ chúng rời game và lưu (tối đa 15 giây), gửi nốt thư quà
+    # Dừng (SIGINT của image): server dừng mọi phiên (không gửi gói nào, client coi như rớt mạng và tự nối lại), chờ chúng
+    # rời game và lưu (tối đa 15 giây), gửi nốt thư quà
     # đang chờ rồi ghi nốt lịch sử (mỗi việc tối đa 10 giây; game-server/README.md, mục "Dừng server"). Docker mặc định chỉ
     # chờ 10 giây rồi SIGKILL: phải chờ lâu hơn tổng các hạn đó.
     stop_grace_period: 45s

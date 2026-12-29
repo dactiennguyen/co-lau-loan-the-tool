@@ -304,9 +304,9 @@ namespace Games.EditorTools
                 }
                 case "reconnect":
                 {
-                    // games/README.md#kết-nối-lại: từ lần thử thứ hai hộp chờ có nút thôi chờ (GameApp.ShowReconnectBox).
+                    // games/README.md#kết-nối-lại: hộp chờ có nút "Hủy" ngay từ lần thử đầu (GameApp.ShowReconnectBox).
                     if (!await Stage(app, auth, "world")) return false;
-                    UiWait.Own(app.Screens.Current.Root, Games.Core.Text.L.T("app.reconnect.waiting")).AddButton(Games.Core.Text.L.T("app.reconnect.to_login"), () => { });
+                    UiWait.Own(app.Screens.Current.Root, Games.Core.Text.L.T("app.reconnect.waiting")).AddButton(Games.Core.Text.L.T("app.reconnect.cancel"), () => { });
                     return true;
                 }
                 case "login-busy":

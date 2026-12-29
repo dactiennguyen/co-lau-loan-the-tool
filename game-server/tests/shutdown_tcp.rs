@@ -1,5 +1,6 @@
-//! Dừng server có trật tự (README.md, mục "Dừng server"; `game_server::shutdown`): thôi nhận kết nối, mọi kết nối nhận gói
-//! Kicked "bảo trì" rồi rời game như thường (vị trí, phút online đã lưu), lịch sử ghi nốt trước khi `serve` trả về. Trận
+//! Dừng server có trật tự (README.md, mục "Dừng server"; `game_server::shutdown`): thôi nhận kết nối, mọi kết nối rời game
+//! như thường (vị trí, phút online đã lưu) rồi bị đóng không kèm gói Kicked hay Error (client tự nối lại), lịch sử ghi nốt
+//! trước khi `serve` trả về. Trận
 //! khiêu chiến dở dang lúc dừng thì huỷ: phần thưởng hoàn cả hai, không ai thắng thua, trận xếp hạng không ghi điểm.
 
 mod common;
@@ -13,14 +14,14 @@ use game_core::arena::Flags;
 use game_core::data::{Catalog, Start};
 use game_core::history::SessionEnd;
 use game_core::model::Player;
-use game_protocol::{c2s, s2c};
+use game_protocol::{c2s, s2c, FrameError};
 use game_server::client::{self, arena as ac, read_frame};
 use game_server::{serve, Shared, Stop};
 use game_storage::{LoginFilter, MemoryStore, PgStore, Store};
 use tokio::net::tcp::{OwnedReadHalf, OwnedWriteHalf};
 use tokio::net::{TcpListener, TcpStream};
 
-/// Lời trong gói Kicked lúc server dừng (`protocol.maintenance`).
+/// Câu ghi vào lịch sử đăng nhập lúc server dừng (`protocol.maintenance`), không gửi cho client.
 const MAINTENANCE: &str = "Server bảo trì, vui lòng đăng nhập lại sau ít phút";
 
 /// 20/11/2026 10:00 giờ Việt Nam.
@@ -56,26 +57,24 @@ async fn player(store: &dyn Store, id: i64) -> Player {
     p.unwrap()
 }
 
-/// Đọc tới gói Kicked rồi tới lúc server đóng kết nối; trả câu trong gói.
-async fn kicked_then_closed(r: &mut OwnedReadHalf) -> String {
+/// Đọc tới lúc server đóng kết nối; không được có gói Kicked hay Error (client coi hai gói đó là "bị chặn" và không tự nối
+/// lại, đóng không kèm câu thì client coi là đứt mạng và nối lại khi server mới lên).
+async fn closed_without_kick(r: &mut OwnedReadHalf) {
     let read = async {
-        let reason = loop {
-            let f = read_frame(r)
-                .await
-                .expect("phải nhận Kicked trước khi đóng");
-            if f.opcode == s2c::KICKED {
-                break client::kicked(&f.payload).unwrap();
+        loop {
+            match read_frame(r).await {
+                Ok(f) => {
+                    assert_ne!(f.opcode, s2c::KICKED, "dừng server không gửi Kicked");
+                    assert_ne!(f.opcode, s2c::ERROR, "dừng server không gửi Error");
+                }
+                Err(FrameError::Closed | FrameError::Io(_)) => break,
+                Err(e) => panic!("khung sai trước khi đóng: {e:?}"),
             }
-        };
-        assert!(
-            read_frame(r).await.is_err(),
-            "sau Kicked server đóng kết nối"
-        );
-        reason
+        }
     };
     tokio::time::timeout(SOON, read)
         .await
-        .expect("server phải báo và đóng kết nối")
+        .expect("server phải đóng kết nối")
 }
 
 async fn flow(store: Arc<dyn Store>, tag: &str, clock: &'static AtomicU64, now: fn() -> u64) {
@@ -119,10 +118,13 @@ async fn flow(store: Arc<dyn Store>, tag: &str, clock: &'static AtomicU64, now: 
     clock.fetch_add(ONLINE_SECS * 1000, Ordering::SeqCst);
     assert!(shared.shutdown.stop(Stop::Asked));
 
-    // Mọi kết nối, kể cả chưa vào game, nhận câu bảo trì rồi bị đóng.
+    // Mọi kết nối, kể cả chưa vào game, bị đóng không kèm gói Kicked (client tự nối lại).
     for r in [&mut r, &mut r2, &mut r3] {
-        assert_eq!(kicked_then_closed(r).await, MAINTENANCE);
+        closed_without_kick(r).await;
     }
+    // Socket chỉ đóng sau khi nhân vật rời game: client thấy đóng (rồi nối lại) thì vị trí đã nằm trong database.
+    let at_close = player(store.as_ref(), id).await.character;
+    assert_eq!((at_close.x, at_close.y), (x, y), "đóng socket sau khi lưu");
     let stop = tokio::time::timeout(SOON, server)
         .await
         .expect("serve phải trả về")
@@ -302,7 +304,7 @@ async fn wait_for(r: &mut OwnedReadHalf, opcode: u16) -> Vec<u8> {
         .unwrap_or_else(|_| panic!("không nhận được gói {opcode}"))
 }
 
-/// Dừng server giữa trận của hai người: cả hai nhận câu bảo trì, `serve` trả về.
+/// Dừng server giữa trận của hai người: cả hai bị đóng kết nối (không Kicked), `serve` trả về.
 async fn stop_mid_duel(
     shared: &Shared,
     server: tokio::task::JoinHandle<std::io::Result<Stop>>,
@@ -311,7 +313,7 @@ async fn stop_mid_duel(
 ) {
     assert!(shared.shutdown.stop(Stop::Asked));
     for c in [a, b] {
-        assert_eq!(kicked_then_closed(&mut c.0).await, MAINTENANCE);
+        closed_without_kick(&mut c.0).await;
     }
     let stop = tokio::time::timeout(SOON, server)
         .await

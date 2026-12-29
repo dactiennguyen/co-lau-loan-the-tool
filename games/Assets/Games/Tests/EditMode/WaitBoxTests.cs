@@ -56,8 +56,8 @@ namespace Games.Tests
                 UiWait.Hide(); // màn bản đồ dựng lại, hộp NPC có trả lời...
                 Assert.IsTrue(own != null);
                 int clicks = 0;
-                own.AddButton("Về đăng nhập", () => clicks++);
-                own.AddButton("Về đăng nhập", () => clicks++);
+                own.AddButton("Hủy", () => clicks++);
+                own.AddButton("Hủy", () => clicks++);
                 UnityEngine.UI.Button button = own.GetComponentsInChildren<UnityEngine.UI.Button>().Single();
                 button.onClick.Invoke();
                 Assert.AreEqual(1, clicks);

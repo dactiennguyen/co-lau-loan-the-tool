@@ -134,7 +134,7 @@ fn connect(shared: &Shared, stream: tokio::net::TcpStream, peer: SocketAddr) {
 async fn wind_down(shared: &Shared, tasks: &mut Supervisor) {
     let open = shared.shutdown.connections();
     tracing::info!(
-        "Đang dừng server: báo {open} kết nối, chờ tối đa {} giây.",
+        "Đang dừng server: đóng {open} kết nối, chờ tối đa {} giây.",
         CONNECTIONS_WAIT.as_secs()
     );
     let left = shared.shutdown.connections_done(CONNECTIONS_WAIT).await;
@@ -233,7 +233,7 @@ pub(crate) async fn send<W: AsyncWrite + Unpin>(
     send_within(w, opcode, body, WRITE_TIMEOUT).await
 }
 
-/// Như `send` với hạn ghi `limit` thay cho `WRITE_TIMEOUT` (gói Kicked lúc dừng server: `shutdown::KICK_WRITE`).
+/// Như `send` với hạn ghi `limit` thay cho `WRITE_TIMEOUT`.
 pub(crate) async fn send_within<W: AsyncWrite + Unpin>(
     w: &mut W,
     opcode: u16,
@@ -301,20 +301,18 @@ mod tests {
         }
     }
 
-    /// Gói ghi với hạn riêng dừng đúng hạn đó khi client không đọc (gói Kicked lúc dừng server dùng `KICK_WRITE`, ngắn
-    /// hơn `WRITE_TIMEOUT`).
+    /// Gói ghi với hạn riêng dừng đúng hạn đó khi client không đọc.
     #[tokio::test]
     async fn a_write_with_its_own_limit_gives_up_at_that_limit() {
         let limit = Duration::from_millis(20);
         let r = send_within(&mut Stuck, s2c::KICKED, b"x", limit).await;
         assert!(matches!(r, Err(SessionError::WriteTimeout)), "{r:?}");
-        assert!(crate::shutdown::KICK_WRITE < WRITE_TIMEOUT);
     }
 
-    /// Server đang dừng, client không đọc: gói Kicked hết hạn ghi riêng của nó (`KICK_WRITE`) thì phiên vẫn dừng với lý
-    /// do "bị đẩy ra" và kết nối rời game như thường.
+    /// Server đang dừng: phiên dừng ngay với lý do "bị đẩy ra" (lịch sử đăng nhập ghi câu bảo trì) mà không ghi gói nào ra
+    /// socket, kể cả khi client không đọc. Không có gói Kicked thì client coi là đứt mạng và tự nối lại.
     #[tokio::test]
-    async fn a_client_that_does_not_read_is_still_kicked_at_shutdown() {
+    async fn shutdown_ends_the_session_without_writing_anything() {
         let store = Arc::new(game_storage::MemoryStore::default());
         let shared = Shared::with_today(store, || game_core::common::Date {
             year: 2026,
@@ -329,12 +327,8 @@ mod tests {
         assert!(matches!(r, Err(SessionError::Kicked(_))), "{r:?}");
         let took = began.elapsed();
         assert!(
-            took >= crate::shutdown::KICK_WRITE,
-            "đã chờ hết hạn ghi của gói Kicked"
-        );
-        assert!(
-            took < WRITE_TIMEOUT,
-            "gói Kicked dùng hạn ghi riêng, không chờ hết hạn ghi thường: {took:?}"
+            took < Duration::from_secs(1),
+            "không ghi gói nào nên không chờ client đọc: {took:?}"
         );
     }
 }

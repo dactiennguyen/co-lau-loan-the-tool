@@ -160,8 +160,9 @@ Dòng của một kết nối bắt đầu bằng `[{peer}]`, của API web `[we
 Hàm xử lý gói trong phiên trả `SessionResult` (`Result<(), SessionError>`, `crates/server/src/error.rs`); `Err` là đóng
 kết nối, `net::serve` ghi lý do một dòng `info!`. `SessionError` không phải lời cho người chơi: câu cho client đi trong gói
 Error trước (`fail_with(w, &ProtocolError::…)` → `SessionError::Refused`) hoặc gói Kicked (`Kicked`). Các lý do khác:
-`Io` (socket lỗi), `WriteTimeout` (client không đọc), `Idle` (hết `IDLE`). Server đang dừng: mọi kết nối nhận Kicked với
-câu `ProtocolError::Maintenance` (README.md, mục "Dừng server"). Lỗi database giữa phiên: ghi `error!`, gửi
+`Io` (socket lỗi), `WriteTimeout` (client không đọc), `Idle` (hết `IDLE`). Server đang dừng: phiên trả `Kicked` với câu
+`ProtocolError::Maintenance` nhưng không gửi gói nào (câu chỉ vào lịch sử đăng nhập; đóng không kèm câu để client tự nối
+lại; README.md, mục "Dừng server"). Lỗi database giữa phiên: ghi `error!`, gửi
 `CommonError::ServerError` qua `fail_with`. Câu gửi client trước khi đóng (gói sai, quá nhanh, chưa Hello, chưa đăng
 nhập, quá nhiều kết nối) là `ProtocolError`, không viết chuỗi trong `net.rs`, `router.rs`.
 

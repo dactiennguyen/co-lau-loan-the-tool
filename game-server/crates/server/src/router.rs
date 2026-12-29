@@ -54,15 +54,12 @@ where
         let got = tokio::select! {
             // Gói của người khác ghi ra trước khi xử lý gói mới của client.
             biased;
-            // Server đang dừng (`shutdown.rs`): câu bảo trì đi trong gói Kicked như mọi lần bị đẩy ra, rồi phiên dừng và
-            // `net::handle` cho nhân vật rời game (lưu vị trí, phút online, rời trận). Kết nối chưa vào game cũng nhận.
-            // Hạn ghi ngắn (`KICK_WRITE`): client không đọc không làm kết nối này hết giờ lưu.
+            // Server đang dừng (`shutdown.rs`): phiên dừng, `net::handle` cho nhân vật rời game (lưu vị trí, phút online, rời
+            // trận) rồi mới đóng socket. Không gửi gói Kicked (chủ game 29/12: bảo trì vài phút thì người chơi phải tự nối lại):
+            // client nào cũng coi Kicked là "bị chặn, không nối lại" và về màn Đăng nhập; đóng không kèm câu thì client coi là
+            // đứt mạng, hiện hộp "đang kết nối lại" và vào lại khi server mới lên. Lịch sử đăng nhập vẫn ghi câu bảo trì.
             _ = shared.shutdown.stopped() => {
-                let reason = crate::text::tr(&ProtocolError::Maintenance);
-                let body = crate::packets::auth::reason_body(&reason);
-                let limit = crate::shutdown::KICK_WRITE;
-                let _ = crate::net::send_within(w, s2c::KICKED, &body, limit).await;
-                return Err(SessionError::Kicked(reason));
+                return Err(SessionError::Kicked(crate::text::tr(&ProtocolError::Maintenance)));
             }
             ev = presence::next(&mut conn.session) => {
                 match ev {
