@@ -1288,6 +1288,22 @@ namespace Games.Tests
                 Assert.IsTrue(flow.AutoActive, "trận sau: sqa.a(Z) đặt i = 0");
             }
 
+            // Chủ game 29/12: đang tự đánh mà tay vẫn tráo viên được.
+            [Test]
+            public void Board_touch_is_locked_while_the_machine_plays_and_back_after_Tu_choi()
+            {
+                BattleFlow flow = Flow(true);
+                flow.Begin();
+                flow.OnTurn(true);
+                ToInput(flow);
+                Assert.IsTrue(flow.AcceptsTouch, "đánh tay: chạm được");
+                flow.StartAutoThisBattle();
+                Assert.IsTrue(flow.AcceptsInput, "máy vẫn đi được nước");
+                Assert.IsFalse(flow.AcceptsTouch, "máy đánh: tay không tráo viên");
+                flow.StopAutoThisBattle();
+                Assert.IsTrue(flow.AcceptsTouch, "bấm Tự chơi: tay đi lại được");
+            }
+
             // docs/app/auto-fight-original.md#đánh-hộ
             [Test]
             public void Auto_can_be_switched_on_in_the_middle_of_a_manual_battle_and_again_after_a_stop()

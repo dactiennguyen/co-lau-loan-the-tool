@@ -113,6 +113,9 @@ namespace Games.Core.Battle.Rules
         /// <summary>Nhận nước của mình. Không nhận khi một kết quả đang chờ diễn hay đang lướt con trỏ (<c>_pendingMob</c>: nước của mình
         /// tới muộn sau khi bị coi là từ chối, diễn như nước quái); trước đây tự chơi tráo viên giữa lúc đó và bàn lệch server.</summary>
         public bool AcceptsInput => State == BattleState.Input && Side == 0 && !Ended && !_turnLost && !Watching && !MobResultWaiting && _pendingMob == null;
+        /// <summary>Người chơi chạm bàn cờ được: như <see cref="AcceptsInput"/> nhưng máy không đang đánh (Tự động hay Đánh hộ). Chủ game 29/12:
+        /// đang tự đánh mà tay vẫn tráo viên được; muốn đi tay thì bấm "Tự chơi" trước.</summary>
+        public bool AcceptsTouch => AcceptsInput && !AutoActive;
         public bool Awaiting => _request == MoveRequest.Awaiting;
         public IReadOnlyList<Wave> Waves => _waves;
         /// <summary>Cài đặt tự chơi của trận này (<c>com.mh.a.sqa</c>).</summary>

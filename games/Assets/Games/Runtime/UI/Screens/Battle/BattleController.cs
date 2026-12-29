@@ -44,7 +44,7 @@ namespace Games.UI.Screens
             Flow.Entered += OnEntered;
             Flow.Desynced += OnDesynced;
             view.Board.Swiped += m => Flow.TryMove(m);
-            view.Board.CanTouch = () => Flow.AcceptsInput;
+            view.Board.CanTouch = () => Flow.AcceptsTouch;
             if (source != null)
             {
                 source.Turn += OnTurn;
@@ -165,7 +165,13 @@ namespace Games.UI.Screens
 
         public void StopAutoThisBattle() => Flow.StopAutoThisBattle();
 
-        public void StartAutoThisBattle() => Flow.StartAutoThisBattle();
+        public void StartAutoThisBattle()
+        {
+            // Ô đang chọn là của lượt đánh tay: máy đánh thì tay không tráo được nữa (BattleFlow.AcceptsTouch). Không chọn ô nào thì
+            // để yên, con trỏ đỏ của quái có thể đang lướt.
+            if (_view.Board.Selected >= 0) _view.Board.Deselect();
+            Flow.StartAutoThisBattle();
+        }
 
         public bool Cast(int skill) => Flow.TryCast(skill);
 

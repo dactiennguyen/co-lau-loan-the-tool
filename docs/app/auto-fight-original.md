@@ -267,6 +267,9 @@ hết trận là thôi, không đi tìm quái, không bật, tắt hay đổi g�
   lượt này, kể cả trận đã bấm "Tự chơi". Ô Kỹ năng thành "Tự chơi"; bấm nó thì về đánh tay, tự động ngoài bản đồ giữ nguyên.
 - Máy đang đánh hộ thì thanh tự động hiện vòng loading và "Đang đánh hộ, hết trận sẽ dừng", không có nút (dừng bằng "Tự chơi"); tự động
   ngoài bản đồ đang tạm dừng thì chữ này tạm thay "Tạm dừng | Tiếp tục".
+- **Máy đánh thì khoá bàn cờ** (chủ game 29/12, cả trận vào bằng Tự động lẫn Đánh hộ): chạm, vuốt không chọn, không tráo viên
+  (`BattleFlow.AcceptsTouch` = `AcceptsInput && !AutoActive`, `BoardView.CanTouch`); bật Đánh hộ giữa lượt thì bỏ ô đang chọn. Muốn đi tay
+  thì bấm "Tự chơi" trước. Nút Túi đồ vẫn bấm được. Game gốc không ghi chuyện này trong tài liệu REA.
 - Có ở mọi trận quái, kể cả boss bản đồ, ải phỉ tướng và boss thế giới (trận tính giờ).
 - Không gửi gói nào, server không phải sửa và ghi trận này là trận tay. Trận tính giờ (Luyện Ngục, boss thế giới) không có lượt quái xen
   giữa nên máy đi đều khoảng 3,56 s mỗi nước, dễ rơi vào luật "đều như máy" (độ lệch dưới 25 ms ở từ 10 trận): mỗi nước chờ thêm

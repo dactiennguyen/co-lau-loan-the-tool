@@ -105,6 +105,39 @@ namespace Games.Tests
             io.Payloads.Clear();
         }
 
+        // Chủ game 29/12: đang tự đánh mà tay vẫn tráo viên được.
+        [Test]
+        public void Board_ignores_touches_while_the_machine_plays()
+        {
+            BattleScreen s = Manual(out AutoFarmController _, out FakeAutoTransport _, () => (true, null));
+            try
+            {
+                BattleFlow flow = s.Controller.Flow;
+                for (int i = 0; i < 2000 && !flow.AcceptsInput; i++) s.StepOnce();
+                Assume.That(flow.AcceptsInput && !flow.AutoActive);
+                BoardView board = s.Stage.Board;
+                board.Down(0);
+                Assert.AreEqual(0, board.Selected, "đánh tay: chọn được ô");
+
+                Button(s, BattleViewSpec.Buttons.Assist).OnPointerDown(null);
+                Assert.IsTrue(flow.AutoActive);
+                Assert.AreEqual(-1, board.Selected, "bật Đánh hộ: bỏ ô đang chọn");
+                int swiped = 0;
+                board.Swiped += _ => swiped++;
+                board.Down(0);
+                board.Drag(1);
+                board.Down(1);
+                Assert.AreEqual(-1, board.Selected, "máy đánh: chạm không chọn ô");
+                Assert.AreEqual(0, swiped, "máy đánh: vuốt không tráo viên");
+
+                Button(s, BattleViewSpec.Buttons.Main[0]).OnPointerDown(null);
+                Assert.IsFalse(flow.AutoActive);
+                board.Down(0);
+                Assert.AreEqual(0, board.Selected, "bấm Tự chơi: tay đi lại được");
+            }
+            finally { s.OnHide(); }
+        }
+
         [Test]
         public void Assist_plays_this_battle_only_and_leaves_the_map_auto_alone()
         {
