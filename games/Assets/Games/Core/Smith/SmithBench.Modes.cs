@@ -65,6 +65,9 @@ namespace Games.Core.Smith
             /// <summary>Món đang đặt theo ô túi khi túi đổi (<see cref="SmithBench.SyncPlaced"/>).</summary>
             public virtual bool SyncsPlaced => false;
 
+            /// <summary>Tab Hành trang hiện thêm cánh, cải trang đang mặc (<see cref="SmithWorn"/>).</summary>
+            public virtual bool TakesWorn => false;
+
             /// <summary>
             /// Món túi <paramref name="bag"/> có đặt được vào cửa sổ này không: tab Hành trang chỉ hiện các món này (chủ game đặt 07/12;
             /// game gốc hiện cả túi [Đo J1]). Server vẫn kiểm lại ở lần hỏi giá.
@@ -118,6 +121,7 @@ namespace Games.Core.Smith
 
             public override string TabLabel => Transmute ? SmithSpec.TabTransmute : SmithSpec.TabUpgrade;
             public override bool WantsPreviewAfterResult => Mode == SmithMode.Upgrade || Mode == SmithMode.Careful;
+            public override bool TakesWorn => Mode == SmithMode.Upgrade || Mode == SmithMode.Careful;
 
             SmithError Refuse() => Transmute ? SmithError.TransmuteNeed : SmithError.NotSuitable;
 
@@ -386,6 +390,7 @@ namespace Games.Core.Smith
 
             public override bool SyncsPlaced => true;
             public override bool KeepsPlaced(SmithResult r) => r.Success;
+            public override bool TakesWorn => true;
 
             static bool Washable(SmithBench b, int id) => b.HasNoElement(id);
 

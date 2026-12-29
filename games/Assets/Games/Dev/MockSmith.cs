@@ -55,6 +55,12 @@ namespace Games.Dev
         public event Action<string> Refused;
 
         public bool CanAutoStones => true;
+
+        /// <summary>
+        /// Pháp sư giả chỉ tính trên túi: tab Hành trang không hiện món đang mặc. UiMock bật để chụp tab Hành trang có món đang mặc
+        /// (<c>smith-worn</c>, <c>smith-worn-wash</c>); hỏi giá với món đó thì không tính.
+        /// </summary>
+        public bool TakesWorn { get; set; }
         public event Action<SmithAutoPick> AutoPicked;
 
         /// <summary>

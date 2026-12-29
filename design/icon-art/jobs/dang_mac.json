@@ -1,0 +1,12 @@
+{
+ "family": "nho",
+ "key": "magenta",
+ "cells": [
+  {"name": "Áo", "desc": "one simple short-sleeved tunic shirt seen from the front, full leaf green with a lighter green top half, a small V collar, two tiny white buttons, exactly as tall as it is wide"},
+  {"name": "Móc áo + áo", "desc": "one wooden clothes hanger with a gold hook on top, a small leaf green shirt hanging on it, exactly as tall as it is wide"},
+  {"name": "Dấu tick", "desc": "one round leaf green badge with a thick clean white check mark in the middle and a thin gold rim, exactly as tall as it is wide"},
+  {"name": "Khiên tick", "desc": "one small heater shield, leaf green face with a thick white check mark, gold rim, exactly as tall as it is wide"},
+  {"name": "Móc áo vàng", "desc": "one plain gold clothes hanger, a simple wide triangle with a round hook on top, exactly as tall as it is wide"},
+  {"name": "Áo giáp", "desc": "one tiny chest breastplate armor seen from the front, steel blue metal with gold trim along the edges, exactly as tall as it is wide"}
+ ]
+}

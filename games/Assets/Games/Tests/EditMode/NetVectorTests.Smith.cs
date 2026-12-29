@@ -199,7 +199,7 @@ namespace Games.Tests
             Same(bytes, SmithMessages.AutoStones(p), "s2c SmithAutoStones");
 
             byte[] flags = V("s2c SmithFeatures", Opcodes.S2C.SmithFeatures).Bytes;
-            const int all = SmithMessages.FeatureAutoStones | SmithMessages.FeatureUseMany;
+            const int all = SmithMessages.FeatureAutoStones | SmithMessages.FeatureUseMany | SmithMessages.FeatureWorn;
             Assert.AreEqual(all, SmithMessages.Features(flags));
             Same(flags, SmithMessages.Features(all), "s2c SmithFeatures");
         }

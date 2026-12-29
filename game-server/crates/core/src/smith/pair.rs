@@ -42,6 +42,15 @@ pub fn ring_prompt(rate: u8, n: usize) -> SmithError {
 
 /// Ô túi của các món đặt vào cửa sổ: 1–`max` ô khác nhau.
 pub(super) fn placed(p: &Player, slots: &[u8], max: usize) -> Result<Vec<BagItem>, ()> {
+    placed_from(slots, max, |s| items::at(&p.bag, s))
+}
+
+/// Như `placed`, món của mỗi ô lấy bằng `at` (Tẩy cánh, cải trang: cả món đang mặc).
+pub(super) fn placed_from(
+    slots: &[u8],
+    max: usize,
+    at: impl Fn(u8) -> Option<BagItem>,
+) -> Result<Vec<BagItem>, ()> {
     if slots.is_empty()
         || slots.len() > max
         || slots
@@ -51,10 +60,7 @@ pub(super) fn placed(p: &Player, slots: &[u8], max: usize) -> Result<Vec<BagItem
     {
         return Err(());
     }
-    slots
-        .iter()
-        .map(|&s| items::at(&p.bag, s).ok_or(()))
-        .collect()
+    slots.iter().map(|&s| at(s).ok_or(())).collect()
 }
 
 /// Số Linh Châu cần cho món cấp `level`.

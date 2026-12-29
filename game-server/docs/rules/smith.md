@@ -11,7 +11,7 @@ Nhãn: [Đo] đo trên game gốc (mã lần chụp J1, J2, J3, O1, LD1, LD2, ST
 - **Không giữ cửa sổ**: game gốc đặt từng món vào một cửa sổ (`c2s/97`) rồi bấm Bắt đầu (`c2s/91`); ở đây mỗi gói (110–113, 116–119, 124, 125) mang đủ món (ô túi, số viên). `việc` 0 **hỏi giá**: trả SmithQuote (tỉ lệ, phí, Kim, món sẽ ra, sẵn sàng chưa và vì sao), không đổi gì. `việc` 1 **bắt đầu** với cùng tham số: server tính lại từ đầu, không tin số client gửi; trả SmithResult rồi CharacterInfo, BagSlots…; không làm được thì chỉ Notice. Mã việc: 0 Nâng cấp, 1 Luyện đá, 2 Tách đá, 3 Chuyển hoá, 4 Đổi hệ trang bị, 5 Ghép Nhẫn Luyện Ngục, 6–8 Linh thú, 9 Ghép bùa, 10 Tẩy cánh / cải trang, 11–16 [Bảo thạch](#bảo-thạch).
 - **Nhẫn Luyện Ngục** (mọi tầng của `ring_tiers`) không cường hoá: Nâng cấp và đích Chuyển hoá trả "Vật phẩm không phù hợp" (`smith::upgradable`, chủ game đặt 16/12). Nhẫn lỡ có +N từ trước vẫn Tách đá và làm nguồn Chuyển hoá được, để lấy lại phần đã nâng.
 - Thú cưng không nhận ("Vật phẩm không phù hợp", `smith::SMITH_REFUSES`). Cánh nâng và Tách đá **như Áo** khi chưa đặt số riêng (`need_wing`, `fee_wing` của từng lần nâng 0, `split.wing` trống thì theo `need_armor`/R áo, `fee_armor`, `split.armor`; admin › Pháp sư chọn loại "Cánh" để đặt riêng; project đặt, game gốc không có cánh), trần theo cấp nhân vật ([Cánh](items.md#cánh): ≤ 100 +8, ≤ 150 +12, từ 151 +16); mỗi cấp thêm % vào một trong 3 dòng ([Cánh](items.md#cánh)). Đổi hệ không nhận cánh (cánh không có hệ).
-- Món chỉ lấy từ **túi** (game gốc cũng chỉ có tab Hành trang; đồ đang mặc phải cởi ra). Phải **đứng gần** Pháp sư (game gốc làm được ở mọi chỗ trong M1).
+- Món lấy từ **túi** (game gốc cũng chỉ có tab Hành trang; đồ đang mặc phải cởi ra). Riêng cánh, cải trang **đang mặc** được Nâng cấp, Tự chọn đá và Tẩy không phải cởi ra (từ 29/12, [Đồ đang mặc](#đồ-đang-mặc)). Phải **đứng gần** Pháp sư (game gốc làm được ở mọi chỗ trong M1).
 - Cùng một ô đá chọn nhiều lần thì cộng dồn số viên, như game gốc [Đo ST1].
 - **May rủi**: thành công khi số 0..100 rút từ bộ sinh số của kết nối nhỏ hơn tỉ lệ (100% luôn thành công). Server có seed cố định (test) thì kết nối mã k dùng `Rng::new(seed ^ k)`, test đoán trước được bằng `smith::roll`.
 - Chữ của SmithResult ("Nâng cấp thành công! Nhẫn Trơn +1", "Luyện đá thất bại! Mất 2 viên đá"…) là của project: gói kết quả của game gốc không có chữ.
@@ -96,7 +96,8 @@ Không có trong game gốc. Chủ game chọn 29/12 (`smith::auto_stones`, `cra
   - món không nâng được (lỗi như khi hỏi giá Nâng cấp);
   - túi không có đá: "Hành trang không có đá để nâng cấp".
 - Gói mới, không tăng giao thức. Server cũ cắt kết nối khi gặp mã c2s lạ, nên lúc vào game server gửi s2c
-  SmithFeatures (`u8 cờ`, bit 0 = có Tự chọn đá, bit 1 = nhận c2s UseMany: [items.md](items.md#dùng-nhiều)). App chỉ hiện nút "Tự chọn đá" sau khi nhận cờ này.
+  SmithFeatures (`u8 cờ`, bit 0 = có Tự chọn đá, bit 1 = nhận c2s UseMany: [items.md](items.md#dùng-nhiều), bit 2 = nhận
+  [đồ đang mặc](#đồ-đang-mặc)). App chỉ hiện nút "Tự chọn đá" sau khi nhận bit 0.
 
 **Đặt lại sau mỗi lần (app).** Sau mỗi lần Nâng cấp (thành công hay thất bại), app đặt lại đúng số đá cùng loại và bùa
 của lần trước, rồi hỏi giá mới. Dòng báo giá hiện dưới dòng kết quả.
@@ -148,6 +149,26 @@ không đổi gì.
 - Chụp từng khung: cảnh UiMock `smith-fx:<strike|success|tier|fail|drop|upN>@<giây>` (`upN`: vừa lên +N).
 - Code: `Core/Smith/SmithFx.cs` (thời điểm, tiếng, loại hiệu ứng, `Grade`), `SmithFxView.cs` (hình ở ô), `SmithFxBanner.cs`
   (băng giữa màn), số đo ở `HudSmithSpec.Fx` và `HudSmithSpec.Fx.Banner`, câu khen `smith.fx.grade_1…7` trong `vi.json`.
+
+### Đồ đang mặc
+
+Chủ game chọn 29/12 (game gốc phải cởi ra; `crates/core/src/smith/worn.rs`). Cánh và cải trang **đang mặc** hiện đầu tab
+Hành trang của Pháp sư, có icon áo giáp lam ở góc dưới trái ô (`ui/smith_worn_mark`), ở các cửa sổ Nâng cấp [Thường], [Cẩn thận] và Tẩy cánh, cải trang.
+
+- **Gói tin không đổi.** Ô món vẫn là `u8`. Ô túi luôn dưới `items::BAG_MAX` (90), nên món đang mặc lấy mã
+  `200 + chỉ số ô trang bị` (`smith::worn_code`): cánh 207, cải trang 208. App cũ không gửi các mã này, nên vẫn chạy như trước
+  (cởi ra rồi nâng).
+- Mã dùng được ở c2s SmithUpgrade (ô món), SmithAutoStones (ô món), SmithGearWash (một trong hai ô). SmithResult, s2c
+  SmithAutoStones và UpgradePreview trả lại đúng mã đó (UpgradePreview vẫn ghi chỗ là túi).
+- Chỉ nhận cánh, cải trang (`smith::WORN_TAKES`). Mã của ô khác (vũ khí, áo, thú cưng...) trả "Vật phẩm không phù hợp", ô trống
+  trả lời như ô túi trống. Tách đá, Chuyển hoá, Đổi hệ, Bảo thạch vẫn chỉ nhận món trong túi.
+- Luật như món trong túi: cùng phí, Kim, tỉ lệ, trần theo cấp nhân vật; cải trang hết hạn không nâng, không tẩy; đá, bùa, phù
+  vẫn lấy từ túi.
+- Làm xong server ghi cấp +, mã bốc vào ô trang bị (món đang mặc luôn khoá), tính lại chỉ số nhân vật (máu đang có không vượt
+  mức mới), gửi lại CharacterInfo, Equipment, Costume và BagSlots. Người chơi xung quanh thấy hình mới như sau khi mặc đồ.
+- Lịch sử thao tác ghi ô là mã 207, 208; admin hiện "đang mặc" thay cho "ô N".
+- App chỉ hiện món đang mặc khi SmithFeatures có bit 2. Server cũ không có bit này, nên app mới nối server cũ vẫn phải cởi ra
+  (server cũ coi mã 207, 208 là ô túi trống).
 
 <a id="vũ-khí-17-20"></a>
 
@@ -472,7 +493,7 @@ Project đặt (chủ game, 21/12), game gốc không có. Pháp sư → Chế t
 - Phần cộng của cấp + tính trên các dòng mới, vì chỉ số luôn tính từ mã bốc (`roll`) và cấp + lúc đọc:
   - Cải trang: mỗi cấp thêm `[gear.costume] plus_percent` % số gốc mới.
   - Cánh: đủ số lần cộng `[gear.wing] step` của cấp đó, chia lại ngẫu nhiên vào các dòng mới. Tổng có thể cao hay thấp hơn trước.
-- Phù khoá thì món thành khoá giao dịch (cửa sổ báo trước). Món phải ở trong túi, không tẩy món đang mặc.
+- Phù khoá thì món thành khoá giao dịch (cửa sổ báo trước). Món trong túi hay đang mặc ([Đồ đang mặc](#đồ-đang-mặc)).
 - Từ chối: đặt phù của loại kia, thiếu phù, món không phải cánh hay cải trang, cải trang đã hết hạn, món không có dòng nào để bốc.
 - Hỏi giá ghi các dòng đang có, để người chơi biết mình sắp mất gì. Bản xem trước là món mã 0 (không có dòng) vì dòng mới chỉ biết sau khi tẩy.
 - Tẩy xong món và phù ở lại cửa sổ để tẩy tiếp, câu kết quả ghi các dòng mới. Client chặn bấm trong 1 giây sau mỗi kết quả
@@ -480,7 +501,7 @@ Project đặt (chủ game, 21/12), game gốc không có. Pháp sư → Chế t
 - Nằm trong các việc bị chặn khi [khoá rương đồ](pin-lock.md). Lịch sử "Đập, mở" ghi loại `gear_wash` kèm mã bốc cũ của món.
 - Phù bán ở Cửa hàng [Kim] của Lái Buôn, 10 Kim, khoá ([shops.md](shops.md)). Phù và số phù mỗi lần admin sửa ở Pháp sư › Tẩy chỉ số
   (`gear_wash`); hai loại dùng chung một phù cũng được.
-- Tab Hành trang chỉ hiện cánh, cải trang còn hạn và hai phù 831, 832 (chủ game, 21/12). Admin đổi sang món phù khác thì phải sửa cả
+- Tab Hành trang chỉ hiện cánh, cải trang còn hạn (cả món đang mặc, từ 29/12) và hai phù 831, 832 (chủ game, 21/12). Admin đổi sang món phù khác thì phải sửa cả
   `SmithSpec` (`WingWashCharm`, `CostumeWashCharm`) rồi ra bản game, không thì tab không hiện phù mới.
 - Client cũ thấy dòng menu này (menu do server gửi) nhưng không có cửa sổ, bấm vào thì server trả lời "chưa mở".
 

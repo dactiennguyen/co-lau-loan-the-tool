@@ -3264,3 +3264,166 @@ fn auto_stones_take_the_best_they_can_and_refuse_without_stones() {
     p.character.x += 2_000;
     assert!(auto_stones(&cat, &p, 0, false).is_err());
 }
+
+fn wear(p: &mut Player, slot: EquipSlot, item_id: u32, plus: u8) {
+    let at = slot.index();
+    p.equipment.retain(|e| e.slot != at);
+    p.equipment.push(crate::model::Equipped {
+        slot: at,
+        item_id,
+        durability: 60,
+        locked: true,
+        plus,
+        roll: 7,
+        ..Default::default()
+    });
+    p.equipment.sort_by_key(|e| e.slot);
+}
+
+fn worn(p: &Player, slot: EquipSlot) -> crate::model::Equipped {
+    *p.equipment.iter().find(|e| e.slot == slot.index()).unwrap()
+}
+
+/// Cánh, cải trang đang mặc nâng được không phải cởi ra (chủ game 29/12), cùng giá, tỉ lệ như món trong túi; nâng xong ô trang
+/// bị đổi, túi chỉ mất đá (docs/rules/smith.md#đồ-đang-mặc).
+#[test]
+fn worn_wings_and_costumes_upgrade_without_taking_them_off() {
+    let cat = Catalog::measured();
+    for (slot, item) in [(EquipSlot::Wing, 396), (EquipSlot::Costume, 799)] {
+        let code = worn_code(slot);
+        assert!(code >= items::BAG_MAX);
+        let req = |item| UpgradeRequest {
+            careful: true,
+            item,
+            charm: None,
+            stones: vec![(1, 2)],
+        };
+        let mut p = player(&cat);
+        p.character.level = 151;
+        put(&mut p, 1, stone(5), 3, 0, true);
+        wear(&mut p, slot, item, 3);
+        let mut bag = p.clone();
+        put(&mut bag, 0, item, 1, 3, false);
+        bag.bag[0].roll = 7;
+        let q = quote_upgrade(&cat, &p, &req(code));
+        let in_bag = quote_upgrade(&cat, &bag, &req(0));
+        assert!(q.ready, "{item}: {:?}", q.text);
+        assert_eq!(
+            (q.rate, q.fee, q.kim),
+            (in_bag.rate, in_bag.fee, in_bag.kim)
+        );
+        let next = crate::gear::upgrade_preview(&cat, &p, code).expect("xem trước cấp sau");
+        assert_eq!((next.slot, next.plus, next.item_id), (code, 4, item));
+        let auto = auto_stones(&cat, &p, code, true).unwrap();
+        assert_eq!(auto.picks, auto_stones(&cat, &bag, 0, true).unwrap().picks);
+
+        let mut out = Outcome::default();
+        let r = UpgradeRequest {
+            careful: false,
+            ..req(code)
+        };
+        let d = upgrade(&cat, &mut p, &r, 0, &mut out).unwrap();
+        assert!(d.success);
+        assert_eq!((d.items[0].slot, d.items[0].plus), (code, 4));
+        let e = worn(&p, slot);
+        assert_eq!((e.item_id, e.plus, e.locked, e.roll), (item, 4, true, 7));
+        assert!(out.equipment_changed && out.character_changed && out.bag_changed);
+        // Túi: chỉ còn 1 viên đá, không có món nào mới.
+        assert_eq!(p.bag.len(), 1);
+        assert_eq!(items::at(&p.bag, 1).unwrap().qty, 1);
+
+        // Thất bại: về mốc ngay trên ô trang bị.
+        put(&mut p, 1, stone(1), 3, 0, true);
+        let fail = UpgradeRequest {
+            stones: vec![(1, 1)],
+            ..r
+        };
+        let rate = plan_upgrade(&cat, &p, &fail).unwrap().rate;
+        let d = upgrade(&cat, &mut p, &fail, rate, &mut Outcome::default()).unwrap();
+        assert!(!d.success);
+        assert_eq!(worn(&p, slot).plus, fail_level(4));
+    }
+}
+
+/// Món đang mặc khác cánh, cải trang vẫn phải cởi ra; mã ô trống, cải trang hết hạn, Tách đá, Chuyển hoá từ chối không mất gì.
+#[test]
+fn only_worn_wings_and_costumes_are_taken() {
+    let cat = Catalog::measured();
+    let weapon = cat
+        .items
+        .iter()
+        .find(|i| {
+            i.equip
+                .as_ref()
+                .is_some_and(|e| e.slot == EquipSlot::Weapon)
+        })
+        .unwrap()
+        .id;
+    let mut p = player(&cat);
+    put(&mut p, 1, stone(5), 3, 0, true);
+    wear(&mut p, EquipSlot::Weapon, weapon, 0);
+    wear(&mut p, EquipSlot::Pet, 424, 1);
+    let req = |item| UpgradeRequest {
+        careful: false,
+        item,
+        charm: None,
+        stones: vec![(1, 1)],
+    };
+    let no = refused(E::NotSuitable);
+    for slot in [EquipSlot::Weapon, EquipSlot::Pet] {
+        assert_eq!(quote_upgrade(&cat, &p, &req(worn_code(slot))).text, no);
+        assert!(crate::gear::upgrade_preview(&cat, &p, worn_code(slot)).is_none());
+    }
+    let empty = refused(CommonError::SlotEmpty);
+    assert_eq!(
+        quote_upgrade(&cat, &p, &req(worn_code(EquipSlot::Wing))).text,
+        empty
+    );
+    assert_eq!(quote_upgrade(&cat, &p, &req(255)).text, empty);
+
+    wear(&mut p, EquipSlot::Costume, 799, 0);
+    let costume = worn_code(EquipSlot::Costume);
+    p.equipment.iter_mut().for_each(|e| {
+        if e.slot == EquipSlot::Costume.index() {
+            e.term = Term::Ended;
+        }
+    });
+    let before = p.clone();
+    assert_eq!(quote_upgrade(&cat, &p, &req(costume)).text, no);
+    assert!(upgrade(&cat, &mut p, &req(costume), 0, &mut Outcome::default()).is_err());
+    wear(&mut p, EquipSlot::Wing, 396, 2);
+    let wing = worn_code(EquipSlot::Wing);
+    assert!(!quote_split(&cat, &p, wing).ready);
+    assert!(split(&cat, &mut p, wing, &mut Outcome::default()).is_err());
+    let t = TransmuteRequest {
+        source: wing,
+        target: wing,
+        item: 1,
+    };
+    assert!(!quote_transmute(&cat, &p, &t).ready);
+    p.equipment.retain(|e| e.slot != EquipSlot::Wing.index());
+    assert_eq!(p, before);
+}
+
+/// Tẩy cánh, cải trang đang mặc: mã bốc mới ghi vào ô trang bị, túi chỉ mất phù.
+#[test]
+fn worn_wings_and_costumes_wash_without_taking_them_off() {
+    let cat = Catalog::measured();
+    for (slot, item, charm) in [(EquipSlot::Wing, 396, 831), (EquipSlot::Costume, 799, 832)] {
+        let code = worn_code(slot);
+        let mut p = player(&cat);
+        put(&mut p, 1, charm, 3, 0, false);
+        wear(&mut p, slot, item, 5);
+        let q = quote_gear_wash(&cat, &p, &[code, 1]);
+        assert!(q.ready, "{item}: {:?}", q.text);
+        let mut out = Outcome::default();
+        let d = gear_wash(&cat, &mut p, &[1, code], 99, &mut out).unwrap();
+        let roll = crate::gear::stamp(&cat, item, 99);
+        let e = worn(&p, slot);
+        assert_eq!((e.roll, e.plus, e.locked), (roll, 5, true));
+        assert!(d.items.iter().any(|b| b.slot == code && b.roll == roll));
+        assert!(out.equipment_changed && out.character_changed && out.bag_changed);
+        assert_eq!(items::at(&p.bag, 1).unwrap().qty, 2);
+        assert_eq!(p.bag.len(), 1);
+    }
+}

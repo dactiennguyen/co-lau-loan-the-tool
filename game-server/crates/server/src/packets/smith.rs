@@ -140,11 +140,15 @@ pub(crate) const FEATURE_AUTO_STONES: u8 = 1;
 /// Cờ của SmithFeatures: server nhận c2s UseMany (`docs/rules/items.md#dùng-nhiều`). Không phải việc của Pháp sư, dùng chung
 /// gói cờ cho app biết server mới (server cũ đóng kết nối khi gặp mã c2s lạ).
 pub(crate) const FEATURE_USE_MANY: u8 = 2;
+/// Cờ của SmithFeatures: Nâng cấp, Tự chọn đá, Tẩy cánh, cải trang nhận cánh, cải trang đang mặc qua mã ô
+/// `smith::worn_code` (`docs/rules/smith.md#đồ-đang-mặc`). Server cũ coi các mã này là ô túi trống nên app chỉ hiện món
+/// đang mặc khi có cờ này.
+pub(crate) const FEATURE_WORN: u8 = 4;
 
 /// SmithFeatures: `u8 cờ` các việc Pháp sư server này làm thêm.
 pub(crate) fn features_body() -> Vec<u8> {
     Writer::new()
-        .u8(FEATURE_AUTO_STONES | FEATURE_USE_MANY)
+        .u8(FEATURE_AUTO_STONES | FEATURE_USE_MANY | FEATURE_WORN)
         .into_bytes()
 }
 

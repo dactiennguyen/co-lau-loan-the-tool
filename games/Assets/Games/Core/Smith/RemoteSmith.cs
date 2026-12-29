@@ -62,6 +62,12 @@ namespace Games.Core.Smith
         bool AutoStones(int item, bool careful);
 
         event Action<SmithAutoPick> AutoPicked;
+
+        /// <summary>
+        /// Server nhận cánh, cải trang đang mặc (cờ <see cref="SmithMessages.FeatureWorn"/>, mã ô <see cref="SmithWorn"/>). False (server cũ,
+        /// Offline): tab Hành trang chỉ hiện món trong túi.
+        /// </summary>
+        bool TakesWorn { get; }
     }
 
     /// <summary>
@@ -140,6 +146,8 @@ namespace Games.Core.Smith
         int _features;
 
         public bool CanAutoStones => Explicit && (_features & SmithMessages.FeatureAutoStones) != 0;
+
+        public bool TakesWorn => Explicit && (_features & SmithMessages.FeatureWorn) != 0;
 
         public bool AutoStones(int item, bool careful)
         {

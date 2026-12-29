@@ -510,24 +510,53 @@ namespace Games.UI.Screens
         void SmithBag(RectTransform stack, SmithGeo g)
         {
             HudState s = Hud.State;
-            FilteredBag(stack, g, s.Items.Bag, s.Items.BagOpen, _smith.Accepts, _smith.Shown, SmithBagInfo);
+            FilteredBag(stack, g, s.Items.Bag, s.Items.BagOpen, _smith.Accepts, _smith.Shown, SmithBagInfo, SmithWornList());
+        }
+
+        /// <summary>Server nhận cánh, cải trang đang mặc (<see cref="SmithMessages.FeatureWorn"/>); server cũ, Offline thì không.</summary>
+        bool ServerTakesWorn => _smithService != null && _smithService.TakesWorn;
+
+        /// <summary>
+        /// Cánh, cải trang đang mặc mà cửa sổ nhận, hiện đầu tab Hành trang không phải cởi ra: mã ô <see cref="SmithWorn"/>.
+        /// Rỗng khi cửa sổ không nhận đồ đang mặc hay server cũ.
+        /// </summary>
+        List<(int slot, ItemStack item)> SmithWornList()
+        {
+            var worn = new List<(int, ItemStack)>();
+            if (!ServerTakesWorn || !_smith.TakesWorn) return worn;
+            ItemStack[] equipped = Hud.State.Items.Equipped;
+            foreach ((int code, int kind) in SmithWorn.Slots())
+                if (kind < equipped.Length && equipped[kind] is ItemStack it && _smith.Accepts(it)) worn.Add((code, it));
+            return worn;
         }
 
         /// <summary>
         /// Tab Hành trang đã lọc, dùng chung cho Pháp sư và Chế tạo: các ô túi mở có món <paramref name="accepts"/> nhận, xếp liền theo
         /// thứ tự ô túi, ô trống lấp kín khung; ô hiện <paramref name="shownAt"/> (chồng đã đặt hết thành ô trống giữ chỗ), chạm gọi
-        /// <paramref name="info"/> với số ô túi thật.
+        /// <paramref name="info"/> với số ô túi thật. <paramref name="worn"/>: món đang mặc (mã ô <see cref="SmithWorn"/>) đứng đầu, có icon
+        /// áo giáp ở góc dưới trái; đã đặt vào cửa sổ thì thành ô trống giữ chỗ như món túi.
         /// </summary>
         internal static void FilteredBag(RectTransform stack, SmithGeo g, IReadOnlyList<ItemStack> bag, int bagOpen, Func<ItemStack, bool> accepts,
-            Func<int, ItemStack, ItemStack> shownAt, Action<int> info)
+            Func<int, ItemStack, ItemStack> shownAt, Action<int> info, IReadOnlyList<(int slot, ItemStack item)> worn = null)
         {
             Panel(stack, "Bag", 0, 0, g.Stack.width, g.Stack.height);
             float inner = g.Stack.width - 2 * Spec.Bag.Inset, visible = g.Stack.height - 2 * Spec.Bag.Inset;
             RectTransform list = SlotScroll(stack, "BagScroll", Spec.Bag.Inset, Spec.Bag.Inset, inner, visible);
             int open = Math.Min(Math.Max(0, bagOpen), bag.Count);
             var slots = new List<int>();
+            var items = new List<ItemStack>();
+            if (worn != null)
+                foreach ((int slot, ItemStack item) in worn)
+                {
+                    slots.Add(slot);
+                    items.Add(item);
+                }
             for (int i = 0; i < open; i++)
-                if (bag[i] != null && accepts(bag[i])) slots.Add(i);
+                if (bag[i] != null && accepts(bag[i]))
+                {
+                    slots.Add(i);
+                    items.Add(bag[i]);
+                }
             int cols = g.Portrait ? SmithPortrait.BagColumns(g.ContentW) : Spec.Bag.Columns;
             int fill = Math.Max(1, Mathf.FloorToInt((visible - Spec.Bag.Top) / Spec.Bag.Step));
             int rows = Math.Max((slots.Count + cols - 1) / cols, fill);
@@ -541,15 +570,22 @@ namespace Games.UI.Screens
                     continue;
                 }
                 int slot = slots[i];
-                ItemStack shown = shownAt(slot, bag[slot]);
-                SmithSlot(list, "Bag " + slot, shown, x, y, Spec.Bag.Size, shown != null ? () => info(slot) : (Action)null);
+                ItemStack shown = shownAt(slot, items[i]);
+                bool isWorn = SmithWorn.IsWorn(slot);
+                Image cell = SmithSlot(list, (isWorn ? "Worn " : "Bag ") + slot, shown, x, y, Spec.Bag.Size, shown != null ? () => info(slot) : (Action)null);
+                if (isWorn && shown != null) WornMark(cell.transform);
             }
             ContentHeight(list, Mathf.Max(visible, Spec.Bag.Top + Spec.Bag.Step * rows));
         }
 
+        /// <summary>Dấu đang mặc: icon áo giáp ở góc dưới trái ô (game gốc không có).</summary>
+        static void WornMark(Transform cell) => UiKit.Img(cell, "Worn", Spec.Bag.WornMark, Spec.Bag.WornMarkRect);
+
+        /// <summary>Món ở ô <paramref name="slot"/>: ô túi, hay cánh, cải trang đang mặc (mã <see cref="SmithWorn"/>) khi server nhận.</summary>
         ItemStack SmithBagItem(int slot)
         {
             HudState s = Hud.State;
+            if (SmithWorn.IsWorn(slot)) return ServerTakesWorn ? SmithWorn.At(slot, s.Items.Bag, s.Items.Equipped) : null;
             return slot >= 0 && slot < s.Items.Bag.Count ? s.Items.Bag[slot] : null;
         }
 

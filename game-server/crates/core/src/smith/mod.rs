@@ -9,6 +9,7 @@ mod messages;
 mod pair;
 mod spirit;
 mod wash;
+mod worn;
 
 pub use auto::*;
 pub use charm::*;
@@ -18,6 +19,7 @@ pub use messages::*;
 pub use pair::*;
 pub use spirit::*;
 pub use wash::*;
+pub use worn::*;
 
 use crate::action::{CommonError, GameError, Outcome};
 use crate::data::{Catalog, EquipSlot, ItemDef, STONE_MAX, TALK_RANGE};
@@ -623,13 +625,14 @@ pub struct UpgradePlan {
     pub fail_to: u8,
 }
 
-/// Món ở ô `slot` nâng thêm được một cấp: trang bị Pháp sư nhận, chưa hết hạn, chưa tới trần theo cấp nhân vật.
+/// Món ở ô `slot` (ô túi, hay mã của cánh, cải trang đang mặc: [`worn_code`]) nâng thêm được một cấp: trang bị Pháp sư
+/// nhận, chưa hết hạn, chưa tới trần theo cấp nhân vật.
 fn upgrade_item<'a>(
     cat: &'a Catalog,
     p: &Player,
     slot: u8,
 ) -> Result<(BagItem, &'a ItemDef), GameError> {
-    let (item, def) = gear_at(cat, p, slot)?;
+    let (item, def) = worn::gear_or_worn_at(cat, p, slot)?;
     // Cải trang hết hạn không mặc lại được: nâng chỉ phí đá. Tách đá để lấy lại đá thì được.
     if item.term.ended() || !upgradable(cat, item.item_id, item.roll) {
         return Err(SmithError::NotSuitable.into());
@@ -747,11 +750,8 @@ pub fn upgrade(
         items::take_at(&mut p.bag, slot, 1);
     }
     let success = plan.rate >= 100 || roll < plan.rate;
-    let it = p
-        .bag
-        .iter_mut()
-        .find(|b| b.slot == plan.item.slot)
-        .ok_or(CommonError::SlotEmpty)?;
+    let mut item = plan.item;
+    let it = &mut item;
     let name = cat.item_name(it.item_id);
     let text = if success {
         it.plus += 1;
@@ -768,7 +768,7 @@ pub fn upgrade(
             None => SmithDone::UpgradeFail { item },
         }
     };
-    let item = *it;
+    worn::put_back(cat, p, &item, out)?;
     if success {
         crate::events::apply(cat, p, &crate::events::GameEvent::Upgraded, out);
     }

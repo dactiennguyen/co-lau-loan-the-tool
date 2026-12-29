@@ -21,6 +21,7 @@ namespace Games.EditorTools
             "smith-spirit-wash", "smith-spirit-release", "smith-spirit-empty", "smith-spirit-info", "smith-batch-ask", "smith-batch-done",
             "smith-spirit-keep", "smith-spirit-kept", "smith-ring-quick", "smith-ring-quick-run", "smith-ring-quick-done", "smith-plus17",
             "smith-gear-wash", "smith-gear-wash-done", "smith-gear-wash-costume", "smith-gear-wash-empty", "smith-gear-wash-bag", "smith-spirit-wash-bag",
+            "smith-worn", "smith-worn-wash",
         };
 
         const BindingFlags AnyMember = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance;
@@ -58,7 +59,7 @@ namespace Games.EditorTools
                 "smith-spirit-open" or "smith-spirit-done" or "smith-spirit-empty" or "smith-spirit-info" => SmithMode.SpiritOpen,
                 "smith-spirit-wash" or "smith-spirit-wash-bag" or "smith-spirit-keep" or "smith-spirit-kept" => SmithMode.SpiritWash,
                 "smith-spirit-release" => SmithMode.SpiritRelease,
-                "smith-gear-wash" or "smith-gear-wash-done" or "smith-gear-wash-costume" or "smith-gear-wash-empty" or "smith-gear-wash-bag" => SmithMode.GearWash,
+                "smith-gear-wash" or "smith-gear-wash-done" or "smith-gear-wash-costume" or "smith-gear-wash-empty" or "smith-gear-wash-bag" or "smith-worn-wash" => SmithMode.GearWash,
                 _ => SmithMode.Upgrade,
             };
             hud.OpenSmith(mode);
@@ -266,6 +267,19 @@ namespace Games.EditorTools
                     int slot = Add(bat);
                     Call(smith, "SmithTab", 1);
                     Call(smith, "SmithBagInfo", slot);
+                    break;
+                }
+                case "smith-worn":
+                case "smith-worn-wash":
+                {
+                    // Cánh, cải trang đang mặc ở đầu tab Hành trang (chủ game 29/12). MockWorld mặc sẵn Cánh Quỷ; thêm cải trang 799 +5.
+                    s.Items.Equipped[Games.Core.Items.ItemSpec.EquipSlots[SmithSpec.CostumeType]] =
+                        new ItemStack { ItemId = 799, Quantity = 1, Plus = 5, Locked = true }.Stat(1, 33).Stat(5, 26);
+                    object service = smith.GetType().GetField("_smithService", AnyMember).GetValue(smith);
+                    service.GetType().GetProperty("TakesWorn").SetValue(service, true);
+                    if (name == "smith-worn-wash") Add(new ItemStack { ItemId = 831, Quantity = 3, Locked = true });
+                    s.Items.BagOpen = System.Math.Max(s.Items.BagOpen, s.Items.Bag.Count);
+                    Call(smith, "SmithTab", 1);
                     break;
                 }
                 case "smith-bag":

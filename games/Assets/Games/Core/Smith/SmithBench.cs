@@ -298,6 +298,9 @@ namespace Games.Core.Smith
         /// <summary>Món túi đặt được vào cửa sổ đang mở: tab Hành trang chỉ hiện các món này (<see cref="WindowRules.Accepts"/>).</summary>
         public bool Accepts(ItemStack? bag) => bag != null && _rules.Accepts(this, bag);
 
+        /// <summary>Cửa sổ nhận cánh, cải trang đang mặc (Nâng cấp [Thường], [Cẩn thận], Tẩy cánh / cải trang): <see cref="SmithWorn"/>.</summary>
+        public bool TakesWorn => _rules.TakesWorn;
+
         /// <summary>
         /// Cửa sổ trống vẫn hỏi server (0 ô) để lấy lời lúc trống theo luật đang chạy (admin sửa được): Luyện đá (số viên), Đổi hệ (số Linh
         /// Châu theo bậc), Ghép Nhẫn (tỉ lệ), Ghép bùa, ba cửa sổ Linh thú, Tẩy cánh / cải trang. Lời viết sẵn chỉ hiện trong lúc chờ trả lời.

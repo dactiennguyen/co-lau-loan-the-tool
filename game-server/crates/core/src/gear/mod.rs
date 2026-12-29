@@ -755,13 +755,12 @@ pub fn detail(
     })
 }
 
-/// Chỉ số món ở ô túi `slot` sau lần nâng kế tiếp (như `s2c/1258` của game gốc: cửa sổ Nâng cấp hiện bản ghi cấp sau
-/// do server gửi). `None`: không đứng gần Pháp sư, ô trống, không phải trang bị, nhẫn Luyện Ngục, hay đã tới
-/// trần cường hoá của bậc.
+/// Chỉ số món ở ô túi `slot` (hay cánh, cải trang đang mặc: `smith::worn_code`) sau lần nâng kế tiếp (như `s2c/1258` của
+/// game gốc: cửa sổ Nâng cấp hiện bản ghi cấp sau do server gửi). `None`: không đứng gần Pháp sư, ô trống, không phải
+/// trang bị, nhẫn Luyện Ngục, hay đã tới trần cường hoá của bậc. Món đang mặc vẫn ghi `place` là túi, `slot` là mã app gửi.
 pub fn upgrade_preview(cat: &Catalog, p: &crate::model::Player, slot: u8) -> Option<Detail> {
     crate::smith::near_smith(cat, p).ok()?;
-    let b = crate::items::at(&p.bag, slot)?;
-    let def = cat.item(b.item_id)?;
+    let (b, def) = crate::smith::upgrade_piece(cat, p, slot)?;
     let eq = def.equip.as_ref()?;
     if !crate::smith::upgradable(cat, b.item_id, b.roll)
         || b.plus >= crate::smith::item_plus_cap(cat, def, p.character.level)

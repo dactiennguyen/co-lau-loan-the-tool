@@ -22,6 +22,9 @@ export const ACTION_RESULT_COLOR: Record<ActionResult, string> = {
   downgrade: 'error',
 }
 
+/** Pháp sư ghi món đang mặc bằng mã 200 + ô trang bị (game-server/docs/rules/smith.md#đồ-đang-mặc), không phải ô túi. */
+const WORN_BASE = 200
+
 const LOGIN_RESULT_COLOR: Record<LoginResult, string> = {
   ok: 'success',
   token: 'green',
@@ -105,7 +108,7 @@ function Target({ r }: { r: ActionLog }) {
         </span>
       )}
       {r.quality > 0 && <Tag color={QUALITY_COLORS[r.quality]}>{QUALITY_NAMES[r.quality]}</Tag>}
-      {r.slot != null && <Typography.Text type="secondary">ô {r.slot}</Typography.Text>}
+      {r.slot != null && <Typography.Text type="secondary">{r.slot >= WORN_BASE ? 'đang mặc' : `ô ${r.slot}`}</Typography.Text>}
     </Space>
   )
 }

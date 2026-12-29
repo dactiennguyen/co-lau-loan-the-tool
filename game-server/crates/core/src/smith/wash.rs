@@ -6,10 +6,11 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::pair::placed;
+use super::pair::placed_from;
+use super::worn::{gear_or_worn_at, piece_at, put_back};
 use super::{
-    finish, gear_at, near_smith, plus_name, received, Done, Quote, QuoteLine, SmithDone,
-    SmithError, SmithLine, StatList,
+    finish, near_smith, plus_name, received, Done, Quote, QuoteLine, SmithDone, SmithError,
+    SmithLine, StatList,
 };
 use crate::action::{GameError, Outcome};
 use crate::data::{Catalog, EquipSlot};
@@ -120,14 +121,15 @@ pub fn plan_gear_wash(cat: &Catalog, p: &Player, slots: &[u8]) -> Result<GearWas
     let empty = || gear_wash_prompt(cat);
     let mut gear: Option<(BagItem, WashCost)> = None;
     let mut charm: Option<BagItem> = None;
-    for b in placed(p, slots, WASH_SLOTS).map_err(|_| empty())? {
+    // Cánh, cải trang đang mặc tẩy được, không phải cởi ra (smith::worn).
+    for b in placed_from(slots, WASH_SLOTS, |s| piece_at(p, s)).map_err(|_| empty())? {
         if rules.uses(b.item_id) {
             if charm.replace(b).is_some() {
                 return Err(empty().into());
             }
             continue;
         }
-        let (b, def) = gear_at(cat, p, b.slot)?;
+        let (b, def) = gear_or_worn_at(cat, p, b.slot)?;
         // Cải trang hết hạn không mặc lại được; món không có dòng để bốc (admin bỏ bảng dòng) thì tẩy không đổi gì.
         let cost = def
             .equip
@@ -239,21 +241,25 @@ pub fn gear_wash(
     let roll = gear::stamp(cat, plan.gear.item_id, seed);
     let before = p.bag.clone();
     items::take_at(&mut p.bag, plan.charm.slot, plan.cost).ok_or(SmithError::NotSuitable)?;
-    let b = p
-        .bag
-        .iter_mut()
-        .find(|b| b.slot == plan.gear.slot)
-        .ok_or(SmithError::NotSuitable)?;
-    b.roll = roll;
-    b.locked |= plan.charm.locked;
+    let gear = BagItem {
+        roll,
+        locked: plan.gear.locked || plan.charm.locked,
+        ..plan.gear
+    };
+    put_back(cat, p, &gear, out)?;
     out.bag_changed = true;
+    let mut items = received(&before, &p.bag);
+    // Món đang mặc không ở túi: app vẫn cần bản ghi mới của nó.
+    if !items.iter().any(|b| b.slot == gear.slot) {
+        items.push(gear);
+    }
     Ok(Done {
         success: true,
         text: SmithDone::GearWash {
             gear: plus_name(cat, plan.gear.item_id, plan.gear.plus),
             stats: stats(cat, &plan.gear, roll),
         },
-        items: received(&before, &p.bag),
+        items,
         log: Action {
             rate: Some(100),
             materials: vec![ActionItem::of_bag(&plan.charm, plan.cost)],

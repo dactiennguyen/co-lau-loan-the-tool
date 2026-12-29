@@ -104,6 +104,13 @@ namespace Games.UI.Specs
         {
             public const int Columns = 12;
             public const float Inset = 14, Size = 48, Step = 50, Top = 2;
+
+            /// <summary>
+            /// Dấu đang mặc trên cánh, cải trang đang mặc (icon ở góc dưới trái, góc trống của ô; ổ khoá ở trên trái, "+N" dưới
+            /// phải): áo giáp lam viền vàng 48 × 48 điểm ảnh (design/icon-art/jobs/dang_mac.json, lần 2 ô 6), vẽ 11 × 11 cách mép 2.
+            /// </summary>
+            public const string WornMark = "ui/smith_worn_mark";
+            public static readonly Rect WornMarkRect = new Rect(2, Size - 11 - 2, 11, 11);
         }
 
         /// <summary>Hiệu ứng lên cấp <c>sqbl</c>: 0,48 s, phóng 1 + (đổi bậc ? 0,40 : 0,25)·c, alpha 1 − c, hai lớp khi đổi bậc.</summary>
