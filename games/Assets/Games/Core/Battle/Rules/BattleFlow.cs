@@ -114,8 +114,9 @@ namespace Games.Core.Battle.Rules
         /// tới muộn sau khi bị coi là từ chối, diễn như nước quái); trước đây tự chơi tráo viên giữa lúc đó và bàn lệch server.</summary>
         public bool AcceptsInput => State == BattleState.Input && Side == 0 && !Ended && !_turnLost && !Watching && !MobResultWaiting && _pendingMob == null;
         /// <summary>Người chơi chạm bàn cờ được: như <see cref="AcceptsInput"/> nhưng máy không đang đánh (Tự động hay Đánh hộ). Chủ game 29/12:
-        /// đang tự đánh mà tay vẫn tráo viên được; muốn đi tay thì bấm "Tự chơi" trước.</summary>
-        public bool AcceptsTouch => AcceptsInput && !AutoActive;
+        /// đang tự đánh mà tay vẫn tráo viên được; muốn đi tay thì bấm "Tự chơi" trước. Máy đã thôi gửi (mất mạng, gửi hỏng liền mấy lần)
+        /// thì tay chạm được, kẻo kẹt tới hết lượt.</summary>
+        public bool AcceptsTouch => AcceptsInput && (!AutoActive || AutoSendsFailing);
         public bool Awaiting => _request == MoveRequest.Awaiting;
         public IReadOnlyList<Wave> Waves => _waves;
         /// <summary>Cài đặt tự chơi của trận này (<c>com.mh.a.sqa</c>).</summary>

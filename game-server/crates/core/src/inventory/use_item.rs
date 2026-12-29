@@ -217,10 +217,11 @@ fn apply(
     }
     if effect.exp_lock_days > 0 {
         let c = &mut p.character;
-        c.exp_lock_until = c
-            .exp_lock_until
-            .max(now)
-            .saturating_add(effect.exp_lock_days as u64 * times as u64 * DAY_MS);
+        c.exp_lock_until = c.exp_lock_until.max(now).saturating_add(
+            (effect.exp_lock_days as u64)
+                .saturating_mul(times as u64)
+                .saturating_mul(DAY_MS),
+        );
         let left = exp_lock_left(c, now);
         let (days, hours) = (left / DAY_MS, left % DAY_MS / HOUR_MS);
         out.notices.push(if count > 1 {
@@ -240,10 +241,11 @@ fn apply(
     let mut used = false;
     if effect.exp_hours > 0 {
         let c = &mut p.character;
-        c.exp_x2_until = c
-            .exp_x2_until
-            .max(now)
-            .saturating_add(effect.exp_hours as u64 * times as u64 * HOUR_MS);
+        c.exp_x2_until = c.exp_x2_until.max(now).saturating_add(
+            (effect.exp_hours as u64)
+                .saturating_mul(times as u64)
+                .saturating_mul(HOUR_MS),
+        );
         let (hours, minutes) = hours_minutes(exp_x2_left(c, now));
         out.notices.push(if count > 1 {
             InventoryNotice::ExpX2Many {

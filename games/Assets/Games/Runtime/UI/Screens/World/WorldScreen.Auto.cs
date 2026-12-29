@@ -324,7 +324,10 @@ namespace Games.UI.Screens
             }
             // Màn treo máy nuốt mọi lần chạm; vuốt hay phím mở khoá không tạm dừng tự động: docs/app/auto-power-saver.md.
             bool saver = App?.PowerSaver != null && App.PowerSaver.SwallowsInput;
-            if (saver || AutoFarm.Paused || AutoFarm.Busy) _touch.Clear();
+            // Mất focus (vuốt Home, cửa sổ nổi): ngón đang chờ ở mép là cử chỉ hệ thống. Có máy không gửi Canceled, ngón kẹt lại sẽ bị coi là
+            // giữ 0,5 s của người chơi và tạm dừng tự động trong cửa sổ nổi.
+            bool unfocused = Application.isPlaying && !Application.isFocused;
+            if (saver || unfocused || AutoFarm.Paused || AutoFarm.Busy) _touch.Clear();
             else if (PlayerTouched()) PlayerPause();
             // Đang vuốt Home qua vùng cần ảo lúc tự động chờ hay nhặt đồ: cần không được kéo nhân vật đi.
             return _swiping || AutoFarm.Phase == AutoFarmPhase.Seeking || AutoFarm.Phase == AutoFarmPhase.Challenging;

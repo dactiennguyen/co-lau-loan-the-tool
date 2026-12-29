@@ -480,6 +480,22 @@ namespace Games.Tests
             Assert.IsTrue(flow.AcceptsInput);
         }
 
+        // Máy đánh thì khoá bàn cờ (chủ game 29/12), nhưng không được kẹt tay khi máy đã thôi gửi.
+        [Test]
+        public void Board_unlocks_for_the_hand_once_auto_gives_up_sending()
+        {
+            var stage = new Stage();
+            (OfflineBattle _, BattleStart start) = Open(14);
+            BattleFlow flow = Ready(stage, start);
+            Assert.IsTrue(flow.AcceptsInput, "đang tới lượt mình");
+            flow.SetAuto(true);
+            Assert.IsFalse(flow.AcceptsTouch, "máy đánh: tay không tráo viên");
+            stage.SendFails = true;
+            for (int t = 0; t < 5000 && !flow.AcceptsTouch; t++) flow.Tick();
+            Assert.IsTrue(flow.AutoActive, "tự đánh vẫn bật");
+            Assert.IsTrue(flow.AcceptsTouch, "gửi hỏng liền mấy lần: tay đi được, không chờ hết lượt");
+        }
+
         [Test]
         public void Auto_is_rearmed_in_input_when_its_countdown_ran_out_without_a_move()
         {

@@ -15,6 +15,8 @@ namespace Games.Core.Items
         public static string Repair => L.T("item.action.repair");
         public static string Drop => L.T("item.action.drop");
         public static string Open => L.T("item.action.open");
+        /// <summary>Hộp chọn số còn mở mà ô túi đã đổi món: không gửi.</summary>
+        public static string SlotChanged => L.T("item.action.slot_changed");
 
         public static string ConfirmYes => L.T("common.button.ok");
         public static string ConfirmNo => L.T("common.button.cancel");

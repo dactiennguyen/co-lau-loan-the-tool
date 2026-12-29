@@ -147,8 +147,16 @@ namespace Games.UI.Screens
             // docs/remake/client-server-plan.md bước 6: Online thì hộp chờ com.g.e.sqjk(sqjp) tới khi server trả lời (com.g.l.sqa.b).
             void SendOpen() => SendOpenMany(1);
 
+            // Hộp chọn số mở lâu: túi đổi giữa chừng (nhặt đồ, server gửi lại túi) mà ô đó không còn món này thì không gửi, kẻo dùng / mở nhầm món khác.
+            bool StillInSlot() => bagSlot >= 0 && bagSlot < s.Items.Bag.Count && s.Items.Bag[bagSlot] is ItemStack now && now.ItemId == it.ItemId;
+
             void SendOpenMany(int count)
             {
+                if (count > 1 && !StillInSlot())
+                {
+                    Done(ActionSpec.SlotChanged);
+                    return;
+                }
                 Done(Hud.WorldSource?.Open(s, bagSlot, count));
                 if (Hud.WorldSource is IWorldDataSource source && source.OpenWaiting)
                     UiTimedWait.Show(Host.HudRoot, () => !source.OpenWaiting, () => HudToast(TimedWaitSpec.TimeoutText));
@@ -205,7 +213,7 @@ namespace Games.UI.Screens
                     case ItemAction.Use:
                         // Chồng món cộng dồn được (x2 EXP, Bình Kinh Nghiệm...) có từ 2 cái: hỏi số món, dùng một gói UseMany.
                         if (Hud.WorldSource is IWorldDataSource src && src.CanUseMany && ItemSlotRules.UsesMany(d.type, it.Quantity))
-                            Host.Quantity.Use(d.name, it.Quantity, n => Done(n > 1 ? src.UseMany(s, bagSlot, n) : src.Use(s, bagSlot)));
+                            Host.Quantity.Use(d.name, it.Quantity, n => Done(!StillInSlot() ? ActionSpec.SlotChanged : n > 1 ? src.UseMany(s, bagSlot, n) : src.Use(s, bagSlot)));
                         else Done(Hud.WorldSource?.Use(s, bagSlot));
                         break;
                     case ItemAction.Equip:
