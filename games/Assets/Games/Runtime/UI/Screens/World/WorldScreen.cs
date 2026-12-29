@@ -496,6 +496,7 @@ namespace Games.UI.Screens
 
         void Listen()
         {
+            _auto.ForgetTouches();
             GameTicker t = GameTicker.Main;
             t.Add(TickPhase.Input, LatchInput);
             t.Add(TickPhase.Step, _swap.Tick);

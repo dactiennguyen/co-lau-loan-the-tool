@@ -29,6 +29,7 @@ namespace Games
         bool _skipValidationWanted;
         string _notice;
         bool _noticeBox;
+        bool _small;
 
         public Services Services { get; private set; }
         public ScreenRouter Screens { get; private set; }
@@ -119,7 +120,7 @@ namespace Games
             RectTransform screens = UiRoot.Build(transform);
             Screens = new ScreenRouter(this, screens);
             Notices = new NoticeTickerOverlay(Screens, () => Services?.Players);
-            PowerSaver = new PowerSaverOverlay(AutoFarm, screens.GetComponentInParent<Canvas>(), Desktop);
+            PowerSaver = new PowerSaverOverlay(AutoFarm, screens.GetComponentInParent<Canvas>(), Desktop, _autoLink.Toast);
             QuitPrompt = new QuitPrompt(AutoFarm, screens, DesktopWindow.IsPlayer, Desktop.Hide, Application.Quit, () =>
             {
                 Desktop.Show();
@@ -181,7 +182,10 @@ namespace Games
             bool assisting = Screens.Current is BattleScreen battle && battle.MachineFights;
             bool returning = AutoReturning;
             Pip.Tick(AutoFarm.Active && !AutoFarm.Paused || assisting || returning, Time.unscaledDeltaTime);
-            PowerSaver.Tick(Time.unscaledDeltaTime, GameClock.UtcNowMs, PowerSaverOverlay.InputThisFrame(), Pip.Pinned, assisting, returning);
+            // Đóng cửa sổ nổi: Android đưa Activity về toàn màn trước onStop. Chưa có focus thì vẫn coi như thu nhỏ (im tiếng, chưa báo lý
+            // do dừng); phóng to hay mở lại app thì có focus.
+            _small = Pip.Pinned || _small && !Application.isFocused;
+            PowerSaver.Tick(Time.unscaledDeltaTime, GameClock.UtcNowMs, PowerSaverOverlay.InputThisFrame(), _small, assisting, returning);
         }
 
         void OnDestroy()

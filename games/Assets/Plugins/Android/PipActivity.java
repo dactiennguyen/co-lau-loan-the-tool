@@ -14,9 +14,10 @@ import com.unity3d.player.UnityPlayerActivity;
 // docs/app/auto-power-saver.md#android-thu-nhỏ-pip
 /**
  * Activity chính của game: như UnityPlayerActivity, thêm cửa sổ nổi (Picture-in-Picture). Khi C# báo tự động đang chạy
- * (setWanted(true)) mà người chơi bấm Home hay chuyển app, game thu nhỏ vào góc màn. Unity vẫn chạy trong cửa sổ nổi vì
- * UnityPlayer.onPause bỏ qua khi isInMultiWindowMode() (PiP là một dạng nhiều cửa sổ), chỉ dừng ở onStop (đóng cửa sổ nổi,
- * tắt màn). Android 8–11 vào PiP ở onUserLeaveHint; Android 12+ dùng setAutoEnterEnabled.
+ * (setWanted(true)) mà người chơi bấm Home hay chuyển app, game thu nhỏ vào góc màn. Cửa sổ nổi là một dạng nhiều cửa sổ nên
+ * UnityPlayer được phép chạy khi Activity đã onPause; onPause thường tới trước lúc đó và đã dừng Unity, nên lớp này gọi chạy
+ * lại. Chỉ dừng hẳn ở onStop (đóng cửa sổ nổi, tắt màn). Android 8–11 vào PiP ở onUserLeaveHint; Android 12+ dùng
+ * setAutoEnterEnabled.
  */
 public class PipActivity extends UnityPlayerActivity {
     static final String TAG = "TnsqPip";
@@ -92,6 +93,20 @@ public class PipActivity extends UnityPlayerActivity {
      */
     boolean mLiveWhilePaused;
 
+    /** Giữa onStart và onStop: còn màn để vẽ. */
+    boolean mStarted;
+
+    /**
+     * Bật màn lại khi đang ở cửa sổ nổi: UnityPlayer.onStart đã chạy lại Unity. Android 8 không gọi onResume/onPause sau đó, nên phải
+     * bật cờ ở đây thì đóng cửa sổ nổi mới dừng được Unity.
+     */
+    @Override
+    protected void onStart() {
+        super.onStart();
+        mStarted = true;
+        if (isInMultiWindowMode()) mLiveWhilePaused = true;
+    }
+
     @Override
     protected void onPause() {
         super.onPause();
@@ -111,6 +126,7 @@ public class PipActivity extends UnityPlayerActivity {
     @Override
     protected void onStop() {
         super.onStop();
+        mStarted = false;
         if (mLiveWhilePaused && !isInMultiWindowMode() && mUnityPlayer != null) mUnityPlayer.pause();
         mLiveWhilePaused = false;
     }
@@ -130,11 +146,24 @@ public class PipActivity extends UnityPlayerActivity {
     public void onPictureInPictureModeChanged(boolean inPip, Configuration config) {
         super.onPictureInPictureModeChanged(inPip, config);
         sInPip = inPip;
-        // Phòng khi onPause chạy trước lúc Activity được tính là nhiều cửa sổ (Unity đã dừng): UnityPlayer.onResume chỉ chạy lại
-        // khi vừa chuyển sang nhiều cửa sổ (isMultiWindowModeChangedToTrue), không thì không làm gì.
-        if (inPip && mUnityPlayer != null) {
+        // Phòng khi onPause chạy trước lúc Activity được tính là nhiều cửa sổ (Unity đã dừng): đủ cho Android 8–10
+        // (isInMultiWindowMode hỏi thẳng hệ thống). Android 11+ lúc này chưa tính là nhiều cửa sổ và đã mất focus nên Unity vẫn
+        // đứng, phải chờ onMultiWindowModeChanged.
+        // Đã onStop (tắt màn đúng lúc thu nhỏ) thì không chạy lại: bật màn thì UnityPlayer.onStart tự chạy.
+        if (inPip && mStarted && mUnityPlayer != null) {
             mUnityPlayer.onResume();
             mLiveWhilePaused = true;
         }
+    }
+
+    /**
+     * Android 11+ báo cửa sổ nổi trước rồi mới báo nhiều cửa sổ, nên trong onPictureInPictureModeChanged isInMultiWindowMode() còn là
+     * false; lúc đó cửa sổ thường đã mất focus và UnityPlayer không chịu chạy lại (checkResumePlayer cần focus hay nhiều cửa sổ): cửa
+     * sổ nổi đứng hình, tự động và mạng dừng. Tới đây đã là nhiều cửa sổ nên chạy lại được; Unity đang chạy thì resume() không chạy lại lần nữa.
+     */
+    @Override
+    public void onMultiWindowModeChanged(boolean inMultiWindow, Configuration config) {
+        super.onMultiWindowModeChanged(inMultiWindow, config);
+        if (inMultiWindow && sInPip && mStarted && mUnityPlayer != null) mUnityPlayer.resume();
     }
 }

@@ -87,7 +87,12 @@ namespace Games.Core.AutoFarm
         /// </summary>
         public bool Restore(AutoResume resume, int map, int zone)
         {
-            if (resume == null || Active || map != resume.Map) return false;
+            if (resume == null || Active) return false;
+            if (map != resume.Map)
+            {
+                if (!resume.Paused) StopReason = FarmText.LeftMap;
+                return false;
+            }
             if (!resume.Paused)
             {
                 Send(resume.Settings, map, zone);
@@ -196,7 +201,11 @@ namespace Games.Core.AutoFarm
             if (st.Kind == AutoMessages.Start && Phase == AutoFarmPhase.Waiting)
             {
                 if (st.Code == AutoMessages.Ok && st.Running) Phase = AutoFarmPhase.Seeking;
-                else Stop(now);
+                else
+                {
+                    Stop(now);
+                    StopReason = string.IsNullOrEmpty(st.Text) ? null : st.Text;
+                }
             }
             else if (st.Kind == AutoMessages.Push && Active && !Paused && !_startAfterBattle && !st.Running)
             {

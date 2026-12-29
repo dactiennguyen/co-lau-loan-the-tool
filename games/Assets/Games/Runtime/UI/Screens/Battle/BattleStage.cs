@@ -56,6 +56,7 @@ namespace Games.UI.Screens
         static void DeviceVibrate(int ms, int amplitude)
         {
 #if UNITY_ANDROID && !UNITY_EDITOR
+            if (AndroidPip.Floating) return;
             AndroidHaptics.Vibrate(ms, amplitude, BattleFighterSpec.Shake.VibrateFallback);
 #elif UNITY_IOS && !UNITY_EDITOR
             Handheld.Vibrate();

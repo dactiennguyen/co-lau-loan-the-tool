@@ -115,6 +115,36 @@ namespace Games.Tests
             CollectionAssert.AreEquivalent(new[] { 1000, 1003 }, Assist());
         }
 
+        // docs/app/auto-power-saver.md#vuốt-home-không-tạm-dừng
+        [Test]
+        public void Pressing_the_quest_panel_pauses_the_run_before_finding_the_way()
+        {
+            _world.AutoFarm.Map = Hell;
+            _world.AutoFarm.Running = new AutoSettings { Mobs = new List<int> { 1 } };
+            _world.AutoFarm.Phase = AutoFarmPhase.Seeking;
+            _world.OnQuestPathFind();
+            Assert.IsTrue(_world.AutoFarm.Paused);
+        }
+
+        [Test]
+        public void The_stick_lets_go_when_the_app_loses_focus()
+        {
+            Games.Controls.VirtualJoystick stick = _world.Root.GetComponentInChildren<Games.Controls.VirtualJoystick>(true);
+            Assert.IsNotNull(stick);
+            var down = new UnityEngine.EventSystems.PointerEventData(null) { pointerId = 0, position = new Vector2(5000, 5000) };
+            stick.OnPointerDown(down);
+            stick.OnDrag(down);
+            Assert.AreNotEqual(Vector2.zero, Games.Controls.GameInput.Move);
+            stick.OnApplicationFocus(true);
+            Assert.AreNotEqual(Vector2.zero, Games.Controls.GameInput.Move);
+            stick.OnApplicationFocus(false);
+            Assert.AreEqual(Vector2.zero, Games.Controls.GameInput.Move);
+            stick.OnPointerDown(down);
+            stick.OnDrag(down);
+            Assert.AreNotEqual(Vector2.zero, Games.Controls.GameInput.Move, "quay lại vẫn cầm được cần");
+            stick.OnPointerUp(down);
+        }
+
         [Test]
         public void Before_the_character_id_arrives_nothing_is_saved_for_a_character()
         {

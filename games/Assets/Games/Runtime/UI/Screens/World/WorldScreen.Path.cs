@@ -78,7 +78,13 @@ namespace Games.UI.Screens
             return input;
         }
 
-        void OnQuestPathFind() => PathDriver.Toggle();
+        internal void OnQuestPathFind()
+        {
+            // Bảng nhiệm vụ nằm ở mép trái, cú chạm ở đó tới lúc nhả mới tính (AutoTouch): tạm dừng trước, không thì tạm dừng sau sẽ
+            // dừng luôn đường vừa tìm.
+            _auto.PlayerPause();
+            PathDriver.Toggle();
+        }
 
         void TalkTo(MapPlace npc)
         {

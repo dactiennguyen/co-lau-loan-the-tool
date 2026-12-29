@@ -11,6 +11,47 @@ using FarmLoop = Games.Core.AutoFarm.AutoFarmSpec.Loop;
 
 namespace Games.UI.Screens
 {
+    // docs/app/auto-power-saver.md#vuốt-home-không-tạm-dừng
+    /// <summary>
+    /// Lần chạm nào tính là của người chơi (tạm dừng tự động). Android, iOS đưa cả cử chỉ hệ thống (vuốt về Home, vuốt hiện thanh điều
+    /// hướng) vào game như một lần chạm ở mép màn, rồi mới huỷ nó. Chạm giữa màn thì tính ngay; chạm ở mép dưới, trái, phải thì chờ:
+    /// vuốt đi nhanh hay bị hệ thống huỷ là không tính, chạm rồi nhả tại chỗ hay giữ quá <see cref="HoldSeconds"/> là tính.
+    /// </summary>
+    sealed class AutoTouch
+    {
+        /// <summary>Bề dày mép và độ dời tối đa của một cú chạm tại chỗ, theo cạnh ngắn của màn (vùng cử chỉ của Android là 32 dp ≈ 8–9 %).</summary>
+        internal const float EdgeShare = 0.09f, TapShare = 0.03f;
+        internal const double HoldSeconds = 0.5;
+
+        readonly Dictionary<int, (Vector2 at, double since)> _edge = new Dictionary<int, (Vector2, double)>();
+
+        /// <summary>Ngón này đặt xuống ở mép màn, chưa biết là cử chỉ hệ thống hay của người chơi.</summary>
+        public bool Waiting(int finger) => _edge.ContainsKey(finger);
+
+        public void Clear() => _edge.Clear();
+
+        /// <summary>Gọi mỗi khung cho từng ngón đang chạm; true khi lần chạm này là của người chơi.</summary>
+        /// <param name="at">điểm ảnh, gốc dưới-trái như <c>Touch.position</c>.</param>
+        /// <param name="onBar">ngón vừa đặt xuống trúng thanh tự động: nút của thanh tự lo.</param>
+        public bool Counts(int finger, TouchPhase phase, Vector2 at, Vector2 screen, double now, bool onBar = false)
+        {
+            float side = Mathf.Min(screen.x, screen.y);
+            if (phase == TouchPhase.Began)
+            {
+                _edge.Remove(finger);
+                if (onBar) return false;
+                float edge = side * EdgeShare;
+                if (at.y >= edge && at.x >= edge && at.x <= screen.x - edge) return true;
+                _edge[finger] = (at, now);
+                return false;
+            }
+            if (!_edge.TryGetValue(finger, out (Vector2 at, double since) down)) return false;
+            if (phase == TouchPhase.Ended || phase == TouchPhase.Canceled) _edge.Remove(finger);
+            if (phase == TouchPhase.Canceled) return false;
+            return now - down.since >= HoldSeconds || phase == TouchPhase.Ended && (at - down.at).magnitude < side * TapShare;
+        }
+    }
+
     // docs/app/auto-fight-original.md#khi-đang-tự-động
     /// <summary>
     /// Tự động trên màn bản đồ: nối <see cref="AutoFarmController"/> với gói (Online: <see cref="RemoteAuto"/>; Offline:
@@ -23,6 +64,8 @@ namespace Games.UI.Screens
         RemoteAuto _auto;
         bool _autoHooked;
         readonly AutoSeek _seek = new AutoSeek();
+        readonly AutoTouch _touch = new AutoTouch();
+        bool _swiping;
         long _challengeKey = -1;
         long _afterAt = -1;
         // Lúc xong việc sau trận (chờ SeekDelayMs); −1: chưa chờ.
@@ -273,12 +316,28 @@ namespace Games.UI.Screens
         /// true khi tự động đang điều khiển nhân vật (màn bỏ qua cần ảo của người chơi trong khung này).</summary>
         internal bool Frame()
         {
-            if (!AutoFarm.Active) return false;
+            _swiping = false;
+            if (!AutoFarm.Active)
+            {
+                _touch.Clear();
+                return false;
+            }
             // Màn treo máy nuốt mọi lần chạm; vuốt hay phím mở khoá không tạm dừng tự động: docs/app/auto-power-saver.md.
             bool saver = App?.PowerSaver != null && App.PowerSaver.SwallowsInput;
-            if (!saver && !AutoFarm.Paused && !AutoFarm.Busy && PlayerTouched() && AutoFarm.Pause()) ReleaseAutoKeys();
-            return AutoFarm.Phase == AutoFarmPhase.Seeking || AutoFarm.Phase == AutoFarmPhase.Challenging;
+            if (saver || AutoFarm.Paused || AutoFarm.Busy) _touch.Clear();
+            else if (PlayerTouched()) PlayerPause();
+            // Đang vuốt Home qua vùng cần ảo lúc tự động chờ hay nhặt đồ: cần không được kéo nhân vật đi.
+            return _swiping || AutoFarm.Phase == AutoFarmPhase.Seeking || AutoFarm.Phase == AutoFarmPhase.Challenging;
         }
+
+        /// <summary>Người chơi giành quyền điều khiển: tạm dừng tự động (trong trận thì không).</summary>
+        internal void PlayerPause()
+        {
+            if (AutoFarm.Pause()) ReleaseAutoKeys();
+        }
+
+        /// <summary>Màn bản đồ vừa mở lại: các ngón đang chờ là của lần trước.</summary>
+        internal void ForgetTouches() => _touch.Clear();
 
         static readonly List<UnityEngine.EventSystems.RaycastResult> AutoHits = new List<UnityEngine.EventSystems.RaycastResult>();
 
@@ -293,13 +352,20 @@ namespace Games.UI.Screens
 
         bool PlayerTouched()
         {
-            if (GameInput.Move != Vector2.zero || GameInput.Pressed(GameAction.Jump) || GameInput.Pressed(GameAction.Attack) || GameInput.EnterPressed) return true;
-            if (!Application.isPlaying) return false;
-            for (int i = 0; i < Input.touchCount; i++)
+            // Vuốt Home bắt đầu trên vùng cần ảo cũng kéo cần: mọi ngón đang chờ ở mép màn thì chưa tính cần ảo.
+            bool touched = false, swiping = Application.isPlaying && Input.touchCount > 0;
+            for (int i = 0; Application.isPlaying && i < Input.touchCount; i++)
             {
                 Touch t = Input.GetTouch(i);
-                if (t.phase == TouchPhase.Began && !OnBar(t.position)) return true;
+                bool waited = _touch.Waiting(t.fingerId);
+                touched |= _touch.Counts(t.fingerId, t.phase, t.position, new Vector2(Screen.width, Screen.height), Time.unscaledTimeAsDouble,
+                    t.phase == TouchPhase.Began && OnBar(t.position));
+                swiping &= waited || _touch.Waiting(t.fingerId);
             }
+            if (touched || !swiping && GameInput.Move != Vector2.zero || GameInput.Pressed(GameAction.Jump) || GameInput.Pressed(GameAction.Attack) || GameInput.EnterPressed) return true;
+            _swiping = swiping;
+            // Unity giả chuột từ ngón chạm: đang chạm thì đã xét ở trên.
+            if (!Application.isPlaying || Input.touchCount > 0) return false;
             bool mouse = false;
             for (int b = 0; b < 3; b++)
             {
@@ -307,7 +373,7 @@ namespace Games.UI.Screens
                 mouse = true;
                 if (!OnBar(Input.mousePosition)) return true;
             }
-            return Input.anyKeyDown && !mouse && Input.touchCount == 0;
+            return Input.anyKeyDown && !mouse;
         }
 
         void ReleaseAutoKeys()

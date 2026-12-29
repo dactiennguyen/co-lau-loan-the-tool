@@ -224,6 +224,8 @@ Chỗ đứng, rộng thanh (`o`, `w`) và vùng chạm giữ như gốc.
   đường, `Q` = lời báo, **C = 8**, gửi **`c2s/1276 [u8 2][u8 0]`**. Trong hàm này không có toast. `Q` chỉ được đọc bởi getter `sqb.f()`
   0x19b5674 mà không ai gọi (đã xét cửa sổ, thanh HUD, bộ nghe chạm, `sqma`, `com.mh.a.sqa`, `com.f.sqab`, `sqnh`, `sqla`, `sqpv`): chữ
   "Tự động đã tạm dừng" **không hiện ở đâu**; người chơi chỉ thấy chữ của thanh HUD [Đo-bin, trong phạm vi đã quét, `srv/`].
+- **Bản làm lại**: chạm ở mép dưới, trái, phải mà là cử chỉ của máy (vuốt về Home) thì không tạm dừng:
+  [auto-power-saver](auto-power-saver.md#vuốt-home-không-tạm-dừng).
 - **Trong trận không tạm dừng được** (C = 5, 9): chạm, phím và nút thanh đều bị bỏ qua.
 - **Thanh khi tạm dừng**: "Tạm dừng - còn H:MM:SS", vòng quay đứng ở khung 0 với alpha 0,5, chữ "Tiếp tục" xanh. Cửa sổ có "Tiếp tục" và
   "Dừng".

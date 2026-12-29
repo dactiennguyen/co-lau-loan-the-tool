@@ -64,6 +64,7 @@ namespace Games.Tests
             AutoResume resume = _farm.Suspend(0);
             int sent = _io.Payloads.Count;
             Assert.IsFalse(_farm.Restore(resume, 6, 0), "vào lại ở bản đồ khác");
+            Assert.AreEqual(AutoFarmSpec.Text.LeftMap, _farm.StopReason, "có lý do để nhắc khi phóng to cửa sổ nổi");
             Assert.IsFalse(_farm.Active);
             Assert.AreEqual(sent, _io.Payloads.Count);
 

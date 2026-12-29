@@ -105,26 +105,41 @@ Tự động đang chạy (không tạm dừng) mà người chơi bấm Home ha
 
 - Vì sao Unity chạy tiếp: đọc `com.unity3d.player.UnityPlayer` trong APK v0.1.110 (jadx): `onPause` bỏ qua khi
   `MultiWindowSupport.isInMultiWindowMode(activity)`, chỉ `onStop` mới dừng lúc đang nhiều cửa sổ. Cửa sổ nổi là một dạng nhiều cửa sổ và
-  Activity trong đó chỉ ở trạng thái `onPause`, nên vòng chính của Unity (tự động, trận, mạng) vẫn chạy.
+  Activity trong đó chỉ ở trạng thái `onPause`, nên vòng chính của Unity (tự động, trận, mạng) được phép chạy. Nhưng lúc vào cửa sổ
+  nổi `onPause` thường tới trước khi máy tính là nhiều cửa sổ, Unity đã dừng: `PipActivity` phải gọi chạy lại (dưới đây).
 - Java: `games/Assets/Plugins/Android/PipActivity.java` (`com.tnsq.game.PipActivity`, kế thừa `UnityPlayerActivity`):
   - `setWanted(bool)` (C# gọi khi tự động bật/tắt), `inPip()` (C# hỏi mỗi 0,25 s).
   - Android 8–11: vào cửa sổ nổi ở `onUserLeaveHint`; Android 12+: `setAutoEnterEnabled(wanted)`.
   - Tỉ lệ cửa sổ = tỉ lệ màn game lúc đó (ngang hay dọc), kẹp trong [1 : 2,39, 2,39 : 1] của Android; Android 12+ tính lại mỗi khi
     màn đổi cỡ (xoay, chế độ dọc).
-  - Phòng hai thứ tự gọi của Android: vào cửa sổ nổi thì gọi `UnityPlayer.onResume()` (chỉ chạy lại khi Unity lỡ dừng); đóng cửa sổ
-    nổi (vuốt đi, bấm X) mà Activity đã về toàn màn trước `onStop` thì tự `UnityPlayer.pause()` (cờ `mLiveWhilePaused`: bật khi
-    `onPause` lúc nhiều cửa sổ hay khi vào cửa sổ nổi), để Unity không chạy ngầm không có màn.
+  - Vào cửa sổ nổi: `onPause` thường tới trước khi Activity được tính là nhiều cửa sổ, nên Unity đã dừng và phải được gọi chạy lại.
+    Android 8–10: `UnityPlayer.onResume()` trong `onPictureInPictureModeChanged` là đủ. Android 11+ báo cửa sổ nổi **trước** nhiều cửa
+    sổ (`ActivityThread.handleWindowingModeChangeIfNeeded`), lúc đó `isInMultiWindowMode()` còn false và focus đã mất nên Unity không
+    chịu chạy; phải gọi `UnityPlayer.resume()` trong `onMultiWindowModeChanged(true)`. Thiếu bước này (tới bản 1.0.9) cửa sổ nổi đứng
+    hình, tự động và mạng dừng theo.
+  - Đóng cửa sổ nổi (vuốt đi, bấm X) mà Activity đã về toàn màn trước `onStop` thì tự `UnityPlayer.pause()` (cờ `mLiveWhilePaused`:
+    bật khi `onPause` lúc nhiều cửa sổ, khi vào cửa sổ nổi, hay khi `onStart` lúc nhiều cửa sổ: Android 8 bật màn lại chỉ gọi
+    `onStart`), để Unity không chạy ngầm không có màn. Đã `onStop` (`mStarted` tắt) thì các hàm báo cửa sổ nổi không gọi chạy lại.
 - Manifest: `Games.EditorTools.AndroidPipManifest` (sau khi Unity sinh project Gradle) đổi Activity chính thành `PipActivity`, bật
   `supportsPictureInPicture` và `resizeableActivity` (Player Settings giữ Resizable Window tắt). Hệ quả phụ: máy cho chia đôi màn
   thì game cũng chạy được ở nửa màn.
 - C#: `AndroidPip` (`GameApp.Pip`), chỉ chạy trên bản Android; lỗi gọi Java thì ghi cảnh báo và thôi.
 - Màn treo máy: đang ở cửa sổ nổi thì không hiện (đang hiện thì tắt) và đếm lại thời gian không chạm như vừa chạm
   (`PowerSaver.Tick(..., pinned)`), để cửa sổ nổi thấy game chứ không phải màn đen.
+- Trong cửa sổ nổi (`PowerSaverOverlay`): tắt tiếng (`AudioListener.volume = 0`) và không rung để không chồng lên app đang mở, vẽ 30
+  khung / s (`PowerSaverSpec.PinnedFrameRate`). Tự động dừng trong lúc đó thì phóng to lại hiện lại "Đã dừng tự động: <lời>".
 - Cửa sổ nổi không nhận chạm (Android dùng chạm để hiện nút phóng to / đóng); phóng to thì chơi tiếp như thường.
 - Giới hạn: chỉ Android 8 trở lên và máy có tính năng PiP (người chơi có thể tắt PiP của app trong Cài đặt máy); tắt màn bằng nút
   nguồn thì Activity `onStop`, game dừng như trước; iOS không có cho game.
-- Chưa thử trên máy thật: Java chỉ biên dịch thử với `android.jar` (API 36) và lớp Unity giả; bước sửa manifest chỉ chạy khi build
-  Android (CI).
+- Đã thử trên emulator Android 8.1, 14 và 16 (APK 1.0.9 thay `PipActivity`, luôn bật PiP, không mạng): trong cửa sổ nổi Unity chạy, tắt
+  màn (cả đúng lúc đang thu nhỏ, Android 14 và 16) thì dừng, bật lại chạy tiếp, đóng cửa sổ thì dừng, mở lại chạy như thường. Chưa thử
+  tự động, trận và mạng trong cửa sổ nổi, chưa thử trên máy thật.
+- <a id="vuốt-home-không-tạm-dừng"></a>**Vuốt Home không tạm dừng tự động** (`AutoTouch`, `WorldScreen.Auto.cs`): Android đưa cử chỉ hệ
+  thống vào game như một lần chạm: `ACTION_DOWN` ở mép màn, `ACTION_CANCEL` (về Home) hay `ACTION_UP` (lần vuốt làm hiện thanh điều hướng),
+  rồi mới `onPause` (đo trên emulator Android 14, 16). Tính nó là chạm thì tự động tạm dừng, `setWanted(false)`, game không thu nhỏ. Nên
+  chạm trong 9 % cạnh ngắn ở mép dưới, trái, phải phải chờ: bị huỷ hay vuốt đi trong 0,5 s thì bỏ qua (kể cả cần ảo nó kéo theo), nhả
+  tại chỗ hay giữ quá 0,5 s mới tạm dừng. Mép trên và giữa màn tạm dừng ngay như cũ; nút Đánh, Nhảy, bảng nhiệm vụ (tìm đường) cũng vậy.
+  Mất focus thì cần ảo tự nhả (`VirtualJoystick`), vì EventSystem lúc đó không báo nhả ngón. Chưa thử trên máy có bản này.
 
 ## Giới hạn
 

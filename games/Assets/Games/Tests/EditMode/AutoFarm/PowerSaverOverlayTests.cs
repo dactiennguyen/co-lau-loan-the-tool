@@ -34,6 +34,7 @@ namespace Games.Tests
             if (saver != null) Object.DestroyImmediate(saver);
             Application.targetFrameRate = AppSpec.TargetFrameRate;
             Screen.sleepTimeout = SleepTimeout.SystemSetting;
+            AudioListener.volume = 1;
             for (int i = 0; i < Keys.Length; i++)
                 if (_kept[i] != null) PlayerPrefs.SetString(Keys[i], _kept[i]);
                 else PlayerPrefs.DeleteKey(Keys[i]);
@@ -122,6 +123,77 @@ namespace Games.Tests
             Assert.IsTrue(main.enabled);
             Assert.AreEqual(AppSpec.TargetFrameRate, Application.targetFrameRate);
             Assert.IsFalse(saver.activeSelf);
+        }
+
+        [Test]
+        public void Small_window_is_silent_at_30_fps_and_repeats_why_auto_stopped()
+        {
+            AutoFarmController farm = Running();
+            var said = new List<string>();
+            var overlay = new PowerSaverOverlay(farm, _main.GetComponent<Canvas>(), notify: said.Add);
+            overlay.Tick(1, 0, false);
+            Assert.AreEqual(1, AudioListener.volume);
+            overlay.Tick(1, 60_000, false);
+            Assert.AreEqual(PowerSaverSpec.FrameRate, Application.targetFrameRate, "màn treo máy đang hiện");
+            overlay.Tick(1, 61_000, false, pinned: true);
+            Assert.IsFalse(overlay.Showing);
+            Assert.AreEqual(0, AudioListener.volume, "không chồng tiếng lên app khác");
+            Assert.AreEqual(PowerSaverSpec.PinnedFrameRate, Application.targetFrameRate);
+            overlay.Tick(1, 62_000, false);
+            Assert.AreEqual(1, AudioListener.volume);
+            Assert.AreEqual(AppSpec.TargetFrameRate, Application.targetFrameRate);
+            CollectionAssert.IsEmpty(said, "tự động còn chạy thì không báo gì");
+
+            overlay.Tick(1, 63_000, false, pinned: true);
+            farm.StopWith("Thua 1 trận", 63_500);
+            overlay.Tick(1, 64_000, false, pinned: true);
+            CollectionAssert.IsEmpty(said);
+            overlay.Tick(1, 65_000, false);
+            CollectionAssert.AreEqual(new[] { "Đã dừng tự động: Thua 1 trận" }, said, "phóng to lại thì nhắc lý do");
+            overlay.Tick(1, 66_000, false, pinned: true);
+            overlay.Tick(1, 67_000, false);
+            Assert.AreEqual(1, said.Count, "chỉ nhắc một lần");
+        }
+
+        [Test]
+        public void A_refused_start_keeps_the_reason()
+        {
+            var farm = new AutoFarmController(new FakeAutoTransport());
+            farm.Begin(new AutoSettings { Mobs = new List<int> { 7 } }, 5, 0);
+            farm.OnStatus(new AutoStatus { Kind = AutoMessages.Start, Running = false, Text = "Hết giờ tự động", Level = 10 }, 0);
+            Assert.IsFalse(farm.Active);
+            Assert.AreEqual("Hết giờ tự động", farm.StopReason);
+        }
+
+        // docs/app/auto-power-saver.md#vuốt-home-không-tạm-dừng
+        [TestCase(2400, 1080, 1200, 4, true, TestName = "Edge: bottom, landscape")]
+        [TestCase(2400, 1080, 2390, 500, true, TestName = "Edge: right, landscape")]
+        [TestCase(2400, 1080, 10, 500, true, TestName = "Edge: left, landscape")]
+        [TestCase(1080, 2400, 540, 4, true, TestName = "Edge: bottom, portrait")]
+        [TestCase(2400, 1080, 1200, 1076, false, TestName = "Edge: top counts at once")]
+        [TestCase(2400, 1080, 1200, 540, false, TestName = "Edge: middle counts at once")]
+        public void System_swipes_do_not_count_as_the_player(int w, int h, int x, int y, bool waits)
+        {
+            var screen = new Vector2(w, h);
+            Vector2 at = new Vector2(x, y), centre = screen / 2;
+            var touch = new AutoTouch();
+            Assert.AreEqual(!waits, touch.Counts(0, TouchPhase.Began, at, screen, 10));
+            Assert.AreEqual(waits, touch.Waiting(0));
+            if (!waits) return;
+            Assert.IsFalse(touch.Counts(0, TouchPhase.Moved, centre, screen, 10.1));
+            Assert.IsFalse(touch.Counts(0, TouchPhase.Canceled, centre, screen, 10.2), "vuốt về Home: hệ thống huỷ");
+            Assert.IsFalse(touch.Waiting(0));
+            touch.Counts(0, TouchPhase.Began, at, screen, 11);
+            Assert.IsFalse(touch.Counts(0, TouchPhase.Ended, centre, screen, 11.2), "vuốt hiện thanh điều hướng");
+            touch.Counts(0, TouchPhase.Began, at, screen, 12);
+            Assert.IsTrue(touch.Counts(0, TouchPhase.Ended, at + Vector2.one, screen, 12.1), "chạm tại chỗ là của người chơi");
+            touch.Counts(0, TouchPhase.Began, at, screen, 13);
+            Assert.IsTrue(touch.Counts(0, TouchPhase.Moved, centre, screen, 13.6), "giữ lâu (kéo cần ảo) là của người chơi");
+            Assert.IsFalse(touch.Counts(0, TouchPhase.Began, at, screen, 14, onBar: true));
+            Assert.IsFalse(touch.Counts(0, TouchPhase.Stationary, at, screen, 15), "ngón mới trên thanh tự động không dính lần chờ cũ");
+            touch.Counts(0, TouchPhase.Began, at, screen, 16);
+            touch.Clear();
+            Assert.IsFalse(touch.Counts(0, TouchPhase.Ended, at, screen, 16.1));
         }
 
         [Test]

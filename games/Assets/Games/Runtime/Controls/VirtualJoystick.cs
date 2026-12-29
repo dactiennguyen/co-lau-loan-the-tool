@@ -86,6 +86,12 @@ namespace Games.Controls
 
         void OnDisable() => Release();
 
+        /// <summary>Mất focus (vuốt về Home) thì EventSystem thôi xử lý chạm, không gọi <see cref="OnPointerUp"/>: tự nhả cần.</summary>
+        internal void OnApplicationFocus(bool focused)
+        {
+            if (!focused && _pointer != int.MinValue) Release();
+        }
+
         void Release()
         {
             _pointer = int.MinValue;

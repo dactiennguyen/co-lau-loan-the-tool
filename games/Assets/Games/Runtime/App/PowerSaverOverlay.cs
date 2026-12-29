@@ -23,6 +23,7 @@ namespace Games
         readonly AutoFarmController _auto;
         readonly Canvas _main;
         readonly DesktopWindow _desktop;
+        readonly Action<string> _notify;
         readonly PowerSaver _saver = new PowerSaver();
         Canvas _canvas;
         RectTransform _block;
@@ -33,14 +34,18 @@ namespace Games
         int _driftIndex;
         bool _shown, _awake;
         bool _unlockWanted;
+        bool _pinned, _ranPinned;
+        int _frameRate = AppSpec.TargetFrameRate;
 
         /// <param name="main">canvas chính của app: tắt vẽ khi màn treo máy hiện.</param>
         /// <param name="desktop">bản máy tính: không cho máy ngủ / App Nap khi đang treo (null: không làm gì).</param>
-        public PowerSaverOverlay(AutoFarmController auto, Canvas main, DesktopWindow desktop = null)
+        /// <param name="notify">hiện một lời trên màn đang mở: nhắc lại lý do tự động dừng lúc game ở cửa sổ nổi.</param>
+        public PowerSaverOverlay(AutoFarmController auto, Canvas main, DesktopWindow desktop = null, Action<string> notify = null)
         {
             _auto = auto;
             _main = main;
             _desktop = desktop;
+            _notify = notify;
         }
 
         /// <summary>Màn treo máy đang hiện.</summary>
@@ -54,7 +59,8 @@ namespace Games
 
         /// <summary>Gọi cuối mỗi khung hình (sau các màn): khung này màn bản đồ đã đọc <see cref="Showing"/> trước khi mở khoá.</summary>
         /// <param name="touched">khung này có chạm, bấm chuột hay phím (<see cref="InputThisFrame"/>).</param>
-        /// <param name="pinned">game đang ở cửa sổ nổi Android (<see cref="AndroidPip.Pinned"/>): không phủ màn đen.</param>
+        /// <param name="pinned">game đang ở cửa sổ nổi Android (<see cref="AndroidPip.Pinned"/>): không phủ màn đen, tắt tiếng, vẽ
+        /// <see cref="PowerSaverSpec.PinnedFrameRate"/> khung mỗi giây.</param>
         /// <param name="assisting">máy đang đánh hộ trận này (<see cref="BattleScreen.MachineFights"/>): giữ màn hình sáng theo cùng ô Cài đặt,
         /// không phủ màn đen.</param>
         /// <param name="returning">đứt mạng lúc tự động đang chạy, game đang nối lại để chạy tiếp (<see cref="GameApp.AutoReturning"/>): như đang
@@ -80,6 +86,8 @@ namespace Games
             ApplyAwake(KeepAwake);
             _desktop?.SetBusy(running || assisting, KeepAwake);
             ApplyShown(_saver.Showing);
+            ApplyPinned(pinned);
+            ApplyFrameRate();
             if (_shown) Refresh(dt, nowMs, returning);
         }
 
@@ -106,11 +114,34 @@ namespace Games
             if (shown && _canvas == null) Build();
             if (_canvas != null) _canvas.gameObject.SetActive(shown);
             if (_main != null) _main.enabled = !shown;
-            Application.targetFrameRate = shown ? PowerSaverSpec.FrameRate : AppSpec.TargetFrameRate;
             _drift = 0;
             _driftIndex = 0;
             Place();
         }
+
+        void ApplyPinned(bool pinned)
+        {
+            if (pinned && _auto != null && _auto.Active) _ranPinned = true;
+            if (pinned == _pinned) return;
+            _pinned = pinned;
+            // Người chơi đang dùng app khác: tiếng game không chồng lên.
+            AudioListener.volume = pinned ? 0 : 1;
+            if (pinned) return;
+            // Lời báo dừng đã hiện trong khung nhỏ rồi tắt: phóng to lại thì nhắc lại.
+            if (_ranPinned && !_auto.Active && !string.IsNullOrEmpty(_auto.StopReason)) _notify?.Invoke(StoppedText());
+            _ranPinned = false;
+        }
+
+        void ApplyFrameRate()
+        {
+            int rate = _shown ? PowerSaverSpec.FrameRate : _pinned ? PowerSaverSpec.PinnedFrameRate : AppSpec.TargetFrameRate;
+            if (rate == _frameRate) return;
+            _frameRate = rate;
+            Application.targetFrameRate = rate;
+        }
+
+        string StoppedText() => string.IsNullOrEmpty(_auto.StopReason) ? L.T("auto.saver.stopped")
+            : L.F("auto.saver.stopped_reason", ("reason", _auto.StopReason));
 
         void Build()
         {
@@ -147,8 +178,7 @@ namespace Games
             if (_auto == null) return;
             if (returning && !_auto.Active) SetStatus(L.T("app.reconnect.waiting"), Spec.WaitingInk);
             else if (_auto.Active) SetStatus(TintTimeLeft(_auto.BarText(false, nowMs).left, nowMs), Spec.StatusInk);
-            else SetStatus(string.IsNullOrEmpty(_auto.StopReason) ? L.T("auto.saver.stopped")
-                : L.F("auto.saver.stopped_reason", ("reason", _auto.StopReason)), Spec.StoppedInk);
+            else SetStatus(StoppedText(), Spec.StoppedInk);
             SetText(_count, L.F("auto.saver.fights", ("fights", Tint(_auto.Fights.ToString(), Spec.FightsInk)),
                 ("losses", Tint(_auto.Losses.ToString(), _auto.Losses > 0 ? Spec.LossesInk : Spec.CountInk))));
         }

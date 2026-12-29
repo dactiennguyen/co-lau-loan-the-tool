@@ -6,8 +6,8 @@ namespace Games
     // docs/app/auto-power-saver.md#android-thu-nhỏ-pip
     /// <summary>
     /// Cửa sổ nổi (Picture-in-Picture) của bản Android: khi tự động đang chạy mà người chơi bấm Home hay chuyển app, game thu nhỏ
-    /// vào góc màn và vẫn chạy (Unity không dừng vòng chính khi Activity ở chế độ nhiều cửa sổ: <c>UnityPlayer.onPause</c> bỏ qua,
-    /// chỉ dừng ở <c>onStop</c>). Phần Android ở <c>Assets/Plugins/Android/PipActivity.java</c>; manifest sửa lúc build
+    /// vào góc màn và vẫn chạy (Unity được chạy khi Activity ở chế độ nhiều cửa sổ; <c>onPause</c> đã dừng nó trước đó thì
+    /// PipActivity gọi chạy lại, chỉ dừng hẳn ở <c>onStop</c>). Phần Android ở <c>Assets/Plugins/Android/PipActivity.java</c>; manifest sửa lúc build
     /// (<c>Games.EditorTools.AndroidPipManifest</c>). Nền tảng khác (Editor, iOS, máy tính): không làm gì.
     /// </summary>
     public sealed class AndroidPip
@@ -23,6 +23,9 @@ namespace Games
 
         /// <summary>Game đang ở cửa sổ nổi.</summary>
         public bool Pinned { get; private set; }
+
+        /// <summary>Như <see cref="Pinned"/>, cho chỗ không cầm được <see cref="GameApp"/> (rung máy trong trận).</summary>
+        public static bool Floating { get; private set; }
 
         /// <summary>Gọi mỗi khung hình.</summary>
         /// <param name="running">tự động đang chạy và không tạm dừng, hay máy đang đánh hộ: chỉ lúc đó ra ngoài mới thu nhỏ.</param>
@@ -41,12 +44,12 @@ namespace Games
                 _poll -= dt;
                 if (_poll > 0) return;
                 _poll = PollSeconds;
-                using (var pip = new AndroidJavaClass(JavaClass)) Pinned = pip.CallStatic<bool>("inPip");
+                using (var pip = new AndroidJavaClass(JavaClass)) Pinned = Floating = pip.CallStatic<bool>("inPip");
             }
             catch (Exception e)
             {
                 _broken = true;
-                Pinned = false;
+                Pinned = Floating = false;
                 Debug.LogWarning($"AndroidPip: {e.Message}");
             }
 #endif

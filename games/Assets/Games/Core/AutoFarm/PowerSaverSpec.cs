@@ -18,6 +18,9 @@ namespace Games.Core.AutoFarm
         /// <summary>Khung hình mỗi giây khi màn treo máy đang hiện (bình thường 60).</summary>
         public const int FrameRate = 15;
 
+        /// <summary>Khung hình mỗi giây khi game ở cửa sổ nổi Android: đủ mượt cho khung nhỏ, đỡ tốn pin.</summary>
+        public const int PinnedFrameRate = 30;
+
         /// <summary>Vuốt ngang dài ít nhất chừng này phần bề ngang màn hình thì mở khoá.</summary>
         public const float UnlockSwipeFraction = 0.25f;
 
