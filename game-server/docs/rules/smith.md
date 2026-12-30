@@ -24,7 +24,7 @@ Nhãn: [Đo] đo trên game gốc (mã lần chụp J1, J2, J3, O1, LD1, LD2, ST
 
 ## Nâng cấp
 
-Tỉ lệ [Thường] = min(trần, ⌊100 × V / R⌋); [Cẩn thận] = min(100, ⌊1,5 × tỉ lệ Thường⌋), làm tròn xuống như game, và tốn thêm Kim [Đo J2, O1: Đá 1 ở +0 16% → 24%, hai viên 33% → 49%; trần Cẩn thận 97, 90, 82, 75 (= ⌊1,5 × 65, 60, 55, 50⌋)]. Phí trả bằng Xu, dòng báo giá "Cần: N Xu"; thiếu thì "Không đủ Xu để thực hiện" (game gốc trả phí Pháp sư bằng một loại tiền khoá riêng, thiếu thì lấy cả Xu; bản này đã bỏ loại tiền đó). Bảng `STEPS` (ô không ghi [Đo] là đoán):
+Tỉ lệ [Thường] = min(trần, ⌊100 × V / R⌋); [Cẩn thận] = min(100, ⌊1,5 × tỉ lệ Thường⌋), làm tròn xuống như game, và tốn thêm Kim [Đo J2, O1: Đá 1 ở +0 16% → 24%, hai viên 33% → 49%; trần Cẩn thận 97, 90, 82, 75 (= ⌊1,5 × 65, 60, 55, 50⌋)]. Phí trả bằng Xu, dòng báo giá "Cần: N Xu" (Kim thì "Cần: N Kim", không ghi dòng này khi Kim là 0); thiếu thì "Không đủ Xu để thực hiện" (game gốc trả phí Pháp sư bằng một loại tiền khoá riêng, thiếu thì lấy cả Xu; bản này đã bỏ loại tiền đó). Bảng `STEPS` (ô không ghi [Đo] là đoán):
 
 Phí từ 21/11 (open beta) chỉ theo loại món, mọi bậc cùng phí [Đo log app 21–27/11, 1.010 lần nâng]. +6→+7 đo 30/11 trên
 6 món bậc 51 [Đo MN1, [16-upgrade](../../../docs/app/events/16-upgrade.md#kết-quả-mn1)]: nhẫn, dây chuyền 1.625; nón, áo,
@@ -152,23 +152,51 @@ không đổi gì.
 
 ### Đồ đang mặc
 
-Chủ game chọn 29/12 (game gốc phải cởi ra; `crates/core/src/smith/worn.rs`). Cánh và cải trang **đang mặc** hiện đầu tab
-Hành trang của Pháp sư, có icon áo giáp lam ở góc dưới trái ô (`ui/smith_worn_mark`), ở các cửa sổ Nâng cấp [Thường], [Cẩn thận] và Tẩy cánh, cải trang.
+Chủ game chọn 29/12 cho cánh, cải trang, 30/12 thêm vũ khí, áo, nón, giày, nhẫn, dây chuyền (game gốc phải cởi ra;
+`crates/core/src/smith/worn.rs`). Món **đang mặc** có icon áo giáp lam ở góc dưới trái ô (`ui/smith_worn_mark`). Nâng cấp
+[Thường], [Cẩn thận] nhận mọi món trừ thú cưng, chọn ở bảng "Chọn trang bị" của ô trang bị (dưới); Tẩy cánh, cải trang nhận cánh, cải trang,
+hiện ở đầu bảng chọn của lưới.
 
 - **Gói tin không đổi.** Ô món vẫn là `u8`. Ô túi luôn dưới `items::BAG_MAX` (90), nên món đang mặc lấy mã
-  `200 + chỉ số ô trang bị` (`smith::worn_code`): cánh 207, cải trang 208. App cũ không gửi các mã này, nên vẫn chạy như trước
+  `200 + chỉ số ô trang bị` (`smith::worn_code`): vũ khí 200, áo 201, nón 202, giày 203, nhẫn 204, dây chuyền 205, cánh 207,
+  cải trang 208. App cũ không gửi các mã này, nên vẫn chạy như trước
   (cởi ra rồi nâng).
 - Mã dùng được ở c2s SmithUpgrade (ô món), SmithAutoStones (ô món), SmithGearWash (một trong hai ô). SmithResult, s2c
   SmithAutoStones và UpgradePreview trả lại đúng mã đó (UpgradePreview vẫn ghi chỗ là túi).
-- Chỉ nhận cánh, cải trang (`smith::WORN_TAKES`). Mã của ô khác (vũ khí, áo, thú cưng...) trả "Vật phẩm không phù hợp", ô trống
-  trả lời như ô túi trống. Tách đá, Chuyển hoá, Đổi hệ, Bảo thạch vẫn chỉ nhận món trong túi.
+- Nhận mọi ô trừ thú cưng (`smith::WORN_TAKES`); mã 206 (thú cưng) trả "Vật phẩm không phù hợp", ô trống trả lời như ô túi
+  trống. Tẩy vẫn chỉ nhận cánh, cải trang; nhẫn Luyện Ngục vẫn không nâng. Tách đá, Chuyển hoá, Đổi hệ, Bảo thạch vẫn chỉ nhận món trong túi.
 - Luật như món trong túi: cùng phí, Kim, tỉ lệ, trần theo cấp nhân vật; cải trang hết hạn không nâng, không tẩy; đá, bùa, phù
   vẫn lấy từ túi.
 - Làm xong server ghi cấp +, mã bốc vào ô trang bị (món đang mặc luôn khoá), tính lại chỉ số nhân vật (máu đang có không vượt
   mức mới), gửi lại CharacterInfo, Equipment, Costume và BagSlots. Người chơi xung quanh thấy hình mới như sau khi mặc đồ.
-- Lịch sử thao tác ghi ô là mã 207, 208; admin hiện "đang mặc" thay cho "ô N".
-- App chỉ hiện món đang mặc khi SmithFeatures có bit 2. Server cũ không có bit này, nên app mới nối server cũ vẫn phải cởi ra
-  (server cũ coi mã 207, 208 là ô túi trống).
+- Lịch sử thao tác ghi ô là mã 200–208; admin hiện "đang mặc" thay cho "ô N".
+- App chỉ hiện cánh, cải trang đang mặc khi SmithFeatures có bit 2, và sáu ô còn lại khi có thêm bit 3 (`FEATURE_WORN_GEAR`,
+  cờ 8). Server 29/12 có bit 2 mà không có bit 3 (trả "Vật phẩm không phù hợp" cho mã 200–205); server cũ hơn coi mọi mã này
+  là ô túi trống. Nhờ hai bit, app mới nối server nào cũng chỉ hiện món server đó nhận.
+- Cửa sổ Nâng cấp [Thường], [Cẩn thận] (chủ game chọn 30/12) **không có tab** Nâng cấp / Hành trang. Ô trống có dấu "+" mảnh màu
+  lam; trên ô trang bị và ô bùa có chữ "Chọn đồ" / "Chọn bùa" (mất khi đã đặt món), lưới đá không có nền khung, chỉ một viền mảnh bo góc vẽ bằng code, chữ "Chọn đá" nằm trên viền trên
+  kiểu fieldset. Chạm "+" thì mở bảng chọn của ô đó, một lưới, ô trống lấp kín khung; món đã đặt không hiện lại:
+  - **Ô trang bị:** trang bị đang mặc đứng đầu (theo thứ tự ô trang bị) rồi trang bị trong túi. Chạm một món là đặt vào ô.
+  - **Lưới đá:** chỉ đá (bùa không nằm trong lưới). Ô trống đầu tiên có "+". Chạm một viên thì hỏi số viên, mặc định lấp hết chỗ trống.
+  - **Ô bùa** ở hàng trên, bên phải: bùa bảo vệ trong túi.
+  - Chạm món đã đặt: trang bị và bùa có "Đổi" (mở lại bảng), "Bỏ ra", "Bắt đầu"; đá có "Bỏ ra", "Bắt đầu".
+  - Bảng đang mở mà cửa sổ vẽ lại (báo giá về, túi đổi) thì bảng vẽ lại theo số mới. Bảng không liệt kê thẻ danh hiệu (server không coi là trang bị).
+  - Nút "Cẩn thận" của công tắc Thường / Cẩn thận có icon Kim sau chữ (kiểu này tốn thêm Kim). Màn dọc: hai nút nằm ngay trên Stack, nên
+    hàng ô hạ xuống bằng chiều cao chữ "Chọn …" cho chữ khỏi đè nút.
+  - Code: `SmithWindow.Picker.cs`, `SmithBench.UsesPickers` / `Pickable`, số đo `HudSmithSpec.Picker`.
+- **Mọi cửa sổ khác** (chủ game 30/12: bỏ các tab nhỏ Kết hợp / Khảm / Đục lỗ… | Hành trang) cũng không có tab, chọn món như Nâng cấp:
+  - Ô trang bị (Chuyển hoá "Đồ nguồn", "Đồ đích"; Tách đá, Đục lỗ, Nâng sao, Khảm, Gỡ "Chọn đồ") trống thì "+" và chữ ở trên, mở bảng
+    "Chọn trang bị". Chuyển hoá: bảng của "Đồ nguồn" chỉ có món +N, bảng của "Đồ đích" chỉ có món +0 không lỗ, không sao
+    (`SmithPick.Source`, `Target`). Ô bảo thạch của Khảm ("Chọn bảo thạch") mở bảng chỉ có vật phẩm không phải trang bị; chưa đặt
+    trang bị thì "+" của ô này mở bảng trang bị trước (đá chỉ đặt được sau trang bị).
+  - Lưới (kiểu fieldset như lưới đá; Luyện đá ghi "Chọn đá", cửa sổ khác "Chọn vật phẩm"): ô trống đầu tiên có "+". Cửa sổ có ô trang bị
+    riêng (Chuyển hoá, Đục lỗ, Nâng sao) chỉ hiện vật phẩm không phải trang bị; Luyện đá, Đổi hệ, Ghép nhẫn, Linh thú, Tẩy cánh / cải trang
+    hiện mọi món cửa sổ nhận (`SmithBench.GridPick`). Dung hợp bảo thạch: ô trống đầu trong 4 ô.
+  - Ghép bùa: dòng cuối danh sách là ô "+" với lời "Chạm để chọn bùa", tới khi đặt đủ số bùa nhiều nhất.
+  - Món đặt từng viên (đá, bùa của Ghép bùa) đặt được hơn 1 viên thì hỏi số viên, mặc định hết chỗ trống; món khác đặt luôn.
+  - Chạm món ở ô trang bị, ô đích, ô bảo thạch có thêm nút "Đổi" (mở lại bảng của ô đó). Túi đổi lúc bảng đang mở thì bảng vẽ lại
+    với số mới, giữ chỗ đang cuộn.
+  - Chế tạo trang bị / cánh / Băng Kiếm (`CraftWindow`) cũng vậy: lưới "Chọn nguyên liệu", "+" mở bảng nguyên liệu, chạm thì đặt cả chồng.
 
 <a id="vũ-khí-17-20"></a>
 
@@ -436,9 +464,9 @@ phẩm ở Tẩy Linh, không bao giờ nhận lựa chọn) vẫn đọc đúng
 | Chồn nhỏ | 2% sức tấn công, 1% đánh xuyên giáp |
 | Dơi nhỏ | 2% chí mạng, 1% cản đòn |
 
-**Client:** không viết sẵn số của luật; mã món (717, 718, 719) chỉ để lọc tab Hành trang (dưới). Mở cửa sổ (và khi bỏ hết món) client gửi gói 118 việc 0 với 0 ô, server trả
+**Client:** không viết sẵn số của luật; mã món (717, 718, 719) chỉ để lọc bảng chọn (dưới). Mở cửa sổ (và khi bỏ hết món) client gửi gói 118 việc 0 với 0 ô, server trả
 SmithQuote mang lời lúc trống theo `smith.spirit` đang chạy; sai món thì lần hỏi giá trả "Vật phẩm không phù hợp".
-Tab Hành trang chỉ hiện món của việc đang mở (chủ game, 21/12): Khai Linh có thú cưng và Khai Linh Đan; Tẩy Linh có thú cưng, Tẩy Linh
+Bảng chọn chỉ hiện món của việc đang mở (chủ game, 21/12): Khai Linh có thú cưng và Khai Linh Đan; Tẩy Linh có thú cưng, Tẩy Linh
 Phù và Định Linh Phù; Phóng sinh chỉ có thú cưng. Admin đổi `pill`, `wash`, `keep` sang món khác thì phải sửa cả `SmithSpec` rồi ra bản game.
 Khai Linh thành công thì thú và chồng Khai Linh Đan ở lại cửa sổ (project đặt, 05/12): bấm Kết hợp tiếp mà không phải đặt lại.
 Client hỏi giá ngay sau kết quả; còn nâng được thì giữ lời "thành công", đủ cấp hay thiếu đan thì thêm lời của server bên dưới. Hết đan
@@ -501,8 +529,8 @@ Project đặt (chủ game, 21/12), game gốc không có. Pháp sư → Linh th
 - Nằm trong các việc bị chặn khi [khoá rương đồ](pin-lock.md). Lịch sử "Đập, mở" ghi loại `gear_wash` kèm mã bốc cũ của món.
 - Phù bán ở Cửa hàng [Kim] của Lái Buôn, 10 Kim, khoá ([shops.md](shops.md)). Phù và số phù mỗi lần admin sửa ở Pháp sư › Tẩy chỉ số
   (`gear_wash`); hai loại dùng chung một phù cũng được.
-- Tab Hành trang chỉ hiện cánh, cải trang còn hạn (cả món đang mặc, từ 29/12) và hai phù 831, 832 (chủ game, 21/12). Admin đổi sang món phù khác thì phải sửa cả
-  `SmithSpec` (`WingWashCharm`, `CostumeWashCharm`) rồi ra bản game, không thì tab không hiện phù mới.
+- Bảng chọn chỉ hiện cánh, cải trang còn hạn (cả món đang mặc, từ 29/12) và hai phù 831, 832 (chủ game, 21/12). Admin đổi sang món phù khác thì phải sửa cả
+  `SmithSpec` (`WingWashCharm`, `CostumeWashCharm`) rồi ra bản game, không thì bảng chọn không hiện phù mới.
 - Client cũ thấy dòng menu này (menu do server gửi) nhưng không có cửa sổ, bấm vào thì server trả lời "chưa mở".
 
 ## Bảo thạch

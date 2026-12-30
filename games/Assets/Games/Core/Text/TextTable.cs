@@ -5,8 +5,8 @@ using System.Text;
 namespace Games.Core.Text
 {
     /// <summary>
-    /// Bảng chữ của một ngôn ngữ: JSON lồng nhau (<c>{"smith": {"tab": {"upgrade": "Nâng cấp"}}}</c>) đọc thành bảng phẳng
-    /// <c>"smith.tab.upgrade" → "Nâng cấp"</c>. Lá chỉ là chuỗi; số, mảng, true/false/null, khoá trùng (cả khi trùng sau khi làm
+    /// Bảng chữ của một ngôn ngữ: JSON lồng nhau (<c>{"smith": {"window": {"upgrade_word": "Nâng cấp"}}}</c>) đọc thành bảng phẳng
+    /// <c>"smith.window.upgrade_word" → "Nâng cấp"</c>. Lá chỉ là chuỗi; số, mảng, true/false/null, khoá trùng (cả khi trùng sau khi làm
     /// phẳng) đều là lỗi <see cref="FormatException"/>. Nhận chuỗi JSON (Core không dùng Unity): bản game đọc
     /// <c>Resources/i18n/vi.json</c> ở <c>Runtime/App/TextLoader</c>.
     /// </summary>

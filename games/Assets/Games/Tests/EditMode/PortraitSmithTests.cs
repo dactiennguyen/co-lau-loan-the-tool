@@ -31,8 +31,6 @@ namespace Games.Tests
         public void Smith_parts_match_emulation()
         {
             const float cw = 460;
-            Assert.AreEqual(new Rect(132, 44, 116, 32), SmithP.Tab(0, cw));
-            Assert.AreEqual(new Rect(250, 44, 116, 32), SmithP.Tab(1, cw));
             Assert.AreEqual(new Rect(20, 76, 460, 400), SmithP.Stack(cw));
             Assert.AreEqual(new Rect(370, 530, 110, 40), SmithP.Start(cw));
             // sqjf.draw: sqdn.a(Batch, 20, 74, 460); game gốc ba ô 146 ở 20 / 176 / 332, bản làm lại hai ô Xu, Kim 225 ở 20 / 255; đỉnh 590 − 74 − 32 + 6.
@@ -44,7 +42,6 @@ namespace Games.Tests
             Assert.AreEqual(144, SmithP.SlotLeft(cw, false));
             Assert.AreEqual(206, SmithP.SlotLeft(cw, true));
             Assert.AreEqual(432, SmithP.TextWidth(cw));
-            Assert.AreEqual(8, SmithP.BagColumns(cw));
         }
 
         [Test]

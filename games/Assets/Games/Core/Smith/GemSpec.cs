@@ -7,7 +7,7 @@ namespace Games.Core.Smith
 {
     /// <summary>
     /// Đục lỗ, Khảm / Tháo, Chế Tạo Bảo Thạch, Dung hợp, Nâng sao (docs/remake/bao-thach-plan.md). Luật và số do server quyết (admin sửa);
-    /// ở đây chỉ có những gì app cần để vẽ và lọc tab Hành trang.
+    /// ở đây chỉ có những gì app cần để vẽ và lọc bảng chọn.
     /// </summary>
     public static class GemSpec
     {

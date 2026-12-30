@@ -37,7 +37,6 @@ namespace Games.Core.Smith
             public virtual bool IsCharmMerge => false;
             /// <summary><see cref="SmithBench.AsksWhenEmpty"/>.</summary>
             public virtual bool AsksWhenEmpty => false;
-            public virtual string TabLabel => SmithSpec.TabFuse;
             /// <summary>Chữ nút Bắt đầu riêng của cửa sổ; null: "Bắt đầu" (lưới: chữ của Luyện đá).</summary>
             public virtual string? StartText => null;
             /// <summary>
@@ -65,14 +64,17 @@ namespace Games.Core.Smith
             /// <summary>Món đang đặt theo ô túi khi túi đổi (<see cref="SmithBench.SyncPlaced"/>).</summary>
             public virtual bool SyncsPlaced => false;
 
-            /// <summary>Tab Hành trang hiện thêm cánh, cải trang đang mặc (<see cref="SmithWorn"/>).</summary>
+            /// <summary>Bảng chọn hiện thêm món đang mặc (<see cref="SmithWorn"/>).</summary>
             public virtual bool TakesWorn => false;
 
             /// <summary>
-            /// Món túi <paramref name="bag"/> có đặt được vào cửa sổ này không: tab Hành trang chỉ hiện các món này (chủ game đặt 07/12;
-            /// game gốc hiện cả túi [Đo J1]). Server vẫn kiểm lại ở lần hỏi giá.
+            /// Món túi <paramref name="bag"/> có đặt được vào cửa sổ này không (game gốc hiện cả túi [Đo J1]). Server vẫn kiểm lại ở lần
+            /// hỏi giá.
             /// </summary>
             public abstract bool Accepts(SmithBench b, ItemStack bag);
+
+            /// <summary>Không có tab, món chọn ở bảng mở từ dấu "+" (<see cref="SmithBench.UsesPickers"/>).</summary>
+            public virtual bool UsesPickers => false;
 
             /// <summary>Đặt món; trả lỗi, hay <see cref="SmithError.None"/> khi đã đặt (người gọi tăng <see cref="Version"/>).</summary>
             public abstract SmithError Put(SmithBench b, int slot, ItemStack bag, int qty);
@@ -119,11 +121,13 @@ namespace Games.Core.Smith
             bool Transmute => Mode == SmithMode.Transmute;
             bool Split => Mode == SmithMode.Split;
 
-            public override string TabLabel => Transmute ? SmithSpec.TabTransmute : SmithSpec.TabUpgrade;
             public override bool WantsPreviewAfterResult => Mode == SmithMode.Upgrade || Mode == SmithMode.Careful;
             public override bool TakesWorn => Mode == SmithMode.Upgrade || Mode == SmithMode.Careful;
 
             SmithError Refuse() => Transmute ? SmithError.TransmuteNeed : SmithError.NotSuitable;
+
+            /// <summary>Nâng cấp [Thường], [Cẩn thận]: không có tab, trang bị (đồ đang mặc đứng đầu), đá, bùa chọn ở bảng của từng ô.</summary>
+            public override bool UsesPickers => Mode == SmithMode.Upgrade || Mode == SmithMode.Careful;
 
             /// <summary>Nâng cấp: trang bị, đá, bùa. Chuyển hoá: trang bị, vật phẩm Chuyển hoá. Tách đá: trang bị đã +1 trở lên.</summary>
             public override bool Accepts(SmithBench b, ItemStack bag)
@@ -379,7 +383,7 @@ namespace Games.Core.Smith
 
         /// <summary>
         /// Tẩy cánh, cải trang (project đặt, game-server/docs/rules/smith.md#tẩy-cánh-cải-trang): 1 cánh hay cải trang và 1 chồng phù tẩy, đặt
-        /// món cùng vai thì thay món cũ. Tab Hành trang chỉ hiện món dùng được; đặt sai phù thì lần hỏi giá báo. Tẩy xong món và
+        /// món cùng vai thì thay món cũ. Bảng chọn chỉ hiện món dùng được; đặt sai phù thì lần hỏi giá báo. Tẩy xong món và
         /// phù ở lại để tẩy tiếp; chữ là lời của server, có các dòng mới.
         /// </summary>
         sealed class GearWashRules : PairRules
@@ -433,7 +437,6 @@ namespace Games.Core.Smith
             /// <summary>Đọc lại mỗi lần: số lỗ / sao tối đa theo GemRules mới nhất.</summary>
             public override string Prompt => Stars ? Window.StarUpPrompt : Window.SocketPrompt;
 
-            public override string TabLabel => Stars ? SmithSpec.TabStarUp : SmithSpec.TabSocket;
             public override bool RequotesOnChange => true;
 
             bool Material(int id) => Stars ? id == GemSpec.StarStone : GemSpec.IsHammer(id);
@@ -483,9 +486,8 @@ namespace Games.Core.Smith
             {
             }
 
-            public override string TabLabel => SmithSpec.TabInlay;
             public override bool RequotesOnChange => true;
-            /// <summary>Đá đặt từng viên: tab Hành trang vẫn hiện phần còn lại của chồng.</summary>
+            /// <summary>Đá đặt từng viên: bảng chọn vẫn hiện phần còn lại của chồng.</summary>
             public override bool ByUnit(int itemId) => GemSpec.IsGem(itemId);
             public override string StartText => SmithSpec.Gem.Inlay;
             public override bool Lit(SmithBench b) => b.Main != null && b.Target != null && b.Ready;
@@ -540,7 +542,6 @@ namespace Games.Core.Smith
             {
             }
 
-            public override string TabLabel => SmithSpec.TabUnsocket;
             public override bool RequotesOnChange => true;
             public override string StartText => SmithSpec.Gem.Remove;
             public override bool Lit(SmithBench b) => b.ChosenGem.Filled && b.Ready;
@@ -589,7 +590,6 @@ namespace Games.Core.Smith
             {
             }
 
-            public override string TabLabel => SmithSpec.TabGemCraft;
             public override bool RequotesOnChange => true;
             public override string StartText => SmithSpec.Gem.Craft;
             public override bool AsksWhenEmpty => true;
@@ -617,7 +617,6 @@ namespace Games.Core.Smith
             {
             }
 
-            public override string TabLabel => SmithSpec.TabGemFuse;
             public override bool RequotesOnChange => true;
             public override string StartText => SmithSpec.Gem.Fuse;
             public override bool ByUnit(int itemId) => GemSpec.IsGem(itemId);

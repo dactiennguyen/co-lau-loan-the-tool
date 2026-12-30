@@ -378,7 +378,6 @@ fn upgrade_success_locks_and_failure_drops_to_the_milestone() {
                 fee: 10,
                 currency: Currency::Xu
             }),
-            ql(L::Kim { kim: 0 }),
             ql(L::Rate { rate: 16 })
         ]
     );
@@ -3284,12 +3283,38 @@ fn worn(p: &Player, slot: EquipSlot) -> crate::model::Equipped {
     *p.equipment.iter().find(|e| e.slot == slot.index()).unwrap()
 }
 
-/// Cánh, cải trang đang mặc nâng được không phải cởi ra (chủ game 29/12), cùng giá, tỉ lệ như món trong túi; nâng xong ô trang
-/// bị đổi, túi chỉ mất đá (docs/rules/smith.md#đồ-đang-mặc).
+/// Món đang mặc nâng được không phải cởi ra (mọi ô trừ thú cưng), cùng giá, tỉ lệ như
+/// món trong túi; nâng xong ô trang bị đổi, túi chỉ mất đá (docs/rules/smith.md#đồ-đang-mặc).
 #[test]
-fn worn_wings_and_costumes_upgrade_without_taking_them_off() {
+fn worn_gear_upgrades_without_taking_it_off() {
     let cat = Catalog::measured();
-    for (slot, item) in [(EquipSlot::Wing, 396), (EquipSlot::Costume, 799)] {
+    // Món cấp cao nhất của ô (đồ cấp thấp như Kiếm gỗ chỉ lên tới +4).
+    let first = |slot: EquipSlot| {
+        cat.items
+            .iter()
+            .filter(|i| {
+                i.equip.as_ref().is_some_and(|e| e.slot == slot)
+                    && crate::smith::upgradable(&cat, i.id, 7)
+            })
+            .max_by_key(|i| (equip_level(i), std::cmp::Reverse(i.id)))
+            .unwrap_or_else(|| panic!("{slot:?}"))
+            .id
+    };
+    let mut cases: Vec<(EquipSlot, u32)> = [
+        EquipSlot::Weapon,
+        EquipSlot::Armor,
+        EquipSlot::Hat,
+        EquipSlot::Shoes,
+        EquipSlot::Ring,
+        EquipSlot::Necklace,
+    ]
+    .into_iter()
+    .map(|s| (s, first(s)))
+    .collect();
+    cases.extend([(EquipSlot::Wing, 396), (EquipSlot::Costume, 799)]);
+    assert_eq!(cases.len(), WORN_TAKES.len());
+    for (slot, item) in cases {
+        assert!(WORN_TAKES.contains(&slot));
         let code = worn_code(slot);
         assert!(code >= items::BAG_MAX);
         let req = |item| UpgradeRequest {
@@ -3307,7 +3332,7 @@ fn worn_wings_and_costumes_upgrade_without_taking_them_off() {
         bag.bag[0].roll = 7;
         let q = quote_upgrade(&cat, &p, &req(code));
         let in_bag = quote_upgrade(&cat, &bag, &req(0));
-        assert!(q.ready, "{item}: {:?}", q.text);
+        assert!(q.ready, "{slot:?} {item}: {:?}", q.text);
         assert_eq!(
             (q.rate, q.fee, q.kim),
             (in_bag.rate, in_bag.fee, in_bag.kim)
@@ -3345,9 +3370,49 @@ fn worn_wings_and_costumes_upgrade_without_taking_them_off() {
     }
 }
 
-/// Món đang mặc khác cánh, cải trang vẫn phải cởi ra; mã ô trống, cải trang hết hạn, Tách đá, Chuyển hoá từ chối không mất gì.
+/// Thất bại trên món đang mặc tụt cấp ngay trên ô trang bị (+5 về +4), chỉ số tính lại theo cấp mới, máu đang có không
+/// vượt máu tối đa mới.
 #[test]
-fn only_worn_wings_and_costumes_are_taken() {
+fn a_failed_worn_upgrade_drops_the_level_and_clamps_hp() {
+    let cat = Catalog::measured();
+    let armor = cat
+        .items
+        .iter()
+        .filter(|i| {
+            i.equip.as_ref().is_some_and(|e| e.slot == EquipSlot::Armor)
+                && crate::smith::upgradable(&cat, i.id, 7)
+        })
+        .max_by_key(|i| (equip_level(i), std::cmp::Reverse(i.id)))
+        .unwrap()
+        .id;
+    let mut p = player(&cat);
+    p.character.level = 151;
+    put(&mut p, 1, stone(1), 3, 0, true);
+    wear(&mut p, EquipSlot::Armor, armor, 5);
+    crate::stats::refill(&cat, &mut p);
+    let before = crate::stats::of(&cat, &p).max_hp;
+    let r = UpgradeRequest {
+        careful: false,
+        item: worn_code(EquipSlot::Armor),
+        charm: None,
+        stones: vec![(1, 1)],
+    };
+    let rate = plan_upgrade(&cat, &p, &r).unwrap().rate;
+    let mut out = Outcome::default();
+    let d = upgrade(&cat, &mut p, &r, rate, &mut out).unwrap();
+    assert!(!d.success);
+    assert_eq!(fail_level(5), 4);
+    assert_eq!(worn(&p, EquipSlot::Armor).plus, 4);
+    assert!(out.equipment_changed && out.character_changed);
+    let after = crate::stats::of(&cat, &p).max_hp;
+    assert!(after < before, "áo +4 ít máu hơn +5: {after} / {before}");
+    assert_eq!(p.character.hp, after);
+}
+
+/// Thú cưng, nhẫn Luyện Ngục đang mặc không nâng; mã ô trống, cải trang hết hạn, Tách đá, Chuyển hoá, Tẩy vũ khí đang mặc từ
+/// chối không mất gì.
+#[test]
+fn worn_pets_and_other_jobs_are_refused() {
     let cat = Catalog::measured();
     let weapon = cat
         .items
@@ -3359,9 +3424,17 @@ fn only_worn_wings_and_costumes_are_taken() {
         })
         .unwrap()
         .id;
+    let hell_ring = cat
+        .items
+        .iter()
+        .find(|i| crate::luyen_nguc::ring_tier(&cat, i.id).is_some())
+        .unwrap()
+        .id;
     let mut p = player(&cat);
     put(&mut p, 1, stone(5), 3, 0, true);
+    put(&mut p, 2, 831, 3, 0, false);
     wear(&mut p, EquipSlot::Weapon, weapon, 0);
+    wear(&mut p, EquipSlot::Ring, hell_ring, 0);
     wear(&mut p, EquipSlot::Pet, 424, 1);
     let req = |item| UpgradeRequest {
         careful: false,
@@ -3370,10 +3443,14 @@ fn only_worn_wings_and_costumes_are_taken() {
         stones: vec![(1, 1)],
     };
     let no = refused(E::NotSuitable);
-    for slot in [EquipSlot::Weapon, EquipSlot::Pet] {
+    for slot in [EquipSlot::Ring, EquipSlot::Pet] {
         assert_eq!(quote_upgrade(&cat, &p, &req(worn_code(slot))).text, no);
         assert!(crate::gear::upgrade_preview(&cat, &p, worn_code(slot)).is_none());
     }
+    let weapon_code = worn_code(EquipSlot::Weapon);
+    assert!(quote_upgrade(&cat, &p, &req(weapon_code)).ready);
+    assert!(!quote_gear_wash(&cat, &p, &[weapon_code, 2]).ready);
+    assert!(gear_wash(&cat, &mut p, &[weapon_code, 2], 0, &mut Outcome::default()).is_err());
     let empty = refused(CommonError::SlotEmpty);
     assert_eq!(
         quote_upgrade(&cat, &p, &req(worn_code(EquipSlot::Wing))).text,

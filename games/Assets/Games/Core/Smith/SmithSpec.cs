@@ -58,8 +58,8 @@ namespace Games.Core.Smith
         public const int GearWashSlots = 2;
 
         /// <summary>
-        /// Vật phẩm tab Hành trang của Linh thú (<c>smith.spirit</c> pill, wash, keep) và Tẩy cánh, cải trang (<c>smith.gear_wash</c>) hiện ra, theo
-        /// world.toml. Chỉ để lọc tab; server mới quyết định món nào dùng được. Admin đổi sang món khác thì phải sửa ở đây.
+        /// Vật phẩm bảng chọn của Linh thú (<c>smith.spirit</c> pill, wash, keep) và Tẩy cánh, cải trang (<c>smith.gear_wash</c>) hiện ra, theo
+        /// world.toml. Chỉ để lọc bảng chọn; server mới quyết định món nào dùng được. Admin đổi sang món khác thì phải sửa ở đây.
         /// </summary>
         public const int SpiritPill = 717, SpiritWashCharm = 718, SpiritKeepCharm = 719, WingWashCharm = 831, CostumeWashCharm = 832;
 
@@ -78,6 +78,9 @@ namespace Games.Core.Smith
         /// <summary>Loại vật phẩm cánh (bảng it1: 4). Cánh không có hệ: Đổi hệ không nhận.</summary>
         public const int WingType = 4;
 
+        /// <summary>Loại vật phẩm nón, áo, vũ khí, nhẫn, giày, dây chuyền (bảng it1, <see cref="ItemSpec.TypeNames"/>).</summary>
+        public const int HatType = 0, ArmorType = 1, WeaponType = 2, RingType = 3, ShoesType = 8, NecklaceType = 9;
+
         /// <summary>Loại vật phẩm danh hiệu (bảng it1: 7, <see cref="ItemActionSpec.TitleType"/>): không đục lỗ, khảm, nâng sao.</summary>
         public const int TitleType = ItemActionSpec.TitleType;
 
@@ -87,21 +90,45 @@ namespace Games.Core.Smith
         /// </summary>
         public const int UpgradeSlots = 18, FuseSlots = 24;
 
-        /// <summary>Nhãn tab: <c>sqjf.l</c> "Nâng cấp", Chuyển hoá khi key "TRANSMUTE", <c>sqad.l</c> "Kết hợp"; tab 1 "Hành trang".</summary>
-        public static string TabUpgrade => L.T("smith.tab.upgrade");
-        public static string TabTransmute => L.T("smith.tab.transmute");
-        public static string TabFuse => L.T("smith.tab.fuse");
-        public static string TabBag => L.T("smith.tab.bag");
-
         /// <summary>Nút dưới phải: <c>sqjf.b5</c> "Bắt đầu", <c>sqad.b3</c> "Kết hợp".</summary>
         public static string StartUpgrade => L.T("common.button.start");
         public static string StartFuse => L.T("smith.button.fuse");
 
-        /// <summary>Nút của bảng chi tiết: <c>com.g.l.sqo</c> (túi) 20 "Chọn", 21 "Chọn nhiều"; <c>com.g.l.sqq</c> (ô cửa sổ) 10 "Bỏ ra", 11 "Bắt đầu".</summary>
-        public static string Pick => L.T("common.button.choose");
-        public static string PickMany => L.T("smith.button.pick_many");
+        /// <summary>Hộp bận khi cửa sổ không có tiêu đề: <c>sqaz.a(tiêu đề, "Nâng cấp")</c>.</summary>
+        public static string UpgradeWord => L.T("smith.window.upgrade_word");
+
+        /// <summary>Nút của bảng chi tiết: <c>com.g.l.sqq</c> (ô cửa sổ) 10 "Bỏ ra", 11 "Bắt đầu".</summary>
         public static string TakeOut => L.T("common.button.take_out");
         public static string Begin => L.T("common.button.start");
+
+        /// <summary>
+        /// Bảng chọn của mọi cửa sổ Pháp sư, Bảo thạch (project đặt; game gốc chọn ở tab Hành trang): tiêu đề, lời khi trống, nút "Đổi" của
+        /// món đã đặt, chữ "Chọn …" trên ô trang bị, ô bùa và ở viền lưới đá.
+        /// </summary>
+        public static class Picker
+        {
+            public static string Title(SmithPick pick) => L.T(pick switch
+            {
+                SmithPick.Gear or SmithPick.Source or SmithPick.Target => "smith.picker.title_gear", SmithPick.Stone => "smith.picker.title_stone", SmithPick.Charm => "smith.picker.title_charm",
+                _ => "smith.picker.title_item",
+            });
+            public static string Empty(SmithPick pick) => L.T(pick switch
+            {
+                SmithPick.Gear or SmithPick.Source or SmithPick.Target => "smith.picker.empty_gear", SmithPick.Stone => "smith.picker.empty_stone", SmithPick.Charm => "smith.picker.empty_charm",
+                _ => "smith.picker.empty_item",
+            });
+            public static string GemTitle => L.T("smith.picker.title_gem");
+            public static string ItemLabel => L.T("smith.picker.label_item");
+            public static string GemLabel => L.T("smith.picker.label_gem");
+            public static string SourceLabel => L.T("smith.picker.label_source");
+            public static string TargetLabel => L.T("smith.picker.label_target");
+            public static string MaterialLabel => L.T("smith.picker.label_material");
+            public static string CharmAdd => L.T("smith.picker.charm_add");
+            public static string Swap => L.T("smith.picker.swap");
+            public static string GearLabel => L.T("smith.picker.label_gear");
+            public static string StoneLabel => L.T("smith.picker.label_stone");
+            public static string CharmLabel => L.T("smith.picker.label_charm");
+        }
 
         /// <summary>Hộp số lượng <c>com.g.e.sqhz</c> của "Chọn nhiều": "Đặt " + tên + " vào lưới", nút "Đặt" / "Hủy".</summary>
         public static string PlacePrefix => L.T("smith.place.prefix");
@@ -149,14 +176,6 @@ namespace Games.Core.Smith
         public static string GemCraftFail => L.T("smith.result.gem_craft_fail");
         public static string GemFuseOk => L.T("smith.result.gem_fuse_ok");
         public static string GemFuseFail => L.T("smith.result.gem_fuse_fail");
-
-        /// <summary>Tab đầu của các cửa sổ bảo thạch.</summary>
-        public static string TabSocket => L.T("smith.tab.socket");
-        public static string TabStarUp => L.T("smith.tab.star_up");
-        public static string TabInlay => L.T("smith.tab.inlay");
-        public static string TabUnsocket => L.T("smith.tab.unsocket");
-        public static string TabGemCraft => L.T("smith.tab.gem_craft");
-        public static string TabGemFuse => L.T("smith.tab.gem_fuse");
 
         /// <summary>Ô lưới của Đục lỗ, Nâng sao (2 hàng 6 ô dưới hàng lỗ / sao).</summary>
         public const int GearStepSlots = 12;
@@ -222,8 +241,7 @@ namespace Games.Core.Smith
             /// <summary>Ghép bùa (project đặt; game gốc không có). Lời chỉ hiện tạm lúc chờ server.</summary>
             public static string CharmMerge => L.T("smith.window.charm_merge");
             public static string CharmMergePrompt => L.T("smith.window.charm_merge_prompt");
-            /// <summary>Danh sách bùa của Ghép bùa: lúc trống, chữ của một dòng, tổng số bùa ở dưới, món vừa nhận.</summary>
-            public static string CharmListEmpty => L.T("smith.window.charm_list_empty");
+            /// <summary>Danh sách bùa của Ghép bùa: chữ của một dòng, tổng số bùa ở dưới, món vừa nhận.</summary>
             public static string CharmLocked => L.T("smith.window.charm_locked");
             public static string CharmReceived => L.T("smith.window.charm_received");
             public static string CharmCount(int n, int max) => L.F("smith.window.charm_count", ("n", n), ("max", max));

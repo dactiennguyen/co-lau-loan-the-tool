@@ -655,7 +655,7 @@ pub struct UpgradePlan {
     pub fail_to: u8,
 }
 
-/// Món ở ô `slot` (ô túi, hay mã của cánh, cải trang đang mặc: [`worn_code`]) nâng thêm được một cấp: trang bị Pháp sư
+/// Món ở ô `slot` (ô túi, hay mã của món đang mặc: [`worn_code`]) nâng thêm được một cấp: trang bị Pháp sư
 /// nhận, chưa hết hạn, chưa tới trần theo cấp nhân vật.
 fn upgrade_item<'a>(
     cat: &'a Catalog,
@@ -737,11 +737,12 @@ pub fn quote_upgrade(cat: &Catalog, p: &Player, r: &UpgradeRequest) -> Quote {
         Ok(plan) => plan,
         Err(e) => return Quote::refused(e),
     };
-    let mut text = vec![
-        fee_line(plan.fee, Currency::Xu),
-        SmithLine::Kim { kim: plan.kim }.into(),
-        SmithLine::Rate { rate: plan.rate }.into(),
-    ];
+    // Dòng Kim chỉ khi có tốn Kim (Cẩn thận): Thường không hiện "Cần: 0 Kim".
+    let mut text = vec![fee_line(plan.fee, Currency::Xu)];
+    if plan.kim > 0 {
+        text.push(SmithLine::Kim { kim: plan.kim }.into());
+    }
+    text.push(SmithLine::Rate { rate: plan.rate }.into());
     if plan.fail_to < plan.item.plus {
         text.push(SmithLine::FailTo { plus: plan.fail_to }.into());
     }

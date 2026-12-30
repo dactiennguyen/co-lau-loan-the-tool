@@ -130,6 +130,28 @@ namespace Games.Tests
             Assert.AreEqual(CraftSpec.Fail, _hud.CraftBench.Text);
         }
 
+        [Test]
+        public void The_free_cell_plus_opens_the_material_board_without_a_bag_tab()
+        {
+            LogAssert.ignoreFailingMessages = true; // bảng chọn đóng bằng Destroy, EditMode báo lỗi
+            Assert.IsNull(Find(_canvas.transform, "Hành trang"), "không có tab Hành trang");
+            CraftBench b = _hud.CraftBench;
+            b.TakeOut(b.Grid[1], i => _bag[i], _ => 50, 100000);
+            _hud.ServerUpdated();
+            Transform grid = Find(Find(_canvas.transform, "Stack"), "Grid");
+            Transform cell = Find(grid, "Cell 1");
+            Assert.IsNotNull(Find(cell, "Plus"), "ô trống đầu tiên có +");
+            Assert.IsNotNull(Find(grid, "Legend"), "chữ Chọn nguyên liệu trên viền");
+
+            Press(cell);
+            Assert.IsNotNull(Find(_canvas.transform, "Pick bag 2"), "Linh Thạch chưa đặt");
+            Assert.IsNull(Find(_canvas.transform, "Pick bag 1"), "Quặng đã đặt không hiện lại");
+            Assert.IsNull(Find(_canvas.transform, "Pick bag 0"), "nhẫn không phải nguyên liệu");
+            Press(Find(_canvas.transform, "Pick bag 2"));
+            Assert.IsNull(Find(_canvas.transform, "Pick bag 2"), "chọn xong thì đóng bảng");
+            Assert.AreEqual(2, b.Grid.Count, "đặt cả chồng");
+        }
+
         static void Press(Transform t) => t.GetComponent<Button>().onClick.Invoke();
 
         static Transform Find(Transform t, string name)

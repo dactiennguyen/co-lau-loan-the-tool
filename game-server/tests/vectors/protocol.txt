@@ -98,7 +98,7 @@ c2s SmithUpgrade 110 00010709020c00020f0001
 c2s SmithUpgrade(start) 110 010007ff010c0003
 c2s SmithAutoStones 126 0701
 s2c SmithAutoStones 116 074101020f00020c012c
-s2c SmithFeatures 117 07
+s2c SmithFeatures 117 0f
 c2s SmithFuse 111 0102140004150001
 c2s SmithSplit 112 0007
 c2s SmithTransmute 113 0107081a

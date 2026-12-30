@@ -1876,6 +1876,27 @@
       "grade_6": "Thần binh!",
       "grade_7": "Vô song!"
     },
+    "picker": {
+      "title_gear": "Chọn trang bị",
+      "title_stone": "Chọn đá",
+      "title_charm": "Chọn bùa bảo vệ",
+      "title_item": "Chọn vật phẩm",
+      "title_gem": "Chọn bảo thạch",
+      "empty_gear": "Không có trang bị dùng được ở đây",
+      "empty_stone": "Hành trang không có đá",
+      "empty_charm": "Hành trang không có bùa bảo vệ",
+      "empty_item": "Hành trang không có vật phẩm dùng được ở đây",
+      "swap": "Đổi",
+      "label_gear": "Chọn đồ",
+      "label_stone": "Chọn đá",
+      "label_charm": "Chọn bùa",
+      "label_item": "Chọn vật phẩm",
+      "label_gem": "Chọn đá",
+      "label_source": "Đồ nguồn",
+      "label_target": "Đồ đích",
+      "label_material": "Chọn nguyên liệu",
+      "charm_add": "Chạm để chọn bùa"
+    },
     "auto": {
       "button": "Tự chọn đá",
       "no_charm": "Đã hết {item}, lần này không có bùa bảo vệ",
@@ -1921,8 +1942,7 @@
       "prefix": "Đang "
     },
     "button": {
-      "fuse": "Kết hợp",
-      "pick_many": "Chọn nhiều"
+      "fuse": "Kết hợp"
     },
     "detail": {
       "next_level": "Cấp kế tiếp"
@@ -1975,25 +1995,13 @@
       "gem_fuse_ok": "|2|Dung hợp thành công",
       "gem_fuse_fail": "|1|Dung hợp thất bại"
     },
-    "tab": {
-      "bag": "Hành trang",
-      "fuse": "Kết hợp",
-      "transmute": "Chuyển hoá",
-      "upgrade": "Nâng cấp",
-      "socket": "Đục lỗ",
-      "star_up": "Nâng sao",
-      "inlay": "Khảm",
-      "unsocket": "Gỡ",
-      "gem_craft": "Chế tạo",
-      "gem_fuse": "Dung hợp"
-    },
     "window": {
+      "upgrade_word": "Nâng cấp",
       "careful": "Nâng cấp [cẩn thận]",
       "mode_careful": "Cẩn thận",
       "mode_normal": "Thường",
       "charm_merge": "Ghép bùa",
       "charm_merge_prompt": "Ghép bùa: đặt từ 2 bùa cùng loại, cùng cấp\nBùa bảo vệ hoặc Chuyển hoá trang bị\nThành công nhận 1 bùa cấp kế tiếp",
-      "charm_list_empty": "Chưa đặt bùa nào.\nMở tab Hành trang để chọn bùa.",
       "charm_locked": "Khoá giao dịch",
       "charm_received": "Vừa nhận được",
       "charm_count": "Đã đặt: {n}/{max} bùa",
@@ -2017,7 +2025,7 @@
       "transmute": "Chuyển hoá trang bị",
       "transmute_prompt": "Nguồn: chưa có (trang bị đã cường hoá)\nĐích: chưa có (trang bị +0 cùng loại, bậc bằng hoặc cao hơn)\nVật phẩm: chưa có (sơ cấp tới +10, trung cấp tới +13, cao cấp tới +16, siêu cấp tới +20)",
       "upgrade": "Nâng cấp [thường]",
-      "upgrade_prompt": "Cần chọn trang bị và đá (có thể thêm bùa bảo vệ)",
+      "upgrade_prompt": "Chạm dấu + để chọn trang bị, đá và bùa bảo vệ",
       "socket": "Đục lỗ",
       "socket_prompt": "Đục lỗ: 1 trang bị và búa đục lỗ\nMỗi lần mở thêm 1 lỗ, tối đa {max} lỗ",
       "star_up": "Nâng sao",

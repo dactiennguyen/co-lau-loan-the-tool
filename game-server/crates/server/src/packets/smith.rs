@@ -144,11 +144,14 @@ pub(crate) const FEATURE_USE_MANY: u8 = 2;
 /// `smith::worn_code` (`docs/rules/smith.md#đồ-đang-mặc`). Server cũ coi các mã này là ô túi trống nên app chỉ hiện món
 /// đang mặc khi có cờ này.
 pub(crate) const FEATURE_WORN: u8 = 4;
+/// Cờ của SmithFeatures: thêm vũ khí, áo, nón, giày, nhẫn, dây chuyền đang mặc (`smith::WORN_TAKES`). Server chỉ có
+/// `FEATURE_WORN` nhận cánh, cải trang thôi nên app chỉ hiện sáu ô này khi có cờ này.
+pub(crate) const FEATURE_WORN_GEAR: u8 = 8;
 
 /// SmithFeatures: `u8 cờ` các việc Pháp sư server này làm thêm.
 pub(crate) fn features_body() -> Vec<u8> {
     Writer::new()
-        .u8(FEATURE_AUTO_STONES | FEATURE_USE_MANY | FEATURE_WORN)
+        .u8(FEATURE_AUTO_STONES | FEATURE_USE_MANY | FEATURE_WORN | FEATURE_WORN_GEAR)
         .into_bytes()
 }
 

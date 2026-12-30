@@ -755,7 +755,7 @@ pub fn detail(
     })
 }
 
-/// Chỉ số món ở ô túi `slot` (hay cánh, cải trang đang mặc: `smith::worn_code`) sau lần nâng kế tiếp (như `s2c/1258` của
+/// Chỉ số món ở ô túi `slot` (hay món đang mặc: `smith::worn_code`) sau lần nâng kế tiếp (như `s2c/1258` của
 /// game gốc: cửa sổ Nâng cấp hiện bản ghi cấp sau do server gửi). `None`: không đứng gần Pháp sư, ô trống, không phải
 /// trang bị, nhẫn Luyện Ngục, hay đã tới trần cường hoá của bậc. Món đang mặc vẫn ghi `place` là túi, `slot` là mã app gửi.
 pub fn upgrade_preview(cat: &Catalog, p: &crate::model::Player, slot: u8) -> Option<Detail> {

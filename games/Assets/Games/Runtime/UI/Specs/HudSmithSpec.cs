@@ -16,13 +16,13 @@ namespace Games.UI.Specs
 
         public static readonly Rect Close = new Rect(632, 0, 36, 36);
 
-        /// <summary>Tab <c>sqfj</c> 116 × 32, bảng tab giữa vùng 628: (628 − 236)/2 + 20 = 216.</summary>
-        public static readonly Rect Tab0 = new Rect(216, 44, 116, 32), Tab1 = new Rect(334, 44, 116, 32);
-
-        /// <summary>Công tắc Thường / Cẩn thận của Nâng cấp (project đặt), hai nút ở phải hàng tab; màn dọc hẹp nên hai tab dời sang trái.</summary>
+        /// <summary>Công tắc Thường / Cẩn thận của Nâng cấp (project đặt), hai nút ở phải, trên vùng nội dung.</summary>
         public static class Mode
         {
-            public const float W = 88, H = 28, Gap = 4, Font = 14, Top = 45;
+            public const float W = 100, H = 28, Gap = 4, Font = 14, Top = 45;
+
+            /// <summary>Icon Kim (<see cref="HudCommonSpec.Gold"/>) sau chữ "Cẩn thận" (kiểu này tốn thêm Kim): cạnh <see cref="KimIcon"/>, cách chữ <see cref="KimGap"/>, cả cụm căn giữa nút.</summary>
+            public const float KimIcon = 17, KimGap = 2;
             public static Rect At(bool careful, float right) => new Rect(right - (careful ? W : 2 * W + Gap), Top, W, H);
         }
 
@@ -103,21 +103,50 @@ namespace Games.UI.Specs
             public const float Inset = 14, Top = 18, Width = 265, Size = 14;
         }
 
-        /// <summary>
-        /// Tab Hành trang <c>sqbs(0)</c>: <c>sqck</c> trong ScrollPane 628 × 248 (<c>sqbs.k3</c> 0x316aeb0). 12 cột, ô 48 bước 50; lề trong
-        /// lấy như lưới túi của Bản thân (<c>sqck</c>, docs/app/hud-windows.md#lưới-túi-sqck): nền lề 14, lưới giữa vùng, ô cách đỉnh 2.
-        /// </summary>
+        /// <summary>Ô món 48 của lưới túi (<c>sqck</c>, docs/app/hud-windows.md#lưới-túi-sqck) và dấu đang mặc trên ô.</summary>
         public static class Bag
         {
-            public const int Columns = 12;
-            public const float Inset = 14, Size = 48, Step = 50, Top = 2;
+            public const float Size = 48;
 
             /// <summary>
-            /// Dấu đang mặc trên cánh, cải trang đang mặc (icon ở góc dưới trái, góc trống của ô; ổ khoá ở trên trái, "+N" dưới
+            /// Dấu đang mặc trên món đang mặc (icon ở góc dưới trái, góc trống của ô; ổ khoá ở trên trái, "+N" dưới
             /// phải): áo giáp lam viền vàng 48 × 48 điểm ảnh (design/icon-art/jobs/dang_mac.json, lần 2 ô 6), vẽ 11 × 11 cách mép 2.
             /// </summary>
             public const string WornMark = "ui/smith_worn_mark";
             public static readonly Rect WornMarkRect = new Rect(2, Size - 11 - 2, 11, 11);
+        }
+
+        /// <summary>
+        /// Bảng chọn trang bị, đá, bùa của mọi cửa sổ Pháp sư, Bảo thạch, Chế tạo (project đặt): khung xanh giữa màn, bảng nội dung lùi như <see cref="HudPortraitDialogSpec"/>,
+        /// một lưới ô; 8 cột để 8 món đang mặc vừa một hàng. Dọc: khung hẹp theo stage, số cột theo bề ngang.
+        /// </summary>
+        public static class Picker
+        {
+            public const float W = 540, H = 380, Margin = 8;
+            public const float PanelX = 20, PanelTop = 50, PanelBottom = 20, Inset = 10;
+            public const int Columns = 8;
+            public const float Size = 48, Step = 56, EmptyFont = 16;
+            /// <summary>Dấu "+" mảnh trong ô trống của Nâng cấp: xanh đậm hơn viền ô (68AFFD đo trên ảnh mock).</summary>
+            public const float PlusFont = 34;
+            public static readonly Color PlusInk = new Color32(61, 139, 224, 255);
+
+            /// <summary>Chữ "Chọn đồ" / "Chọn bùa" trên ô trống (mất khi đã chọn): cao 16, sát trên ô, rộng hơn ô mỗi bên 16.</summary>
+            public const float LabelFont = 13, LabelH = 16, LabelGap = 1, LabelOut = 16;
+
+            /// <summary>
+            /// Lưới đá kiểu fieldset: không có nền khung, chỉ một đường viền mảnh bo góc (dày <see cref="LineW"/>, bán kính góc
+            /// <see cref="Radius"/>, màu <see cref="Line"/>) vẽ bằng code; chữ "Chọn đá" căn giữa trên đường viền trên, viền đứt sau chữ
+            /// (rộng bằng chữ cộng <see cref="LegendPad"/> mỗi bên, bắt đầu từ <see cref="LegendX"/>).
+            /// </summary>
+            public const float LegendX = 14, LegendH = 18, LegendFont = 13, LegendPad = 4;
+            public const float LineW = 1.5f, Radius = 8;
+            /// <summary>Ảnh viền có <see cref="LineDensity"/> điểm ảnh mỗi đơn vị sân khấu; pixelsPerUnit của sprite như ảnh HUD (100, khớp referencePixelsPerUnit của canvas), cỡ chỉnh bằng pixelsPerUnitMultiplier.</summary>
+            public const int LineDensity = 4;
+            public const float LinePpu = 100;
+            public static readonly Color Line = new Color32(150, 186, 222, 255);
+
+            /// <summary>Số cột vừa bề ngang <paramref name="inner"/> của vùng cuộn, nhiều nhất <see cref="Columns"/>.</summary>
+            public static int ColumnsFor(float inner) => Mathf.Clamp(Mathf.FloorToInt((inner + Step - Size) / Step), 1, Columns);
         }
 
         /// <summary>Hiệu ứng lên cấp <c>sqbl</c>: 0,48 s, phóng 1 + (đổi bậc ? 0,40 : 0,25)·c, alpha 1 − c, hai lớp khi đổi bậc.</summary>
@@ -204,13 +233,6 @@ namespace Games.UI.Specs
             public static float W(int stageW) => Mathf.Min(stageW, MaxW);
             public static float ContentW(int stageW) => W(stageW) - 2 * Pad;
 
-            /// <summary>Tab <c>sqfj</c> growX: hai nút 116 × 32 bước 118 giữa vùng nội dung (như ngang (628 − 236)/2 + 20).</summary>
-            public static Rect Tab(int i, float contentW) => new Rect(Pad + (contentW - 2 * TabStep) / 2 + TabStep * i, 44, 116, 32);
-            public const float TabStep = 118;
-
-            /// <summary>Tab khi có công tắc Thường / Cẩn thận: sát trái, chừa chỗ cho <see cref="HudSmithSpec.Mode"/>.</summary>
-            public static Rect TabLeft(int i) => new Rect(Pad + TabStep * i, 44, 116, 32);
-
             public static Rect Stack(float contentW) => new Rect(Pad, 76, contentW, StackH);
 
             /// <summary>Nút Bắt đầu: hàng 44 + 432 + 48 = 524, padTop 6, căn phải trong vùng nội dung.</summary>
@@ -278,9 +300,6 @@ namespace Games.UI.Specs
 
             /// <summary>Chữ <c>sqfu(w)</c>: xuống dòng ở w − 28 (<c>sqfu.a()</c> 0x395cfc8 gọi <c>sqd.a(chữ, 432)</c>).</summary>
             public static float TextWidth(float contentW) => contentW - 2 * TextPanel.Inset;
-
-            /// <summary>Tab Hành trang <c>sqbs(460, 400, 0)</c> <c>k()</c> 0x316aeb0: <c>sqck(460)</c> trong ScrollPane 460 × 400; cột = <c>sqfe.a(432, 48, 2)</c> = 8.</summary>
-            public static int BagColumns(float contentW) => (int)((contentW - 2 * Bag.Inset + Cells.Gap) / Bag.Step);
 
             public static class Cells
             {

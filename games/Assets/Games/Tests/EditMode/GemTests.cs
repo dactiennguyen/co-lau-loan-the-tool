@@ -110,17 +110,16 @@ namespace Games.Tests
             Assert.AreEqual(5, GemSpec.UnsocketKim(6), "cấp ngoài bảng lấy số cuối");
         }
 
-        [TestCase(SmithMode.Socket, SmithJob.Socket, "smith.window.socket", "smith.tab.socket", "common.button.start", 12)]
-        [TestCase(SmithMode.StarUp, SmithJob.StarUp, "smith.window.star_up", "smith.tab.star_up", "common.button.start", 12)]
-        [TestCase(SmithMode.Inlay, SmithJob.Inlay, "smith.window.inlay", "smith.tab.inlay", "smith.gem.inlay", 1)]
-        [TestCase(SmithMode.GemCraft, SmithJob.GemCraft, "smith.window.gem_craft", "smith.tab.gem_craft", "smith.gem.craft", 0)]
-        [TestCase(SmithMode.GemFuse, SmithJob.GemFuse, "smith.window.gem_fuse", "smith.tab.gem_fuse", "smith.gem.fuse", 4)]
-        public void Gem_windows_have_their_job_texts_and_grid(SmithMode mode, SmithJob job, string title, string tab, string start, int grid)
+        [TestCase(SmithMode.Socket, SmithJob.Socket, "smith.window.socket", "common.button.start", 12)]
+        [TestCase(SmithMode.StarUp, SmithJob.StarUp, "smith.window.star_up", "common.button.start", 12)]
+        [TestCase(SmithMode.Inlay, SmithJob.Inlay, "smith.window.inlay", "smith.gem.inlay", 1)]
+        [TestCase(SmithMode.GemCraft, SmithJob.GemCraft, "smith.window.gem_craft", "smith.gem.craft", 0)]
+        [TestCase(SmithMode.GemFuse, SmithJob.GemFuse, "smith.window.gem_fuse", "smith.gem.fuse", 4)]
+        public void Gem_windows_have_their_job_texts_and_grid(SmithMode mode, SmithJob job, string title, string start, int grid)
         {
             SmithBench b = Bench(mode);
             Assert.AreEqual(job, b.Job);
             Assert.AreEqual(L.T(title), b.Title);
-            Assert.AreEqual(L.T(tab), b.TabLabel);
             Assert.AreEqual(L.T(start), b.StartLabel);
             Assert.AreEqual(grid, b.GridSize);
             Assert.IsFalse(b.IsGrid, "vẽ riêng, không dùng khung lưới của Luyện đá");

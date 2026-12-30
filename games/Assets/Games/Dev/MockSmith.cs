@@ -57,10 +57,13 @@ namespace Games.Dev
         public bool CanAutoStones => true;
 
         /// <summary>
-        /// Pháp sư giả chỉ tính trên túi: tab Hành trang không hiện món đang mặc. UiMock bật để chụp tab Hành trang có món đang mặc
+        /// Pháp sư giả chỉ tính trên túi: bảng chọn không hiện món đang mặc. UiMock bật để chụp bảng chọn có món đang mặc
         /// (<c>smith-worn</c>, <c>smith-worn-wash</c>); hỏi giá với món đó thì không tính.
         /// </summary>
         public bool TakesWorn { get; set; }
+
+        /// <summary>Như <see cref="TakesWorn"/>, cho vũ khí, áo, nón, giày, nhẫn, dây chuyền đang mặc.</summary>
+        public bool TakesWornGear { get; set; }
         public event Action<SmithAutoPick> AutoPicked;
 
         /// <summary>
@@ -228,7 +231,7 @@ namespace Games.Dev
             ItemStack charm = At(q.Charm);
             if (!q.Start)
             {
-                string text = $"Cần: {Dots(fee)} Xu\nCần: {kim} Kim\nTỉ lệ thành công: {rate}%";
+                string text = $"Cần: {Dots(fee)} Xu\n" + (kim > 0 ? $"Cần: {kim} Kim\n" : "") + $"Tỉ lệ thành công: {rate}%";
                 bool ready = v > 0;
                 if (!ready) text = SmithSpecText.NeedItem;
                 Quoted?.Invoke(new SmithQuote { Job = SmithJob.Upgrade, Ready = ready, Text = text, Rate = rate, Fee = (ulong)fee, Kim = (ulong)kim });

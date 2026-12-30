@@ -1,7 +1,7 @@
-//! Cánh, cải trang đang mặc ở tab Hành trang của Pháp sư (chủ game 29/12; game gốc phải cởi ra): Nâng cấp [Thường],
-//! [Cẩn thận], Tự chọn đá và Tẩy cánh, cải trang nhận món đang mặc, không phải cởi ra. Gói tin giữ nguyên: ô món vẫn là `u8`,
-//! ô túi luôn dưới `items::BAG_MAX`, nên món đang mặc lấy mã `WORN_BASE + chỉ số ô trang bị`. App cũ không gửi các mã này.
-//! Luật: docs/rules/smith.md#đồ-đang-mặc.
+//! Đồ đang mặc ở Pháp sư (game gốc phải cởi ra): Nâng cấp [Thường], [Cẩn thận], Tự chọn đá nhận vũ khí,
+//! áo, nón, giày, nhẫn, dây chuyền, cánh, cải trang đang mặc (trừ thú cưng); Tẩy
+//! cánh, cải trang nhận cánh, cải trang đang mặc. Gói tin giữ nguyên: ô món vẫn là `u8`, ô túi luôn dưới `items::BAG_MAX`, nên
+//! món đang mặc lấy mã `WORN_BASE + chỉ số ô trang bị`. App cũ không gửi các mã này. Luật: docs/rules/smith.md#đồ-đang-mặc.
 
 use super::{gear_at, SmithError};
 use crate::action::{CommonError, GameError, Outcome};
@@ -14,8 +14,18 @@ use crate::stats;
 pub const WORN_BASE: u8 = 200;
 const _: () = assert!(WORN_BASE >= items::BAG_MAX);
 
-/// Ô trang bị Pháp sư nhận khi đang mặc. Vũ khí, áo... vẫn phải cởi ra; thú cưng không nâng ở Pháp sư.
-pub const WORN_TAKES: [EquipSlot; 2] = [EquipSlot::Wing, EquipSlot::Costume];
+/// Ô trang bị Pháp sư nhận khi đang mặc: mọi ô trừ thú cưng (thú không nâng ở Pháp sư). Việc nào nhận loại món nào vẫn do
+/// luật của việc đó (Tẩy chỉ cánh, cải trang; nhẫn Luyện Ngục không nâng).
+pub const WORN_TAKES: [EquipSlot; 8] = [
+    EquipSlot::Weapon,
+    EquipSlot::Armor,
+    EquipSlot::Hat,
+    EquipSlot::Shoes,
+    EquipSlot::Ring,
+    EquipSlot::Necklace,
+    EquipSlot::Wing,
+    EquipSlot::Costume,
+];
 
 /// Mã ô app gửi cho món đang mặc ở ô `slot`.
 pub fn worn_code(slot: EquipSlot) -> u8 {
@@ -27,7 +37,7 @@ fn worn_index(code: u8) -> Option<u8> {
     code.checked_sub(WORN_BASE)
 }
 
-/// Như `gear_at`, nhận thêm mã của cánh, cải trang đang mặc. Món trả về mang ô là `code`.
+/// Như `gear_at`, nhận thêm mã của món đang mặc (`WORN_TAKES`). Món trả về mang ô là `code`.
 pub(super) fn gear_or_worn_at<'a>(
     cat: &'a Catalog,
     p: &Player,
@@ -60,7 +70,7 @@ pub(super) fn piece_at(p: &Player, code: u8) -> Option<BagItem> {
     }
 }
 
-/// Món ô `code` (ô túi, hay cánh, cải trang đang mặc) cho bảng xem trước cấp sau.
+/// Món ô `code` (ô túi, hay món đang mặc) cho bảng xem trước cấp sau.
 pub(crate) fn upgrade_piece<'a>(
     cat: &'a Catalog,
     p: &Player,

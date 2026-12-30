@@ -53,6 +53,7 @@ namespace Games.Tests
             public void Tick(float dt) { }
             public bool CanAutoStones => true;
             public bool TakesWorn { get; set; }
+            public bool TakesWornGear => false;
             public bool AutoStones(int item, bool careful)
             {
                 AutoAsks++;

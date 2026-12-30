@@ -7,7 +7,7 @@ namespace Games.Core.Text
 {
     /// <summary>
     /// Bảng chữ đang dùng: mọi chữ người chơi thấy lấy qua <see cref="T"/> / <see cref="F"/> với khoá theo tính năng
-    /// (<c>smith.tab.upgrade</c>, games/README.md mục "Chữ hiển thị"). Ngoại lệ duy nhất của luật "không static đọc/ghi"
+    /// (<c>smith.window.upgrade_word</c>, games/README.md mục "Chữ hiển thị"). Ngoại lệ duy nhất của luật "không static đọc/ghi"
     /// (docs/remake/unity-refactor.md mục F): đặt một lần lúc khởi động (<c>Runtime/App/TextLoader</c>), sau đó chỉ đọc.
     /// Chưa ai gọi <see cref="Use"/> (Editor, UiMock, test EditMode, <c>dotnet test</c>) thì tự đọc bản <c>vi.json</c> trên đĩa
     /// (<see cref="DevFile"/>), để test và công cụ thấy đúng chữ.
