@@ -97,6 +97,43 @@ namespace Games.Tests
             Assert.AreEqual(18, b.GridUnits);
         }
 
+        static SmithQuote Preview(SmithJob job, params ItemRow[] rows)
+        {
+            var q = new SmithQuote { Job = job, Ready = true, Text = "x" };
+            q.Preview.AddRange(rows);
+            return q;
+        }
+
+        [Test]
+        public void Coming_items_follow_the_quote_and_leave_with_the_placed_gear()
+        {
+            SmithBench s = Bench(SmithMode.Split);
+            Assert.AreEqual(SmithError.None, s.Put(0, It(Sword, plus: 5), 1));
+            s.Quote(Preview(SmithJob.Split, new ItemRow { ItemId = Stone1, Quantity = 3 }, new ItemRow { ItemId = Stone3, Quantity = 1 }));
+            Assert.AreEqual(2, s.Coming.Count);
+            s.Quote(new SmithQuote { Job = SmithJob.Split, Text = "Cần chọn trang bị đã nâng cấp" });
+            Assert.AreEqual(0, s.Coming.Count, "server từ chối: không vẽ đá của báo giá cũ");
+            s.Quote(Preview(SmithJob.Split, new ItemRow { ItemId = Stone1, Quantity = 3 }));
+            Assert.AreEqual(SmithError.None, s.Put(1, It(Hat, plus: 2), 1));
+            Assert.AreEqual(0, s.Coming.Count, "đổi trang bị: chờ báo giá mới");
+            s.Quote(Preview(SmithJob.Split, new ItemRow { ItemId = Stone1, Quantity = 3 }));
+            var done = new SmithResult { Job = SmithJob.Split, Success = true };
+            done.Items.Add(new ItemRow { Slot = 1, ItemId = Hat, Quantity = 1 });
+            done.Items.Add(new ItemRow { Slot = 2, ItemId = Stone1, Quantity = 3 });
+            s.Result(done, null);
+            Assert.AreEqual(0, s.Coming.Count, "lưới đang hiện đá vừa nhận");
+            Assert.AreEqual(1, s.Grid.Count);
+        }
+
+        [TestCase(12, 8, 6)]
+        [TestCase(18, 8, 6)]
+        [TestCase(24, 8, 8)]
+        [TestCase(18, 6, 6)]
+        [TestCase(5, 8, 5)]
+        [TestCase(13, 8, 8)]
+        public void Grid_columns_fill_every_row_when_they_can(int cells, int max, int columns) =>
+            Assert.AreEqual(columns, Games.UI.Specs.HudSmithSpec.Cells.EvenColumns(cells, max));
+
         [Test]
         public void Transmute_split_and_fuse_rules()
         {

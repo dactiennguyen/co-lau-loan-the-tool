@@ -17,7 +17,7 @@ namespace Games.EditorTools
     {
         public static readonly string[] GemScreens =
         {
-            "gem-socket", "gem-socket-gear", "gem-socket-empty", "gem-socket-done", "gem-star", "gem-star-gear", "gem-star-done", "gem-inlay", "gem-inlay-empty", "gem-inlay-done", "gem-inlay-info",
+            "gem-socket", "gem-socket-gear", "gem-socket-empty", "gem-socket-done", "gem-star", "gem-star-gear", "gem-star-done", "gem-star-high", "gem-star-bag", "gem-inlay", "gem-inlay-empty", "gem-inlay-done", "gem-inlay-info",
             "gem-inlay-bag", "gem-unsocket", "gem-unsocket-pick", "gem-unsocket-ask", "gem-unsocket-done", "gem-unsocket-bag", "gem-craft", "gem-craft-done", "gem-craft-short", "gem-fuse", "gem-fuse-done", "gem-item-gear", "gem-item-gear-gem", "gem-item-gear-star", "gem-item-gear-end", "gem-item-gem", "gem-bag-broken",
         };
 
@@ -98,6 +98,17 @@ namespace Games.EditorTools
                 (Bag(12).Stars, Bag(12).Locked, Bag(12).Holes) = (10, true, 1); // có lỗ thì Khảm mới cho hiện ở Hành trang
             }
 
+            if (name == "gem-star-high") weapon.Stars = 9;
+            if (name == "gem-star-bag")
+            {
+                // Hành trang của Nâng sao: mười món cùng loại, 1 đến 10 sao.
+                for (int n = 1; n <= GemSpec.MaxStars; n++)
+                {
+                    int at = Add(new ItemStack { ItemId = weapon.ItemId, Quantity = 1, Plus = 8, Durability = weapon.Durability, Locked = n % 2 == 0 });
+                    Bag(at).Stars = n;
+                }
+            }
+
             SmithMode mode = name switch
             {
                 var n when n.StartsWith("gem-socket") => SmithMode.Socket,
@@ -118,6 +129,7 @@ namespace Games.EditorTools
                     break;
                 case "gem-socket-gear":
                 case "gem-star-gear":
+                case "gem-star-high":
                     Put(14); // chỉ trang bị, chưa đặt búa / Đá Tăng Sao: nút Bắt đầu tắt
                     break;
                 case "gem-socket-done":
@@ -153,6 +165,9 @@ namespace Games.EditorTools
                     if (name == "gem-unsocket-done") Call(smith, "SmithSend");
                     break;
                 case "gem-unsocket-bag":
+                    Call(smith, "OpenPicker", SmithPick.Gear);
+                    break;
+                case "gem-star-bag":
                     Call(smith, "OpenPicker", SmithPick.Gear);
                     break;
                 case "gem-inlay-bag":

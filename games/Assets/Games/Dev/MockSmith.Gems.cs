@@ -100,7 +100,7 @@ namespace Games.Dev
             if (used.Count == 0)
             {
                 // Như server: phải đặt búa / Đá Tăng Sao vào ô, không tự lấy trong túi (docs/rules/smith.md#bảo-thạch).
-                string place = $"Đặt {need} {Name(item)} vào ô rồi bấm Bắt đầu";
+                string place = $"Đặt {need} {Name(item)} vào ô để bắt đầu";
                 if (q.Start) return place;
                 Quoted?.Invoke(new SmithQuote { Seq = q.Seq, Job = q.Job, Ready = false, Text = place });
                 return null;
@@ -112,7 +112,8 @@ namespace Games.Dev
                 have += qty;
             }
             string what = stars ? $"Nâng sao thứ {step + 1} (+1% chỉ số)" : $"Đục lỗ thứ {step + 1}";
-            string text = $"{what}\nCần: {need} {Name(item)} (đã đặt {have})\nCần: {Dots(fee)} Xu\nTỉ lệ thành công: 100%";
+            string text = have < need ? $"Cần {need} {Name(item)} (đang có {have})" // như server
+                : $"{what}\nCần: {need} {Name(item)} (đã đặt {have})\nCần: {Dots(fee)} Xu\nTỉ lệ thành công: 100%";
             if (!q.Start)
             {
                 Quoted?.Invoke(new SmithQuote { Seq = q.Seq, Job = q.Job, Ready = have >= need, Text = text, Rate = 100, Fee = (ulong)fee });

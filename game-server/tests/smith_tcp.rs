@@ -300,7 +300,7 @@ async fn smith_flow(store: Arc<dyn Store>, user: &str, name: &str) {
         &client::smith_split(false, 7),
     )
     .await;
-    assert_eq!(quote(&got).text, "Nhận được: 2 Đá cấp 1, ");
+    assert_eq!(quote(&got).text, "Nhận được: 2 Đá cấp 1");
     let got = exchange(
         &mut r,
         &mut w,
@@ -1007,7 +1007,7 @@ async fn gem_drill_inlay_star_unsocket() {
     let q = quote(&got);
     assert_eq!((q.job, q.ready), (12, false));
     assert!(
-        q.text.contains("Đặt 1 Đá Tăng Sao vào ô rồi bấm Bắt đầu"),
+        q.text.contains("Đặt 1 Đá Tăng Sao vào ô để bắt đầu"),
         "{}",
         q.text
     );

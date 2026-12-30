@@ -19,7 +19,7 @@ namespace Games.UI.Screens
     /// (captures/evidence-craft-0312/README.md). Lưới nguyên liệu (ô trống đầu tiên có dấu "+" mở bảng chọn nguyên liệu, chọn cả chồng; không có
     /// tab Hành trang) và chữ công thức; nút Kết
     /// hợp gửi Craft (<see cref="ICraftService"/>: server hay nguồn giả Offline), chế được thì hiện bảng chi tiết món vừa chế. Trạng thái ở
-    /// <see cref="CraftBench"/>.
+    /// <see cref="CraftBench"/>. Mở ra là nguyên liệu tự vào lưới (<see cref="CraftBench.Fill"/>); chế ra phẩm chất cao thì có băng giữa màn.
     /// Dùng chung khung, ô và tiền của Pháp sư (<see cref="SmithWindow.SmithLayout"/>, <c>using static</c>).
     /// </summary>
     sealed class CraftWindow : HudWindowBase
@@ -35,6 +35,9 @@ namespace Games.UI.Screens
 
         /// <summary>Hiệu ứng chế hỏng ở ô nguyên liệu đầu; chế được thì loé sáng ở bảng món vừa chế (<see cref="ShowMade"/>).</summary>
         readonly SmithFxPlayer _fx = new SmithFxPlayer();
+
+        /// <summary>Băng giữa màn của món phẩm chất cao vừa chế; null khi không có.</summary>
+        SmithFxBanner _banner;
 
         public CraftWindow(HudWindows host) : base(host) { }
 
@@ -54,12 +57,15 @@ namespace Games.UI.Screens
                 service.Refused += OnCraftRefused;
                 service.Said += HudToast;
             }
-            block.gameObject.AddComponent<CraftWindowLife>().Service = service;
+            CraftWindowLife life = block.gameObject.AddComponent<CraftWindowLife>();
+            life.Service = service;
+            life.Frame = FxFrame;
             Image dim = UiKit.Nine(block, "Dim", Spec.Dim, Spec.DimSlice, 0, 0, HudStageSpec.Width, HudStageSpec.Height);
             UiKit.Stretch(dim.rectTransform);
             UiKit.Click(dim, Close).transition = Selectable.Transition.None;
             _craftRoot = SmithWindowNode(block);
             bench.Open(CraftHave);
+            Fill();
             DrawCraft();
         }
 
@@ -68,9 +74,15 @@ namespace Games.UI.Screens
         {
             if (Current != CraftName || _craft == null) return;
             _craft.Sync(CraftBagItem, Hud.State.Money.Xu);
+            Fill();
             DrawCraft();
             ShowMade();
         }
+
+        /// <summary>Số ô túi được dùng.</summary>
+        int BagSlots => Math.Min(Math.Max(0, Hud.State.Items.BagOpen), Hud.State.Items.Bag.Count);
+
+        void Fill() => _craft.Fill(BagSlots, CraftBagItem, CraftHave, Hud.State.Money.Xu);
 
         /// <summary>
         /// Món vừa chế đã vào túi: hiện ngay bảng chi tiết (phẩm chất, hệ, chỉ số) trên cửa sổ Chế tạo, khỏi đóng ra xem túi rồi đặt lại
@@ -80,31 +92,71 @@ namespace Games.UI.Screens
         {
             int slot = _craft.TakeMade(Hud.State.Items.Bag);
             if (slot < 0) return;
+            ItemStack made = CraftBagItem(slot);
+            PlayFx(MadeFx(made));
+            MadePopup(made, slot);
+        }
+
+        /// <summary>Bảng món vừa chế (hiệu ứng theo <see cref="_fx"/>) và băng phẩm chất nằm trên.</summary>
+        void MadePopup(ItemStack made, int slot)
+        {
             void ClosePopup() => Host.ClosePopupNamed(ItemInfoWindow.PopupName);
             var buttons = new List<(string, Action)>();
             if (_craft.StartCheck() == CraftError.None) buttons.Add((CraftSpec.Again, () => { ClosePopup(); CraftBegin(); }));
             buttons.Add((CraftSpec.CloseMade, ClosePopup));
-            ItemStack made = CraftBagItem(slot);
-            PlayFx(true);
             Host.ItemInfoWindow.Fx = (made, _fx.Shot, _fx.Start);
             Host.ItemInfo(made, -1, slot, buttons);
+            ShowBanner(made);
         }
 
-        /// <summary>Hiệu ứng của lần chế vừa xong và tiếng của nó (một tiếng, phát ngay).</summary>
-        void PlayFx(bool success)
+        static bool Cheers(ItemStack made) =>
+            ItemSlotRules.HasQuality(Items.Get(made.ItemId)?.type ?? -1, made.Quality) && made.Quality >= CraftSpec.CheerFrom;
+
+        /// <summary>Phẩm chất cao nhất có thêm vòng sóng và tiếng lên mốc, mức dưới như nâng cấp thành công, còn lại chỉ loé sáng.</summary>
+        static SmithFxKind MadeFx(ItemStack made) =>
+            !Cheers(made) ? SmithFxKind.Done : made.Quality >= ItemSpec.Quality.Max ? SmithFxKind.TierUp : SmithFxKind.Success;
+
+        /// <summary>Hiệu ứng của lần chế vừa xong; tiếng đầu phát ngay, tiếng sau theo khung hình (<see cref="FxFrame"/>).</summary>
+        void PlayFx(SmithFxKind kind)
         {
-            _fx.Play(new SmithFxShot(success ? SmithFxKind.Done : SmithFxKind.Fail), GameClock.UnscaledTime);
-            _fx.Tick(GameClock.UnscaledTime, sound => MapSounds.Play(SmithFxPlayer.SoundKey(sound)));
+            HideBanner();
+            _fx.Play(new SmithFxShot(kind), GameClock.UnscaledTime);
+            FxSounds();
+        }
+
+        void FxSounds() => _fx.Tick(GameClock.UnscaledTime, sound => MapSounds.Play(SmithFxPlayer.SoundKey(sound)));
+
+        /// <summary>Băng giữa màn trên bảng món vừa chế, màu theo phẩm chất (hạng của băng = số thứ tự phẩm chất: Quý lam, Sử Thi tím).</summary>
+        void ShowBanner(ItemStack made)
+        {
+            HideBanner();
+            if (Cheers(made) && CurrentRoot is RectTransform stage)
+                _banner = SmithFxBanner.Show(stage, made, (int)made.Quality, CraftSpec.QualityCheer(made.Quality), _fx.Start);
+        }
+
+        void HideBanner()
+        {
+            if (_banner != null) UnityEngine.Object.Destroy(_banner.gameObject);
+            _banner = null;
+        }
+
+        /// <summary>Mỗi khung: tiếng còn lại; băng nằm trên bảng món (bảng dựng lại khi server trả thưởng bộ) và tắt cùng bảng.</summary>
+        internal void FxFrame()
+        {
+            FxSounds();
+            if (_banner == null) return;
+            if (Host.PopupOpen(ItemInfoWindow.PopupName)) _banner.transform.SetAsLastSibling();
+            else HideBanner();
         }
 
         /// <summary>Cho ảnh mock: hiệu ứng vừa phát ở tuổi <paramref name="age"/> giây.</summary>
         internal void AgeFx(float age)
         {
             _fx.Play(_fx.Shot, GameClock.UnscaledTime - age);
-            ItemStack made = _fx.Shot.Kind == SmithFxKind.Done ? Host.ItemInfoWindow.Fx.item : null;
+            ItemStack made = _fx.Shot.Kind is SmithFxKind.Done or SmithFxKind.Success or SmithFxKind.TierUp ? Host.ItemInfoWindow.Fx.item : null;
             Host.ItemInfoWindow.Fx = (made, _fx.Shot, _fx.Start);
             DrawCraft();
-            if (made != null) Host.ItemInfo(made, -1, Hud.State.Items.Bag.IndexOf(made), new List<(string, Action)> { (CraftSpec.CloseMade, () => { }) });
+            if (made != null) MadePopup(made, Hud.State.Items.Bag.IndexOf(made));
         }
 
         /// <summary>Đóng (nút, chạm ngoài, mở cửa sổ khác) hay HUD bị huỷ: gỡ nghe dịch vụ, đóng hộp chờ.</summary>
@@ -154,11 +206,12 @@ namespace Games.UI.Screens
             UiKit.Txt(plate.transform, "Title", b.Title, TextStyle.Heading(HudFrameSpec.Dialog.TitleSize, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline), 0, 0, plateW, plateH);
             UiKit.Click(UiKit.Img(f, "Close", HudFrameSpec.Dialog.Close, g.Close), Close);
             RectTransform stack = UiKit.Node(f, "Stack", g.Stack);
-            int n = Math.Max(b.Slots, b.Grid.Count);
-            CraftGrid(stack, g);
+            int n = b.Cells(BagSlots, CraftBagItem);
+            CraftGrid(stack, g, n);
             Rect textRect = g.Portrait ? SmithPortrait.FuseText(n, g.ContentW, g.Stack.height) : Spec.Fuse.Text;
             Image panel = Panel(stack, "Text", textRect);
-            Text t = UiKit.Txt(panel.transform, "Body", SmithRich(b.Text), TextStyle.Body(Spec.TextPanel.Size, Color.black, TextAnchor.UpperLeft).Wrapped(),
+            long times = b.StartLit ? b.Times(CraftHave, Hud.State.Money.Xu) : 0;
+            Text t = UiKit.Txt(panel.transform, "Body", SmithRich(times > 0 ? b.Text + "\n" + CraftSpec.Times(times) : b.Text), TextStyle.Body(Spec.TextPanel.Size, Color.black, TextAnchor.UpperLeft).Wrapped(),
                 Spec.TextPanel.Inset, Spec.TextPanel.Top - Spec.TextPanel.Size, g.Portrait ? SmithPortrait.TextWidth(g.ContentW) : Spec.TextPanel.Width,
                 textRect.height - Spec.TextPanel.Top);
             t.verticalOverflow = VerticalWrapMode.Truncate;
@@ -193,10 +246,9 @@ namespace Games.UI.Screens
         /// Lưới <c>sqj</c> n ô (căn giữa như <c>sqfs</c>), mỗi ô một chồng đã đặt; kiểu fieldset chữ "Chọn nguyên liệu", ô trống đầu tiên có dấu
         /// "+" mở bảng chọn nguyên liệu.
         /// </summary>
-        void CraftGrid(RectTransform stack, SmithGeo g)
+        void CraftGrid(RectTransform stack, SmithGeo g, int n)
         {
             List<CraftPlaced> grid = _craft.Grid;
-            int n = Math.Max(_craft.Slots, grid.Count);
             Rect r = g.Portrait ? SmithPortrait.FuseGrid(n, g.ContentW) : Spec.Fuse.Grid;
             Image panel = Panel(stack, "Grid", r);
             float left = g.Portrait ? SmithPortrait.CellLeft(n, g.ContentW) : HudCraftSpec.Cells.Left(n);
@@ -209,7 +261,7 @@ namespace Games.UI.Screens
                 CraftPlaced p = i < grid.Count ? grid[i] : null;
                 ItemStack it = p != null ? CraftBagItem(p.Slot) : null;
                 bool plus = i == grid.Count;
-                Image cell = SmithSlot(panel.transform, "Cell " + i, it, x, y, HudCraftSpec.Cells.Size,
+                Image cell = SmithSlot(panel.transform, "Cell " + i, it != null ? InUse(it, _craft.Used(p, CraftBagItem)) : null, x, y, HudCraftSpec.Cells.Size,
                     it != null ? () => CraftPlacedInfo(p) : plus ? OpenPicker : (Action)null);
                 if (plus) PickerPlus(cell.transform, HudCraftSpec.Cells.Size);
                 if (i == 0) first = cell;
@@ -217,6 +269,14 @@ namespace Games.UI.Screens
             if (first != null && _fx.Shot.Kind == SmithFxKind.Fail)
                 SmithFxView.Attach(panel.rectTransform, first.rectTransform, HudCraftSpec.Cells.Size, _fx.Shot, _fx.Start, inGrid: true);
             Fieldset(panel, r.size, SmithSpec.Picker.MaterialLabel);
+        }
+
+        /// <summary>Món vẽ ở ô lưới: số ở góc là số dùng cho một lần chế, không phải cả chồng.</summary>
+        static ItemStack InUse(ItemStack it, int used)
+        {
+            ItemStack shown = it.Clone();
+            shown.Quantity = used;
+            return shown;
         }
 
         /// <summary>Bảng chọn nguyên liệu: chồng trong túi cửa sổ nhận (<see cref="CraftBench.Accepts"/>), chưa đặt; chạm thì đặt cả chồng.</summary>
@@ -228,7 +288,7 @@ namespace Games.UI.Screens
             HudState s = Hud.State;
             var slots = new List<int>();
             var cells = new List<(string, ItemStack, bool)>();
-            for (int i = 0; i < Math.Min(Math.Max(0, s.Items.BagOpen), s.Items.Bag.Count); i++)
+            for (int i = 0; i < BagSlots; i++)
             {
                 ItemStack raw = s.Items.Bag[i];
                 ItemStack shown = raw != null && _craft.Accepts(raw) ? _craft.Shown(i, raw) : null;
@@ -321,7 +381,7 @@ namespace Games.UI.Screens
             if (_craft == null) return;
             CraftIdle();
             _craft.Result(r);
-            if (r != null && r.Successes == 0) PlayFx(false);
+            if (r != null && r.Successes == 0) PlayFx(SmithFxKind.Fail);
             Hud.Refresh(); // Offline: tiền trên HUD (Online: gói nhân vật của server)
             Refresh();
         }
@@ -341,7 +401,12 @@ namespace Games.UI.Screens
     sealed class CraftWindowLife : MonoBehaviour
     {
         public ICraftService Service;
+        public Action Frame;
 
-        void Update() => Service?.Tick(Time.unscaledDeltaTime);
+        void Update()
+        {
+            Service?.Tick(Time.unscaledDeltaTime);
+            Frame?.Invoke();
+        }
     }
 }

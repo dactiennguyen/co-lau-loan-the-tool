@@ -68,6 +68,15 @@ namespace Games.Core.Craft
         public static string Ok => L.T("craft.result.ok");
         public static string Fail => L.T("craft.result.fail");
 
+        /// <summary>Dòng cuối bảng chữ khi đủ nguyên liệu và phí: còn chế được mấy lần.</summary>
+        public static string Times(long n) => L.F("craft.bench.times", ("n", n));
+
+        /// <summary>Chữ băng giữa màn khi chế ra phẩm chất cao: "Sử Thi!".</summary>
+        public static string QualityCheer(Common.Quality q) => L.F("craft.result.quality", ("quality", Items.ItemSpec.Quality.Names[(int)q]));
+
+        /// <summary>Phẩm chất từ mức này có băng giữa màn.</summary>
+        public const Common.Quality CheerFrom = Common.Quality.Precious;
+
         /// <summary>Nút của bảng chi tiết món vừa chế (chủ game đặt 16/12; game gốc không hiện món): chế luôn món nữa, hay đóng bảng.</summary>
         public static string Again => L.T("craft.result.again");
         public static string CloseMade => L.T("common.button.close");

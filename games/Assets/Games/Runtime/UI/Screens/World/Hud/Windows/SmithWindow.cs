@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using Games.Core.Art;
 using Games.Core.Character;
@@ -422,11 +423,11 @@ namespace Games.UI.Screens
         void SmithFuse(RectTransform stack, SmithGeo g)
         {
             int n = Math.Max(_smith.GridSize, _smith.Grid.Count);
+            // Ghép nhanh khi dọc: nút ở bên phải lưới 2 ô, để bảng chữ thấp (130) không mất 2 dòng lời của server.
             Rect gridRect = g.Portrait ? SmithPortrait.FuseGrid(n, g.ContentW) : Spec.Fuse.Grid;
-            Image grid = SmithGrid(stack, gridRect, _smith.GridSize, g);
-            Rect text = g.Portrait ? SmithPortrait.FuseText(n, g.ContentW, g.Stack.height) : Spec.Fuse.Text;
-            // Ghép nhanh khi dọc: nút ở chỗ trống bên phải lưới 2 ô, để bảng chữ thấp (130) không mất 2 dòng lời của server.
             bool quick = _smith.Mode == SmithMode.RingMerge, quickInGrid = quick && g.Portrait;
+            Image grid = SmithGrid(stack, gridRect, _smith.GridSize, g, quickInGrid ? Spec.Batch.ButtonW + Spec.Batch.GridInset : 0);
+            Rect text = g.Portrait ? SmithPortrait.FuseText(n, g.ContentW, g.Stack.height) : Spec.Fuse.Text;
             Image panel = SmithText(stack, text, g, _smith.IsFuse || quick && !quickInGrid ? Spec.Batch.ButtonH + Spec.Batch.Inset : 0);
             if (_smith.IsFuse) BatchButton(panel.rectTransform, BottomRight(text), _batch != null ? SmithSpec.Batch.Stop : SmithSpec.Batch.Button, BatchPressed);
             else if (quickInGrid)
@@ -544,31 +545,54 @@ namespace Games.UI.Screens
         /// Lưới món đã đặt, kiểu fieldset có chữ trên viền ("Chọn đá", "Chọn vật phẩm"); ô trống đầu tiên có dấu "+" mở bảng chọn của lưới
         /// (<see cref="SmithBench.GridPick"/>). Nâng cấp (<see cref="SmithBench.UsesPickers"/>): chỉ đá, bùa ở ô riêng.
         /// </summary>
-        Image SmithGrid(RectTransform stack, Rect r, int cells, SmithGeo g)
+        Image SmithGrid(RectTransform stack, Rect r, int cells, SmithGeo g, float usedRight = 0)
         {
             Image panel = Panel(stack, "Grid", r);
             bool pickers = _smith.UsesPickers;
             List<SmithPlaced> grid = pickers ? _smith.Grid.FindAll(p => p.Role != SmithRole.Charm) : _smith.Grid;
+            IReadOnlyList<ItemRow> coming = _smith.Coming;
+            bool split = _smith.Mode == SmithMode.Split;
+            if (split && coming.Count > 0) grid = coming.Select(row => new SmithPlaced { Slot = -1, Item = ComingStack(row), Role = SmithRole.Received }).ToList();
             int n = Math.Max(cells, grid.Count);
-            int cols = g.Portrait ? SmithPortrait.Columns(g.ContentW) : Spec.Cells.Columns;
-            float left0 = g.Portrait ? SmithPortrait.CellLeft(n, g.ContentW) : Spec.Cells.Left;
+            string note = split ? SmithSpec.Window.SplitNote : _smith.Mode == SmithMode.Transmute ? SmithSpec.Window.TransmuteNote : null;
+            const float size = Spec.Cells.Size, step = Spec.Cells.Step;
+            int cols = Spec.Cells.EvenColumns(n, g.Portrait ? SmithPortrait.Columns(g.ContentW) : Spec.Cells.Columns);
+            float left0 = g.Portrait ? SmithPortrait.CellLeft(cols, g.ContentW) : Spec.Cells.Left, top = Spec.Cells.Top;
+            // Ít ô: nằm giữa khung; biết món sẽ ra thì thêm mũi tên và món đó.
+            ItemStack made = !split && n <= Spec.Cells.Few && coming.Count == 1 ? ComingStack(coming[0]) : null;
+            const float arrow = Spec.Upgrade.ArrowFrameSize, madeDx = Spec.Cells.ArrowGap + arrow + Spec.Cells.ArrowGap;
+            if (n > 0 && n <= Spec.Cells.Few && !split)
+            {
+                left0 = (r.width - usedRight - (step * n - (step - size)) - (made != null ? madeDx + size : 0)) / 2;
+                float tall = size + (note != null ? Spec.Cells.NoteGap + Spec.Cells.NoteH : 0);
+                top = Mathf.Max(top, (r.height - tall) / 2);
+            }
             var slots = new List<Image>(n);
             for (int i = 0; i < n; i++)
             {
-                float x = left0 + Spec.Cells.Step * (i % cols), y = Spec.Cells.Top + Spec.Cells.Step * (i / cols);
+                float x = left0 + step * (i % cols), y = top + step * (i / cols);
                 SmithPlaced p = i < grid.Count ? grid[i] : null;
-                bool plus = i == grid.Count;
-                Action tap = p != null ? () => SmithPlacedInfo(p) : plus ? () => OpenPicker(_smith.GridPick) : (Action)null;
-                Image cell = SmithSlot(panel.transform, "Cell " + i, p?.Item, x, y, Spec.Cells.Size, tap);
-                if (plus) PickerPlus(cell.transform, Spec.Cells.Size);
+                bool plus = i == grid.Count && !split;
+                Action tap = p != null ? p.Slot < 0 ? () => SmithInfo(p.Item, null) : () => SmithPlacedInfo(p) : plus ? () => OpenPicker(_smith.GridPick) : (Action)null;
+                Image cell = SmithSlot(panel.transform, "Cell " + i, p?.Item, x, y, size, tap);
+                if (plus) PickerPlus(cell.transform, size);
                 slots.Add(cell);
             }
-            GridFx(panel.rectTransform, slots, grid.Count, Spec.Cells.Size);
+            if (made != null)
+            {
+                float x = left0 + step * n - (step - size) + Spec.Cells.ArrowGap;
+                Arrow(panel.rectTransform, new Rect(x, top + (size - arrow) / 2, arrow, arrow));
+                SmithSlot(panel.transform, "Made", made, x + arrow + Spec.Cells.ArrowGap, top, size, () => SmithInfo(made, null));
+            }
+            GridFx(panel.rectTransform, slots, grid.Count, size);
             if (n > 0) Fieldset(panel, r.size, SmithSpec.Picker.Grid(_smith.Mode));
-            // Tách đá không có lưới: chỗ lưới ghi trước món sẽ ra sao, thay cho khung trống.
-            else if (_smith.Mode == SmithMode.Split)
-                UiKit.Txt(panel.transform, "Note", SmithSpec.Window.SplitNote, TextStyle.Body(Spec.TextPanel.Size, Ink, TextAnchor.MiddleCenter).Wrapped(),
-                    Spec.TextPanel.Inset, 0, r.width - 2 * Spec.TextPanel.Inset, r.height).raycastTarget = false;
+            if (note != null)
+            {
+                // Tách đá chưa có gì để hiện: lời nằm giữa khung thay cho khung trống.
+                float y = n > 0 ? top + step * ((n + cols - 1) / cols) - (step - size) + Spec.Cells.NoteGap : 0;
+                UiKit.Txt(panel.transform, "Note", note, TextStyle.Body(n > 0 ? Spec.Cells.NoteSize : Spec.TextPanel.Size, n > 0 ? Muted : Ink, TextAnchor.MiddleCenter).Wrapped(),
+                    Spec.TextPanel.Inset, y, r.width - 2 * Spec.TextPanel.Inset, n > 0 ? Spec.Cells.NoteH : r.height).raycastTarget = false;
+            }
             return panel;
         }
 
@@ -1063,6 +1087,9 @@ namespace Games.UI.Screens
             // Lời của server đã hiện qua Notice (RefusalShown); lời của client (hết hạn chờ trả lời) và Offline thì báo ở đây.
             if (_smithService?.RefusalShown != true) HudToast(text);
         }
+
+        /// <summary>Món sẽ ra của báo giá: bản ghi không có ô túi (ô 0), nên không ghép với món đang ở ô đó.</summary>
+        ItemStack ComingStack(ItemRow row) => SmithResultItem.From(row, null, Items);
 
         /// <summary>Món sau việc (<see cref="SmithResultItem.From"/>) theo món đang ở ô túi của bản ghi.</summary>
         ItemStack SmithStack(ItemRow row) => SmithResultItem.From(row, SmithBagItem(row.Slot), Items);

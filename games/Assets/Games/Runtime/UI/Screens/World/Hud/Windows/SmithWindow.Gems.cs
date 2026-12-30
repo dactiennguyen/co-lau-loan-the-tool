@@ -49,11 +49,11 @@ namespace Games.UI.Screens
             if (arrow.sprite != null) arrow.gameObject.AddComponent<SmithArrow>().Frames = UiKit.Strip(arrow.sprite);
         }
 
-        /// <summary>Đánh dấu lỗ / sao sẽ làm ở lần tới: bốn góc nhỏ nảy vào trong, ôm ô như dấu chọn của Túi đồ và hộp Kỹ năng
+        /// <summary>Đánh dấu lỗ sẽ khảm, viên sẽ gỡ: bốn góc nhỏ nảy vào trong, ôm ô như dấu chọn của Túi đồ và hộp Kỹ năng
         /// (cả ảnh slot-focus kéo giãn ra ô to thì góc dày gấp đôi và có nền xanh).</summary>
         static void Focus(Transform parent, float x, float y, float size) => BagDialog.FocusCorners.Make(parent, size).At(x, y);
 
-        /// <summary>Đục lỗ, Nâng sao: hai ô món như Nâng cấp, hàng lỗ / sao của món, lưới búa / vật phẩm nâng sao, bảng chữ.</summary>
+        /// <summary>Đục lỗ, Nâng sao: hai ô món như Nâng cấp, lỗ / sao của món, lưới búa / vật phẩm nâng sao, bảng chữ.</summary>
         void GearStep(RectTransform stack, RectTransform area, SmithGeo g)
         {
             SmithBench b = _smith;
@@ -61,33 +61,54 @@ namespace Games.UI.Screens
             Image left = GearSlot(area, "Left", Spec.Upgrade.Left.x, size);
             Arrow(area, Spec.Upgrade.Arrow);
             ItemStack right = b.RightItem;
-            SmithSlot(area, "Right", right, Spec.Upgrade.Right.x, Spec.Upgrade.Right.y, size, right != null ? () => SmithInfo(right, null) : (Action)null);
-            Image strip = Panel(area, "Strip", GemUi.Step.Strip);
-            if (b.Main == null) NoGearHint(strip.transform, GemUi.Step.Strip.size, b.Mode == SmithMode.StarUp ? SmithSpec.Gem.PickGearStars : SmithSpec.Gem.PickGearHoles);
-            else if (b.Mode == SmithMode.StarUp) StarStrip(strip.transform, b.Main.Item);
-            else HoleStrip(strip.transform, b.Main.Item);
+            Image next = SmithSlot(area, "Right", right, Spec.Upgrade.Right.x, Spec.Upgrade.Right.y, size, right != null ? () => SmithInfo(right, null) : (Action)null);
+            if (b.Mode == SmithMode.Socket)
+            {
+                if (b.Main != null) HoleCount(left.transform, b.Main.Item.Holes, size);
+                if (right != null) HoleCount(next.transform, right.Holes, size);
+            }
+            bool low = b.Grid.Count >= SmithSpec.GearStepRow;
+            Rect box = low ? GemUi.Step.LowStrip : GemUi.Step.Strip, grid = low ? GemUi.Step.LowGrid : GemUi.Step.Grid;
+            Image strip = Panel(area, "Strip", box);
+            if (b.Main == null) NoGearHint(strip.transform, box.size, b.Mode == SmithMode.StarUp ? SmithSpec.Gem.PickGearStars : SmithSpec.Gem.PickGearHoles);
+            else if (b.Mode == SmithMode.StarUp) StarStrip(strip.transform, b.Main.Item, box, low);
+            else HoleStrip(strip.transform, b.Main.Item, box, low);
             // Dọc: lưới hết bề ngang Stack (SmithGrid xếp cột theo bề ngang đó).
-            Rect grid = GemUi.Step.Grid;
-            SmithGrid(stack, g.Portrait ? new Rect(0, grid.y, g.ContentW, grid.height) : grid, b.GridSize, g);
+            SmithGrid(stack, g.Portrait ? new Rect(0, grid.y, g.ContentW, grid.height) : grid, low ? b.GridSize : SmithSpec.GearStepRow, g);
             if (b.Main != null) SmithFxView.Attach(area, left.rectTransform, size, _fx.Shot, _fx.Start);
         }
 
-        /// <summary>Hàng 6 lỗ của món <paramref name="it"/>: lỗ có đá vẽ đá, lỗ kế tiếp có khung vàng.</summary>
-        static void HoleStrip(Transform strip, ItemStack it)
+        /// <summary>Số lỗ ở góc dưới trái ô món: trước và sau khi đục, hai ô mới khác nhau.</summary>
+        static void HoleCount(Transform cell, int holes, float size)
         {
-            const float hole = GemUi.Step.Hole, step = GemUi.Step.HoleStep;
-            float x0 = (GemUi.Step.Strip.width - (GemSpec.MaxHoles * step - (step - hole))) / 2, y = (GemUi.Step.Strip.height - hole) / 2;
-            int holes = it?.Holes ?? 0;
+            const float ring = GemUi.Step.Count, x = GemUi.Step.CountInset;
+            float y = size - ring - GemUi.Step.CountInset;
+            UiKit.Img(cell, "Holes", GemUi.HoleOpen, x, y, ring, ring).raycastTarget = false;
+            UiKit.Txt(cell, "HoleCount", holes.ToString(), TextStyle.Heading(GemUi.Step.CountText, Color.white, TextAnchor.MiddleCenter).Outlined(GemUi.Slot.StarOutline), x, y, ring, ring)
+                .raycastTarget = false;
+        }
+
+        /// <summary>Một dòng chữ dưới hàng lỗ / sao, màu "|n|" như bảng chữ.</summary>
+        static void StripNote(Transform strip, string text, float y) =>
+            UiKit.Txt(strip, "Note", SmithRich(text), TextStyle.Body(GemUi.Step.NoteSize, Ink, TextAnchor.MiddleCenter), 0, y, GemUi.Step.Strip.width, GemUi.Step.NoteH)
+                .raycastTarget = false;
+
+        /// <summary>6 lỗ của món <paramref name="it"/>: lỗ có đá vẽ đá, lỗ kế tiếp có mũi đục; <paramref name="low"/>: bảng thấp, không có dòng chữ.</summary>
+        static void HoleStrip(Transform strip, ItemStack it, Rect box, bool low)
+        {
+            float hole = low ? GemUi.Step.LowHole : GemUi.Step.Hole, step = low ? GemUi.Step.LowHoleStep : GemUi.Step.HoleStep;
+            float x0 = (box.width - (GemSpec.MaxHoles * step - (step - hole))) / 2, y = low ? (box.height - hole) / 2 : GemUi.Step.HoleTop;
+            int cap = GemSpec.Rules.HoleCap;
             for (int i = 0; i < GemSpec.MaxHoles; i++)
             {
                 float x = x0 + step * i;
-                GemSocket gem = it != null ? GemSpec.At(it, i) : GemSocket.Empty;
-                HoleMark(strip, "Hole " + i, gem, i < holes, it?.Locked ?? false, x, y, hole);
-                if (it != null && i == holes) Focus(strip, x, y, hole);
+                if (i == it.Holes && i < cap) UiKit.Img(strip, "Hole " + i, GemUi.HoleNext, x, y, hole, hole).raycastTarget = false;
+                else HoleMark(strip, "Hole " + i, GemSpec.At(it, i), i < it.Holes, it.Locked, x, y, hole);
             }
+            if (!low) StripNote(strip, it.Holes < cap ? SmithSpec.Gem.HolesNext(it.Holes, it.Holes + 1) : SmithSpec.Gem.HolesFull(it.Holes), GemUi.Step.HoleNoteTop);
         }
 
-        /// <summary>Một lỗ: đá đã khảm (ảnh của viên đá), lỗ trống (vòng vàng) hay lỗ chưa đục (đĩa đá xám).</summary>
+        /// <summary>Một lỗ: đá đã khảm (ảnh của viên đá), lỗ trống (vòng vàng) hay lỗ chưa đục (mặt đá nứt).</summary>
         static void HoleMark(Transform parent, string name, GemSocket gem, bool open, bool locked, float x, float y, float size)
         {
             if (gem.Filled)
@@ -106,18 +127,27 @@ namespace Games.UI.Screens
             return it;
         }
 
-        /// <summary>Hàng 10 sao của món <paramref name="it"/>: sao đã nâng sáng, sao kế tiếp có khung vàng.</summary>
-        static void StarStrip(Transform strip, ItemStack it)
+        /// <summary>
+        /// 10 sao của món <paramref name="it"/>: hai hàng sao vàng, sao chưa có là khuôn trống, sao kế tiếp có bóng
+        /// sao nhấp nháy trong khuôn; <paramref name="low"/>: một hàng, không có dòng chữ.
+        /// </summary>
+        static void StarStrip(Transform strip, ItemStack it, Rect box, bool low)
         {
-            const float star = GemUi.Step.Star, step = GemUi.Step.StarStep;
-            float x0 = (GemUi.Step.Strip.width - (GemSpec.MaxStars * step - (step - star))) / 2, y = (GemUi.Step.Strip.height - star) / 2;
-            int stars = it?.Stars ?? 0;
+            float star = low ? GemUi.Step.LowStar : GemUi.Step.Star, step = low ? GemUi.Step.LowStarStep : GemUi.Step.StarStep;
+            int row = low ? GemSpec.MaxStars : GemUi.Step.StarRow, cap = GemSpec.Rules.StarCap;
+            float x0 = (box.width - (row * step - (step - star))) / 2, y0 = low ? (box.height - star) / 2 : GemUi.Step.StarTop;
             for (int i = 0; i < GemSpec.MaxStars; i++)
             {
-                float x = x0 + step * i;
-                UiKit.Img(strip, "Star " + i, i < stars ? GemUi.StarOn : GemUi.StarOff, x, y, star, star).raycastTarget = false;
-                if (it != null && i == stars) Focus(strip, x - GemUi.Step.StarFocusPad, y - GemUi.Step.StarFocusPad, star + 2 * GemUi.Step.StarFocusPad);
+                float x = x0 + step * (i % row), y = y0 + GemUi.Step.StarRowStep * (i / row);
+                UiKit.Img(strip, "Star " + i, i < it.Stars ? GemUi.StarOn : GemUi.StarOff, x, y, star, star).raycastTarget = false;
+                if (i != it.Stars || i >= cap) continue;
+                Image ghost = UiKit.Img(strip, "Next Star", GemUi.StarOn, x, y, star, star);
+                ghost.raycastTarget = false;
+                ghost.gameObject.AddComponent<StarGhost>();
             }
+            if (low) return;
+            long pct = GemSpec.Rules.StarPercent(it.Stars);
+            StripNote(strip, it.Stars < cap ? SmithSpec.Gem.StarsNext(pct, GemSpec.Rules.StarPercent(it.Stars + 1)) : SmithSpec.Gem.StarsFull(it.Stars, pct), GemUi.Step.NoteTop);
         }
 
         /// <summary>
@@ -286,21 +316,18 @@ namespace Games.UI.Screens
             UiKit.Txt(p, "UseLabel", SmithSpec.Gem.CraftUse, TextStyle.Body(GemUi.Craft.LabelSize, Ink, TextAnchor.MiddleLeft), GemUi.Craft.LabelX,
                 GemUi.Craft.UseTop, GemUi.Craft.LabelW, rowH);
             float tx = GemUi.Craft.LabelX + GemUi.Craft.LabelW;
-            FitLabel(Btn(p, SmithSpec.Gem.CraftLocked, b.CraftLocked, tx, GemUi.Craft.UseTop, GemUi.Craft.ToggleW, rowH, () => CraftLocked(true)));
-            FitLabel(Btn(p, SmithSpec.Gem.CraftUnlocked, !b.CraftLocked, tx + GemUi.Craft.ToggleW + GemUi.Craft.ToggleGap, GemUi.Craft.UseTop, GemUi.Craft.ToggleW, rowH,
+            SmallLabel(Btn(p, SmithSpec.Gem.CraftLocked, b.CraftLocked, tx, GemUi.Craft.UseTop, GemUi.Craft.ToggleW, rowH, () => CraftLocked(true)));
+            SmallLabel(Btn(p, SmithSpec.Gem.CraftUnlocked, !b.CraftLocked, tx + GemUi.Craft.ToggleW + GemUi.Craft.ToggleGap, GemUi.Craft.UseTop, GemUi.Craft.ToggleW, rowH,
                 () => CraftLocked(false)));
             UiKit.Txt(p, "Hint", SmithSpec.Gem.CraftRandom, TextStyle.Body(GemUi.Craft.HintSize, Muted, TextAnchor.MiddleCenter).Wrapped(), 0, GemUi.Craft.HintTop, w,
                 GemUi.Craft.HintH).raycastTarget = false;
         }
 
-        /// <summary>Chữ nút thu nhỏ cho vừa nút hẹp.</summary>
-        static void FitLabel(Button b)
+        /// <summary>Chữ hai nút Có khoá / Không khoá nhỏ hơn nút thường: "Không khoá" không chạm mép nút.</summary>
+        static void SmallLabel(Button b)
         {
             Text t = b.GetComponentInChildren<Text>();
-            if (t == null) return;
-            t.resizeTextForBestFit = true;
-            t.resizeTextMaxSize = t.fontSize;
-            t.resizeTextMinSize = Mathf.Max(1, Mathf.RoundToInt(t.fontSize * GemUi.Craft.FitMin));
+            if (t != null) t.fontSize = Mathf.RoundToInt(t.fontSize * GemUi.Craft.ToggleText);
         }
 
         /// <summary>Ô nguyên liệu: số trong túi (khoá + không khoá khi dùng nguyên liệu khoá, chỉ không khoá khi không).</summary>
@@ -361,6 +388,24 @@ namespace Games.UI.Screens
             if (!Striking) SmithFxView.Attach((RectTransform)p, made.rectTransform, slot, _fx.Shot, _fx.Start);
             UiKit.Txt(p, "Hint", SmithSpec.Gem.FuseHint, TextStyle.Body(GemUi.Fuse.HintSize, Muted, TextAnchor.UpperCenter).Wrapped(), 0, GemUi.Fuse.HintTop,
                 GemUi.Fuse.Panel.width, GemUi.Fuse.HintH).raycastTarget = false;
+        }
+    }
+
+    /// <summary>Bóng của ngôi sao kế tiếp trong khuôn trống: độ mờ lên xuống theo giờ chung, nên vẽ lại cửa sổ không giật.</summary>
+    sealed class StarGhost : MonoBehaviour
+    {
+        Image _image;
+
+        void Awake()
+        {
+            _image = GetComponent<Image>();
+            Update();
+        }
+
+        void Update()
+        {
+            float wave = (1 - Mathf.Cos(GameClock.UnscaledTime * 2 * Mathf.PI / GemUi.Step.GhostSeconds)) / 2;
+            _image.color = new Color(1, 1, 1, Mathf.Lerp(GemUi.Step.GhostLow, GemUi.Step.GhostHigh, wave));
         }
     }
 }

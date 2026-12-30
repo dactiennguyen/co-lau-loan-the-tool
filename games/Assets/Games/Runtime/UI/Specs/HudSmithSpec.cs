@@ -61,9 +61,13 @@ namespace Games.UI.Specs
             /// <summary>Mũi tên <c>sqbq</c>: <c>pointer_arrow</c> 11 khung, khung = (sqfr.c / 2) mod 11, vẽ 28 × 28.</summary>
             public static readonly Rect Arrow = new Rect(151, 10, 28, 28);
             public const string ArrowSheet = "unclassified/pointer_arrow";
+            public const float ArrowFrameSize = 28;
             public const int ArrowFrames = 11, ArrowTicksPerFrame = 2;
-            /// <summary>ScrollPane "inventory-detail" (nền <c>panel_list</c> lề 14) của lưới đá.</summary>
-            public static readonly Rect Grid = new Rect(0, 53, 330, 195);
+            /// <summary>
+            /// ScrollPane "inventory-detail" (nền <c>panel_list</c> lề 14) của lưới đá. Game gốc ở y 53; project đặt 62 để chữ trên viền lưới
+            /// (<see cref="Picker.LegendH"/>) không dính đáy ô món.
+            /// </summary>
+            public static readonly Rect Grid = new Rect(0, 62, 330, 186);
             public static readonly Rect Text = new Rect(335, 0, 293, 248);
         }
 
@@ -92,6 +96,24 @@ namespace Games.UI.Specs
         {
             public const int Columns = 6;
             public const float Size = 48, Step = 50, Left = 16, Top = 17;
+
+            /// <summary>Lưới nhiều nhất chừng này ô thì nằm giữa khung (project đặt), không dồn vào góc.</summary>
+            public const int Few = 3;
+
+            /// <summary>Cách từ ô cuối tới mũi tên và từ mũi tên tới món sẽ ra.</summary>
+            public const float ArrowGap = 8;
+
+            /// <summary>Lời dưới các ô (Chuyển hoá, Tách đá): cách ô, cao, cỡ chữ.</summary>
+            public const float NoteGap = 10, NoteH = 40, NoteSize = 13;
+
+            /// <summary>Số cột để các hàng đầy đều (12 ô: 6 + 6, không 8 + 4); không chia đều được thì <paramref name="max"/>.</summary>
+            public static int EvenColumns(int cells, int max)
+            {
+                if (cells <= max) return Mathf.Max(1, cells);
+                for (int c = max; c >= Columns; c--)
+                    if (cells % c == 0) return c;
+                return max;
+            }
         }
 
         /// <summary>
@@ -267,10 +289,10 @@ namespace Games.UI.Specs
 
             /// <summary>
             /// Tab Nâng cấp <c>sqbm(18, 460, 400, true)</c> <c>k()</c> 0x314b3b4: bảng trên 460 × (400 − 130 − 8) = 262 gồm hàng ô cao 48
-            /// padBottom 5 center (hàng <c>l()</c> 0x3157a88 rộng 48 + 24 + 28 + 24 + 48 = 172, không đọc cờ dọc) và lưới 460 × 209; ô chữ
+            /// padBottom 5 center (bản này cách 14 cho chữ trên viền lưới; hàng <c>l()</c> 0x3157a88 rộng 48 + 24 + 28 + 24 + 48 = 172, không đọc cờ dọc) và lưới 460 × 209; ô chữ
             /// <c>sqfu(460)</c> 460 × 130 padTop 8.
             /// </summary>
-            public const float TextH = 130, TextGap = 8, SlotRow = 48, SlotRowGap = 5, SlotRowW = 172;
+            public const float TextH = 130, TextGap = 8, SlotRow = 48, SlotRowGap = 14, SlotRowW = 172;
             public const float UpperH = StackH - TextH - TextGap;
             public static float SlotLeft(float contentW, bool alone) => (contentW - (alone ? Upgrade.Slot : SlotRowW)) / 2;
             public const float ArrowDx = 72, RightDx = 124;

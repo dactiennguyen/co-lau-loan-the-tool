@@ -7,6 +7,7 @@ using Games.Core.Items;
 using Games.Core.Smith;
 using Games.UI;
 using Games.UI.Screens;
+using Games.UI.Specs;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -305,6 +306,74 @@ namespace Games.Tests
             sword.Holes = 2; // Khảm chỉ nhận món còn lỗ trống
             Put(0, sword);
             Assert.IsNotNull(Node("Socket 0"), "có trang bị: hàng 6 lỗ của món");
+        }
+
+        void Quote(SmithQuote q) =>
+            typeof(SmithWindow).GetMethod("OnSmithQuote", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(Window, new object[] { q });
+
+        /// <summary>Đặt vũ khí <paramref name="holes"/> lỗ, <paramref name="stars"/> sao rồi <paramref name="qty"/> vật phẩm <paramref name="material"/>.</summary>
+        void OpenStep(SmithMode mode, int holes, int stars, int material = 0, int qty = 0)
+        {
+            ItemState items = _hud.State.Items;
+            (items.Bag[0].Holes, items.Bag[0].Stars) = (holes, stars);
+            if (material != 0) items.Bag[1] = new ItemStack { ItemId = material, Quantity = 20 };
+            Open(mode);
+            Put(0, items.Bag[0]);
+            if (qty > 0) typeof(SmithWindow).GetMethod("SmithPut", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(Window, new object[] { 1, items.Bag[1], qty });
+        }
+
+        [Test]
+        public void Drilling_shows_the_hole_count_before_and_after()
+        {
+            OpenStep(SmithMode.Socket, 3, 0);
+            var counts = new List<string>();
+            foreach (Text t in _canvas.GetComponentsInChildren<Text>(true))
+                if (t.name == "HoleCount") counts.Add(t.text);
+            CollectionAssert.AreEquivalent(new[] { "3", "4" }, counts);
+            Assert.AreEqual(6, Count("Hole "));
+            Assert.AreEqual(SmithSpec.GearStepRow, Count("Cell "), "một hàng ô búa");
+        }
+
+        [TestCase(4, 1)]
+        [TestCase(10, 0)]
+        public void Star_board_marks_the_next_star_until_all_ten_are_on(int stars, int next)
+        {
+            OpenStep(SmithMode.StarUp, 0, stars);
+            Assert.AreEqual(next, Count("Next Star"));
+        }
+
+        [Test]
+        public void Slot_star_changes_colour_every_two_stars()
+        {
+            var seen = new List<string>();
+            for (int n = 1; n <= GemSpec.MaxStars; n++)
+                if (seen.Count == 0 || seen[seen.Count - 1] != HudGemSpec.Badge(n)) seen.Add(HudGemSpec.Badge(n));
+            Assert.AreEqual(5, seen.Count);
+            Assert.AreEqual(HudGemSpec.Badge(1), HudGemSpec.Badge(2));
+            Assert.AreNotEqual(HudGemSpec.Badge(2), HudGemSpec.Badge(3));
+        }
+
+        [Test]
+        public void A_full_material_row_opens_the_second_row()
+        {
+            OpenStep(SmithMode.StarUp, 0, 9, GemSpec.StarStone, 5);
+            Assert.AreEqual(6, Count("Cell "));
+            Open(SmithMode.StarUp);
+            OpenStep(SmithMode.StarUp, 0, 9, GemSpec.StarStone, 8);
+            Assert.AreEqual(12, Count("Cell "));
+        }
+
+        [Test]
+        public void Split_shows_the_stones_it_will_give_back()
+        {
+            Open(SmithMode.Split);
+            Put(0, _hud.State.Items.Bag[0]);
+            Assert.AreEqual(0, Count("Cell "));
+            var q = new SmithQuote { Job = SmithJob.Split, Ready = true, Text = "x" };
+            q.Preview.Add(new ItemRow { ItemId = Stone1, Quantity = 3, Locked = true });
+            q.Preview.Add(new ItemRow { ItemId = Stone1 + 2, Quantity = 1, Locked = true });
+            Quote(q);
+            Assert.AreEqual(2, Count("Cell "));
         }
 
         [Test]

@@ -29,12 +29,15 @@ namespace Games.UI.Screens
         public static float Length(int grade) => Spec.Seconds + Spec.SecondsPerGrade * grade;
 
         /// <summary>Băng của cấp <paramref name="plus"/> trên <paramref name="stage"/> (nút phủ cả màn); null khi đã hết giờ.</summary>
-        public static SmithFxBanner Show(RectTransform stage, int plus, float start) => Make(stage, SmithFxTimeline.Grade(plus), plus, null, start);
+        public static SmithFxBanner Show(RectTransform stage, int plus, float start) => Make(stage, SmithFxTimeline.Grade(plus), plus, null, null, start);
 
         /// <summary>Băng của món ghép ra <paramref name="item"/>: icon thay cho số cấp, hạng theo bậc của món (<see cref="SmithFxTimeline.ItemGrade"/>).</summary>
-        public static SmithFxBanner Show(RectTransform stage, ItemStack item, float start) => Make(stage, SmithFxTimeline.ItemGrade(item), 0, item, start);
+        public static SmithFxBanner Show(RectTransform stage, ItemStack item, float start) => Make(stage, SmithFxTimeline.ItemGrade(item), 0, item, null, start);
 
-        static SmithFxBanner Make(RectTransform stage, int grade, int plus, ItemStack item, float start)
+        /// <summary>Băng của món <paramref name="item"/> với hạng và chữ riêng (chế ra phẩm chất cao: <see cref="CraftWindow"/>).</summary>
+        public static SmithFxBanner Show(RectTransform stage, ItemStack item, int grade, string word, float start) => Make(stage, grade, 0, item, word, start);
+
+        static SmithFxBanner Make(RectTransform stage, int grade, int plus, ItemStack item, string word, float start)
         {
             if (GameClock.UnscaledTime - start >= Length(grade)) return null;
             RectTransform root = Centered(UiKit.Node("SmithBanner", stage));
@@ -42,7 +45,7 @@ namespace Games.UI.Screens
             b._grade = grade;
             b._start = start;
             b._length = Length(grade);
-            b.Build(root, plus, item);
+            b.Build(root, plus, item, word ?? SmithSpec.Fx.Grade(grade));
             b.Update();
             return b;
         }
@@ -66,7 +69,7 @@ namespace Games.UI.Screens
 
         Color Tint(IReadOnlyList<uint> table, float alpha = 1) => UiColor.Of(table[_grade - 1], alpha);
 
-        void Build(RectTransform root, int plus, ItemStack item)
+        void Build(RectTransform root, int plus, ItemStack item, string word)
         {
             _group = root.gameObject.AddComponent<CanvasGroup>();
             _group.blocksRaycasts = false;
@@ -106,7 +109,7 @@ namespace Games.UI.Screens
             _number.anchoredPosition = new Vector2(0, _glowY) * S;
             TextStyle style = TextStyle.Heading(Spec.WordSize + Spec.WordSizePerGrade * _grade, Tint(Spec.WordColour), TextAnchor.MiddleCenter)
                 .Graded(Tint(Spec.WordFootColour)).Outlined(Spec.Outline, UiColor.Of(Spec.WordOutline));
-            UiKit.Txt(_content, "Word", SmithSpec.Fx.Grade(_grade), style, -Spec.WordW / 2, Spec.WordTop, Spec.WordW, Spec.WordH).raycastTarget = false;
+            UiKit.Txt(_content, "Word", word, style, -Spec.WordW / 2, Spec.WordTop, Spec.WordW, Spec.WordH).raycastTarget = false;
         }
 
         void Update()

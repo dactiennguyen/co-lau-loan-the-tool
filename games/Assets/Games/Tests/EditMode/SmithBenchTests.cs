@@ -21,7 +21,7 @@ namespace Games.Tests
 
         [TestCase(SmithMode.Upgrade, SmithJob.Upgrade, "Nâng cấp [thường]", "smith.window.upgrade_prompt", 18, "Nâng cấp")]
         [TestCase(SmithMode.Careful, SmithJob.Upgrade, "Nâng cấp [cẩn thận]", "smith.window.careful_prompt", 18, "Nâng cấp")]
-        [TestCase(SmithMode.Transmute, SmithJob.Transmute, "Chuyển hoá trang bị", "smith.window.transmute_prompt", 18, "Chuyển hoá")]
+        [TestCase(SmithMode.Transmute, SmithJob.Transmute, "Chuyển hoá trang bị", "smith.window.transmute_prompt", 1, "Chuyển hoá")]
         [TestCase(SmithMode.Split, SmithJob.Split, "Tách đá trang bị", "smith.window.split_prompt", 0, "Tách đá")]
         [TestCase(SmithMode.Fuse, SmithJob.Fuse, "Luyện đá", "smith.window.fuse_prompt", 24, "Luyện")]
         [TestCase(SmithMode.Reelement, SmithJob.Reelement, "Đổi hệ trang bị", "smith.window.reelement_prompt", 3, "Đổi hệ")]

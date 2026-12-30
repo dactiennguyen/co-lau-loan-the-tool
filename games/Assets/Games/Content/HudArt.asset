@@ -13,6 +13,18 @@ MonoBehaviour:
   m_Name: HudArt
   m_EditorClassIdentifier: 
   sprites:
+  - key: ui/gem_hole_next
+    sprite: {fileID: 21300000, guid: e109fd1c8e0789242499a4365c5d44a6, type: 3}
+  - key: ui/gem_star_green
+    sprite: {fileID: 21300000, guid: d4cf37f94431182e03ca01e438de3007, type: 3}
+  - key: ui/gem_star_blue
+    sprite: {fileID: 21300000, guid: 66d0332051c5338e554804b2298b8a4d, type: 3}
+  - key: ui/gem_star_violet
+    sprite: {fileID: 21300000, guid: 51da1b8c91438d1948def56a87baeb6e, type: 3}
+  - key: ui/gem_star_orange
+    sprite: {fileID: 21300000, guid: 96c025bac7ee7cd8893855e80a0d1f2c, type: 3}
+  - key: ui/gem_star_red
+    sprite: {fileID: 21300000, guid: c043b6098d18fe9f69564f4298fd8426, type: 3}
   - key: ui/npc_hat_m
     sprite: {fileID: 21300000, guid: 5d979fd68618785f33fe06cfe5fc61b3, type: 3}
   - key: ui/npc_hat_f

@@ -87,7 +87,7 @@ charm_keep = "Thất bại: giữ +%{plus} nhờ bùa bảo vệ, mất đá và
 charm_unused = "Thất bại: giữ +%{plus}, mất đá và bùa (cấp này không cần bùa)"
 fuse_target = "Luyện thành Đá cấp %{level}"
 fuse_target_locked = "Luyện thành Đá cấp %{level} Khóa"
-# %{items}: "3 Đá cấp 1, 1 Đá cấp 4, " (dấu phẩy cả sau món cuối, như câu của game gốc).
+# %{items}: "3 Đá cấp 1, 1 Đá cấp 4".
 received = "Nhận được: %{items}"
 transmute = "Nguồn: %{source} (bậc %{source_tier})\nĐích: %{target} (bậc %{target_tier})\nVật phẩm: %{item} (tối đa +%{max})\nSau khi chuyển: %{target} +%{plus} và bị khoá giao dịch, %{source_item} về +0"
 reelement = "Đổi hệ: %{item} (hệ %{from} → %{to})"
@@ -139,7 +139,7 @@ gear_wash = "Tẩy thành công! %{gear}: %{stats}"
 # Bảo thạch: Đục lỗ, Nâng sao, Khảm, Gỡ (Tháo), Chế Tạo Bảo Thạch, Dung hợp (gem.rs, project đặt 25/12).
 [smith.gem]
 need_gear = "Cần chọn trang bị"
-place_items = "Đặt %{need} %{item} vào ô rồi bấm Bắt đầu"
+place_items = "Đặt %{need} %{item} vào ô để bắt đầu"
 holes_full = "%{item} đã đủ %{max} lỗ"
 stars_full = "%{item} đã đạt %{max} sao"
 no_holes = "%{item} chưa có lỗ, hãy đục lỗ trước"

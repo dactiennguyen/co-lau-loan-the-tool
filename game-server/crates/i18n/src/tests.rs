@@ -1728,13 +1728,13 @@ fn smith_cases() -> Vec<(Box<dyn Msg>, &'static str)> {
             Box::new(L::Received {
                 items: vec![(2, s("Đá cấp 1"))],
             }),
-            "Nhận được: 2 Đá cấp 1, ",
+            "Nhận được: 2 Đá cấp 1",
         ),
         (
             Box::new(L::Received {
                 items: vec![(3, s("Đá cấp 1")), (1, s("Đá cấp 4"))],
             }),
-            "Nhận được: 3 Đá cấp 1, 1 Đá cấp 4, ",
+            "Nhận được: 3 Đá cấp 1, 1 Đá cấp 4",
         ),
         (
             Box::new(L::Transmute {
@@ -1900,7 +1900,7 @@ fn smith_cases() -> Vec<(Box<dyn Msg>, &'static str)> {
             Box::new(D::Split {
                 items: vec![(2, s("Đá cấp 1"))],
             }),
-            "Tách đá thành công! Nhận được: 2 Đá cấp 1, ",
+            "Tách đá thành công! Nhận được: 2 Đá cấp 1",
         ),
         (
             Box::new(D::Transmute {

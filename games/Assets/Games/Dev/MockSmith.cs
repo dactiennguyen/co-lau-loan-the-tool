@@ -341,10 +341,12 @@ namespace Games.Dev
             if (it.Plus <= 0) return "Cần chọn trang bị đã nâng cấp";
             List<(int level, long n)> stones = StonesFor(SplitValue(Kind(it), it.Plus));
             string text = "Nhận được: ";
-            foreach ((int level, long n) in stones) text += $"{n} {Name(410 + level)}, ";
+            text += string.Join(", ", stones.ConvertAll(s => $"{s.n} {Name(410 + s.level)}"));
             if (!q.Start)
             {
-                Quoted?.Invoke(new SmithQuote { Job = SmithJob.Split, Ready = true, Text = text });
+                var quote = new SmithQuote { Job = SmithJob.Split, Ready = true, Text = text };
+                foreach ((int level, long n) in stones) quote.Preview.Add(Row(0, new ItemStack { ItemId = 410 + level, Quantity = (int)n, Locked = true, Durability = -1 }));
+                Quoted?.Invoke(quote);
                 return null;
             }
             it.Plus = 0;
@@ -448,7 +450,11 @@ namespace Games.Dev
             {
                 string text = $"Đổi hệ: {name} (hệ {ElementName(g.Element)} → {ElementName(element)})\n{Name(st.ItemId)}: {have}/{need}\nTỉ lệ thành công: 100%";
                 if (locked && !g.Locked) text += "\nDùng Linh Châu khoá thì trang bị khoá giao dịch";
-                Quoted?.Invoke(new SmithQuote { Job = SmithJob.Reelement, Ready = true, Text = text, Rate = 100 });
+                var quote = new SmithQuote { Job = SmithJob.Reelement, Ready = true, Text = text, Rate = 100 };
+                ItemStack next = g.Clone();
+                (next.Element, next.Locked) = (element, g.Locked || locked);
+                quote.Preview.Add(Row(0, next));
+                Quoted?.Invoke(quote);
                 return null;
             }
             g.Element = element;
@@ -532,7 +538,9 @@ namespace Games.Dev
             {
                 string text = RingText(2) + "\nThành công: " + Name(next)
                     + (a.Locked || b.Locked ? " (khoá giao dịch)" : "");
-                Quoted?.Invoke(new SmithQuote { Job = SmithJob.RingMerge, Ready = true, Text = text, Rate = 50 });
+                var quote = new SmithQuote { Job = SmithJob.RingMerge, Ready = true, Text = text, Rate = 50 };
+                quote.Preview.Add(Row(0, new ItemStack { ItemId = next, Quantity = 1, Locked = a.Locked || b.Locked }));
+                Quoted?.Invoke(quote);
                 return null;
             }
             bool ok = _rng.Next(100) < 50;

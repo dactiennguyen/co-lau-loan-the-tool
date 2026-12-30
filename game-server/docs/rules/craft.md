@@ -200,13 +200,45 @@ Lúc khởi động server kiểm: mã không trùng, có tên, nhóm 0..=2, 1�
 `item` (có thật) và `slot` (có trang bị không cố định của ô và cấp đó). Bản sửa `crafts` đã lưu từ trước bản CR1 (có
 trường `repeat`) không còn đọc được: server bỏ qua, chạy bảng của world.toml và báo ở `GET /config` (`invalid`).
 
+### Tự điền nguyên liệu (client)
+
+Project đặt, khác game gốc (game gốc mở cửa sổ trống). Mở cửa sổ và sau mỗi lần chế, client tự đặt nguyên liệu vào lưới
+(`CraftBench.Fill`); server không đổi gì.
+
+- Mỗi nguyên liệu đặt các chồng tới khi đủ số cho **một lần chế**. Thứ tự như server lấy
+  (`items::remove_taken`): chồng khoá trước, cùng khoá hay không khoá thì ô túi sau cùng trước, món có đá hay sao để cuối.
+- Số ở góc ô là số dùng cho một lần chế, không phải cả chồng.
+- Một chồng không đủ thì đặt thêm chồng nữa, lưới thêm ô khi quá số ô của cửa sổ (trước đây cửa sổ trang bị chỉ nhận 2 chồng, nên nguyên liệu
+  nằm ở hai chồng lẻ thì không chế được).
+- Thiếu thì đặt phần đang có (riêng Băng Tâm thiếu thì không đặt, như khi đặt tay); dòng chữ ghi phần thiếu màu đỏ, nút Chế tạo tắt.
+- Túi đổi lúc cửa sổ đang mở thì lưới và số trong dòng chữ đổi theo. Sau một lần chế, dòng kết quả đứng trên cùng, dưới là số còn lại.
+- Lưới đầy mà còn thiếu và túi còn chồng đặt thêm được thì có thêm một ô "+".
+- Chế tạo cánh: chỉ một cánh đủ nguyên liệu thì chọn cánh đó. Cả hai đều làm được thì chỉ đặt Kim Thạch, Huyết Thạch, người chơi tự chọn mảnh. Sau
+  khi chế thì giữ cánh vừa làm.
+- Người chơi bỏ một chồng ra thì thôi tự điền tới lần chế sau hay lần mở sau.
+- Đủ nguyên liệu và phí thì cuối dòng chữ có "Đủ nguyên liệu chế N lần" (tính cả túi và Xu).
+
+Test `CraftTests` (nhóm `Fill_…`), `CraftWindowTests.Opening_fills_the_grid_with_the_amounts_of_one_craft`.
+
 ### Xem món vừa chế (client)
 
 Chủ game đặt 16/12, khác game gốc (game gốc chỉ ghi "Kết hợp thành công", muốn xem món phải đóng cửa sổ ra xem túi). Chế được thì client mở
 ngay bảng chi tiết của món đó trên cửa sổ Chế tạo: phẩm chất, hệ, chỉ số, khoá. Nút "Chế tiếp" gửi Craft lần nữa với các chồng đang đặt, chỉ có khi
-còn đủ nguyên liệu và phí; nút "Đóng" về cửa sổ Chế tạo, lưới giữ các chồng còn lại. Chế hỏng thì không mở bảng.
+còn đủ nguyên liệu và phí; nút "Đóng" về cửa sổ Chế tạo, lưới tự điền lại. Chế hỏng thì không mở bảng.
 Ảnh món trong bảng loé sáng kèm tiếng, chế hỏng thì ô nguyên liệu đầu có hiệu ứng thất bại
 ([smith.md](smith.md#hiệu-ứng-nâng-cấp-app)).
+
+#### Băng phẩm chất (client)
+
+Món ra phẩm chất cao thì có băng giữa màn, hình món và tên phẩm chất, khoảng 1,5 giây (Sử Thi 1,7 giây) rồi mờ đi; bấm nút của bảng lúc băng còn hiện vẫn được.
+
+| Phẩm chất | Hiệu ứng |
+|---|---|
+| Hiếm | chỉ loé sáng ở ảnh món |
+| Quý | băng lam "Quý!", sao bay, tiếng thành công |
+| Sử Thi | băng tím "Sử Thi!", thêm vòng sóng và tiếng lên mốc |
+
+Mức bắt đầu có băng là `CraftSpec.CheerFrom`. Món không có phẩm chất (cánh) chỉ loé sáng.
 
 Không đổi gói nào: CraftResult chỉ có mã món, nên client nhớ túi lúc bấm Chế tạo, rồi khi BagSlots tới thì tìm ô vừa có món mang mã đó
 (`CraftBench.Begin`, `TakeMade`). Test `CraftTests.The_made_item_is_found_once_the_new_bag_arrives`, `CraftWindowTests`.
