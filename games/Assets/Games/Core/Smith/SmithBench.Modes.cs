@@ -179,6 +179,9 @@ namespace Games.Core.Smith
             public override int TakeResult(SmithBench b, SmithResult r, Func<ItemRow, ItemStack> stack)
             {
                 int next = 0;
+                // Server xếp món trả về theo ô túi: đá tách ra hay món đích có thể đứng trước món ở ô trái.
+                MoveTo(r.Items, 0, b.Main);
+                if (Transmute) MoveTo(r.Items, 1, b.Target);
                 b.Ready = false;
                 b.Text = Transmute ? r.Success ? SmithSpec.TransmuteOk : SmithSpec.TransmuteFail : r.Success ? SmithSpec.UpgradeOk : SmithSpec.UpgradeFail;
                 if (r.Items.Count > next)
@@ -197,6 +200,16 @@ namespace Games.Core.Smith
                     next++;
                 }
                 return next;
+            }
+
+            /// <summary>Đưa bản ghi cùng ô túi với <paramref name="placed"/> về vị trí <paramref name="at"/>; không có thì giữ thứ tự.</summary>
+            static void MoveTo(List<ItemRow> rows, int at, SmithPlaced? placed)
+            {
+                int i = placed == null ? -1 : rows.FindIndex(row => row.Slot == placed.Slot);
+                if (i <= at) return;
+                ItemRow row = rows[i];
+                rows.RemoveAt(i);
+                rows.Insert(at, row);
             }
         }
 

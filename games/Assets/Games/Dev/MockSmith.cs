@@ -355,6 +355,7 @@ namespace Games.Dev
                 int at = Give(new ItemStack { ItemId = 410 + level, Quantity = (int)n, Locked = true, Durability = -1 });
                 if (at >= 0) r.Items.Add(Row(at, At(at)));
             }
+            r.Items.Sort((a, b) => a.Slot.CompareTo(b.Slot)); // như server: theo ô túi
             Finished?.Invoke(r);
             return null;
         }
