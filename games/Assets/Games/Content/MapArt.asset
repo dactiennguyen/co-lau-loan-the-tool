@@ -133,3 +133,9 @@ MonoBehaviour:
     texture: {fileID: 2800000, guid: c30976a83aa34114b8890dbea4d47f6e, type: 3}
   - id: 10066
     texture: {fileID: 2800000, guid: 1680d5121f0f45848782fc889255bcef, type: 3}
+  - id: 24
+    texture: {fileID: 2800000, guid: f6aad855b7184e1a81c52bd34fb97e8f, type: 3}
+  - id: 10067
+    texture: {fileID: 2800000, guid: a918a226c2d148be9ee91720e56a0175, type: 3}
+  - id: 10068
+    texture: {fileID: 2800000, guid: 1fa1a7b42f564580b51b140ea6b7e9a2, type: 3}

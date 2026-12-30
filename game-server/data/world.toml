@@ -21156,13 +21156,13 @@ x = 1984
 y = 640
 text = "Bùa của ta chỉ giữ được cửa động thêm ít ngày nữa thôi."
 
-# M31, trại luyện võ cuối map (mặt hàng 21, cột 134–142 để trống, trại ở cột 143–148); cột 139 và 141, tránh đảo nổi
-# phía sau cột 135–137.
+# M31, trại luyện võ cuối map (mặt hàng 21, cột 134–142 để trống, trại ở cột 143–148); x 4512 và 4560, nhường x 4448
+# (ngay sau đảo nổi cột 135–137) cho cổng sang M33.
 [[npc]]
 id = 187
 name = "Võ Sư Liệt Hỏa"
 map = 31
-x = 4512
+x = 4560
 y = 640
 text = "Muốn vào sâu trong núi lửa, phải qua được quyền cước của Hỏa Vệ."
 
@@ -21170,7 +21170,7 @@ text = "Muốn vào sâu trong núi lửa, phải qua được quyền cước c
 id = 188
 name = "Hỏa Vệ Thống Lĩnh"
 map = 31
-x = 4448
+x = 4512
 y = 640
 text = "Hỏa Vệ không lùi bước trước lửa, cũng không lùi bước trước ngươi."
 
@@ -21918,6 +21918,46 @@ name = "Bản đồ"
 map = 31
 x = 32
 y = 784
+kind = "world_map"
+
+# M33 Vạn Độc Trạch (cấp 230, tên tạm): đầm lầy độc + rừng tre, lưới 30 × 150 ô (design/map-art/layout_m33.py, seed 463),
+# tileset 24, nền 10067 / 10068. Mới nối bản đồ + cổng; chưa có quái, NPC, nhiệm vụ.
+[[map]]
+id = 33
+name = "Vạn Độc Trạch"
+width = 4800
+height = 960
+# Cổng (mã biển mới 1029 → Vạn Độc Trạch): M31 x 4448 (mặt hàng 21, ngay sau đảo nổi cột 135–137, không đứng dưới
+# đảo; trước Hỏa Vệ Thống Lĩnh x 4512) ↔ M33 cột 3 (mặt hàng 24, trước Nhà Sàn).
+[[portal]]
+id = 102931
+name = "Vạn Độc Trạch"
+map = 31
+x = 4448
+y = 640
+to_map = 33
+to_x = 176
+to_y = 768
+min_level = 230
+look = "vortex"
+[[portal]]
+id = 102833
+name = "Hỏa Diệm Sơn"
+map = 33
+x = 96
+y = 736
+to_map = 31
+to_x = 4416
+to_y = 672
+min_level = 210
+look = "vortex"
+# Biển "Bản đồ" của M33 (như 3131 của M31): mở Bản đồ thế giới, M33 chưa có ô trên đó.
+[[portal]]
+id = 3333
+name = "Bản đồ"
+map = 33
+x = 32
+y = 752
 kind = "world_map"
 
 [[quest]]

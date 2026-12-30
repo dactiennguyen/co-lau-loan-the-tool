@@ -168,8 +168,8 @@ có map, cổng (102830 ở trại luyện binh M30 ↔ 102731 cột 3 của M31
 | 184 Đồn Trưởng Lý Viêm | 160, 768 | mặt hàng 25 cột 5, trước Tiền Đồn, cạnh vòng xoáy từ M30 (người giao nhiệm vụ) |
 | 185 Thợ Rèn Mạc Thiết | 704, 672 | mặt hàng 22 cột 22, bên trái Lò Rèn |
 | 186 Đạo Sĩ Xích Tùng | 1984, 640 | mặt hàng 21 cột 62, trước cửa Hỏa Động |
-| 187 Võ Sư Liệt Hỏa | 4512, 640 | mặt hàng 21 cột 141, trại luyện võ cuối map |
-| 188 Hỏa Vệ Thống Lĩnh | 4448, 640 | mặt hàng 21 cột 139, trại luyện võ (cặp tỷ thí với Liệt Hỏa) |
+| 187 Võ Sư Liệt Hỏa | 4560, 640 | mặt hàng 21, trại luyện võ cuối map |
+| 188 Hỏa Vệ Thống Lĩnh | 4512, 640 | mặt hàng 21, trại luyện võ (cặp tỷ thí với Liệt Hỏa); x 4448 là cổng sang M33 |
 
 ### Quái M31 Hỏa Diệm Sơn (chưa có nhiệm vụ)
 

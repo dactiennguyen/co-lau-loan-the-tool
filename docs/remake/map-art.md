@@ -370,6 +370,21 @@ chi tiết mà chỉ một ô T lặp thì lộ lưới: vệt dung nham chữ V
 M30 sau đó chủ game chọn một ô (khối băng lớn, trong) cho cả thân đất (`BODY_ONLY=21`, thay sau bước giảm màu) và bảo nét tối
 giữa các khối nhạt bớt (`SOFT_LINES=0.5`). Lấy thêm "các ô giống ô đó" trên tấm thân thì có cục tối lặp mỗi 96 px, đã bỏ.
 
+### M33 Vạn Độc Trạch
+
+M33 (cấp 230, tên tạm): đầm lầy độc + rừng tre, sau M31. Bố cục `design/map-art/layout_m33.py` (seed 463), dựng bằng
+`design/map-art/m33_ai.py`; nhà, cây, nền Codex vẽ, cách làm ở `design/map-art/ai/m33/README.md`. Tileset 24, nền 10067 / 10068 trong
+`MapArt.asset`, `game-server/data/maps/M33.bin`, `[[map]] id = 33` trong `world.toml`. Vòng xoáy 102931 ở M31 x 4448, mặt hàng 21, ngay sau
+đảo nổi cột 135–137 (đặt dưới đảo thì đá treo đè lên cổng; hai NPC trại dời sang x 4512, 4560), cần cấp 230; về bằng 102833 ở M33 ô (3, 23) trước Nhà Sàn; biển "Bản đồ" 3333. Chưa có quái, NPC, nhiệm vụ, ô trên Bản đồ thế giới.
+
+Đất: chủ game chọn bản phiến đá xanh xám kiểu tàn tích chìm, rêu rủ (trong 3 bản Codex vẽ lên ảnh cảnh). Vách vẽ lại lần hai: đá ướt tối, rêu dày, rễ, dây leo; đá nhỏ hơn (vách lặp theo dải 288 px, đá to quá thì phẳng và lộ hàng). Rồi chủ game chê "màu AI": `ground/33/tone.py` kéo đá về độ rực 0,12–0,17, sáng 0,36–0,58 như đá M8, M13 (đo trên ảnh), sắc 70°. `ground/33/` có `concept.png`,
+`edge.png`, `wall.png`, `base.png` (tileset 768 px do `m33_ai.py` dựng; dựng lại map thì chép lại `out/24.png` vào đây rồi chạy
+`ground.py 33`). Phần đất trải mảng bắt đầu ở ô 218 (`MapGround.First(24)`).
+
+Bài học: Codex tô đá tối, rực (xanh ngọc rực 0,55, nửa ảnh tối dưới 0,25), chủ game nhìn ra ngay là AI; đo đá map gốc rồi kéo về trước khi đưa xem.
+Bài học: seed đầu (311) bị `MapFloorTests.Walking_every_floor_never_leaves_the_map` bắt: người rơi chéo từ đảo cao xuyên ô dốc mép gò
+(cột 15–17, 93–95) rồi lọt xuống đáy map. Chọn seed thì chạy cả test này, không chỉ `check_reach.py`.
+
 ### Sửa hình map mới (21/12)
 
 - **M16**: nền xa `10058` có mây bị cắt đứng ở mép và một vạch ngang trời → `ai/m16/scripts/bg_fix_2112.py`. Nền gần không được làm mờ bằng alpha
