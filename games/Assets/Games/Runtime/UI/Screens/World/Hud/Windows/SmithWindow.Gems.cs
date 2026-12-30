@@ -16,11 +16,11 @@ namespace Games.UI.Screens
 {
     /// <summary>
     /// Các cửa sổ bảo thạch trong khung Pháp sư (docs/remake/bao-thach-plan.md): Đục lỗ, Nâng sao, Khảm, Gỡ, Chế Tạo Bảo Thạch, Dung hợp.
-    /// Khung, tab, bảng chữ, dải tiền, nút Bắt đầu dùng chung với các cửa sổ khác; ở đây chỉ vẽ phần nội dung tab đầu.
+    /// Khung, bảng chữ, dải tiền, nút Bắt đầu, bảng chọn mở từ dấu "+" dùng chung với các cửa sổ khác; ở đây chỉ vẽ phần nội dung.
     /// </summary>
     sealed partial class SmithWindow
     {
-        /// <summary>Vẽ tab đầu của cửa sổ bảo thạch; false khi cửa sổ đang mở không phải của bảo thạch.</summary>
+        /// <summary>Vẽ nội dung cửa sổ bảo thạch; false khi cửa sổ đang mở không phải của bảo thạch.</summary>
         bool GemContent(RectTransform stack, SmithGeo g)
         {
             SmithBench b = _smith;
@@ -58,7 +58,7 @@ namespace Games.UI.Screens
         {
             SmithBench b = _smith;
             const float size = Spec.Upgrade.Slot;
-            SmithSlot(area, "Left", b.Main?.Item, Spec.Upgrade.Left.x, Spec.Upgrade.Left.y, size, b.Main != null ? () => SmithPlacedInfo(b.Main) : (Action)null);
+            GearSlot(area, "Left", Spec.Upgrade.Left.x, size);
             Arrow(area, Spec.Upgrade.Arrow);
             ItemStack right = b.RightItem;
             SmithSlot(area, "Right", right, Spec.Upgrade.Right.x, Spec.Upgrade.Right.y, size, right != null ? () => SmithInfo(right, null) : (Action)null);
@@ -119,16 +119,17 @@ namespace Games.UI.Screens
         }
 
         /// <summary>
-        /// Khảm: ô đá (trái) → ô trang bị (phải); bảng 6 lỗ của trang bị với tên đá và cấp; chạm viên đã khảm để xem (gỡ đá ở cửa sổ Gỡ bảo
-        /// thạch). Lỗ sẽ khảm (lỗ trống đầu tiên) có khung vàng khi đã chọn đá.
+        /// Khảm: ô đá (trái) → ô trang bị (phải); chưa có trang bị thì "+" của ô đá mở bảng trang bị trước (đá chỉ đặt được sau trang bị);
+        /// bảng 6 lỗ của trang bị với tên đá và cấp; chạm viên đã khảm để xem (gỡ đá ở cửa sổ Gỡ bảo thạch). Lỗ sẽ khảm (lỗ trống đầu tiên) có khung vàng khi đã chọn đá.
         /// </summary>
         void Inlay(RectTransform area, SmithGeo g)
         {
             SmithBench b = _smith;
             const float size = Spec.Upgrade.Slot;
-            SmithSlot(area, "Gem", b.Target?.Item, Spec.Upgrade.Left.x, Spec.Upgrade.Left.y, size, b.Target != null ? () => SmithPlacedInfo(b.Target) : (Action)null);
+            TopSlot(area, "Gem", b.Target?.Item, Spec.Upgrade.Left.x, Spec.Upgrade.Left.y, size, SmithSpec.Picker.GemLabel,
+                b.Target != null ? () => SmithPlacedInfo(b.Target) : (Action)(() => OpenPicker(b.Main == null ? SmithPick.Gear : SmithPick.Other)));
             Arrow(area, Spec.Upgrade.Arrow);
-            SmithSlot(area, "Gear", b.Main?.Item, Spec.Upgrade.Right.x, Spec.Upgrade.Right.y, size, b.Main != null ? () => SmithPlacedInfo(b.Main) : (Action)null);
+            GearSlot(area, "Gear", Spec.Upgrade.Right.x, size);
             Image panel = Panel(area, "Sockets", GemUi.Inlay.Sockets);
             ItemStack gear = b.Main?.Item;
             int next = gear != null && b.Target != null ? GemSpec.FirstFreeHole(gear) : -1;
@@ -143,7 +144,7 @@ namespace Games.UI.Screens
         {
             SmithBench b = _smith;
             const float size = Spec.Upgrade.Slot;
-            SmithSlot(area, "Gear", b.Main?.Item, Spec.Upgrade.Left.x, Spec.Upgrade.Left.y, size, b.Main != null ? () => SmithPlacedInfo(b.Main) : (Action)null);
+            GearSlot(area, "Gear", Spec.Upgrade.Left.x, size);
             Arrow(area, Spec.Upgrade.Arrow);
             SmithPlaced got = b.Grid.Find(x => x.Role == SmithRole.Received);
             GemSocket chosen = b.ChosenGem;
@@ -152,6 +153,14 @@ namespace Games.UI.Screens
             Image panel = Panel(area, "Sockets", GemUi.Inlay.Sockets);
             ItemStack gear = b.Main?.Item;
             for (int i = 0; i < GemSpec.MaxHoles; i++) InlaySocket(panel.transform, gear, i, chosen.Filled && i == b.Hole, ChooseHole);
+        }
+
+        /// <summary>Ô trang bị (<see cref="SmithBench.Main"/>) ở <paramref name="x"/>: trống thì "+" và chữ "Chọn đồ", chạm mở bảng trang bị.</summary>
+        void GearSlot(RectTransform area, string name, float x, float size)
+        {
+            SmithBench b = _smith;
+            TopSlot(area, name, b.Main?.Item, x, Spec.Upgrade.Left.y, size, SmithSpec.Picker.GearLabel,
+                b.Main != null ? () => SmithPlacedInfo(b.Main) : (Action)(() => OpenPicker(SmithPick.Gear)));
         }
 
         /// <summary>Gỡ bảo thạch: chạm viên ở lỗ <paramref name="hole"/> để chọn rồi hỏi giá.</summary>
@@ -307,8 +316,10 @@ namespace Games.UI.Screens
             for (int i = 0; i < GemSpec.FuseSlots; i++)
             {
                 SmithPlaced placed = i < stones.Count ? stones[i] : null;
-                SmithSlot(p, "Cell " + i, placed?.Item, GemUi.Fuse.Left + GemUi.Fuse.SlotStep * i, GemUi.Fuse.Top, slot,
-                    placed != null ? () => SmithPlacedInfo(placed) : (Action)null);
+                bool plus = i == stones.Count; // ô trống đầu tiên: "+" mở bảng chọn bảo thạch
+                Image cell = SmithSlot(p, "Cell " + i, placed?.Item, GemUi.Fuse.Left + GemUi.Fuse.SlotStep * i, GemUi.Fuse.Top, slot,
+                    placed != null ? () => SmithPlacedInfo(placed) : plus ? () => OpenPicker(SmithPick.Any) : (Action)null);
+                if (plus) PickerPlus(cell.transform, slot);
             }
             Arrow((RectTransform)p, new Rect(GemUi.Fuse.ArrowX, GemUi.Fuse.Top + GemUi.Fuse.ArrowDy, Spec.Upgrade.Arrow.width, Spec.Upgrade.Arrow.height));
             SmithPlaced got = b.Grid.Find(x => x.Role == SmithRole.Received);

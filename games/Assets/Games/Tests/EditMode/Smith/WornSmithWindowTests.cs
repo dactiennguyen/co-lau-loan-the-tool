@@ -5,6 +5,7 @@ using Games.Core.Character;
 using Games.Core.Common;
 using Games.Core.Items;
 using Games.Core.Smith;
+using Games.UI;
 using Games.UI.Screens;
 using NUnit.Framework;
 using UnityEngine;
@@ -14,8 +15,9 @@ using UnityEngine.UI;
 namespace Games.Tests
 {
     /// <summary>
-    /// Tab Hành trang của Pháp sư hiện cánh, cải trang đang mặc ở đầu, có dấu "Đang mặc" (chủ game 29/12,
-    /// game-server/docs/rules/smith.md#đồ-đang-mặc): chỉ khi server có cờ và cửa sổ là Nâng cấp hay Tẩy cánh / cải trang.
+    /// Pháp sư nhận đồ đang mặc (game-server/docs/rules/smith.md#đồ-đang-mặc): chỉ khi server có cờ; vũ khí, áo... chỉ khi server có thêm cờ
+    /// FeatureWornGear. Không cửa sổ nào có tab Hành trang: món chọn ở bảng mở từ dấu "+" của từng ô trống (Nâng cấp: trang bị với đồ đang
+    /// mặc đứng đầu, đá, bùa; Tẩy cánh / cải trang: đồ đang mặc đứng đầu, có dấu đang mặc).
     /// </summary>
     public class WornSmithWindowTests
     {
@@ -47,6 +49,7 @@ namespace Games.Tests
             public bool AutoStones(int item, bool careful) => false;
             public event Action<SmithAutoPick> AutoPicked { add { } remove { } }
             public bool TakesWorn { get; set; } = true;
+            public bool TakesWornGear { get; set; }
         }
 
         [SetUp]
@@ -82,12 +85,10 @@ namespace Games.Tests
         void Put(int slot, ItemStack raw) =>
             typeof(SmithWindow).GetMethod("SmithPut", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(Window, new object[] { slot, raw, 1 });
 
-        /// <summary>Mở cửa sổ ở tab Hành trang (tab 1), như cảnh mock <c>smith-bag</c>.</summary>
         void Open(SmithMode mode)
         {
             LogAssert.ignoreFailingMessages = true; // Destroy trong EditMode báo lỗi (cửa sổ dùng Destroy như lúc chơi)
             _hud._windows.Smith(mode, _smith);
-            typeof(SmithWindow).GetMethod("SmithTab", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(Window, new object[] { 1 });
         }
 
         ItemStack WornWing => _hud.State.Items.Equipped[ItemSpec.EquipSlots[SmithSpec.WingType]];
@@ -96,7 +97,7 @@ namespace Games.Tests
         {
             int n = 0;
             foreach (Transform t in _canvas.GetComponentsInChildren<Transform>(true))
-                if (t.name.StartsWith("Worn ", StringComparison.Ordinal)) n++;
+                if (t.name.StartsWith("Pick worn ", StringComparison.Ordinal)) n++;
             return n;
         }
 
@@ -107,21 +108,226 @@ namespace Games.Tests
             return null;
         }
 
-        [TestCase(SmithMode.Upgrade)]
-        [TestCase(SmithMode.Careful)]
-        [TestCase(SmithMode.GearWash)]
-        public void Worn_wing_and_costume_head_the_bag_tab(SmithMode mode)
+        int Count(string prefix)
         {
-            Open(mode);
-            Transform wing = Node("Worn 207"), costume = Node("Worn 208");
+            int n = 0;
+            foreach (Transform t in _canvas.GetComponentsInChildren<Transform>(true))
+                if (t.name.StartsWith(prefix, StringComparison.Ordinal)) n++;
+            return n;
+        }
+
+        /// <summary>Ô <paramref name="name"/> của khung Pháp sư (HUD có node khác cũng tên "Left").</summary>
+        Transform Slot(string name)
+        {
+            foreach (Transform t in _canvas.GetComponentsInChildren<Transform>(true))
+                if (t.name == name && t.parent != null && t.parent.name == "Stack") return t;
+            return null;
+        }
+
+        Transform Cell(int i)
+        {
+            foreach (Transform t in _canvas.GetComponentsInChildren<Transform>(true))
+                if (t.name == "Cell " + i && t.parent != null && t.parent.name == "Grid") return t;
+            return null;
+        }
+
+        /// <summary>Hộp "Chọn nhiều" (lớp chặn tên "Quantity"; ô món cũng có chữ số lượng cùng tên).</summary>
+        Transform QuantityBox()
+        {
+            foreach (UiModal m in _canvas.GetComponentsInChildren<UiModal>(true))
+                if (m.name == "Quantity") return m.transform;
+            return null;
+        }
+
+        static Button ButtonWithText(Transform root, string label)
+        {
+            foreach (Button b in root.GetComponentsInChildren<Button>(true))
+                if (b.GetComponentInChildren<Text>()?.text == label) return b;
+            return null;
+        }
+
+        [Test]
+        public void Gear_wash_lists_the_worn_wing_and_costume_first()
+        {
+            Open(SmithMode.GearWash);
+            Cell(0).GetComponent<Button>().onClick.Invoke();
+            Assert.IsTrue(Window.PickerOpen, "dấu + của ô trống đầu tiên mở bảng chọn");
+            Transform wing = Node("Pick worn 207"), costume = Node("Pick worn 208");
             Assert.IsNotNull(wing, "cánh đang mặc");
             Assert.IsNotNull(costume, "cải trang đang mặc");
-            Assert.AreEqual(2, WornCount(), "vũ khí đang mặc vẫn phải cởi ra: chỉ cánh và cải trang");
+            Assert.AreEqual(2, WornCount());
             Assert.IsNotNull(wing.Find("Worn")?.GetComponent<Image>(), "icon đang mặc ở góc dưới trái");
             Assert.Less(wing.GetSiblingIndex(), costume.GetSiblingIndex(), "cánh trước");
-            Transform bag = Node(mode == SmithMode.GearWash ? "Empty 2" : "Bag 0");
-            Assert.IsNotNull(bag);
-            Assert.Less(costume.GetSiblingIndex(), bag.GetSiblingIndex(), "món đang mặc đứng trước món trong túi");
+            Assert.AreEqual(0, Count("Pick bag "), "kiếm, đá trong túi không tẩy được");
+            Transform empty = Node("Pick empty 2");
+            Assert.IsNotNull(empty);
+            Assert.Less(costume.GetSiblingIndex(), empty.GetSiblingIndex(), "món đang mặc đứng trước, ô trống lấp kín khung");
+        }
+
+        [TestCase(SmithMode.Upgrade)]
+        [TestCase(SmithMode.Careful)]
+        public void Upgrade_has_no_tabs_and_a_plus_on_the_gear_stone_and_charm_slots(SmithMode mode)
+        {
+            Open(mode);
+            Assert.IsNull(Node("Hành trang"), "không có tab Hành trang");
+            Assert.IsNull(Node("Nâng cấp"), "không có tab Nâng cấp");
+            Assert.IsNotNull(Slot("Left").Find("Plus"), "ô trang bị");
+            Assert.IsNotNull(Slot("Charm").Find("Plus"), "ô bùa");
+            Assert.IsNotNull(Cell(0).Find("Plus"), "ô đá đầu tiên");
+            Assert.IsNull(Cell(1).Find("Plus"), "chỉ ô trống đầu tiên có +");
+            Assert.IsNotNull(Slot("Left Label"), "chữ Chọn đồ trên ô trang bị");
+            Assert.IsNotNull(Slot("Charm Label"), "chữ Chọn bùa trên ô bùa");
+            Assert.IsNotNull(Slot("Grid").Find("Legend"), "chữ Chọn đá trên viền lưới");
+        }
+
+        [Test]
+        public void No_window_has_the_bag_tab()
+        {
+            foreach (SmithMode mode in (SmithMode[])Enum.GetValues(typeof(SmithMode)))
+            {
+                Open(mode);
+                Assert.IsNull(Node("Hành trang"), mode.ToString());
+            }
+        }
+
+        [Test]
+        public void Gear_wash_has_a_plus_on_its_first_free_cell_and_no_charm_slot()
+        {
+            Open(SmithMode.GearWash);
+            Assert.IsNotNull(Cell(0).Find("Plus"));
+            Assert.IsNull(Cell(1).Find("Plus"), "chỉ ô trống đầu tiên có +");
+            Assert.IsNotNull(Slot("Grid").Find("Legend"), "chữ trên viền lưới");
+            Assert.IsNull(Slot("Charm"));
+        }
+
+        [Test]
+        public void Transmute_has_a_plus_on_the_source_the_target_and_the_item_grid()
+        {
+            Open(SmithMode.Transmute);
+            Assert.IsNotNull(Slot("Left").Find("Plus"), "đồ nguồn");
+            Assert.IsNotNull(Slot("Left Label"));
+            Assert.IsNotNull(Slot("Right").Find("Plus"), "đồ đích");
+            Assert.IsNotNull(Slot("Right Label"));
+            Assert.IsNotNull(Cell(0).Find("Plus"), "vật phẩm chuyển hoá");
+
+            Slot("Left").GetComponent<Button>().onClick.Invoke();
+            Assert.IsNotNull(Node("Pick bag 0"), "bảng trang bị: kiếm");
+            Assert.IsNull(Node("Pick bag 1"), "không có đá");
+            Window.ClosePicker();
+            Cell(0).GetComponent<Button>().onClick.Invoke();
+            Assert.IsNull(Node("Pick bag 0"), "lưới cạnh ô trang bị: không có trang bị");
+        }
+
+        [Test]
+        public void Fuse_picks_stones_from_the_grid_plus_and_asks_how_many()
+        {
+            Open(SmithMode.Fuse);
+            Cell(0).GetComponent<Button>().onClick.Invoke();
+            Assert.AreEqual(1, Count("Pick bag "), "chỉ đá");
+            Node("Pick bag 1").GetComponent<Button>().onClick.Invoke();
+            Transform box = QuantityBox();
+            Assert.IsNotNull(box, "hộp số lượng");
+            Assert.AreEqual("10", box.GetComponentInChildren<InputField>().text, "mặc định: hết số đá");
+            ButtonWithText(box, SmithSpec.Place).onClick.Invoke();
+            Assert.AreEqual(10, _hud.SmithBench.GridUnits);
+            Assert.IsNotNull(Cell(10).Find("Plus"));
+        }
+
+        [TestCase(SmithMode.Upgrade, false, 2)]
+        [TestCase(SmithMode.Careful, false, 2)]
+        [TestCase(SmithMode.Upgrade, true, 3)]
+        [TestCase(SmithMode.Careful, true, 3)]
+        public void The_gear_board_lists_worn_gear_first(SmithMode mode, bool gearFlag, int worn)
+        {
+            _smith.TakesWornGear = gearFlag;
+            Open(mode);
+            Window.OpenPicker(SmithPick.Gear);
+            Assert.AreEqual(worn, Count("Pick worn "), gearFlag ? "vũ khí, cánh, cải trang" : "server chỉ có FeatureWorn: chỉ cánh và cải trang");
+            Assert.AreEqual(1, Count("Pick bag "), "kiếm trong túi, không có đá");
+            Transform wing = Node("Pick worn 207"), bag = Node("Pick bag 0");
+            Assert.IsNotNull(wing.Find("Worn")?.GetComponent<Image>(), "icon đang mặc");
+            Assert.Less(wing.GetSiblingIndex(), bag.GetSiblingIndex(), "đồ đang mặc đứng trước đồ trong túi");
+            Assert.IsNotNull(Node("Pick empty " + (worn + 1)), "ô trống lấp kín khung");
+            if (gearFlag) Assert.Less(Node("Pick worn 200").GetSiblingIndex(), wing.GetSiblingIndex(), "theo thứ tự ô trang bị: vũ khí trước cánh");
+        }
+
+        [Test]
+        public void The_gear_board_leaves_out_title_cards()
+        {
+            const int Title = 723; // Đấu Trường Vô Song, loại 7: server không coi là trang bị
+            ItemState items = _hud.State.Items;
+            items.Bag.Add(new ItemStack { ItemId = Title, Quantity = 1 });
+            items.BagOpen = items.Bag.Count;
+            Open(SmithMode.Upgrade);
+            Window.OpenPicker(SmithPick.Gear);
+            Assert.AreEqual(1, Count("Pick bag "), "chỉ kiếm trong túi, không có thẻ danh hiệu");
+            Assert.IsNull(Node("Pick bag " + (items.Bag.Count - 1)));
+        }
+
+        [Test]
+        public void Tapping_the_gear_plus_opens_the_board_and_a_pick_places_the_gear()
+        {
+            _smith.TakesWornGear = true;
+            Open(SmithMode.Upgrade);
+            Slot("Left").GetComponent<Button>().onClick.Invoke();
+            Assert.IsTrue(Window.PickerOpen);
+
+            Node("Pick worn 200").GetComponent<Button>().onClick.Invoke();
+            Assert.IsFalse(Window.PickerOpen, "chọn xong thì đóng bảng");
+            Assert.IsNull(Node("Pick worn 200"));
+            Assert.AreEqual(SmithWorn.Base, _hud.SmithBench.Request(false).Item, "hỏi giá với mã vũ khí đang mặc");
+            Assert.IsNull(Slot("Left").Find("Plus"), "đã đặt: không còn dấu +");
+            Assert.IsNull(Slot("Left Label"), "đã đặt: không còn chữ Chọn đồ");
+
+            Window.OpenPicker(SmithPick.Gear);
+            Assert.IsNull(Node("Pick worn 200"), "món đã đặt không hiện lại");
+            Node("Pick bag 0").GetComponent<Button>().onClick.Invoke();
+            Assert.AreEqual(0, _hud.SmithBench.Request(false).Item, "đổi sang kiếm trong túi");
+        }
+
+        [Test]
+        public void A_stone_pick_asks_how_many_and_fills_the_free_cells_by_default()
+        {
+            Open(SmithMode.Upgrade);
+            Cell(0).GetComponent<Button>().onClick.Invoke();
+            Assert.AreEqual(1, Count("Pick bag "), "chỉ đá");
+            Node("Pick bag 1").GetComponent<Button>().onClick.Invoke();
+            Assert.IsFalse(Window.PickerOpen);
+            Transform box = QuantityBox();
+            Assert.IsNotNull(box, "hộp số lượng");
+            Assert.AreEqual("10", box.GetComponentInChildren<InputField>().text, "mặc định: hết số đá (18 ô trống)");
+            ButtonWithText(box, SmithSpec.Place).onClick.Invoke();
+            Assert.AreEqual(10, _hud.SmithBench.GridUnits);
+            Assert.IsNotNull(Cell(10).Find("Plus"), "dấu + dời tới ô trống kế tiếp");
+        }
+
+        [Test]
+        public void The_charm_goes_to_its_own_slot_not_the_stone_grid()
+        {
+            ItemState items = _hud.State.Items;
+            items.Bag.Add(new ItemStack { ItemId = SmithSpec.CharmFirst, Quantity = 2 });
+            items.BagOpen = items.Bag.Count;
+            Open(SmithMode.Upgrade);
+            Slot("Charm").GetComponent<Button>().onClick.Invoke();
+            Assert.AreEqual(1, Count("Pick bag "), "chỉ bùa");
+            Node("Pick bag 2").GetComponent<Button>().onClick.Invoke();
+            Assert.IsNull(Slot("Charm").Find("Plus"));
+            Assert.IsNotNull(Slot("Charm").Find("Item"), "bùa ở ô bùa");
+            Assert.IsNotNull(Cell(0).Find("Plus"), "lưới đá vẫn trống");
+            Assert.IsNull(Cell(0).Find("Item"));
+        }
+
+        [Test]
+        public void The_board_says_so_when_there_is_nothing_to_pick()
+        {
+            _hud.State.Items.Bag[0] = null;
+            Array.Clear(_hud.State.Items.Equipped, 0, _hud.State.Items.Equipped.Length);
+            Open(SmithMode.Upgrade);
+            Window.OpenPicker(SmithPick.Gear);
+            Assert.IsNotNull(Node("Empty"), "lời không có trang bị");
+            Assert.AreEqual(0, Count("Pick "));
+            Window.OpenPicker(SmithPick.Charm);
+            Assert.IsNotNull(Node("Empty"), "lời không có bùa");
         }
 
         [Test]
@@ -129,28 +335,32 @@ namespace Games.Tests
         {
             _smith.TakesWorn = false;
             Open(SmithMode.Upgrade);
-            Assert.IsNull(Node("Worn 207"), "server cũ");
-            Assert.IsNotNull(Node("Bag 0"));
+            Window.OpenPicker(SmithPick.Gear);
+            Assert.AreEqual(0, Count("Pick worn "), "server cũ");
+            Assert.IsNotNull(Node("Pick bag 0"));
 
             _smith.TakesWorn = true;
             foreach (SmithMode mode in new[] { SmithMode.Transmute, SmithMode.Split, SmithMode.Reelement })
             {
                 Open(mode);
-                Assert.IsNull(Node("Worn 207"), mode.ToString());
+                Window.OpenPicker(SmithPick.Any);
+                Assert.AreEqual(0, WornCount(), mode.ToString());
             }
         }
 
         [Test]
-        public void Picking_the_worn_wing_sends_its_code_and_leaves_a_placeholder()
+        public void Picking_the_worn_wing_sends_its_code_and_the_board_leaves_it_out()
         {
-            Open(SmithMode.Upgrade);
-            Put(207, WornWing);
+            Open(SmithMode.GearWash);
+            Window.OpenPicker(SmithPick.Any);
+            Node("Pick worn 207").GetComponent<Button>().onClick.Invoke();
             SmithBench b = _hud.SmithBench;
-            Assert.AreEqual(207, b.Request(false).Item);
-            Assert.AreEqual(207, _smith.Sent[_smith.Sent.Count - 1].Item, "hỏi giá với mã của món đang mặc");
-            Transform wing = Node("Worn 207");
-            Assert.IsNotNull(wing, "giữ chỗ");
-            Assert.IsNull(wing.Find("Worn"), "đã đặt: ô trống, không còn icon");
+            CollectionAssert.Contains(b.Request(false).Slots, 207);
+            CollectionAssert.Contains(_smith.Sent[_smith.Sent.Count - 1].Slots, 207, "hỏi giá với mã của món đang mặc");
+            Assert.IsNotNull(Cell(0).Find("Item"), "cánh ở ô đầu");
+            Window.OpenPicker(SmithPick.Any);
+            Assert.IsNull(Node("Pick worn 207"), "món đã đặt không hiện lại");
+            Assert.IsNotNull(Node("Pick worn 208"));
         }
 
         [Test]

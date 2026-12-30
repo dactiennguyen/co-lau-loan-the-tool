@@ -199,7 +199,6 @@ namespace Games.Core.Smith
         public SmithJob Job => _rules.Job;
         public string Title => _rules.Title;
         public string Prompt => _rules.Prompt;
-        public string TabLabel => _rules.TabLabel;
         public string StartLabel => _rules.StartText ?? (IsGrid ? SmithSpec.StartFuse : SmithSpec.StartUpgrade);
 
         /// <summary>Số ô lưới: 18, Tách đá 0, Luyện đá 24, Đổi hệ và Ghép Nhẫn 2, Khai Linh 2, Tẩy Linh 3, Phóng sinh 1, Ghép bùa 0 (danh sách), Tẩy cánh / cải trang 2.</summary>
@@ -289,16 +288,44 @@ namespace Games.Core.Smith
         bool IsEquipment(ItemStack it) => _def(it.ItemId)?.IsEquipment ?? false;
         bool IsPet(int id) => _def(id)?.type == SmithSpec.PetType;
 
-        /// <summary>Trang bị Pháp sư nhận (không phải thú cưng: server trả "Vật phẩm không phù hợp").</summary>
-        bool IsGear(ItemStack it) => IsEquipment(it) && !IsPet(it.ItemId);
+        /// <summary>Trang bị Pháp sư nhận (không phải thú cưng, thẻ danh hiệu: server không coi là trang bị, trả "Vật phẩm không phù hợp").</summary>
+        bool IsGear(ItemStack it) => IsEquipment(it) && _def(it.ItemId)?.type is not (SmithSpec.PetType or SmithSpec.TitleType);
 
         /// <summary>Cánh, cải trang: không có hệ nên không đổi hệ được.</summary>
         bool HasNoElement(int id) => _def(id)?.type is SmithSpec.WingType or SmithSpec.CostumeType;
 
-        /// <summary>Món túi đặt được vào cửa sổ đang mở: tab Hành trang chỉ hiện các món này (<see cref="WindowRules.Accepts"/>).</summary>
+        /// <summary>Món túi đặt được vào cửa sổ đang mở (<see cref="WindowRules.Accepts"/>).</summary>
         public bool Accepts(ItemStack? bag) => bag != null && _rules.Accepts(this, bag);
 
-        /// <summary>Cửa sổ nhận cánh, cải trang đang mặc (Nâng cấp [Thường], [Cẩn thận], Tẩy cánh / cải trang): <see cref="SmithWorn"/>.</summary>
+        /// <summary>
+        /// Nâng cấp [Thường], [Cẩn thận]: không có tab, trang bị, đá, bùa chọn ở bảng mở từ dấu "+" của ô trang bị, lưới đá, ô bùa
+        /// (<see cref="SmithPick"/>).
+        /// </summary>
+        public bool UsesPickers => _rules.UsesPickers;
+
+        /// <summary>Món hiện ở bảng chọn <paramref name="pick"/>: món cửa sổ nhận, đúng loại của bảng.</summary>
+        public bool Pickable(SmithPick pick, ItemStack? it) =>
+            it != null && _rules.Accepts(this, it) && pick switch
+            {
+                SmithPick.Gear => IsGear(it),
+                SmithPick.Stone => ItemKinds.IsStone(it.ItemId),
+                SmithPick.Charm => IsCharm(it.ItemId),
+                SmithPick.Other => !IsEquipment(it),
+                SmithPick.Source => IsGear(it) && it.Plus > 0,
+                SmithPick.Target => IsGear(it) && it.Plus == 0 && it.Holes == 0 && it.Stars == 0 && !IsHellRing(it.ItemId),
+                _ => true,
+            };
+
+        /// <summary>Bảng trang bị (đặt từng món, không hỏi số lượng): ô trang bị, đồ nguồn, đồ đích.</summary>
+        public static bool IsGearPick(SmithPick pick) => pick is SmithPick.Gear or SmithPick.Source or SmithPick.Target;
+
+        /// <summary>
+        /// Bảng mở từ dấu "+" của lưới: Nâng cấp chỉ đá (bùa ở ô riêng); cửa sổ có ô trang bị riêng (Chuyển hoá, Đục lỗ, Nâng sao) chỉ vật
+        /// phẩm không phải trang bị; Luyện đá, hai cửa sổ 2 ô, Ghép bùa, Dung hợp mọi món cửa sổ nhận.
+        /// </summary>
+        public SmithPick GridPick => UsesPickers ? SmithPick.Stone : HasRightSlot || IsGearStep ? SmithPick.Other : SmithPick.Any;
+
+        /// <summary>Cửa sổ nhận món đang mặc (Nâng cấp [Thường], [Cẩn thận], Tẩy cánh / cải trang): <see cref="SmithWorn"/>.</summary>
         public bool TakesWorn => _rules.TakesWorn;
 
         /// <summary>
@@ -336,7 +363,7 @@ namespace Games.Core.Smith
         }
 
         /// <summary>
-        /// Món túi như tab Hành trang hiện: đã đặt thì bỏ khỏi túi (<c>bag[ô] = null</c>), riêng đá thì trừ từng viên
+        /// Món túi như bảng chọn hiện: đã đặt thì bỏ khỏi túi (<c>bag[ô] = null</c>), riêng đá thì trừ từng viên
         /// (<c>com.d.sqk.c</c>: <c>bag[ô].s -= 1</c>).
         /// </summary>
         public ItemStack? Shown(int slot, ItemStack? bag)
@@ -1061,7 +1088,7 @@ namespace Games.Core.Smith
             long.TryParse((text ?? "").Trim(), out long v) && v >= 0 ? (int)Math.Min(v, Math.Max(1, max)) : 0;
 
         /// <summary>Hộp bận khi bấm Bắt đầu: "Đang " + chữ thường của tiêu đề + "..." (<c>sqaz.a(tiêu đề, "Nâng cấp")</c>).</summary>
-        public string BusyText => BenchBusySpec.Prefix + (string.IsNullOrWhiteSpace(Title) ? SmithSpec.TabUpgrade : Title).Trim().ToLowerInvariant()
+        public string BusyText => BenchBusySpec.Prefix + (string.IsNullOrWhiteSpace(Title) ? SmithSpec.UpgradeWord : Title).Trim().ToLowerInvariant()
             + BenchBusySpec.Suffix;
 
         /// <summary>Đã vẽ hiệu ứng lên cấp: không phát lại ở lần vẽ sau.</summary>
@@ -1069,5 +1096,20 @@ namespace Games.Core.Smith
 
         /// <summary>Sau kết quả, món ở ô trái vẫn là món trong túi: dùng để hỏi xem trước cấp sau.</summary>
         public bool WantsPreviewAfterResult => _rules.WantsPreviewAfterResult;
+    }
+
+    /// <summary>
+    /// Bảng chọn mở từ dấu "+" của ô trống: trang bị, đá, bùa bảo vệ (ô bùa của Nâng cấp), vật phẩm không phải trang bị (lưới cạnh ô
+    /// trang bị, ô bảo thạch của Khảm), mọi món cửa sổ nhận; Chuyển hoá: đồ nguồn (+N), đồ đích (+0, không lỗ, không sao).
+    /// </summary>
+    public enum SmithPick
+    {
+        Gear,
+        Stone,
+        Charm,
+        Other,
+        Any,
+        Source,
+        Target,
     }
 }

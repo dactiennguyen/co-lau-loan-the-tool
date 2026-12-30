@@ -150,11 +150,11 @@ namespace Games.EditorTools
                     if (name == "gem-unsocket-done") Call(smith, "SmithSend");
                     break;
                 case "gem-unsocket-bag":
-                    Call(smith, "SmithTab", 1);
+                    Call(smith, "OpenPicker", SmithPick.Gear);
                     break;
                 case "gem-inlay-bag":
                     Put(14);
-                    Call(smith, "SmithTab", 1);
+                    Call(smith, "OpenPicker", SmithPick.Other);
                     break;
                 case "gem-craft":
                     Call(smith, "CraftLevel", 2);
@@ -175,8 +175,7 @@ namespace Games.EditorTools
                 case "gem-item-gear-gem":
                 case "gem-item-gear-star":
                 case "gem-item-gear-end":
-                    Call(smith, "SmithTab", 1);
-                    Call(smith, "SmithBagInfo", 14);
+                    Call(smith, "SmithInfo", Bag(14), null);
                     // Chạm viên đá đầu: "tên cấp N: + chỉ số"; chạm sao: "N sao: +P% mọi chỉ số của món".
                     if (name is "gem-item-gear-gem" or "gem-item-gear-star")
                     {
@@ -193,9 +192,12 @@ namespace Games.EditorTools
                     break;
                 case "gem-item-gem":
                 case "gem-bag-broken":
-                    Call(smith, "SmithTab", 1);
-                    if (name == "gem-bag-broken") break;
-                    Call(smith, "SmithBagInfo", hp);
+                    if (name == "gem-bag-broken")
+                    {
+                        Call(smith, "OpenPicker", SmithPick.Any);
+                        break;
+                    }
+                    Call(smith, "SmithInfo", Bag(hp), null);
                     break;
             }
             await Task.Delay(200);

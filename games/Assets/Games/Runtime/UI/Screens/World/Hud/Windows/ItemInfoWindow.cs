@@ -120,7 +120,8 @@ namespace Games.UI.Screens
             }
             int myGender = c != null && c.appearance != null && c.appearance.gender == 1 ? 1 : 0;
             if (d.gender <= 1 && d.gender != myGender) Line("Gender", d.gender == 0 ? L.T("item.info.gender_male") : L.T("item.info.gender_female"), GdxRed);
-            if (maxDurability > 0) Line("Repair", ItemSlotRules.RepairLine(d.hammers), GdxRed);
+            // "Cần N búa để sửa chữa" chỉ khi món đã mòn; món không sửa được thì luôn báo.
+            if (maxDurability > 0 && (d.hammers < 1 || it.Durability < maxDurability)) Line("Repair", ItemSlotRules.RepairLine(d.hammers), GdxRed);
             ScrollBody(b, cy, ih);
 
             void Done(string msg)

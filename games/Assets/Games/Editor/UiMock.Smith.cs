@@ -21,7 +21,7 @@ namespace Games.EditorTools
             "smith-spirit-wash", "smith-spirit-release", "smith-spirit-empty", "smith-spirit-info", "smith-batch-ask", "smith-batch-done",
             "smith-spirit-keep", "smith-spirit-kept", "smith-ring-quick", "smith-ring-quick-run", "smith-ring-quick-done", "smith-plus17",
             "smith-gear-wash", "smith-gear-wash-done", "smith-gear-wash-costume", "smith-gear-wash-empty", "smith-gear-wash-bag", "smith-spirit-wash-bag",
-            "smith-worn", "smith-worn-wash",
+            "smith-worn", "smith-worn-slot", "smith-worn-placed", "smith-worn-wash", "smith-worn-stones", "smith-worn-qty", "smith-worn-charm", "smith-worn-full",
         };
 
         const BindingFlags AnyMember = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance;
@@ -52,7 +52,8 @@ namespace Games.EditorTools
                 "smith-careful" => SmithMode.Careful,
                 "smith-transmute" or "smith-transmute-empty" or "smith-transmute-top" => SmithMode.Transmute,
                 "smith-split" => SmithMode.Split,
-                "smith-fuse" or "smith-batch-ask" or "smith-batch-done" => SmithMode.Fuse,
+                // Tab Hành trang + hộp số lượng: Luyện đá (Nâng cấp chọn món ở bảng "+", không có tab, xem smith-worn-*).
+                "smith-fuse" or "smith-batch-ask" or "smith-batch-done" or "smith-bag" or "smith-info" or "smith-qty" => SmithMode.Fuse,
                 "smith-reelement" => SmithMode.Reelement,
                 "smith-charm" or "smith-charm-empty" or "smith-charm-bag" or "smith-charm-done" or "smith-charm-got" or "smith-charm-list" => SmithMode.CharmMerge,
                 "smith-ring" or "smith-ring-empty" or "smith-ring-quick" or "smith-ring-quick-run" or "smith-ring-quick-done" => SmithMode.RingMerge,
@@ -144,7 +145,7 @@ namespace Games.EditorTools
                     Put(slot, 3);
                     if (name != "smith-charm-done") Put(free, 1);
                     else Put(free, 2);
-                    if (name == "smith-charm-bag") Call(smith, "SmithTab", 1);
+                    if (name == "smith-charm-bag") Call(smith, "OpenPicker", SmithPick.Any);
                     if (name != "smith-charm-done") break;
                     Call(smith, "SmithBegin");
                     Call(smith, "ServerUpdated"); // Offline không có gói túi: gọi như server vừa gửi
@@ -252,14 +253,14 @@ namespace Games.EditorTools
                     Put(second ? face : charm);
                     if (name == "smith-gear-wash-done" || second) Call(smith, "SmithBegin");
                     if (name != "smith-gear-wash-bag") break;
-                    s.Items.BagOpen = s.Items.Bag.Count; // tab chỉ hiện ô đã mở
-                    Call(smith, "SmithTab", 1);
+                    s.Items.BagOpen = s.Items.Bag.Count; // bảng chọn chỉ hiện ô đã mở
+                    Call(smith, "OpenPicker", SmithPick.Any);
                     break;
                 }
                 case "smith-spirit-wash-bag":
                     foreach (int id in new[] { 425, 717, 718, 719 }) Add(new ItemStack { ItemId = id, Quantity = id == 425 ? 1 : 3 });
                     s.Items.BagOpen = s.Items.Bag.Count;
-                    Call(smith, "SmithTab", 1);
+                    Call(smith, "OpenPicker", SmithPick.Any);
                     break;
                 case "smith-spirit-info":
                 {
@@ -267,35 +268,56 @@ namespace Games.EditorTools
                     var bat = new ItemStack { ItemId = 425, Quantity = 1, Plus = 8, Quality = 0, Locked = true }
                         .Stat(8, 2).Stat(12, 1).Stat(15, 3).Stat(21, 9).Stat(14, 6).Stat(18, 3).Stat(17, 3);
                     int slot = Add(bat);
-                    Call(smith, "SmithTab", 1);
-                    Call(smith, "SmithBagInfo", slot);
+                    Call(smith, "SmithInfo", Bag(slot), null);
                     break;
                 }
                 case "smith-worn":
+                case "smith-worn-slot":
+                case "smith-worn-placed":
                 case "smith-worn-wash":
+                case "smith-worn-stones":
+                case "smith-worn-qty":
+                case "smith-worn-charm":
+                case "smith-worn-full":
                 {
-                    // Cánh, cải trang đang mặc ở đầu tab Hành trang (chủ game 29/12). MockWorld mặc sẵn Cánh Quỷ; thêm cải trang 799 +5.
+                    // MockWorld mặc sẵn đồ và Cánh Quỷ; thêm cải trang 799 +5. Nâng cấp (không có tab): smith-worn-slot các ô trống có nút +,
+                    // smith-worn bảng chọn trang bị (đồ đang mặc đứng đầu), smith-worn-stones bảng chọn đá sau khi đặt vũ khí đang mặc,
+                    // smith-worn-qty hộp số viên của đá, smith-worn-charm bảng chọn bùa, smith-worn-placed chạm vũ khí đã đặt (Đổi / Bỏ ra /
+                    // Bắt đầu), smith-worn-full đủ trang bị, đá, bùa. smith-worn-wash: Tẩy, đồ đang mặc ở đầu bảng chọn.
                     s.Items.Equipped[Games.Core.Items.ItemSpec.EquipSlots[SmithSpec.CostumeType]] =
                         new ItemStack { ItemId = 799, Quantity = 1, Plus = 5, Locked = true }.Stat(1, 33).Stat(5, 26);
                     object service = smith.GetType().GetField("_smithService", AnyMember).GetValue(smith);
                     service.GetType().GetProperty("TakesWorn").SetValue(service, true);
+                    service.GetType().GetProperty("TakesWornGear").SetValue(service, true);
                     if (name == "smith-worn-wash") Add(new ItemStack { ItemId = 831, Quantity = 3, Locked = true });
                     s.Items.BagOpen = System.Math.Max(s.Items.BagOpen, s.Items.Bag.Count);
-                    Call(smith, "SmithTab", 1);
+                    var bench = (SmithBench)smith.GetType().GetField("_smith", AnyMember).GetValue(smith);
+                    ItemStack weapon = s.Items.Equipped[Games.Core.Items.ItemSpec.EquipSlots[SmithSpec.WeaponType]];
+                    if (name != "smith-worn" && name != "smith-worn-slot" && name != "smith-worn-wash" && weapon != null) Call(smith, "SmithPut", SmithWorn.Base, weapon, 1);
+                    int StoneSlot() => s.Items.Bag.FindIndex(it => it != null && Games.Core.Items.ItemKinds.IsStone(it.ItemId));
+                    int CharmSlot() => s.Items.Bag.FindIndex(it => it != null && SmithBench.IsCharm(it.ItemId));
+                    if (name == "smith-worn-full")
+                    {
+                        if (StoneSlot() >= 0) Call(smith, "SmithPut", StoneSlot(), s.Items.Bag[StoneSlot()], 4);
+                        if (CharmSlot() >= 0) Call(smith, "SmithPut", CharmSlot(), s.Items.Bag[CharmSlot()], 1);
+                    }
+                    if (name == "smith-worn-wash") Call(smith, "OpenPicker", SmithPick.Any);
+                    if (name == "smith-worn") Call(smith, "OpenPicker", SmithPick.Gear);
+                    if (name == "smith-worn-stones") Call(smith, "OpenPicker", SmithPick.Stone);
+                    if (name == "smith-worn-charm") Call(smith, "OpenPicker", SmithPick.Charm);
+                    if (name == "smith-worn-qty" && StoneSlot() >= 0) Call(smith, "Picked", SmithPick.Stone, StoneSlot(), s.Items.Bag[StoneSlot()]);
+                    if (name == "smith-worn-placed") Call(smith, "SmithPlacedInfo", bench.Main);
                     break;
                 }
                 case "smith-bag":
-                    Put(12);
                     Put(4, 2);
-                    Call(smith, "SmithTab", 1);
+                    Call(smith, "OpenPicker", SmithPick.Any);
                     break;
                 case "smith-info":
-                    Call(smith, "SmithTab", 1);
-                    Call(smith, "SmithBagInfo", 4);
+                    Call(smith, "SmithInfo", Bag(4), null);
                     break;
                 case "smith-qty":
-                    Call(smith, "SmithTab", 1);
-                    Call(smith, "SmithAskQuantity", 4, Bag(4));
+                    Call(smith, "SmithAskQuantity", 4, Bag(4), false);
                     break;
                 case var fx when fx.StartsWith(FxPrefix):
                 {

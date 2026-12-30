@@ -257,6 +257,7 @@ namespace Games.Tests
             public void Tick(float dt) { }
             public bool CanAutoStones => false;
             public bool TakesWorn => false;
+            public bool TakesWornGear => false;
             public bool AutoStones(int item, bool careful) => false;
             public event Action<SmithAutoPick> AutoPicked;
         }

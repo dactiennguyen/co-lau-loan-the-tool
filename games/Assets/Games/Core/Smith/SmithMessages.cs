@@ -499,9 +499,15 @@ namespace Games.Core.Smith
 
         /// <summary>
         /// Cờ của SmithFeatures: Nâng cấp, Tự chọn đá, Tẩy cánh / cải trang nhận cánh, cải trang đang mặc qua mã <see cref="SmithWorn"/>
-        /// (game-server/docs/rules/smith.md#đồ-đang-mặc). Server cũ không có: tab Hành trang không hiện món đang mặc.
+        /// (game-server/docs/rules/smith.md#đồ-đang-mặc). Server cũ không có: bảng chọn không hiện món đang mặc.
         /// </summary>
         public const int FeatureWorn = 4;
+
+        /// <summary>
+        /// Cờ của SmithFeatures: Nâng cấp, Tự chọn đá nhận thêm vũ khí, áo, nón, giày, nhẫn, dây chuyền đang mặc (<see cref="SmithWorn"/>).
+        /// Server chỉ có <see cref="FeatureWorn"/> trả "Vật phẩm không phù hợp" cho các mã này: bảng chọn chỉ hiện cánh, cải trang.
+        /// </summary>
+        public const int FeatureWornGear = 8;
 
         /// <summary>SmithFeatures (S2C 117, khi vào thế giới): <c>u8 cờ</c> các việc Pháp sư server làm thêm; server cũ không gửi.</summary>
         public static int Features(byte[] payload)

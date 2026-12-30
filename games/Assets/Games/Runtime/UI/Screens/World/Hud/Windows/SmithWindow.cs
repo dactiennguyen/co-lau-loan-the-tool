@@ -27,7 +27,6 @@ namespace Games.UI.Screens
 
         SmithBench _smith;
         ISmithService _smithService;
-        int _smithTab;
         /// <summary>Có công tắc Thường / Cẩn thận (menu NPC có cả hai dòng, <see cref="SmithMenu.HasBothUpgrades"/>).</summary>
         bool _bothUpgrades;
         RectTransform _smithRoot;
@@ -71,7 +70,7 @@ namespace Games.UI.Screens
         internal SmithBench Bench => Current == SmithName ? _smith : null;
 
         /// <summary>
-        /// Mở cửa sổ của một nút menu Pháp sư: cửa sổ rỗng, tab đầu (như <c>sqjf.a(S,S,I)</c> rồi <c>show</c>). <paramref name="bothUpgrades"/>:
+        /// Mở cửa sổ của một nút menu Pháp sư: cửa sổ rỗng (như <c>sqjf.a(S,S,I)</c> rồi <c>show</c>). <paramref name="bothUpgrades"/>:
         /// cửa sổ Nâng cấp có công tắc đổi Thường / Cẩn thận.
         /// </summary>
         public void Open(SmithMode mode, ISmithService service, bool bothUpgrades = false)
@@ -80,7 +79,6 @@ namespace Games.UI.Screens
             _smith = new SmithBench(mode, id => Items.Get(id));
             _washedAt = float.NegativeInfinity;
             _smithService = service;
-            _smithTab = 0;
             _bothUpgrades = bothUpgrades && _smith.IsUpgrade;
             _batch = null;
             _batchOrphanUntil = -1;
@@ -174,6 +172,7 @@ namespace Games.UI.Screens
             _autoAsked = null;
             _fx.Clear();
             HideBanner();
+            ClosePicker();
             _heldResult = null;
             Host.RingQuickWindow.ForgetOrphan();
             if (_smithBusy != null) _smithBusy.Close();
@@ -188,7 +187,7 @@ namespace Games.UI.Screens
         {
             public bool Portrait;
             public float W, H, ContentW;
-            public Rect Close, Tab0, Tab1, Stack, Start;
+            public Rect Close, Stack, Start;
             public float MoneyX, MoneyY, MoneyW, MoneyStep;
         }
 
@@ -197,7 +196,7 @@ namespace Games.UI.Screens
             if (!StageMode.Portrait)
                 return new SmithGeo
                 {
-                    W = Spec.Box.width, H = Spec.Box.height, ContentW = Spec.Stack.width, Close = Spec.Close, Tab0 = Spec.Tab0, Tab1 = Spec.Tab1,
+                    W = Spec.Box.width, H = Spec.Box.height, ContentW = Spec.Stack.width, Close = Spec.Close,
                     Stack = Spec.Stack, Start = Spec.Start, MoneyX = Spec.Money.X, MoneyY = Spec.Money.Y, MoneyW = Spec.Money.W, MoneyStep = Spec.Money.Step,
                 };
             (int sw, _) = StageSize.Current();
@@ -205,7 +204,7 @@ namespace Games.UI.Screens
             return new SmithGeo
             {
                 Portrait = true, W = w, H = SmithPortrait.H, ContentW = cw, Close = new Rect(w - Spec.Close.width, Spec.Close.y, Spec.Close.width, Spec.Close.height),
-                Tab0 = SmithPortrait.Tab(0, cw), Tab1 = SmithPortrait.Tab(1, cw), Stack = SmithPortrait.Stack(cw), Start = SmithPortrait.Start(cw),
+                Stack = SmithPortrait.Stack(cw), Start = SmithPortrait.Start(cw),
                 MoneyX = SmithPortrait.MoneyX, MoneyY = SmithPortrait.MoneyY, MoneyW = mw, MoneyStep = mw + SmithPortrait.MoneyGap,
             };
         }
@@ -240,32 +239,23 @@ namespace Games.UI.Screens
             Image plate = UiKit.Nine(f, "TitlePlate", HudFrameSpec.Dialog.Plate, HudFrameSpec.Dialog.PlateSlice, (w - plateW) / 2, Spec.PlateTop, plateW, plateH);
             UiKit.Txt(plate.transform, "Title", b.Title, TextStyle.Heading(HudFrameSpec.Dialog.TitleSize, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline), 0, 0, plateW, plateH);
             UiKit.Click(UiKit.Img(f, "Close", HudFrameSpec.Dialog.Close, g.Close), CloseSmith);
-            bool shift = _bothUpgrades && g.Portrait;
-            Tab(f, b.TabLabel, _smithTab == 0, shift ? SmithPortrait.TabLeft(0) : g.Tab0, () => SmithTab(0));
-            if (!b.IsGemCraft) Tab(f, SmithSpec.TabBag, _smithTab == 1, shift ? SmithPortrait.TabLeft(1) : g.Tab1, () => SmithTab(1)); // Chế Tạo Bảo Thạch lấy đá trong túi, không đặt món
+            // Không có tab Hành trang: món chọn ở bảng mở từ dấu "+" của từng ô trống (SmithWindow.Picker.cs).
             if (_bothUpgrades)
             {
                 ModeButton(f, g, false);
                 ModeButton(f, g, true);
             }
             RectTransform stack = UiKit.Node(f, "Stack", g.Stack);
-            if (_smithTab == 1) SmithBag(stack, g);
-            else if (GemContent(stack, g)) { }
+            if (GemContent(stack, g)) { }
             else if (b.IsCharmMerge) SmithCharms(stack, g);
             else if (b.IsGrid) SmithFuse(stack, g);
             else SmithUpgrade(stack, g);
-            if (_smithTab == 0) SmithStart(f, g);
+            SmithStart(f, g);
             HudState s = Hud.State;
             SmithMoney(f, g, 0, HudCommonSpec.Xu, Spec.Money.XuIcon, s.Money.Xu);
             SmithMoney(f, g, 1, HudCommonSpec.Gold, Spec.Money.GoldIcon, s.Money.Kim);
             b.ClearFlash();
-        }
-
-        void SmithTab(int tab)
-        {
-            Host.ClosePopupNamed(ItemInfoWindow.PopupName);
-            _smithTab = tab;
-            DrawSmith();
+            RedrawPicker();
         }
 
         /// <summary>Một nửa của công tắc Thường / Cẩn thận: kiểu đang dùng vàng, kiểu kia xám.</summary>
@@ -274,8 +264,17 @@ namespace Games.UI.Screens
             bool on = careful == (_smith.Mode == SmithMode.Careful);
             Image bg = UiKit.Nine(f, careful ? "ModeCareful" : "ModeNormal", on ? HudFrameSpec.Button.Yellow : HudFrameSpec.Button.Gray, HudFrameSpec.Button.Slice,
                 Spec.Mode.At(careful, g.Stack.xMax));
-            UiKit.Txt(bg.transform, "Label", SmithSpec.Window.Mode(careful), TextStyle.Heading(Spec.Mode.Font, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline), 0, 0,
-                Spec.Mode.W, Spec.Mode.H).raycastTarget = false;
+            Text label = UiKit.Txt(bg.transform, "Label", SmithSpec.Window.Mode(careful), TextStyle.Heading(Spec.Mode.Font, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline), 0, 0,
+                Spec.Mode.W, Spec.Mode.H);
+            label.raycastTarget = false;
+            if (careful)
+            {
+                float tw = Mathf.Min(Mathf.Ceil(label.preferredWidth), Spec.Mode.W - Spec.Mode.KimIcon - Spec.Mode.KimGap);
+                float x = (Spec.Mode.W - tw - Spec.Mode.KimGap - Spec.Mode.KimIcon) / 2;
+                UiKit.Put(label.rectTransform, Edge.TL, x, 0, tw, Spec.Mode.H);
+                UiKit.Img(bg.transform, "Kim", HudCommonSpec.Gold, x + tw + Spec.Mode.KimGap, (Spec.Mode.H - Spec.Mode.KimIcon) / 2, Spec.Mode.KimIcon, Spec.Mode.KimIcon)
+                    .raycastTarget = false;
+            }
             UiKit.Click(bg, () => SetCareful(careful));
         }
 
@@ -341,8 +340,21 @@ namespace Games.UI.Screens
                 rightPos = new Vector2(left.x + SmithPortrait.RightDx, 0);
                 gridRect = SmithPortrait.UpgradeGrid(g.ContentW);
                 textRect = SmithPortrait.UpgradeText(g.ContentW);
+                if (_bothUpgrades)
+                {
+                    // Chữ "Chọn đồ" / "Chọn bùa" trên ô: màn dọc hai nút Thường / Cẩn thận nằm ngay trên Stack, hạ hàng ô cho chữ khỏi đè nút.
+                    float drop = Spec.Picker.LabelGap + Spec.Picker.LabelH;
+                    left.y += drop;
+                    arrowRect.y += drop;
+                    rightPos.y += drop;
+                    gridRect.yMin += drop;
+                }
             }
-            Image l = SmithSlot(stack, "Left", b.Main?.Item, left.x, left.y, size, b.Main != null ? () => SmithPlacedInfo(b.Main) : (Action)null);
+            // Ô trống có dấu "+" và chữ "Chọn đồ" (Chuyển hoá: "Đồ nguồn") ở trên, chạm mở bảng chọn trang bị (đồ đang mặc rồi đồ trong túi).
+            bool transmute = b.Mode == SmithMode.Transmute;
+            Action leftTap = b.Main != null ? () => SmithPlacedInfo(b.Main) : (Action)(() => OpenPicker(transmute ? SmithPick.Source : SmithPick.Gear));
+            Image l = TopSlot(stack, "Left", b.Main?.Item, left.x, left.y, size, transmute ? SmithSpec.Picker.SourceLabel : SmithSpec.Picker.GearLabel, leftTap);
+            if (b.UsesPickers) CharmSlot(stack, gridRect.width - size, left.y, size);
             if (b.Main != null) SmithFlash(l.rectTransform, true, size);
             if (b.Main != null && b.IsUpgrade) SmithFxView.Attach(stack, l.rectTransform, size, _fx.Shot, _fx.Start);
             if (b.HasRightSlot)
@@ -350,15 +362,21 @@ namespace Games.UI.Screens
                 Image arrow = UiKit.Img(stack, "Arrow", Spec.Upgrade.ArrowSheet, arrowRect);
                 if (arrow.sprite != null) arrow.gameObject.AddComponent<SmithArrow>().Frames = UiKit.Strip(arrow.sprite);
                 ItemStack right = b.RightItem;
-                Action tap = right == null ? (Action)null
-                    : b.Mode == SmithMode.Transmute ? () => SmithPlacedInfo(b.Target) : (Action)(() => SmithInfo(right, null));
-                Image r = SmithSlot(stack, "Right", right, rightPos.x, rightPos.y, size, tap);
+                // Chuyển hoá: ô phải là đồ đích (+0), trống thì "+" mở bảng trang bị; cửa sổ khác: ô phải là món sau khi làm.
+                Action tap = transmute ? (b.Target != null ? () => SmithPlacedInfo(b.Target) : (Action)(() => OpenPicker(SmithPick.Target)))
+                    : right == null ? (Action)null : () => SmithInfo(right, null);
+                Image r = transmute ? TopSlot(stack, "Right", right, rightPos.x, rightPos.y, size, SmithSpec.Picker.TargetLabel, tap)
+                    : SmithSlot(stack, "Right", right, rightPos.x, rightPos.y, size, tap);
                 if (right != null) SmithFlash(r.rectTransform, false, size);
             }
             SmithGrid(stack, gridRect, b.GridSize, g);
             // Tự chọn đá (chủ game 29/12): chỉ khi server làm (server cũ không biết gói này sẽ cắt kết nối).
             bool auto = b.IsUpgrade && _smithService != null && _smithService.CanAutoStones;
-            Image panel = SmithText(stack, textRect, g, auto ? Spec.Batch.ButtonH + Spec.Batch.Inset : 0);
+            // Ngang: chữ trên nút. Dọc: ô chữ thấp (130), chừa dải dưới cho nút thì chỉ còn 3 dòng (mất dòng "Tụt về +N" hay tỉ lệ sau lời
+            // kết quả), nên chữ cao hết ô, chừa bên phải cho nút.
+            Image panel = !auto ? SmithText(stack, textRect, g)
+                : g.Portrait ? SmithText(stack, textRect, g, right: Spec.Batch.ButtonW + Spec.Batch.Inset)
+                : SmithText(stack, textRect, g, Spec.Batch.ButtonH + Spec.Batch.Inset);
             if (auto)
             {
                 Button button = BatchButton(panel.rectTransform, BottomRight(textRect), SmithSpec.Auto.Button, AutoStonesPressed);
@@ -419,19 +437,30 @@ namespace Games.UI.Screens
             Image panel = Panel(stack, "Charms", r);
             float w = r.width - 2 * Spec.Charms.Inset, footY = r.height - Spec.Charms.Inset - Spec.Charms.FootH;
             List<SmithPlaced> rows = _smith.Grid;
-            if (rows.Count == 0)
-                UiKit.Txt(panel.transform, "Empty", SmithSpec.Window.CharmListEmpty, TextStyle.Body(Spec.TextPanel.Size, HudChrome.Ink, TextAnchor.MiddleCenter).Wrapped(),
-                    Spec.Charms.Inset, Spec.Charms.Inset, w, r.height - 2 * Spec.Charms.Inset);
-            else
-            {
-                RectTransform list = Scroll(panel.transform, "List", Spec.Charms.Inset, Spec.Charms.Inset, w, footY - Spec.Charms.Inset - Spec.Charms.Gap, out _);
-                for (int i = 0; i < rows.Count; i++) CharmRow(list, rows[i], i, w);
-                ContentHeight(list, Spec.Charms.RowStep * rows.Count - Spec.Charms.Gap);
-            }
+            // Dòng cuối: ô "+" mở bảng chọn bùa, tới khi đặt đủ số nhiều nhất.
+            bool more = rows.Count == 0 || _smith.GridUnits < _smith.Capacity(rows[0].Item.ItemId);
+            int lines = rows.Count + (more ? 1 : 0);
+            RectTransform list = Scroll(panel.transform, "List", Spec.Charms.Inset, Spec.Charms.Inset, w, footY - Spec.Charms.Inset - Spec.Charms.Gap, out _);
+            for (int i = 0; i < rows.Count; i++) CharmRow(list, rows[i], i, w);
+            if (more) CharmAddRow(list, rows.Count, w);
+            ContentHeight(list, Spec.Charms.RowStep * lines - Spec.Charms.Gap);
             if (!_smith.Empty)
                 UiKit.Txt(panel.transform, "Count", SmithSpec.Window.CharmCount(_smith.GridUnits, _smith.Capacity(rows[0].Item.ItemId)),
                     TextStyle.Body(Spec.Charms.CountFont, Color.black, TextAnchor.MiddleCenter), Spec.Charms.Inset, footY, w, Spec.Charms.FootH);
             SmithText(stack, g.Portrait ? SmithPortrait.UpgradeText(g.ContentW) : Spec.Fuse.Text, g);
+        }
+
+        /// <summary>Dòng "+" cuối danh sách Ghép bùa: ô trống có dấu "+" và lời "Chạm để chọn bùa"; chạm cả dòng mở bảng chọn.</summary>
+        void CharmAddRow(RectTransform list, int i, float w)
+        {
+            const float h = Spec.Charms.RowH;
+            Image card = Card(list, "Charm Add", HudCommonSpec.RowCard, 0, Spec.Charms.RowStep * i, w, h);
+            Image cell = SmithSlot(card.transform, "Icon", null, Spec.Charms.IconX, (h - Spec.Charms.Icon) / 2, Spec.Charms.Icon, null);
+            cell.raycastTarget = false;
+            PickerPlus(cell.transform, Spec.Charms.Icon);
+            UiKit.Txt(card.transform, "Name", SmithSpec.Picker.CharmAdd, TextStyle.Body(Spec.Charms.NameFont, Ink, TextAnchor.MiddleLeft), Spec.Charms.NameX, 0,
+                w - Spec.Charms.NameX, h).raycastTarget = false;
+            UiKit.Click(card, () => OpenPicker(SmithPick.Any));
         }
 
         void CharmRow(RectTransform list, SmithPlaced p, int i, float w)
@@ -474,10 +503,15 @@ namespace Games.UI.Screens
             return button;
         }
 
+        /// <summary>
+        /// Lưới món đã đặt, kiểu fieldset có chữ trên viền ("Chọn đá", "Chọn vật phẩm"); ô trống đầu tiên có dấu "+" mở bảng chọn của lưới
+        /// (<see cref="SmithBench.GridPick"/>). Nâng cấp (<see cref="SmithBench.UsesPickers"/>): chỉ đá, bùa ở ô riêng.
+        /// </summary>
         Image SmithGrid(RectTransform stack, Rect r, int cells, SmithGeo g)
         {
             Image panel = Panel(stack, "Grid", r);
-            List<SmithPlaced> grid = _smith.Grid;
+            bool pickers = _smith.UsesPickers;
+            List<SmithPlaced> grid = pickers ? _smith.Grid.FindAll(p => p.Role != SmithRole.Charm) : _smith.Grid;
             int n = Math.Max(cells, grid.Count);
             int cols = g.Portrait ? SmithPortrait.Columns(g.ContentW) : Spec.Cells.Columns;
             float left0 = g.Portrait ? SmithPortrait.CellLeft(n, g.ContentW) : Spec.Cells.Left;
@@ -485,17 +519,21 @@ namespace Games.UI.Screens
             {
                 float x = left0 + Spec.Cells.Step * (i % cols), y = Spec.Cells.Top + Spec.Cells.Step * (i / cols);
                 SmithPlaced p = i < grid.Count ? grid[i] : null;
-                SmithSlot(panel.transform, "Cell " + i, p?.Item, x, y, Spec.Cells.Size, p != null ? () => SmithPlacedInfo(p) : (Action)null);
+                bool plus = i == grid.Count;
+                Action tap = p != null ? () => SmithPlacedInfo(p) : plus ? () => OpenPicker(_smith.GridPick) : (Action)null;
+                Image cell = SmithSlot(panel.transform, "Cell " + i, p?.Item, x, y, Spec.Cells.Size, tap);
+                if (plus) PickerPlus(cell.transform, Spec.Cells.Size);
             }
+            if (n > 0) Fieldset(panel, r.size, pickers || _smith.IsFuse ? SmithSpec.Picker.StoneLabel : SmithSpec.Picker.ItemLabel);
             return panel;
         }
 
-        /// <summary>Bảng chữ bên phải; <paramref name="bottom"/> chừa chỗ dưới cùng cho nút (Luyện đá: "Ghép nhiều").</summary>
-        Image SmithText(RectTransform stack, Rect r, SmithGeo g, float bottom = 0)
+        /// <summary>Bảng chữ bên phải; <paramref name="bottom"/> chừa chỗ dưới cùng cho nút (Luyện đá: "Ghép nhiều"), <paramref name="right"/> chừa bên phải.</summary>
+        Image SmithText(RectTransform stack, Rect r, SmithGeo g, float bottom = 0, float right = 0)
         {
             Image panel = Panel(stack, "Text", r);
             Text t = UiKit.Txt(panel.transform, "Body", SmithRich(_smith.Text), TextStyle.Body(Spec.TextPanel.Size, Color.black, TextAnchor.UpperLeft).Wrapped(),
-                Spec.TextPanel.Inset, Spec.TextPanel.Top - Spec.TextPanel.Size, g.Portrait ? SmithPortrait.TextWidth(g.ContentW) : Spec.TextPanel.Width,
+                Spec.TextPanel.Inset, Spec.TextPanel.Top - Spec.TextPanel.Size, (g.Portrait ? SmithPortrait.TextWidth(g.ContentW) : Spec.TextPanel.Width) - right,
                 r.height - Spec.TextPanel.Top - bottom);
             t.verticalOverflow = VerticalWrapMode.Truncate;
             return panel;
@@ -542,109 +580,35 @@ namespace Games.UI.Screens
             return cell;
         }
 
-        /// <summary>
-        /// Tab Hành trang: chỉ các món cửa sổ đang mở nhận (<see cref="SmithBench.Accepts"/>, chủ game đặt 07/12; game gốc hiện cả túi
-        /// [Đo J1]), xếp liền theo thứ tự ô túi, ô trống lấp cho kín khung. Lọc theo món trong túi nên chồng đã đặt hết vẫn giữ chỗ (ô
-        /// trống), các ô khác không dời.
-        /// </summary>
-        void SmithBag(RectTransform stack, SmithGeo g)
-        {
-            HudState s = Hud.State;
-            FilteredBag(stack, g, s.Items.Bag, s.Items.BagOpen, _smith.Accepts, _smith.Shown, SmithBagInfo, SmithWornList());
-        }
-
         /// <summary>Server nhận cánh, cải trang đang mặc (<see cref="SmithMessages.FeatureWorn"/>); server cũ, Offline thì không.</summary>
         bool ServerTakesWorn => _smithService != null && _smithService.TakesWorn;
 
-        /// <summary>
-        /// Cánh, cải trang đang mặc mà cửa sổ nhận, hiện đầu tab Hành trang không phải cởi ra: mã ô <see cref="SmithWorn"/>.
-        /// Rỗng khi cửa sổ không nhận đồ đang mặc hay server cũ.
-        /// </summary>
-        List<(int slot, ItemStack item)> SmithWornList()
-        {
-            var worn = new List<(int, ItemStack)>();
-            if (!ServerTakesWorn || !_smith.TakesWorn) return worn;
-            ItemStack[] equipped = Hud.State.Items.Equipped;
-            foreach ((int code, int kind) in SmithWorn.Slots())
-                if (kind < equipped.Length && equipped[kind] is ItemStack it && _smith.Accepts(it)) worn.Add((code, it));
-            return worn;
-        }
-
-        /// <summary>
-        /// Tab Hành trang đã lọc, dùng chung cho Pháp sư và Chế tạo: các ô túi mở có món <paramref name="accepts"/> nhận, xếp liền theo
-        /// thứ tự ô túi, ô trống lấp kín khung; ô hiện <paramref name="shownAt"/> (chồng đã đặt hết thành ô trống giữ chỗ), chạm gọi
-        /// <paramref name="info"/> với số ô túi thật. <paramref name="worn"/>: món đang mặc (mã ô <see cref="SmithWorn"/>) đứng đầu, có icon
-        /// áo giáp ở góc dưới trái; đã đặt vào cửa sổ thì thành ô trống giữ chỗ như món túi.
-        /// </summary>
-        internal static void FilteredBag(RectTransform stack, SmithGeo g, IReadOnlyList<ItemStack> bag, int bagOpen, Func<ItemStack, bool> accepts,
-            Func<int, ItemStack, ItemStack> shownAt, Action<int> info, IReadOnlyList<(int slot, ItemStack item)> worn = null)
-        {
-            Panel(stack, "Bag", 0, 0, g.Stack.width, g.Stack.height);
-            float inner = g.Stack.width - 2 * Spec.Bag.Inset, visible = g.Stack.height - 2 * Spec.Bag.Inset;
-            RectTransform list = SlotScroll(stack, "BagScroll", Spec.Bag.Inset, Spec.Bag.Inset, inner, visible);
-            int open = Math.Min(Math.Max(0, bagOpen), bag.Count);
-            var slots = new List<int>();
-            var items = new List<ItemStack>();
-            if (worn != null)
-                foreach ((int slot, ItemStack item) in worn)
-                {
-                    slots.Add(slot);
-                    items.Add(item);
-                }
-            for (int i = 0; i < open; i++)
-                if (bag[i] != null && accepts(bag[i]))
-                {
-                    slots.Add(i);
-                    items.Add(bag[i]);
-                }
-            int cols = g.Portrait ? SmithPortrait.BagColumns(g.ContentW) : Spec.Bag.Columns;
-            int fill = Math.Max(1, Mathf.FloorToInt((visible - Spec.Bag.Top) / Spec.Bag.Step));
-            int rows = Math.Max((slots.Count + cols - 1) / cols, fill);
-            float x0 = (inner - (cols * Spec.Bag.Step - (Spec.Bag.Step - Spec.Bag.Size))) / 2;
-            for (int i = 0; i < rows * cols; i++)
-            {
-                float x = x0 + Spec.Bag.Step * (i % cols), y = Spec.Bag.Top + Spec.Bag.Step * (i / cols);
-                if (i >= slots.Count)
-                {
-                    SmithSlot(list, "Empty " + i, null, x, y, Spec.Bag.Size, null);
-                    continue;
-                }
-                int slot = slots[i];
-                ItemStack shown = shownAt(slot, items[i]);
-                bool isWorn = SmithWorn.IsWorn(slot);
-                Image cell = SmithSlot(list, (isWorn ? "Worn " : "Bag ") + slot, shown, x, y, Spec.Bag.Size, shown != null ? () => info(slot) : (Action)null);
-                if (isWorn && shown != null) WornMark(cell.transform);
-            }
-            ContentHeight(list, Mathf.Max(visible, Spec.Bag.Top + Spec.Bag.Step * rows));
-        }
+        /// <summary>Server nhận thêm vũ khí, áo, nón, giày, nhẫn, dây chuyền đang mặc (<see cref="SmithMessages.FeatureWornGear"/>).</summary>
+        bool ServerTakesWornGear => ServerTakesWorn && _smithService.TakesWornGear;
 
         /// <summary>Dấu đang mặc: icon áo giáp ở góc dưới trái ô (game gốc không có).</summary>
         static void WornMark(Transform cell) => UiKit.Img(cell, "Worn", Spec.Bag.WornMark, Spec.Bag.WornMarkRect);
 
-        /// <summary>Món ở ô <paramref name="slot"/>: ô túi, hay cánh, cải trang đang mặc (mã <see cref="SmithWorn"/>) khi server nhận.</summary>
+        /// <summary>Món ở ô <paramref name="slot"/>: ô túi, hay món đang mặc (mã <see cref="SmithWorn"/>) khi server nhận.</summary>
         ItemStack SmithBagItem(int slot)
         {
             HudState s = Hud.State;
-            if (SmithWorn.IsWorn(slot)) return ServerTakesWorn ? SmithWorn.At(slot, s.Items.Bag, s.Items.Equipped) : null;
+            if (SmithWorn.IsWorn(slot)) return ServerTakesWorn ? SmithWorn.At(slot, s.Items.Bag, s.Items.Equipped, ServerTakesWornGear) : null;
             return slot >= 0 && slot < s.Items.Bag.Count ? s.Items.Bag[slot] : null;
-        }
-
-        /// <summary>Chạm món ở Hành trang: bảng chi tiết với "Chọn" (+ "Chọn nhiều" cho đá) (<c>com.g.l.sqo</c>).</summary>
-        void SmithBagInfo(int slot)
-        {
-            ItemStack raw = SmithBagItem(slot), shown = _smith.Shown(slot, raw);
-            if (shown == null) return;
-            var buttons = new List<(string, Action)> { (SmithSpec.Pick, () => { Host.ClosePopupNamed(ItemInfoWindow.PopupName); SmithPut(slot, raw, 1); }) };
-            if (_smith.CanPickMany(slot, raw))
-                buttons.Add((SmithSpec.PickMany, () => { Host.ClosePopupNamed(ItemInfoWindow.PopupName); SmithAskQuantity(slot, raw); }));
-            SmithInfo(shown, buttons);
         }
 
         /// <summary>Chạm món trong cửa sổ: "Bỏ ra", thêm "Bắt đầu" khi có món ở ô trái (<c>com.g.l.sqq</c>).</summary>
         void SmithPlacedInfo(SmithPlaced p)
         {
             if (p == null) return;
-            var buttons = new List<(string, Action)> { (SmithSpec.TakeOut, () => { Host.ClosePopupNamed(ItemInfoWindow.PopupName); SmithTakeOut(p); }) };
+            var buttons = new List<(string, Action)>();
+            // Đổi món ở ô trang bị, ô đích, ô bảo thạch, ô bùa: mở lại bảng chọn của ô đó.
+            bool transmute = _smith.Mode == SmithMode.Transmute;
+            SmithPick? swap = ReferenceEquals(p, _smith.Main) && !_smith.IsGrid ? (transmute ? SmithPick.Source : SmithPick.Gear)
+                : ReferenceEquals(p, _smith.Target) ? (_smith.IsInlay ? SmithPick.Other : transmute ? SmithPick.Target : SmithPick.Gear)
+                : _smith.UsesPickers && p.Role == SmithRole.Charm ? SmithPick.Charm : (SmithPick?)null;
+            if (swap is SmithPick pick) buttons.Add((SmithSpec.Picker.Swap, () => OpenPicker(pick)));
+            buttons.Add((SmithSpec.TakeOut, () => { Host.ClosePopupNamed(ItemInfoWindow.PopupName); SmithTakeOut(p); }));
             if (_smith.Main != null)
             {
                 GemSeenPrice shown = _smith.SeenPrice;
@@ -1014,8 +978,8 @@ namespace Games.UI.Screens
             SmithFlashFx.Attach(slot, from, to, at, size);
         }
 
-        /// <summary>Hộp "Chọn nhiều" (<c>com.g.e.sqhz</c>): "Đặt X vào lưới", − số +, "Đặt" / "Hủy".</summary>
-        void SmithAskQuantity(int slot, ItemStack raw)
+        /// <summary>Hộp "Chọn nhiều" (<c>com.g.e.sqhz</c>): "Đặt X vào lưới", − số +, "Đặt" / "Hủy". <paramref name="fill"/>: số đầu là số lớn nhất đặt được.</summary>
+        void SmithAskQuantity(int slot, ItemStack raw, bool fill = false)
         {
             int max = Math.Max(1, _smith.MaxMore(slot, raw));
             ItemDef d = Items.Get(raw.ItemId);
@@ -1033,7 +997,7 @@ namespace Games.UI.Screens
             float fx = (w - Spec.Quantity.FieldW) / 2;
             InputField field = Field(fr, "Value", "", max.ToString().Length, fx, Spec.Quantity.FieldTop, Spec.Quantity.FieldW, Spec.Quantity.FieldH);
             field.contentType = InputField.ContentType.IntegerNumber;
-            field.text = _smith.IsCharmMerge ? max.ToString() : "1"; // Ghép bùa: đặt đủ số thì tỉ lệ cao nhất
+            field.text = _smith.IsCharmMerge || fill ? max.ToString() : "1"; // Ghép bùa: đặt đủ số thì tỉ lệ cao nhất; bảng chọn đá: lấp hết chỗ trống
             Button minus = Btn(fr, "-", true, fx - Spec.Quantity.Gap - Spec.Quantity.StepW, Spec.Quantity.FieldTop, Spec.Quantity.StepW, Spec.Quantity.FieldH, null);
             Button plus = Btn(fr, "+", true, fx + Spec.Quantity.FieldW + Spec.Quantity.Gap, Spec.Quantity.FieldTop, Spec.Quantity.StepW, Spec.Quantity.FieldH, null);
             void Sync()
@@ -1217,7 +1181,6 @@ namespace Games.UI.Screens
             _batch = new FuseBatch(_batchUnlocked, target, counts);
             _batchTotal = FuseBatch.Plan(counts, target).Steps;
             _smith.ClearAll(SmithSpec.Batch.Progress(0, _batchTotal));
-            _smithTab = 0;
             BatchNext();
             DrawSmith();
         }

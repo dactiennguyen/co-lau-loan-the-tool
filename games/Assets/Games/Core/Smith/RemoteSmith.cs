@@ -65,9 +65,15 @@ namespace Games.Core.Smith
 
         /// <summary>
         /// Server nhận cánh, cải trang đang mặc (cờ <see cref="SmithMessages.FeatureWorn"/>, mã ô <see cref="SmithWorn"/>). False (server cũ,
-        /// Offline): tab Hành trang chỉ hiện món trong túi.
+        /// Offline): bảng chọn chỉ hiện món trong túi.
         /// </summary>
         bool TakesWorn { get; }
+
+        /// <summary>
+        /// Server nhận thêm vũ khí, áo, nón, giày, nhẫn, dây chuyền đang mặc (cờ <see cref="SmithMessages.FeatureWornGear"/>). False: chỉ cánh,
+        /// cải trang (khi <see cref="TakesWorn"/>).
+        /// </summary>
+        bool TakesWornGear { get; }
     }
 
     /// <summary>
@@ -148,6 +154,8 @@ namespace Games.Core.Smith
         public bool CanAutoStones => Explicit && (_features & SmithMessages.FeatureAutoStones) != 0;
 
         public bool TakesWorn => Explicit && (_features & SmithMessages.FeatureWorn) != 0;
+
+        public bool TakesWornGear => TakesWorn && (_features & SmithMessages.FeatureWornGear) != 0;
 
         public bool AutoStones(int item, bool careful)
         {

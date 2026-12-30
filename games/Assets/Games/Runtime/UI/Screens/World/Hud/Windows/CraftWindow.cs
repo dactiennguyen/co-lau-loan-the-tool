@@ -16,7 +16,8 @@ namespace Games.UI.Screens
 {
     /// <summary>
     /// Cửa sổ Chế tạo trang bị / cánh / Băng Kiếm của Pháp sư: <c>com.g.e.sqad</c> (cửa sổ Luyện đá) mở bằng <c>s2c/99</c> với n = 2 / 5 ô
-    /// (captures/evidence-craft-0312/README.md). Tab Kết hợp: lưới nguyên liệu và chữ công thức; tab Hành trang: chọn cả chồng; nút Kết
+    /// (captures/evidence-craft-0312/README.md). Lưới nguyên liệu (ô trống đầu tiên có dấu "+" mở bảng chọn nguyên liệu, chọn cả chồng; không có
+    /// tab Hành trang) và chữ công thức; nút Kết
     /// hợp gửi Craft (<see cref="ICraftService"/>: server hay nguồn giả Offline), chế được thì hiện bảng chi tiết món vừa chế. Trạng thái ở
     /// <see cref="CraftBench"/>.
     /// Dùng chung khung, ô và tiền của Pháp sư (<see cref="SmithWindow.SmithLayout"/>, <c>using static</c>).
@@ -27,7 +28,8 @@ namespace Games.UI.Screens
 
         CraftBench _craft;
         ICraftService _craftService;
-        int _craftTab;
+        /// <summary>Bảng chọn nguyên liệu đang mở (<see cref="SmithWindow.PickerBoard"/>); null khi đóng.</summary>
+        GameObject _picker;
         RectTransform _craftRoot;
         UiLoading _craftBusy;
 
@@ -36,13 +38,12 @@ namespace Games.UI.Screens
         /// <summary>Cửa sổ Chế tạo đang mở (mock, test).</summary>
         internal CraftBench Bench => Current == CraftName ? _craft : null;
 
-        /// <summary>Mở cửa sổ rỗng ở tab đầu (như <c>sqad.a(S,S,I)</c> rồi <c>show</c>).</summary>
+        /// <summary>Mở cửa sổ rỗng (như <c>sqad.a(S,S,I)</c> rồi <c>show</c>).</summary>
         public void Open(CraftBench bench, ICraftService service)
         {
             RectTransform block = Begin(CraftName, false); // Begin đóng cửa sổ đang mở: OnHide của Chế tạo cũ đã gỡ nghe
             _craft = bench;
             _craftService = service;
-            _craftTab = 0;
             if (service != null)
             {
                 service.Crafted += OnCraftResult;
@@ -87,6 +88,7 @@ namespace Games.UI.Screens
 
         void DetachCraft()
         {
+            ClosePicker();
             if (_craftService != null)
             {
                 _craftService.Crafted -= OnCraftResult;
@@ -127,35 +129,26 @@ namespace Games.UI.Screens
             Image plate = UiKit.Nine(f, "TitlePlate", HudFrameSpec.Dialog.Plate, HudFrameSpec.Dialog.PlateSlice, (w - plateW) / 2, Spec.PlateTop, plateW, plateH);
             UiKit.Txt(plate.transform, "Title", b.Title, TextStyle.Heading(HudFrameSpec.Dialog.TitleSize, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline), 0, 0, plateW, plateH);
             UiKit.Click(UiKit.Img(f, "Close", HudFrameSpec.Dialog.Close, g.Close), Close);
-            Tab(f, SmithSpec.TabFuse, _craftTab == 0, g.Tab0, () => CraftTab(0));
-            Tab(f, SmithSpec.TabBag, _craftTab == 1, g.Tab1, () => CraftTab(1));
             RectTransform stack = UiKit.Node(f, "Stack", g.Stack);
-            if (_craftTab == 1)
-            {
-                CraftBag(stack, g);
-            }
-            else
-            {
-                int n = Math.Max(b.Slots, b.Grid.Count);
-                CraftGrid(stack, g);
-                Rect textRect = g.Portrait ? SmithPortrait.FuseText(n, g.ContentW) : Spec.Fuse.Text;
-                Image panel = Panel(stack, "Text", textRect);
-                Text t = UiKit.Txt(panel.transform, "Body", SmithRich(b.Text), TextStyle.Body(Spec.TextPanel.Size, Color.black, TextAnchor.UpperLeft).Wrapped(),
-                    Spec.TextPanel.Inset, Spec.TextPanel.Top - Spec.TextPanel.Size, g.Portrait ? SmithPortrait.TextWidth(g.ContentW) : Spec.TextPanel.Width,
-                    textRect.height - Spec.TextPanel.Top);
-                t.verticalOverflow = VerticalWrapMode.Truncate;
-                CraftStart(f, g);
-            }
+            int n = Math.Max(b.Slots, b.Grid.Count);
+            CraftGrid(stack, g);
+            Rect textRect = g.Portrait ? SmithPortrait.FuseText(n, g.ContentW) : Spec.Fuse.Text;
+            Image panel = Panel(stack, "Text", textRect);
+            Text t = UiKit.Txt(panel.transform, "Body", SmithRich(b.Text), TextStyle.Body(Spec.TextPanel.Size, Color.black, TextAnchor.UpperLeft).Wrapped(),
+                Spec.TextPanel.Inset, Spec.TextPanel.Top - Spec.TextPanel.Size, g.Portrait ? SmithPortrait.TextWidth(g.ContentW) : Spec.TextPanel.Width,
+                textRect.height - Spec.TextPanel.Top);
+            t.verticalOverflow = VerticalWrapMode.Truncate;
+            CraftStart(f, g);
             HudState s = Hud.State;
             SmithMoney(f, g, 0, HudCommonSpec.Xu, Spec.Money.XuIcon, s.Money.Xu);
             SmithMoney(f, g, 1, HudCommonSpec.Gold, Spec.Money.GoldIcon, s.Money.Kim);
-        }
-
-        void CraftTab(int tab)
-        {
-            Host.ClosePopupNamed(ItemInfoWindow.PopupName);
-            _craftTab = tab;
-            DrawCraft();
+            if (_picker != null)
+            {
+                // Túi vừa đổi: bảng đang mở vẽ lại với số mới, giữ chỗ đang cuộn.
+                Vector2 at = SmithWindow.PickerScroll(_picker);
+                OpenPicker();
+                if (_picker != null) SmithWindow.PickerScroll(_picker, at);
+            }
         }
 
         void CraftStart(RectTransform f, SmithGeo g)
@@ -172,12 +165,16 @@ namespace Games.UI.Screens
             button.interactable = _craft.StartLit;
         }
 
-        /// <summary>Lưới <c>sqj</c> n ô (căn giữa như <c>sqfs</c>), mỗi ô một chồng đã đặt.</summary>
+        /// <summary>
+        /// Lưới <c>sqj</c> n ô (căn giữa như <c>sqfs</c>), mỗi ô một chồng đã đặt; kiểu fieldset chữ "Chọn nguyên liệu", ô trống đầu tiên có dấu
+        /// "+" mở bảng chọn nguyên liệu.
+        /// </summary>
         void CraftGrid(RectTransform stack, SmithGeo g)
         {
             List<CraftPlaced> grid = _craft.Grid;
             int n = Math.Max(_craft.Slots, grid.Count);
-            Image panel = Panel(stack, "Grid", g.Portrait ? SmithPortrait.FuseGrid(n, g.ContentW) : Spec.Fuse.Grid);
+            Rect r = g.Portrait ? SmithPortrait.FuseGrid(n, g.ContentW) : Spec.Fuse.Grid;
+            Image panel = Panel(stack, "Grid", r);
             float left = g.Portrait ? SmithPortrait.CellLeft(n, g.ContentW) : HudCraftSpec.Cells.Left(n);
             int cols = g.Portrait ? SmithPortrait.Columns(g.ContentW) : HudCraftSpec.Cells.Columns;
             for (int i = 0; i < n; i++)
@@ -186,23 +183,45 @@ namespace Games.UI.Screens
                 float y = HudCraftSpec.Cells.Top + HudCraftSpec.Cells.Step * (i / cols);
                 CraftPlaced p = i < grid.Count ? grid[i] : null;
                 ItemStack it = p != null ? CraftBagItem(p.Slot) : null;
-                SmithSlot(panel.transform, "Cell " + i, it, x, y, HudCraftSpec.Cells.Size, it != null ? () => CraftPlacedInfo(p) : (Action)null);
+                bool plus = i == grid.Count;
+                Image cell = SmithSlot(panel.transform, "Cell " + i, it, x, y, HudCraftSpec.Cells.Size,
+                    it != null ? () => CraftPlacedInfo(p) : plus ? OpenPicker : (Action)null);
+                if (plus) PickerPlus(cell.transform, HudCraftSpec.Cells.Size);
             }
+            Fieldset(panel, r.size, SmithSpec.Picker.MaterialLabel);
         }
 
-        /// <summary>Tab Hành trang: chỉ nguyên liệu của cửa sổ (<see cref="CraftBench.Accepts"/>), xếp như tab Hành trang của Pháp sư.</summary>
-        void CraftBag(RectTransform stack, SmithGeo g)
+        /// <summary>Bảng chọn nguyên liệu: chồng trong túi cửa sổ nhận (<see cref="CraftBench.Accepts"/>), chưa đặt; chạm thì đặt cả chồng.</summary>
+        internal void OpenPicker()
         {
+            ClosePicker();
+            if (_craft == null) return;
+            Host.ClosePopupNamed(ItemInfoWindow.PopupName);
             HudState s = Hud.State;
-            FilteredBag(stack, g, s.Items.Bag, s.Items.BagOpen, _craft.Accepts, _craft.Shown, CraftBagInfo);
+            var slots = new List<int>();
+            var cells = new List<(string, ItemStack, bool)>();
+            for (int i = 0; i < Math.Min(Math.Max(0, s.Items.BagOpen), s.Items.Bag.Count); i++)
+            {
+                ItemStack raw = s.Items.Bag[i];
+                ItemStack shown = raw != null && _craft.Accepts(raw) ? _craft.Shown(i, raw) : null;
+                if (shown == null) continue;
+                slots.Add(i);
+                cells.Add(("Pick bag " + i, shown, false));
+            }
+            _picker = PickerBoard(CurrentRoot, SmithSpec.Picker.Title(SmithPick.Any), SmithSpec.Picker.Empty(SmithPick.Any), cells, at =>
+            {
+                ClosePicker();
+                CraftPut(slots[at], CraftBagItem(slots[at]));
+            }, ClosePicker);
         }
 
-        /// <summary>Chạm món ở Hành trang: bảng chi tiết với "Chọn" (<c>com.g.l.sqo</c> 20; "Chọn nhiều" chỉ cho đá).</summary>
-        void CraftBagInfo(int slot)
+        internal bool PickerOpen => _picker != null;
+
+        internal void ClosePicker()
         {
-            ItemStack raw = CraftBagItem(slot), shown = _craft.Shown(slot, raw);
-            if (shown == null) return;
-            Host.ItemInfo(shown, -1, -1, new List<(string, Action)> { (SmithSpec.Pick, () => { Host.ClosePopupNamed(ItemInfoWindow.PopupName); CraftPut(slot, raw); }) });
+            if (_picker == null) return;
+            DropPicker(_picker);
+            _picker = null;
         }
 
         /// <summary>Chạm chồng trong lưới: "Bỏ ra" (<c>com.g.l.sqq</c> 10; "Bắt đầu" chỉ khi có món ô trái, cửa sổ này không có).</summary>

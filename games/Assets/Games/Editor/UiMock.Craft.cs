@@ -65,7 +65,7 @@ namespace Games.EditorTools
                         if (name != "craft-bag") Put(jade);
                     }
                     if (name is "craft-result" or "craft-again") Call(craftWindow, "CraftBegin");
-                    if (name == "craft-bag") Call(craftWindow, "CraftTab", 1);
+                    if (name == "craft-bag") Call(craftWindow, "OpenPicker");
                     break;
             }
             await Task.Delay(200);
