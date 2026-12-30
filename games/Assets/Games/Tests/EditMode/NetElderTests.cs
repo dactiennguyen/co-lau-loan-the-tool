@@ -15,10 +15,10 @@ using NUnit.Framework;
 namespace Games.Tests
 {
     /// <summary>
-    /// Hương Lão Trần Bá trên game server thật (bước 6; game-server/docs/rules/activity.md, npc-menu.md): Đổi Kim, Nhiệm vụ hàng
+    /// Già Làng Trần Bá trên game server thật (bước 6; game-server/docs/rules/activity.md, npc-menu.md): Đổi Kim, Nhiệm vụ hàng
     /// ngày và Điểm năng động là menu con server gửi bằng NpcSay qua TalkNpc / NpcChoose như mọi menu NPC; Mã quà tặng là
     /// GiftCodeOpen rồi NpcClose, nhiệm vụ vừa nhận đến bằng DailyQuest. Cần cổng quản trị
-    /// (<c>GAME_ADMIN_URI</c>, <c>GAME_ADMIN_USER</c>, <c>GAME_ADMIN_PASSWORD</c>) để đặt nhân vật mới cấp 31 cạnh Hương Lão
+    /// (<c>GAME_ADMIN_URI</c>, <c>GAME_ADMIN_USER</c>, <c>GAME_ADMIN_PASSWORD</c>) để đặt nhân vật mới cấp 31 cạnh Già Làng
     /// (M1, 336, 576) với 100 Kim; thiếu thì bỏ qua.
     /// </summary>
     public class NetElderTests
@@ -75,12 +75,13 @@ namespace Games.Tests
                 NetKit.Until(net, () => ch.Info != null, "CharacterInfo sau EnterGame");
                 notices.Clear();
 
-                // Menu gốc, rồi Đổi Kim: menu con trong cùng hộp thoại.
+                // Menu gốc (việc mỗi ngày đứng trước, chủ game 29/12: mã dòng 0 Nhiệm vụ hàng ngày, 1 Điểm năng động, 2 Đổi Kim,
+                // 3 Mã quà tặng), rồi Đổi Kim: menu con trong cùng hộp thoại.
                 Assert.IsTrue(world.TalkNpc(102));
                 NetKit.Until(net, () => says.Count == 1 || notices.Count > 0, "NpcSay menu gốc");
                 Assert.AreEqual(1, says.Count, notices.Count > 0 ? notices[0] : "");
-                CollectionAssert.AreEqual(new[] { "Mã quà tặng", "Đổi Kim", "Nhiệm vụ hàng ngày", "Điểm năng động" }, Labels(says[0].rows));
-                Assert.IsTrue(world.ChooseNpc(102, 1));
+                CollectionAssert.AreEqual(new[] { "Nhiệm vụ hàng ngày", "Điểm năng động", "Đổi Kim", "Mã quà tặng" }, Labels(says[0].rows));
+                Assert.IsTrue(world.ChooseNpc(102, 2));
                 NetKit.Until(net, () => says.Count == 2 || notices.Count > 0, "NpcSay Đổi Kim");
                 Assert.AreEqual(2, says.Count, notices.Count > 0 ? notices[0] : "");
                 Assert.AreEqual("Con muốn đổi gì.", says[1].text);
@@ -95,7 +96,7 @@ namespace Games.Tests
                 // Điểm năng động: lời theo tuần; nút đổi vật phẩm từ mã dòng 0, rồi Cách tính điểm, Đóng (không còn Đổi Xu).
                 Assert.IsTrue(world.TalkNpc(102));
                 NetKit.Until(net, () => says.Count == 3, "NpcSay menu gốc lần hai");
-                Assert.IsTrue(world.ChooseNpc(102, 3));
+                Assert.IsTrue(world.ChooseNpc(102, 1));
                 NetKit.Until(net, () => says.Count == 4 || notices.Count > 1, "NpcSay Điểm năng động");
                 Assert.AreEqual(4, says.Count, notices.Count > 1 ? notices[1] : "");
                 // world.toml có [[activity.items]] (Đá cấp 5): thêm dòng điểm còn để đổi và một nút đổi vật phẩm mỗi món.
@@ -113,13 +114,13 @@ namespace Games.Tests
                 // Mã quà tặng: GiftCodeOpen (như s2c/1224) rồi NpcClose.
                 Assert.IsTrue(world.TalkNpc(102));
                 NetKit.Until(net, () => says.Count == 5, "NpcSay menu gốc lần ba");
-                Assert.IsTrue(world.ChooseNpc(102, 0));
+                Assert.IsTrue(world.ChooseNpc(102, 3));
                 NetKit.Until(net, () => giftOpened == 1 && closed == 1, "GiftCodeOpen và NpcClose");
 
                 // Nhiệm vụ hàng ngày: menu con trong cùng hộp thoại, Nhận thì Notice và DailyQuest.
                 Assert.IsTrue(world.TalkNpc(102));
                 NetKit.Until(net, () => says.Count == 6, "NpcSay menu gốc lần bốn");
-                Assert.IsTrue(world.ChooseNpc(102, 2));
+                Assert.IsTrue(world.ChooseNpc(102, 0));
                 NetKit.Until(net, () => says.Count == 7 || notices.Count > 2, "NpcSay Nhiệm vụ hàng ngày");
                 Assert.AreEqual(7, says.Count, notices.Count > 2 ? notices[2] : "");
                 Assert.AreEqual("Hôm nay con đã nhận 0/3 nhiệm vụ hàng ngày.", says[6].text);
