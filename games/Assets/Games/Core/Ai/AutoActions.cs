@@ -43,6 +43,8 @@ namespace Games.Core.Ai
         /// <summary>"Tăng N lực tấn công / lực phòng thủ / né tránh … trong T lượt".</summary>
         public BuffStat Buff = BuffStat.None;
         public int BuffAmount, BuffTurns;
+        /// <summary>"Tăng N% …": <see cref="BuffAmount"/> là % chỉ số gốc, không phải số cộng thẳng.</summary>
+        public bool BuffPercent;
         /// <summary>"Triệt tiêu N% năng lượng của kẻ thù": phần nội lực của quái bị lấy.</summary>
         public double Sap;
         /// <summary>"Biến từ a đến b quân cờ thành kiếm lửa".</summary>
@@ -150,7 +152,7 @@ namespace Games.Core.Ai
             for (int i = 0; i < BuffRx.Length; i++)
                 if ((m = BuffRx[i].Match(d)).Success)
                 {
-                    e.Buff = BuffTexts[i].stat; e.BuffAmount = N(m.Groups[1]); e.BuffTurns = N(m.Groups[2]);
+                    e.Buff = BuffTexts[i].stat; e.BuffAmount = N(m.Groups[1]); e.BuffPercent = m.Groups[2].Length > 0; e.BuffTurns = N(m.Groups[3]);
                     e.Kind = SkillKind.Buff;
                 }
             if ((m = SapRx.Match(d)).Success) { e.Sap = N(m.Groups[1]) / 100.0; e.Kind = SkillKind.Sap; }
@@ -375,7 +377,7 @@ namespace Games.Core.Ai
                 // Nội lực của chưởng phụ trợ lấy từ phần đang để dành cho chưởng đánh (ManaPlan): luôn tính đủ giá, kể cả khi chưởng khác
                 // được miễn (trận tính giờ, còn bình nội lực), không thì nó cứ ăn mất và chưởng đánh không bao giờ đủ.
                 charge = e.Cost * perMana;
-                double turns = (double)e.BuffTurns / moving, swordsOff = e.BuffAmount / 3.0, v = 0;
+                double turns = (double)e.BuffTurns / moving, swordsOff = (e.BuffPercent ? e.BuffAmount * AutoAiSpec.PercentBuffPoints : e.BuffAmount) / 3.0, v = 0;
                 if (e.Buff == BuffStat.Attack) v = swordsOff * AiActions.OwnSwords * turns * (full ? AutoAiSpec.FullFactor : 1);
                 else if (e.Buff == BuffStat.Defense) v = swordsOff * AiActions.MobSwords * turns;
                 // Triệt tiêu X% là trừ X% nội lực TỐI ĐA (không dưới 0): game gốc cấp 1 trừ đúng 23 ở cả 32 lần, server làm theo

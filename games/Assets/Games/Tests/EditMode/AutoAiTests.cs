@@ -1059,6 +1059,17 @@ namespace Games.Tests
         }
 
         [Test]
+        public void A_percent_buff_is_read_as_a_share_of_the_base_stat()
+        {
+            // Kim Cang Hộ Thể từ 30/12 (game-server/docs/rules/battle.md#hiệu-ứng-nhiều-lượt): "Tăng 25% lực phòng thủ…".
+            SkillEffect top = AutoActions.Effect(Tree, 2001, 20), low = AutoActions.Effect(Tree, 2001, 1);
+            Assert.AreEqual((BuffStat.Defense, 25, true, 6), (top.Buff, top.BuffAmount, top.BuffPercent, top.BuffTurns));
+            Assert.AreEqual((5, true), (low.BuffAmount, low.BuffPercent));
+            SkillEffect flat = AutoActions.Parse(1002, 1, "Tăng 7 lực tấn công trong 3 lượt.", 50);
+            Assert.AreEqual((BuffStat.Attack, 7, false, 3), (flat.Buff, flat.BuffAmount, flat.BuffPercent, flat.BuffTurns));
+        }
+
+        [Test]
         public void A_buff_is_remembered_once_a_turn_even_without_an_own_unit_row()
         {
             // Kim Cang Hộ Thể (2001) cấp 1: tăng P.Thủ trong N nước, máy chủ đếm nước của cả hai bên.

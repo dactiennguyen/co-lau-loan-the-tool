@@ -75,6 +75,12 @@ namespace Games.Core.Ai
         public const int TimedPotionPct = 70;
         /// <summary>Số bên đi viên ở trận theo lượt: giữa hai lượt của mình qua bấy nhiêu nước (trận tính giờ chỉ mình đi).</summary>
         public const int SidesMoving = 2;
+
+        /// <summary>
+        /// Tăng chỉ số theo % (<see cref="SkillEffect.BuffPercent"/>): auto không biết chỉ số gốc của mình nên coi 1% bằng chừng này điểm,
+        /// để Kim Cang Hộ Thể cấp 20 (25%) được chấm như bảng cộng thẳng cũ (+167). Chủ game 30/12.
+        /// </summary>
+        public const double PercentBuffPoints = 167.0 / 25;
         /// <summary>Mỗi lượt để dành sau nước kế đáng bao nhiêu thanh kiếm.</summary>
         public const double BankedTurnSwords = 2;
         /// <summary>Đầy thanh sức mạnh đáng 3 kiếm (move_value: min(100 − s2, đào) / 100 × 3 × kiếm).</summary>

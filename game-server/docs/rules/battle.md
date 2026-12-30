@@ -368,6 +368,11 @@ Cả 27 kỹ năng đều dùng được trong trận, người chơi lẫn quá
   tăng Né tránh của người dùng `amount` trong `turns` nước. Đại Lực Công còn luôn được đi tiếp (`keep_turn = 100`).
   Chỉ số tăng được cộng thẳng vào chỉ số trong công thức đòn, hụt. Game gốc: Tấn công 564 đánh 3 kiếm 461, sau Đại Lực
   Công cấp 1 (+7) là 467 = 461 × 571 / 564.
+- **Tăng theo %** (`buff.percent = true`, chỉ Tấn công và P.Thủ): `amount` là % chỉ số gốc của người dùng lúc dùng kỹ năng
+  (chưa tính hiệu ứng nào), làm tròn xuống; mô tả viết "Tăng N% …". Kim Cang Hộ Thể trong `data/world.toml` dùng kiểu này từ
+  30/12 [chủ game đặt]: 5% ở cấp 1, mỗi cấp +1%, cấp 11 nhảy 2%, 25% ở cấp 20 (game gốc cộng thẳng 10 → 167, yếu dần khi
+  P.Thủ lên cao). Auto của app chấm 1% bằng 167/25 điểm (`AutoAiSpec.PercentBuffPoints`). App 1.0.11 trở về trước vẫn
+  hiện mô tả cũ "Tăng 10 … 167 lực phòng thủ" trong bảng kỹ năng có sẵn (`Resources/SkillTree.txt`) tới bản app sau.
 - **Giảm P.Thủ** (`weaken`, Chấn Lôi Ma Công 2004): sau phần sát thương, `chance`% làm đối phương giảm `amount` P.Thủ
   (không dưới 0) trong `turns` nước.
 - **Đếm nước:** hiệu ứng có tác dụng ở `turns` nước ngay sau nước dùng kỹ năng, đếm **mọi nước của cả hai bên**, cả
