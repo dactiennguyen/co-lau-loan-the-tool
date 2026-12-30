@@ -1,4 +1,4 @@
-"""Gắn quái mới của M16 Thiên Môn, M17 Mẫu Sơn, M30 Tuyết Lĩnh, M31 Hỏa Diệm Sơn và Luyện Ngục 5, 6 (M22, M23) vào game
+"""Gắn quái mới của M16 Thiên Môn, M17 Mẫu Sơn, M30 Tuyết Lĩnh, M31 Hỏa Diệm Sơn, M33 Vạn Độc Trạch và Luyện Ngục 5, 6 (M22, M23) vào game
 (docs/remake/mob-art.md mục 5).
 
 Ba việc, chạy lại bao nhiêu lần cũng ra cùng kết quả:
@@ -10,7 +10,8 @@ Ba việc, chạy lại bao nhiêu lần cũng ra cùng kết quả:
      đủ tấm mới: màn đánh (FighterView) và map đều tìm hình quái ở đó, thiếu là quái không hiện (06/12 đã quên bước này).
   3. game-server/data/world.toml: [[mob]] và [[spawn]] (x = cột·32, y = (hàng + 1)·32 của ô sinh, hồi 15 s) giữa hai
      dòng đánh dấu, mỗi khối trong BLOCKS một cặp (M16/M17: quái từ 288, ô sinh từ 628; M30: quái từ 313, ô sinh từ 697;
-     M31: quái từ 323, ô sinh từ 731; M22/M23: quái từ 331, ô sinh từ 761); chạy lại thì thay khối cũ.
+     M31: quái từ 323, ô sinh từ 731; M22/M23: quái từ 331, ô sinh từ 761; M33: quái từ 339, ô sinh từ 793); chạy lại thì
+     thay khối cũ.
 Con trong PENDING chưa có đủ 4 tệp out/ thì bỏ qua cả ba việc (không làn, không ảnh, không [[mob]]/[[spawn]]) nhưng vẫn giữ
 mã quái và mã ô sinh của nó; dựng xong out/ chạy lại đúng lệnh --write là con đó vào game, các mã khác không đổi.
 
@@ -91,6 +92,18 @@ WIRE = {
         # canh Hỏa Môn: 3 con trên đỉnh (mặt đất hàng 5, cột 50–73), boss Hắc Viêm Ma đứng trên làn giữa
         ('hoa_mon_ve', 102330, 'Hỏa Môn Vệ', 227, FIRE, 'to', 3),
     ],
+    # M33 Vạn Độc Trạch (30/12): id quái 339–345 theo thứ tự này (nhiệm vụ 98–104 trỏ vào), cấp như M31 dời lên 20 (232–247,
+    # boss Vạn Độc Xà Vương 346 cấp 248 viết tay); 337, 338 là tỷ thí của chuỗi Hỏa Diệm Sơn. Hình design/mob-art/ai/m33.py.
+    33: [
+        ('doc_thiem', 102440, 'Độc Thiềm', 232, WATER, 'nhanh', 2),
+        ('truc_diep_thanh', 102450, 'Xích Hoàn Xà', 234, FIRE, 'vua', 2),
+        ('ngac_dam', 102460, 'Ngạc Đầm Lầy', 236, WATER, 'trau', 2),
+        ('nam_doc_yeu', 102470, 'Nấm Độc Yêu', 239, THUNDER, 'trau', 2),
+        ('doc_phong', 102480, 'Độc Phong', 241, THUNDER, 'nhanh', 2),
+        ('co_doc_su', 102490, 'Cổ Độc Sư', 244, FIRE, 'vua', 2),
+        # canh Độc Môn: 3 con trên đỉnh (mặt đất hàng 5, cột 60–86), boss đứng trên làn giữa
+        ('ne_thuy_quai', 102500, 'Nê Thủy Quái', 247, WATER, 'to', 3),
+    ],
     # Luyện Ngục 5 Huyết Ngục, 6 U Minh (12/12): 16 con mỗi tầng như Luyện Ngục 1 (5 + 5 + 6 con tướng), id quái 331–336.
     # Map dọc 30 × 47 ô: cấp thấp ở trên (chỗ vào: tượng cổng góc trên trái), tướng ở dưới đáy như Ngưu Ma Thống Lĩnh M21.
     22: [
@@ -106,7 +119,8 @@ WIRE = {
 }
 # Thư mục con có thể chưa có khung (vd. Codex hết lượt): thêm tên vào đây để gắn các con còn lại trước, giữ chỗ mã của nó
 PENDING = set()
-GUARD = {16: ('thach_su', 5, 120, 143), 30: ('han_binh', 4, 97, 123), 31: ('hoa_mon_ve', 4, 51, 74)}   # con canh: hàng làn, cột trái, cột phải (không gồm)
+GUARD = {16: ('thach_su', 5, 120, 143), 30: ('han_binh', 4, 97, 123), 31: ('hoa_mon_ve', 4, 51, 74),
+         33: ('ne_thuy_quai', 4, 60, 87)}   # con canh: hàng làn, cột trái, cột phải (không gồm)
 LEFT = 8                                  # chừa mép trái: biển Bản đồ (x 32) và chỗ vào map
 LEFT_AT = {22: 0, 23: 0}                  # Luyện Ngục: không có biển ở mép trái; chỗ vào là bục tượng (AVOID)
 ROWWISE = {22, 23}                        # map dọc: xếp cấp từ trên xuống (chỗ vào ở trên) thay vì trái sang phải
@@ -119,11 +133,22 @@ AVOID = {22: {(r, c) for r in range(7) for c in range(8)}, 23: {(r, c) for r in 
          # mặt 25 cột 3–9, thợ rèn mặt 22 cột 19–23, Hỏa Động mặt 21 cột 60–63, trại luyện võ mặt 21 cột 134–142, cộng
          # NPC thật 184–188 ± 2 cột như M30: 184 cột 5, 185 cột 22, 186 cột 62, 188 cột 139, 187 cột 141
          31: ({(r, c) for r, c0, c1 in [(24, 3, 9), (21, 19, 23), (20, 60, 63), (20, 134, 142)] for c in range(c0, c1 + 1)}
-              | {(r, c) for r, c0 in [(24, 5), (21, 22), (20, 62), (20, 139), (20, 141)] for c in range(c0 - 2, c0 + 3)})}
+              | {(r, c) for r, c0 in [(24, 5), (21, 22), (20, 62), (20, 139), (20, 141)] for c in range(c0 - 2, c0 + 3)}),
+         # M33 (design/map-art/ai/m33/README.md): cổng + Nhà Sàn mặt 24 cột 0–9, thầy thuốc mặt 21 cột 18–24, miếu Xà Thần mặt
+         # 22 cột 77–90, trại tỷ thí mặt 24 cột 134–149
+         33: {(r, c) for r, c0, c1 in [(23, 0, 9), (20, 18, 24), (21, 77, 90), (23, 134, 149)] for c in range(c0, c1 + 1)}}
 # Mặt đất riêng của từng loại (hàng làn, cột đầu, cột cuối + 1[, ô cách]); có thì chỉ chia đúng đoạn đó thành `số con` làn
 # đều nhau cách 2 ô (hay `ô cách`), không chọn đoạn trên cả map như M16/M17/M30. Hỏa Hồ, Hỏa Nha còn 11 cột sau khi chừa
 # NPC 185, 186 ± 2 cột nên 2 làn cách 1 ô. Hắc Diệm Binh đứng ở cột 99–109: từ cột 110 có đảo đè sát đầu (21/12).
-ZONES = {31: {'hoa_ho': (21, 25, 36, 1), 'nham_thach': (24, 39, 56), 'hoa_nha': (20, 65, 76, 1),
+ZONES = {33: {
+    # M33: mặt đất liền chỉ 5 dải cho 6 loại (dải 22 là miếu, dải 24 cuối là trại tỷ thí): Độc Thiềm một làn trước Dược Lư (cột
+    # 25–33, sau chỗ thầy thuốc) và một làn trên đảo hàng 7 gần chỗ vào; dải 21 cột 117–130 có đảo hàng 20 đè lên cột 117–122
+    # nên Độc Phong một làn dưới (cột 121–130), một làn trên đảo đó; Cổ Độc Sư hai làn trên đảo (hàng 13 cột 77–84 trên miếu,
+    # hàng 7 cột 89–97). Danh sách = mỗi bộ một làn.
+    'doc_thiem': [(20, 25, 34), (6, 12, 19)], 'truc_diep_thanh': (23, 37, 54), 'ngac_dam': (25, 56, 73),
+    'nam_doc_yeu': (24, 96, 113), 'doc_phong': [(20, 121, 131), (19, 115, 121)],
+    'co_doc_su': [(12, 77, 85), (6, 89, 98)]},
+         31: {'hoa_ho': (21, 25, 36, 1), 'nham_thach': (24, 39, 56), 'hoa_nha': (20, 65, 76, 1),
               'xich_diem_xa': (23, 79, 95), 'hac_diem_binh': (19, 99, 110, 1), 'dung_nham_te': (22, 118, 132)}}
 # Mỗi khối: các map, id quái và id ô sinh đầu tiên, hai dòng đánh dấu trong world.toml, chỗ chèn lần đầu
 BLOCKS = [
@@ -134,6 +159,10 @@ BLOCKS = [
     # M31: sau boss Hàn Băng Long (322, spawn 730, map_boss), trước cổng M17 ↔ M30; boss Hắc Viêm Ma 330 viết tay sau khối
     ([31], 323, 731, '# --- Quái M31 vẽ mới (design/mob-art/wire.py) ---', '# --- hết quái M31 ---',
      '\n# Cổng (mã = mã biển gốc × 100 + bản đồ; mới 1027 → Tuyết Lĩnh)'),
+    # M33: sau Luyện Ngục 5, 6 (quái 331–336, ô sinh 761–792) và tỷ thí 337, 338 của chuỗi Hỏa Diệm Sơn; khối đặt trước khối
+    # M33 viết tay (bản đồ, NPC, cổng). Boss Vạn Độc Xà Vương 346 viết tay sau khối.
+    ([33], 339, 793, '# --- Quái M33 vẽ mới (design/mob-art/wire.py) ---', '# --- hết quái M33 ---',
+     '\n# M33 Vạn Độc Trạch (cấp 230'),
     ([22, 23], 331, 761, '# --- Quái Luyện Ngục 5, 6 vẽ mới (design/mob-art/wire.py) ---', '# --- hết quái Luyện Ngục 5, 6 ---',
      '\n# Cổng (mã = mã biển gốc × 100 + bản đồ; mới 1027 → Tuyết Lĩnh)'),
 ]
@@ -221,7 +250,15 @@ def lanes(mid, types, rows, cols):
         for p in rest:
             if not ready(p[0], p[1]):                        # chờ khung: để trống mặt đất của nó
                 continue
-            r, z0, z1, *gap = ZONES[mid][p[0]]
+            z = ZONES[mid][p[0]]
+            if isinstance(z, list):                          # mỗi bộ một làn (M33)
+                assert len(z) == p[6], (p[0], z)
+                for r, a, e in z:
+                    assert e - a >= 5, (p[0], r, a, e)               # làn hẹp như nhánh chia đều
+                    assert all(stand(types, cols, r, c) and (r, c) not in AVOID.get(mid, ()) for c in range(a, e)), (p[0], r, a, e)
+                    placed.append(((r, a, e), p[0]))
+                continue
+            r, z0, z1, *gap = z
             gap = gap[0] if gap else 2
             count = p[6]
             n = (z1 - z0 - gap * (count - 1)) // count
@@ -292,6 +329,12 @@ def stats(level, kind):
     return round((4400 + 14 * d) * hm), round((850 + 6 * d) * am), round(75 + d / 4) + dp
 
 
+# Chính xác / né của quái từ cấp 150 theo dải 10 cấp (số production của chủ game trên quái M16–M31, tỷ thí, boss: 221–228 là
+# 2978 / 1261, mỗi dải +135 / +57). Khối M16–M31, Luyện Ngục 5, 6 chưa ghi từ đây (số nằm tay trong world.toml, có dải lệch như
+# 201–208 né 957): chỉ M33 lấy bảng này; quái thiếu hai dòng thì server lấy mặc định 250 / −250.
+HIT_BANDS = {33: {23: (3113, 1318), 24: (3248, 1375)}}       # (cấp − 1) // 10 → (accuracy, evasion)
+
+
 def toml(all_placed, mob_id, spawn_id, begin, end):
     mobs, spawns = [begin], []
     for mid, placed in all_placed.items():
@@ -307,7 +350,11 @@ def toml(all_placed, mob_id, spawn_id, begin, end):
                     else f'chỉ số nội suy theo cấp, kiểu "{kind}"')
             mobs += [f'# M{mid}, design/mob-art/ai/{key}; {note}', '[[mob]]',
                      f'id = {mob_id}', f'name = "{name}"', f'level = {level}', f'element = {element}', f'sprite = {n}',
-                     f'hp = {hp}', f'attack = {atk}', f'defense = {df}', '']
+                     f'hp = {hp}', f'attack = {atk}', f'defense = {df}']
+            band = HIT_BANDS.get(mid, {}).get((level - 1) // 10)
+            if band:
+                mobs += [f'accuracy = {band[0]}', f'evasion = {band[1]}']
+            mobs.append('')
             for s, k in placed:
                 if k != key:
                     continue

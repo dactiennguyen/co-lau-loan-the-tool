@@ -19281,6 +19281,13 @@ spawn = 760
 spots = [[2016, 160]]
 zones = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
 
+[[map_boss]]
+count = 0
+enabled = true
+spawn = 820
+spots = [[2336, 160]]
+zones = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+
 # Số của bản production cuối (23/12/2026), Xu khóa đã gộp vào Xu; in bằng "Xuất TOML" (tuning::toml_of).
 [[world_boss]]
 daily = "21:00"
@@ -21457,7 +21464,7 @@ respawn_secs = 15
 
 # --- hết quái M31 ---
 
-# Boss M31 Hỏa Diệm Sơn (chưa có nhiệm vụ): khí đen cuối cùng của Thiên Ấn trốn vào lòng núi lửa. Tính như Hàn Băng Long
+# Boss M31 Hỏa Diệm Sơn, nhiệm vụ 96: sợi khí đen còn sót của Thiên Ấn trốn vào lòng núi lửa. Tính như Hàn Băng Long
 # (322): Vệ Xích Hóa Ma (310) nhân theo cấp, máu × 5492/4960 (quái thường cấp 228/190, làm tròn chục nghìn), thủ cùng tỉ
 # lệ, đánh ×2,37 quái thường cùng cấp. Hình riêng design/mob-art/ai/hac_viem_ma.
 [[mob]]
@@ -21922,8 +21929,237 @@ x = 32
 y = 784
 kind = "world_map"
 
-# M33 Vạn Độc Trạch (cấp 230, tên tạm): đầm lầy độc + rừng tre, lưới 30 × 150 ô (design/map-art/layout_m33.py, seed 463),
-# tileset 24, nền 10067 / 10068. Mới nối bản đồ + cổng; chưa có quái, NPC, nhiệm vụ.
+# --- Quái M33 vẽ mới (design/mob-art/wire.py) ---
+# M33, design/mob-art/ai/doc_thiem; chỉ số nội suy theo cấp, kiểu "nhanh"
+[[mob]]
+id = 339
+name = "Độc Thiềm"
+level = 232
+element = 4
+sprite = 102440
+hp = 4716
+attack = 1678
+defense = 96
+accuracy = 3113
+evasion = 1318
+
+# M33, design/mob-art/ai/truc_diep_thanh; chỉ số nội suy theo cấp, kiểu "vua"
+[[mob]]
+id = 340
+name = "Xích Hoàn Xà"
+level = 234
+element = 1
+sprite = 102450
+hp = 5576
+attack = 1354
+defense = 96
+accuracy = 3113
+evasion = 1318
+
+# M33, design/mob-art/ai/ngac_dam; chỉ số nội suy theo cấp, kiểu "trau"
+[[mob]]
+id = 341
+name = "Ngạc Đầm Lầy"
+level = 236
+element = 4
+sprite = 102460
+hp = 6725
+attack = 1093
+defense = 96
+accuracy = 3113
+evasion = 1318
+
+# M33, design/mob-art/ai/nam_doc_yeu; chỉ số nội suy theo cấp, kiểu "trau"
+[[mob]]
+id = 342
+name = "Nấm Độc Yêu"
+level = 239
+element = 2
+sprite = 102470
+hp = 6775
+attack = 1107
+defense = 97
+accuracy = 3113
+evasion = 1318
+
+# M33, design/mob-art/ai/doc_phong; chỉ số nội suy theo cấp, kiểu "nhanh"
+[[mob]]
+id = 343
+name = "Độc Phong"
+level = 241
+element = 2
+sprite = 102480
+hp = 4823
+attack = 1745
+defense = 98
+accuracy = 3248
+evasion = 1375
+
+# M33, design/mob-art/ai/co_doc_su; chỉ số nội suy theo cấp, kiểu "vua"
+[[mob]]
+id = 344
+name = "Cổ Độc Sư"
+level = 244
+element = 1
+sprite = 102490
+hp = 5716
+attack = 1414
+defense = 98
+accuracy = 3248
+evasion = 1375
+
+# M33, design/mob-art/ai/ne_thuy_quai; chỉ số nội suy theo cấp, kiểu "to"
+[[mob]]
+id = 345
+name = "Nê Thủy Quái"
+level = 247
+element = 4
+sprite = 102500
+hp = 8637
+attack = 2148
+defense = 109
+accuracy = 3248
+evasion = 1375
+
+# Độc Thiềm, ô (28, 20), làn cột 25–33
+[[spawn]]
+id = 793
+mob = 339
+map = 33
+x = 896
+y = 672
+respawn_secs = 15
+
+# Độc Thiềm, ô (15, 6), làn cột 12–18
+[[spawn]]
+id = 794
+mob = 339
+map = 33
+x = 480
+y = 224
+respawn_secs = 15
+
+# Xích Hoàn Xà, ô (40, 23), làn cột 37–43
+[[spawn]]
+id = 795
+mob = 340
+map = 33
+x = 1280
+y = 768
+respawn_secs = 15
+
+# Xích Hoàn Xà, ô (49, 23), làn cột 46–53
+[[spawn]]
+id = 796
+mob = 340
+map = 33
+x = 1568
+y = 768
+respawn_secs = 15
+
+# Ngạc Đầm Lầy, ô (59, 25), làn cột 56–62
+[[spawn]]
+id = 797
+mob = 341
+map = 33
+x = 1888
+y = 832
+respawn_secs = 15
+
+# Ngạc Đầm Lầy, ô (68, 25), làn cột 65–72
+[[spawn]]
+id = 798
+mob = 341
+map = 33
+x = 2176
+y = 832
+respawn_secs = 15
+
+# Nấm Độc Yêu, ô (99, 24), làn cột 96–102
+[[spawn]]
+id = 799
+mob = 342
+map = 33
+x = 3168
+y = 800
+respawn_secs = 15
+
+# Nấm Độc Yêu, ô (108, 24), làn cột 105–112
+[[spawn]]
+id = 800
+mob = 342
+map = 33
+x = 3456
+y = 800
+respawn_secs = 15
+
+# Độc Phong, ô (124, 20), làn cột 121–130
+[[spawn]]
+id = 801
+mob = 343
+map = 33
+x = 3968
+y = 672
+respawn_secs = 15
+
+# Độc Phong, ô (118, 19), làn cột 115–120
+[[spawn]]
+id = 802
+mob = 343
+map = 33
+x = 3776
+y = 640
+respawn_secs = 15
+
+# Cổ Độc Sư, ô (80, 12), làn cột 77–84
+[[spawn]]
+id = 803
+mob = 344
+map = 33
+x = 2560
+y = 416
+respawn_secs = 15
+
+# Cổ Độc Sư, ô (92, 6), làn cột 89–97
+[[spawn]]
+id = 804
+mob = 344
+map = 33
+x = 2944
+y = 224
+respawn_secs = 15
+
+# Nê Thủy Quái, ô (63, 4), làn cột 60–66
+[[spawn]]
+id = 805
+mob = 345
+map = 33
+x = 2016
+y = 160
+respawn_secs = 15
+
+# Nê Thủy Quái, ô (72, 4), làn cột 69–75
+[[spawn]]
+id = 806
+mob = 345
+map = 33
+x = 2304
+y = 160
+respawn_secs = 15
+
+# Nê Thủy Quái, ô (81, 4), làn cột 78–84
+[[spawn]]
+id = 807
+mob = 345
+map = 33
+x = 2592
+y = 160
+respawn_secs = 15
+
+# --- hết quái M33 ---
+
+# M33 Vạn Độc Trạch (cấp 230): đầm lầy độc + rừng tre, lưới 30 × 150 ô (design/map-art/layout_m33.py, seed 463),
+# tileset 24, nền 10067 / 10068. Quái ở khối "Quái M33", nhiệm vụ 97–104 ở khối "Chuỗi Vạn Độc Trạch".
 [[map]]
 id = 33
 name = "Vạn Độc Trạch"
@@ -21953,7 +22189,7 @@ to_x = 4416
 to_y = 672
 min_level = 210
 look = "vortex"
-# Biển "Bản đồ" của M33 (như 3131 của M31): mở Bản đồ thế giới, M33 chưa có ô trên đó.
+# Biển "Bản đồ" của M33 (như 3131 của M31): mở Bản đồ thế giới (M33 có ô Vạn Độc Trạch từ 30/12).
 [[portal]]
 id = 3333
 name = "Bản đồ"
@@ -21961,6 +22197,52 @@ map = 33
 x = 32
 y = 752
 kind = "world_map"
+
+# NPC M33 Vạn Độc Trạch (design/npc-art/npcs_m33.py): chân (x + 16, y + 32) trên ô Ground của M33.bin, ngoài làn quái.
+# M33, mặt hàng 24 trước Nhà Sàn, cạnh vòng xoáy từ Hỏa Diệm Sơn (cột 3).
+[[npc]]
+id = 190
+name = "Già Bản Mộc Thủy"
+map = 33
+x = 160
+y = 736
+text = "Nước đầm này nuôi cả bản bao đời, giờ thì không ai dám múc nữa."
+
+# M33, mặt hàng 21 bên trái Dược Lư (Dược Lư cột 26–31, làn quái từ cột 25).
+[[npc]]
+id = 191
+name = "Lang Y Tô Diệp"
+map = 33
+x = 672
+y = 640
+text = "Lá tre, rễ sen, nọc rắn: thuốc giải nào cũng mọc ngay trong đầm này."
+
+# M33, mặt hàng 22 trước Miếu Xà Thần (miếu cột 86–90).
+[[npc]]
+id = 192
+name = "Thủ Miếu Lão Xà"
+map = 33
+x = 2592
+y = 672
+text = "Ta giữ miếu sáu mươi năm, chưa thấy nhang tắt lần nào như bây giờ."
+
+# M33, trại tỷ thí cuối map (mặt hàng 24, cột 134–142 để trống, trại ở cột 143–148).
+[[npc]]
+id = 193
+name = "Kiếm Khách Trúc Phong"
+map = 33
+x = 4384
+y = 736
+text = "Kiếm của ta luyện giữa rừng tre, nhanh như gió qua lá."
+
+[[npc]]
+id = 194
+name = "Thủy Trại Chủ Hắc Ngạc"
+map = 33
+x = 4480
+y = 736
+text = "Thủy trại chỉ phục kẻ lật được thuyền của ta."
+
 
 [[quest]]
 id = 81
@@ -22069,11 +22351,327 @@ steps = [
   { kind = "kill", mob = 319, count = 3, text = "Tiêu diệt Hàn Binh Băng Giáp" },
   { kind = "kill", mob = 322, count = 1, text = "Đánh bại Hàn Băng Long" },
   { kind = "talk", npc = 179, text = "Báo cáo với Đồn Trưởng Tạ Băng", say = "Tuyết đã ngừng rơi, mặt trời lại lên trên Tuyết Lĩnh.\nĐồn biên đời đời ghi công ngươi.\nHãy báo tin cho Tiên Ông." },
-  { kind = "talk", npc = 171, text = "Báo tin cho Bạch Vân Tiên Ông", say = "Khí đen cuối cùng của Thiên Ấn đã tan.\nThiên Ấn ấm trở lại rồi.\nThiên Môn nợ ngươi một lần nữa." },
+  { kind = "talk", npc = 171, text = "Báo tin cho Bạch Vân Tiên Ông", say = "Khí đen quanh Thiên Ấn đã nhạt đi nhiều.\nThiên Ấn ấm trở lại rồi.\nThiên Môn nợ ngươi một lần nữa." },
 ]
 reward = { exp = 34200, xu = 13660 }
 
 # ---- Chuỗi Tuyết Lĩnh: hết ----
+
+# ---- Chuỗi Hỏa Diệm Sơn: nhiệm vụ 89–96 (viết tay, project đặt 30/12; game-server/docs/rules/quests.md) ----
+# Sau nhiệm vụ 88: Thiên Ấn ấm lại nhưng một sợi khí đen còn sót trốn về tây nam, chui vào lòng núi lửa Hỏa Diệm Sơn (M31,
+# cấp 210) và hoá thành Hắc Viêm Ma. Quái thường 323–329 ở khối "Quái M31" (design/mob-art/wire.py), boss 330 sau khối đó;
+# NPC 184–188 và cổng ở khối M31 phía trên. M31 mở từ 10/12 không khoá nhiệm vụ: giữ vậy, người chơi đã ở đó không bị chặn.
+# Quái tỷ thí (không có [[spawn]], hình lính 100660 / tướng 101060 như 320, 321): chỉ số = quái thường cùng cấp của
+# design/mob-art/wire.py nhân tỉ lệ Lính / Tướng Quân Lam Lĩnh (máu ×0,90 / ×0,905, đánh ×1,45 / ×1,48).
+[[mob]]
+id = 337
+name = "Hỏa Vệ Thống Lĩnh"
+level = 225
+element = 1
+sprite = 100660
+hp = 4905
+attack = 1885
+defense = 94
+accuracy = 2978
+evasion = 1261
+
+[[mob]]
+id = 338
+name = "Võ Sư Liệt Hỏa"
+level = 226
+element = 1
+sprite = 101060
+hp = 4945
+attack = 1933
+defense = 94
+accuracy = 2978
+evasion = 1261
+
+[[quest]]
+id = 89
+name = "Lửa Trong Lòng Núi"
+description = "Thiên Ấn đã ấm lại, nhưng Tiên Ông thấy một sợi khí đen còn sót bay về tây nam, nơi núi lửa Hỏa Diệm Sơn bỗng phun lửa ngày đêm."
+giver = 171
+requires = { quest = 88 }
+steps = [
+  { kind = "level", level = 212, text = "Đạt cấp độ 212" },
+  { kind = "reach", map = 31, text = "Đến vùng đất Hỏa Diệm Sơn", say = "Bạn đã tới Hỏa Diệm Sơn" },
+  { kind = "talk", npc = 184, text = "Gặp Đồn Trưởng Lý Viêm", say = "Núi này vốn ngủ yên trăm năm.\nTừ ngày khói đen chui vào miệng núi, lửa phun không ngớt, thú trong núi hoá dữ.\nTiền Đồn là chốt chặn cuối cùng, ngươi tới thật đúng lúc." },
+]
+reward = { exp = 15050, xu = 6000 }
+
+[[quest]]
+id = 90
+name = "Cáo Lửa Đốt Trại"
+description = "Đàn Hỏa Hồ đêm nào cũng chạy qua Tiền Đồn, đuôi lửa đốt cháy cả lều trại và kho lương."
+giver = 184
+requires = { quest = 89 }
+steps = [
+  { kind = "level", level = 214, text = "Đạt cấp độ 214" },
+  { kind = "kill", mob = 323, count = 20, text = "Tiêu diệt Hỏa Hồ" },
+  { kind = "talk", npc = 184, text = "Báo cáo với Đồn Trưởng Lý Viêm", say = "Kho lương giữ được rồi.\nNhưng giáo mác của lính ta cũng cháy cong cả, phải nhờ Thợ Rèn Mạc Thiết." },
+]
+reward = { exp = 15230, xu = 6060 }
+
+[[quest]]
+id = 91
+name = "Lò Rèn Mạc Thiết"
+description = "Lò rèn của Mạc Thiết không cháy được nữa: Nham Thạch Quái kéo tới vây lò, nuốt hết than đá và lửa."
+giver = 184
+requires = { quest = 90 }
+steps = [
+  { kind = "level", level = 216, text = "Đạt cấp độ 216" },
+  { kind = "talk", npc = 185, text = "Gặp Thợ Rèn Mạc Thiết", say = "Lũ đá biết đi kia ăn cả than lẫn lửa của ta.\nĐuổi chúng đi thì ta mới rèn lại binh khí cho Tiền Đồn được." },
+  { kind = "kill", mob = 324, count = 20, text = "Tiêu diệt Nham Thạch Quái" },
+  { kind = "talk", npc = 185, text = "Báo cho Thợ Rèn Mạc Thiết", say = "Lửa đã cháy lại.\nĐá của lũ quái này có vân đen, ta chưa từng thấy loại đá nào như thế." },
+  { kind = "talk", npc = 184, text = "Báo cáo với Đồn Trưởng Lý Viêm", say = "Vân đen ư...\nVậy là khí đen đã ngấm vào cả đá núi rồi." },
+]
+reward = { exp = 15410, xu = 6120 }
+
+[[quest]]
+id = 92
+name = "Quạ Lửa, Rắn Đỏ"
+description = "Hỏa Nha bay rợp trời, Xích Diệm Xà bò khắp lối lên núi. Lính đưa thư không qua được."
+giver = 184
+requires = { quest = 91 }
+steps = [
+  { kind = "level", level = 219, text = "Đạt cấp độ 219" },
+  { kind = "kill", mob = 325, count = 20, text = "Tiêu diệt Hỏa Nha" },
+  { kind = "kill", mob = 326, count = 20, text = "Tiêu diệt Xích Diệm Xà" },
+  { kind = "talk", npc = 184, text = "Báo cáo với Đồn Trưởng Lý Viêm", say = "Lối lên núi thông rồi.\nĐạo Sĩ Xích Tùng giữ cửa Hỏa Động đã lâu không gửi tin về, hãy tới xem sao." },
+]
+reward = { exp = 15590, xu = 6180 }
+
+[[quest]]
+id = 93
+name = "Bùa Trấn Hỏa Động"
+description = "Đạo Sĩ Xích Tùng dán bùa giữ cửa Hỏa Động, nhưng binh lính trong động đã tràn ra sườn núi phía đông."
+giver = 184
+requires = { quest = 92 }
+steps = [
+  { kind = "level", level = 221, text = "Đạt cấp độ 221" },
+  { kind = "talk", npc = 186, text = "Gặp Đạo Sĩ Xích Tùng", say = "Lính trấn xưa chết trong lửa đã trăm năm, khí đen nhập xác thành Hắc Diệm Binh.\nChúng đã phá cửa động, kéo ra sườn núi phía đông.\nBùa của ta sắp cháy hết rồi." },
+  { kind = "kill", mob = 327, count = 20, text = "Tiêu diệt Hắc Diệm Binh" },
+  { kind = "talk", npc = 186, text = "Báo cho Đạo Sĩ Xích Tùng", say = "Đa tạ.\nLính trấn xưa được yên nghỉ rồi.\nKhí đen đã gom về Hỏa Môn trên đỉnh núi, nơi lửa nóng nhất." },
+  { kind = "talk", npc = 184, text = "Báo cáo với Đồn Trưởng Lý Viêm", say = "Hỏa Môn...\nĐường lên đó còn có Dung Nham Tê chắn lối." },
+]
+reward = { exp = 15770, xu = 6240 }
+
+[[quest]]
+id = 94
+name = "Tê Giác Dung Nham"
+description = "Dung Nham Tê lội trong sông dung nham, húc đổ mọi thứ trên đường lên đỉnh núi."
+giver = 184
+requires = { quest = 93 }
+steps = [
+  { kind = "level", level = 224, text = "Đạt cấp độ 224" },
+  { kind = "kill", mob = 328, count = 20, text = "Tiêu diệt Dung Nham Tê" },
+  { kind = "talk", npc = 185, text = "Gặp Thợ Rèn Mạc Thiết", say = "Sừng Dung Nham Tê chịu được lửa dung nham.\nCó sừng này, lửa Hỏa Môn không làm gì được ngươi.\nNhưng muốn lên đỉnh, phải được trại luyện võ cho qua." },
+  { kind = "talk", npc = 184, text = "Báo cáo với Đồn Trưởng Lý Viêm", say = "Võ Sư Liệt Hỏa giữ đường lên đỉnh.\nÔng ta chỉ cho người thắng được Hỏa Vệ đi qua." },
+]
+reward = { exp = 15950, xu = 6300 }
+
+[[quest]]
+id = 95
+name = "Thử Thách Hỏa Vệ"
+description = "Trại luyện võ cuối núi là cửa ải cuối trước Hỏa Môn. Muốn qua, phải thắng Hỏa Vệ và Võ Sư Liệt Hỏa."
+giver = 184
+requires = { quest = 94 }
+steps = [
+  { kind = "level", level = 226, text = "Đạt cấp độ 226" },
+  { kind = "duel", npc = 188, mob = 337, count = 3, text = "Đánh bại Hỏa Vệ Thống Lĩnh" },
+  { kind = "duel", npc = 187, mob = 338, text = "Đánh bại Võ Sư Liệt Hỏa", say = "Quyền cước của ngươi nóng hơn cả lửa núi này!\nNgươi đủ sức lên Hỏa Môn." },
+  { kind = "talk", npc = 184, text = "Báo cáo với Đồn Trưởng Lý Viêm", say = "Liệt Hỏa đã cho qua.\nTrên đỉnh, Hỏa Môn Vệ canh cửa, và sau cửa là thứ khí đen đã hoá thành." },
+]
+reward = { exp = 16130, xu = 6360 }
+
+[[quest]]
+id = 96
+name = "Hỏa Môn"
+description = "Sợi khí đen còn sót đã hóa thành Hắc Viêm Ma trước Hỏa Môn. Hãy hạ nó để núi lửa ngủ yên trở lại."
+giver = 184
+requires = { quest = 95 }
+steps = [
+  { kind = "level", level = 228, text = "Đạt cấp độ 228" },
+  { kind = "kill", mob = 329, count = 3, text = "Tiêu diệt Hỏa Môn Vệ" },
+  { kind = "kill", mob = 330, count = 1, text = "Đánh bại Hắc Viêm Ma" },
+  { kind = "talk", npc = 184, text = "Báo cáo với Đồn Trưởng Lý Viêm", say = "Núi lửa đã thôi phun.\nTiền Đồn đời đời ghi công ngươi.\nHãy báo tin cho Tiên Ông." },
+  { kind = "talk", npc = 171, text = "Báo tin cho Bạch Vân Tiên Ông", say = "Hắc Viêm Ma tan rồi.\nNhưng lúc nó tan, ta thấy khói độc tràn qua núi, xuống đầm lầy phía bên kia.\nNghỉ ngơi đi, rồi ta sẽ cần ngươi lần nữa." },
+]
+reward = { exp = 37510, xu = 14770 }
+
+# ---- Chuỗi Hỏa Diệm Sơn: hết ----
+
+# ---- Chuỗi Vạn Độc Trạch: nhiệm vụ 97–104 (viết tay, project đặt 30/12; game-server/docs/rules/quests.md) ----
+# Sau nhiệm vụ 96: lúc Hắc Viêm Ma tan, khói độc tràn qua núi lửa xuống đầm lầy Vạn Độc Trạch (M33, cấp 230), nhập vào Xà
+# Thần của miếu trong rừng tre, biến thần thành Vạn Độc Xà Vương. Quái thường 339–345 và chỗ sinh của chúng ở khối "Quái M33"
+# (design/mob-art/wire.py); NPC 190–194 ở khối M33 phía trên; quái tỷ thí 347, 348 và boss 346 ở đây. M33 khoá cấp 230 và
+# nhiệm vụ 97 ([[world_map.region]] map 33), như M30 với 81.
+# Quái tỷ thí: như 337, 338 (quái thường cùng cấp của wire.py × máu 0,90 / 0,905, đánh 1,45 / 1,48; hình lính / tướng).
+[[mob]]
+id = 347
+name = "Kiếm Khách Trúc Phong"
+level = 245
+element = 4
+sprite = 100660
+hp = 5157
+attack = 2059
+defense = 99
+accuracy = 3248
+evasion = 1375
+
+[[mob]]
+id = 348
+name = "Thủy Trại Chủ Hắc Ngạc"
+level = 246
+element = 4
+sprite = 101060
+hp = 5198
+attack = 2110
+defense = 99
+accuracy = 3248
+evasion = 1375
+
+# Boss của nhiệm vụ 104: tính như Hắc Viêm Ma (330): Vệ Xích Hóa Ma (310) nhân theo cấp, máu × 5772/4960 (quái thường cấp
+# 248/190, làm tròn chục nghìn), thủ cùng tỉ lệ, đánh ×2,37 quái thường cùng cấp. Hình riêng design/mob-art/ai/xa_vuong.
+[[mob]]
+id = 346
+name = "Vạn Độc Xà Vương"
+level = 248
+element = 2
+sprite = 102510
+hp = 300000
+attack = 3410
+defense = 48
+accuracy = 3248
+evasion = 1375
+boss = true
+
+# Đỉnh Vạn Độc Trạch trước Độc Môn (mặt hàng 5), trên làn Nê Thủy Quái giữa (cột 69–75), ô (73, 4): lệch con thường ở (72, 4) một ô như 760 với 744. Hồi như 760. Mã 820:
+# ô sinh thường của M33 là 793–807, chừa chỗ nếu thêm làn.
+[[spawn]]
+id = 820
+mob = 346
+map = 33
+x = 2336
+y = 160
+respawn_secs = 60
+
+[[quest]]
+id = 97
+name = "Khói Độc Tràn Qua Núi"
+description = "Lúc Hắc Viêm Ma tan, khói độc tràn qua núi lửa xuống đầm lầy Vạn Độc Trạch. Tiên Ông lo khí đen của Thiên Ấn vẫn chưa tan hết."
+giver = 171
+requires = { quest = 96 }
+steps = [
+  { kind = "level", level = 232, text = "Đạt cấp độ 232" },
+  { kind = "reach", map = 33, text = "Đến vùng đất Vạn Độc Trạch", say = "Bạn đã tới Vạn Độc Trạch" },
+  { kind = "talk", npc = 190, text = "Gặp Già Bản Mộc Thủy", say = "Rừng tre này vốn xanh tốt quanh năm.\nTừ ngày khói độc tràn qua núi, nước đầm hoá độc, thú trong đầm phát điên.\nNhà sàn của ta là chỗ dừng chân cuối cùng, ngươi tới thật đúng lúc." },
+]
+reward = { exp = 16490, xu = 6480 }
+
+[[quest]]
+id = 98
+name = "Cóc Độc Bên Bờ"
+description = "Đàn Độc Thiềm bò lên bờ, phun nọc vào giếng nước của bản. Dân bản không còn nước sạch để uống."
+giver = 190
+requires = { quest = 97 }
+steps = [
+  { kind = "level", level = 234, text = "Đạt cấp độ 234" },
+  { kind = "kill", mob = 339, count = 20, text = "Tiêu diệt Độc Thiềm" },
+  { kind = "talk", npc = 190, text = "Báo cáo với Già Bản Mộc Thủy", say = "Giếng nước sạch lại rồi.\nNhưng mấy người đi chặt tre bị rắn cắn, đang nằm ở Dược Lư của Lang Y Tô Diệp." },
+]
+reward = { exp = 16670, xu = 6540 }
+
+[[quest]]
+id = 99
+name = "Thuốc Giải Của Lang Y"
+description = "Lang Y Tô Diệp cứu người trúng độc ngày đêm, nhưng thuốc giải sắp hết."
+giver = 190
+requires = { quest = 98 }
+steps = [
+  { kind = "level", level = 236, text = "Đạt cấp độ 236" },
+  { kind = "talk", npc = 191, text = "Gặp Lang Y Tô Diệp", say = "Họ trúng nọc của Xích Hoàn Xà.\nMuốn chế thuốc giải, ta cần chính nọc của lũ rắn ấy." },
+  { kind = "kill", mob = 340, count = 20, text = "Tiêu diệt Xích Hoàn Xà" },
+  { kind = "talk", npc = 191, text = "Báo cho Lang Y Tô Diệp", say = "Thuốc giải chế xong rồi, mọi người sẽ qua khỏi.\nLạ thật, trong nọc rắn có lẫn khói đen, giống thứ khói từ núi lửa bay sang." },
+  { kind = "talk", npc = 190, text = "Báo cáo với Già Bản Mộc Thủy", say = "Khói đen ư...\nVậy là thứ tà khí ấy đã ngấm cả vào đầm lầy." },
+]
+reward = { exp = 16850, xu = 6600 }
+
+[[quest]]
+id = 100
+name = "Đầm Lầy Dậy Sóng"
+description = "Ngạc Đầm Lầy lật thuyền giữa đầm, Nấm Độc Yêu mọc kín lối đi trong rừng tre."
+giver = 190
+requires = { quest = 99 }
+steps = [
+  { kind = "level", level = 239, text = "Đạt cấp độ 239" },
+  { kind = "kill", mob = 341, count = 20, text = "Tiêu diệt Ngạc Đầm Lầy" },
+  { kind = "kill", mob = 342, count = 20, text = "Tiêu diệt Nấm Độc Yêu" },
+  { kind = "talk", npc = 190, text = "Báo cáo với Già Bản Mộc Thủy", say = "Đường qua đầm thông rồi.\nMiếu Xà Thần trong rừng tre đã tắt nhang mấy hôm nay, hãy tới hỏi ông Thủ Miếu." },
+]
+reward = { exp = 17030, xu = 6660 }
+
+[[quest]]
+id = 101
+name = "Miếu Xà Thần"
+description = "Xà Thần giữ đầm lầy nghìn năm. Từ ngày khói độc tràn xuống, miếu tắt nhang và Độc Phong bay ra từ đó."
+giver = 190
+requires = { quest = 100 }
+steps = [
+  { kind = "level", level = 241, text = "Đạt cấp độ 241" },
+  { kind = "talk", npc = 192, text = "Gặp Thủ Miếu Lão Xà", say = "Khói độc nhập vào Xà Thần, thần không còn nhận ra ai nữa.\nĐàn Độc Phong từ miếu bay sang rừng tre phía đông, ai tới gần cũng bị đốt." },
+  { kind = "kill", mob = 343, count = 20, text = "Tiêu diệt Độc Phong" },
+  { kind = "talk", npc = 192, text = "Báo cho Thủ Miếu Lão Xà", say = "Đa tạ.\nXà Thần đã bỏ miếu lên Độc Môn trên đỉnh, giờ người ta gọi là Vạn Độc Xà Vương.\nBọn Cổ Độc Sư đang dùng nọc của thần để luyện độc." },
+  { kind = "talk", npc = 190, text = "Báo cáo với Già Bản Mộc Thủy", say = "Cổ Độc Sư...\nBọn chúng trốn trên các đảo tre, hay đi lấy độc vào ban đêm." },
+]
+reward = { exp = 17210, xu = 6720 }
+
+[[quest]]
+id = 102
+name = "Bình Độc Của Cổ Độc Sư"
+description = "Cổ Độc Sư luyện nọc của Xà Thần thành độc dược, bình nào cũng toả khói đen."
+giver = 190
+requires = { quest = 101 }
+steps = [
+  { kind = "level", level = 244, text = "Đạt cấp độ 244" },
+  { kind = "kill", mob = 344, count = 20, text = "Tiêu diệt Cổ Độc Sư" },
+  { kind = "talk", npc = 191, text = "Gặp Lang Y Tô Diệp", say = "Trong bình là khói đen của Thiên Ấn trộn với nọc rắn.\nPhải hạ Vạn Độc Xà Vương thì khói độc mới tan được." },
+  { kind = "talk", npc = 190, text = "Báo cáo với Già Bản Mộc Thủy", say = "Đường lên Độc Môn phải qua trại tỷ thí của Thủy Trại Chủ Hắc Ngạc.\nPhải thắng quân của hắn rồi thắng chính hắn mới được đi qua." },
+]
+reward = { exp = 17390, xu = 6780 }
+
+[[quest]]
+id = 103
+name = "Thử Thách Thủy Trại"
+description = "Thủy trại cuối đầm là cửa ải cuối trước Độc Môn. Muốn qua, phải thắng Kiếm Khách Trúc Phong và Thủy Trại Chủ Hắc Ngạc."
+giver = 190
+requires = { quest = 102 }
+steps = [
+  { kind = "level", level = 246, text = "Đạt cấp độ 246" },
+  { kind = "duel", npc = 193, mob = 347, count = 3, text = "Đánh bại Kiếm Khách Trúc Phong" },
+  { kind = "duel", npc = 194, mob = 348, text = "Đánh bại Thủy Trại Chủ Hắc Ngạc", say = "Ha! Đã lâu không ai lật nổi thuyền của ta.\nNgươi đủ sức lên Độc Môn." },
+  { kind = "talk", npc = 190, text = "Báo cáo với Già Bản Mộc Thủy", say = "Hắc Ngạc đã cho qua.\nTrên đỉnh, Nê Thủy Quái canh Độc Môn cho Xà Vương." },
+]
+reward = { exp = 17570, xu = 6840 }
+
+[[quest]]
+id = 104
+name = "Độc Môn"
+description = "Xà Thần đã hoá thành Vạn Độc Xà Vương trước Độc Môn. Hãy hạ nó để giải độc cho thần và cho cả đầm lầy."
+giver = 190
+requires = { quest = 103 }
+steps = [
+  { kind = "level", level = 248, text = "Đạt cấp độ 248" },
+  { kind = "kill", mob = 345, count = 3, text = "Tiêu diệt Nê Thủy Quái" },
+  { kind = "kill", mob = 346, count = 1, text = "Đánh bại Vạn Độc Xà Vương" },
+  { kind = "talk", npc = 192, text = "Báo cho Thủ Miếu Lão Xà", say = "Xà Thần tỉnh lại rồi, nhang trong miếu lại cháy.\nĐầm lầy sẽ trong trở lại." },
+  { kind = "talk", npc = 190, text = "Báo cáo với Già Bản Mộc Thủy", say = "Nước đầm đã trong, tre lại xanh.\nCả bản đời đời ghi công ngươi.\nHãy báo tin cho Tiên Ông." },
+  { kind = "talk", npc = 171, text = "Báo tin cho Bạch Vân Tiên Ông", say = "Khí đen của Thiên Ấn đã tan hết, cả núi lửa lẫn đầm lầy.\nThiên Môn lại mang ơn ngươi." },
+]
+reward = { exp = 40820, xu = 15870 }
+
+# ---- Chuỗi Vạn Độc Trạch: hết ----
 
 # ---- Bản đồ thế giới, khoá bản đồ, cổng đặc biệt (viết tay; docs/app/map-travel.md, docs/rules/movement.md#khoá-bản-đồ) ----
 # Như s2c/11 "M99" của game gốc: mỗi bản đồ một dòng, dòng = mã bản đồ − 1 (M1 dòng 0 … M25 dòng 24); client vẽ 17 dòng đầu.
@@ -22231,6 +22829,15 @@ quest = 81
 [[world_map.region]]
 map = 31    # Hỏa Diệm Sơn (bản làm lại, cấp 210 như cổng M30 → M31; ô thêm 10/12)
 level = 210
+
+[[world_map.region]]
+map = 32    # Chiến Trường Tranh Bá
+closed = true
+
+[[world_map.region]]
+map = 33    # Vạn Độc Trạch (bản làm lại, cấp 230 như cổng M31 → M33; ô thêm 30/12); mốc nhiệm vụ 97 "Khói Độc Tràn Qua Núi" (project đặt, như M30)
+level = 230
+quest = 97
 
 # Biển dẫn tới Bản đồ thế giới (game gốc: bản ghi loại 0 của s2c/11 dẫn tới "M99"; server trả s2c/13 ("M99", …) và client mở
 # Bản đồ thế giới). Chỗ, tên của data/maps.json; mã server = mã gốc × 100 + mã bản đồ như các cổng khác. Biển "Bản đồ" rộng

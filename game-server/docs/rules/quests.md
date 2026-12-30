@@ -157,9 +157,9 @@ Hàn Binh canh Băng Môn trên đỉnh như Ngọc Sư Gác Cổng của M16). 
 
 Hàn Băng Long: Vệ Xích Hóa Ma nhân theo cấp (máu × 5212/4960 = quái thường cấp 208/190), đánh ×2,37 quái thường cùng
 cấp; một chỗ (spawn 730) trước Băng Môn trên đỉnh (x 3552, y 160, trên làn Hàn Binh giữa), hồi 60 s, boss bản đồ máu chung
-như 696. Test: core `the_main_chain_runs_from_1_to_88`, server `the_tuyet_linh_chain_has_maps_for_every_goal`.
+như 696. Test: core `the_main_chain_runs_from_1_to_104`, server `the_tuyet_linh_chain_has_maps_for_every_goal`.
 
-**M31 Hỏa Diệm Sơn (cấp 210, chưa có chuỗi nhiệm vụ).** Khí đen cuối cùng của chuỗi Tuyết Lĩnh trốn vào lòng núi lửa. Đã
+**M31 Hỏa Diệm Sơn (cấp 210, chuỗi 89–96 ở mục dưới).** Khí đen cuối cùng của chuỗi Tuyết Lĩnh trốn vào lòng núi lửa. Đã
 có map, cổng (102830 ở trại luyện binh M30 ↔ 102731 cột 3 của M31) và 5 NPC (hình 110530–110570,
 `design/npc-art/npcs_m31.py`, tên tạm); chân đứng trên đất, ngoài làn quái (test core `npcs_of_the_new_maps_stand_on_ground`):
 
@@ -171,14 +171,14 @@ có map, cổng (102830 ở trại luyện binh M30 ↔ 102731 cột 3 của M31
 | 187 Võ Sư Liệt Hỏa | 4560, 640 | mặt hàng 21, trại luyện võ cuối map |
 | 188 Hỏa Vệ Thống Lĩnh | 4512, 640 | mặt hàng 21, trại luyện võ (cặp tỷ thí với Liệt Hỏa); x 4448 là cổng sang M33 |
 
-### Quái M31 Hỏa Diệm Sơn (chưa có nhiệm vụ)
+### Quái M31 Hỏa Diệm Sơn
 
 M31 (cấp 210, tên tạm) nối sau Tuyết Lĩnh: khí đen cuối cùng của chuỗi trốn vào lòng núi lửa. Quái thường ở khối "Quái M31
 vẽ mới" của `world.toml` (`design/mob-art/wire.py`, hình `design/mob-art/ai/m31.py`), cấp như M30 dời lên 20, chỉ số cùng
 công thức. Mỗi loại một mặt đất riêng (`ZONES`, ghi theo hàng mặt đất): mặt đất chỉ 11–17 cột nên mỗi loại 2 làn (làn 5–8
 ô cách 2 ô; Hỏa Hồ, Hỏa Nha cách 1 ô), không 4 như M30. Làn tránh NPC 184–188 ± 2 cột và chỗ để trống quanh chúng (`AVOID`:
 mặt 25 cột 3–9, mặt 22 cột 19–24, mặt 21 cột 60–64, mặt 21 cột 134–143); test core
-`m31_mobs_walk_their_own_ground_and_leave_the_npc_spots_free`. Chưa có nhiệm vụ, tỷ thí, đồ rơi.
+`m31_mobs_walk_their_own_ground_and_leave_the_npc_spots_free`. Chưa có đồ rơi riêng.
 
 | Quái | Cấp | Hệ | Kiểu | Mặt đất (hàng, cột) | Làn | Máu | Tấn công | P.Thủ | Hình |
 |---|---|---|---|---|---|---|---|---|---|
@@ -196,6 +196,103 @@ Ma tính như Hàn Băng Long: Vệ Xích Hóa Ma nhân theo cấp (máu × 5492
 đánh ×2,37 quái thường cùng cấp, thủ 41 × 5492/4960; một chỗ (spawn 760) trên làn boss cột 59–72, đứng ô (63, 4) trên
 làn Hỏa Môn Vệ giữa (x 2016, y 160), hồi 60 s, boss bản đồ máu chung như 730. Ô sinh thường 731–745 (còn chỗ tới 759 nếu
 thêm làn).
+
+## Chuỗi Hỏa Diệm Sơn (89–96)
+
+Project đặt (30/12, chủ game: "M31 trước rồi M33"): sau nhiệm vụ 88 một sợi khí đen cuối cùng trốn vào lòng núi lửa Hỏa
+Diệm Sơn (M31), hoá thành **Hắc Viêm Ma** trước Hỏa Môn. Dữ liệu ở khối "Chuỗi Hỏa Diệm Sơn" của `world.toml` (viết tay, sau
+chuỗi Tuyết Lĩnh), quái thường ở khối "Quái M31 vẽ mới".
+
+- Khuôn như 81–88: bước "Đạt cấp độ N" đầu, mỗi loại quái 20 con (Hỏa Môn Vệ 3, boss 1), bước cuối về Đồn Trưởng Lý Viêm.
+  Thưởng nối từ 88 (+180 EXP, +60 Xu mỗi nhiệm vụ), 96 hạ boss ×2,3.
+- M31 mở từ 10/12 chỉ khoá cấp 210, không khoá nhiệm vụ: giữ vậy để người chơi đã ở M31 không bị chặn.
+- Tỷ thí ở trại luyện võ cuối map: 337 Hỏa Vệ Thống Lĩnh (NPC 188) ×3, 338 Võ Sư Liệt Hỏa (NPC 187); hình lính 100660 /
+  tướng 101060 và chỉ số như 320, 321 (quái thường cùng cấp × máu 0,90 / 0,905, đánh 1,45 / 1,48).
+
+| # | Cấp | Tên | Người giao | Các bước (sau bước cấp) | Thưởng EXP / Xu |
+|---|---|---|---|---|---|
+| 89 | 212 | Lửa Trong Lòng Núi | Tiên Ông (171) | đến Hỏa Diệm Sơn (M31) → Đồn Trưởng Lý Viêm (184) | 15.050 / 6.000 |
+| 90 | 214 | Cáo Lửa Đốt Trại | Lý Viêm (184) | Hỏa Hồ ×20 → Lý Viêm | 15.230 / 6.060 |
+| 91 | 216 | Lò Rèn Mạc Thiết | Lý Viêm | Thợ Rèn Mạc Thiết (185) → Nham Thạch Quái ×20 → Mạc Thiết → Lý Viêm | 15.410 / 6.120 |
+| 92 | 219 | Quạ Lửa, Rắn Đỏ | Lý Viêm | Hỏa Nha ×20, Xích Diệm Xà ×20 → Lý Viêm | 15.590 / 6.180 |
+| 93 | 221 | Bùa Trấn Hỏa Động | Lý Viêm | Đạo Sĩ Xích Tùng (186) → Hắc Diệm Binh ×20 → Xích Tùng → Lý Viêm | 15.770 / 6.240 |
+| 94 | 224 | Tê Giác Dung Nham | Lý Viêm | Dung Nham Tê ×20 → Mạc Thiết → Lý Viêm | 15.950 / 6.300 |
+| 95 | 226 | Thử Thách Hỏa Vệ | Lý Viêm | tỷ thí Hỏa Vệ Thống Lĩnh (188, 337) ×3, Võ Sư Liệt Hỏa (187, 338) → Lý Viêm | 16.130 / 6.360 |
+| 96 | 228 | Hỏa Môn | Lý Viêm | Hỏa Môn Vệ ×3, hạ Hắc Viêm Ma (330) → Lý Viêm → Tiên Ông (lời kết, báo khói độc tràn xuống đầm lầy) | 37.510 / 14.770 |
+
+| Quái | Cấp | Hệ | Kiểu | Máu | Tấn công | P.Thủ | Hình |
+|---|---|---|---|---|---|---|---|
+| 337 Hỏa Vệ Thống Lĩnh | 225 | Hỏa | tỷ thí | 4.905 | 1.885 | 94 | 100660 |
+| 338 Võ Sư Liệt Hỏa | 226 | Hỏa | tỷ thí | 4.945 | 1.933 | 94 | 101060 |
+
+Test: core `the_main_chain_runs_from_1_to_104` (tỷ thí Hỏa Vệ ×3, quà 96), server
+`the_hoa_diem_son_chain_has_maps_for_every_goal`.
+
+## Chuỗi Vạn Độc Trạch (97–104)
+
+Project đặt (30/12): Tiên Ông báo khói độc từ núi lửa tràn qua núi xuống đầm lầy rừng tre **Vạn Độc Trạch** (M33, cấp 230,
+cổng 102931 ở M31 x 4448 ↔ 102833 cột 3 của M33). Xà Thần của miếu trong đầm bị khói độc nhập, hoá thành **Vạn Độc Xà
+Vương**. Dữ liệu ở khối "Chuỗi Vạn Độc Trạch" của `world.toml` (viết tay, sau chuỗi Hỏa Diệm Sơn), quái thường ở khối "Quái
+M33 vẽ mới" (`design/mob-art/wire.py`, hình `design/mob-art/ai/m33.py`), NPC trong khối M33 (hình 110660–110700,
+`design/npc-art/npcs_m33.py`).
+
+- Khuôn như 89–96: bước cấp đầu, mỗi loại quái 20 con (Nê Thủy Quái 3, boss 1), báo cáo về Già Bản Mộc Thủy (104 về tới Bạch Vân Tiên Ông như 96). Thưởng nối
+  từ 96 (+180 EXP, +60 Xu mỗi nhiệm vụ), 104 hạ boss ×2,3.
+- M33 khoá cấp 230 và nhiệm vụ 97 trên Bản đồ thế giới (như M30 với 81); ô M33 vẽ thêm lên mm.png dưới Hỏa Diệm Sơn
+  (`design/map-art/ai/worldmap_m33`). Dòng 31 (M32 Chiến Trường Tranh Bá) đóng giữ chỗ, M33 là dòng 32.
+- Tỷ thí ở trại cuối map: 347 Kiếm Khách Trúc Phong (NPC 193) ×3, 348 Thủy Trại Chủ Hắc Ngạc (NPC 194); hình và chỉ
+  số như 337, 338.
+- Chính xác / né: quái ngoài M31, M33 có số theo dải 10 cấp (221–230: 2978 / 1261, mỗi dải +135 / +57), nên 231–240 là
+  3113 / 1318, 241–250 là 3248 / 1375 (`HIT_BANDS` trong wire.py; tỷ thí, boss ghi tay). Thiếu hai dòng thì server lấy
+  250 / −250, quái đánh trượt gần hết.
+
+| NPC | Chỗ (x, y) | Ở |
+|---|---|---|
+| 190 Già Bản Mộc Thủy | 160, 736 | mặt hàng 24 trước Nhà Sàn, cạnh vòng xoáy từ M31 (người giao nhiệm vụ) |
+| 191 Lang Y Tô Diệp | 672, 640 | mặt hàng 21 bên trái Dược Lư |
+| 192 Thủ Miếu Lão Xà | 2592, 672 | mặt hàng 22 trước Miếu Xà Thần |
+| 193 Kiếm Khách Trúc Phong | 4384, 736 | mặt hàng 24, trại tỷ thí cuối map (cặp tỷ thí với Hắc Ngạc) |
+| 194 Thủy Trại Chủ Hắc Ngạc | 4480, 736 | mặt hàng 24, trại tỷ thí cuối map |
+
+| # | Cấp | Tên | Người giao | Các bước (sau bước cấp) | Thưởng EXP / Xu |
+|---|---|---|---|---|---|
+| 97 | 232 | Khói Độc Tràn Qua Núi | Tiên Ông (171) | đến Vạn Độc Trạch (M33) → Già Bản Mộc Thủy (190) | 16.490 / 6.480 |
+| 98 | 234 | Cóc Độc Bên Bờ | Già Bản (190) | Độc Thiềm ×20 → Già Bản | 16.670 / 6.540 |
+| 99 | 236 | Thuốc Giải Của Lang Y | Già Bản | Lang Y Tô Diệp (191) → Xích Hoàn Xà ×20 → Tô Diệp → Già Bản | 16.850 / 6.600 |
+| 100 | 239 | Đầm Lầy Dậy Sóng | Già Bản | Ngạc Đầm Lầy ×20, Nấm Độc Yêu ×20 → Già Bản | 17.030 / 6.660 |
+| 101 | 241 | Miếu Xà Thần | Già Bản | Thủ Miếu Lão Xà (192) → Độc Phong ×20 → Lão Xà → Già Bản | 17.210 / 6.720 |
+| 102 | 244 | Bình Độc Của Cổ Độc Sư | Già Bản | Cổ Độc Sư ×20 → Tô Diệp → Già Bản | 17.390 / 6.780 |
+| 103 | 246 | Thử Thách Thủy Trại | Già Bản | tỷ thí Kiếm Khách Trúc Phong (193, 347) ×3, Thủy Trại Chủ Hắc Ngạc (194, 348) → Già Bản | 17.570 / 6.840 |
+| 104 | 248 | Độc Môn | Già Bản | Nê Thủy Quái ×3, hạ Vạn Độc Xà Vương (346) → Lão Xà → Già Bản → Tiên Ông (lời kết) | 40.820 / 15.870 |
+
+### Quái M33 Vạn Độc Trạch
+
+Cấp như M31 dời lên 20, chỉ số cùng công thức. Mỗi loại một mặt đất riêng (`ZONES`); Độc Thiềm, Độc Phong, Cổ Độc Sư mỗi làn
+một mặt (danh sách). Làn tránh NPC và chỗ để trống quanh chúng (`AVOID`: mặt 24 cột 0–9, mặt 21 cột 18–24, mặt 22 cột 77–90,
+mặt 24 cột 134–149). Nê Thủy Quái canh Độc Môn trên đỉnh (`GUARD`, 3 làn cột 60–66, 69–75, 78–84) như Hỏa Môn Vệ. Ngạc Đầm
+Lầy và Nê Thủy Quái có đòn ném (khuôn 100100, 100470 có động tác 5): cầu nước độc và cục bùn vẽ lại bằng `ai/roam_fx.py`.
+Chưa có đồ rơi riêng.
+
+| Quái | Cấp | Hệ | Kiểu | Ô sinh | Máu | Tấn công | P.Thủ | Hình |
+|---|---|---|---|---|---|---|---|---|
+| 339 Độc Thiềm | 232 | Thủy | nhanh | 793–794 | 4.716 | 1.678 | 96 | 102440 |
+| 340 Xích Hoàn Xà | 234 | Hỏa | vua | 795–796 | 5.576 | 1.354 | 96 | 102450 |
+| 341 Ngạc Đầm Lầy | 236 | Thủy | trau | 797–798 | 6.725 | 1.093 | 96 | 102460 |
+| 342 Nấm Độc Yêu | 239 | Lôi | trau | 799–800 | 6.775 | 1.107 | 97 | 102470 |
+| 343 Độc Phong | 241 | Lôi | nhanh | 801–802 | 4.823 | 1.745 | 98 | 102480 |
+| 344 Cổ Độc Sư | 244 | Hỏa | vua | 803–804 | 5.716 | 1.414 | 98 | 102490 |
+| 345 Nê Thủy Quái | 247 | Thủy | to | 805–807 | 8.637 | 2.148 | 109 | 102500 |
+| 346 Vạn Độc Xà Vương (boss) | 248 | Lôi | boss | 820 | 300.000 | 3.410 | 48 | 102510 |
+| 347 Kiếm Khách Trúc Phong | 245 | Thủy | tỷ thí | – | 5.157 | 2.059 | 99 | 100660 |
+| 348 Thủy Trại Chủ Hắc Ngạc | 246 | Thủy | tỷ thí | – | 5.198 | 2.110 | 99 | 101060 |
+
+Vạn Độc Xà Vương tính như Hắc Viêm Ma: Vệ Xích Hóa Ma nhân theo cấp (máu × quái thường cấp 248/190, làm tròn chục nghìn),
+đánh ×2,37 quái thường cùng cấp; một chỗ (spawn 820, x 2336, y 160) trên làn Nê Thủy Quái giữa, lệch con thường 806 một ô như 760 với 744, hồi 60 s, boss bản đồ máu
+chung như 760. Ô sinh thường 793–807 (còn chỗ tới 819).
+
+Test: core `the_main_chain_runs_from_1_to_104` (tỷ thí Trúc Phong ×3, quà 104, kết ở M16),
+`world_map_and_portal_kinds_are_checked` (33 dòng, mốc (33, 97)), travel `closed_regions_blocked_exits_and_world_map_signs`
+(M33 dòng 32), server `the_van_doc_trach_chain_has_maps_for_every_goal`.
 
 ## Nhiệm vụ tân thủ
 

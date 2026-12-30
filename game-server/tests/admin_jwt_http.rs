@@ -342,11 +342,11 @@ async fn api_errors_are_json_and_strict() {
     let r = http(addr, "DELETE", "/players", &auth, None).await;
     assert_eq!(r.status, 405, "{}", r.body);
     assert_eq!(r.body["error"], "Đường dẫn này không nhận method đó");
-    // Thân quá 64 KB: 413.
-    let big = json!({ "text": "x".repeat(70_000) });
+    // Thân quá BODY_MAX (256 KB): 413.
+    let big = json!({ "text": "x".repeat(270_000) });
     let r = http(addr, "POST", "/announcements", &auth, Some(big)).await;
     assert_eq!(r.status, 413, "{}", r.body);
-    assert_eq!(r.body["error"], "Thân request quá lớn (tối đa 64 KB)");
+    assert_eq!(r.body["error"], "Thân request quá lớn (tối đa 256 KB)");
     // Trường lạ (gõ snake_case thay camelCase): 400, không âm thầm bỏ qua.
     for (method, path, body) in [
         (

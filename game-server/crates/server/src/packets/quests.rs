@@ -353,6 +353,45 @@ mod tests {
         assert_eq!(step_maps(&cat, step(&cat, 82, 1)), [30]);
     }
 
+    /// Chuỗi Hỏa Diệm Sơn (89–96): mọi bước có đích đều có bản đồ; boss Hắc Viêm Ma là loại 3 ở M31.
+    #[test]
+    fn the_hoa_diem_son_chain_has_maps_for_every_goal() {
+        let cat = Catalog::builtin();
+        for id in 89..=96 {
+            for (i, s) in cat.quest(id).unwrap().steps.iter().enumerate() {
+                let (kind, _) = goal(&cat, s);
+                assert_eq!(
+                    kind == GOAL_NONE,
+                    step_maps(&cat, s).is_empty(),
+                    "nhiệm vụ {id} bước {i}"
+                );
+            }
+        }
+        assert_eq!(goal(&cat, step(&cat, 96, 2)), (GOAL_BOSS, 330));
+        assert_eq!(step_maps(&cat, step(&cat, 96, 2)), [31]);
+        assert_eq!(goal(&cat, step(&cat, 89, 1)), (GOAL_MAP, 31));
+        assert_eq!(step_maps(&cat, step(&cat, 90, 1)), [31]);
+    }
+
+    #[test]
+    fn the_van_doc_trach_chain_has_maps_for_every_goal() {
+        let cat = Catalog::builtin();
+        for id in 97..=104 {
+            for (i, s) in cat.quest(id).unwrap().steps.iter().enumerate() {
+                let (kind, _) = goal(&cat, s);
+                assert_eq!(
+                    kind == GOAL_NONE,
+                    step_maps(&cat, s).is_empty(),
+                    "nhiệm vụ {id} bước {i}"
+                );
+            }
+        }
+        assert_eq!(goal(&cat, step(&cat, 104, 2)), (GOAL_BOSS, 346));
+        assert_eq!(step_maps(&cat, step(&cat, 104, 2)), [33]);
+        assert_eq!(goal(&cat, step(&cat, 97, 1)), (GOAL_MAP, 33));
+        assert_eq!(step_maps(&cat, step(&cat, 98, 1)), [33]);
+    }
+
     #[test]
     fn quest_maps_follow_the_quest_goals_order_and_steps() {
         let cat = Catalog::sample();

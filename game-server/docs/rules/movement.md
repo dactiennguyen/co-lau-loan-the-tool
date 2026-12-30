@@ -53,7 +53,7 @@ Bản đồ thế giới đều kiểm như nhau, theo thứ tự này, gặp kh
 Thứ tự cấp trước nhiệm vụ: game gốc trả lời cấp khi thiếu cả hai (S3 cấp 79 ở cổng Tam Khê, MP1 cấp 98 ở cổng Nguyệt Đàm).
 Mốc nhiệm vụ của từng bản đồ là nhiệm vụ có bước "Đến …" đầu tiên tới bản đồ đó: khớp mọi lần đo, chưa chứng minh
 ([map-travel](../../../docs/app/map-travel.md#map-nào-khoá-khoá-thế-nào)); chỉ đặt cho bản đồ đã thấy lời nhiệm vụ, và M16 (67),
-M17 (74), M30 (81) theo cùng luật với chuỗi 63–80 của project ([quests.md](quests.md#chuỗi-thiên-môn--mẫu-sơn-6380)); cổng thật vào
+M17 (74), M30 (81), M33 (97) theo cùng luật với chuỗi 63–80 của project ([quests.md](quests.md#chuỗi-thiên-môn--mẫu-sơn-6380)); cổng thật vào
 M16, M17 (102503, 102616, 102517) bị khoá đúng như vậy vì khoá đi theo bản đồ đến, không theo cổng. Test
 `quest_locks_never_block_the_main_story` bắt khoá không chặn được bước nào của nhiệm vụ chính.
 
@@ -75,6 +75,10 @@ M16, M17 (102503, 102616, 102517) bị khoá đúng như vậy vì khoá đi the
   WorldMap nay 31 dòng. Client: mỗi ô có `Row` riêng (`HudWorldMapSpec.Regions`: 17 ô gốc dòng 0–16, hai ô mới dòng 29, 30),
   hai điểm vẽ thêm lên `unclassified/mm.png` (`design/map-art/ai/worldmap_m30_m31`). Server cũ (25 dòng) thì hai ô mới cấp 0,
   không khoá, bấm Vào thì server trả "Không thể chuyển khu vực".
+- 30/12: thêm ô **M33 Vạn Độc Trạch** (dòng 32, cấp 230 như cổng xoáy M31 → M33, khoá thêm theo nhiệm vụ 97 "Khói Độc Tràn
+  Qua Núi" như M30) và dòng 31 M32 Chiến Trường Tranh Bá `closed = true` (vào bằng sự kiện Tranh Bá). Gói WorldMap 33 dòng;
+  client thêm ô dòng 32 (`HudWorldMapSpec.Regions`), điểm vẽ lên mm.png dưới Hỏa Diệm Sơn (`design/map-art/ai/worldmap_m33`).
+  Server trước 30/12 (31 dòng) thì ô M33 cấp 0, không khoá, bấm Vào bị từ chối.
 
 ## Kiểm tra di chuyển
 

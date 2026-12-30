@@ -118,7 +118,7 @@ export function wingItemProblems(w: WingRules, key: 'wing' | 'costume' = 'wing',
 
 /**
  * Bản `gear` gửi lên server, bỏ các bảng dòng cũ (`wing.former`, `costume.former`): server tự giữ chúng (docs/rules/items.md#sửa-bảng-dòng),
- * gửi lại thì thân request lớn dần qua mỗi lần sửa bảng tới khi chạm trần 64 KB.
+ * gửi lại thì thân request lớn dần qua mỗi lần sửa bảng tới khi chạm trần thân request (BODY_MAX của admin).
  */
 export function withoutFormerTables(value: unknown): unknown {
   if (value == null || typeof value !== 'object') return value

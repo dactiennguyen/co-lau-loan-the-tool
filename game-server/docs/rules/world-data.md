@@ -38,8 +38,8 @@ Bộ hiện có là **thế giới thật của game gốc**:
   12/12 (chủ game chọn, [luyen-nguc](luyen-nguc.md#tầng-5-6)): quái vẽ mới 331–336 (khối `design/mob-art/wire.py` trong
   "Chuỗi Tuyết Lĩnh"), cổng 100415, 100515 ở M15 và cổng ra 2122, 2223 về M15 (khối viết tay "Bản đồ thế giới…"). M24 có
   cổng 23 ↔ 1006 của M15.
-- Bản đồ thế giới (`[world_map]`, viết tay sau vùng sinh): 31 dòng (25 như game gốc; từ 10/12 thêm M26–M29 đóng giữ chỗ, M30 cấp 190, M31 cấp 210), cấp như `s2c/1274`, khoá theo nhiệm vụ cho M3, M4, M6,
-  M7, M8, M11–M14 và M16 (nhiệm vụ 67), M17 (nhiệm vụ 74) của bản làm lại; 15 biển mở Bản đồ thế giới (13 biển "Bản
+- Bản đồ thế giới (`[world_map]`, viết tay sau vùng sinh): 33 dòng (25 như game gốc; từ 10/12 thêm M26–M29 đóng giữ chỗ, M30 cấp 190, M31 cấp 210; từ 30/12 M32 đóng giữ chỗ, M33 cấp 230), cấp như `s2c/1274`, khoá theo nhiệm vụ cho M3, M4, M6,
+  M7, M8, M11–M14 và M16 (nhiệm vụ 67), M17 (nhiệm vụ 74), M30 (nhiệm vụ 81), M33 (nhiệm vụ 97) của bản làm lại; 15 biển mở Bản đồ thế giới (13 biển "Bản
   đồ", gồm biển 1616, 1717 của M16, M17, "Trở Về" và "Sơn Vi" của M15). Luật: [movement.md](movement.md#khoá-bản-đồ).
 - Chưa có: NPC lính canh có nhiều chỗ đứng cùng mã thì chỉ giữ chỗ đầu.
 - Khác game gốc (sửa tay trong vùng sinh, 05/12, chủ game yêu cầu): M9 Lam Lĩnh (cấp 120) không dùng Cá Sấu 31 và Voi

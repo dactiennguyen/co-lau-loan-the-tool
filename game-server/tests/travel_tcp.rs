@@ -68,8 +68,9 @@ async fn world_map_locks_entries_and_special_portals() {
     let wm = client::world_map(find(&got, s2c::WORLD_MAP)).unwrap();
     assert!(!wm.open);
     assert_eq!(wm.current, 0);
-    assert_eq!(wm.rows.len(), 31); // + M26–M29 đóng giữ chỗ, M30 Tuyết Lĩnh, M31 Hỏa Diệm Sơn (ô thêm 10/12)
-    assert_eq!(locked(&wm), (2..=31).collect::<Vec<_>>());
+    // + M26–M29 đóng giữ chỗ, M30 Tuyết Lĩnh, M31 Hỏa Diệm Sơn (ô thêm 10/12), M32 đóng giữ chỗ, M33 Vạn Độc Trạch
+    assert_eq!(wm.rows.len(), 33);
+    assert_eq!(locked(&wm), (2..=33).collect::<Vec<_>>());
     assert_eq!(wm.rows[2], (130, true));
     assert_eq!(wm.rows[15], (150, true)); // M16 Thiên Môn vẽ mới, mở cấp 150
     assert_eq!(wm.rows[16], (170, true)); // M17 Mẫu Sơn vẽ mới, mở cấp 170
@@ -84,7 +85,7 @@ async fn world_map_locks_entries_and_special_portals() {
     set_story(&store, user, 146, 59).await;
     let got = exchange(&mut r, &mut w, c2s::WORLD_MAP, &[]).await;
     let wm = client::world_map(find(&got, s2c::WORLD_MAP)).unwrap();
-    assert_eq!(locked(&wm), [3, 16, 17, 26, 27, 28, 29, 30, 31]);
+    assert_eq!(locked(&wm), [3, 16, 17, 26, 27, 28, 29, 30, 31, 32, 33]);
     let got = exchange(&mut r, &mut w, c2s::ENTER_REGION, &client::enter_region(2)).await;
     assert_eq!(notices(&got), [QUEST]);
     let got = exchange(&mut r, &mut w, c2s::ENTER_REGION, &client::enter_region(16)).await;
@@ -129,7 +130,7 @@ async fn world_map_locks_entries_and_special_portals() {
     let wm = client::world_map(find(&got, s2c::WORLD_MAP)).unwrap();
     assert_eq!(
         (wm.current, locked(&wm)),
-        (2, vec![16, 17, 26, 27, 28, 29, 30, 31])
+        (2, vec![16, 17, 26, 27, 28, 29, 30, 31, 32, 33])
     );
 }
 

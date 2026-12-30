@@ -146,6 +146,11 @@ const REMAKE_NPCS = [
   { id: 187, name: 'Võ Sư Liệt Hỏa', sheet: 110560, text: 'Muốn vào sâu trong núi lửa, phải qua được quyền cước của Hỏa Vệ.' },
   { id: 188, name: 'Hỏa Vệ Thống Lĩnh', sheet: 110570, text: 'Hỏa Vệ không lùi bước trước lửa, cũng không lùi bước trước ngươi.' },
   { id: 900, name: 'Cây Thông Noel', sheet: 110580, text: 'Giáng Sinh an lành! Gom đủ nguyên liệu, ta sẽ giúp bạn gói quà.' },
+  { id: 190, name: 'Già Bản Mộc Thủy', sheet: 110660, text: 'Nước đầm này nuôi cả bản bao đời, giờ thì không ai dám múc nữa.' },
+  { id: 191, name: 'Lang Y Tô Diệp', sheet: 110670, text: 'Lá tre, rễ sen, nọc rắn: thuốc giải nào cũng mọc ngay trong đầm này.' },
+  { id: 192, name: 'Thủ Miếu Lão Xà', sheet: 110680, text: 'Ta giữ miếu sáu mươi năm, chưa thấy nhang tắt lần nào như bây giờ.' },
+  { id: 193, name: 'Kiếm Khách Trúc Phong', sheet: 110690, text: 'Kiếm của ta luyện giữa rừng tre, nhanh như gió qua lá.' },
+  { id: 194, name: 'Thủy Trại Chủ Hắc Ngạc', sheet: 110700, text: 'Thủy trại chỉ phục kẻ lật được thuyền của ta.' },
 ];
 for (const n of REMAKE_NPCS)
   if (!npcs.has(n.id))

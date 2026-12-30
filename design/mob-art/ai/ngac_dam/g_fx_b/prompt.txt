@@ -1,0 +1,9 @@
+Use the image generation tool in EDIT mode on in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it). Keep the exact canvas, the flat magenta #FF00FF background and the grid of square cells: every drawing stays inside its own cell at the same place and size, magenta between the cells.
+
+in.png is a sheet of battle EFFECTS for a 2D chibi fantasy mobile game (original hand-drawn Flash look). The TOP-LEFT cell is the finished monster (keep it exactly; it is only the colour reference: its weapon colours are the effect colours). Every OTHER cell is a grey placeholder SHAPE of an old effect: redraw each one as a finished, coloured effect with the same silhouette, size, position and direction:
+Cell 2: a flying ball of POISON SWAMP WATER flying to the LEFT: a round head of murky teal-green water with a white foam rim on its left side and a tapered tail of 3–4 water streaks trailing to the right, dark teal outline; keep the flat dark shadow ellipse under it exactly where the placeholder has it.
+Cell 3: the same water ball one moment later (same size, direction and shadow), streaks moved slightly.
+Cell 4: the splash when it hits: a ring of 10–14 separate teal-green water drops and small curved splash crescents flying outward around an empty centre, a small white-teal splat in the middle, dark teal outline.
+Cell 5: the splash one moment later: the drops smaller and spread wider in a bigger ring, same style.
+
+STYLE: clean Flash vector effect art like the original game: smooth tapered shapes, a bold clean outline in a dark shade of the effect colour (never black), smooth 2–3 tone fills, one crisp white highlight edge. Fully opaque shapes on the flat magenta (no glow halo, no soft fade into the background, no blur, no grain, no smoke, no sparkles that are not in the placeholder). NO character, NO weapon, NO text in the effect cells.

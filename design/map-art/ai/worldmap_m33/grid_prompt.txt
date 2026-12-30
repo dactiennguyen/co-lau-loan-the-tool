@@ -1,0 +1,9 @@
+Use the image generation tool in EDIT mode on grid_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+The top row of grid_in.png shows five tiles cut from a hand-drawn world map of a casual mobile RPG (beige parchment desert): a snowy grey mountain, an orange-roof pagoda town beside small snowy rocks, a green-roof pagoda town with a tree, a big grey rock mountain, a red-roof pagoda town with a bare tree. These are the style reference: bold, even dark-brown outlines, flat cel colours with one shadow tone and one light tone per shape, simple chunky shapes, a soft flat sand-coloured shadow under each object, no texture, no gradients, no tiny details.
+
+In the empty magenta space below, draw ONE NEW map landmark in EXACTLY this style and at the same scale as the reference tiles (about 300 x 260 pixels), centred, standing on its own small soft oval ground shadow:
+
+"Van Doc Trach" (the poison swamp in a bamboo forest): a small dark murky green-teal swamp pond with two or three round lily pads, a cluster of four or five tall green bamboo stalks with leaf tufts behind it, and in front of the bamboo a small wooden STILT HOUSE (a hut on wooden stilts standing in the pond) with a steep thatched straw roof and one small red lantern, plus two small grey-green mossy rocks at the edge of the pond. The pond water is a clear flat teal-green with one lighter ripple shape, NO purple, NO pink.
+
+Keep it simple, chunky and readable when shown small (about 110 pixels wide), like the references. Do not change the top row. Flat magenta #FF00FF everywhere else; no text, no labels, no frame, no sparkles.

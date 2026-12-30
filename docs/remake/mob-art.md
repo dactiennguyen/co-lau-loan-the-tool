@@ -309,6 +309,7 @@ Người dùng chọn 05/12: cấp nội suy theo quái gốc, ~35 con mỗi map
 | M17 Mẫu Sơn (mở cấp 170) | Họa Mi Đào 170 Lôi nhanh, Khỉ Đá 172 Hỏa, Rắn Lục Sương 175 Thủy nhanh, Sơn Dương 178 Lôi, Heo Rừng Hồi 181 Hỏa trâu, Báo Gấm 185 Lôi nhanh, Gấu Ngựa 190 Thủy trâu: 5 con mỗi loại | 35 |
 | M30 Tuyết Lĩnh (mở cấp 190, 08/12) | Tuyết Hồ 192 Thủy nhanh, Băng Tước 194 Lôi nhanh, Sói Tuyết 196 Thủy, Tuyết Nhân 199 Lôi trâu, Băng Tinh 201 Thủy, Gấu Băng 204 Hỏa trâu: 4 con mỗi loại (ít đất phẳng); Hàn Binh Băng Giáp 207 Thủy to: 3 con trên đỉnh trước Băng Môn | 27 |
 | M31 Hỏa Diệm Sơn (mở cấp 210, 08/12) | Hỏa Hồ 212 Hỏa nhanh, Nham Thạch Quái 214 Lôi trâu, Hỏa Nha 216 Hỏa nhanh, Xích Diệm Xà 219 Hỏa, Hắc Diệm Binh 221 Lôi, Dung Nham Tê 224 Hỏa trâu: 2 con mỗi loại, mỗi loại một mặt đất 12–17 cột; Hỏa Môn Vệ 227 Hỏa to: 3 con trên đỉnh trước Hỏa Môn | 15 |
+| M33 Vạn Độc Trạch (mở cấp 230, 30/12) | Độc Thiềm 232 Thủy, Xích Hoàn Xà 234 Hỏa, Ngạc Đầm Lầy 236 Thủy trâu, Nấm Độc Yêu 239 Lôi, Độc Phong 241 Lôi nhanh, Cổ Độc Sư 244 Hỏa: 2 con mỗi loại; Nê Thủy Quái 247 Thủy to: 3 con trên đỉnh trước Độc Môn; boss Vạn Độc Xà Vương 248 Lôi (quái 346, ô sinh 820) | 16 |
 | M22 Luyện Ngục 5 Huyết Ngục (12/12) | Huyết Liên Yêu 160 Hỏa, Quỷ Mặt Tuồng 170 Lôi: 5 con mỗi loại; tướng Huyết Xích Ma Tướng 180 Hỏa: 6 con ở đáy | 16 |
 | M23 Luyện Ngục 6 U Minh (12/12) | Ma Trơi 190 Thủy, Cốt Binh U Minh 200 Lôi: 5 con mỗi loại; tướng U Minh Phán Quan 210 Thủy: 6 con ở đáy | 16 |
 
@@ -325,6 +326,27 @@ không đặt nên không đổi. `wire.py` có thêm `ZONES` (M31: mỗi loại
 2 ô, hay `ô cách` thứ tư: Hỏa Hồ, Hỏa Nha cách 1 ô vì chừa NPC 185, 186 ± 2 cột chỉ còn 11 cột) và khối thứ ba trong `BLOCKS`
 (quái 323–329, ô sinh 731–745, chèn sau boss Hàn Băng Long); khối M16/M17 và M30 ra y hệt từng byte. `AVOID` M31 = chỗ để
 trống cho NPC theo README map cộng NPC thật 184–188 ± 2 cột.
+
+M33 Vạn Độc Trạch (30/12, `ai/m33.py`): tấm 102440–102500, boss Vạn Độc Xà Vương 102510 (trận 102510, đi 102518; chép tay
+như Hắc Viêm Ma, không qua `wire.py`). Khuôn: cóc 100050, rắn 100530, cá sấu 100100 (8 động tác, có ném), nấm 100130, ong
+100230, thầy cúng 100730, quái bùn 100470 (8 động tác, có ném), boss `191050` (rắn to, `mob_sheets.SCALED`). Chủ game chọn
+tô **mờ ba tông** (không bóng nhựa) sau lượt "màu AI": `STYLE` riêng trong `m33.py`, nên số "màu" của `report` dưới 800 ở mọi
+con là do kiểu tô, không phải lỗi. Hai con ném có thêm động tác 5–7 bằng `ai/roam_fx.py` (`ngac_dam` quả nước độc + vỡ tung,
+`ne_thuy_quai` cục bùn + bắn bùn); khuôn nấm 100130 có động tác 5 nhịp `[-1]` nên không cần. Sửa tay sau Codex, chạy lại được:
+`nam_doc_yeu/fix_trail.py` (bóng thừa dưới vệt chém), `co_doc_su/walk_bottle.py` (bình thuốc bản đi bộ về đúng màu, chạy
+trước build), `xa_vuong/fix_tail.py` (viền đỏ cam ở đuôi, đốm tím hồng ở mũi chĩa), `ngac_dam/fx_shadow.py` (bóng xám của
+hiệu ứng thành elip đặc), `ne_thuy_quai/fix_walk_shadow.py` (vẽ lại bóng đặc cho 8 bước đi) và `ne_thuy_quai/fix_pink.py`
+(mép hồng của tia bùn, chạy sau `roam_fx.py apply`), `truc_diep_thanh/fix_bits.py` (mẩu đuôi rời ở bước đi cuối). Ô vung đòn
+của Độc Phong lấy từ lượt Codex 2 (`run_battle2`), các ô khác từ lượt 1: `codex_battle.png` là ảnh đã ghép.
+Tuỳ chọn mới của `mob_job.py`: `grid_tone` (bỏ đo tông theo lưới, dùng số cho sẵn: thân xám than của Xà Vương bị S × 1,33
+đẩy sang chàm tím); `shadow_floor` (với `own_shadow='fit'`: màu bóng Codex phải tối hơn 40, ô khuôn không có bóng thì elip phải
+nằm ở đáy hình; thiếu nó `fit_shadow` lấy mặt dưới thân than làm bóng và `lift_shadow` khoét thủng tay, đuôi Xà Vương). `wire.py` có `HIT_BANDS` (chính xác / né theo mốc 10 cấp của production: 231–240 là 3113 / 1318, 241–250
+là 3248 / 1375); thiếu hai dòng này quái lấy mặc định 250 / −250.
+
+**`wire.py --write` còn làm mất dữ liệu** (30/12): nó ghi lại ảnh của mọi quái 102000–102430 từ thư mục `out/` cũ trong
+`design/` và viết lại khối `world.toml` của map khác, bỏ các dòng `accuracy`/`evasion` thêm tay; `npm run export:entities`
+không có `captures/` thì xoá số đo của `MapEntities.json`. Chạy xong phải `git checkout` ảnh quái cũ, so khối `world.toml`
+với bản trước và chỉ giữ phần mới.
 
 Luyện Ngục 5, 6 (12/12, `ai/ln56.py`, dáng đứng `ai/ln56_stands.py`): 6 con vẽ mới, tấm 102350–102400, khuôn Quỷ Đèn
 Lồng/Huyết Liên 100130, Mặt Tuồng 100660, Xích Ma Tướng 101010, Ma Trơi `190110` = 100110 × 1,3 (`mob_sheets.SCALED`, chủ

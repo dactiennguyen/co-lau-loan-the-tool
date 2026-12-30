@@ -36,6 +36,21 @@ FX = {
         '2–3 sharp little wave crests on the inner side, dark teal outline, same size and direction as the placeholder.',
         'Cell 4: the same water crescent one moment later (same size and direction), with the foam and highlights moved slightly '
         'so it reads as moving.']),
+    # M33 Vạn Độc Trạch (30/12): hai khuôn có đòn ném. Cá sấu hệ Thủy thay cầu lửa 100100 bằng cầu nước độc; quái bùn thay
+    # vệt vàng + sét 100470 bằng cục bùn bay + bùn bắn tung.
+    'ngac_dam': dict(base=100100, frames=[5, 6, 7, 8], text=[
+        'Cell 2: a flying ball of POISON SWAMP WATER flying to the LEFT: a round head of murky teal-green water with a white foam '
+        'rim on its left side and a tapered tail of 3–4 water streaks trailing to the right, dark teal outline; keep the flat '
+        'dark shadow ellipse under it exactly where the placeholder has it.',
+        'Cell 3: the same water ball one moment later (same size, direction and shadow), streaks moved slightly.',
+        'Cell 4: the splash when it hits: a ring of 10–14 separate teal-green water drops and small curved splash crescents '
+        'flying outward around an empty centre, a small white-teal splat in the middle, dark teal outline.',
+        'Cell 5: the splash one moment later: the drops smaller and spread wider in a bigger ring, same style.']),
+    'ne_thuy_quai': dict(base=100470, frames=[6, 7], text=[
+        'Cell 2: a flying MUD BLOB flying to the LEFT: a round head of wet brown mud (light tan top, mid brown, dark brown shade) '
+        'with a tapered tail of 3–4 mud streaks and two small mud drops trailing to the right, dark brown outline.',
+        'Cell 3: the mud SPLASH when it hits, filling the placeholder area: a burst of 8–12 separate brown mud splats and drops '
+        'flying outward and downward, a few thick mud drips, one or two small green reed bits, dark brown outline; no lightning.']),
 }
 
 
@@ -65,7 +80,8 @@ def layout(k):
         imgs.append(neutral(im.crop((x, y, x + w, y + h))).resize((round(w * k), round(h * k)), Image.LANCZOS))
         ks.append(k)
     cols, gap = 2, 30
-    W, H = cols * CELL + (cols + 1) * gap, 2 * CELL + 3 * gap
+    rows = (len(imgs) + cols - 1) // cols                    # 4 khung hiệu ứng (cá sấu 100100) -> lưới 2×3
+    W, H = cols * CELL + (cols + 1) * gap, rows * CELL + (rows + 1) * gap
     g = Image.new('RGBA', (W, H), B.MAGENTA)
     boxes = []
     for i, c in enumerate(imgs):
@@ -82,7 +98,7 @@ def cmd_prep(k):
     head = (HERE / k / 'g_fx_prompt_head.txt')
     text = ('Use the image generation tool in EDIT mode on in.png (in the current directory) and save the result as out.png in '
             'the current directory (copy the generated file there without resizing or cropping it). Keep the exact canvas, the '
-            'flat magenta #FF00FF background and the 2x2 grid: every drawing stays inside its own cell at the same place and size, '
+            'flat magenta #FF00FF background and the grid of square cells: every drawing stays inside its own cell at the same place and size, '
             'magenta between the cells.\n\n'
             'in.png is a sheet of battle EFFECTS for a 2D chibi fantasy mobile game (original hand-drawn Flash look). The TOP-LEFT '
             'cell is the finished monster (keep it exactly; it is only the colour reference: its weapon colours are the effect '
@@ -158,9 +174,10 @@ def cmd_cut(k, png):
 
 def cmd_apply(k, out, n=None):
     s = FX[k]
-    sys.path.insert(0, str(HERE))
-    from roam import SPECS
-    n = n or SPECS[k]['n']
+    if n is None:
+        sys.path.insert(0, str(HERE))
+        from roam import SPECS
+        n = SPECS[k]['n']
     _, bfx = M.load(s['base'])
     sheet = Image.open(out / f'{n}.png')
     nfx = M.parse(out / f'{n + 9}.fx.bytes')

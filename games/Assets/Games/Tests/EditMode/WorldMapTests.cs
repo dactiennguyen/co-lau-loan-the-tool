@@ -12,14 +12,15 @@ namespace Games.Tests
         const int ThanhKhe = 0, VanSon = 1, CoPhong = 2, LamLinh = 8;
 
         [Test]
-        public void Seventeen_regions_in_sqbx_order_then_m30_m31()
+        public void Seventeen_regions_in_sqbx_order_then_m30_m31_m33()
         {
-            Assert.AreEqual(19, Spec.Regions.Length);
+            Assert.AreEqual(20, Spec.Regions.Length);
             Assert.AreEqual("Thanh Khê", Spec.Regions[ThanhKhe].Name);
             Assert.AreEqual("Cổ Phong", Spec.Regions[CoPhong].Name);
             Assert.AreEqual("Mẫu Sơn", Spec.Regions[16].Name);
             Assert.AreEqual("Tuyết Lĩnh", Spec.Regions[17].Name);
             Assert.AreEqual("Hỏa Diệm Sơn", Spec.Regions[18].Name);
+            Assert.AreEqual("Vạn Độc Trạch", Spec.Regions[19].Name);
             for (int i = 0; i < 17; i++) Assert.AreEqual(i, Spec.Regions[i].Row, Spec.Regions[i].Name);
             foreach (Spec.Region r in Spec.Regions)
             {
@@ -29,24 +30,31 @@ namespace Games.Tests
         }
 
         [Test]
-        public void M30_m31_regions_read_rows_29_30_of_the_packet()
+        public void M30_m31_m33_regions_read_rows_29_30_32_of_the_packet()
         {
             Assert.AreEqual(29, WorldMapRules.RowOf(17));
             Assert.AreEqual(30, WorldMapRules.RowOf(18));
-            Assert.AreEqual(-1, WorldMapRules.RowOf(19));
+            Assert.AreEqual(32, WorldMapRules.RowOf(19));
+            Assert.AreEqual(-1, WorldMapRules.RowOf(20));
             Assert.AreEqual(17, WorldMapRules.RegionOfRow(29));
             Assert.AreEqual(18, WorldMapRules.RegionOfRow(30));
+            Assert.AreEqual(-1, WorldMapRules.RegionOfRow(31)); // M32 Chiến Trường Tranh Bá: đóng, không có ô
+            Assert.AreEqual(19, WorldMapRules.RegionOfRow(32));
             Assert.AreEqual(-1, WorldMapRules.RegionOfRow(17)); // Luyện Ngục 1: không có ô
             Assert.AreEqual(-1, WorldMapRules.RegionOfRow(-1));
 
             var s = new HudState();
-            for (int row = 0; row < 31; row++)
-                s.WorldMap.Regions.Add(new WorldMapState.WorldRegion { Level = row == 29 ? 190 : row == 30 ? 210 : row, Locked = row == 30 });
+            for (int row = 0; row < 33; row++)
+                s.WorldMap.Regions.Add(new WorldMapState.WorldRegion { Level = row == 29 ? 190 : row == 30 ? 210 : row == 32 ? 230 : row, Locked = row == 30 || row == 32 });
             Assert.AreEqual(190, WorldMapRules.LevelOf(s, 17));
             Assert.IsFalse(WorldMapRules.LockedOf(s, 17));
             Assert.AreEqual(210, WorldMapRules.LevelOf(s, 18));
             Assert.IsTrue(WorldMapRules.LockedOf(s, 18));
+            Assert.AreEqual(230, WorldMapRules.LevelOf(s, 19));
+            Assert.IsTrue(WorldMapRules.LockedOf(s, 19));
             Assert.AreEqual(2, WorldMapRules.LevelOf(s, CoPhong));
+            s.WorldMap.Regions.RemoveRange(31, 2); // server cũ chưa có M32, M33: 31 dòng, ô M33 không có số
+            Assert.AreEqual(0, WorldMapRules.LevelOf(s, 19));
             s.WorldMap.Regions.RemoveRange(25, 6); // server cũ: 25 dòng
             Assert.AreEqual(0, WorldMapRules.LevelOf(s, 17));
             Assert.IsFalse(WorldMapRules.LockedOf(s, 17));
