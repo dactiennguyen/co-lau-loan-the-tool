@@ -996,7 +996,8 @@ export type ConfigKey =
   | "profile"
   | "site"
   | "login_notice"
-  | "package_guard";
+  | "package_guard"
+  | "npc_menu";
 
 export interface ConfigInfo {
   key: ConfigKey;

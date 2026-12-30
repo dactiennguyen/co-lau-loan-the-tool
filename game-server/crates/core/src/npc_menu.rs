@@ -3,11 +3,19 @@
 //! con, client vẽ lại nút trong cùng hộp thoại. Server nhớ một menu đang mở cho mỗi kết nối, gói NpcChoose không nói
 //! tầng nào. Hàm ở đây không đổi `Player`.
 
+mod config;
+
+pub use config::{problems, NpcMenuRules, OffRow, OFF_MAX};
+
 use crate::action::{CommonError, CommonNotice};
 use crate::data::{Catalog, MenuRow, NpcDef, TALK_RANGE};
 
 /// Nút duy nhất của hộp thoại không có menu (lời nhiệm vụ, NPC chỉ chào).
 pub const OK: &str = "OK";
+
+/// Mã dòng "quay lại": NpcChoose với mã này đưa về menu cha (menu con khai trong dữ liệu) hay menu gốc của NPC. Không
+/// trùng nút nào (`MENU_ROWS_MAX` = 20).
+pub const BACK: u8 = u8::MAX;
 
 /// Một nút gửi xuống client: `(mã dòng, chữ)`.
 pub type Row = (u8, String);
@@ -135,6 +143,8 @@ pub enum Picked {
     Close,
     /// Việc của NPC mà bản này chưa có (chữ trên nút, đã bỏ xuống dòng).
     Unavailable(String),
+    /// Nút bị quản trị viên tắt lúc menu đang mở (`[npc_menu] off`).
+    Off(String),
     /// Việc server tự làm (`action`).
     Action(Action),
 }
@@ -182,16 +192,79 @@ pub fn at<'a>(npc: &'a NpcDef, path: &[u8]) -> Option<(&'a str, &'a [MenuRow])> 
     Some((text, rows))
 }
 
-/// Nút gửi xuống cho các mục của một menu; menu rỗng là một nút OK. Mã dòng là thứ tự nút (0, 1, 2…) như game gốc.
-pub fn rows(items: &[MenuRow]) -> Vec<Row> {
-    if items.is_empty() {
-        return ok();
+/// Chữ trên nút viết trên một dòng ("Nón Nam\n[Xu]" → "Nón Nam [Xu]"): so với `[npc_menu] off` và câu báo.
+pub fn plain(label: &str) -> String {
+    label.replace('\n', " ")
+}
+
+/// Nút `label` của NPC đang bị quản trị viên tắt (`[npc_menu] off`); không xét nút cha.
+fn is_off(cat: &Catalog, npc: u32, label: &str) -> bool {
+    let off = &cat.npc_menu.off;
+    !off.is_empty() && {
+        let label = plain(label);
+        off.iter().any(|o| o.npc == npc && plain(&o.label) == label)
     }
-    items
+}
+
+/// Nút có hiện không: không bị tắt; nút có menu con thì còn ít nhất một nút con hiện.
+fn shown(cat: &Catalog, npc: u32, row: &MenuRow) -> bool {
+    !is_off(cat, npc, &row.label)
+        && (row.menu.is_empty() || row.menu.iter().any(|r| shown(cat, npc, r)))
+}
+
+/// Việc của nút lá `label` có đang mở không: nút đó và mọi nút cha không bị tắt. Nút không có trong menu của NPC (menu đã
+/// sửa ở trang quản trị) thì chỉ xét chính nó.
+pub fn open(cat: &Catalog, npc: u32, label: &str) -> bool {
+    /// Có nút `label` dưới `rows` không, và có đường nào tới nó không bị tắt.
+    fn find(cat: &Catalog, npc: u32, rows: &[MenuRow], label: &str, on: bool) -> (bool, bool) {
+        let (mut found, mut open) = (false, false);
+        for r in rows {
+            let on = on && !is_off(cat, npc, &r.label);
+            if r.menu.is_empty() && plain(&r.label) == label {
+                (found, open) = (true, open || on);
+            }
+            let sub = find(cat, npc, &r.menu, label, on);
+            (found, open) = (found || sub.0, open || sub.1);
+        }
+        (found, open)
+    }
+    if cat.npc_menu.off.is_empty() {
+        return true;
+    }
+    let rows = cat.npc(npc).map_or(&[][..], |n| &n.menu);
+    let (found, open) = find(cat, npc, rows, &plain(label), true);
+    if found {
+        open
+    } else {
+        !is_off(cat, npc, label)
+    }
+}
+
+/// Như [`open`], tắt thì là lỗi "chức năng này chưa mở" (việc gửi thẳng gói, không qua nút).
+pub fn check(cat: &Catalog, npc: u32, label: &str) -> Result<(), CommonError> {
+    if open(cat, npc, label) {
+        Ok(())
+    } else {
+        Err(CommonError::MenuOff {
+            label: plain(label),
+        })
+    }
+}
+
+/// Nút gửi xuống cho các mục của một menu, bỏ nút bị tắt; không còn nút nào là một nút OK. Mã dòng là thứ tự nút trong dữ
+/// liệu (0, 1, 2… như game gốc), không đổi khi nút khác bị tắt.
+pub fn rows(cat: &Catalog, npc: u32, items: &[MenuRow]) -> Vec<Row> {
+    let rows: Vec<Row> = items
         .iter()
         .enumerate()
+        .filter(|(_, r)| shown(cat, npc, r))
         .map(|(i, r)| (i as u8, r.label.clone()))
-        .collect()
+        .collect();
+    if rows.is_empty() {
+        ok()
+    } else {
+        rows
+    }
 }
 
 pub fn ok() -> Vec<Row> {
@@ -199,22 +272,41 @@ pub fn ok() -> Vec<Row> {
 }
 
 /// Lời và nút của menu gốc (NPC không có việc nhiệm vụ).
-pub fn root(npc: &NpcDef) -> (String, Vec<Row>) {
-    (npc.text.clone(), rows(&npc.menu))
+pub fn root(cat: &Catalog, npc: &NpcDef) -> (String, Vec<Row>) {
+    (npc.text.clone(), rows(cat, npc.id, &npc.menu))
+}
+
+/// Menu cha của menu đang mở: menu con khai trong dữ liệu thì lên một tầng; menu server dựng, lời chỉ có nút OK thì về menu
+/// gốc. `None`: đang ở menu gốc, hay admin vừa sửa menu.
+pub fn back(cat: &Catalog, npc: &NpcDef, open: &Open) -> Option<Picked> {
+    let path = match &open.path {
+        Some(p) => p.split_last()?.1.to_vec(),
+        None => Vec::new(),
+    };
+    let (text, items) = at(npc, &path)?;
+    Some(Picked::Menu {
+        text: text.to_string(),
+        rows: rows(cat, npc.id, items),
+        path,
+    })
 }
 
 /// Bấm nút `row` của menu đang mở `open` (cùng NPC). `None`: không có nút đó (gói cũ, admin vừa sửa menu): không làm gì.
-pub fn pick(npc: &NpcDef, open: &Open, row: u8) -> Option<Picked> {
+/// Nút vừa bị tắt lúc menu đang mở thì báo "chưa mở".
+pub fn pick(cat: &Catalog, npc: &NpcDef, open: &Open, row: u8) -> Option<Picked> {
     let Some(path) = &open.path else {
         return (row == 0).then_some(Picked::Close);
     };
     let (_, items) = at(npc, path)?;
-    if items.is_empty() {
+    if !items.iter().any(|r| shown(cat, npc.id, r)) {
         return (row == 0).then_some(Picked::Close);
     }
     let item = items.get(row as usize)?;
+    if !shown(cat, npc.id, item) {
+        return Some(Picked::Off(plain(&item.label)));
+    }
     if item.menu.is_empty() {
-        return Some(Picked::Unavailable(item.label.replace('\n', " ")));
+        return Some(Picked::Unavailable(plain(&item.label)));
     }
     let mut next = path.clone();
     next.push(row);
@@ -222,7 +314,7 @@ pub fn pick(npc: &NpcDef, open: &Open, row: u8) -> Option<Picked> {
     Some(Picked::Menu {
         path: next,
         text: text.to_string(),
-        rows: rows(sub),
+        rows: rows(cat, npc.id, sub),
     })
 }
 
@@ -329,7 +421,7 @@ pub fn action(cat: &Catalog, npc_id: u32, label: &str) -> Option<Action> {
 
 /// Như `pick`, dòng lá là việc server tự làm thì ra `Picked::Action`.
 pub fn choose(cat: &Catalog, npc: &NpcDef, open: &Open, row: u8) -> Option<Picked> {
-    match pick(npc, open, row)? {
+    match pick(cat, npc, open, row)? {
         Picked::Unavailable(label) => Some(match action(cat, npc.id, &label) {
             Some(a) => Picked::Action(a),
             None => Picked::Unavailable(label),

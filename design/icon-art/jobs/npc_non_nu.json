@@ -1,0 +1,34 @@
+{
+ "family": "vatpham",
+ "key": "green",
+ "box": [
+  78,
+  78
+ ],
+ "refs": [
+  58,
+  72,
+  75,
+  47,
+  65,
+  61
+ ],
+ "cells": [
+  {
+   "name": "Mũ phượng",
+   "desc": "a lady's crown cap of old Vietnam seen from the front: a rounded rose-pink silk cap that covers the top of the head, a gold band across the forehead with one pink lotus flower in the middle, one short gold tassel hanging at each side. Clearly a hat: a full closed dome on top, no hole through it. No head inside."
+  },
+  {
+   "name": "Nón lá",
+   "desc": "a wide conical palm-leaf hat of a Vietnamese lady seen from the front and a little from below, cream leaf with three soft rings, a rose-pink silk chin ribbon tied in a bow hanging under it, one pink lotus flower on its side. No head inside."
+  },
+  {
+   "name": "Nón quai thao",
+   "desc": "a big flat round palm-leaf hat of a Vietnamese lady seen from the front, tilted a little, cream with a thin gold rim, two long rose-pink silk tassels hanging from the left and right. No head inside."
+  },
+  {
+   "name": "Mũ hoa",
+   "desc": "a soft rose-pink silk bonnet seen from the front, rounded and closed on top, wide gold trim around the face opening, a big pink lotus flower with a gold heart on the left side, two short pink ribbons hanging. No head inside."
+  }
+ ]
+}

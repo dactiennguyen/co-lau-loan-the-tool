@@ -208,6 +208,8 @@ namespace Games.Core.Smith
         {
             public static string Upgrade => L.T("smith.window.upgrade");
             public static string Careful => L.T("smith.window.careful");
+            /// <summary>Công tắc kiểu nâng cấp ở cạnh hai tab: Thường, Cẩn thận.</summary>
+            public static string Mode(bool careful) => careful ? L.T("smith.window.mode_careful") : L.T("smith.window.mode_normal");
             public static string Transmute => L.T("smith.window.transmute");
             public static string Split => L.T("smith.window.split");
             public static string Fuse => L.T("smith.window.fuse");
@@ -405,26 +407,24 @@ namespace Games.Core.Smith
         /// <summary>Nhãn các nút của Pháp sư (NPC 161) mở cửa sổ (game-server data/world.toml, menu đo J1).</summary>
         public const int Npc = 161;
         public static readonly IReadOnlyList<string> MenuUpgrade = ServerTextSpec.Smith.MenuUpgrade;
-        /// <summary>Nút Nâng sao (cửa sổ bảo thạch): nằm trong menu Nâng cấp, sau Nâng cấp [Cẩn thận] (chủ game 27/12).</summary>
+        /// <summary>Nút Nâng sao (cửa sổ bảo thạch): nằm trong nhóm Trang bị.</summary>
         public const string MenuStarUp = ServerTextSpec.Smith.MenuStarUp;
-        /// <summary>Menu con Nâng cấp theo thứ tự của server: Thường, Cẩn thận, Nâng sao, Chuyển hoá.</summary>
-        public static readonly IReadOnlyList<string> MenuUpgradeRows = new[] { MenuUpgrade[0], MenuUpgrade[1], MenuStarUp, MenuUpgrade[2] };
         public const string MenuFuse = ServerTextSpec.Smith.MenuFuse;
         public const string MenuSplit = ServerTextSpec.Smith.MenuSplit;
         public const string MenuCharm = ServerTextSpec.Smith.MenuCharm;
 
-        /// <summary>Nút trong Chế tạo (đo CR1: dòng 3, 4 của menu Chế tạo) mở cửa sổ Pháp sư 2 ô.</summary>
+        /// <summary>Nút mở cửa sổ Pháp sư 2 ô: Đổi hệ (nhóm Trang bị), Ghép Nhẫn (nhóm Chế tạo).</summary>
         public const string MenuReelement = ServerTextSpec.Smith.MenuReelement, MenuRingMerge = ServerTextSpec.Smith.MenuRingMerge;
 
-        /// <summary>Nút Linh thú của Chế tạo và menu con của nó (đo CR1: "Cậu muốn ta giúp việc gì." → Khai Linh, Tẩy Linh, Phóng sinh).</summary>
-        public const string MenuSpirit = ServerTextSpec.Smith.MenuSpirit;
+        /// <summary>Nhóm Trang bị, nhóm Linh thú &amp; cánh và ba nút linh thú của nhóm đó.</summary>
+        public const string MenuGearRoot = ServerTextSpec.Smith.MenuGearRoot, MenuPetRoot = ServerTextSpec.Smith.MenuPetRoot;
         public static readonly IReadOnlyList<string> MenuSpiritJobs = ServerTextSpec.Smith.MenuSpiritJobs;
 
-        /// <summary>Nút Tẩy cánh, cải trang của Chế tạo (project đặt).</summary>
+        /// <summary>Nút Tẩy cánh, cải trang của nhóm Linh thú &amp; cánh (project đặt).</summary>
         public const string MenuGearWash = ServerTextSpec.Smith.MenuGearWash;
         public const string MenuGemRoot = ServerTextSpec.Smith.MenuGemRoot;
 
-        /// <summary>Nút lá của Bảo thạch theo thứ tự trong menu, kèm cửa sổ mở ra. Nâng sao ở menu Nâng cấp (<see cref="MenuStarUp"/>).</summary>
+        /// <summary>Nút lá của Bảo thạch theo thứ tự trong menu, kèm cửa sổ mở ra. Nâng sao ở nhóm Trang bị (<see cref="MenuStarUp"/>).</summary>
         public static readonly IReadOnlyList<(string label, SmithMode mode)> MenuGemJobs = new (string, SmithMode)[]
         {
             (ServerTextSpec.Smith.MenuSocket, SmithMode.Socket), (ServerTextSpec.Smith.MenuInlay, SmithMode.Inlay),

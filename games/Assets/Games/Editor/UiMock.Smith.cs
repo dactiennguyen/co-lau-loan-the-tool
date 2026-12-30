@@ -16,7 +16,7 @@ namespace Games.EditorTools
     {
         public static readonly string[] SmithScreens =
         {
-            "smith-upgrade", "smith-careful", "smith-auto", "smith-auto-again", "smith-transmute", "smith-transmute-empty", "smith-transmute-top", "smith-split", "smith-fuse", "smith-bag", "smith-result", "smith-info",
+            "smith-upgrade", "smith-careful", "smith-switched", "smith-auto", "smith-auto-again", "smith-transmute", "smith-transmute-empty", "smith-transmute-top", "smith-split", "smith-fuse", "smith-bag", "smith-result", "smith-info",
             "smith-qty", "smith-empty", "smith-reelement", "smith-ring", "smith-ring-empty", "smith-charm", "smith-charm-empty", "smith-charm-bag", "smith-charm-done", "smith-charm-got", "smith-charm-list", "smith-spirit-open", "smith-spirit-done",
             "smith-spirit-wash", "smith-spirit-release", "smith-spirit-empty", "smith-spirit-info", "smith-batch-ask", "smith-batch-done",
             "smith-spirit-keep", "smith-spirit-kept", "smith-ring-quick", "smith-ring-quick-run", "smith-ring-quick-done", "smith-plus17",
@@ -62,16 +62,18 @@ namespace Games.EditorTools
                 "smith-gear-wash" or "smith-gear-wash-done" or "smith-gear-wash-costume" or "smith-gear-wash-empty" or "smith-gear-wash-bag" or "smith-worn-wash" => SmithMode.GearWash,
                 _ => SmithMode.Upgrade,
             };
-            hud.OpenSmith(mode);
+            hud.OpenSmith(mode, true); // menu NPC có cả [Thường] và [Cẩn thận]
             switch (name)
             {
                 case "smith-upgrade":
                 case "smith-careful":
+                case "smith-switched":
                 case "smith-result":
                     Put(12);
                     Put(4, 2);
                     Put(10);
                     if (name == "smith-result") Call(smith, "SmithBegin");
+                    if (name == "smith-switched") smith.GetType().GetMethod("SetCareful", AnyMember).Invoke(smith, new object[] { true });
                     break;
                 case "smith-plus17":
                     // Vũ khí 151 ở +16, 1 Đá 12 và Bùa bảo vệ thần cấp (816).

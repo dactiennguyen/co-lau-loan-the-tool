@@ -235,7 +235,7 @@ pub struct SmithRules {
     /// game đặt 17/12 cho vũ khí, 20/12 cho mọi trang bị).
     pub weapon_plus_cap: Vec<PlusCap>,
     pub split: SplitRules,
-    /// Đổi hệ trang bị (Chế tạo → Đổi hệ trang bị): số Linh Châu theo cấp món, `min_level` tăng dần.
+    /// Đổi hệ trang bị (Trang bị → Đổi hệ trang bị): số Linh Châu theo cấp món, `min_level` tăng dần.
     pub reelement: Vec<ReelementCost>,
     /// Các loại Linh Châu dùng được để Đổi hệ.
     pub linh_chau: Vec<LinhChau>,

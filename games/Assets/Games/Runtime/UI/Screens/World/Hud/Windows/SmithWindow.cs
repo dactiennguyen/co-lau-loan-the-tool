@@ -28,6 +28,8 @@ namespace Games.UI.Screens
         SmithBench _smith;
         ISmithService _smithService;
         int _smithTab;
+        /// <summary>Có công tắc Thường / Cẩn thận (menu NPC có cả hai dòng, <see cref="SmithMenu.HasBothUpgrades"/>).</summary>
+        bool _bothUpgrades;
         RectTransform _smithRoot;
         UiLoading _smithBusy;
         float _mainFlashAt = -1, _targetFlashAt = -1;
@@ -43,7 +45,7 @@ namespace Games.UI.Screens
         const float BatchOrphanSeconds = 5f;
 
         /// <summary>
-        /// Bàn và ô món của lần bấm Tự chọn đá còn chờ trả lời; null khi không chờ. Đổi Thường ↔ Cẩn thận là mở bàn mới: câu trả lời của bàn
+        /// Bàn và ô món của lần bấm Tự chọn đá còn chờ trả lời; null khi không chờ. Đổi Thường ↔ Cẩn thận là sang bàn mới (<see cref="SetCareful"/>): câu trả lời của bàn
         /// cũ (chọn cho tỉ lệ của chế độ kia) bỏ qua.
         /// </summary>
         (SmithBench bench, int slot)? _autoAsked;
@@ -68,14 +70,18 @@ namespace Games.UI.Screens
         /// <summary>Cửa sổ Pháp sư đang mở (mock, test).</summary>
         internal SmithBench Bench => Current == SmithName ? _smith : null;
 
-        /// <summary>Mở cửa sổ của một nút menu Pháp sư: cửa sổ rỗng, tab đầu (như <c>sqjf.a(S,S,I)</c> rồi <c>show</c>).</summary>
-        public void Open(SmithMode mode, ISmithService service)
+        /// <summary>
+        /// Mở cửa sổ của một nút menu Pháp sư: cửa sổ rỗng, tab đầu (như <c>sqjf.a(S,S,I)</c> rồi <c>show</c>). <paramref name="bothUpgrades"/>:
+        /// cửa sổ Nâng cấp có công tắc đổi Thường / Cẩn thận.
+        /// </summary>
+        public void Open(SmithMode mode, ISmithService service, bool bothUpgrades = false)
         {
             RectTransform block = Begin(SmithName, false); // Begin đóng cửa sổ đang mở: OnHide của Pháp sư cũ đã gỡ nghe
             _smith = new SmithBench(mode, id => Items.Get(id));
             _washedAt = float.NegativeInfinity;
             _smithService = service;
             _smithTab = 0;
+            _bothUpgrades = bothUpgrades && _smith.IsUpgrade;
             _batch = null;
             _batchOrphanUntil = -1;
             _autoAsked = null;
@@ -234,8 +240,14 @@ namespace Games.UI.Screens
             Image plate = UiKit.Nine(f, "TitlePlate", HudFrameSpec.Dialog.Plate, HudFrameSpec.Dialog.PlateSlice, (w - plateW) / 2, Spec.PlateTop, plateW, plateH);
             UiKit.Txt(plate.transform, "Title", b.Title, TextStyle.Heading(HudFrameSpec.Dialog.TitleSize, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline), 0, 0, plateW, plateH);
             UiKit.Click(UiKit.Img(f, "Close", HudFrameSpec.Dialog.Close, g.Close), CloseSmith);
-            Tab(f, b.TabLabel, _smithTab == 0, g.Tab0, () => SmithTab(0));
-            if (!b.IsGemCraft) Tab(f, SmithSpec.TabBag, _smithTab == 1, g.Tab1, () => SmithTab(1)); // Chế Tạo Bảo Thạch lấy đá trong túi, không đặt món
+            bool shift = _bothUpgrades && g.Portrait;
+            Tab(f, b.TabLabel, _smithTab == 0, shift ? SmithPortrait.TabLeft(0) : g.Tab0, () => SmithTab(0));
+            if (!b.IsGemCraft) Tab(f, SmithSpec.TabBag, _smithTab == 1, shift ? SmithPortrait.TabLeft(1) : g.Tab1, () => SmithTab(1)); // Chế Tạo Bảo Thạch lấy đá trong túi, không đặt món
+            if (_bothUpgrades)
+            {
+                ModeButton(f, g, false);
+                ModeButton(f, g, true);
+            }
             RectTransform stack = UiKit.Node(f, "Stack", g.Stack);
             if (_smithTab == 1) SmithBag(stack, g);
             else if (GemContent(stack, g)) { }
@@ -253,6 +265,34 @@ namespace Games.UI.Screens
         {
             Host.ClosePopupNamed(ItemInfoWindow.PopupName);
             _smithTab = tab;
+            DrawSmith();
+        }
+
+        /// <summary>Một nửa của công tắc Thường / Cẩn thận: kiểu đang dùng vàng, kiểu kia xám.</summary>
+        void ModeButton(RectTransform f, SmithGeo g, bool careful)
+        {
+            bool on = careful == (_smith.Mode == SmithMode.Careful);
+            Image bg = UiKit.Nine(f, careful ? "ModeCareful" : "ModeNormal", on ? HudFrameSpec.Button.Yellow : HudFrameSpec.Button.Gray, HudFrameSpec.Button.Slice,
+                Spec.Mode.At(careful, g.Stack.xMax));
+            UiKit.Txt(bg.transform, "Label", SmithSpec.Window.Mode(careful), TextStyle.Heading(Spec.Mode.Font, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline), 0, 0,
+                Spec.Mode.W, Spec.Mode.H).raycastTarget = false;
+            UiKit.Click(bg, () => SetCareful(careful));
+        }
+
+        /// <summary>
+        /// Đổi kiểu nâng cấp: giữ món, đá, bùa đang đặt và hỏi giá lại. Đang chờ kết quả hay chờ báo giá thì không đổi: hai kiểu cùng
+        /// <see cref="SmithJob.Upgrade"/> nên báo giá của Thường về trễ sẽ bật nút Bắt đầu của Cẩn thận (tốn thêm Kim) với giá sai.
+        /// </summary>
+        internal void SetCareful(bool careful)
+        {
+            if (!_bothUpgrades || _smith == null || _smithBusy != null || _heldResult != null || careful == (_smith.Mode == SmithMode.Careful)) return;
+            if (_smithService != null && _smithService.Pending > 0) return;
+            Host.ClosePopupNamed(ItemInfoWindow.PopupName);
+            _smith = _smith.OtherUpgrade();
+            _autoAsked = null;
+            _fx.Clear();
+            HideBanner();
+            SmithAsk();
             DrawSmith();
         }
 

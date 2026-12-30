@@ -148,6 +148,7 @@ chỉ ẩn, khoá cho đỡ bấm nhầm.
 | Quái & đồ rơi › Chỉ số quái | `/mobs` | như Đồ rơi với `mobs` (chỉ số); `GET /skills`, đọc `spawns` để hiện chỗ đứng, `GET /config/drops/mobs` và nháp `mob_drops` cho cột Đồ rơi |
 | Nhiệm vụ › Nhiệm vụ | `/quests` | như Đồ rơi với `quests`; đọc `npcs`, `mobs`, `maps` cho ô chọn |
 | Bản đồ | `/maps` | như Đồ rơi với `maps` (tên), `spawns`, `npcs`, `portals`; mỗi tab một thanh cấu hình |
+| Menu NPC | `/npc-menu` | mỗi nút của hộp thoại NPC một công tắc (khoá `npc_menu`); cây nút đọc từ `npcs` |
 | Mã quà tặng | `/gift-codes` | như Đồ rơi với `gift_codes`; `GET /gift-codes/usage`, `GET /gift-codes/{code}/players` |
 | Mở hộp | `/open` | như Đồ rơi với `open`; đọc `kim_exchange`, `shops` (và giá Chợ trời 30 ngày khi có quyền Lệnh) để tính kỳ vọng mỗi lần mở (`pages/open/openMath.ts`, cùng cách tính với `open::expected_value` của server, trừ món chỉ có giá Chợ trời: server tính 0, trang gắn nhãn "có giá Chợ trời") |
 | Trang bị | `/gear` | như Đồ rơi với `gear` (`[gear]` trừ phẩm chất đồ rơi, gồm tab Cánh `[gear.wing]`); áp dụng xong server gửi lại CharacterInfo, túi, đồ đang mặc cho người online |

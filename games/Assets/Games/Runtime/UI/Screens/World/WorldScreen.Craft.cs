@@ -106,7 +106,7 @@ namespace Games.UI.Screens
                 case CraftAction.GearType:
                 {
                     List<CraftRecipe> tiers = CraftMenu.Tiers(list, gearType);
-                    e.ShowSay(npc, "", CraftMenu.TierText(tiers, gearType), CraftMenu.TierRows(tiers, gearType));
+                    e.ShowSay(npc, "", CraftMenu.TierText(tiers, gearType), CraftMenu.TierRows(tiers, gearType), local: true);
                     break;
                 }
                 case CraftAction.GearTier:

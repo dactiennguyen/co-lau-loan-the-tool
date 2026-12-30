@@ -96,19 +96,21 @@ namespace Games.Tests
         }
 
         [Test]
-        public void Npc_dialog_uses_the_portrait_branch_of_sqey_layout()
+        public void Npc_dialog_stacks_tiles_in_three_columns_in_portrait()
         {
             Assert.AreEqual(12, HudActionButton.PortraitLift(H));
-            Assert.AreEqual(72, NpcDialogLayout.VerticalRowBottom(HudActionButton.PortraitLift(H)));
-            Assert.AreEqual(186, NpcDialogLayout.VerticalBoxBottom(HudActionButton.PortraitLift(H)));
-            Assert.AreEqual(60, NpcDialogLayout.VerticalRowBottom(HudActionButton.PortraitLift(889)));
-            Assert.AreEqual(484, NpcDialogLayout.VerticalBoxWidth(W));
-            Assert.AreEqual(444, NpcDialogLayout.VerticalWrapWidth(W));
-            Assert.AreEqual(584, NpcDialogLayout.VerticalBoxWidth(600));
-            Assert.AreEqual(8, NpcDialogSpec.VerticalBoxX);
-            // 4 buttons are wider than 500 (16 + 480 + 16), so the row starts at 16 like sqe.layout, not centred.
-            Assert.AreEqual(16f, NpcDialogLayout.ButtonX(W, 4, 0));
-            Assert.AreEqual(250f - 136 + 16, NpcDialogLayout.ButtonX(W, 2, 0));
+            Assert.AreEqual(72, NpcDialogLayout.Bottom(true, HudActionButton.PortraitLift(H)));
+            Assert.AreEqual(60, NpcDialogLayout.Bottom(true, HudActionButton.PortraitLift(889)));
+            Assert.AreEqual(484, NpcDialogLayout.PanelW(W, true));
+            Assert.AreEqual(8, NpcDialogLayout.PanelX(W, true));
+            NpcDialogGrid six = NpcDialogLayout.Tiles(484, 6, true, false);
+            Assert.AreEqual((3, 2), (six.Columns, six.Rows));
+            Assert.AreEqual(460, six.Cell(2).x + six.CellW, 1e-3);
+            Assert.AreEqual(six.FullH, six.ViewH, 1e-3, "hai hàng không phải cuộn");
+            Assert.AreEqual((2, 2), (NpcDialogLayout.Tiles(484, 4, true, false).Columns, NpcDialogLayout.Tiles(484, 4, true, false).Rows), "bốn ô xếp 2 + 2");
+            Assert.AreEqual(2, NpcDialogLayout.Texts(484, 5, true, 100).Columns);
+            Assert.AreEqual(2, NpcDialogLayout.Texts(638, 4, false, 100).Columns, "bốn nút chữ là 2 + 2");
+            Assert.AreEqual(1, NpcDialogLayout.Texts(484, 5, true, 300).Columns, "chữ dài thì một cột");
         }
 
         [Test]

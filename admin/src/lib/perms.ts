@@ -180,6 +180,7 @@ export const CONFIG_KEY_GROUP: Record<ConfigKey, PermGroup> = {
   site: 'commands',
   login_notice: 'commands',
   package_guard: 'watch',
+  npc_menu: 'world',
 }
 
 /** Khoá cần thêm Tặng đồ/tiền cả khi xem (mã quà tặng đổi được ra đồ). */

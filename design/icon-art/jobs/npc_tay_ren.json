@@ -1,0 +1,35 @@
+{
+ "family": "menu",
+ "size": 96,
+ "box": [
+  84,
+  84
+ ],
+ "key": "green",
+ "cells": [
+  {
+   "name": "Nón",
+   "desc": "steel warrior helmet with a gold brow band, an oval red gem and a red plume"
+  },
+  {
+   "name": "Áo",
+   "desc": "steel breastplate with gold collar, shoulder plates, red belt and a skirt of steel plates"
+  },
+  {
+   "name": "Vũ khí",
+   "desc": "broad steel sword on the diagonal, gold guard with a red gem, red grip"
+  },
+  {
+   "name": "Nhẫn",
+   "desc": "thick gold ring with a big oval red gem"
+  },
+  {
+   "name": "Giày",
+   "desc": "pair of steel boots with gold edges and red leather"
+  },
+  {
+   "name": "Dây chuyền",
+   "desc": "gold chain necklace with a steel and gold shield pendant and a red gem"
+  }
+ ]
+}

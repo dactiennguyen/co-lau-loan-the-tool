@@ -11,14 +11,14 @@ namespace Games.EditorTools
 {
     public static partial class UiMock
     {
-        public static readonly string[] NpcScreens = { "npc-m1", "npc-mobs", "npc-phone", "npc-talk:102", "npc-talk:104", "npc-sub:161", "npc-sub:103", "npc-path:161:5", "npc-path:161:4" };
+        public static readonly string[] NpcScreens = { "npc-m1", "npc-mobs", "npc-phone", "npc-talk:102", "npc-talk:103", "npc-talk:104", "npc-talk:106",
+            "npc-talk:111", "npc-talk:161", "npc-sub:102", "npc-path:161:2", "npc-path:161:3", "npc-path:161:4", "npc-path:161:5", "npc-path:161:2-0", "npc-path:161:2-0-3" };
 
-        // Menu con như server gửi (s2c/57 của game gốc, captures n1-2026-11-01): Pháp sư → Nâng cấp, Bà Tư Hạnh → Nón.
-        static readonly System.Collections.Generic.Dictionary<uint, (string text, string[] rows)> SubMenus =
-            new System.Collections.Generic.Dictionary<uint, (string, string[])>
+        // Menu con server dựng (docs/rules/npc-menu.md): nút chữ, không có icon.
+        static readonly System.Collections.Generic.Dictionary<uint, (string option, string text, string[] rows)> SubMenus =
+            new System.Collections.Generic.Dictionary<uint, (string, string, string[])>
             {
-                [161] = ("Cậu muốn ta giúp việc gì.", new[] { "Nâng cấp [Thường]", "Nâng cấp [Cẩn thận]", "Chuyển hoá trang bị" }),
-                [103] = ("Nếu con cần mua trang phục hãy tới tìm ta.", new[] { "Nón Nam\n[Xu]", "Nón Nữ\n[Xu]" }),
+                [102] = ("Đổi Kim", "Con muốn đổi bao nhiêu Kim?", new[] { "1 Kim → 1.000 Xu", "10 Kim → 10.000 Xu", "50 Kim → 50.000 Xu", "100 Kim → 100.000 Xu", "Đóng" }),
             };
 
         static async Task<bool> NpcAt(GameApp app, LocalAuthService auth, string name)
@@ -30,15 +30,18 @@ namespace Games.EditorTools
             if (name.StartsWith("npc-sub:") && uint.TryParse(name.Substring(8), out uint subId))
             {
                 if (!await NpcAt(app, auth, "npc-talk:" + subId)) return false;
-                (string text, string[] labels) = SubMenus[subId];
+                (string option, string text, string[] labels) = SubMenus[subId];
                 var rows = labels.Select((l, i) => new NpcRow((byte)i, l)).ToArray();
                 WorldScreen ws = app.Get<WorldScreen>();
                 var view = (MapView)typeof(WorldScreen).GetField("_view", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(ws);
                 MapEntityLayer.NpcView npcView = view.Entities.Npcs.First(n => n.Place.id == subId);
+                // Bấm nút dẫn vào trước: menu tới sau là menu con, có mũi tên quay lại.
+                Text entry = FindDeep(ws.Root, "NpcDialog").GetComponentsInChildren<Text>().First(t => t.text == option);
+                Click(entry.GetComponentInParent<Button>());
                 view.Entities.ShowSay(subId, npcView.Place.name, text, rows);
                 return true;
             }
-            // npc-path:<npc>:<i>-<j>…: mở hộp thoại rồi bấm lần lượt nút thứ i, j (npc-path:161:5 = Pháp sư → Chế tạo, 7 nút; npc-path:161:4 = Bảo thạch, 5 nút).
+            // npc-path:<npc>:<i>-<j>…: mở hộp thoại rồi bấm lần lượt nút thứ i, j (npc-path:161:2 = Pháp sư → Chế tạo; npc-path:161:2-0-3 = Chế tạo → Trang bị → Nhẫn, menu bậc).
             if (name.StartsWith("npc-path:"))
             {
                 string[] parts = name.Split(':');

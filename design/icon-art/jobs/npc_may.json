@@ -1,0 +1,42 @@
+{
+ "family": "vatpham",
+ "key": "green",
+ "box": [
+  78,
+  78
+ ],
+ "refs": [
+  58,
+  72,
+  91,
+  108,
+  150,
+  312
+ ],
+ "cells": [
+  {
+   "name": "Nón Nam",
+   "desc": "a young lord's cloth cap of old Vietnam seen from the front: steel-blue silk cap, a wide gold band around the forehead with a round white pearl in the middle, two short stiff blue ribbons at the sides. No head inside."
+  },
+  {
+   "name": "Nón Nữ",
+   "desc": "a lady's wide flat turban ring of old Vietnam (a thick padded ring of rose-pink silk, higher at the back), with a gold comb-shaped ornament and one pink lotus flower at the front. No head inside."
+  },
+  {
+   "name": "Giáp Nam",
+   "desc": "a man's short battle jacket seen from the front, arms hanging a little apart: steel-blue silk, crossed white collar, gold shoulder pieces, wide dark brown belt with a round gold buckle, hem to the hip. NO legs, NO trousers, nobody inside, no hands."
+  },
+  {
+   "name": "Giáp Nữ",
+   "desc": "a lady's robe seen from the front: rose-pink silk with a crossed white collar, wide flared sleeves, a wide gold sash tied with a bow, a skirt that opens like a bell. No legs, nobody inside, no hands."
+  },
+  {
+   "name": "Trang sức",
+   "desc": "a small group that reads as one shape: a string of white pearls lying in a loop, a thick gold ring with a red gem standing in front of it in the middle."
+  },
+  {
+   "name": "Trang bị (vải)",
+   "desc": "a folded steel-blue silk robe with a gold sash around it, a pair of iron tailor scissors lying on top"
+  }
+ ]
+}

@@ -22,7 +22,7 @@ pub enum ActionKind {
     Split,
     /// Pháp sư → Chuyển hoá (dời cấp + sang món khác).
     Transmute,
-    /// Chế tạo → Đổi hệ trang bị.
+    /// Trang bị → Đổi hệ trang bị.
     Reelement,
     /// Chế tạo → Ghép Nhẫn Luyện Ngục.
     RingMerge,
@@ -34,7 +34,7 @@ pub enum ActionKind {
     SpiritWash,
     /// Linh thú → Phóng sinh.
     SpiritRelease,
-    /// Chế tạo → Tẩy cánh, cải trang.
+    /// Linh thú & cánh → Tẩy cánh, cải trang.
     GearWash,
     /// Đập trứng, mở rương (OpenItem hay UseItem).
     Open,

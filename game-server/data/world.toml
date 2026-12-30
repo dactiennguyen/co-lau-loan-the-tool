@@ -928,6 +928,11 @@ look_enabled = false     # mặc định tắt; bật ở trang quản trị khi
 look_currency = 2        # tiền trả khi đổi khuôn mặt, kiểu tóc, màu da, màu tóc: 0 Xu, 2 Kim
 look_price = 50          # giá mỗi lần đổi ngoại hình; 0 là miễn phí; tối đa 1.000.000.000
 
+# Nút của hộp thoại NPC đang tắt (docs/rules/npc-menu.md#tắt-một-nút): off = [{ npc = 161, label = "Bảo thạch" }]. Trang quản trị
+# sửa được (khoá npc_menu, Thế giới › Menu NPC).
+[npc_menu]
+off = []
+
 # Trang web (docs/rules/site.md): bật tắt đăng nhập, đăng ký và mục tải game, link tải từng nền tảng, link cộng đồng, hộp
 # thông báo khi vào trang chủ. Trang web đọc qua GET /api/v1/site và giữ bản đọc được 30 giây. Trang quản trị sửa được (khoá
 # site, Hệ thống › Trang web). Link phải là https://. Link tải hay link cộng đồng để trống thì chỗ đó ghi "Sắp ra mắt",
@@ -8900,6 +8905,7 @@ weight = 1
 
 
 # ---- Thế giới thật: sinh bằng tools/world-from-data.py, đừng sửa tay. Bắt đầu ----
+# Riêng menu NPC (`[[npc.menu]]`) sửa tay ở đây (docs/rules/npc-menu.md): chạy lại công cụ thì menu quay về cách xếp cũ.
 
 # Đồ thưởng nhiệm vụ (mã của game gốc).
 [[item]]
@@ -8991,14 +8997,15 @@ map = 1
 x = 336
 y = 576
 text = "Chào mừng con đến với Thanh Khê\nNếu cần gì hãy tới tìm ta."
-[[npc.menu]]
-label = "Mã quà tặng"
-[[npc.menu]]
-label = "Đổi Kim"
+# Việc làm mỗi ngày để trước (chủ game 29/12).
 [[npc.menu]]
 label = "Nhiệm vụ hàng ngày"
 [[npc.menu]]
 label = "Điểm năng động"
+[[npc.menu]]
+label = "Đổi Kim"
+[[npc.menu]]
+label = "Mã quà tặng"
 
 [[npc]]
 id = 111
@@ -9033,20 +9040,14 @@ x = 700
 y = 608
 text = "Nếu con cần mua trang phục hãy tới tìm ta."
 [[npc.menu]]
-label = "Nón"
-[[npc.menu.menu]]
 label = "Nón Nam\n[Xu]"
-[[npc.menu.menu]]
+[[npc.menu]]
 label = "Nón Nữ\n[Xu]"
 [[npc.menu]]
-label = "Giáp"
-[[npc.menu.menu]]
 label = "Giáp Nam\n[Xu]"
-[[npc.menu.menu]]
+[[npc.menu]]
 label = "Giáp Nữ\n[Xu]"
 [[npc.menu]]
-label = "Trang sức"
-[[npc.menu.menu]]
 label = "Trang sức\n[Xu]"
 
 [[npc]]
@@ -9057,8 +9058,6 @@ x = 576
 y = 416
 text = "Ở chỗ ta có rất nhiều món đồ tốt."
 [[npc.menu]]
-label = "Vũ khí"
-[[npc.menu.menu]]
 label = "Vũ khí\n[Xu]"
 [[npc.menu]]
 label = "Dược phẩm"
@@ -9072,28 +9071,17 @@ map = 1
 x = 712
 y = 512
 text = "Cậu muốn ta giúp việc gì."
+# Gom lại theo việc hay dùng (chủ game 29/12, docs/rules/npc-menu.md#thợ-rèn): Nâng cấp, Luyện đá mở thẳng cửa sổ. Hai dòng Nâng cấp
+# liền nhau: app từ 1.0.12 vẽ thành một nút, đổi Thường / Cẩn thận trong cửa sổ; app cũ vẽ hai nút. Chữ khớp ServerTextSpec của app
+# và `Job::menu_label` của server.
 [[npc.menu]]
-label = "Nâng cấp"
-[[npc.menu.menu]]
 label = "Nâng cấp [Thường]"
-[[npc.menu.menu]]
+[[npc.menu]]
 label = "Nâng cấp [Cẩn thận]"
-# Nâng sao của Bảo thạch (docs/rules/smith.md#bảo-thạch) đặt ở Nâng cấp cho đồng bộ (chủ game 27/12).
-[[npc.menu.menu]]
-label = "Nâng sao"
-[[npc.menu.menu]]
-label = "Chuyển hoá trang bị"
 [[npc.menu]]
 label = "Luyện đá"
-# Của bản làm lại (docs/rules/smith.md#ghép-bùa).
-[[npc.menu]]
-label = "Ghép bùa"
-[[npc.menu]]
-label = "Tách đá"
 [[npc.menu]]
 label = "Chế tạo"
-[[npc.menu.menu]]
-label = "Chế tạo cánh"
 [[npc.menu.menu]]
 label = "Chế tạo trang bị"
 text = "Cậu muốn chế tạo món gì?"
@@ -9110,26 +9098,26 @@ label = "Giày"
 [[npc.menu.menu.menu]]
 label = "Dây chuyền"
 [[npc.menu.menu]]
-label = "Chế Băng Kiếm"
+label = "Chế tạo cánh"
 [[npc.menu.menu]]
-label = "Đổi hệ trang bị"
+label = "Chế Băng Kiếm"
 [[npc.menu.menu]]
 label = "Ghép Nhẫn Luyện Ngục"
 [[npc.menu.menu]]
-label = "Linh thú"
-text = "Cậu muốn ta giúp việc gì."
-[[npc.menu.menu.menu]]
-label = "Khai Linh"
-[[npc.menu.menu.menu]]
-label = "Tẩy Linh"
-[[npc.menu.menu.menu]]
-label = "Phóng sinh"
+label = "Ghép bùa"
+[[npc.menu]]
+label = "Trang bị"
 [[npc.menu.menu]]
-label = "Tẩy cánh, cải trang"
-# Của bản làm lại (docs/rules/smith.md#bảo-thạch): chữ khớp ServerTextSpec của app.
+label = "Nâng sao"
+[[npc.menu.menu]]
+label = "Chuyển hoá trang bị"
+[[npc.menu.menu]]
+label = "Đổi hệ trang bị"
+[[npc.menu.menu]]
+label = "Tách đá"
+# Của bản làm lại (docs/rules/smith.md#bảo-thạch).
 [[npc.menu]]
 label = "Bảo thạch"
-text = "Cậu muốn ta giúp việc gì."
 [[npc.menu.menu]]
 label = "Đục lỗ"
 [[npc.menu.menu]]
@@ -9140,6 +9128,16 @@ label = "Gỡ bảo thạch"
 label = "Chế Tạo Bảo Thạch"
 [[npc.menu.menu]]
 label = "Dung hợp bảo thạch"
+[[npc.menu]]
+label = "Linh thú & cánh"
+[[npc.menu.menu]]
+label = "Khai Linh"
+[[npc.menu.menu]]
+label = "Tẩy Linh"
+[[npc.menu.menu]]
+label = "Phóng sinh"
+[[npc.menu.menu]]
+label = "Tẩy cánh, cải trang"
 
 [[npc]]
 id = 104

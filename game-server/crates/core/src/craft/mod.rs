@@ -6,11 +6,12 @@ mod messages;
 pub use config::*;
 pub use messages::{CraftError, CraftNotice};
 
-use crate::action::{GameError, Outcome};
+use crate::action::{CommonError, GameError, Outcome};
 use crate::data::Catalog;
 use crate::history::{Action, ActionItem, ActionKind, ActionResult, Spent};
 use crate::items::{self, Grant};
 use crate::model::{BagItem, Player};
+use crate::npc_menu;
 use crate::rng::Rng;
 use crate::wallet::{self, amount_text, Currency};
 
@@ -26,6 +27,9 @@ pub struct Crafted {
     pub log: Action,
 }
 
+/// Loại món của Chế tạo trang bị: chữ trên nút của menu và đầu tên công thức ("Nhẫn Bậc I").
+pub const GEAR_TYPES: [&str; 6] = ["Nón", "Áo", "Vũ khí", "Nhẫn", "Giày", "Dây chuyền"];
+
 /// Công thức cần số ngẫu nhiên: tỉ lệ dưới 100%, ra trang bị ngẫu nhiên hay món cố định bốc chỉ số (`roll`).
 pub fn random(c: &CraftDef) -> bool {
     c.rate < 100 || c.output.slot.is_some() || c.output.roll
@@ -39,6 +43,20 @@ pub fn def(cat: &Catalog, id: u16) -> Option<&CraftDef> {
 pub fn list<'a>(cat: &'a Catalog, p: &Player) -> Result<&'a [CraftDef], GameError> {
     crate::smith::near_smith(cat, p)?;
     Ok(&cat.crafts)
+}
+
+/// Nút của công thức có đang mở ở menu Pháp sư không (docs/rules/npc-menu.md#tắt-một-nút): Chế tạo cánh, Chế Băng Kiếm,
+/// hay Chế tạo trang bị rồi loại món ("Nhẫn" của "Nhẫn Bậc I").
+fn check_open(cat: &Catalog, c: &CraftDef) -> Result<(), CommonError> {
+    let npc = cat.smith.npc;
+    match c.group {
+        GROUP_WINGS => npc_menu::check(cat, npc, "Chế tạo cánh"),
+        GROUP_ICE_SWORD => npc_menu::check(cat, npc, "Chế Băng Kiếm"),
+        _ => GEAR_TYPES
+            .iter()
+            .find(|t| c.name.strip_prefix(**t).is_some_and(|r| r.starts_with(' ')))
+            .map_or(Ok(()), |t| npc_menu::check(cat, npc, t)),
+    }
 }
 
 fn list_text(cat: &Catalog, items: &[(u32, u16)]) -> String {
@@ -226,6 +244,7 @@ pub fn craft(
 ) -> Result<Crafted, GameError> {
     crate::smith::near_smith(cat, p)?;
     let c = def(cat, id).ok_or(CraftError::NoRecipe)?;
+    check_open(cat, c)?;
     if p.character.level < c.level {
         return Err(CraftError::LevelToCraft {
             level: c.level,

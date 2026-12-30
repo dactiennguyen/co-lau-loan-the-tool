@@ -1,0 +1,31 @@
+{
+ "family": "menu",
+ "size": 96,
+ "box": [
+  84,
+  84
+ ],
+ "key": "green",
+ "cells": [
+  {
+   "name": "Nón Nam",
+   "desc": "blue silk cap with a gold band, a white pearl and two blue ribbons"
+  },
+  {
+   "name": "Nón Nữ",
+   "desc": "cream conical palm-leaf hat with a pink lotus and a pink silk bow"
+  },
+  {
+   "name": "Giáp Nam",
+   "desc": "blue silk jacket with a white collar, gold shoulders and a brown belt"
+  },
+  {
+   "name": "Giáp Nữ",
+   "desc": "pink silk robe with a white collar, wide sleeves and a gold sash with a bow"
+  },
+  {
+   "name": "Trang sức",
+   "desc": "string of white pearls and a gold ring with a red gem"
+  }
+ ]
+}

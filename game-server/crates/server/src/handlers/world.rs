@@ -226,6 +226,9 @@ async fn choose<W: AsyncWrite + Unpin>(
         return send(w, s2c::NPC_CLOSE, &[]).await;
     };
     if super::snow::is_npc(shared, npc) {
+        if row == npc_menu::BACK {
+            return super::snow::talk(w, shared, conn, peer).await;
+        }
         return super::snow::choose(w, shared, conn, peer, open, row).await;
     }
     let Some(pos) = conn.pos else {
@@ -239,6 +242,14 @@ async fn choose<W: AsyncWrite + Unpin>(
             return notice_with(w, &e).await;
         }
     };
+    if row == npc_menu::BACK {
+        let Some(Picked::Menu { path, text, rows }) = npc_menu::back(&cat, def, &open) else {
+            return send(w, s2c::NPC_CLOSE, &[]).await;
+        };
+        send(w, s2c::NPC_SAY, &npc_say_body(npc, &def.name, &text, &rows)).await?;
+        conn.npc_menu = Some(Open::at(npc, Some(path)));
+        return Ok(());
+    }
     if let Some(dynamic) = open.dynamic.clone() {
         let name = def.name.clone();
         return super::elder::choose(w, shared, conn, peer, npc, &name, dynamic, row).await;
@@ -253,7 +264,7 @@ async fn choose<W: AsyncWrite + Unpin>(
             conn.npc_menu = None;
             send(w, s2c::NPC_CLOSE, &[]).await?;
         }
-        Some(Picked::Unavailable(label)) => {
+        Some(Picked::Unavailable(label) | Picked::Off(label)) => {
             conn.npc_menu = None;
             notice_with(w, &npc_menu::unavailable_notice(&label)).await?;
         }

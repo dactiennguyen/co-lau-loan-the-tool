@@ -1,0 +1,35 @@
+{
+ "family": "menu",
+ "size": 96,
+ "box": [
+  84,
+  84
+ ],
+ "key": "green",
+ "cells": [
+  {
+   "name": "Trứng có cánh",
+   "desc": "one big upright spirit egg, cream white shell with two large orange-red flame-shaped patches, a gold band round its middle, two white feathered wings spread from its sides, wings as tall as the egg"
+  },
+  {
+   "name": "Phượng hoàng",
+   "desc": "a small phoenix seen from the front, body upright, both wings raised high and wide like a letter V, brick red body, wings red at the root and gold at the feather tips, a short gold crest, a calm serious face, three short tail feathers"
+  },
+  {
+   "name": "Thiên mã",
+   "desc": "the head and arched neck of a white horse in profile facing left, steel blue mane, a gold bridle, one large white feathered wing with blue shadow rising behind the neck"
+  },
+  {
+   "name": "Hồ ly",
+   "desc": "the head of an orange-red fox seen straight from the front, pointed ears with dark tips, white cheeks, narrow calm eyes, two white feathered wings spread out behind the head on both sides"
+  },
+  {
+   "name": "Huy hiệu chân thú",
+   "desc": "a round gold medal with one big simple dark brown animal paw print in its middle, two white feathered wings spread from the left and right side of the medal"
+  },
+  {
+   "name": "Bạch hổ",
+   "desc": "the head of a white tiger seen three-quarter from the front, few bold black stripes, steel blue eyes, mouth closed, serious, one large gold and red feathered wing raised behind the head on the right"
+  }
+ ]
+}

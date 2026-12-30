@@ -33,6 +33,23 @@ namespace Games.Core.Smith
             return null;
         }
 
+        /// <summary>
+        /// Menu đang hiện có cả Nâng cấp [Thường] và [Cẩn thận] (admin tắt được từng dòng, docs/rules/npc-menu.md#tắt-một-nút): cửa sổ Nâng cấp có
+        /// công tắc đổi kiểu.
+        /// </summary>
+        public static bool HasBothUpgrades(IReadOnlyList<NpcRow> rows)
+        {
+            bool normal = false, careful = false;
+            if (rows != null)
+                foreach (NpcRow r in rows)
+                {
+                    SmithMode? mode = ModeOf(r.Label);
+                    normal |= mode == SmithMode.Upgrade;
+                    careful |= mode == SmithMode.Careful;
+                }
+            return normal && careful;
+        }
+
         /// <summary>Nhãn của dòng <paramref name="id"/> trong các nút đang hiện; "" khi không có.</summary>
         public static string LabelOf(IReadOnlyList<NpcRow> rows, byte id)
         {

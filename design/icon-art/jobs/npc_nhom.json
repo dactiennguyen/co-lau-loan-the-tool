@@ -1,0 +1,42 @@
+{
+ "family": "vatpham",
+ "key": "green",
+ "box": [
+  78,
+  78
+ ],
+ "refs": [
+  61,
+  204,
+  84,
+  239,
+  344,
+  163
+ ],
+ "cells": [
+  {
+   "name": "Trang bị A",
+   "desc": "a round steel shield with a gold rim and a gold boss, one broad steel sword with a gold guard behind it on the diagonal, the tip and the grip clearly visible on both sides"
+  },
+  {
+   "name": "Trang bị B",
+   "desc": "a steel warrior helmet with a gold brow band, a red gem and a short dark red plume, two broad short swords crossed behind it, grips at the bottom"
+  },
+  {
+   "name": "Chế tạo trang bị A",
+   "desc": "a sword blade with a gold guard lying on the diagonal, its lower half red-hot orange fading to steel, a heavy iron hammer with a wooden handle resting across it. The two form one X shape"
+  },
+  {
+   "name": "Chế tạo trang bị B",
+   "desc": "a steel breastplate with gold trim and a dark red belt (no arms, no legs), a heavy iron hammer with a wooden handle standing in front of its lower right corner, large"
+  },
+  {
+   "name": "Linh thú & cánh A",
+   "desc": "a small sitting fox cub seen three-quarter from the front, orange-red fur, cream chest, calm half-closed eyes like the animal in picture 4, two white feathered wings spread from its back. Wings about as big as the body"
+  },
+  {
+   "name": "Linh thú & cánh B",
+   "desc": "the head and chest of a small green baby dragon like picture 5, short golden horns, calm serious eyes, two raised white feathered wings behind it"
+  }
+ ]
+}

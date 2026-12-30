@@ -47,6 +47,12 @@ namespace Games.UI.Screens
         /// </summary>
         public Func<uint, string, bool?> PickOverride;
 
+        /// <summary>
+        /// Chế độ Online: mũi tên quay lại của menu server gửi (mã NPC: gửi NpcChoose với <see cref="WorldMessages.NpcBack"/>); trả true khi đã
+        /// gửi. null (Offline): hộp thoại tự hiện lại menu cha.
+        /// </summary>
+        public Func<uint, bool> BackOverride;
+
         /// <param name="serverMobs">quái server gửi (gói Mobs, chế độ Online); null thì đặt quái theo dữ liệu có sẵn.</param>
         public MapEntityLayer(RectTransform world, RectTransform overlayParent, MapData map, float unit, IReadOnlyList<MobInfo> serverMobs = null)
         {
@@ -106,6 +112,7 @@ namespace Games.UI.Screens
             TalkOverride = null;
             ChooseOverride = null;
             PickOverride = null;
+            BackOverride = null;
             foreach (NpcView n in _npcs) n.Selected = false;
         }
 
@@ -194,9 +201,10 @@ namespace Games.UI.Screens
         public void Talk(NpcView npc)
         {
             Select(npc);
+            _dialog?.Fresh();
             if (TalkOverride != null && TalkOverride(npc)) return;
             if (_overlayParent == null || npc.Look == null) return;
-            _dialog ??= new NpcDialog(_overlayParent, _art, _unit);
+            _dialog ??= new NpcDialog(_overlayParent, _art);
             if (PickOverride == null)
             {
                 _dialog.Show(npc.Look);
@@ -211,9 +219,10 @@ namespace Games.UI.Screens
 
         /// <summary>
         /// Lời NPC từ server (gói NpcSay): mở hộp thoại với ảnh của NPC đó (nếu có), chữ và các nút của server (menu con
-        /// thì vẽ lại nút trong cùng hộp thoại). <paramref name="rows"/> null: các nút có sẵn của NPC.
+        /// thì vẽ lại nút trong cùng hộp thoại). <paramref name="rows"/> null: các nút có sẵn của NPC. <paramref name="local"/>: menu
+        /// do app dựng, server không biết nên quay lại cũng do app.
         /// </summary>
-        public void ShowSay(uint npcId, string name, string text, IReadOnlyList<NpcRow> rows = null)
+        public void ShowSay(uint npcId, string name, string text, IReadOnlyList<NpcRow> rows = null, bool local = false)
         {
             if (_overlayParent == null) return;
             NpcView view = _npcs.Find(n => n.Place.id == npcId);
@@ -227,17 +236,18 @@ namespace Games.UI.Screens
                 text = text ?? "",
                 options = look?.options ?? new string[0],
             };
-            _dialog ??= new NpcDialog(_overlayParent, _art, _unit);
+            _dialog ??= new NpcDialog(_overlayParent, _art);
             Func<uint, byte, bool> choose = ChooseOverride;
             if (rows == null) _dialog.Show(said);
             else
             {
                 Func<uint, string, bool?> pick = PickOverride;
+                Func<uint, bool> back = local ? null : BackOverride;
                 _dialog.Show(said, rows, choose == null && pick == null ? null : row =>
                 {
                     bool? handled = pick?.Invoke(npcId, LabelOf(rows, row));
                     return handled ?? (choose != null && choose(npcId, row));
-                });
+                }, back == null ? (Func<bool>)null : () => back(npcId));
             }
         }
 

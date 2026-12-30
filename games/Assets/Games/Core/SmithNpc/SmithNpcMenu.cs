@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Games.Core.Craft;
 using Games.Core.Map;
 using Games.Core.Smith;
@@ -7,10 +8,9 @@ using Games.Core.Text;
 namespace Games.Core.SmithNpc
 {
     /// <summary>
-    /// Cây menu Offline của Pháp sư (NPC 161), chép đúng cây nút của server (data/world.toml). Menu này ghép dòng của hai nghiệp vụ
-    /// (Thợ rèn: Nâng cấp, Luyện đá, Ghép bùa, Tách đá, và trong Chế tạo: Đổi hệ trang bị, Ghép Nhẫn Luyện Ngục, Linh thú, Tẩy cánh, cải trang; Chế tạo: cánh, trang
-    /// bị, Băng Kiếm) nên nằm ở trên cả hai: <c>Smith</c> và <c>Craft</c> không dùng nhau. Nút lá mở cửa sổ nào thì mỗi nghiệp vụ tự
-    /// đọc (<see cref="SmithMenu.ModeOf"/>, <see cref="CraftMenu.ActionOf"/>); menu bậc của Chế tạo trang bị ở <see cref="CraftMenu"/>.
+    /// Cây menu Offline của Pháp sư (NPC 161), chép đúng cây nút của server (data/world.toml, docs/rules/npc-menu.md#thợ-rèn). Menu này ghép dòng
+    /// của hai nghiệp vụ (Thợ rèn và Chế tạo) nên nằm ở trên cả hai: <c>Smith</c> và <c>Craft</c> không dùng nhau. Nút lá mở cửa sổ nào thì mỗi
+    /// nghiệp vụ tự đọc (<see cref="SmithMenu.ModeOf"/>, <see cref="CraftMenu.ActionOf"/>); menu bậc của Chế tạo trang bị ở <see cref="CraftMenu"/>.
     /// </summary>
     public static class SmithNpcMenu
     {
@@ -18,50 +18,42 @@ namespace Games.Core.SmithNpc
         public const string Greeting = ServerTextSpec.Smith.Greeting;
 
         /// <summary>
-        /// Mã dòng của menu client dựng: không trùng mã dòng của server (0…) và mã dòng menu loại, bậc của
-        /// <see cref="CraftMenu"/> (50…, 60…).
+        /// Mã dòng của menu client dựng: không trùng mã dòng menu loại, bậc của <see cref="CraftMenu"/> (50…, 60…).
         /// </summary>
-        const byte UpgradeMenu = 1, FuseRow = 2, SplitRow = 3, CharmRow = 5, UpgradeBase = 10;
-        public const byte CraftRow = 4, SpiritRow = 45;
-        const byte WingsRow = 40, GearRow = 41, IceSwordRow = 42, ReelementRow = 43, RingMergeRow = 44, SpiritBase = 46, GearWashRow = 49;
-        const byte GemRow = 6, GemBase = 20;
+        const byte RootBase = 0, CraftBase = 10, GearBase = 20, GemBase = 30, PetBase = 40;
+        public const byte CraftRow = 3, GearRow = 4, GemRow = 5, PetRow = 6;
 
-        /// <summary>Nút gốc Offline (như menu của server: Nâng cấp, Luyện đá, Ghép bùa, Tách đá, Chế tạo).</summary>
-        public static IReadOnlyList<NpcRow> Root { get; } = new[]
+        /// <summary>Nút gốc: Nâng cấp [Thường], [Cẩn thận] (vẽ thành một ô), Luyện đá, Chế tạo, Trang bị, Bảo thạch, Linh thú &amp; cánh.</summary>
+        public static IReadOnlyList<NpcRow> Root { get; } = Rows(RootBase, new[]
         {
-            new NpcRow(UpgradeMenu, ServerTextSpec.Smith.MenuUpgradeRoot), new NpcRow(FuseRow, SmithSpec.MenuFuse),
-            new NpcRow(CharmRow, SmithSpec.MenuCharm), new NpcRow(SplitRow, SmithSpec.MenuSplit),
-            new NpcRow(GemRow, SmithSpec.MenuGemRoot), new NpcRow(CraftRow, CraftSpec.MenuRoot),
-        };
+            SmithSpec.MenuUpgrade[0], SmithSpec.MenuUpgrade[1], SmithSpec.MenuFuse, CraftSpec.MenuRoot, SmithSpec.MenuGearRoot, SmithSpec.MenuGemRoot,
+            SmithSpec.MenuPetRoot,
+        });
 
-        /// <summary>Menu con Offline của Bảo thạch: Đục lỗ, Khảm bảo thạch, Gỡ bảo thạch, Chế Tạo Bảo Thạch, Dung hợp bảo thạch (Nâng sao ở Nâng cấp).</summary>
-        public static IReadOnlyList<NpcRow> GemRows { get; } = GemMenu();
-
-        static NpcRow[] GemMenu()
+        public static IReadOnlyList<NpcRow> CraftRows { get; } = Rows(CraftBase, new[]
         {
-            var rows = new NpcRow[SmithSpec.MenuGemJobs.Count];
-            for (int i = 0; i < rows.Length; i++) rows[i] = new NpcRow((byte)(GemBase + i), SmithSpec.MenuGemJobs[i].label);
-            return rows;
-        }
+            CraftSpec.MenuGear, CraftSpec.MenuWings, CraftSpec.MenuIceSword, SmithSpec.MenuRingMerge, SmithSpec.MenuCharm,
+        });
 
-        /// <summary>Menu con Offline của nút Chế tạo (server: data/world.toml).</summary>
-        public static IReadOnlyList<NpcRow> CraftRows { get; } = new[]
+        /// <summary>Nhóm Trang bị: Nâng sao, Chuyển hoá, Đổi hệ, Tách đá.</summary>
+        public static IReadOnlyList<NpcRow> GearRows { get; } = Rows(GearBase, new[]
         {
-            new NpcRow(WingsRow, CraftSpec.MenuWings), new NpcRow(GearRow, CraftSpec.MenuGear), new NpcRow(IceSwordRow, CraftSpec.MenuIceSword),
-            new NpcRow(ReelementRow, SmithSpec.MenuReelement), new NpcRow(RingMergeRow, SmithSpec.MenuRingMerge),
-            new NpcRow(SpiritRow, SmithSpec.MenuSpirit), new NpcRow(GearWashRow, SmithSpec.MenuGearWash),
-        };
+            SmithSpec.MenuStarUp, SmithSpec.MenuUpgrade[2], SmithSpec.MenuReelement, SmithSpec.MenuSplit,
+        });
 
-        /// <summary>Menu con Offline của Linh thú: Khai Linh, Tẩy Linh, Phóng sinh (lời "Cậu muốn ta giúp việc gì.", đo CR1).</summary>
-        public static IReadOnlyList<NpcRow> SpiritRows { get; } = Rows(SpiritBase, SmithSpec.MenuSpiritJobs);
+        /// <summary>Bảo thạch: Đục lỗ, Khảm, Gỡ, Chế Tạo, Dung hợp.</summary>
+        public static IReadOnlyList<NpcRow> GemRows { get; } = Rows(GemBase, SmithSpec.MenuGemJobs.Select(j => j.label).ToArray());
+
+        /// <summary>Nhóm Linh thú &amp; cánh: Khai Linh, Tẩy Linh, Phóng sinh, Tẩy cánh / cải trang.</summary>
+        public static IReadOnlyList<NpcRow> PetRows { get; } = Rows(PetBase, SmithSpec.MenuSpiritJobs.Append(SmithSpec.MenuGearWash).ToArray());
 
         /// <summary>Menu con Offline của dòng <paramref name="id"/>; null khi dòng đó không có menu con.</summary>
         public static IReadOnlyList<NpcRow>? Sub(byte id) => id switch
         {
-            UpgradeMenu => Rows(UpgradeBase, SmithSpec.MenuUpgradeRows),
             CraftRow => CraftRows,
-            SpiritRow => SpiritRows,
+            GearRow => GearRows,
             GemRow => GemRows,
+            PetRow => PetRows,
             _ => null,
         };
 

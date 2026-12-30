@@ -93,8 +93,13 @@ namespace Games.Tests
 
                 e.Talk(elder);
                 NpcDialog dialog = e.Dialog;
-                CollectionAssert.AreEqual(new[] { "Mã quà tặng", "Đổi Kim", "Nhiệm vụ hàng ngày", "Điểm năng động" }, dialog.Options);
-                Click(dialog, 1);
+                CollectionAssert.AreEqual(new[] { "Nhiệm vụ hàng ngày", "Điểm năng động", "Đổi Kim", "Mã quà tặng" }, dialog.Options);
+                dialog.SetFocus(1);
+                dialog.SetFocus(2);
+                var ring = dialog.Root.GetComponentInChildren<SelfWindow.SkillFocus>();
+                Assert.AreEqual("Option 2", ring.transform.parent.name, "một dấu chọn, dời theo ô");
+                Assert.AreEqual(72, ring.Box.width, "ô hai dòng tên: 110 − 34 − 4");
+                Click(dialog, 2);
                 Assert.IsTrue(dialog.Open, "menu con trong cùng hộp thoại");
                 Assert.AreSame(dialog, e.Dialog);
                 CollectionAssert.AreEqual(MockElder.ExchangeRows, dialog.Options);
@@ -105,8 +110,9 @@ namespace Games.Tests
                 Assert.AreEqual((50L, 50_000L), (s.Money.Kim, s.Money.Xu));
 
                 e.Talk(elder);
-                Click(dialog, 3);
+                Click(dialog, 1);
                 CollectionAssert.AreEqual(MockElder.ActivityRows, dialog.Options);
+                Assert.AreEqual("Điểm năng động", dialog.Title);
                 Click(dialog, 0);
                 CollectionAssert.AreEqual(new[] { "OK" }, dialog.Options, "Cách tính điểm có nút OK");
                 Click(dialog, 0);
@@ -114,7 +120,8 @@ namespace Games.Tests
                 CollectionAssert.AreEqual(new[] { "OK" }, others, "OK đi tiếp xuống hàm cũ");
 
                 e.Talk(elder);
-                Click(dialog, 0);
+                Assert.IsFalse(dialog.CanGoBack, "bắt chuyện lại là menu gốc");
+                Click(dialog, 3);
                 Assert.IsFalse(dialog.Open);
                 CollectionAssert.AreEqual(new[] { WorldElder.GiftTab }, opened, "Mã quà tặng mở tab Giftcode");
                 CollectionAssert.AreEqual(new[] { "OK" }, others);
@@ -122,7 +129,7 @@ namespace Games.Tests
 
                 // Nhiệm vụ hàng ngày: menu con trong cùng hộp thoại, Nhận thì tab Phụ có nhiệm vụ.
                 e.Talk(elder);
-                Click(dialog, 2);
+                Click(dialog, 0);
                 Assert.IsTrue(dialog.Open);
                 CollectionAssert.AreEqual(new[] { "Nhận nhiệm vụ" }, dialog.Options);
                 Click(dialog, 0);
@@ -130,7 +137,7 @@ namespace Games.Tests
                 Assert.AreEqual("Nhận nhiệm vụ hàng ngày thành công.", toasts[1]);
                 Assert.AreEqual((MockElder.DailyQuestName, MockElder.DailyQuestGoal), (s.Quest.SideTitle, s.Quest.SideGoal));
                 e.Talk(elder);
-                Click(dialog, 2);
+                Click(dialog, 0);
                 CollectionAssert.AreEqual(new[] { "Hủy nhiệm vụ hiện tại" }, dialog.Options);
             }
             finally

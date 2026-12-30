@@ -1103,6 +1103,22 @@ const defaults: Record<ConfigKey, unknown> = {
     { id: 120, name: "Thợ Rèn", map: 3, x: 900, y: 640, shop: [] },
     { id: 131, name: "Đổi Kim", map: 12, x: 1500, y: 700, shop: [] },
     { id: 169, name: "Thương nhân Lôi Đài", map: 29, x: 1568, y: 544, shop: [] },
+    { id: 102, name: "Già Làng Trần Bá", map: 1, x: 336, y: 576, shop: [], menu: [{ label: "Nhiệm vụ hàng ngày" }, { label: "Điểm năng động" }, { label: "Đổi Kim" }, { label: "Mã quà tặng" }] },
+    { id: 103, name: "Thợ May Bà Tư", map: 1, x: 700, y: 608, shop: [], menu: [{ label: "Nón Nam\n[Xu]" }, { label: "Nón Nữ\n[Xu]" }, { label: "Giáp Nam\n[Xu]" }, { label: "Giáp Nữ\n[Xu]" }, { label: "Trang sức\n[Xu]" }] },
+    { id: 104, name: "Chủ Chợ Ngọc Nga", map: 1, x: 915, y: 512, shop: [], menu: [{ label: "Chợ trời" }, { label: "Bán\nvật phẩm" }, { label: "Đang bán" }, { label: "Kho đồ" }] },
+    { id: 111, name: "Đội Trưởng Lê Dũng", map: 1, x: 1167, y: 672, shop: [], menu: [{ label: "Vào doanh trại" }, { label: "Vào Đấu Trường" }, { label: "Vào Tranh Bá" }, { label: "Đóng" }] },
+    {
+      id: 161, name: "Thợ Rèn Lão Thiết", map: 1, x: 712, y: 512, shop: [], menu: [
+        { label: "Nâng cấp [Thường]" }, { label: "Nâng cấp [Cẩn thận]" }, { label: "Luyện đá" },
+        { label: "Chế tạo", menu: [
+          { label: "Chế tạo trang bị", menu: ["Nón", "Áo", "Vũ khí", "Nhẫn", "Giày", "Dây chuyền"].map((label) => ({ label })) },
+          { label: "Chế tạo cánh" }, { label: "Chế Băng Kiếm" }, { label: "Ghép Nhẫn Luyện Ngục" }, { label: "Ghép bùa" },
+        ] },
+        { label: "Trang bị", menu: ["Nâng sao", "Chuyển hoá trang bị", "Đổi hệ trang bị", "Tách đá"].map((label) => ({ label })) },
+        { label: "Bảo thạch", menu: ["Đục lỗ", "Khảm bảo thạch", "Gỡ bảo thạch", "Chế Tạo Bảo Thạch", "Dung hợp bảo thạch"].map((label) => ({ label })) },
+        { label: "Linh thú & cánh", menu: ["Khai Linh", "Tẩy Linh", "Phóng sinh", "Tẩy cánh, cải trang"].map((label) => ({ label })) },
+      ],
+    },
   ] satisfies NpcDef[],
   portals: [
     { id: 1, name: "Rừng Tre", map: 1, x: 1560, y: 560, to_map: 2, to_x: 60, to_y: 560, min_level: 0 },
@@ -1592,6 +1608,7 @@ const defaults: Record<ConfigKey, unknown> = {
   site: SITE_DEFAULT,
   login_notice: LOGIN_NOTICE_DEFAULT,
   package_guard: PACKAGE_GUARD_DEFAULT,
+  npc_menu: { off: [{ npc: 161, label: "Ghép bùa" }] },
   mob_ai: MOB_AI_DEFAULT,
   elements: ELEMENTS_DEFAULT,
   item_groups: ITEM_GROUPS_DEFAULT,
@@ -1685,6 +1702,7 @@ const LABELS: Record<ConfigKey, string> = {
   site: "Trang web",
   login_notice: "Thông báo lúc vào game",
   package_guard: "App nguy hiểm",
+  npc_menu: "Menu NPC",
   mob_ai: "Độ khôn quái",
   elements: "Hệ số theo hệ",
   item_groups: "Nhóm vật phẩm",

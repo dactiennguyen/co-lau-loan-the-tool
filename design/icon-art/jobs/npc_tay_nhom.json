@@ -1,0 +1,19 @@
+{
+ "family": "menu",
+ "size": 96,
+ "box": [
+  84,
+  84
+ ],
+ "key": "magenta",
+ "cells": [
+  {
+   "name": "Trang bị",
+   "desc": "steel helmet with a gold brow band, red gem and red plume, two crossed swords behind it"
+  },
+  {
+   "name": "Chế tạo trang bị",
+   "desc": "iron hammer with a wooden handle crossed over a sword whose lower half is red-hot"
+  }
+ ]
+}

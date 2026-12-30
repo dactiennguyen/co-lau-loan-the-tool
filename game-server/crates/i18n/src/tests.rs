@@ -2737,7 +2737,7 @@ fn texts_unchanged_admin() {
         (Box::new(E::OutsideMap), "Toạ độ ngoài bản đồ"),
         (Box::new(E::QtyRange { max: 3 }), "Số lượng cần 1–3"),
         (Box::new(E::NotGearNoStats { item: s("Kiếm gỗ") }), "Kiếm gỗ không phải trang bị: không có cường hoá, hệ, phẩm chất"),
-        (Box::new(E::PetPlus { item: s("Kiếm gỗ") }), "Kiếm gỗ lên + bằng Khai Linh (Pháp sư → Chế tạo → Linh thú), không đặt cường hoá"),
+        (Box::new(E::PetPlus { item: s("Kiếm gỗ") }), "Kiếm gỗ lên + bằng Khai Linh (Pháp sư → Linh thú & cánh), không đặt cường hoá"),
         (Box::new(E::CostumePlus { item: s("Ninja Ảnh Sát"), max: 8 }), "Ninja Ảnh Sát là cải trang: cường hoá tối đa +8"),
         (Box::new(E::TermKeepsLock { item: s("Ninja Ảnh Sát") }), "Ninja Ảnh Sát đang đếm hạn hay đã hết hạn: không mở khoá được"),
         (Box::new(E::NoTerm { item: s("Kiếm gỗ") }), "Kiếm gỗ không phải cải trang: không đặt hạn dùng"),
@@ -2850,6 +2850,7 @@ fn texts_unchanged_admin() {
         (Box::new(T::ConfigPinLock), "Khoá đồ"),
         (Box::new(T::ConfigReferral), "Mã giới thiệu"),
         (Box::new(T::ConfigProfile), "Đổi tên, ngoại hình"),
+        (Box::new(T::ConfigNpcMenu), "Menu NPC"),
         (Box::new(T::ConfigElements), "Hệ số theo hệ"),
         (Box::new(T::ConfigItemGroups), "Nhóm vật phẩm"),
         (Box::new(T::ConfigPets), "Thú cưng"),
@@ -2919,6 +2920,10 @@ fn texts_unchanged_helpers() {
                 npc: s("Trưởng Làng"),
             }),
             "Hãy lại gần Trưởng Làng để nói chuyện",
+        ),
+        (
+            Box::new(CommonError::MenuOff { label: s("Ghép bùa") }),
+            "Ghép bùa: chức năng này chưa mở.",
         ),
         (
             Box::new(CommonNotice::Unavailable { label: s("Tách đá") }),

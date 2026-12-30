@@ -411,6 +411,7 @@ namespace Games.UI.Screens
                     return true;
                 };
                 _view.Entities.ChooseOverride = (npc, row) => remote.ChooseNpc(npc, row); // đã gửi thì hộp thoại hiện hộp chờ
+                _view.Entities.BackOverride = npc => remote.ChooseNpc(npc, WorldMessages.NpcBack);
             }
             HookSmith();
             HookCraft();

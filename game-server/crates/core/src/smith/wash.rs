@@ -1,4 +1,4 @@
-//! Tẩy cánh, cải trang: Pháp sư → Chế tạo → Tẩy cánh, cải trang. Luật: docs/rules/smith.md#tẩy-cánh-cải-trang.
+//! Tẩy cánh, cải trang: Pháp sư → Linh thú & cánh → Tẩy cánh, cải trang. Luật: docs/rules/smith.md#tẩy-cánh-cải-trang.
 //!
 //! Đổi mã bốc (`roll`) của món nên mọi dòng chỉ số bốc lại; cấp +, khoá, hạn dùng giữ nguyên. Dòng của cánh, cải trang tính
 //! lúc đọc từ mã bốc và cấp + ([`crate::gear::wing_lines`]), nên phần cộng của cấp + tự tính trên các dòng mới: cải trang

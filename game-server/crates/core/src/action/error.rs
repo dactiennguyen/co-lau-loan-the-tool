@@ -75,6 +75,10 @@ pub enum CommonError {
     TalkCloser {
         npc: String,
     },
+    /// Việc có nút đang tắt ở menu NPC (`npc_menu::check`). `label`: chữ trên nút.
+    MenuOff {
+        label: String,
+    },
 }
 
 impl Msg for CommonError {
@@ -91,6 +95,7 @@ impl Msg for CommonError {
             Self::MoneyFull { .. } => "common.money_full",
             Self::GoToNpc { .. } => "common.go_to_npc",
             Self::TalkCloser { .. } => "common.talk_closer",
+            Self::MenuOff { .. } => "common.unavailable",
         }
     }
 
@@ -99,6 +104,7 @@ impl Msg for CommonError {
             Self::NoSuchNpc { npc } => vec![("npc", npc.to_string())],
             Self::GoToNpc { map, npc } => vec![("map", map.clone()), ("npc", npc.clone())],
             Self::TalkCloser { npc } => vec![("npc", npc.clone())],
+            Self::MenuOff { label } => vec![("label", label.clone())],
             Self::NotInGame
             | Self::InBattle
             | Self::SlotEmpty

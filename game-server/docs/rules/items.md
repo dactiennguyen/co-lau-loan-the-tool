@@ -507,7 +507,7 @@ Effects mới đã bỏ mục hết giờ (không còn gì thì danh sách rỗn
   2% hấp thu sát thương). Icon 451–454. Chưa có nguồn ra: thêm trong admin như Hồ Ly.
 - Dòng gốc của từng thú sửa được trên trang quản trị (khoá `pets`, Trang bị › Thú cưng, [admin.md](admin.md#thú-cưng)):
   số ở trên là mặc định của world.toml; sửa xong thú đã có (kể cả đang đeo) đổi theo ngay.
-- Thú lên +N bằng **Khai Linh** ở Pháp sư → Chế tạo → Linh thú, không ở cửa sổ Nâng cấp: mỗi lần 1 Khai Linh Đan, +1, thêm 3%
+- Thú lên +N bằng **Khai Linh** ở Pháp sư → Linh thú & cánh, không ở cửa sổ Nâng cấp: mỗi lần 1 Khai Linh Đan, +1, thêm 3%
   (`spirit.step`, mọi thú như nhau) một chỉ số ngẫu nhiên, tối đa +8; Tẩy Linh về +0 ([Linh thú](smith.md#linh-thú)). Thợ Rèn (Nâng cấp, Tách đá,
   Chuyển hoá) không nhận thú ("Vật phẩm không phù hợp"). Chợ trời xếp vào "Vật Phẩm Khác".
 - Người cùng khu thấy thú: mã hình đi trong khối đồ của người chơi (Players, PlayerEnter) và PlayerLook khi mặc/cởi, như

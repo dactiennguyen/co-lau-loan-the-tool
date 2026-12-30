@@ -1016,6 +1016,18 @@ namespace Games.Core.Smith
         }
 
         /// <summary>
+        /// Bàn Nâng cấp kiểu kia (Thường ↔ Cẩn thận) với đúng trang bị, đá và bùa đang đặt: đổi kiểu không phải đặt lại. Kết quả và báo giá của
+        /// kiểu cũ bỏ, người gọi hỏi giá lại.
+        /// </summary>
+        public SmithBench OtherUpgrade()
+        {
+            var other = new SmithBench(Mode == SmithMode.Careful ? SmithMode.Upgrade : SmithMode.Careful, _def) { Main = Main, Preview = Preview };
+            foreach (SmithPlaced p in Grid)
+                if (p.Role != SmithRole.Received) other.Grid.Add(p);
+            return other;
+        }
+
+        /// <summary>
         /// Tự chọn đá (<see cref="ISmithService.AutoStones"/>): đặt các viên server chọn thay các viên đang đặt, giữ bùa. False khi không còn
         /// đúng (món ô trái đã đổi, túi đã khác, quá số ô): không đổi gì, cửa sổ không hỏi giá.
         /// </summary>

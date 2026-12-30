@@ -76,6 +76,7 @@ const MarketPricesPage = lazyPage(() => import('@/pages/stats/MarketPricesPage')
 const ConfigOverviewPage = lazyPage(() => import('@/pages/config/ConfigOverviewPage'), 'ConfigOverviewPage')
 const SimPage = lazyPage(() => import('@/pages/sim/SimPage'), 'SimPage')
 const MapsPage = lazyPage(() => import('@/pages/world/MapsPage'), 'MapsPage')
+const NpcMenuPage = lazyPage(() => import('@/pages/world/NpcMenuPage'), 'NpcMenuPage')
 const MobsDropsPage = lazyPage(() => import('@/pages/mobs/MobsDropsPage'), 'MobsDropsPage')
 const QuestsPage = lazyPage(() => import('@/pages/world/QuestsPage'), 'QuestsPage')
 const StuckQuestsPage = lazyPage(() => import('@/pages/quests/StuckQuestsPage'), 'StuckQuestsPage')
@@ -264,6 +265,7 @@ export const MENU: MenuGroup[] = [
     icon: GlobalOutlined,
     pages: [
       { path: '/maps', perm: 'world.view', label: 'Bản đồ', title: 'Bản đồ, NPC, cổng và quái', icon: EnvironmentOutlined, page: MapsPage, keys: ['maps', 'npcs', 'portals', 'spawns'] },
+      { path: '/npc-menu', perm: 'world.view', label: 'Menu NPC', title: 'Menu NPC: tắt, bật từng nút', icon: AppstoreOutlined, page: NpcMenuPage, keys: ['npc_menu'] },
       {
         path: '/mobs',
         perm: 'world.view',

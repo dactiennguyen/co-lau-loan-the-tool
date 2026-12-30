@@ -859,7 +859,7 @@ pub(crate) async fn send_outcome<W: AsyncWrite + Unpin>(
         .await?;
     }
     if let Some(n) = out.greeted.and_then(|id| cat.npc(id)) {
-        let (text, rows) = npc_menu::root(n);
+        let (text, rows) = npc_menu::root(cat, n);
         send(w, s2c::NPC_SAY, &npc_say_body(n.id, &n.name, &text, &rows)).await?;
     }
     for (id, lines) in &out.completed {

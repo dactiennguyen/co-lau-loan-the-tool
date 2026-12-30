@@ -679,7 +679,7 @@
    },
    {
     "what": "Đổi hệ ở đâu, luật",
-    "value": "Pháp sư → Chế tạo → Đổi hệ trang bị (cửa sổ 2 ô: 1 trang bị và Linh Châu); bậc 1, 21: 1 viên, bậc 51: 3 viên, bậc 101: 10 viên. Hệ mới theo loại Linh Châu, 100%, không tốn Xu là project đặt (CR1 chưa đổi thật lần nào)",
+    "value": "Pháp sư → Trang bị → Đổi hệ trang bị (cửa sổ 2 ô: 1 trang bị và Linh Châu); bậc 1, 21: 1 viên, bậc 51: 3 viên, bậc 101: 10 viên. Hệ mới theo loại Linh Châu, 100%, không tốn Xu là project đặt (CR1 chưa đổi thật lần nào)",
     "label": "[Đo]",
     "evidence": "captures/cr1-2026-12-03 (abcd1005); docs/rules/smith.md#đổi-hệ-trang-bị"
    }

@@ -8,7 +8,8 @@ namespace Games.UI.Screens
     {
         /// <summary>
         /// Nút của Pháp sư (NPC 161) mở cửa sổ ở client (game gốc: <c>s2c/96</c>, <c>s2c/1258</c>, <c>s2c/1260</c> mở
-        /// <c>sqjf</c> / <c>sqad</c>). Online: menu của server, chỉ bắt nút lá và không gửi lựa chọn. Offline: menu dựng ở client
+        /// <c>sqjf</c> / <c>sqad</c>). Online: menu của server, chỉ bắt nút lá và không gửi lựa chọn. Menu có cả Nâng cấp [Thường] và [Cẩn thận]
+        /// thì cửa sổ có công tắc đổi kiểu. Offline: menu dựng ở client
         /// (<see cref="SmithNpcMenu"/>).
         /// </summary>
         void HookSmith()
@@ -22,7 +23,7 @@ namespace Games.UI.Screens
                 {
                     if (SmithMenu.ModeOf(SmithMenu.LabelOf(e.Dialog?.Rows, row)) is SmithMode mode)
                     {
-                        _hud.OpenSmith(mode);
+                        _hud.OpenSmith(mode, SmithMenu.HasBothUpgrades(e.Dialog?.Rows));
                         return false;
                     }
                     if (server == null && SmithNpcMenu.Sub(row) is var rows && rows != null)

@@ -10,8 +10,8 @@ chế thật tháng 11 (trước cập nhật), **[Đoán]**; **project đặt**
 
 ## Menu
 
-Pháp sư → 3 Chế tạo: Chế tạo cánh, Chế tạo trang bị ("Cậu muốn chế tạo món gì?" → Nón, Áo, Vũ khí, Nhẫn, Giày, Dây
-chuyền → Bậc I (Lv 21), Bậc II (Lv 51), Bậc III (Lv 101)), Chế Băng Kiếm, Đổi hệ trang bị, Ghép Nhẫn Luyện Ngục [Đo CR1]. Menu ở `data/world.toml` (NPC 161);
+Pháp sư → Chế tạo ([menu](npc-menu.md#thợ-rèn)): Chế tạo trang bị ("Cậu muốn chế tạo món gì?" → Nón, Áo, Vũ khí, Nhẫn, Giày, Dây
+chuyền → Bậc I (Lv 21), Bậc II (Lv 51), Bậc III (Lv 101)), Chế tạo cánh, Chế Băng Kiếm, Ghép Nhẫn Luyện Ngục, Ghép bùa [các mục theo CR1, xếp lại 29/12]. Menu ở `data/world.toml` (NPC 161);
 client bắt các nút lá, tự hiện menu bậc và mở cửa sổ từ bảng CraftList.
 
 **Mọi loại có thêm Bậc IV (Lv 151)** [project đặt; game gốc không có]: Vũ khí từ 11/12 (mã 23), Nón, Áo, Nhẫn, Giày, Dây chuyền

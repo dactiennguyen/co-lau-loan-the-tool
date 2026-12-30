@@ -587,10 +587,10 @@
               "text": "- **Trần cường hoá:** bậc 1 tới +4, bậc 21 tới +8, bậc 51 tới +12, từ bậc 101 và cánh tới +16, riêng vũ khí bậc 151 tới +20."
             },
             {
-              "text": "- **Nâng cấp:** chọn **Nâng cấp [Thường]**, đặt đồ và đá; đá càng nhiều, cấp đá càng cao thì càng dễ thành công."
+              "text": "- **Nâng cấp:** chọn **Nâng cấp**, để kiểu **Thường**, đặt đồ và đá; đá càng nhiều, cấp đá càng cao thì càng dễ thành công."
             },
             {
-              "text": "- **Cẩn thận:** **Nâng cấp [Cẩn thận]** tốn thêm Kim, tỉ lệ thành công cao hơn."
+              "text": "- **Cẩn thận:** nút đổi kiểu ở góc phải cửa sổ Nâng cấp; tốn thêm Kim, tỉ lệ thành công cao hơn."
             },
             {
               "text": "- **Thất bại:** mất đá, bùa và phí; cấp tụt về mốc gần nhất +4, +8, +12, +14, +16 hoặc +18, dưới +4 thì giữ nguyên."
@@ -660,7 +660,7 @@
           "icon": "art:i-transmute",
           "blocks": [
             {
-              "text": "Chuyển cấp cường hoá sang món mới. Gặp **Thợ Rèn Lão Thiết**, chọn **Nâng cấp**, rồi **Chuyển hoá trang bị**:"
+              "text": "Chuyển cấp cường hoá sang món mới. Gặp **Thợ Rèn Lão Thiết**, chọn **Trang bị**, rồi **Chuyển hoá**:"
             },
             {
               "text": "- **Ô trái:** món nguồn từ +1 trở lên: Nón, Áo, Giày, Vũ khí, Nhẫn, Dây chuyền, Cánh hoặc Cải trang."

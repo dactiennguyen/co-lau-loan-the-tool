@@ -409,10 +409,11 @@ namespace Games.Tests
                 UiWait.Hide();
 
                 view.Entities.ShowSay(npc, "Pháp sư", "Cậu muốn ta giúp việc gì.",
-                    new[] { new NpcRow(0, "Nâng cấp"), new NpcRow(1, "Luyện đá"), new NpcRow(2, "Tách đá") });
+                    new[] { new NpcRow(0, "Bảo thạch"), new NpcRow(1, "Luyện đá"), new NpcRow(2, "Tách đá") });
                 NpcDialog dialog = view.Entities.Dialog;
                 Assert.IsTrue(dialog.Open);
-                CollectionAssert.AreEqual(new[] { "Nâng cấp", "Luyện đá", "Tách đá" }, dialog.Options);
+                CollectionAssert.AreEqual(new[] { "Bảo thạch", "Luyện đá", "Tách đá" }, dialog.Options);
+                Assert.IsFalse(dialog.CanGoBack, "menu gốc không có nút quay lại");
 
                 Button(dialog, 0).onClick.Invoke();
                 CollectionAssert.AreEqual(new[] { (npc, (byte)0) }, picked, "bấm nút gửi mã dòng của nút");
@@ -422,13 +423,19 @@ namespace Games.Tests
                 Assert.AreEqual("Vui lòng chờ...", UiWait.Current.Message);
 
                 view.Entities.ShowSay(npc, "Pháp sư", "Cậu muốn ta giúp việc gì.",
-                    new[] { new NpcRow(0, "Nâng cấp [Thường]"), new NpcRow(1, "Nâng cấp [Cẩn thận]") });
+                    new[] { new NpcRow(0, "Đục lỗ"), new NpcRow(1, "Khảm bảo thạch") });
                 Assert.AreSame(dialog, view.Entities.Dialog, "menu con vẽ trong cùng hộp thoại");
                 Assert.IsTrue(dialog.Open);
                 Assert.IsNull(UiWait.Current, "NpcSay tắt hộp chờ");
-                CollectionAssert.AreEqual(new[] { "Nâng cấp [Thường]", "Nâng cấp [Cẩn thận]" }, dialog.Options);
+                CollectionAssert.AreEqual(new[] { "Đục lỗ", "Khảm bảo thạch" }, dialog.Options);
+                Assert.AreEqual("Bảo thạch", dialog.Title, "tên nhóm trên dải lời");
+                Assert.IsTrue(dialog.CanGoBack);
                 Assert.IsNull(Find(dialog.Root, "Option 2"), "nút cũ thứ ba đã bỏ");
-                Assert.AreEqual("Nâng cấp [Cẩn thận]", Button(dialog, 1).GetComponentInChildren<UnityEngine.UI.Text>().text);
+                Assert.AreEqual("Khảm", Button(dialog, 1).GetComponentInChildren<UnityEngine.UI.Text>().text);
+                // Hai NpcSay liền nhau trong một khung hình: menu sau thay chỗ menu trước, vẫn quay lại được.
+                view.Entities.ShowSay(npc, "Pháp sư", "Cậu muốn ta giúp việc gì.", new[] { new NpcRow(0, "Đục lỗ") });
+                Assert.AreEqual("Bảo thạch", dialog.Title);
+                Assert.IsTrue(dialog.CanGoBack);
 
                 Button(dialog, 0).onClick.Invoke();
                 Assert.AreEqual((npc, (byte)0), picked[1]);
@@ -452,19 +459,58 @@ namespace Games.Tests
                 Assert.IsNull(UiWait.Current);
                 Assert.AreEqual(2, picked.Count);
 
-                // Hàng nút là ScrollPane như sqg.layout: hàng rộng hơn màn (màn dọc, menu Chế tạo 6 nút) vuốt ngang tới nút cuối.
-                var many = new NpcRow[12];
+                // Nhiều hàng hơn phần nhìn thấy: vuốt dọc tới nút cuối.
+                var many = new NpcRow[24];
                 for (int i = 0; i < many.Length; i++) many[i] = new NpcRow((byte)i, "Nút " + i);
                 view.Entities.ShowSay(npc, "Pháp sư", "Xin chào", many);
-                var last = (RectTransform)Find(dialog.Root, "Option 11");
+                var last = (RectTransform)Find(dialog.Root, "Option 23");
                 Assert.IsNotNull(last, "nút cuối vẫn được vẽ");
                 var scroll = last.parent.GetComponentInParent<UnityEngine.UI.ScrollRect>();
-                Assert.IsNotNull(scroll, "hàng nút nằm trong khung cuộn");
+                Assert.IsNotNull(scroll, "các nút nằm trong khung cuộn");
                 Assert.AreSame(last.parent, scroll.content);
-                Assert.IsTrue(scroll.horizontal);
-                Assert.IsFalse(scroll.vertical);
-                Assert.GreaterOrEqual(scroll.content.rect.width + 0.01f, last.anchoredPosition.x + last.rect.width, "nút cuối nằm trong phần cuộn được");
-                Assert.Greater(scroll.content.rect.width, scroll.viewport.rect.width, "hàng rộng hơn màn thì cuộn được");
+                Assert.IsTrue(scroll.vertical);
+                Assert.IsFalse(scroll.horizontal);
+                Assert.GreaterOrEqual(scroll.content.rect.height + 0.01f, -last.anchoredPosition.y + last.rect.height, "nút cuối nằm trong phần cuộn được");
+                Assert.Greater(scroll.content.rect.height, scroll.viewport.rect.height);
+                dialog.Close();
+            });
+        }
+
+        [Test]
+        public void Npc_back_arrow_asks_the_server_or_redraws_the_client_menu()
+        {
+            WithView(OfflineMap(), new List<MobInfo>(), view =>
+            {
+                MapEntityLayer e = view.Entities;
+                uint npc = e.Npcs[0].Place.id;
+                NpcRow[] root = { new NpcRow(3, "Chế tạo"), new NpcRow(4, "Trang bị") }, types = { new NpcRow(0, "Nón"), new NpcRow(1, "Áo") };
+                var back = new List<uint>();
+                e.ChooseOverride = (n, row) => true;
+                e.BackOverride = n =>
+                {
+                    back.Add(n);
+                    return true;
+                };
+                e.ShowSay(npc, "Pháp sư", "Chào", root);
+                NpcDialog dialog = e.Dialog;
+                Button(dialog, 0).onClick.Invoke();
+                e.ShowSay(npc, "Pháp sư", "Món gì", types);
+                Button(dialog, 1).onClick.Invoke();
+                e.ShowSay(npc, "", "Bậc nào", new[] { new NpcRow(60, "Bậc I (Lv 21)") }, local: true);
+                Assert.AreEqual("Áo", dialog.Title);
+
+                dialog.GoBack();
+                Assert.AreEqual(0, back.Count, "menu app dựng: app tự quay lại, server vẫn ở menu loại đồ");
+                CollectionAssert.AreEqual(new[] { "Nón", "Áo" }, dialog.Options);
+                Assert.AreEqual("Chế tạo", dialog.Title);
+
+                dialog.GoBack();
+                CollectionAssert.AreEqual(new[] { npc }, back);
+                Assert.IsFalse(dialog.Open);
+                Assert.IsNotNull(UiWait.Current, "chờ server gửi menu cha");
+                e.ShowSay(npc, "Pháp sư", "Chào", root);
+                Assert.IsNull(dialog.Title);
+                Assert.IsFalse(dialog.CanGoBack, "về menu gốc");
                 dialog.Close();
             });
         }

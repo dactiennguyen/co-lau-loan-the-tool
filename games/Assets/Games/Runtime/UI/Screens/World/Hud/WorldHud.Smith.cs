@@ -7,8 +7,8 @@ namespace Games.UI.Screens
         /// <summary>Pháp sư của server (Online); null: nguồn giả <see cref="OfflineMocks.Smith"/> trên túi của HUD.</summary>
         public ISmithService Smith;
 
-        /// <summary>Mở cửa sổ Pháp sư của một nút menu NPC 161.</summary>
-        public void OpenSmith(SmithMode mode)
+        /// <summary>Mở cửa sổ Pháp sư của một nút menu NPC 161; <paramref name="bothUpgrades"/>: Nâng cấp có công tắc Thường / Cẩn thận.</summary>
+        public void OpenSmith(SmithMode mode, bool bothUpgrades = false)
         {
             ISmithService service = Smith ?? Mocks?.Smith?.Invoke(State);
             if (service == null)
@@ -16,7 +16,7 @@ namespace Games.UI.Screens
                 UiKit.Toast(_root, NotConnected);
                 return;
             }
-            _windows.Smith(mode, service);
+            _windows.Smith(mode, service, bothUpgrades);
         }
 
         /// <summary>Cửa sổ Pháp sư đang mở (mock, test); null khi không mở.</summary>

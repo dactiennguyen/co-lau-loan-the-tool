@@ -173,7 +173,7 @@ export function SplitRows({ cfg, s }: { cfg: ConfigDraft<SmithRules>; s: SmithRu
 
 const ELEMENT_NAMES: Record<number, string> = { 1: 'Hỏa', 2: 'Lôi', 4: 'Thủy' }
 
-/** Chế tạo → Đổi hệ trang bị (docs/rules/smith.md#đổi-hệ-trang-bị). */
+/** Trang bị → Đổi hệ trang bị (docs/rules/smith.md#đổi-hệ-trang-bị). */
 export function ReelementRows({ cfg, s }: { cfg: ConfigDraft<SmithRules>; s: SmithRules }) {
   const set = (fn: (d: SmithRules) => void) => mutate(cfg, fn)
   const names = useItemNames((s.linh_chau ?? []).map((l) => l.item))

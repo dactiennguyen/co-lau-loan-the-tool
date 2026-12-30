@@ -197,9 +197,8 @@ phải `com.f.sqa`/`sqcs` như ghi trước: `sqlf.a(String, String, Array)` (0x
 bước 120, chân dung lệch 8 và lún 6; cao hộp 82/102 cho J.b() + I.b() = 42, I.b() = 20. Phần xanh của nút trên ảnh hẹp hơn
 `Rectangle` (113 × 107) vì ảnh `btn_blue.png` có viền trong suốt. [Đo code + Frida; ảnh để đối chiếu]
 
-Bản làm lại (`NpcDialog.ButtonRow`): hàng nút là `ScrollRect` ngang rộng W ở đáy `sqg.b()`, nút đặt theo `NpcDialogLayout.ButtonX`;
-hàng rộng hơn màn (màn dọc 500: menu Chế tạo của Pháp sư 6 nút, f = 752) thì vuốt ngang tới các nút sau. Trước 05/12 nút
-vẽ thẳng lên màn nên màn dọc chỉ thấy 4 nút đầu.
+Bản làm lại không theo bố cục này từ 29/12: ô có icon, xếp nhiều hàng, có mũi tên quay lại
+([Hộp thoại của app](../../game-server/docs/rules/npc-menu.md#hộp-thoại-của-app)).
 
 ## Đồ rơi trên bản đồ
 
@@ -285,7 +284,8 @@ con quái, `Pick` luôn nhận, thỉnh thoảng cho người chơi giả nói (
 | File | Việc |
 |---|---|
 | `games/Assets/Games/Core/Art/FxSheet.cs` | Đọc `.fx`, bước theo nhịp, gốc theo cờ neo |
-| `games/Assets/Games/Core/Map/MapEntities.cs` | `MapEntityDraw`, `NpcPlacement`, `PortalPlacement`, `MobLanes`, `MobWalker`, `MobLabel`, `MobNameColor`, `NpcDialogLayout` |
+| `games/Assets/Games/Core/Map/MapEntities.cs` | `MapEntityDraw`, `NpcPlacement`, `PortalPlacement`, `MobLanes`, `MobWalker`, `MobLabel`, `MobNameColor` |
+| `games/Assets/Games/Core/Map/NpcDialogSpec.cs` | Số đo, gộp dòng và chia hàng của hộp thoại NPC (`NpcTiles`, `NpcDialogLayout`) |
 | `games/Assets/Games/Runtime/UI/Screens/World/MapEntities.cs` | `MapEntityLayer`: vẽ NPC/cổng/quái trong `MapView`, chạm NPC |
 | `games/Assets/Games/Runtime/UI/Screens/World/FxView.cs` | Vẽ một bước `.fx` bằng RawImage |
 | `games/Assets/Games/Runtime/UI/Screens/World/NpcDialog.cs` | Hộp thoại (offline: chọn dòng chỉ đóng hộp) |

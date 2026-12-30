@@ -883,6 +883,7 @@ pub enum AdminText {
     ConfigSite,
     ConfigLoginNotice,
     ConfigPackageGuard,
+    ConfigNpcMenu,
     ConfigClanRules,
     ConfigMobAi,
     ConfigElements,
@@ -979,6 +980,7 @@ impl Msg for AdminText {
             Self::ConfigSite => "admin.text.config.site",
             Self::ConfigLoginNotice => "admin.text.config.login_notice",
             Self::ConfigPackageGuard => "admin.text.config.package_guard",
+            Self::ConfigNpcMenu => "admin.text.config.npc_menu",
             Self::ConfigClanRules => "admin.text.config.clan_rules",
             Self::ConfigMobAi => "admin.text.config.mob_ai",
             Self::ConfigElements => "admin.text.config.elements",
@@ -1061,6 +1063,7 @@ impl Msg for AdminText {
             | Self::ConfigSite
             | Self::ConfigLoginNotice
             | Self::ConfigPackageGuard
+            | Self::ConfigNpcMenu
             | Self::ConfigClanRules
             | Self::ConfigMobAi
             | Self::ConfigElements

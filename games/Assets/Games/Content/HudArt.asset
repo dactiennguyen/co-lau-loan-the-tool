@@ -13,6 +13,72 @@ MonoBehaviour:
   m_Name: HudArt
   m_EditorClassIdentifier: 
   sprites:
+  - key: ui/npc_hat_m
+    sprite: {fileID: 21300000, guid: 5d979fd68618785f33fe06cfe5fc61b3, type: 3}
+  - key: ui/npc_hat_f
+    sprite: {fileID: 21300000, guid: cd59dda738d67e74d294702671e2b6c1, type: 3}
+  - key: ui/npc_coat_m
+    sprite: {fileID: 21300000, guid: 22de2a16ce6f6e40309ef8c78013d938, type: 3}
+  - key: ui/npc_coat_f
+    sprite: {fileID: 21300000, guid: 21e773247210fed6f813b6f275efab04, type: 3}
+  - key: ui/npc_jewel
+    sprite: {fileID: 21300000, guid: 40901f2dd32467837e5700a64305187b, type: 3}
+  - key: ui/npc_gear
+    sprite: {fileID: 21300000, guid: bfbc1775d1b43e2cafd0a84c5cbe0cbd, type: 3}
+  - key: ui/npc_pet
+    sprite: {fileID: 21300000, guid: 390c1ff6bcd391120a0764eefe15b8cb, type: 3}
+  - key: ui/npc_craft_gear
+    sprite: {fileID: 21300000, guid: 21277feff875de1f9012e17207a592c5, type: 3}
+  - key: ui/npc_hat
+    sprite: {fileID: 21300000, guid: e38f61837124d9aedafa5de15ae2c350, type: 3}
+  - key: ui/npc_coat
+    sprite: {fileID: 21300000, guid: 51d9cfcf8879bfc5885be406b08664ed, type: 3}
+  - key: ui/npc_weapon
+    sprite: {fileID: 21300000, guid: 716778b005693db2b634317b40ac45b7, type: 3}
+  - key: ui/npc_ring
+    sprite: {fileID: 21300000, guid: 9b724a4e120b8efa35f27ec30d52dc9e, type: 3}
+  - key: ui/npc_shoes
+    sprite: {fileID: 21300000, guid: 4773ff670317187dcf64016be9a46bfa, type: 3}
+  - key: ui/npc_necklace
+    sprite: {fileID: 21300000, guid: 52c93c7db62e86553690eeaed951ecf2, type: 3}
+  - key: ui/npc_fuse
+    sprite: {fileID: 21300000, guid: 59d6087e8dde7ff891350b80c3ddc9f4, type: 3}
+  - key: ui/npc_transmute
+    sprite: {fileID: 21300000, guid: 6b4096b6e5372202fa6c43ffee59ec9d, type: 3}
+  - key: ui/npc_ice_sword
+    sprite: {fileID: 21300000, guid: 9df03bc83ceefa4083f349fdbb5090cd, type: 3}
+  - key: ui/npc_ring_merge
+    sprite: {fileID: 21300000, guid: 13198ffa6ea26cc28a212e6e7e82ba1b, type: 3}
+  - key: ui/ic_action_watch
+    sprite: {fileID: 21300000, guid: 16f5b5a00ec394087b305953c7f26e30, type: 3}
+  - key: ui/npc_card
+    sprite: {fileID: 21300000, guid: ad4275bab99a90f8fd180b9495bcbd30, type: 3}
+  - key: ui/npc_element
+    sprite: {fileID: 21300000, guid: 07526c8a5810a98276d35d02d9daaa13, type: 3}
+  - key: ui/npc_exchange
+    sprite: {fileID: 21300000, guid: 22f833d309d5423ebb9956d39c340ca8, type: 3}
+  - key: ui/npc_gem_craft
+    sprite: {fileID: 21300000, guid: d6f930417bf9c8559ade27c1b92d95fe, type: 3}
+  - key: ui/npc_gem_fuse
+    sprite: {fileID: 21300000, guid: d22a687c8c76607473c61ddd3915be04, type: 3}
+  - key: ui/npc_inlay
+    sprite: {fileID: 21300000, guid: c15dd3dc0de0e36157b996fb2cec3fee, type: 3}
+  - key: ui/npc_spirit_free
+    sprite: {fileID: 21300000, guid: 3186ae0218129acb217d6661f9fbfa32, type: 3}
+  - key: ui/npc_split
+    sprite: {fileID: 21300000, guid: 2ac6d27ece6bc8eddf79076c43d0aa60, type: 3}
+  - key: ui/npc_unsocket
+    sprite: {fileID: 21300000, guid: c83ae197dd6bde19a9281f9bfb6d2c75, type: 3}
+  - key: ui/sq_stage_gate
+    sprite: {fileID: 21300000, guid: a6c9695ac134c4c27bd52b02ff0d53e2, type: 3}
+  - key: ui/sq_stage_lair
+    sprite: {fileID: 21300000, guid: 48f6cf9b805424abda60d75d69557d2d, type: 3}
+  - key: ui/x1/icon_menu_guide
+    sprite: {fileID: 21300000, guid: 217e3b61afb15480a9a8067f62e78c89, type: 3}
+  - key: ui/x1/icon_quick_feature
+    sprite: {fileID: 21300000, guid: 5da34b886f1c34fe185081cf7ab663d8, type: 3}
+  - key: unclassified/i-setting
+    sprite: {fileID: 21300000, guid: 3aeaa4cfb2598443994f996e8414d284, type: 3}
   - key: ui/smith_fx_rays_white
     sprite: {fileID: 21300000, guid: 794ab5ecd4f04068a4ed2dd41f9b33c2, type: 3}
   - key: ui/smith_fx_band

@@ -105,6 +105,9 @@ namespace Games.Core.Map
     /// </summary>
     public static class WorldMessages
     {
+        /// <summary>Mã dòng "quay lại" của NpcChoose (server: <c>npc_menu::BACK</c>): về menu cha, không trùng nút nào. Server cũ chỉ đóng hộp thoại.</summary>
+        public const byte NpcBack = byte.MaxValue;
+
         /// <summary>Move (C2S 9): <c>u16 x, u16 y, u8 trạng thái, u8 hướng (0 trái, 1 phải)</c>, đơn vị server, chỗ chân.</summary>
         public static byte[] Move(int x, int y, int state, bool facingRight) =>
             new PacketWriter().U16(Clamp16(x)).U16(Clamp16(y)).U8(state).U8(facingRight ? 1 : 0).ToArray();

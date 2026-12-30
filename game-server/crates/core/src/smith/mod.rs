@@ -345,17 +345,17 @@ pub enum Job {
     Fuse = 1,
     Split = 2,
     Transmute = 3,
-    /// Chế tạo → Đổi hệ trang bị.
+    /// Trang bị → Đổi hệ trang bị.
     Reelement = 4,
     /// Chế tạo → Ghép Nhẫn Luyện Ngục.
     RingMerge = 5,
-    /// Chế tạo → Linh thú → Khai Linh, Tẩy Linh, Phóng sinh.
+    /// Linh thú & cánh → Khai Linh, Tẩy Linh, Phóng sinh.
     SpiritOpen = 6,
     SpiritWash = 7,
     SpiritRelease = 8,
     /// Ghép bùa (Bùa bảo vệ, Chuyển hoá trang bị).
     CharmMerge = 9,
-    /// Chế tạo → Tẩy cánh, cải trang.
+    /// Linh thú & cánh → Tẩy cánh, cải trang.
     GearWash = 10,
     /// Bảo thạch (gói SmithGem, `gem.rs`): Đục lỗ (`Socket` của app).
     Drill = 11,
@@ -381,6 +381,36 @@ impl Job {
             _ => return None,
         })
     }
+
+    /// Chữ của nút mở việc này trong menu Pháp sư (`[[npc.menu]]` của world.toml); test `every_job_has_its_button` giữ
+    /// cho khớp.
+    pub fn menu_label(self, careful: bool) -> &'static str {
+        match self {
+            Self::Upgrade if careful => "Nâng cấp [Cẩn thận]",
+            Self::Upgrade => "Nâng cấp [Thường]",
+            Self::Fuse => "Luyện đá",
+            Self::Split => "Tách đá",
+            Self::Transmute => "Chuyển hoá trang bị",
+            Self::Reelement => "Đổi hệ trang bị",
+            Self::RingMerge => "Ghép Nhẫn Luyện Ngục",
+            Self::SpiritOpen => "Khai Linh",
+            Self::SpiritWash => "Tẩy Linh",
+            Self::SpiritRelease => "Phóng sinh",
+            Self::CharmMerge => "Ghép bùa",
+            Self::GearWash => "Tẩy cánh, cải trang",
+            Self::Drill => "Đục lỗ",
+            Self::StarUp => "Nâng sao",
+            Self::Inlay => "Khảm bảo thạch",
+            Self::Unsocket => "Gỡ bảo thạch",
+            Self::GemCraft => "Chế Tạo Bảo Thạch",
+            Self::GemFuse => "Dung hợp bảo thạch",
+        }
+    }
+}
+
+/// Nút của việc `job` có đang mở ở menu Pháp sư không (docs/rules/npc-menu.md#tắt-một-nút). `careful`: Nâng cấp [Cẩn thận].
+pub fn check_open(cat: &Catalog, job: Job, careful: bool) -> Result<(), CommonError> {
+    crate::npc_menu::check(cat, cat.smith.npc, job.menu_label(careful))
 }
 
 /// Báo giá (gói SmithQuote). `text`: các dòng, server dịch rồi nối bằng `\n` (`Quote<String>` là bản đã dịch).

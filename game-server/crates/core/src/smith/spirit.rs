@@ -1,4 +1,4 @@
-//! Linh thú: Pháp sư → Chế tạo → Linh thú → Khai Linh, Tẩy Linh, Phóng sinh. Luật: docs/rules/smith.md#linh-thú.
+//! Linh thú: Pháp sư → Linh thú & cánh → Khai Linh, Tẩy Linh, Phóng sinh. Luật: docs/rules/smith.md#linh-thú.
 //!
 //! Đo được (ảnh của người dùng 04/12, Chợ trời CT1): thú cưng có 2 dòng % mặc định theo loài, không tăng theo +N; thú lên
 //! tới +8, mỗi cấp thêm đúng 3% vào một chỉ số ngẫu nhiên (ba con +8 đều có dòng thêm cộng lại 24%), trúng lại chỉ số cũ

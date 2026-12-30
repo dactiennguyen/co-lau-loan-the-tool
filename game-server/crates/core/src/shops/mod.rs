@@ -372,6 +372,7 @@ pub fn exchange_menu(cat: &Catalog, p: &Player, npc_id: u32) -> Result<Vec<Excha
         }
         .into());
     }
+    crate::npc_menu::check(cat, npc_id, crate::npc_menu::KIM_LABEL)?;
     let c = &p.character;
     if npc.map != c.map || !npc.reaches(c.x, c.y, TALK_RANGE) {
         return Err(ShopsError::ComeCloser {

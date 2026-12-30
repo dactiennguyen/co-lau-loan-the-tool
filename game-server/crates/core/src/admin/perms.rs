@@ -330,6 +330,7 @@ pub fn config_group(key: &str) -> Option<PermGroup> {
     Some(match key {
         tuning::MAPS
         | tuning::NPCS
+        | tuning::NPC_MENU
         | tuning::PORTALS
         | tuning::MOBS
         | tuning::SPAWNS

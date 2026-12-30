@@ -331,17 +331,41 @@ namespace Games.Tests
         }
 
         [Test]
-        public void Npc_dialogue_layout_follows_sqey_and_sqe()
+        public void Npc_dialogue_fits_six_tiles_on_one_landscape_row()
         {
-            Assert.AreEqual(213, NpcDialogLayout.BoxX(1068));
-            Assert.AreEqual(640, NpcDialogLayout.BoxWidth(1068));
-            Assert.AreEqual(600, NpcDialogLayout.WrapWidth(1068));
-            Assert.AreEqual(116, NpcDialogLayout.BoxBottom);
-            Assert.AreEqual(22 + 20 * 2 + 40, NpcDialogLayout.BoxHeight(22, 20, 2));
-            Assert.AreEqual(512, NpcDialogLayout.RowWidth(4));
-            Assert.AreEqual(294, NpcDialogLayout.ButtonX(1068, 4, 0), 1e-4);
-            Assert.AreEqual(294 + 360, NpcDialogLayout.ButtonX(1068, 4, 3), 1e-4);
-            Assert.AreEqual(16, NpcDialogLayout.ButtonX(400, 4, 0), 1e-4, "hẹp hơn hàng: bắt đầu ở 16");
+            Assert.AreEqual(638, NpcDialogLayout.PanelW(1068, false));
+            Assert.AreEqual(215, NpcDialogLayout.PanelX(1068, false));
+            NpcDialogGrid six = NpcDialogLayout.Tiles(638, 6, false, false);
+            Assert.AreEqual((6, 1), (six.Columns, six.Rows));
+            Assert.AreEqual(98, six.ViewH, 1e-4);
+            Assert.AreEqual((0f, 0f), six.Cell(0));
+            Assert.AreEqual(606, six.Cell(5).x + six.CellW, 1e-4, "sáu ô vừa khít bề rộng trong");
+            NpcDialogGrid three = NpcDialogLayout.Tiles(638, 3, false, false);
+            Assert.AreEqual(303, three.Cell(1).x + three.CellW / 2, 1e-4, "ít ô thì nằm giữa");
+            NpcDialogGrid seven = NpcDialogLayout.Tiles(638, 7, false, false);
+            Assert.AreEqual((4, 2), (seven.Columns, seven.Rows));
+            Assert.AreEqual(303, seven.Cell(5).x + seven.CellW / 2, 1e-4, "hàng cuối ba ô nằm giữa");
+            Assert.AreEqual(seven.FullH, seven.ViewH, 1e-4);
+            Assert.Less(NpcDialogLayout.Tiles(638, 13, false, false).ViewH, NpcDialogLayout.Tiles(638, 13, false, false).FullH, "ba hàng thì cuộn");
+        }
+
+        [Test]
+        public void Npc_tiles_fold_the_two_upgrades_and_drop_the_close_row()
+        {
+            List<NpcTile> smith = NpcTiles.Of(new[] { new NpcRow(0, "Nâng cấp [Thường]"), new NpcRow(1, "Nâng cấp [Cẩn thận]"), new NpcRow(2, "Luyện đá") });
+            CollectionAssert.AreEqual(new[] { "Nâng cấp", "Luyện đá" }, smith.ConvertAll(t => t.Caption));
+            Assert.AreEqual(0, smith[0].Row.Id);
+            Assert.AreEqual("unclassified/i-forge", smith[0].Icon);
+            List<NpcTile> careful = NpcTiles.Of(new[] { new NpcRow(1, "Nâng cấp [Cẩn thận]") });
+            Assert.AreEqual(1, careful[0].Row.Id, "chỉ còn Cẩn thận thì mở thẳng Cẩn thận");
+            CollectionAssert.AreEqual(new[] { "Nón Nam", "Cửa hàng Kim" },
+                NpcTiles.Of(new[] { new NpcRow(0, "Nón Nam\n[Xu]"), new NpcRow(1, "Cửa hàng [Kim]") }).ConvertAll(t => t.Caption));
+            List<NpcTile> captain = NpcTiles.Of(new[] { new NpcRow(0, "Rời doanh trại"), new NpcRow(1, "Đóng") });
+            Assert.AreEqual(1, captain.Count);
+            Assert.AreEqual("unclassified/i-logout", captain[0].Icon);
+            Assert.AreEqual("Đóng", NpcTiles.Of(new[] { new NpcRow(3, "Đóng") })[0].Caption, "chỉ có Đóng thì vẫn hiện");
+            Assert.IsNull(NpcTiles.Of(new[] { new NpcRow(0, "OK") })[0].Icon);
+            Assert.AreEqual(0, NpcTiles.Of(null).Count);
         }
 
         [Test]

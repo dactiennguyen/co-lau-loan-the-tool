@@ -233,7 +233,7 @@ namespace Games.Core.Map
 
         public bool TalkNpc(uint npc) => _send(Opcodes.C2S.TalkNpc, WorldMessages.TalkNpc(npc));
 
-        /// <summary>Bấm nút <paramref name="row"/> của hộp thoại NPC đang mở; server trả đúng một gói: NpcSay (menu con), Notice, hay NpcClose (OK, nút cũ).</summary>
+        /// <summary>Bấm nút <paramref name="row"/> của hộp thoại NPC đang mở; server trả đúng một gói: NpcSay (menu con, menu cha khi <paramref name="row"/> là <see cref="WorldMessages.NpcBack"/>), Notice, hay NpcClose (OK, nút cũ).</summary>
         public bool ChooseNpc(uint npc, byte row) => _send(Opcodes.C2S.NpcChoose, WorldMessages.NpcChoose(npc, row));
     }
 }

@@ -124,6 +124,9 @@ pub struct Catalog {
     /// App nguy hiểm trong máy: nhóm gói của Android, iOS (docs/rules/package-guard.md).
     #[serde(default)]
     pub package_guard: crate::package_guard::PackageGuardRules,
+    /// Nút hộp thoại NPC đang tắt (docs/rules/npc-menu.md#tắt-một-nút).
+    #[serde(default)]
+    pub npc_menu: crate::npc_menu::NpcMenuRules,
     /// Đấu Trường và Khiêu chiến tự do (docs/rules/arena.md).
     #[serde(default)]
     pub arena: crate::arena::ArenaRules,
@@ -380,6 +383,7 @@ impl Catalog {
         crate::site::problems(self, &mut out);
         crate::login_notice::problems(self, &mut out);
         crate::package_guard::problems(self, &mut out);
+        crate::npc_menu::problems(self, &mut out);
         crate::arena::problems(self, &mut out);
         crate::titles::problems(self, &mut out);
         crate::clan::base::problems(self, &mut out);

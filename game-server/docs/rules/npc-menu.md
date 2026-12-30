@@ -1,8 +1,8 @@
 # Hộp thoại NPC có menu
 
 Luật thuần ở `crates/core/src/npc_menu.rs`; gói ở `crates/server/src/handlers/world.rs` (TalkNpc, NpcChoose). Dữ liệu ở
-`data/world.toml` (`[[npc]]`: `text`, `[[npc.menu]]`). NPC của phần thế giới thật được sinh từ bảng `NPC_DIALOGS` của
-`tools/world-from-data.py`: sửa ở đó rồi chạy lại script, đừng sửa tay trong `world.toml`.
+`data/world.toml` (`[[npc]]`: `text`, `[[npc.menu]]`), sửa thẳng ở đó. Cách gom nút: [Thợ Rèn](#thợ-rèn); tắt nút:
+[Tắt một nút](#tắt-một-nút); hình trong app: [Hộp thoại của app](#hộp-thoại-của-app).
 
 Mẫu là game gốc ([14-npc](../../../docs/app/events/14-npc.md#hộp-thoại)):
 
@@ -26,19 +26,20 @@ x = 712
 y = 512
 text = "Cậu muốn ta giúp việc gì."   # lời của menu gốc; bỏ trống là "Xin chào"
 [[npc.menu]]
-label = "Nâng cấp"                   # chữ trên nút; "\n" xuống dòng ("Nón Nam\n[Xu]")
-[[npc.menu.menu]]                    # menu con của nút vừa khai
-label = "Nâng cấp [Thường]"
+label = "Luyện đá"                   # chữ trên nút; "\n" xuống dòng ("Nón Nam\n[Xu]")
 [[npc.menu]]
 label = "Chế tạo"
-[[npc.menu.menu]]
+[[npc.menu.menu]]                    # menu con của nút vừa khai
 label = "Chế tạo trang bị"
 text = "Cậu muốn chế tạo món gì?"    # lời riêng của menu con; bỏ trống là giữ lời của menu cha
 [[npc.menu.menu.menu]]
 label = "Nón"
 ```
 
-- Mã dòng là thứ tự nút trong menu: 0, 1, 2… như game gốc.
+- Mã dòng là thứ tự nút trong menu: 0, 1, 2… như game gốc. Nút đang [tắt](#tắt-một-nút) không gửi, các nút còn lại giữ mã.
+- Mã 255 không phải nút: là [mũi tên quay lại](#quay-lại).
+- App nhận cửa sổ cần mở và icon theo **chữ trên nút** (`ServerTextSpec` của client): đổi chữ một nút thì phải đổi cả ở đó.
+  `test/npc-menu-labels.test.ts` báo nút chưa có icon.
 - Giới hạn: tối đa 20 nút một menu và 4 tầng. Chữ trên nút không trống, tối đa 100 ký tự; lời tối đa 500 ký tự.
 - NPC không khai `menu` có một nút **OK**, như 15 NPC chỉ chào "Xin chào" của game gốc.
 - Sửa lúc chạy ở mục cấu hình `npcs` của trang quản trị ([admin.md](admin.md#dữ-liệu-thế-giới)).
@@ -68,12 +69,45 @@ label = "Nón"
    | Nút | Server làm |
    |---|---|
    | Có menu con | Gửi NpcSay với lời của menu con (không khai thì lời cha) và các nút mới; nhớ menu con |
+   | Mã 255 | [Quay lại](#quay-lại) menu cha |
    | OK | Đóng menu, gửi NpcClose |
    | Việc server tự làm (Mã quà tặng, Đổi Kim, Nhiệm vụ hàng ngày, Điểm năng động) | Menu con server dựng theo người chơi, hay mở cửa sổ, xem [dưới](#dòng-server-tự-làm) |
    | Việc của NPC (cửa hàng, cửa sổ Pháp sư, Chợ trời…) | Chưa nối: Notice "‹nhãn›: chức năng này chưa mở.", đóng menu |
 
 6. Không dùng trong trận ("Đang trong trận"). NpcChoose của menu khai trong dữ liệu không đổi gì của nhân vật, nên không
    ghi database; dòng server tự làm đi qua transaction của nhân vật (`act`).
+
+<a id="quay-lại"></a>
+
+## Quay lại
+
+Project đặt (29/12), game gốc không có. NpcChoose với mã dòng **255** (`npc_menu::BACK`) lùi một tầng, vẫn qua luật 3 và 4:
+
+- Đang ở menu con khai trong dữ liệu: server gửi NpcSay của menu cha.
+- Đang ở menu server dựng (Đổi Kim, Điểm năng động…) hay hộp chỉ có nút OK: gửi menu gốc của NPC.
+- Đang ở menu gốc: NpcClose.
+
+Menu do app tự dựng (bậc chế tạo) và chế độ Offline thì app tự vẽ lại menu trước, không gửi gì. App cũ không gửi mã 255.
+
+<a id="tắt-một-nút"></a>
+
+## Tắt một nút
+
+Khoá cấu hình `npc_menu`, trang quản trị **Thế giới › Menu NPC**; mặc định trong `world.toml`:
+
+```toml
+[npc_menu]
+off = [{ npc = 161, label = "Bảo thạch" }]   # tối đa 200 nút
+```
+
+- Nhận nút theo chữ (xuống dòng hay dấu cách đều được), nên đổi chỗ nút không làm lệch. Dòng không khớp nút nào thì không ẩn gì,
+  không làm hỏng bản đã lưu; trang quản trị báo và cho dọn. Riêng việc của Pháp sư và Đổi Kim: dòng còn đó thì việc vẫn bị từ chối.
+- Có hiệu lực ngay với cả app cũ, không phải ra bản mới. Người đang mở hộp thoại thấy từ lần nói chuyện sau; bấm nút vừa bị tắt
+  thì nhận Notice "‹nút›: chức năng này chưa mở.".
+- Tắt nút có menu con là tắt mọi nút con. Nhóm không còn nút con nào thì tự ẩn. NPC không còn nút nào thì có nút OK.
+- **Từ chối thật**: các việc của Thợ Rèn (nâng cấp, luyện đá, chế tạo, bảo thạch, linh thú, tẩy…) và Đổi Kim. App đang mở sẵn cửa sổ
+  hay gửi gói thẳng thì nhận Notice "‹nút›: chức năng này chưa mở.".
+- **Chỉ ẩn nút**: cửa hàng, Chợ trời, Kho đồ và các nút khác. Muốn dừng hẳn thì sửa ở trang của tính năng đó.
 
 <a id="dòng-server-tự-làm"></a>
 
@@ -117,6 +151,31 @@ Theo game gốc, đọc ở bản 1.1.2 vc9 (`captures/evidence-npcmenu-0212/REA
 | Server bảo mở cửa sổ | `s2c/1224` (Mã quà tặng): mở Phúc lợi → Mã quà tặng | GiftCodeOpen: tắt hộp chờ, đóng hộp thoại, mở Phúc lợi ở tab Giftcode (`WorldScreen.OpenGiftTab`) |
 | Offline | — | Không có server: bấm nút chỉ đóng, trừ các nút client tự làm (cửa hàng giả, Pháp sư, Hương Lão: `MockElder` dựng Đổi Kim, Nhiệm vụ hàng ngày, Điểm năng động trong cùng hộp thoại, Mã quà tặng mở tab Giftcode) |
 
+<a id="hộp-thoại-của-app"></a>
+
+### Hộp thoại của app
+
+Project đặt (chủ game duyệt 29/12), thay hàng nút 114 × 114 vuốt ngang của game gốc. Code: `Core/Map/NpcDialogSpec.cs` (số đo, gộp dòng, chia
+hàng), `Runtime/UI/Screens/World/NpcDialog.cs` (vẽ), `ServerTextSpec.NpcMenu` (chữ → icon, tên gọn).
+
+- Bảng 638 đơn vị ở đáy màn, cùng bộ khung với các cửa sổ của game (`HudFrameSpec`): bảng tên ở giữa, dải lời, chân dung, nút **X**. Menu con
+  có thêm **mũi tên quay lại** và bảng tên ghi tên nhóm ("Bảo thạch").
+- Mỗi nút là một ô đồ như trong Hành trang, tên ở dưới. Màn ngang tối đa 6 ô một hàng; màn dọc 3 ô một hàng. Nhiều hơn một hàng thì chia đều (4 ô là 2 + 2), quá
+  khung thì vuốt dọc; không vuốt ngang.
+- Menu không nút nào có icon (bậc chế tạo, các mức Đổi Kim, OK) là nút chữ thấp.
+- Tên ô bỏ đuôi "[Xu]" và phần nhóm đã nói ("Khảm bảo thạch" → "Khảm"). Dòng "Đóng" không vẽ vì đã có X; `world.toml` vẫn giữ nó cho app
+  cũ.
+- App không gửi gì khi bấm X hay chạm ngoài bảng.
+- Icon ưu tiên **hình gốc của game**: icon món (`items/iN`) vẽ nguyên vì đã có thẻ; icon menu, Sứ quân đặt lên thẻ trống `ui/npc_card`.
+  Mỗi menu một màu thẻ.
+- Việc chưa có hình riêng (Đổi hệ, Tách đá, Khảm, Gỡ, Chế tạo và Dung hợp bảo thạch, Phóng sinh, Đổi Kim) ghép từ hình gốc, trước → mũi tên vàng →
+  sau: món chỉ đặt cạnh nhau bị chê "không mang ý nghĩa".
+- Nhóm Trang bị, Linh thú & cánh, Chế tạo trang bị, sáu loại đồ chế tạo và năm quầy của Thợ May là **hình vẽ mới**, vì đồ gốc mỗi món một kiểu và áo không đầu
+  khó đọc ở cỡ nhỏ. Cả nhóm vẽ trên một tấm, chung chất liệu: Thợ Rèn thép viền vàng nạm ngọc đỏ, Thợ May vải lam (nam) và hồng (nữ).
+- Hình vẽ mới đều qua một bước đồ lại bằng tay (`npc_tay.py`: nét mực, mảng phẳng, không bóng), rồi lấy lại màu của hình đã chọn (`keep_colour`).
+  Riêng Linh thú & cánh (huy hiệu dấu chân thú có cánh, `jobs/npc_thu.json`) vẽ theo lối đó ngay từ đầu.
+- Tất cả ra từ `design/icon-art/npc_menu.py` (mô tả vẽ: `jobs/npc_*.json`).
+
 Còn mở:
 
 - Game gốc tắt hộp chờ khi nhận `s2c/96` (cửa sổ Nâng cấp) bằng hàm nào: chưa tìm ra.
@@ -135,13 +194,31 @@ Còn mở:
 
 | NPC | Lời | Menu |
 |---|---|---|
-| 102 Hương Lão Trần Bá | "Chào mừng con đến với Thanh Khê\nNếu cần gì hãy tới tìm ta." | Mã quà tặng, Đổi Kim, Nhiệm vụ hàng ngày, Điểm năng động |
-| 103 Bà Tư Hạnh | "Nếu con cần mua trang phục hãy tới tìm ta." | Nón → Nón Nam [Xu], Nón Nữ [Xu]; Giáp → Giáp Nam [Xu], Giáp Nữ [Xu]; Trang sức → Trang sức [Xu] ("Nhẫn" ở bản alpha, đổi tên từ open beta, đo 03/12). Game gốc có thêm mỗi loại một nút trả bằng tiền khoá, bản này đã bỏ |
-| 106 Lái Buôn | "Ở chỗ ta có rất nhiều món đồ tốt." | Vũ khí → Vũ khí [Xu] (game gốc có thêm một nút trả bằng tiền khoá, đã bỏ); Dược phẩm; Cửa hàng [Kim] |
-| 161 Pháp sư | "Cậu muốn ta giúp việc gì." | Nâng cấp → [Thường], [Cẩn thận], Chuyển hoá trang bị; Luyện đá (dòng lá, một cửa sổ; game gốc có hai dòng con theo loại tiền trả phí); Ghép bùa (project đặt 21/12, [smith.md](smith.md#ghép-bùa)); Tách đá; Chế tạo → Chế tạo cánh, Chế tạo trang bị ("Cậu muốn chế tạo món gì?" → Nón, Áo, Vũ khí, Nhẫn, Giày, Dây chuyền), Chế Băng Kiếm, Đổi hệ trang bị, Ghép Nhẫn Luyện Ngục, Linh thú ("Cậu muốn ta giúp việc gì." → Khai Linh, Tẩy Linh, Phóng sinh), Tẩy cánh, cải trang (project đặt) (theo CR1 03/12; [craft.md](craft.md), [smith.md](smith.md#linh-thú)) |
+| 102 Hương Lão Trần Bá | "Chào mừng con đến với Thanh Khê\nNếu cần gì hãy tới tìm ta." | Nhiệm vụ hàng ngày, Điểm năng động, Đổi Kim, Mã quà tặng (game gốc: Mã quà tặng, Đổi Kim trước) |
+| 103 Bà Tư Hạnh | "Nếu con cần mua trang phục hãy tới tìm ta." | Năm nút một tầng: Nón Nam [Xu], Nón Nữ [Xu], Giáp Nam [Xu], Giáp Nữ [Xu], Trang sức [Xu]. Game gốc xếp hai tầng (Nón, Giáp, Trang sức) và có thêm mỗi loại một nút trả bằng tiền khoá |
+| 106 Lái Buôn | "Ở chỗ ta có rất nhiều món đồ tốt." | Vũ khí [Xu], Dược phẩm, Cửa hàng [Kim]. Game gốc: Vũ khí có menu con chọn tiền |
+| 161 Pháp sư | "Cậu muốn ta giúp việc gì." | [Thợ Rèn](#thợ-rèn) |
 | 104 Ngọc Nga | "Xin chào." | Chợ trời, Bán vật phẩm, Đang bán (J1); Kho đồ ([stash.md](stash.md), project đặt 17/12) |
 | 900 Cây Thông Noel | `snow_event.npc.text` | chữ lấy từ `snow_event.labels`; chỉ có mặt khi sự kiện mở, không nằm trong `[[npc]]` và gói Map ([snow.md](snow.md#npc)) |
 | NPC khác | "Xin chào" | OK |
+
+<a id="thợ-rèn"></a>
+
+### Thợ Rèn (Pháp sư)
+
+Project đặt (chủ game duyệt 29/12): việc hay dùng ở ngay menu gốc, việc cùng loại gom một nhóm.
+
+| Nút gốc | Bên trong |
+|---|---|
+| Nâng cấp [Thường], Nâng cấp [Cẩn thận] | mở cửa sổ ngay. App từ 1.0.12 gộp hai dòng thành một ô **Nâng cấp**, đổi Thường / Cẩn thận trong cửa sổ; chỉ còn một dòng thì không có nút đổi. App cũ vẫn thấy hai nút |
+| Luyện đá | mở cửa sổ ngay |
+| Chế tạo | Chế tạo trang bị ("Cậu muốn chế tạo món gì?" → Nón, Áo, Vũ khí, Nhẫn, Giày, Dây chuyền → bậc), Chế tạo cánh, Chế Băng Kiếm, Ghép Nhẫn Luyện Ngục, Ghép bùa ([craft.md](craft.md)) |
+| Trang bị | Nâng sao, Chuyển hoá trang bị, Đổi hệ trang bị, Tách đá ([smith.md](smith.md)) |
+| Bảo thạch | Đục lỗ, Khảm, Gỡ, Chế Tạo Bảo Thạch, Dung hợp ([smith.md](smith.md#bảo-thạch)) |
+| Linh thú & cánh | Khai Linh, Tẩy Linh, Phóng sinh, Tẩy cánh, cải trang ([smith.md](smith.md#linh-thú)) |
+
+Game gốc (CR1 03/12): Nâng cấp → [Thường], [Cẩn thận], Chuyển hoá trang bị; Luyện đá → hai dòng theo loại tiền; Tách đá; Chế tạo →
+cánh, trang bị, Băng Kiếm, Đổi hệ, Ghép Nhẫn Luyện Ngục, Linh thú.
 
 Cả bốn dòng của Hương Lão do server làm ([Dòng server tự làm](#dòng-server-tự-làm)). Các menu có lời thay đổi theo
 người chơi còn chưa khai, nên các nút đó hiện là việc chưa mở:

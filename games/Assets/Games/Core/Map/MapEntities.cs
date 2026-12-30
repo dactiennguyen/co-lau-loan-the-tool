@@ -305,26 +305,4 @@ namespace Games.Core.Map
             return mobLevel - playerLevel >= MobSpec.NameColor.CyanLevelGap ? MobSpec.NameColor.Cyan : MobSpec.NameColor.White;
         }
     }
-
-    public static class NpcDialogLayout
-    {
-        public static int BoxX(float stageWidth) => (int)(stageWidth * NpcDialogSpec.BoxMargin * 0.5);
-        public static int BoxWidth(float stageWidth) => (int)(stageWidth * NpcDialogSpec.BoxShare);
-        public static int WrapWidth(float stageWidth) => BoxWidth(stageWidth) - NpcDialogSpec.BoxExtra;
-        public static int BoxBottom => NpcDialogSpec.RowBottom + NpcDialogSpec.ButtonRow;
-        /// <summary>Đáy hàng nút khi dọc (<c>sqg.b()</c>), <paramref name="lift"/> = R của nút lệnh HUD.</summary>
-        public static int VerticalRowBottom(int lift) => Math.Max(NpcDialogSpec.RowBottom, NpcDialogSpec.VerticalRowBase + lift);
-        public static int VerticalBoxBottom(int lift) => VerticalRowBottom(lift) + NpcDialogSpec.ButtonRow;
-        public static int VerticalBoxWidth(float stageWidth) => (int)stageWidth - NpcDialogSpec.VerticalBoxTrim;
-        public static int VerticalWrapWidth(float stageWidth) => VerticalBoxWidth(stageWidth) - NpcDialogSpec.BoxExtra;
-        public static int BoxHeight(int nameLine, int textLine, int lines) => nameLine + textLine * lines + NpcDialogSpec.BoxExtra;
-        public static int RowWidth(int buttons) => NpcDialogSpec.ButtonPad + NpcDialogSpec.ButtonPitch * buttons + NpcDialogSpec.ButtonPad;
-
-        public static float ButtonX(float stageWidth, int buttons, int index)
-        {
-            float f = RowWidth(buttons);
-            float x0 = stageWidth > f ? (stageWidth - f) * 0.5f + NpcDialogSpec.ButtonPad : NpcDialogSpec.ButtonPad;
-            return x0 + NpcDialogSpec.ButtonPitch * index;
-        }
-    }
 }

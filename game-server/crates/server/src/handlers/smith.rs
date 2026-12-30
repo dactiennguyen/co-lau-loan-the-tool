@@ -142,6 +142,7 @@ where
     let Some(seen) = seen else {
         let mut quote = None;
         act(w, shared, conn, peer, |cat, p, _| {
+            sm::check_open(cat, req.job, false)?;
             let materials = sm::gem_price(cat, p, &req).map_or_else(Vec::new, |g| g.materials);
             quote = Some((sm::quote_gem(cat, p, &req), materials));
             Ok(())
@@ -159,6 +160,7 @@ where
     let mut changed = false;
     // Chỉ làm theo đúng giá người chơi đã thấy: admin vừa đổi số mà app chưa nhận GemRules mới thì từ chối, không trừ gì.
     let r = act(w, shared, conn, peer, |cat, p, out| {
+        sm::check_open(cat, req.job, false)?;
         let d = sm::gem_at_price(cat, p, &req, seen, dice, out);
         changed = matches!(&d, Err(e) if *e == GameError::from(sm::SmithError::GemPriceChanged));
         done = Some(d?);
@@ -203,6 +205,7 @@ where
     };
     let mut picked = None;
     act(w, shared, conn, peer, |cat, p, _| {
+        sm::check_open(cat, Job::Upgrade, careful)?;
         picked = Some(sm::auto_stones(cat, p, item, careful)?);
         Ok(())
     })
@@ -249,10 +252,12 @@ where
         Request::Spirit(sm::SpiritJob::Wash, ..) => Job::SpiritWash,
         Request::Spirit(sm::SpiritJob::Release, ..) => Job::SpiritRelease,
     };
+    let careful = matches!(&req, Request::Upgrade(r) if r.careful);
     if !start {
         let mut quote = None;
         let mut preview = None;
         act(w, shared, conn, peer, |cat, p, _| {
+            sm::check_open(cat, job, careful)?;
             if let Request::Upgrade(r) = &req {
                 preview = game_core::gear::upgrade_preview(cat, p, r.item);
             }
@@ -302,6 +307,7 @@ where
     };
     let mut done = None;
     let r = act(w, shared, conn, peer, |cat, p, out| {
+        sm::check_open(cat, job, careful)?;
         done = Some(match &req {
             Request::Upgrade(r) => sm::upgrade(cat, p, r, dice, out)?,
             Request::Fuse(r) => sm::fuse(cat, p, r, dice, out)?,

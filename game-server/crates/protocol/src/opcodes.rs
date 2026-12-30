@@ -94,12 +94,12 @@ pub mod c2s {
     pub const SMITH_TRANSMUTE: u16 = 113;
     pub const KIM_MENU: u16 = 114;
     pub const KIM_EXCHANGE: u16 = 115;
-    /// Chế tạo → Đổi hệ trang bị (`docs/rules/smith.md#đổi-hệ-trang-bị`): `u8 việc, u8 n, n × u8 ô` (1 trang bị, 1 chồng
+    /// Trang bị → Đổi hệ trang bị (`docs/rules/smith.md#đổi-hệ-trang-bị`): `u8 việc, u8 n, n × u8 ô` (1 trang bị, 1 chồng
     /// Linh Châu).
     pub const SMITH_REELEMENT: u16 = 116;
     /// Chế tạo → Ghép Nhẫn Luyện Ngục (`docs/rules/smith.md#ghép-nhẫn-luyện-ngục`): `u8 việc, u8 n, n × u8 ô` (2 nhẫn).
     pub const SMITH_RING_MERGE: u16 = 117;
-    /// Chế tạo → Linh thú (`docs/rules/smith.md#linh-thú`): `u8 việc, u8 loại (0 Khai Linh, 1 Tẩy Linh, 2 Phóng sinh), u8 n,
+    /// Linh thú & cánh (`docs/rules/smith.md#linh-thú`): `u8 việc, u8 loại (0 Khai Linh, 1 Tẩy Linh, 2 Phóng sinh), u8 n,
     /// n × u8 ô` (thú cưng và chồng Khai Linh Đan hoặc Tẩy Linh Phù).
     pub const SMITH_SPIRIT: u16 = 118;
     /// Ghép bùa (`docs/rules/smith.md#ghép-bùa`): `u8 việc, u8 n, n × {u8 ô, u16 số bùa}`.
@@ -110,7 +110,7 @@ pub mod c2s {
     pub const WELFARE_CLAIM: u16 = 122;
     /// Mã quà tặng (`docs/rules/giftcode.md`; tab Giftcode của Phúc lợi): `str mã`. Dùng được trong trận.
     pub const GIFT_CODE: u16 = 123;
-    /// Chế tạo → Tẩy cánh, cải trang (`docs/rules/smith.md#tẩy-cánh-cải-trang`): `u8 việc, u8 n, n × u8 ô` (cánh hay cải
+    /// Linh thú & cánh → Tẩy cánh, cải trang (`docs/rules/smith.md#tẩy-cánh-cải-trang`): `u8 việc, u8 n, n × u8 ô` (cánh hay cải
     /// trang, chồng phù tẩy).
     pub const SMITH_GEAR_WASH: u16 = 124;
     /// Bảo thạch (giao thức 21, `docs/rules/smith.md#bảo-thạch`): một mã cho Đục lỗ, Nâng sao, Khảm, Tháo, Chế Tạo Bảo Thạch,

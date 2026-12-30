@@ -19,6 +19,13 @@ namespace Games.UI.Specs
         /// <summary>Tab <c>sqfj</c> 116 × 32, bảng tab giữa vùng 628: (628 − 236)/2 + 20 = 216.</summary>
         public static readonly Rect Tab0 = new Rect(216, 44, 116, 32), Tab1 = new Rect(334, 44, 116, 32);
 
+        /// <summary>Công tắc Thường / Cẩn thận của Nâng cấp (project đặt), hai nút ở phải hàng tab; màn dọc hẹp nên hai tab dời sang trái.</summary>
+        public static class Mode
+        {
+            public const float W = 88, H = 28, Gap = 4, Font = 14, Top = 45;
+            public static Rect At(bool careful, float right) => new Rect(right - (careful ? W : 2 * W + Gap), Top, W, H);
+        }
+
         /// <summary>Stack chứa nội dung tab (<c>sqbm</c> / <c>sqj</c> / <c>sqbs</c>) 628 × 248.</summary>
         public static readonly Rect Stack = new Rect(20, 76, 628, 248);
 
@@ -200,6 +207,9 @@ namespace Games.UI.Specs
             /// <summary>Tab <c>sqfj</c> growX: hai nút 116 × 32 bước 118 giữa vùng nội dung (như ngang (628 − 236)/2 + 20).</summary>
             public static Rect Tab(int i, float contentW) => new Rect(Pad + (contentW - 2 * TabStep) / 2 + TabStep * i, 44, 116, 32);
             public const float TabStep = 118;
+
+            /// <summary>Tab khi có công tắc Thường / Cẩn thận: sát trái, chừa chỗ cho <see cref="HudSmithSpec.Mode"/>.</summary>
+            public static Rect TabLeft(int i) => new Rect(Pad + TabStep * i, 44, 116, 32);
 
             public static Rect Stack(float contentW) => new Rect(Pad, 76, contentW, StackH);
 

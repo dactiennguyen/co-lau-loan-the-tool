@@ -1,0 +1,42 @@
+{
+ "family": "vatpham",
+ "key": "green",
+ "box": [
+  78,
+  78
+ ],
+ "refs": [
+  61,
+  84,
+  276,
+  204,
+  159,
+  312
+ ],
+ "cells": [
+  {
+   "name": "Nón",
+   "desc": "a warrior helmet seen from the front, a little from above: rounded steel dome, gold brow band that rises to a point in the middle with the oval red gem on it, two short steel cheek guards, a short dark red plume on top. No head inside, the face opening is empty. It belongs to ONE matching set with the other icons of this sheet: blue-grey steel plates with light and dark facets, warm gold trim, dark red leather or cloth, one oval red gem."
+  },
+  {
+   "name": "Áo",
+   "desc": "a breastplate only, seen from the front: steel chest plate with a gold collar, two rounded steel shoulder plates, a dark red leather belt with a gold buckle, a short skirt of four steel plates under the belt. NO legs, NO arms, NO trousers, nobody inside. It belongs to ONE matching set with the other icons of this sheet: blue-grey steel plates with light and dark facets, warm gold trim, dark red leather or cloth, one oval red gem."
+  },
+  {
+   "name": "Vũ khí",
+   "desc": "a broad straight sword lying on the diagonal, grip at the upper right, tip at the lower left: wide steel blade with one long facet line, gold cross guard with the red gem in its centre, grip wrapped in dark red leather, round gold pommel. It belongs to ONE matching set with the other icons of this sheet: blue-grey steel plates with light and dark facets, warm gold trim, dark red leather or cloth, one oval red gem."
+  },
+  {
+   "name": "Nhẫn",
+   "desc": "one thick gold ring lying at an angle, seen slightly from above so the hole is a flat ellipse, a big oval red gem in a steel and gold setting at the front. The gem is large, a third of the ring. It belongs to ONE matching set with the other icons of this sheet: blue-grey steel plates with light and dark facets, warm gold trim, dark red leather or cloth, one oval red gem."
+  },
+  {
+   "name": "Giày",
+   "desc": "one pair of short armoured boots in three-quarter view, toes to the lower left, the second boot half behind the first: steel toe caps and shin plates with gold edges, dark red leather shaft. It belongs to ONE matching set with the other icons of this sheet: blue-grey steel plates with light and dark facets, warm gold trim, dark red leather or cloth, one oval red gem."
+  },
+  {
+   "name": "Dây chuyền",
+   "desc": "a necklace as wide as tall: a wide open loop of thick gold links fills the upper two thirds, a big steel and gold pendant with the oval red gem hangs from it. The inside of the loop is empty. It belongs to ONE matching set with the other icons of this sheet: blue-grey steel plates with light and dark facets, warm gold trim, dark red leather or cloth, one oval red gem."
+  }
+ ]
+}

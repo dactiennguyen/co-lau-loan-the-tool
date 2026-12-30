@@ -237,7 +237,7 @@ Luyện đá thường (`việc` 1), mỗi lần chờ gói túi sau kết quả
 
 ## Ghép bùa
 
-Project đặt (chủ game chọn 21/12; game gốc không có). Menu Pháp sư → **Ghép bùa**, ngay sau Luyện đá: đặt từ 2 bùa **cùng loại,
+Project đặt (chủ game chọn 21/12; game gốc không có). Pháp sư → Chế tạo → **Ghép bùa**: đặt từ 2 bùa **cùng loại,
 cùng cấp**, tới số nhiều nhất của bậc (mặc định 5), thành công ra **1 bùa cấp kế**. Code: `core/src/smith/charm.rs`.
 
 | Loại | Các bậc |
@@ -294,9 +294,9 @@ Món nguồn đã cường hoá → món đích +0 **cùng ô mặc** ("Trang b�
 
 ## Chế tạo
 
-Pháp sư → 3 Chế tạo: trang bị 6 loại Bậc I–III, thêm Bậc IV cấp 151 cho cả 6 loại (project đặt), cánh, Băng Kiếm (theo CR1 03/12): [craft.md](craft.md). Hai dòng sau của menu
-Chế tạo là việc của Pháp sư (gói 116, 117, `crates/core/src/smith/pair.rs`), mục dưới. Dòng thứ ba, **Linh thú** (Khai Linh,
-Tẩy Linh, Phóng sinh; gói 118, `crates/core/src/smith/spirit.rs`), ở [Linh thú](#linh-thú). Dòng cuối, **Tẩy cánh, cải trang**
+Pháp sư → Chế tạo ([menu](npc-menu.md#thợ-rèn)): trang bị 6 loại Bậc I–III, thêm Bậc IV cấp 151 cho cả 6 loại (project đặt), cánh, Băng Kiếm (theo CR1 03/12): [craft.md](craft.md). **Đổi hệ** (nhóm Trang bị)
+và **Ghép Nhẫn Luyện Ngục** (nhóm Chế tạo) là việc của Pháp sư (gói 116, 117, `crates/core/src/smith/pair.rs`), mục dưới. **Linh thú** (Khai Linh,
+Tẩy Linh, Phóng sinh; gói 118, `crates/core/src/smith/spirit.rs`), ở [Linh thú](#linh-thú). **Tẩy cánh, cải trang**
 (gói 124, `crates/core/src/smith/wash.rs`), ở [Tẩy cánh, cải trang](#tẩy-cánh-cải-trang).
 
 Cả hai mở cửa sổ ô của game gốc (`s2c/99`, như Chế tạo trang bị, nút "Kết hợp") [Đo CR1: tiêu đề, lời lúc trống, n = 2]; Đổi hệ
@@ -392,7 +392,7 @@ Project đặt (game gốc làm ở server, client không biết luật của n�
 
 ### Linh thú
 
-Pháp sư → Chế tạo → Linh thú → "Cậu muốn ta giúp việc gì.": **Khai Linh**, **Tẩy Linh**, **Phóng sinh** [Đo CR1: menu con].
+Pháp sư → Linh thú & cánh ([menu](npc-menu.md#thợ-rèn)): **Khai Linh**, **Tẩy Linh**, **Phóng sinh** [Đo CR1: menu con].
 CR1 chưa mở cửa sổ nào; client 1.2.0 (bản mới nhất trên Google Play, cập nhật 30/11; kiểm 04/12) không có chữ "Khai Linh",
 "Tẩy Linh", "Phóng sinh", "linh thú" trong Java lẫn `libgdx-flashds.so`, nên cửa sổ do server gốc gửi và chỉ đọc được bằng bot.
 
@@ -481,7 +481,7 @@ Còn mở:
 
 ### Tẩy cánh, cải trang
 
-Project đặt (chủ game, 21/12), game gốc không có. Pháp sư → Chế tạo → **Tẩy cánh, cải trang**: cửa sổ 2 ô như Đổi hệ, nút "Kết hợp".
+Project đặt (chủ game, 21/12), game gốc không có. Pháp sư → Linh thú & cánh → **Tẩy cánh, cải trang**: cửa sổ 2 ô như Đổi hệ, nút "Kết hợp".
 
 | Món | Phù | Mặc định |
 |---|---|---|

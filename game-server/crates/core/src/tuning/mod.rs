@@ -110,6 +110,7 @@ pub const PROFILE: &str = "profile";
 pub const SITE: &str = "site";
 pub const LOGIN_NOTICE: &str = "login_notice";
 pub const PACKAGE_GUARD: &str = "package_guard";
+pub const NPC_MENU: &str = "npc_menu";
 
 /// Các mục sửa được, theo thứ tự áp dụng lúc khởi động: mục được nhắc tới đi trước mục nhắc tới nó (bảng EXP, tức cấp
 /// tối đa, trước mọi mục có cấp; NPC trước nhiệm vụ và cửa hàng, chỗ quái đứng trước boss bản đồ), để bản sửa nâng cấp
@@ -128,7 +129,8 @@ pub const PACKAGE_GUARD: &str = "package_guard";
 /// NPC, chỗ quái đứng, vật phẩm và đọc `clan_siege` (cảnh báo trùng giờ). `profile` (giá Đổi tên, Ngoại hình) không nhắc tới
 /// mục nào. `site` (cài đặt trang web, thêm 24/12) và `login_notice` (thông báo ở màn Đăng nhập của game, thêm 26/12) không
 /// nhắc tới mục nào. `package_guard` (app nguy hiểm trong máy, thêm 27/12) không nhắc tới mục nào.
-pub const KEYS: [&str; 54] = [
+/// `npc_menu` (nút hộp thoại NPC đang tắt, thêm 29/12) nhắc tới NPC theo mã và chữ, mã hay chữ không có thì bỏ qua.
+pub const KEYS: [&str; 55] = [
     LEVEL_EXP,
     MAPS,
     NPCS,
@@ -183,6 +185,7 @@ pub const KEYS: [&str; 54] = [
     SITE,
     LOGIN_NOTICE,
     PACKAGE_GUARD,
+    NPC_MENU,
 ];
 
 /// Chỉ số sửa được của một quái (`[[mob]]` trừ `drops`, sửa ở `mob_drops`). Không thêm, bớt quái: client vẽ quái theo mã.
@@ -399,6 +402,8 @@ pub enum Patch {
     LoginNotice(crate::login_notice::LoginNoticeRules),
     /// App nguy hiểm trong máy (`[package_guard]`): công tắc, nhóm gói của Android và iOS.
     PackageGuard(crate::package_guard::PackageGuardRules),
+    /// Nút hộp thoại NPC đang tắt (`[npc_menu]`).
+    NpcMenu(crate::npc_menu::NpcMenuRules),
     /// Độ khôn quái: bậc cấp (`[[ai_tier]]`) và boss (`[ai_boss]`).
     MobAi(MobAiRules),
     /// Hệ số theo hệ (`[[element]]`): chỉ sửa hệ đã có (không thêm, bớt, đổi `id`); `name` theo world.toml (`pinned.rs`).
@@ -489,6 +494,7 @@ impl Patch {
             SITE => Self::Site(read(value)?),
             LOGIN_NOTICE => Self::LoginNotice(read(value)?),
             PACKAGE_GUARD => Self::PackageGuard(read(value)?),
+            NPC_MENU => Self::NpcMenu(read(value)?),
             MOB_AI => Self::MobAi(read(value)?),
             ELEMENTS => Self::Elements(read(value)?),
             ITEM_GROUPS => Self::ItemGroups(read(value)?),
@@ -549,6 +555,7 @@ impl Patch {
             Self::Site(_) => SITE,
             Self::LoginNotice(_) => LOGIN_NOTICE,
             Self::PackageGuard(_) => PACKAGE_GUARD,
+            Self::NpcMenu(_) => NPC_MENU,
             Self::MobAi(_) => MOB_AI,
             Self::Elements(_) => ELEMENTS,
             Self::ItemGroups(_) => ITEM_GROUPS,
@@ -608,6 +615,7 @@ impl Patch {
             Self::Site(x) => serde_json::to_value(x),
             Self::LoginNotice(x) => serde_json::to_value(x),
             Self::PackageGuard(x) => serde_json::to_value(x),
+            Self::NpcMenu(x) => serde_json::to_value(x),
             Self::MobAi(x) => serde_json::to_value(x),
             Self::Elements(x) => serde_json::to_value(x),
             Self::ItemGroups(x) => serde_json::to_value(x),
@@ -758,6 +766,7 @@ impl Patch {
             Self::Site(x) => cat.site = x.clone(),
             Self::LoginNotice(x) => cat.login_notice = x.clone(),
             Self::PackageGuard(x) => cat.package_guard = x.clone(),
+            Self::NpcMenu(x) => cat.npc_menu = x.clone(),
             Self::MobAi(x) => {
                 cat.ai_tiers = x.tiers.clone();
                 cat.ai_boss = x.boss.clone();
@@ -853,6 +862,7 @@ impl Patch {
             SITE => Self::Site(cat.site.clone()),
             LOGIN_NOTICE => Self::LoginNotice(cat.login_notice.clone()),
             PACKAGE_GUARD => Self::PackageGuard(cat.package_guard.clone()),
+            NPC_MENU => Self::NpcMenu(cat.npc_menu.clone()),
             MOB_AI => Self::MobAi(MobAiRules {
                 tiers: cat.ai_tiers.clone(),
                 boss: cat.ai_boss.clone(),

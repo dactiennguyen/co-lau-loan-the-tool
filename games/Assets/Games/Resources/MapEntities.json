@@ -7,10 +7,10 @@
    "portrait": 110591,
    "text": "Chào mừng con đến với Thanh Khê\nNếu cần gì hãy tới tìm ta.",
    "options": [
-    "Mã quà tặng",
-    "Đổi Kim",
     "Nhiệm vụ hàng ngày",
-    "Điểm năng động"
+    "Điểm năng động",
+    "Đổi Kim",
+    "Mã quà tặng"
    ],
    "measured": true
   },
@@ -21,9 +21,11 @@
    "portrait": 110611,
    "text": "Nếu con cần mua trang phục hãy tới tìm ta.",
    "options": [
-    "Nón",
-    "Giáp",
-    "Trang sức"
+    "Nón Nam\n[Xu]",
+    "Nón Nữ\n[Xu]",
+    "Giáp Nam\n[Xu]",
+    "Giáp Nữ\n[Xu]",
+    "Trang sức\n[Xu]"
    ],
    "measured": true
   },
@@ -36,7 +38,8 @@
    "options": [
     "Chợ trời",
     "Bán\nvật phẩm",
-    "Đang bán"
+    "Đang bán",
+    "Kho đồ"
    ],
    "measured": true
   },
@@ -47,7 +50,7 @@
    "portrait": 110601,
    "text": "Ở chỗ ta có rất nhiều món đồ tốt.",
    "options": [
-    "Vũ khí",
+    "Vũ khí\n[Xu]",
     "Dược phẩm",
     "Cửa hàng [Kim]"
    ],
@@ -539,10 +542,13 @@
    "portrait": 110621,
    "text": "Cậu muốn ta giúp việc gì.",
    "options": [
-    "Nâng cấp",
+    "Nâng cấp [Thường]",
+    "Nâng cấp [Cẩn thận]",
     "Luyện đá",
-    "Tách đá",
-    "Chế tạo"
+    "Chế tạo",
+    "Trang bị",
+    "Bảo thạch",
+    "Linh thú & cánh"
    ],
    "measured": true
   },

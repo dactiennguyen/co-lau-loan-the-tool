@@ -23,7 +23,7 @@ namespace Games.Core.Text
         /// <summary>Nút menu Pháp sư (NPC 161) mở cửa sổ (game-server data/world.toml, menu đo J1, CR1).</summary>
         public static class Smith
         {
-            /// <summary>Lời NPC và nút gốc Nâng cấp của menu (menu Offline chép lại đúng cây nút của server, <c>SmithNpcMenu.Root</c>).</summary>
+            /// <summary>Lời NPC và nút gốc Nâng cấp (tên ô gộp hai dòng [Thường], [Cẩn thận]; menu Offline chép lại đúng cây nút của server, <c>SmithNpcMenu.Root</c>).</summary>
             public const string Greeting = "Cậu muốn ta giúp việc gì.";
             public const string MenuUpgradeRoot = "Nâng cấp";
             public static readonly IReadOnlyList<string> MenuUpgrade = new string[] { "Nâng cấp [Thường]", "Nâng cấp [Cẩn thận]", "Chuyển hoá trang bị" };
@@ -32,13 +32,70 @@ namespace Games.Core.Text
             public const string MenuSplit = "Tách đá";
             public const string MenuCharm = "Ghép bùa";
             public const string MenuReelement = "Đổi hệ trang bị", MenuRingMerge = "Ghép Nhẫn Luyện Ngục";
-            public const string MenuSpirit = "Linh thú";
+            /// <summary>Nhóm Trang bị (Nâng sao, Chuyển hoá, Đổi hệ, Tách đá) và Linh thú &amp; cánh (Khai Linh, Tẩy Linh, Phóng sinh, Tẩy cánh).</summary>
+            public const string MenuGearRoot = "Trang bị", MenuPetRoot = "Linh thú & cánh";
             public static readonly IReadOnlyList<string> MenuSpiritJobs = new string[] { "Khai Linh", "Tẩy Linh", "Phóng sinh" };
             public const string MenuGearWash = "Tẩy cánh, cải trang";
             /// <summary>Nút gốc Bảo thạch và các nút lá (docs/remake/bao-thach-impl.md mục 4): chữ y hệt menu NPC 161 trong world.toml của server (giao thức 21); app bắt nút lá, nút gốc gửi server để lấy menu con.</summary>
             public const string MenuGemRoot = "Bảo thạch";
             public const string MenuSocket = "Đục lỗ", MenuInlay = "Khảm bảo thạch", MenuUnsocket = "Gỡ bảo thạch", MenuStarUp = "Nâng sao", MenuGemCraft = "Chế Tạo Bảo Thạch",
                 MenuGemFuse = "Dung hợp bảo thạch";
+        }
+
+        /// <summary>
+        /// Nút của hộp thoại NPC (<c>[[npc.menu]]</c> trong game-server/data/world.toml), nhãn viết trên một dòng: icon và tên gọn trên ô
+        /// (game-server/docs/rules/npc-menu.md#hộp-thoại-của-app). Nhãn không có trong bảng thì vẽ nút chữ.
+        /// </summary>
+        public static class NpcMenu
+        {
+            /// <summary>Dòng đóng hộp thoại: app có nút X nên không vẽ.</summary>
+            public const string Close = "Đóng";
+
+            /// <summary>Đuôi loại tiền của các cửa hàng bán bằng Xu: bỏ trên tên ô.</summary>
+            public const string XuSuffix = " [Xu]";
+
+            /// <summary>Các dòng rời một nơi ("Rời doanh trại", "Rời Đấu Trường"…) dùng chung một icon.</summary>
+            public const string LeavePrefix = "Rời ", LeaveIcon = "unclassified/i-logout";
+
+            /// <summary>Tên gọn trên ô: bảng tên của nhóm đã nói "Trang bị", "Bảo thạch" nên ô không nhắc lại.</summary>
+            public static readonly IReadOnlyDictionary<string, string> Captions = new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["Cửa hàng [Kim]"] = "Cửa hàng Kim", ["Chuyển hoá trang bị"] = "Chuyển hoá", ["Đổi hệ trang bị"] = "Đổi hệ", ["Khảm bảo thạch"] = "Khảm",
+                ["Gỡ bảo thạch"] = "Gỡ", ["Chế Tạo Bảo Thạch"] = "Chế tạo", ["Dung hợp bảo thạch"] = "Dung hợp",
+                // Tên dài: chọn sẵn chỗ xuống dòng, kẻo hàng dưới còn một chữ.
+                ["Chế tạo trang bị"] = "Chế tạo\ntrang bị", ["Tẩy cánh, cải trang"] = "Tẩy cánh,\ncải trang", ["Nhiệm vụ hàng ngày"] = "Nhiệm vụ\nhàng ngày",
+                ["Điểm năng động"] = "Điểm\nnăng động",
+            };
+
+            /// <summary>Nhãn → hình có sẵn của game: icon món trong túi (<c>items/iN</c>, có sẵn thẻ) hay ảnh HudArt (đặt lên thẻ trống). <c>ui/npc_*</c> là ghép từ
+            /// các hình đó hoặc vẽ mới (design/icon-art/npc_menu.py).</summary>
+            public static readonly IReadOnlyDictionary<string, string> Icons = new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                // Pháp sư.
+                ["Nâng cấp"] = "unclassified/i-forge", ["Nâng cấp [Thường]"] = "unclassified/i-forge",
+                ["Nâng cấp [Cẩn thận]"] = "unclassified/i-forge", ["Luyện đá"] = "ui/npc_fuse", ["Chế tạo"] = "ui/x1/icon_quick_feature",
+                ["Trang bị"] = "ui/npc_gear", ["Bảo thạch"] = "unclassified/i-setting", ["Linh thú & cánh"] = "ui/npc_pet",
+                ["Linh thú"] = "ui/npc_pet", ["Nâng sao"] = "items/i474", ["Chuyển hoá trang bị"] = "ui/npc_transmute",
+                ["Đổi hệ trang bị"] = "ui/npc_element", ["Tách đá"] = "ui/npc_split", ["Chế tạo trang bị"] = "ui/npc_craft_gear",
+                ["Chế tạo cánh"] = "items/i163", ["Chế Băng Kiếm"] = "ui/npc_ice_sword", ["Ghép Nhẫn Luyện Ngục"] = "ui/npc_ring_merge",
+                ["Ghép bùa"] = "items/i38", ["Đục lỗ"] = "items/i471", ["Khảm bảo thạch"] = "ui/npc_inlay", ["Gỡ bảo thạch"] = "ui/npc_unsocket",
+                ["Chế Tạo Bảo Thạch"] = "ui/npc_gem_craft", ["Dung hợp bảo thạch"] = "ui/npc_gem_fuse", ["Khai Linh"] = "items/i316",
+                ["Tẩy Linh"] = "items/i317", ["Phóng sinh"] = "ui/npc_spirit_free", ["Tẩy cánh, cải trang"] = "items/i449", ["Nón"] = "ui/npc_hat",
+                ["Áo"] = "ui/npc_coat", ["Vũ khí"] = "ui/npc_weapon", ["Nhẫn"] = "ui/npc_ring", ["Giày"] = "ui/npc_shoes", ["Dây chuyền"] = "ui/npc_necklace",
+                // Cửa hàng, Chợ trời, Hương Lão.
+                ["Nón Nam [Xu]"] = "ui/npc_hat_m", ["Nón Nữ [Xu]"] = "ui/npc_hat_f", ["Giáp Nam [Xu]"] = "ui/npc_coat_m", ["Giáp Nữ [Xu]"] = "ui/npc_coat_f",
+                ["Trang sức [Xu]"] = "ui/npc_jewel", ["Giáp"] = "ui/npc_coat_m", ["Trang sức"] = "ui/npc_jewel", ["Vũ khí [Xu]"] = "ui/npc_weapon", ["Dược phẩm"] = "items/i0",
+                ["Cửa hàng [Kim]"] = "unclassified/i-topup-chest", ["Chợ trời"] = "unclassified/i-market", ["Bán vật phẩm"] = "ui/gift_ic_mua_chung",
+                ["Đang bán"] = "unclassified/mk_tab_listing", ["Kho đồ"] = "unclassified/i-chest-1", ["Nhiệm vụ hàng ngày"] = "ui/gift_ic_diem_danh",
+                ["Điểm năng động"] = "unclassified/i-title-badge", ["Đổi Kim"] = "ui/npc_exchange",
+                // Sứ quân, Đấu Trường.
+                ["Vào doanh trại"] = "ui/sq_stage_gate", ["Vào Đấu Trường"] = "unclassified/i-loidai", ["Vào Tranh Bá"] = "ui/sq_banner_5",
+                ["Vào Công thành"] = "ui/sq_stage_lair", ["Tiễu phỉ"] = "ui/sq_act_raid", ["Phỉ tướng"] = "ui/sq_act_boss",
+                ["Vào ải"] = "ui/sq_stage_gate", ["Binh pháp"] = "unclassified/i-book", ["Quân nhu"] = "ui/sq_tech_3",
+                ["Báo danh"] = "unclassified/i-task", ["Điểm của tôi"] = "unclassified/i-title-badge", ["Danh sách trận đấu"] = "ui/ic_action_watch",
+                ["Luật"] = "ui/x1/icon_menu_guide", ["Luật và Thưởng"] = "ui/x1/icon_menu_guide", ["Thưởng"] = "unclassified/icon10",
+                ["Cửa hàng Lôi Đài"] = "items/i331", ["Mã quà tặng"] = "unclassified/i-giftcode", ["Bảng xếp hạng"] = "unclassified/i-rank",
+            };
         }
 
         /// <summary>Dòng menu mở cửa hàng của Lái Buôn (106) và Bà Tư Hạnh (103), đã chuẩn hoá (<c>ShopRules.Normalize</c>), như

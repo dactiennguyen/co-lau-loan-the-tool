@@ -49,7 +49,7 @@ namespace Games.Tests
             public event Action<string> Refused { add { } remove { } }
             public bool RefusalShown => true;
             public int RefusedOpcode => -1;
-            public int Pending => 0;
+            public int Pending { get; set; }
             public void Tick(float dt) { }
             public bool CanAutoStones => true;
             public bool TakesWorn { get; set; }
@@ -113,6 +113,22 @@ namespace Games.Tests
 
             _hud.ServerUpdated(); // gói túi (Online) tới sau: không đặt thêm lần nữa
             CollectionAssert.AreEqual(new[] { (1, 3) }, b.Request(false).Stones);
+        }
+
+        [Test]
+        public void The_upgrade_kind_switches_only_when_no_quote_is_on_the_way()
+        {
+            LogAssert.ignoreFailingMessages = true; // Destroy trong EditMode báo lỗi (cửa sổ dùng Destroy như lúc chơi)
+            _hud._windows.Smith(SmithMode.Upgrade, _smith, true);
+            Assert.AreEqual(SmithError.None, _hud.SmithBench.Put(0, _hud.State.Items.Bag[0], 1));
+            _smith.Pending = 1;
+            Window.SetCareful(true);
+            Assert.AreEqual(SmithMode.Upgrade, _hud.SmithBench.Mode, "báo giá của Thường còn trên đường: chưa đổi");
+            _smith.Pending = 0;
+            Window.SetCareful(true);
+            Assert.AreEqual(SmithMode.Careful, _hud.SmithBench.Mode);
+            Assert.IsFalse(_hud.SmithBench.Ready, "nút Bắt đầu chờ báo giá của Cẩn thận");
+            Assert.AreEqual(0, _hud.SmithBench.Request(false).Item, "món vẫn ở ô trái");
         }
 
         [Test]
