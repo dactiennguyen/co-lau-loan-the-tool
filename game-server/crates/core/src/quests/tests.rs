@@ -235,15 +235,15 @@ fn the_main_chain_runs_from_1_to_104() {
         assert_eq!(snow_duels, 3, "nhiệm vụ 86: thắng Hộ Quân Tuyết Lĩnh 3 lần");
         let q88 = &gifts.iter().find(|g| g.0 == 88).unwrap().1;
         assert_eq!(&q88[..2], [exp(34_200), xu(13_660)]);
-        assert_eq!(fire_duels, 3, "nhiệm vụ 95: thắng Hỏa Vệ Thống Lĩnh 3 lần");
+        assert_eq!(fire_duels, 3, "nhiệm vụ 95: thắng Hỏa Vệ Binh 3 lần");
         let q96 = &gifts.iter().find(|g| g.0 == 96).unwrap().1;
-        assert_eq!(&q96[..2], [exp(37_510), xu(14_770)]);
+        assert_eq!(&q96[..2], [exp(44_830), xu(14_770)]);
         assert_eq!(
             swamp_duels, 3,
-            "nhiệm vụ 103: thắng Kiếm Khách Trúc Phong 3 lần"
+            "nhiệm vụ 103: thắng Kiếm Khách Rừng Tre 3 lần"
         );
         let q104 = &gifts.iter().find(|g| g.0 == 104).unwrap().1;
-        assert_eq!(&q104[..2], [exp(40_820), xu(15_870)]);
+        assert_eq!(&q104[..2], [exp(56_640), xu(15_870)]);
         assert_eq!(
             p.character.map, 16,
             "nhiệm vụ 104 kết ở Bạch Vân Tiên Ông (M16)"

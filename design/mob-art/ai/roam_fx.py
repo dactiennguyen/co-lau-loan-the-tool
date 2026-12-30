@@ -36,7 +36,7 @@ FX = {
         '2–3 sharp little wave crests on the inner side, dark teal outline, same size and direction as the placeholder.',
         'Cell 4: the same water crescent one moment later (same size and direction), with the foam and highlights moved slightly '
         'so it reads as moving.']),
-    # M33 Vạn Độc Trạch (30/12): hai khuôn có đòn ném. Cá sấu hệ Thủy thay cầu lửa 100100 bằng cầu nước độc; quái bùn thay
+    # M33 Vạn Độc Trạch: hai khuôn có đòn ném. Cá sấu hệ Thủy thay cầu lửa 100100 bằng cầu nước độc; quái bùn thay
     # vệt vàng + sét 100470 bằng cục bùn bay + bùn bắn tung.
     'ngac_dam': dict(base=100100, frames=[5, 6, 7, 8], text=[
         'Cell 2: a flying ball of POISON SWAMP WATER flying to the LEFT: a round head of murky teal-green water with a white foam '

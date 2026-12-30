@@ -92,7 +92,7 @@ WIRE = {
         # canh Hỏa Môn: 3 con trên đỉnh (mặt đất hàng 5, cột 50–73), boss Hắc Viêm Ma đứng trên làn giữa
         ('hoa_mon_ve', 102330, 'Hỏa Môn Vệ', 227, FIRE, 'to', 3),
     ],
-    # M33 Vạn Độc Trạch (30/12): id quái 339–345 theo thứ tự này (nhiệm vụ 98–104 trỏ vào), cấp như M31 dời lên 20 (232–247,
+    # M33 Vạn Độc Trạch: id quái 339–345 theo thứ tự này (nhiệm vụ 98–104 trỏ vào), cấp như M31 dời lên 20 (232–247,
     # boss Vạn Độc Xà Vương 346 cấp 248 viết tay); 337, 338 là tỷ thí của chuỗi Hỏa Diệm Sơn. Hình design/mob-art/ai/m33.py.
     33: [
         ('doc_thiem', 102440, 'Độc Thiềm', 232, WATER, 'nhanh', 2),
@@ -329,7 +329,7 @@ def stats(level, kind):
     return round((4400 + 14 * d) * hm), round((850 + 6 * d) * am), round(75 + d / 4) + dp
 
 
-# Chính xác / né của quái từ cấp 150 theo dải 10 cấp (số production của chủ game trên quái M16–M31, tỷ thí, boss: 221–228 là
+# Chính xác / né của quái từ cấp 150 theo dải 10 cấp (số production trên quái M16–M31, tỷ thí, boss: 221–228 là
 # 2978 / 1261, mỗi dải +135 / +57). Khối M16–M31, Luyện Ngục 5, 6 chưa ghi từ đây (số nằm tay trong world.toml, có dải lệch như
 # 201–208 né 957): chỉ M33 lấy bảng này; quái thiếu hai dòng thì server lấy mặc định 250 / −250.
 HIT_BANDS = {33: {23: (3113, 1318), 24: (3248, 1375)}}       # (cấp − 1) // 10 → (accuracy, evasion)

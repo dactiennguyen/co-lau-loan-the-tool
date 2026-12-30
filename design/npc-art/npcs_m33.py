@@ -49,7 +49,7 @@ SPECS_M33 = {
     ),
     # ---------- trại tỷ thí: lam đậm + vàng, đỏ + đen ----------
     'truc_phong': dict(
-        n=110690, base=110340, refs=(110060, 110290, 110120), name='Kiếm Khách Trúc Phong', key='magenta',
+        n=110690, base=110340, refs=(110060, 110290, 110120), name='Kiếm Khách Rừng Tre', key='magenta',
         tall='about as tall as the left reference (without the weapon)',
         role='a cool, proud young swordsman of the bamboo forest who tests travellers in duels at the swamp camp',
         desc=('a cool, proud YOUNG swordsman with a confident smirk, sharp eyes, long black hair in a high ponytail with a '

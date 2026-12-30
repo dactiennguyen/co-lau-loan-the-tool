@@ -335,13 +335,15 @@ con là do kiểu tô, không phải lỗi. Hai con ném có thêm động tác 
 `ne_thuy_quai` cục bùn + bắn bùn); khuôn nấm 100130 có động tác 5 nhịp `[-1]` nên không cần. Sửa tay sau Codex, chạy lại được:
 `nam_doc_yeu/fix_trail.py` (bóng thừa dưới vệt chém), `co_doc_su/walk_bottle.py` (bình thuốc bản đi bộ về đúng màu, chạy
 trước build), `xa_vuong/fix_tail.py` (viền đỏ cam ở đuôi, đốm tím hồng ở mũi chĩa), `ngac_dam/fx_shadow.py` (bóng xám của
-hiệu ứng thành elip đặc), `ne_thuy_quai/fix_walk_shadow.py` (vẽ lại bóng đặc cho 8 bước đi) và `ne_thuy_quai/fix_pink.py`
+hiệu ứng thành elip đặc, chạy trước `roam_fx.py apply`), `ngac_dam/fix_pink.py` (điểm hồng mờ quanh quả nước độc, sau
+`apply`), `ne_thuy_quai/fix_walk_shadow.py` (vẽ lại bóng đặc cho 8 bước đi) và `ne_thuy_quai/fix_pink.py`
 (mép hồng của tia bùn, chạy sau `roam_fx.py apply`), `truc_diep_thanh/fix_bits.py` (mẩu đuôi rời ở bước đi cuối). Ô vung đòn
 của Độc Phong lấy từ lượt Codex 2 (`run_battle2`), các ô khác từ lượt 1: `codex_battle.png` là ảnh đã ghép.
 Tuỳ chọn mới của `mob_job.py`: `grid_tone` (bỏ đo tông theo lưới, dùng số cho sẵn: thân xám than của Xà Vương bị S × 1,33
 đẩy sang chàm tím); `shadow_floor` (với `own_shadow='fit'`: màu bóng Codex phải tối hơn 40, ô khuôn không có bóng thì elip phải
 nằm ở đáy hình; thiếu nó `fit_shadow` lấy mặt dưới thân than làm bóng và `lift_shadow` khoét thủng tay, đuôi Xà Vương). `wire.py` có `HIT_BANDS` (chính xác / né theo mốc 10 cấp của production: 231–240 là 3113 / 1318, 241–250
-là 3248 / 1375); thiếu hai dòng này quái lấy mặc định 250 / −250.
+là 3248 / 1375); thiếu hai dòng này quái lấy mặc định 250 / −250. Chép khối quái sang `tests/measured-world.toml`
+(test chuỗi nhiệm vụ đọc bản đó) thì né × 10/7 như mọi quái cũ trong bản đo (1204 → 1720).
 
 **`wire.py --write` còn làm mất dữ liệu** (30/12): nó ghi lại ảnh của mọi quái 102000–102430 từ thư mục `out/` cũ trong
 `design/` và viết lại khối `world.toml` của map khác, bỏ các dòng `accuracy`/`evasion` thêm tay; `npm run export:entities`

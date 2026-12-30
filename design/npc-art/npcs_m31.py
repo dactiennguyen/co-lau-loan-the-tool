@@ -61,9 +61,9 @@ SPECS_M31 = {
         line='very dark brown-black and dark red',
     ),
     'hoa_ve': dict(
-        n=110570, base=110330, refs=(110370, 110300, 110050), name='Hỏa Vệ Thống Lĩnh', key='green',
+        n=110570, base=110330, refs=(110370, 110300, 110050), name='Hỏa Vệ Binh', key='green',
         tall='about as tall as the left reference',
-        role='a sturdy, stern captain of the fire guard soldiers of the volcano camp, one of several identical soldiers',
+        role='a sturdy, stern fire guard soldier of the volcano camp, one of several identical soldiers',
         desc=('a sturdy, stern soldier captain with a square jaw, a short black moustache drawn as ONE shape, strong '
               'eyebrows. A round BLACK iron helmet with a gold FLAME-SHAPED crest on the front and orange neck flaps. Armour '
               'of a few BIG smooth BLACK-PURPLE obsidian plates with gold edges (no scales), a FLAME-ORANGE cloth skirt in '

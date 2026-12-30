@@ -28,7 +28,7 @@ namespace Games.EditorTools
                 "M33", new[]
                 {
                     (MapPlace.Npc, 190u, "Già Bản Mộc Thủy", 176, 768), (MapPlace.Npc, 191u, "Lang Y Tô Diệp", 688, 672),
-                    (MapPlace.Npc, 192u, "Thủ Miếu Lão Xà", 2608, 704), (MapPlace.Npc, 193u, "Kiếm Khách Trúc Phong", 4400, 768),
+                    (MapPlace.Npc, 192u, "Thủ Miếu Lão Xà", 2608, 704), (MapPlace.Npc, 193u, "Kiếm Khách Rừng Tre", 4400, 768),
                     (MapPlace.Npc, 194u, "Thủy Trại Chủ Hắc Ngạc", 4496, 768),
                 }
             },

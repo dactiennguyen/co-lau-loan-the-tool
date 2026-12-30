@@ -134,7 +134,7 @@ server**, chỉ cần **Game publish**. `MapEntityArt.asset` thuộc nhóm Addre
 | 185 Thợ Rèn Mạc Thiết | 110540 | 110060 (h 170) | 110050, 110230, 110300 | thợ rèn già lùn, đầu hói khăn lam, ria trắng, tạp dề da nâu, búa rèn vác vai, kìm |
 | 186 Đạo Sĩ Xích Tùng | 110550 | 110120 (h 180) | 110160, 110290, 110010 | đạo sĩ trung niên, búi tóc mão sen vàng, râu dê đen, áo trắng viền đỏ son, phất trần, bùa vàng, hồ lô |
 | 187 Võ Sư Liệt Hỏa | 110560 | 110340 | 110060, 110290, 110120 | võ sư trẻ cơ bắp, búi tóc khăn cam bay, áo võ đen cổ cam, côn đỏ đai vàng |
-| 188 Hỏa Vệ Thống Lĩnh | 110570 | 110330 | 110370, 110300, 110050 | lính trưởng, mũ sắt đen chóp lửa vàng, giáp hắc diện thạch đen tím, váy cam, rìu chiến |
+| 188 Hỏa Vệ Binh | 110570 | 110330 | 110370, 110300, 110050 | lính trại luyện võ, mũ sắt đen chóp lửa vàng, giáp hắc diện thạch đen tím, váy cam, rìu chiến |
 
 Mỗi NPC một bản Codex (stand1, portrait1), đều dùng được ngay. Gắn bằng `wire.py m31 --write` (`wire.py` thêm nhóm `m31`:
 NPC chưa có dòng `REMAKE_NPCS` thì thêm dòng, tên và lời lấy ở `world.toml`); `MapEntityArt.asset` thêm 10 tấm. Chỗ đứng:
