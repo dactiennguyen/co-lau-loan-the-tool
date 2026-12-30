@@ -248,8 +248,11 @@ namespace Games.Core.Craft
             return true;
         }
 
-        /// <summary>Nút Kết hợp sáng khi lưới có món (<c>sqad.h()</c>: <c>br.size &gt; 0</c>).</summary>
-        public bool StartLit => Grid.Count > 0;
+        /// <summary>
+        /// Nút Chế tạo sáng khi lưới có món và đủ mọi nguyên liệu, phí (project đặt; game gốc <c>sqad.h()</c> sáng ngay khi lưới có món
+        /// rồi mới báo thiếu lúc bấm): thiếu thì nhìn nút là biết chưa làm được.
+        /// </summary>
+        public bool StartLit => Grid.Count > 0 && Ready;
 
         /// <summary>
         /// Bấm Kết hợp (<c>sqad.e(11)</c>): <see cref="CraftError.NothingPlaced"/> thì không làm gì (lưới trống, nút tắt);

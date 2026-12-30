@@ -37,8 +37,8 @@ namespace Games.Core.Smith
             public virtual bool IsCharmMerge => false;
             /// <summary><see cref="SmithBench.AsksWhenEmpty"/>.</summary>
             public virtual bool AsksWhenEmpty => false;
-            /// <summary>Chữ nút Bắt đầu riêng của cửa sổ; null: "Bắt đầu" (lưới: chữ của Luyện đá).</summary>
-            public virtual string? StartText => null;
+            /// <summary>Chữ nút Bắt đầu của cửa sổ (<see cref="SmithSpec.StartFor"/>); null: "Bắt đầu" (lưới: chữ của Luyện đá).</summary>
+            public virtual string? StartText => SmithSpec.StartFor(Mode);
             /// <summary>
             /// Báo giá cũ hết hiệu lực khi món đặt hay lựa chọn đổi (đặt, bỏ ra, đổi cấp hay loại nguyên liệu): nút Bắt đầu tắt tới lần báo giá
             /// sau. Các cửa sổ bảo thạch như vậy vì số búa, số viên, cấp đá làm đổi phí và tỉ lệ.
@@ -85,7 +85,7 @@ namespace Games.Core.Smith
             /// <summary>Luật của cửa sổ <paramref name="mode"/>; giá trị lạ dùng Nâng cấp [thường] như trước.</summary>
             public static WindowRules For(SmithMode mode) => mode switch
             {
-                SmithMode.Careful => new UpgradeRules(mode, SmithJob.Upgrade, Window.Careful, Window.UpgradePrompt),
+                SmithMode.Careful => new UpgradeRules(mode, SmithJob.Upgrade, Window.Careful, Window.CarefulPrompt),
                 SmithMode.Transmute => new UpgradeRules(mode, SmithJob.Transmute, Window.Transmute, Window.TransmutePrompt),
                 SmithMode.Split => new UpgradeRules(mode, SmithJob.Split, Window.Split, Window.SplitPrompt),
                 SmithMode.Fuse => new FuseRules(mode, Window.Fuse),
@@ -161,6 +161,8 @@ namespace Games.Core.Smith
                     {
                         b.Main = Unit(slot, bag, 1, SmithRole.Stone);
                         b.Preview = null;
+                        // Đổi nguồn: đích không còn cùng chỗ mặc hay thấp cấp hơn thì bỏ ra, như bảng chọn đích.
+                        if (Transmute && b.Target != null && !b.FitsSource(b.Target.Item)) b.Target = null;
                     }
                     return SmithError.None;
                 }

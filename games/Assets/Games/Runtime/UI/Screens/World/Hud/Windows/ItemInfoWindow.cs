@@ -43,6 +43,8 @@ namespace Games.UI.Screens
 
             float ih = InfoSpec.IH;
             (GameObject popup, RectTransform f, RectTransform b, float w) = Host.DetailShell(PopupName, ih);
+            // Bảng mở giữa màn: toast đang hiện (như "Bạn vừa nhận được …" sau Chế tạo) xuống sát đáy để không đè tên món.
+            UiKit.LowerToasts(popup.transform);
             float iw = w - InfoSpec.FrameW;
             const float left = InfoSpec.Left, nameTop = InfoSpec.NameTop, nameH = InfoSpec.NameH, step = InfoSpec.Step;
             float width = iw - InfoSpec.Inset;

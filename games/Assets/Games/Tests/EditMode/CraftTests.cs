@@ -115,7 +115,7 @@ namespace Games.Tests
             Assert.AreEqual(CraftError.AlreadyPicked, b.Put(0, bag.At(0), bag.At, bag.Have, 10000).Error);
             Assert.AreEqual("Nhẫn Bậc I\nQuặng Bậc 1: 86/24\nLinh Thạch Bậc 1: 43/24\nXu: 2.140", b.Text, "chồng đã đặt: số của chồng (86, không 91)");
             Assert.AreEqual(CraftSpec.Enough + "\n" + b.Text, CraftErrorText.Of(b.Put(3, bag.At(3), bag.At, bag.Have, 10000), b.Text), "chồng Quặng thứ hai khi đã đủ (CR1)");
-            Assert.IsTrue(b.StartLit);
+            Assert.IsFalse(b.StartLit, "chưa đủ nguyên liệu: nút Chế tạo tắt");
             Assert.IsFalse(b.Ready);
             Assert.AreEqual(CraftError.NotEnough, b.StartCheck());
 

@@ -54,13 +54,13 @@ namespace Games.Tests
             Assert.AreEqual(31, SmithP.CellLeft(18, cw));
             Assert.AreEqual(181, SmithP.CellLeft(2, cw));
             Assert.AreEqual(106, SmithP.CellLeft(5, cw));
-            // sqj.k(): min(262, 28 + prefH); prefH 154 (3 hàng), 54 (1 hàng); bảng 400 căn giữa khối lưới + 8 + 130.
+            // sqj.k(): min(262, 28 + prefH); prefH 154 (3 hàng), 54 (1 hàng); lưới sát trên, ô chữ kéo tới đáy Stack 400.
             Assert.AreEqual(182, SmithP.FuseGridH(24, cw));
             Assert.AreEqual(82, SmithP.FuseGridH(2, cw));
-            Assert.AreEqual(new Rect(0, 40, 460, 182), SmithP.FuseGrid(24, cw));
-            Assert.AreEqual(new Rect(0, 230, 460, 130), SmithP.FuseText(24, cw));
-            Assert.AreEqual(new Rect(0, 90, 460, 82), SmithP.FuseGrid(2, cw));
-            Assert.AreEqual(new Rect(0, 180, 460, 130), SmithP.FuseText(2, cw));
+            Assert.AreEqual(new Rect(0, 0, 460, 182), SmithP.FuseGrid(24, cw));
+            Assert.AreEqual(new Rect(0, 190, 460, 210), SmithP.FuseText(24, cw));
+            Assert.AreEqual(new Rect(0, 0, 460, 82), SmithP.FuseGrid(2, cw));
+            Assert.AreEqual(new Rect(0, 90, 460, 310), SmithP.FuseText(2, cw));
             // Giới hạn trên của lưới: 400 − 130 − 8.
             Assert.AreEqual(262, SmithP.FuseGridH(64, cw));
         }

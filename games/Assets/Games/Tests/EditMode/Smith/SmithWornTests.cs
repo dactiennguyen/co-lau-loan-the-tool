@@ -153,5 +153,29 @@ namespace Games.Tests
                 b.Pickable(SmithPick.Target, holed), b.Pickable(SmithPick.Target, starred)), "đích: +0, không lỗ, không sao");
             Assert.IsTrue(SmithBench.IsGearPick(SmithPick.Source) && SmithBench.IsGearPick(SmithPick.Target), "đặt từng món, không hỏi số lượng");
         }
+
+        [Test]
+        public void Transmute_target_board_keeps_the_source_slot_and_a_level_not_lower()
+        {
+            const int High = 9101, Low = 9102, Ring = 9103;
+            var b = new SmithBench(SmithMode.Transmute, id => id switch
+            {
+                Sword => new ItemDef { id = id, type = SmithSpec.WeaponType, level = 51, name = "Kiếm 51" },
+                High => new ItemDef { id = id, type = SmithSpec.WeaponType, level = 101, name = "Kiếm 101" },
+                Low => new ItemDef { id = id, type = SmithSpec.WeaponType, level = 21, name = "Kiếm 21" },
+                Ring => new ItemDef { id = id, type = SmithSpec.RingType, level = 101, name = "Nhẫn 101" },
+                _ => new ItemDef { id = id, type = 99, name = "x" },
+            });
+            var high = new ItemStack { ItemId = High, Quantity = 1 };
+            var low = new ItemStack { ItemId = Low, Quantity = 1 };
+            var ring = new ItemStack { ItemId = Ring, Quantity = 1 };
+            Assert.IsTrue(b.Pickable(SmithPick.Target, low) && b.Pickable(SmithPick.Target, ring), "chưa đặt nguồn: món +0 nào cũng hiện");
+            Assert.AreEqual(SmithError.None, b.Put(0, new ItemStack { ItemId = Sword, Quantity = 1, Plus = 7 }, 1));
+            Assert.AreEqual((true, false, false), (b.Pickable(SmithPick.Target, high), b.Pickable(SmithPick.Target, low), b.Pickable(SmithPick.Target, ring)),
+                "đích cùng ô mặc với nguồn, cấp mặc bằng hoặc cao hơn");
+            Assert.AreEqual(SmithError.None, b.Put(1, high, 1));
+            Assert.AreEqual(SmithError.None, b.Put(2, new ItemStack { ItemId = Ring, Quantity = 1, Plus = 5 }, 1));
+            Assert.IsNull(b.Target, "đổi nguồn sang nhẫn: kiếm đích không còn hợp nên bỏ ra");
+        }
     }
 }

@@ -24,7 +24,8 @@ Nhãn: [Đo] đo trên game gốc (mã lần chụp J1, J2, J3, O1, LD1, LD2, ST
 
 ## Nâng cấp
 
-Tỉ lệ [Thường] = min(trần, ⌊100 × V / R⌋); [Cẩn thận] = min(100, ⌊1,5 × tỉ lệ Thường⌋), làm tròn xuống như game, và tốn thêm Kim [Đo J2, O1: Đá 1 ở +0 16% → 24%, hai viên 33% → 49%; trần Cẩn thận 97, 90, 82, 75 (= ⌊1,5 × 65, 60, 55, 50⌋)]. Phí trả bằng Xu, dòng báo giá "Cần: N Xu" (Kim thì "Cần: N Kim", không ghi dòng này khi Kim là 0); thiếu thì "Không đủ Xu để thực hiện" (game gốc trả phí Pháp sư bằng một loại tiền khoá riêng, thiếu thì lấy cả Xu; bản này đã bỏ loại tiền đó). Bảng `STEPS` (ô không ghi [Đo] là đoán):
+Tỉ lệ [Thường] = min(trần, ⌊100 × V / R⌋); [Cẩn thận] = min(100, ⌊1,5 × tỉ lệ Thường⌋), làm tròn xuống như game, và tốn thêm Kim [Đo J2, O1: Đá 1 ở +0 16% → 24%, hai viên 33% → 49%; trần Cẩn thận 97, 90, 82, 75 (= ⌊1,5 × 65, 60, 55, 50⌋)]. Phí trả bằng Xu, dòng báo giá "Cần: N Xu" (Kim thì "Cần: N Kim", không ghi dòng này khi Kim là 0), sau dòng tỉ lệ là một dòng báo trước khi thất bại: "Thất bại: tụt về +4, mất đá", có bùa giữ được cấp thì "Thất bại: giữ +6 nhờ bùa bảo vệ, mất đá và bùa", dưới +4 hay đúng mốc (không tụt) thì "Thất bại: giữ +2, mất đá", có bùa mà cấp đó không tụt thì "Thất bại: giữ +8, mất đá và bùa
+(cấp này không cần bùa)" (bùa vẫn bị dùng), tỉ lệ 100% thì không có dòng này (project đặt); cải trang vừa quá hạn mà vòng quét chưa ghi thì hỏi giá, Tự chọn đá và Bắt đầu ghi hết hạn trước rồi mới xét; thiếu thì "Không đủ Xu để thực hiện" (game gốc trả phí Pháp sư bằng một loại tiền khoá riêng, thiếu thì lấy cả Xu; bản này đã bỏ loại tiền đó). Bảng `STEPS` (ô không ghi [Đo] là đoán):
 
 Phí từ 21/11 (open beta) chỉ theo loại món, mọi bậc cùng phí [Đo log app 21–27/11, 1.010 lần nâng]. +6→+7 đo 30/11 trên
 6 món bậc 51 [Đo MN1, [16-upgrade](../../../docs/app/events/16-upgrade.md#kết-quả-mn1)]: nhẫn, dây chuyền 1.625; nón, áo,
@@ -174,22 +175,34 @@ hiện ở đầu bảng chọn của lưới.
   cờ 8). Server 29/12 có bit 2 mà không có bit 3 (trả "Vật phẩm không phù hợp" cho mã 200–205); server cũ hơn coi mọi mã này
   là ô túi trống. Nhờ hai bit, app mới nối server nào cũng chỉ hiện món server đó nhận.
 - Cửa sổ Nâng cấp [Thường], [Cẩn thận] (chủ game chọn 30/12) **không có tab** Nâng cấp / Hành trang. Ô trống có dấu "+" mảnh màu
-  lam; trên ô trang bị và ô bùa có chữ "Chọn đồ" / "Chọn bùa" (mất khi đã đặt món), lưới đá không có nền khung, chỉ một viền mảnh bo góc vẽ bằng code, chữ "Chọn đá" nằm trên viền trên
-  kiểu fieldset. Chạm "+" thì mở bảng chọn của ô đó, một lưới, ô trống lấp kín khung; món đã đặt không hiện lại:
-  - **Ô trang bị:** trang bị đang mặc đứng đầu (theo thứ tự ô trang bị) rồi trang bị trong túi. Chạm một món là đặt vào ô.
+  lam; trên ô trang bị và ô bùa có chữ "Chọn trang bị" / "Chọn bùa bảo vệ" (mất khi đã đặt món), lưới đá không có nền khung, chỉ một viền mảnh bo góc vẽ bằng code, chữ "Chọn đá" nằm trên viền trên
+  kiểu fieldset. Chạm "+" thì mở bảng chọn của ô đó, ô trống lấp kín khung; món đã đặt không hiện lại:
+  - **Ô trang bị:** có trang bị đang mặc thì bảng chia hai phần có tiêu đề "Đang mặc" (theo thứ tự ô trang bị) và "Hành trang"; không
+    có thì một lưới. Chạm một món là đặt vào ô.
   - **Lưới đá:** chỉ đá (bùa không nằm trong lưới). Ô trống đầu tiên có "+". Chạm một viên thì hỏi số viên, mặc định lấp hết chỗ trống.
   - **Ô bùa** ở hàng trên, bên phải: bùa bảo vệ trong túi.
-  - Chạm món đã đặt: trang bị và bùa có "Đổi" (mở lại bảng), "Bỏ ra", "Bắt đầu"; đá có "Bỏ ra", "Bắt đầu".
+  - Chạm món đã đặt: trang bị và bùa có "Đổi" (mở lại bảng), "Bỏ ra" và nút làm việc; đá có "Bỏ ra" và nút làm việc.
+  - Nút làm việc (cả nút dưới cửa sổ) ghi đúng việc, không ghi "Bắt đầu" (project đặt): Nâng cấp, Chuyển hoá, Tách đá, Luyện, Đổi hệ,
+    Ghép (Ghép nhẫn, Ghép bùa), Khai Linh, Tẩy Linh, Phóng sinh, Tẩy, Đục lỗ, Nâng sao (`SmithSpec.StartFor`); Chế tạo ghi "Chế tạo".
+  - Lời báo giá có dòng thất bại (server ghi, xem trên): người chơi biết trước tụt về đâu, giữ cấp nhờ bùa, hay mất bùa vô ích.
+  - Cẩn thận chưa đặt gì: lời "Cẩn thận: tỉ lệ thành công gấp 1,5 lần, tốn thêm Kim" và "Chạm dấu + để chọn trang bị, đá và bùa bảo vệ".
   - Bảng đang mở mà cửa sổ vẽ lại (báo giá về, túi đổi) thì bảng vẽ lại theo số mới. Bảng không liệt kê thẻ danh hiệu (server không coi là trang bị).
   - Nút "Cẩn thận" của công tắc Thường / Cẩn thận có icon Kim sau chữ (kiểu này tốn thêm Kim). Màn dọc: hai nút nằm ngay trên Stack, nên
-    hàng ô hạ xuống bằng chiều cao chữ "Chọn …" cho chữ khỏi đè nút.
+    hàng ô hạ xuống bằng chiều cao chữ "Chọn …" cho chữ khỏi đè nút. Cửa sổ không có hai nút đó (mọi cửa sổ khác, Nâng cấp mở riêng một
+    kiểu) thì Stack lên 16 (nửa hàng nút, `HudSmithSpec.Portrait.StackNoRow`): chữ trên hàng ô vẫn nằm dưới bảng tên cửa sổ.
   - Code: `SmithWindow.Picker.cs`, `SmithBench.UsesPickers` / `Pickable`, số đo `HudSmithSpec.Picker`.
 - **Mọi cửa sổ khác** (chủ game 30/12: bỏ các tab nhỏ Kết hợp / Khảm / Đục lỗ… | Hành trang) cũng không có tab, chọn món như Nâng cấp:
-  - Ô trang bị (Chuyển hoá "Đồ nguồn", "Đồ đích"; Tách đá, Đục lỗ, Nâng sao, Khảm, Gỡ "Chọn đồ") trống thì "+" và chữ ở trên, mở bảng
-    "Chọn trang bị". Chuyển hoá: bảng của "Đồ nguồn" chỉ có món +N, bảng của "Đồ đích" chỉ có món +0 không lỗ, không sao
-    (`SmithPick.Source`, `Target`). Ô bảo thạch của Khảm ("Chọn bảo thạch") mở bảng chỉ có vật phẩm không phải trang bị; chưa đặt
+  - Ô trang bị (Chuyển hoá "Đồ nguồn", "Đồ đích"; Tách đá, Đục lỗ, Nâng sao, Khảm, Gỡ "Chọn trang bị") trống thì "+" và chữ ở trên, mở bảng
+    "Chọn trang bị". Chuyển hoá: bảng của "Đồ nguồn" chỉ có món +N, bảng của "Đồ đích" chỉ có món +0 không lỗ, không sao, và khi đã
+    đặt nguồn thì chỉ món cùng chỗ mặc, cấp mặc bằng hoặc cao hơn (`SmithPick.Source`, `Target`, `SmithBench.FitsSource`); đổi nguồn mà
+    đích không còn hợp thì đích bị bỏ ra. Ô bảo thạch của Khảm ("Chọn bảo thạch") mở bảng chỉ có vật phẩm không phải trang bị; chưa đặt
     trang bị thì "+" của ô này mở bảng trang bị trước (đá chỉ đặt được sau trang bị).
-  - Lưới (kiểu fieldset như lưới đá; Luyện đá ghi "Chọn đá", cửa sổ khác "Chọn vật phẩm"): ô trống đầu tiên có "+". Cửa sổ có ô trang bị
+  - Lưới (kiểu fieldset như lưới đá): chữ trên viền nói đúng món cần đặt, cũng là tiêu đề bảng chọn (`SmithSpec.Picker.Grid`): Luyện đá
+    "Chọn đá", Chuyển hoá "Chọn vật phẩm Chuyển hoá", Đổi hệ "Chọn trang bị, Linh Châu", Ghép nhẫn "Chọn nhẫn Luyện Ngục", Khai Linh
+    "Chọn thú cưng, Khai Linh Đan", Đục lỗ "Chọn Búa Đục Lỗ", Nâng sao "Chọn Đá Tăng Sao"… Ô trống đầu tiên có "+".
+  - Tách đá không có lưới: chỗ đó ghi "trang bị về +0, đá đã đập được trả về túi và bị khoá giao dịch. Không tốn tiền."
+  - Bảo thạch (Đục lỗ, Nâng sao, Khảm, Gỡ) chưa đặt trang bị: chỗ hàng lỗ / sao ghi "Chọn trang bị để xem các lỗ" ("…các sao"), không vẽ
+    6 lỗ "Chưa đục". Cửa sổ có ô trang bị
     riêng (Chuyển hoá, Đục lỗ, Nâng sao) chỉ hiện vật phẩm không phải trang bị; Luyện đá, Đổi hệ, Ghép nhẫn, Linh thú, Tẩy cánh / cải trang
     hiện mọi món cửa sổ nhận (`SmithBench.GridPick`). Dung hợp bảo thạch: ô trống đầu trong 4 ô.
   - Ghép bùa: dòng cuối danh sách là ô "+" với lời "Chạm để chọn bùa", tới khi đặt đủ số bùa nhiều nhất.
@@ -256,7 +269,7 @@ Luyện đá thường (`việc` 1), mỗi lần chờ gói túi sau kết quả
 - Mỗi lần ghép chỉ dùng đá cùng loại khoá (toàn đá không khoá, ra đá không khoá; hay toàn đá khoá), để đá không khoá không bị
   ghép thành đá khoá. Cửa sổ Luyện đá chỉ còn một (từ giao thức 20), nên hộp Ghép nhiều có hai nút **Đá không khóa** / **Đá khóa**
   để chọn loại, mở sẵn ở loại ghép được; không loại nào ghép được thì báo không đủ đá. Không có đá đúng loại: "Không đủ đá khóa để ghép (cần 4 viên cùng cấp)…".
-- Đang chạy: nút thành **Dừng** (lần đang chờ vẫn xong rồi mới dừng; bấm lần hai thì thôi chờ), Kết hợp và đặt món bị khoá, bảng
+- Đang chạy: nút thành **Dừng** (lần đang chờ vẫn xong rồi mới dừng; bấm lần hai thì thôi chờ), nút Luyện và đặt món bị khoá, bảng
   chữ hiện "Đang ghép đá... n/tổng". Server từ chối (thiếu tiền, túi đổi…) hay mất kết nối thì dừng;
   chờ kết quả và gói túi quá **10 giây** (`SmithSpec.Batch.ReplyTimeoutSeconds`, 13/12) cũng coi như mất kết nối (rớt mạng làm client
   bỏ yêu cầu đang chờ mà không báo), kết quả tới muộn trong 5 giây sau đó bị bỏ qua. Xong hay dừng: "Ghép xong n lần,
@@ -295,9 +308,10 @@ cùng cấp**, tới số nhiều nhất của bậc (mặc định 5), thành c
 - Gói `c2s/119` SmithCharm: `u8 việc (0 hỏi giá, 1 bắt đầu), u8 n, n × {u8 ô, u16 số bùa}`; trả SmithQuote / SmithResult việc 9.
   0 ô là hỏi lời lúc trống: server gửi kèm `s2c/112` SmithCharmLimits (`u8 n, n × {u32 mã bùa, u8 số bùa nhiều nhất}`) trước SmithQuote.
   Gói riêng, bản game cũ bỏ qua nên không tăng giao thức; bản cũ (tới 0.1.156) có 4 ô, vẫn ghép được tới 4 bùa (mặc định 80%). Nhật ký loại `charm_merge`.
-- **Client**: cửa sổ là danh sách, mỗi dòng một chồng bùa của túi (ảnh, tên, khoá, số đã đặt, nút "Bỏ" cả dòng), dưới cùng "Đã đặt: n/tối
+- **Client**: cửa sổ là danh sách, mỗi dòng một loại bùa, bùa khoá và không khoá tách dòng (ảnh, tên, khoá, tổng số đã đặt của các
+  chồng, nút "Bỏ" bỏ cả dòng), dưới cùng "Đã đặt: n/tối
   đa"; server chưa gửi số nhiều nhất thì là 4. Hộp "Chọn nhiều" để sẵn số tối đa. Sau mỗi lần ghép, túi còn đủ thì client đặt
-  lại đúng số bùa đó (cùng loại, đúng số bùa khoá và không khoá) và hỏi giá, bấm Kết hợp là ghép tiếp (`SmithBench.Refill`). Bản game cũ bấm dòng
+  lại đúng số bùa đó (cùng loại, đúng số bùa khoá và không khoá) và hỏi giá, bấm Ghép là ghép tiếp (`SmithBench.Refill`). Bản game cũ bấm dòng
   menu này chỉ thấy thông báo chưa mở.
 - **Khi deploy**: dòng menu nằm trong world.toml. Bản admin đã lưu khoá `npcs` thì che mất, phải thêm "Ghép bùa" và "Tẩy cánh, cải trang"
   vào menu NPC 161 trong admin; đã lưu khoá `shops` thì thêm 831, 832 vào Cửa hàng [Kim].
@@ -450,7 +464,7 @@ Tẩy Linh thêm `u8 dòng giữ lại` khi người chơi đã chọn (vị tr�
 với việc 6, 7, 8. SmithQuote của Tẩy Linh có Định Linh Phù mà chưa chọn dòng thêm `u8 m, m × str` các dòng chọn được ("9% sức tấn
 công (về +3)", chỉ dòng đã trúng ít nhất một lần); gói không có lựa chọn thì không có phần này, nên client cũ (chỉ đặt được 1 vật
 phẩm ở Tẩy Linh, không bao giờ nhận lựa chọn) vẫn đọc đúng.
-- Ba cửa sổ dùng cửa sổ vài ô như Đổi hệ, nút "Kết hợp": Khai Linh 2 ô, Tẩy Linh 3 ô (thú, Tẩy Linh Phù, Định Linh Phù), Phóng sinh 1 ô.
+- Ba cửa sổ dùng cửa sổ vài ô như Đổi hệ, nút ghi tên việc (game gốc "Kết hợp"): Khai Linh 2 ô, Tẩy Linh 3 ô (thú, Tẩy Linh Phù, Định Linh Phù), Phóng sinh 1 ô.
 - Server tự nhận món nào là gì. Đặt hai món cùng vai thì trả lời nhắc.
 - Thú cưng phải ở trong túi (cởi ra trước), như Thợ Rèn.
 - Mọi việc 100%, không tốn Xu.
@@ -468,11 +482,11 @@ phẩm ở Tẩy Linh, không bao giờ nhận lựa chọn) vẫn đọc đúng
 SmithQuote mang lời lúc trống theo `smith.spirit` đang chạy; sai món thì lần hỏi giá trả "Vật phẩm không phù hợp".
 Bảng chọn chỉ hiện món của việc đang mở (chủ game, 21/12): Khai Linh có thú cưng và Khai Linh Đan; Tẩy Linh có thú cưng, Tẩy Linh
 Phù và Định Linh Phù; Phóng sinh chỉ có thú cưng. Admin đổi `pill`, `wash`, `keep` sang món khác thì phải sửa cả `SmithSpec` rồi ra bản game.
-Khai Linh thành công thì thú và chồng Khai Linh Đan ở lại cửa sổ (project đặt, 05/12): bấm Kết hợp tiếp mà không phải đặt lại.
+Khai Linh thành công thì thú và chồng Khai Linh Đan ở lại cửa sổ (project đặt, 05/12): bấm Khai Linh tiếp mà không phải đặt lại.
 Client hỏi giá ngay sau kết quả; còn nâng được thì giữ lời "thành công", đủ cấp hay thiếu đan thì thêm lời của server bên dưới. Hết đan
 (ô túi trống) thì đan tự ra khỏi cửa sổ (`SmithBench.SyncPlaced`). Tẩy Linh, Phóng sinh vẫn xoá cửa sổ sau kết quả.
 Tẩy Linh nhận 2 chồng vật phẩm khác mã (Tẩy Linh Phù, Định Linh Phù; server nhận món nào là gì). Lần hỏi giá có lựa chọn thì cửa sổ tự mở
-hộp "Chọn dòng Khai Linh giữ lại" (mỗi dòng một nút, "Hủy"); chọn xong hỏi giá lại kèm dòng, đóng hộp thì bấm Kết hợp để mở lại. Đổi
+hộp "Chọn dòng Khai Linh giữ lại" (mỗi dòng một nút, "Hủy"); chọn xong hỏi giá lại kèm dòng, đóng hộp thì bấm Tẩy Linh để mở lại. Đổi
 món trong cửa sổ thì phải chọn lại.
 
 **Lưu trữ các lần Khai Linh:**
@@ -509,7 +523,7 @@ Còn mở:
 
 ### Tẩy cánh, cải trang
 
-Project đặt (chủ game, 21/12), game gốc không có. Pháp sư → Linh thú & cánh → **Tẩy cánh, cải trang**: cửa sổ 2 ô như Đổi hệ, nút "Kết hợp".
+Project đặt (chủ game, 21/12), game gốc không có. Pháp sư → Linh thú & cánh → **Tẩy cánh, cải trang**: cửa sổ 2 ô như Đổi hệ, nút "Tẩy".
 
 | Món | Phù | Mặc định |
 |---|---|---|

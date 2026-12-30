@@ -887,6 +887,9 @@
       "rate": "{name}: {rate}% thành công",
       "rate_either": "{a} ({a_input}) hoặc {b} ({b_input}): {rate}% thành công"
     },
+    "button": {
+      "start": "Chế tạo"
+    },
     "error": {
       "already_picked": "Vật phẩm này đã được chọn rồi",
       "enough": "Đã đủ nguyên liệu cần thiết",
@@ -1887,15 +1890,27 @@
       "empty_charm": "Hành trang không có bùa bảo vệ",
       "empty_item": "Hành trang không có vật phẩm dùng được ở đây",
       "swap": "Đổi",
-      "label_gear": "Chọn đồ",
+      "label_gear": "Chọn trang bị",
       "label_stone": "Chọn đá",
-      "label_charm": "Chọn bùa",
+      "label_charm": "Chọn bùa bảo vệ",
       "label_item": "Chọn vật phẩm",
-      "label_gem": "Chọn đá",
+      "label_gem": "Chọn bảo thạch",
       "label_source": "Đồ nguồn",
       "label_target": "Đồ đích",
       "label_material": "Chọn nguyên liệu",
-      "charm_add": "Chạm để chọn bùa"
+      "charm_add": "Chạm để chọn bùa",
+      "grid_transmute": "Chọn vật phẩm Chuyển hoá",
+      "grid_reelement": "Chọn trang bị, Linh Châu",
+      "grid_ring": "Chọn nhẫn Luyện Ngục",
+      "grid_spirit_open": "Chọn thú cưng, Khai Linh Đan",
+      "grid_spirit_wash": "Chọn thú cưng, Tẩy Linh Phù",
+      "grid_spirit_release": "Chọn thú cưng",
+      "grid_gear_wash": "Chọn cánh hoặc cải trang, phù",
+      "grid_socket": "Chọn Búa Đục Lỗ",
+      "grid_star_up": "Chọn Đá Tăng Sao",
+      "section_worn": "Đang mặc",
+      "section_bag": "Hành trang",
+      "grid_charm": "Chọn bùa"
     },
     "auto": {
       "button": "Tự chọn đá",
@@ -2022,10 +2037,12 @@
       "spirit_wash_prompt": "Tẩy Linh: 1 thú cưng và 1 Tẩy Linh Phù\nThú về +0, xoá hết các dòng Khai Linh\nThêm 1 Định Linh Phù: giữ lại 1 dòng, thú về cấp của dòng đó, tốn 1 Định Linh Phù mỗi cấp",
       "split": "Tách đá trang bị",
       "split_prompt": "Cần chọn trang bị đã nâng cấp",
+      "split_note": "Tách đá: trang bị về +0, đá đã đập được trả về túi và bị khoá giao dịch. Không tốn tiền.",
       "transmute": "Chuyển hoá trang bị",
       "transmute_prompt": "Nguồn: chưa có (trang bị đã cường hoá)\nĐích: chưa có (trang bị +0 cùng loại, bậc bằng hoặc cao hơn)\nVật phẩm: chưa có (sơ cấp tới +10, trung cấp tới +13, cao cấp tới +16, siêu cấp tới +20)",
       "upgrade": "Nâng cấp [thường]",
       "upgrade_prompt": "Chạm dấu + để chọn trang bị, đá và bùa bảo vệ",
+      "careful_prompt": "Cẩn thận: tỉ lệ thành công gấp 1,5 lần, tốn thêm Kim\nChạm dấu + để chọn trang bị, đá và bùa bảo vệ",
       "socket": "Đục lỗ",
       "socket_prompt": "Đục lỗ: 1 trang bị và búa đục lỗ\nMỗi lần mở thêm 1 lỗ, tối đa {max} lỗ",
       "star_up": "Nâng sao",
@@ -2042,6 +2059,8 @@
     "gem": {
       "hole_empty": "Lỗ trống",
       "hole_shut": "Chưa đục",
+      "pick_gear_holes": "Chọn trang bị để xem các lỗ",
+      "pick_gear_stars": "Chọn trang bị để xem các sao",
       "level": "Cấp {level}",
       "inlay": "Khảm",
       "remove": "Gỡ",
@@ -2053,11 +2072,25 @@
       "craft_unlocked": "Không khoá",
       "craft_random": "Loại bảo thạch nhận được theo tỉ lệ",
       "fuse": "Dung hợp",
-      "fuse_hint": "Đặt 2 đến 4 viên cùng loại, cùng cấp.\nThành công nhận 1 viên cấp kế tiếp.",
+      "fuse_hint": "Đặt 2 đến 4 viên cùng loại, cùng cấp.\nThành công nhận 1 viên cấp kế tiếp.\nThất bại chỉ giữ lại 1 viên.",
       "lost_warning": "Đá và sao trên món có thể mất.",
       "lost_ask": "Món đặt vào đã khảm bảo thạch hoặc nâng sao.\nĐá và sao trên món có thể mất. Vẫn tiếp tục?",
       "price_changed": "Giá vừa thay đổi, xem lại giá mới rồi bấm lại",
       "late_result": "Lần làm trước đã có kết quả: {text}"
+    },
+    "action": {
+      "upgrade": "Nâng cấp",
+      "transmute": "Chuyển hoá",
+      "split": "Tách đá",
+      "fuse": "Luyện",
+      "reelement": "Đổi hệ",
+      "merge": "Ghép",
+      "spirit_open": "Khai Linh",
+      "spirit_wash": "Tẩy Linh",
+      "spirit_release": "Phóng sinh",
+      "gear_wash": "Tẩy",
+      "socket": "Đục lỗ",
+      "star_up": "Nâng sao"
     }
   },
   "snow": {

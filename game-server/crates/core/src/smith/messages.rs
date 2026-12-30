@@ -653,6 +653,18 @@ pub enum SmithLine {
     FailTo {
         plus: u8,
     },
+    /// Thất bại không tụt (dưới +4): chỉ mất đá.
+    FailKeep {
+        plus: u8,
+    },
+    /// Thất bại giữ cấp nhờ bùa bảo vệ.
+    CharmKeep {
+        plus: u8,
+    },
+    /// Có bùa bảo vệ mà ở cấp này thất bại vốn không tụt: bùa vẫn bị dùng.
+    CharmUnused {
+        plus: u8,
+    },
     FuseTarget {
         level: u8,
     },
@@ -820,6 +832,9 @@ impl Msg for SmithLine {
             Self::Kim { .. } => "smith.line.kim",
             Self::Rate { .. } => "smith.line.rate",
             Self::FailTo { .. } => "smith.line.fail_to",
+            Self::FailKeep { .. } => "smith.line.fail_keep",
+            Self::CharmKeep { .. } => "smith.line.charm_keep",
+            Self::CharmUnused { .. } => "smith.line.charm_unused",
             Self::FuseTarget { .. } => "smith.line.fuse_target",
             Self::FuseTargetLocked { .. } => "smith.line.fuse_target_locked",
             Self::Received { .. } => "smith.line.received",
@@ -867,7 +882,12 @@ impl Msg for SmithLine {
             }
             Self::Kim { kim } => vec![("kim", kim.to_string())],
             Self::Rate { rate } => vec![("rate", rate.to_string())],
-            Self::FailTo { plus } => vec![("plus", plus.to_string())],
+            Self::FailTo { plus }
+            | Self::FailKeep { plus }
+            | Self::CharmKeep { plus }
+            | Self::CharmUnused { plus } => {
+                vec![("plus", plus.to_string())]
+            }
             Self::FuseTarget { level } | Self::FuseTargetLocked { level } => {
                 vec![("level", level.to_string())]
             }

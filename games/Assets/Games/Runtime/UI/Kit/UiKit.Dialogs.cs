@@ -198,7 +198,8 @@ namespace Games.UI
             return lines;
         }
 
-        public static UiToast Toast(Transform parent, string text, float seconds = 0f)
+        /// <param name="low">Đặt sát đáy màn thay vì giữa màn: bảng chi tiết món đang mở giữa màn (project đặt, xem <see cref="LowerToasts"/>).</param>
+        public static UiToast Toast(Transform parent, string text, float seconds = 0f, bool low = false)
         {
             Transform overlay = Overlay(parent);
             var live = new System.Collections.Generic.List<UiToast>(overlay.GetComponentsInChildren<UiToast>());
@@ -209,6 +210,11 @@ namespace Games.UI
             if (how == ToastJoin.Repeat)
             {
                 live[index].Repeat();
+                if (low && !live[index].Low)
+                {
+                    live[index].Low = true;
+                    PlaceToasts(live);
+                }
                 return live[index];
             }
             UiToast toast;
@@ -216,6 +222,7 @@ namespace Games.UI
             {
                 toast = live[index];
                 toast.Append(text);
+                toast.Low |= low;
                 LayoutToast(overlay, toast, toast.Text);
             }
             else
@@ -231,20 +238,44 @@ namespace Games.UI
                 toast.Text = text;
                 toast.seconds = seconds > 0 ? seconds : Duration(text);
                 toast.FixedSeconds = seconds > 0;
+                toast.Low = low;
                 LayoutToast(overlay, toast, text);
                 live.Add(toast);
             }
-            int sh = StageSize.Current().h;
-            var heights = new float[live.Count];
-            for (int i = 0; i < live.Count; i++) heights[i] = live[i].H;
-            float[] bottom = ToastBottoms(sh, heights);
-            for (int i = 0; i < live.Count; i++)
-            {
-                float top = sh - bottom[i] - live[i].H;
-                UiKit.Put((RectTransform)live[i].transform, Edge.C, (HudStageSpec.Width - live[i].W) / 2,
-                    top + (HudStageSpec.Height - sh) / 2f, live[i].W, live[i].H);
-            }
+            PlaceToasts(live);
             return toast;
+        }
+
+        /// <summary>
+        /// Dời các toast đang hiện xuống sát đáy màn: bảng chi tiết món vừa mở giữa màn, toast giữa màn sẽ đè lên tên và chỉ số món
+        /// (project đặt; toast mới khi bảng còn mở thì gọi <see cref="Toast"/> với <c>low</c>).
+        /// </summary>
+        public static void LowerToasts(Transform parent)
+        {
+            var live = new System.Collections.Generic.List<UiToast>(Overlay(parent).GetComponentsInChildren<UiToast>());
+            live.RemoveAll(x => x.Closing);
+            if (live.TrueForAll(x => x.Low)) return;
+            foreach (UiToast t in live) t.Low = true;
+            PlaceToasts(live);
+        }
+
+        /// <summary>Xếp chồng các toast: toast thường quanh <see cref="ToastSpec.CenterFromBottom"/>, toast thấp quanh <see cref="ToastSpec.LowFromBottom"/>.</summary>
+        static void PlaceToasts(System.Collections.Generic.List<UiToast> live)
+        {
+            int sh = StageSize.Current().h;
+            foreach (bool low in new[] { false, true })
+            {
+                var group = live.FindAll(x => x.Low == low);
+                var heights = new float[group.Count];
+                for (int i = 0; i < group.Count; i++) heights[i] = group[i].H;
+                float[] bottom = ToastBottoms(sh, heights, low ? ToastSpec.LowFromBottom : ToastSpec.CenterFromBottom);
+                for (int i = 0; i < group.Count; i++)
+                {
+                    float top = sh - bottom[i] - group[i].H;
+                    UiKit.Put((RectTransform)group[i].transform, Edge.C, (HudStageSpec.Width - group[i].W) / 2,
+                        top + (HudStageSpec.Height - sh) / 2f, group[i].W, group[i].H);
+                }
+            }
         }
 
         static void LayoutToast(Transform overlay, UiToast toast, string text)
@@ -273,16 +304,20 @@ namespace Games.UI
         }
 
         // docs/app/hud-windows.md#toast-và-hộp-thông-báo
-        public static float[] ToastBottoms(float stageHeight, System.Collections.Generic.IReadOnlyList<float> heights)
+        public static float[] ToastBottoms(float stageHeight, System.Collections.Generic.IReadOnlyList<float> heights, float center = ToastSpec.CenterFromBottom)
         {
             int n = heights.Count;
             var bottom = new float[n];
             if (n == 0) return bottom;
-            bottom[n - 1] = stageHeight * ToastSpec.CenterFromBottom - heights[n - 1] / 2;
+            bottom[n - 1] = stageHeight * center - heights[n - 1] / 2;
             for (int i = n - 2; i >= 0; i--) bottom[i] = bottom[i + 1] + heights[i + 1] + ToastSpec.StackGap;
             float shift = Mathf.Min(bottom[0] + heights[0] - (stageHeight - ToastSpec.TopMargin), bottom[n - 1] - ToastSpec.BottomMargin);
             if (shift > 0)
                 for (int i = 0; i < n; i++) bottom[i] -= shift;
+            // Nhóm hạ thấp (LowFromBottom): toast cao thì đẩy lên, không để lọt dưới mép màn hình.
+            float lift = ToastSpec.BottomMargin - bottom[n - 1];
+            if (lift > 0)
+                for (int i = 0; i < n; i++) bottom[i] += lift;
             return bottom;
         }
 
@@ -543,6 +578,8 @@ namespace Games.UI
         internal bool Closing;
         internal UnityEngine.UI.Text Label;
         internal bool FixedSeconds;
+        /// <summary>Đặt sát đáy màn (<see cref="UiKit.LowerToasts"/>).</summary>
+        internal bool Low;
         public string Text { get; internal set; } = "";
         public int Count { get; private set; } = 1;
         public float SinceChange { get; private set; }

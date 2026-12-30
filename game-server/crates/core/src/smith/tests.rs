@@ -378,7 +378,8 @@ fn upgrade_success_locks_and_failure_drops_to_the_milestone() {
                 fee: 10,
                 currency: Currency::Xu
             }),
-            ql(L::Rate { rate: 16 })
+            ql(L::Rate { rate: 16 }),
+            ql(L::FailKeep { plus: 0 }),
         ]
     );
     assert_eq!((q.rate, q.fee, q.kim), (16, 10, 0));
@@ -447,6 +448,14 @@ fn a_charm_keeps_the_level_and_is_used_up_either_way() {
         quote_upgrade(&cat, &p, &req(None)).text.last(),
         Some(&ql(L::FailTo { plus: 4 }))
     );
+    // Có bùa: báo trước là thất bại vẫn giữ cấp hiện tại.
+    let q = quote_upgrade(&cat, &p, &req(Some(2)));
+    assert_eq!(
+        q.text.last(),
+        Some(&ql(L::CharmKeep {
+            plus: q.preview[0].plus - 1
+        }))
+    );
     let mut out = Outcome::default();
     let d = upgrade(&cat, &mut p, &req(Some(2)), 50, &mut out).unwrap();
     assert!(!d.success && d.items[0].plus == 7);
@@ -514,6 +523,41 @@ fn a_charm_keeps_the_level_and_is_used_up_either_way() {
 }
 
 #[test]
+fn the_fail_line_warns_of_a_wasted_charm_and_is_left_out_at_a_sure_rate() {
+    let cat = Catalog::measured();
+    let mut p = player(&cat);
+    put(&mut p, 0, 333, 1, 4, true); // Nhẫn Thái Cực +4: đúng mốc, thất bại không tụt
+    put(&mut p, 1, stone(6), 5, 0, true);
+    put(&mut p, 2, 35, 3, 0, false);
+    let req = |charm| UpgradeRequest {
+        careful: false,
+        item: 0,
+        charm,
+        stones: vec![(1, 1)],
+    };
+    assert_eq!(
+        quote_upgrade(&cat, &p, &req(None)).text.last(),
+        Some(&ql(L::FailKeep { plus: 4 }))
+    );
+    assert_eq!(
+        quote_upgrade(&cat, &p, &req(Some(2))).text.last(),
+        Some(&ql(L::CharmUnused { plus: 4 })),
+        "bùa vẫn bị dùng nên phải báo"
+    );
+    put(&mut p, 0, 306, 1, 0, false);
+    put(&mut p, 1, stone(1), 18, 0, true);
+    let sure = UpgradeRequest {
+        careful: true,
+        item: 0,
+        charm: None,
+        stones: vec![(1, 18)],
+    };
+    let q = quote_upgrade(&cat, &p, &sure);
+    assert_eq!(q.rate, 100);
+    assert_eq!(q.text.last(), Some(&ql(L::Rate { rate: 100 })));
+}
+
+#[test]
 fn upgrade_refusals() {
     let cat = Catalog::measured();
     let mut p = player(&cat);
@@ -540,7 +584,7 @@ fn upgrade_refusals() {
     );
     p.character.kim = 4;
     let q = quote_upgrade(&cat, &p, &req(&[(1, 1)]));
-    assert!(!q.ready && q.text.len() == 4);
+    assert!(!q.ready && q.text.len() == 5);
     assert_eq!(q.text.last(), Some(&E::NoKim.into()));
     assert_eq!(
         upgrade(&cat, &mut p, &req(&[(1, 1)]), 0, &mut Outcome::default()).unwrap_err(),

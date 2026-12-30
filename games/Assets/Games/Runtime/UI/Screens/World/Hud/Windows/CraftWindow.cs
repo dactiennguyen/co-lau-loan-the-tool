@@ -119,7 +119,7 @@ namespace Games.UI.Screens
             if (_craftRoot == null || _craft == null) return;
             _craftRoot.ClearChildren(detach: true);
             CraftBench b = _craft;
-            SmithGeo g = SmithLayout();
+            SmithGeo g = SmithLayout(modeRow: false);
             float w = g.W, h = g.H;
             Image frame = UiKit.Nine(_craftRoot, "Frame", HudFrameSpec.Dialog.Frame, HudFrameSpec.Dialog.FrameSlice, 0, 0, w, h);
             frame.raycastTarget = true;
@@ -132,7 +132,7 @@ namespace Games.UI.Screens
             RectTransform stack = UiKit.Node(f, "Stack", g.Stack);
             int n = Math.Max(b.Slots, b.Grid.Count);
             CraftGrid(stack, g);
-            Rect textRect = g.Portrait ? SmithPortrait.FuseText(n, g.ContentW) : Spec.Fuse.Text;
+            Rect textRect = g.Portrait ? SmithPortrait.FuseText(n, g.ContentW, g.Stack.height) : Spec.Fuse.Text;
             Image panel = Panel(stack, "Text", textRect);
             Text t = UiKit.Txt(panel.transform, "Body", SmithRich(b.Text), TextStyle.Body(Spec.TextPanel.Size, Color.black, TextAnchor.UpperLeft).Wrapped(),
                 Spec.TextPanel.Inset, Spec.TextPanel.Top - Spec.TextPanel.Size, g.Portrait ? SmithPortrait.TextWidth(g.ContentW) : Spec.TextPanel.Width,
@@ -154,7 +154,7 @@ namespace Games.UI.Screens
         void CraftStart(RectTransform f, SmithGeo g)
         {
             Image bg = UiKit.Nine(f, "Start", Spec.StartUp, Spec.StartSlice, g.Start);
-            UiKit.Txt(bg.transform, "Label", SmithSpec.StartFuse, TextStyle.Heading(Spec.StartFont, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline), 0, 0, Spec.Start.width,
+            UiKit.Txt(bg.transform, "Label", CraftSpec.Start, TextStyle.Heading(Spec.StartFont, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline), 0, 0, Spec.Start.width,
                 Spec.Start.height).raycastTarget = false;
             Button button = UiKit.Click(bg, CraftBegin);
             button.transition = Selectable.Transition.SpriteSwap;

@@ -743,8 +743,20 @@ pub fn quote_upgrade(cat: &Catalog, p: &Player, r: &UpgradeRequest) -> Quote {
         text.push(SmithLine::Kim { kim: plan.kim }.into());
     }
     text.push(SmithLine::Rate { rate: plan.rate }.into());
-    if plan.fail_to < plan.item.plus {
-        text.push(SmithLine::FailTo { plus: plan.fail_to }.into());
+    // Thất bại thì sao, ghi trước khi bấm: tụt mốc, giữ cấp nhờ bùa, hay chỉ mất đá (dưới +4 và đúng mốc không tụt).
+    // Bùa bị dùng cả khi cấp này không cần bùa, nên dòng đó báo mất bùa. Chắc thành công (100%) thì không có dòng này.
+    let plus = plan.item.plus;
+    if plan.rate < 100 {
+        let saves = fail_level(plus) < plus;
+        text.push(
+            match (plan.charm.is_some(), saves) {
+                _ if plan.fail_to < plus => SmithLine::FailTo { plus: plan.fail_to },
+                (true, true) => SmithLine::CharmKeep { plus },
+                (true, false) => SmithLine::CharmUnused { plus },
+                (false, _) => SmithLine::FailKeep { plus },
+            }
+            .into(),
+        );
     }
     let after = Grant {
         plus: plan.item.plus + 1,

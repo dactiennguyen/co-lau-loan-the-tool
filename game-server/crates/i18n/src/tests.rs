@@ -1709,7 +1709,16 @@ fn smith_cases() -> Vec<(Box<dyn Msg>, &'static str)> {
         ),
         (Box::new(L::Kim { kim: 0 }), "Cần: 0 Kim"),
         (Box::new(L::Rate { rate: 16 }), "Tỉ lệ thành công: 16%"),
-        (Box::new(L::FailTo { plus: 4 }), "Thất bại: về +4"),
+        (Box::new(L::FailTo { plus: 4 }), "Thất bại: tụt về +4, mất đá"),
+        (Box::new(L::FailKeep { plus: 2 }), "Thất bại: giữ +2, mất đá"),
+        (
+            Box::new(L::CharmKeep { plus: 6 }),
+            "Thất bại: giữ +6 nhờ bùa bảo vệ, mất đá và bùa",
+        ),
+        (
+            Box::new(L::CharmUnused { plus: 8 }),
+            "Thất bại: giữ +8, mất đá và bùa (cấp này không cần bùa)",
+        ),
         (Box::new(L::FuseTarget { level: 2 }), "Luyện thành Đá cấp 2"),
         (
             Box::new(L::FuseTargetLocked { level: 6 }),

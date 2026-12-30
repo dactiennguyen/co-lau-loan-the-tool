@@ -37,8 +37,8 @@ namespace Games.Tests
             Assert.AreEqual("Nâng cấp [thường]", Bench(SmithMode.Upgrade).Title);
             Assert.AreEqual("Nâng cấp [cẩn thận]", Bench(SmithMode.Careful).Title);
             Assert.AreEqual("Luyện đá", Bench(SmithMode.Fuse).Title);
-            Assert.AreEqual("Kết hợp", Bench(SmithMode.Fuse).StartLabel);
-            Assert.AreEqual("Bắt đầu", Bench(SmithMode.Split).StartLabel);
+            Assert.AreEqual("Luyện", Bench(SmithMode.Fuse).StartLabel, "nút ghi việc của cửa sổ");
+            Assert.AreEqual("Tách đá", Bench(SmithMode.Split).StartLabel);
             Assert.AreEqual(SmithSpec.UpgradeSlots, Bench(SmithMode.Upgrade).GridSize);
             Assert.AreEqual(SmithSpec.FuseSlots, Bench(SmithMode.Fuse).GridSize);
             Assert.AreEqual(0, Bench(SmithMode.Split).GridSize);
@@ -163,7 +163,7 @@ namespace Games.Tests
             Assert.AreEqual(("Phóng sinh", 1, SmithJob.SpiritRelease), (r.Title, r.GridSize, r.Job));
             Assert.AreEqual(SmithSpec.Window.SpiritOpenPrompt, o.Text);
             Assert.IsTrue(o.IsGrid && o.IsPair && !o.HasRightSlot);
-            Assert.AreEqual("Kết hợp", w.StartLabel);
+            Assert.AreEqual("Tẩy Linh", w.StartLabel);
 
             // Cửa sổ trống vẫn hỏi server (0 ô): lời lúc trống theo luật smith.spirit đang chạy, không phải lời viết sẵn.
             Assert.IsTrue(o.Empty && o.AsksWhenEmpty);
@@ -416,7 +416,7 @@ namespace Games.Tests
             Assert.AreEqual(2, m.GridSize);
             Assert.IsTrue(e.IsGrid);
             Assert.IsFalse(e.HasRightSlot);
-            Assert.AreEqual("Kết hợp", m.StartLabel);
+            Assert.AreEqual("Ghép", m.StartLabel);
             Assert.AreEqual(SmithJob.Reelement, e.Job);
             Assert.AreEqual(SmithJob.RingMerge, m.Job);
 

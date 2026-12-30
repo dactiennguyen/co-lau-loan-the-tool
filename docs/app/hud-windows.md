@@ -2267,6 +2267,9 @@ nhưng chỉ server mới báo hết hạn.
   thì trừ khỏi mọi toast (`Math.min` 0x3309714–0x33099ec). Ví dụ (đáy, y-lên): H 500, [44] → 268; [44, 44] → 310, 260; [400] → 8;
   [150 × 3] → 320, 164, 8; H 540, 3 × 44 → 350, 300, 250. Unity: `UiKit.ToastBottoms`, `ToastSpec.TopMargin` 146 / `BottomMargin` 8,
   H = `StageSize.Current().h`.
+- Toast hạ thấp (project đặt, không có trong game gốc): toast tới lúc bảng chi tiết vật phẩm đang mở (`HudToast` → `low`) và toast đang hiện
+  khi bảng mở (`UiKit.LowerToasts`) xếp thành nhóm riêng, tâm ở 0,08 H từ dưới (`ToastSpec.LowFromBottom`) thay cho giữa màn, để
+  không che bảng; nhóm này cao quá thì đẩy lên cho đáy không dưới 8. Toast đã hạ giữ chỗ tới khi tắt.
 - Thời gian (`sqy.a(String)` 0x3313c68): max(2, min(min(8, 4,5 + 0,75 × (số dòng − 1)), 1,8 + 0,035 × số ký tự)) giây; số dòng theo ký tự xuống dòng (`sqy.b`).
 
 <a id="toast-trùng-lời"></a>

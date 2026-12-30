@@ -191,7 +191,8 @@ namespace Games.UI.Screens
             public float MoneyX, MoneyY, MoneyW, MoneyStep;
         }
 
-        internal static SmithGeo SmithLayout()
+        /// <param name="modeRow">Dọc: có hàng hai nút Thường / Cẩn thận trên Stack; không thì Stack lên chỗ hàng đó (<see cref="SmithPortrait.StackNoRow"/>).</param>
+        internal static SmithGeo SmithLayout(bool modeRow = true)
         {
             if (!StageMode.Portrait)
                 return new SmithGeo
@@ -204,7 +205,7 @@ namespace Games.UI.Screens
             return new SmithGeo
             {
                 Portrait = true, W = w, H = SmithPortrait.H, ContentW = cw, Close = new Rect(w - Spec.Close.width, Spec.Close.y, Spec.Close.width, Spec.Close.height),
-                Stack = SmithPortrait.Stack(cw), Start = SmithPortrait.Start(cw),
+                Stack = modeRow ? SmithPortrait.Stack(cw) : SmithPortrait.StackNoRow(cw), Start = SmithPortrait.Start(cw),
                 MoneyX = SmithPortrait.MoneyX, MoneyY = SmithPortrait.MoneyY, MoneyW = mw, MoneyStep = mw + SmithPortrait.MoneyGap,
             };
         }
@@ -229,7 +230,7 @@ namespace Games.UI.Screens
             if (_smithRoot == null || _smith == null) return;
             _smithRoot.ClearChildren(detach: true);
             SmithBench b = _smith;
-            SmithGeo g = SmithLayout();
+            SmithGeo g = SmithLayout(_bothUpgrades);
             float w = g.W, h = g.H;
             Image frame = UiKit.Nine(_smithRoot, "Frame", HudFrameSpec.Dialog.Frame, HudFrameSpec.Dialog.FrameSlice, 0, 0, w, h);
             frame.raycastTarget = true;
@@ -339,7 +340,7 @@ namespace Games.UI.Screens
                 arrowRect = new Rect(left.x + SmithPortrait.ArrowDx, Spec.Upgrade.Arrow.y, Spec.Upgrade.Arrow.width, Spec.Upgrade.Arrow.height);
                 rightPos = new Vector2(left.x + SmithPortrait.RightDx, 0);
                 gridRect = SmithPortrait.UpgradeGrid(g.ContentW);
-                textRect = SmithPortrait.UpgradeText(g.ContentW);
+                textRect = SmithPortrait.UpgradeText(g.ContentW, g.Stack.height);
                 if (_bothUpgrades)
                 {
                     // Chữ "Chọn đồ" / "Chọn bùa" trên ô: màn dọc hai nút Thường / Cẩn thận nằm ngay trên Stack, hạ hàng ô cho chữ khỏi đè nút.
@@ -416,7 +417,7 @@ namespace Games.UI.Screens
             int n = Math.Max(_smith.GridSize, _smith.Grid.Count);
             Rect gridRect = g.Portrait ? SmithPortrait.FuseGrid(n, g.ContentW) : Spec.Fuse.Grid;
             Image grid = SmithGrid(stack, gridRect, _smith.GridSize, g);
-            Rect text = g.Portrait ? SmithPortrait.FuseText(n, g.ContentW) : Spec.Fuse.Text;
+            Rect text = g.Portrait ? SmithPortrait.FuseText(n, g.ContentW, g.Stack.height) : Spec.Fuse.Text;
             // Ghép nhanh khi dọc: nút ở chỗ trống bên phải lưới 2 ô, để bảng chữ thấp (130) không mất 2 dòng lời của server.
             bool quick = _smith.Mode == SmithMode.RingMerge, quickInGrid = quick && g.Portrait;
             Image panel = SmithText(stack, text, g, _smith.IsFuse || quick && !quickInGrid ? Spec.Batch.ButtonH + Spec.Batch.Inset : 0);
@@ -428,26 +429,34 @@ namespace Games.UI.Screens
         }
 
         /// <summary>
-        /// Ghép bùa (project đặt): danh sách bùa đã đặt, mỗi dòng một chồng của túi (ảnh, tên, khoá, số bùa, nút "Bỏ"), dưới cùng là
-        /// tổng số bùa trên số nhiều nhất. Sau khi ghép, dòng của bùa vừa nhận ghi "Vừa nhận được", không có nút.
+        /// Ghép bùa (project đặt): danh sách bùa đã đặt, mỗi dòng một loại bùa cùng khoá (gộp các chồng của túi: ảnh, tên, khoá, tổng số bùa,
+        /// nút "Bỏ" bỏ cả dòng), dưới cùng là tổng số bùa trên số nhiều nhất. Sau khi ghép, dòng của bùa vừa nhận ghi "Vừa nhận được", không có nút.
         /// </summary>
         void SmithCharms(RectTransform stack, SmithGeo g)
         {
-            Rect r = g.Portrait ? SmithPortrait.CharmList(g.ContentW) : Spec.Fuse.Grid;
+            Rect r = g.Portrait ? SmithPortrait.CharmList(g.ContentW, g.Stack.height) : Spec.Fuse.Grid;
             Image panel = Panel(stack, "Charms", r);
             float w = r.width - 2 * Spec.Charms.Inset, footY = r.height - Spec.Charms.Inset - Spec.Charms.FootH;
             List<SmithPlaced> rows = _smith.Grid;
+            // Cùng bùa, cùng khoá, cùng vai thì chung một dòng: đặt từ nhiều ô túi không thành nhiều dòng "x1".
+            var groups = new List<List<SmithPlaced>>();
+            foreach (SmithPlaced p in rows)
+            {
+                List<SmithPlaced> same = groups.Find(gr => gr[0].Item.ItemId == p.Item.ItemId && gr[0].Item.Locked == p.Item.Locked && gr[0].Role == p.Role);
+                if (same != null) same.Add(p);
+                else groups.Add(new List<SmithPlaced> { p });
+            }
             // Dòng cuối: ô "+" mở bảng chọn bùa, tới khi đặt đủ số nhiều nhất.
             bool more = rows.Count == 0 || _smith.GridUnits < _smith.Capacity(rows[0].Item.ItemId);
-            int lines = rows.Count + (more ? 1 : 0);
+            int lines = groups.Count + (more ? 1 : 0);
             RectTransform list = Scroll(panel.transform, "List", Spec.Charms.Inset, Spec.Charms.Inset, w, footY - Spec.Charms.Inset - Spec.Charms.Gap, out _);
-            for (int i = 0; i < rows.Count; i++) CharmRow(list, rows[i], i, w);
-            if (more) CharmAddRow(list, rows.Count, w);
+            for (int i = 0; i < groups.Count; i++) CharmRow(list, groups[i], i, w);
+            if (more) CharmAddRow(list, groups.Count, w);
             ContentHeight(list, Spec.Charms.RowStep * lines - Spec.Charms.Gap);
             if (!_smith.Empty)
                 UiKit.Txt(panel.transform, "Count", SmithSpec.Window.CharmCount(_smith.GridUnits, _smith.Capacity(rows[0].Item.ItemId)),
                     TextStyle.Body(Spec.Charms.CountFont, Color.black, TextAnchor.MiddleCenter), Spec.Charms.Inset, footY, w, Spec.Charms.FootH);
-            SmithText(stack, g.Portrait ? SmithPortrait.UpgradeText(g.ContentW) : Spec.Fuse.Text, g);
+            SmithText(stack, g.Portrait ? SmithPortrait.BottomText(g.ContentW, g.Stack.height) : Spec.Fuse.Text, g);
         }
 
         /// <summary>Dòng "+" cuối danh sách Ghép bùa: ô trống có dấu "+" và lời "Chạm để chọn bùa"; chạm cả dòng mở bảng chọn.</summary>
@@ -463,9 +472,13 @@ namespace Games.UI.Screens
             UiKit.Click(card, () => OpenPicker(SmithPick.Any));
         }
 
-        void CharmRow(RectTransform list, SmithPlaced p, int i, float w)
+        /// <summary>Một dòng Ghép bùa: các chồng <paramref name="same"/> cùng bùa, cùng khoá; số là tổng, "Bỏ" bỏ hết các chồng đó.</summary>
+        void CharmRow(RectTransform list, List<SmithPlaced> same, int i, float w)
         {
             const float h = Spec.Charms.RowH;
+            SmithPlaced p = same[0];
+            int qty = 0;
+            foreach (SmithPlaced s in same) qty += s.Item.Quantity;
             bool received = p.Role == SmithRole.Received;
             Transform row = Card(list, "Charm " + i, HudCommonSpec.RowCard, 0, Spec.Charms.RowStep * i, w, h).transform;
             ItemStack icon = p.Item.Clone();
@@ -479,9 +492,10 @@ namespace Games.UI.Screens
             if (note != null)
                 UiKit.Txt(row, "Note", note, TextStyle.Body(Spec.Charms.NoteFont, received ? Spec.Charms.ReceivedColor : Spec.Charms.LockedColor, TextAnchor.MiddleLeft),
                     Spec.Charms.NameX, h - Spec.Charms.TextTop - noteH, nameW, noteH);
-            UiKit.Txt(row, "Quantity", "x" + p.Item.Quantity, TextStyle.Heading(Spec.Charms.QtyFont, Color.black, TextAnchor.MiddleCenter), qtyX, 0, Spec.Charms.QtyW, h);
+            UiKit.Txt(row, "Quantity", "x" + qty, TextStyle.Heading(Spec.Charms.QtyFont, Color.black, TextAnchor.MiddleCenter), qtyX, 0, Spec.Charms.QtyW, h);
             if (!received)
-                Btn(row, SmithSpec.Window.CharmDrop, false, w - Spec.Charms.DropX, (h - Spec.Charms.DropH) / 2, Spec.Charms.DropW, Spec.Charms.DropH, () => SmithTakeOut(p));
+                Btn(row, SmithSpec.Window.CharmDrop, false, w - Spec.Charms.DropX, (h - Spec.Charms.DropH) / 2, Spec.Charms.DropW, Spec.Charms.DropH,
+                    () => SmithTakeOutAll(same));
         }
 
         /// <summary>Chỗ nút ở góc dưới phải bảng chữ <paramref name="r"/>.</summary>
@@ -524,7 +538,11 @@ namespace Games.UI.Screens
                 Image cell = SmithSlot(panel.transform, "Cell " + i, p?.Item, x, y, Spec.Cells.Size, tap);
                 if (plus) PickerPlus(cell.transform, Spec.Cells.Size);
             }
-            if (n > 0) Fieldset(panel, r.size, pickers || _smith.IsFuse ? SmithSpec.Picker.StoneLabel : SmithSpec.Picker.ItemLabel);
+            if (n > 0) Fieldset(panel, r.size, SmithSpec.Picker.Grid(_smith.Mode));
+            // Tách đá không có lưới: chỗ lưới ghi trước món sẽ ra sao, thay cho khung trống.
+            else if (_smith.Mode == SmithMode.Split)
+                UiKit.Txt(panel.transform, "Note", SmithSpec.Window.SplitNote, TextStyle.Body(Spec.TextPanel.Size, Ink, TextAnchor.MiddleCenter).Wrapped(),
+                    Spec.TextPanel.Inset, 0, r.width - 2 * Spec.TextPanel.Inset, r.height).raycastTarget = false;
             return panel;
         }
 
@@ -612,7 +630,7 @@ namespace Games.UI.Screens
             if (_smith.Main != null)
             {
                 GemSeenPrice shown = _smith.SeenPrice;
-                buttons.Add((SmithSpec.Begin, () =>
+                buttons.Add((_smith.StartLabel, () =>
                 {
                     Host.ClosePopupNamed(ItemInfoWindow.PopupName);
                     // Việc bảo thạch: báo giá mới tới lúc bảng này che bảng giá thì không gửi giá người chơi chưa thấy; bảng đóng, họ xem giá rồi bấm lại.
@@ -646,6 +664,15 @@ namespace Games.UI.Screens
         {
             if (_batch != null) { HudToast(SmithSpec.Batch.Busy); return; }
             _smith.TakeOut(p);
+            SmithAsk();
+            DrawSmith();
+        }
+
+        /// <summary>Bỏ ra cả một dòng Ghép bùa (các chồng cùng bùa, cùng khoá), hỏi giá một lần.</summary>
+        void SmithTakeOutAll(List<SmithPlaced> same)
+        {
+            if (_batch != null) { HudToast(SmithSpec.Batch.Busy); return; }
+            foreach (SmithPlaced p in same) _smith.TakeOut(p);
             SmithAsk();
             DrawSmith();
         }

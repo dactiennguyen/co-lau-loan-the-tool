@@ -503,7 +503,7 @@ namespace Games.UI.Screens
 
         internal void HudToast(string text)
         {
-            if (!string.IsNullOrEmpty(text) && _hudRoot != null) UiKit.Toast(_hudRoot, text);
+            if (!string.IsNullOrEmpty(text) && _hudRoot != null) UiKit.Toast(_hudRoot, text, low: PopupOpen(ItemInfoWindow.PopupName));
         }
     }
 }

@@ -31,7 +31,7 @@ namespace Games.UI.Screens
             else if (b.IsUnsocket) Unsocket(area, g);
             else if (b.IsGemCraft) GemCraft(area, g);
             else GemFuse(area, g);
-            SmithText(stack, g.Portrait ? SmithPortrait.UpgradeText(g.ContentW) : Spec.Upgrade.Text, g);
+            SmithText(stack, g.Portrait ? SmithPortrait.UpgradeText(g.ContentW, g.Stack.height) : Spec.Upgrade.Text, g);
             return true;
         }
 
@@ -63,14 +63,15 @@ namespace Games.UI.Screens
             ItemStack right = b.RightItem;
             SmithSlot(area, "Right", right, Spec.Upgrade.Right.x, Spec.Upgrade.Right.y, size, right != null ? () => SmithInfo(right, null) : (Action)null);
             Image strip = Panel(area, "Strip", GemUi.Step.Strip);
-            if (b.Mode == SmithMode.StarUp) StarStrip(strip.transform, b.Main?.Item);
-            else HoleStrip(strip.transform, b.Main?.Item);
+            if (b.Main == null) NoGearHint(strip.transform, GemUi.Step.Strip.size, b.Mode == SmithMode.StarUp ? SmithSpec.Gem.PickGearStars : SmithSpec.Gem.PickGearHoles);
+            else if (b.Mode == SmithMode.StarUp) StarStrip(strip.transform, b.Main.Item);
+            else HoleStrip(strip.transform, b.Main.Item);
             // Dọc: lưới hết bề ngang Stack (SmithGrid xếp cột theo bề ngang đó).
             Rect grid = GemUi.Step.Grid;
             SmithGrid(stack, g.Portrait ? new Rect(0, grid.y, g.ContentW, grid.height) : grid, b.GridSize, g);
         }
 
-        /// <summary>Hàng 6 lỗ của món <paramref name="it"/> (null: chưa đặt món, mọi lỗ chưa đục): lỗ có đá vẽ đá, lỗ kế tiếp có khung vàng.</summary>
+        /// <summary>Hàng 6 lỗ của món <paramref name="it"/>: lỗ có đá vẽ đá, lỗ kế tiếp có khung vàng.</summary>
         static void HoleStrip(Transform strip, ItemStack it)
         {
             const float hole = GemUi.Step.Hole, step = GemUi.Step.HoleStep;
@@ -132,7 +133,12 @@ namespace Games.UI.Screens
             GearSlot(area, "Gear", Spec.Upgrade.Right.x, size);
             Image panel = Panel(area, "Sockets", GemUi.Inlay.Sockets);
             ItemStack gear = b.Main?.Item;
-            int next = gear != null && b.Target != null ? GemSpec.FirstFreeHole(gear) : -1;
+            if (gear == null)
+            {
+                NoGearHint(panel.transform, GemUi.Inlay.Sockets.size, SmithSpec.Gem.PickGearHoles);
+                return;
+            }
+            int next = b.Target != null ? GemSpec.FirstFreeHole(gear) : -1;
             for (int i = 0; i < GemSpec.MaxHoles; i++) InlaySocket(panel.transform, gear, i, i == next, SocketInfo);
         }
 
@@ -152,8 +158,19 @@ namespace Games.UI.Screens
             SmithSlot(area, "Gem", right, Spec.Upgrade.Right.x, Spec.Upgrade.Right.y, size, right != null ? () => SmithInfo(right, null) : (Action)null);
             Image panel = Panel(area, "Sockets", GemUi.Inlay.Sockets);
             ItemStack gear = b.Main?.Item;
+            if (gear == null)
+            {
+                NoGearHint(panel.transform, GemUi.Inlay.Sockets.size, SmithSpec.Gem.PickGearHoles);
+                return;
+            }
             for (int i = 0; i < GemSpec.MaxHoles; i++) InlaySocket(panel.transform, gear, i, chosen.Filled && i == b.Hole, ChooseHole);
         }
+
+        /// <summary>
+        /// Chỗ hàng lỗ / sao khi chưa đặt trang bị: một dòng chữ mờ thay cho 6 lỗ "Chưa đục" (trông như món không có lỗ nào), project đặt.
+        /// </summary>
+        static void NoGearHint(Transform panel, Vector2 size, string text) =>
+            UiKit.Txt(panel, "NoGear", text, TextStyle.Body(GemUi.Craft.HintSize, Muted, TextAnchor.MiddleCenter).Wrapped(), 0, 0, size.x, size.y).raycastTarget = false;
 
         /// <summary>Ô trang bị (<see cref="SmithBench.Main"/>) ở <paramref name="x"/>: trống thì "+" và chữ "Chọn đồ", chạm mở bảng trang bị.</summary>
         void GearSlot(RectTransform area, string name, float x, float size)
