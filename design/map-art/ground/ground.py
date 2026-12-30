@@ -1,7 +1,7 @@
-"""Đất trải mảng lớn của M30, M31, M33: python3.13 ground.py <30|31|33> <thư mục ra>
+"""Đất trải mảng lớn của M30, M31, M33, M34: python3.13 ground.py <30|31|33|34> <thư mục ra>
 Thử vách khác mà không ghi đè: WALL=<ảnh> python3.13 ground.py ...
-<map>/edge.png (dải mép trên nền xanh lá) + <map>/wall.png (vách đá) -> sheet.png (chép vào GameAssets/maps/20.png, 21.png, 24.png)
-và half.png (cả map dựng lại từ sheet, cỡ 0.5 như game). Nhà, cây, thang, bóng ô lấy từ <map>/base.png nếu có (M33),
+<map>/edge.png (dải mép trên nền xanh lá) + <map>/wall.png (vách đá) -> sheet.png (chép vào GameAssets/maps/20.png, 21.png, 24.png, 25.png)
+và half.png (cả map dựng lại từ sheet, cỡ 0.5 như game). Nhà, cây, thang, bóng ô lấy từ <map>/base.png nếu có (M33, M34),
 không thì từ tileset 768 px ở commit OLD.
 Luật chọn ô phải khớp games/Assets/Games/Core/Map/MapGround.cs:
 ô = BASE + thứ tự mã × 36 + (hàng % 3) × 12 + cột % 12 ; mã 20, 21, 22 coi như 19."""
@@ -68,13 +68,13 @@ rng=np.random.default_rng(int(mm)); cn=np.zeros(tw)
 def lobe(x,w,h):
     t=(np.arange(w)+.5)/w*2-1; cn[np.arange(x,x+w)%tw]=h-(5+w*.10)*np.abs(t)**3.2
 hw=[int(v) for v in rng.integers(16,31,PW)]
-LO=(64,92) if mm=='33' else (82,94)                     # M33 (30/12): đáy vách răng đều bị chê, thuỳ chênh sâu hơn
+LO=(64,92) if mm in ('33','34') else (82,94)            # M33 (30/12): đáy vách răng đều bị chê, thuỳ chênh sâu hơn
 for q in range(PW):
     lobe(q*C-hw[q],2*hw[q],96.4); x,e=q*C+hw[q],(q+1)*C-hw[(q+1)%PW]; n=1 if e-x<52 else int(rng.integers(1,3)); k=x+int((e-x)*rng.uniform(.4,.6)) if n==2 else e
     lobe(x,k-x,rng.uniform(*LO))
     if n==2: lobe(k,e-k,rng.uniform(*LO))
 gr=np.array(GRID); gr=np.where(np.isin(gr,(20,21,22)),19,gr); gh,gw=gr.shape
-if (HERE/mm/'base.png').exists():                       # M33: tileset 768 px do m33_ai.py dựng (out/24.png), chép vào ground/33/base.png
+if (HERE/mm/'base.png').exists():                       # M33, M34: tileset 768 px do m33_ai.py / m34_ai.py dựng (out/24.png, 25.png), chép vào ground/<map>/base.png
     T=old=Image.open(HERE/mm/'base.png').convert('RGBA')
 else:
     T=old=Image.open(io.BytesIO(subprocess.run(['git','-C',R,'show',f'{OLD}:games/Assets/GameAssets/maps/{ts}.png'],capture_output=True,check=True).stdout)).convert('RGBA')
@@ -105,7 +105,7 @@ for n in range(1,n0+1):
     if n not in CODES and n not in ALIAS: sh.paste(rails(old.crop(box(n))) if n in (36,37) else old.crop(box(n)),nb(n))
 o6=old.crop(box(6)); o33=old.crop(box(33)); d=ImageChops.difference(o33.convert('RGB'),o6.convert('RGB')).convert('L').point(lambda v:255 if v>6 else 0)
 head=o33.copy(); head.putalpha(ImageChops.multiply(d,o33.getchannel('A'))); lad=rails(old.crop(box(36))); head=rails(head,True)
-rimc=np.array({'31':[62,24,30.],'33':[52,46,40.]}.get(mm,[30,34,92.])); yy=np.arange(C)[:,None]; xx=np.arange(C)
+rimc=np.array({'31':[62,24,30.],'33':[52,46,40.],'34':[64,54,44.]}.get(mm,[30,34,92.])); yy=np.arange(C)[:,None]; xx=np.arange(C)
 aa=lambda cv:np.clip(cv[None]-yy,0,1)
 for pc in range(PW):
     A=S.copy(); cv=lambda q:cn[(q%PW)*C:(q%PW)*C+C]
@@ -122,7 +122,7 @@ for pc in range(PW):
     for i,k in enumerate(CODES):
         bc=BASEOF.get(k,k); r,c=where[bc]; sl=(slice((r+1)*C,(r+2)*C),slice((c+1)*C,(c+2)*C)); dp=np.minimum(dep[sl],D-1); X=pc*C+xx[None].repeat(C,0)
         for pr in range(PH):
-            t=a[pr*C:pr*C+C,pc*C:pc*C+C]*(1-np.clip(1-db[sl]/24,0,1)[...,None]*np.array({'31':[.34,.34,.30],'33':[.36,.32,.28]}.get(mm,[.40,.34,.16])))*shade[dp,X][...,None]
+            t=a[pr*C:pr*C+C,pc*C:pc*C+C]*(1-np.clip(1-db[sl]/24,0,1)[...,None]*np.array({'31':[.34,.34,.30],'33':[.36,.32,.28],'34':[.32,.32,.30]}.get(mm,[.40,.34,.16])))*shade[dp,X][...,None]
             rw=np.clip(4-da[sl],0,1)[...,None]; t=t*(1-rw)+rimc*rw
             t=t*(1-ea[dp,X])+ec[dp,X]
             side=rw*(dep[sl]>5)[...,None]; t=t*(1-side)+rimc*side                                   # viền bên của đầu phiến đè lên mép

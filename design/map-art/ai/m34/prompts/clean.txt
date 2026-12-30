@@ -1,0 +1,3 @@
+in.png is a finished asset from a 2D side-view Vietnamese fantasy mobile RPG, on a flat magenta #FF00FF background.
+TASK: use the image generation tool in EDIT mode with in.png as the input image and REMOVE every shell, snail, spiral shell, clam, starfish, barnacle cluster and coral branch from it (the owner said they look cheap). Where they were, continue what is behind them (sand, rock, wood, grass) in the same drawing. Keep EVERYTHING else exactly as it is: same shapes, size, position, outlines, colours and rendering; do not redraw or restyle anything else.
+Keep the background a perfectly flat magenta #FF00FF. No text. Save the result as out.png in the current directory: copy the generated file exactly, do not resize or post-process it.

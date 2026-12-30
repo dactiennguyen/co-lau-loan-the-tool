@@ -71,12 +71,13 @@ namespace Games.Tests
         }
 
         [Test]
-        public void GroundOfM30M31M33PicksTheCellByPlace()
+        public void GroundOfM30M31M33M34PicksTheCellByPlace()
         {
             const int cells = 840;
             Assert.AreEqual(224, MapGround.Cell(20, 1, 0, 0, cells));
             Assert.AreEqual(221, MapGround.Cell(21, 1, 0, 0, cells));
             Assert.AreEqual(218, MapGround.Cell(24, 1, 0, 0, cells));
+            Assert.AreEqual(222, MapGround.Cell(25, 1, 0, 0, cells));
             Assert.AreEqual(224 + 4 * 36 + 2 * 12 + 11, MapGround.Cell(20, 6, 5, 23, cells));
             Assert.AreEqual(MapGround.Cell(20, 19, 4, 7, cells), MapGround.Cell(20, 21, 4, 7, cells));
             Assert.AreEqual(224 + MapGround.Count - 1, MapGround.Cell(20, 35, 2, 11, cells));

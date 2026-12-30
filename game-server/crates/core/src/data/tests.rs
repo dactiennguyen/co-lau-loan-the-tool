@@ -4,7 +4,7 @@ use crate::match3::AiWeights;
 #[test]
 fn the_bundled_data_is_valid() {
     let cat = Catalog::parse(BUILTIN).unwrap();
-    assert_eq!(cat.maps.len(), 32); // 26 bản đồ của game gốc (kể cả M26 Doanh Trại, M27 Sơn Trại) + M16 Thiên Môn, M17 Mẫu Sơn, M30 Tuyết Lĩnh, M31 Hỏa Diệm Sơn, M33 Vạn Độc Trạch vẽ mới, M32 chiến trường Tranh Bá
+    assert_eq!(cat.maps.len(), 33); // 26 bản đồ của game gốc (kể cả M26 Doanh Trại, M27 Sơn Trại) + M16 Thiên Môn, M17 Mẫu Sơn, M30 Tuyết Lĩnh, M31 Hỏa Diệm Sơn, M33 Vạn Độc Trạch, M34 Bích Hải Đảo vẽ mới, M32 chiến trường Tranh Bá
     assert_eq!(
         cat.maps[..2]
             .iter()
@@ -564,8 +564,8 @@ fn items_are_the_original_games() {
 fn world_map_and_portal_kinds_are_checked() {
     let mut cat = Catalog::measured();
     // 33 dòng (M1–M25 của game gốc, M26–M29 và M32 Chiến Trường Tranh Bá đóng giữ chỗ, M30 Tuyết Lĩnh, M31 Hỏa Diệm Sơn có ô
-    // từ 10/12, M33 Vạn Độc Trạch từ 30/12), 13 biển mở Bản đồ thế giới (+ biển của M16 Thiên Môn, M17 Mẫu Sơn, M30, M31, M33 vẽ
-    // mới); 2 cổng ra bị chặn của Luyện Ngục 5, 6 bản làm lại mở về M15 (docs/app/map-travel.md).
+    // từ 10/12, M33 Vạn Độc Trạch từ 30/12; M34 Bích Hải Đảo chưa có ô), 13 biển mở Bản đồ thế giới (+ biển của M16 Thiên Môn,
+    // M17 Mẫu Sơn, M30, M31, M33, M34 vẽ mới); 2 cổng ra bị chặn của Luyện Ngục 5, 6 bản làm lại mở về M15 (docs/app/map-travel.md).
     assert_eq!(cat.world_map.rows(), 33);
     assert_eq!(
         [26, 27, 28, 29, 32].map(|m| cat.world_map.region(m).map(|r| r.closed)),
@@ -578,7 +578,7 @@ fn world_map_and_portal_kinds_are_checked() {
     let kinds = |k: PortalKind| cat.portals.iter().filter(|p| p.kind == k).count();
     assert_eq!(
         (kinds(PortalKind::WorldMap), kinds(PortalKind::Closed)),
-        (18, 0)
+        (19, 0)
     );
     assert_eq!(
         cat.world_map
