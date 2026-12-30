@@ -112,8 +112,19 @@ của lần trước, rồi hỏi giá mới. Dòng báo giá hiện dưới dò
   qua, vì nó chọn cho tỉ lệ của chế độ kia.
 - Logic ở `SmithBench.RefillUpgrade` (`games/Assets/Games/Core/Smith/SmithBench.cs`).
 
-<a id="hiệu-ứng-nâng-cấp-app"></a>**Hiệu ứng nâng cấp (app, chủ game 29/12).** Chỉ cửa sổ Nâng cấp [Thường] và [Cẩn thận] có hiệu ứng này; server
-không đổi gì.
+<a id="hiệu-ứng-nâng-cấp-app"></a>**Hiệu ứng nâng cấp (app, chủ game 29/12; mọi việc 30/12).** Server không đổi gì. Các kiểu:
+
+| Kiểu | Việc | Lúc chờ | Kết quả |
+|---|---|---|---|
+| Có tỉ lệ thất bại | Nâng cấp, Ghép Nhẫn, Ghép bùa, Dung hợp bảo thạch | búa đập hai nhát | thành công (có băng giữa màn) hoặc thất bại |
+| Luôn thành công | Tách đá, Chuyển hoá, Đổi hệ, Khai Linh, Tẩy Linh, Phóng sinh, Tẩy cánh / cải trang, Đục lỗ, Nâng sao, Khảm, Tháo, Chế Tạo đá | hộp chờ như trước | loé sáng ngắn |
+| Không hiệu ứng | Luyện đá (việc đơn giản, làm liên tục) | hộp chờ như trước | chữ và đá vừa nhận |
+
+Chế tạo trang bị (`CraftWindow`): chế được thì loé sáng ở ảnh món trong bảng vừa chế; hỏng (khi công thức có tỉ lệ dưới 100%)
+thì hiệu ứng thất bại ở ô nguyên liệu đầu. Ghép nhiều và Ghép nhanh không có hiệu ứng, vì ghép liên tục nhiều lần. Việc nào
+thuộc kiểu nào nằm ở `SmithFxTimeline.Strikes`; thêm việc có tỉ lệ thất bại thì thêm vào đó.
+
+Từng hiệu ứng (số dưới đây là của Nâng cấp, việc khác dùng lại):
 
 - **Đập**: bấm Bắt đầu thì hộp "Đang nâng cấp" (búa đập đe của game gốc) mở như trước. Ô món lún xuống đúng hai nhát búa
   (0,24 s và 0,40 s), mỗi nhát có chớp sáng và chùm tia lửa vàng cam, kèm tiếng "keng". Kết quả tới sớm thì app giữ lại tới
@@ -135,11 +146,20 @@ không đổi gì.
   | +17, +18 | 6 | vàng (viền lửa) | Thần binh! | tia vàng |
   | +19, +20 | 7 | vàng (lửa vàng) | Vô song! | |
 
+  Việc ghép (Ghép Nhẫn, Ghép bùa, Dung hợp) không có "+N": băng hiện ảnh món ghép ra. Hạng trải đều theo bậc của món
+  trên bậc cao nhất của loại đó (Nhẫn LN6, bùa thần cấp: hạng 7), xem `SmithFxTimeline.ItemGrade`.
+
   Băng không chặn bấm. Bấm Bắt đầu lần nữa hay đóng cửa sổ thì băng tắt ngay.
 - **Lên mốc** (đổi kiểu viền: +1, +5, +9, +13, +15, +17…+20): như thành công, thêm vòng sóng sáng loang ra ở ô, tia sáng to
   hơn, 12 sao, thêm tiếng thứ hai. Hiệu ứng ở ô dài 1,4 s.
 - **Thất bại**: ô rung ngang, chớp đỏ, chữ "Thất bại" rơi xuống trên ô. Bị tụt cấp thì thêm dòng "Tụt về +N". Có tiếng báo
   hỏng. Dài 0,9 s.
+- **Loé sáng** (việc luôn thành công): như thành công nhưng nhỏ, nhạt và ngắn hơn (0,7 s, 6 sao), có tiếng "ting", không có búa
+  và băng giữa màn. Kết quả hiện ngay khi tới.
+- **Chỗ hiện**: lúc đập thì mọi ô món đã đặt cùng nảy. Có kết quả thì ở món vừa nhận (Ghép bùa đã tự đặt
+  lại bùa cho lần sau thì chỉ có băng giữa màn); Tẩy và Khai Linh ở món còn trong lưới;
+  Chuyển hoá ở món nhận cấp; Khảm ở lỗ vừa nhận đá; Tháo ở viên vừa tháo. Đặt hay bỏ món thì hiệu ứng đang chạy ở lưới tắt.
+  Trong lưới và danh sách bùa, chữ "Thất bại" nằm ngay trên món, vì phía trên ô là nhãn hay mép khung.
 - Quầng lên cấp của game gốc (`SmithFlashFx`) vẫn chạy cùng lúc.
 - Tiếng theo mức "Âm thanh" trong Cài đặt. Khoá tiếng là `smith_strike`, `smith_success`, `smith_tier`, `smith_fail` trong
   `Resources/MapExtraArt.asset`. Hiện dùng tiếng có sẵn: chặn đòn, sao, vàng của bàn cờ, đổi chỗ hỏng.
@@ -147,7 +167,8 @@ không đổi gì.
   bằng code (bản trắng để tô màu bậc). `ui/smith_fx_star` là sao `i-star` của game đổi sang
   vàng. Tia lửa dùng `slotfx_glint` tô màu.
 - Mock và test không giữ kết quả, vì không có khung hình nào để nhả (`SmithWindow.HoldsResult`).
-- Chụp từng khung: cảnh UiMock `smith-fx:<strike|success|tier|fail|drop|upN>@<giây>` (`upN`: vừa lên +N).
+- Chụp từng khung: cảnh UiMock `smith-fx:<strike|success|tier|fail|drop|upN>@<giây>` (`upN`: vừa lên +N). Việc khác: cảnh của việc đó cộng
+  `@<giây>`, `@strike:<giây>` hay `@fail:<giây>`, ví dụ `smith-ring@strike:0.27`, `gem-inlay@0.25`, `craft-ready@fail:0.3`.
 - Code: `Core/Smith/SmithFx.cs` (thời điểm, tiếng, loại hiệu ứng, `Grade`), `SmithFxView.cs` (hình ở ô), `SmithFxBanner.cs`
   (băng giữa màn), số đo ở `HudSmithSpec.Fx` và `HudSmithSpec.Fx.Banner`, câu khen `smith.fx.grade_1…7` trong `vi.json`.
 

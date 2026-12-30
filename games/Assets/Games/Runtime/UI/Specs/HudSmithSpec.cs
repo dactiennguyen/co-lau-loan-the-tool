@@ -169,7 +169,8 @@ namespace Games.UI.Specs
 
             // Đập: ô lún xuống theo nhát búa, mỗi nhát một chùm tia lửa toả lên.
             public const float StrikeSquash = 0.10f, StrikeDip = 3, ImpactScale = 1.7f, ImpactAlpha = 0.9f;
-            public const int SparksPerHit = 10;
+            /// <summary>Đập nhiều ô cùng lúc (lưới): chia tia lửa, mỗi ô ít nhất <see cref="SparksMin"/>.</summary>
+            public const int SparksPerHit = 10, SparksMin = 2;
             public const float SparkLife = 0.38f, SparkFan = 160, SparkSpeedMin = 90, SparkSpeedMax = 190, SparkGravity = 480, SparkRise = 10, SparkSize = 24;
             /// <summary>Vàng sáng, vàng, cam (bảng màu của icon-art).</summary>
             public static readonly System.Collections.Generic.IReadOnlyList<uint> SparkColours = new uint[] { 0xF7DF79, 0xF7C243, 0xF08A30 };
@@ -181,6 +182,10 @@ namespace Games.UI.Specs
             public const float ShineFrom = 0.06f, ShineSeconds = 0.34f, ShineW = 14, ShineH = 90, ShineAngle = -28, ShineAlpha = 0.9f;
             public const int Stars = 8, TierStars = 12;
             public const float StarRadius = 0.95f, TierStarRadius = 1.3f, StarSize = 15, StarSeconds = 0.75f, StarDelay = 0.08f;
+
+            // Việc luôn thành công: cùng hình với thành công, nhỏ và nhạt hơn.
+            public const int DoneStars = 6;
+            public const float DoneRaysScale = 2.1f, DoneRaysAlpha = 0.75f, DoneStarRadius = 0.8f, DoneStarSeconds = 0.5f;
 
             // Chữ "Thất bại" (và "Tụt về +N") nổi ngay trên ô.
             public const float PopSeconds = 0.18f, FailPopFrom = 1.3f, PopFadeIn = 0.05f, Fall = 12, PopGap = 2;
@@ -208,6 +213,8 @@ namespace Games.UI.Specs
 
                 public const float Seconds = 1.3f, SecondsPerGrade = 0.12f, PopSeconds = 0.24f, PopFrom = 2.4f, FadeOut = 0.35f, Rise = 14;
                 public const float NumberScale = 1.55f, NumberScalePerGrade = 0.14f, NumberLift = -4;
+                /// <summary>Băng của món ghép ra (Ghép Nhẫn, Ghép bùa, Dung hợp): cỡ icon thay cho số cấp.</summary>
+                public const float ItemSize = 46, ItemSizePerGrade = 3;
                 public const float WordSize = 21, WordSizePerGrade = 1.6f, WordTop = 6, WordW = 420, WordH = 34, Outline = 2;
                 public const float BandW = 380, BandWPerGrade = 30, BandH = 132, BandY = -8;
                 public const float RaysSize = 150, RaysSizePerGrade = 28, RaysAlpha = 0.55f, RaysAlphaPerGrade = 0.06f, RaysSpin = 30;

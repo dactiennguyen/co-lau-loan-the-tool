@@ -204,7 +204,9 @@ trường `repeat`) không còn đọc được: server bỏ qua, chạy bảng 
 
 Chủ game đặt 16/12, khác game gốc (game gốc chỉ ghi "Kết hợp thành công", muốn xem món phải đóng cửa sổ ra xem túi). Chế được thì client mở
 ngay bảng chi tiết của món đó trên cửa sổ Chế tạo: phẩm chất, hệ, chỉ số, khoá. Nút "Chế tiếp" gửi Craft lần nữa với các chồng đang đặt, chỉ có khi
-còn đủ nguyên liệu và phí; nút "Đóng" về cửa sổ Chế tạo, lưới giữ các chồng còn lại. Chế hỏng thì chỉ có chữ như cũ.
+còn đủ nguyên liệu và phí; nút "Đóng" về cửa sổ Chế tạo, lưới giữ các chồng còn lại. Chế hỏng thì không mở bảng.
+Ảnh món trong bảng loé sáng kèm tiếng, chế hỏng thì ô nguyên liệu đầu có hiệu ứng thất bại
+([smith.md](smith.md#hiệu-ứng-nâng-cấp-app)).
 
 Không đổi gói nào: CraftResult chỉ có mã món, nên client nhớ túi lúc bấm Chế tạo, rồi khi BagSlots tới thì tìm ô vừa có món mang mã đó
 (`CraftBench.Begin`, `TakeMade`). Test `CraftTests.The_made_item_is_found_once_the_new_bag_arrives`, `CraftWindowTests`.

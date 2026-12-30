@@ -72,6 +72,46 @@ namespace Games.Tests
         }
 
         [Test]
+        public void Jobs_that_can_fail_strike_and_the_sure_ones_only_flash()
+        {
+            var strikes = new[] { SmithJob.Upgrade, SmithJob.RingMerge, SmithJob.CharmMerge, SmithJob.GemFuse };
+            CollectionAssert.AreEquivalent(strikes, Enum.GetValues(typeof(SmithJob)).Cast<SmithJob>().Where(SmithFxTimeline.Strikes).ToArray());
+            Assert.AreEqual(SmithFxKind.Success, SmithFxTimeline.Result(SmithJob.RingMerge, true).Kind);
+            Assert.AreEqual(SmithFxKind.Fail, SmithFxTimeline.Result(SmithJob.RingMerge, false).Kind);
+            Assert.AreEqual(SmithFxKind.None, SmithFxTimeline.Result(SmithJob.Fuse, true).Kind, "Luyện đá không có hiệu ứng");
+            Assert.AreEqual(SmithFxKind.None, SmithFxTimeline.Result(SmithJob.Fuse, false).Kind);
+            Assert.AreEqual(SmithFxKind.Done, SmithFxTimeline.Result(SmithJob.StarUp, true).Kind, "Nâng sao luôn thành công");
+            Assert.AreEqual(SmithFxKind.Done, SmithFxTimeline.Result(SmithJob.GearWash, true).Kind);
+            Assert.AreEqual(SmithFxSpec.DoneSeconds, SmithFxTimeline.Length(SmithFxKind.Done));
+            CollectionAssert.AreEqual(new[] { (0f, SmithFxSound.Success) }, SmithFxTimeline.Sounds(SmithFxKind.Done).ToArray());
+        }
+
+        [Test]
+        public void Merged_item_grade_follows_its_place_in_its_chain()
+        {
+            int Of(int id, int plus = 0) => SmithFxTimeline.ItemGrade(new ItemStack { ItemId = id, Quantity = 1, Plus = plus });
+            CollectionAssert.AreEqual(new[] { 1, 2, 3, 4, 5, 7 }, SmithSpec.RingTiers.Select(id => Of(id)).ToArray());
+            CollectionAssert.AreEqual(new[] { 1, 2, 4, 5, 7 }, new[] { 35, 36, 37, 38, SmithSpec.CharmTop }.Select(id => Of(id)).ToArray());
+            CollectionAssert.AreEqual(new[] { 1, 3, 5, 7 }, new[] { 616, 617, 618, SmithSpec.TransmuterTop }.Select(id => Of(id)).ToArray());
+            Assert.AreEqual(1, Of(GemSpec.ItemOf(GemKind.Attack), 1));
+            Assert.AreEqual(7, Of(GemSpec.ItemOf(GemKind.Attack), GemSpec.Rules.MaxLevel));
+            Assert.AreEqual(1, Of(Sword), "món lạ: hạng thấp nhất");
+        }
+
+        [Test]
+        public void Item_banner_shows_the_merged_item_instead_of_a_plus_number()
+        {
+            LogAssert.ignoreFailingMessages = true;
+            GameClock.Freeze(50);
+            var item = new ItemStack { ItemId = SmithSpec.CharmTop, Quantity = 9 };
+            SmithFxBanner banner = SmithFxBanner.Show((RectTransform)_canvas.transform, item, 50);
+            Assert.IsNotNull(banner.transform.Find("Content/Number/Item"));
+            Assert.IsNull(banner.transform.Find("Content/Number/Digits"));
+            Assert.AreEqual(SmithSpec.Fx.Grade(7), Word(banner));
+            Assert.AreEqual(9, item.Quantity, "không sửa món gốc");
+        }
+
+        [Test]
         public void Strike_sounds_land_on_the_hammer_hits_and_the_player_plays_each_once()
         {
             CollectionAssert.AreEqual(SmithFxSpec.Hits, SmithFxTimeline.Sounds(SmithFxKind.Strike).Select(s => s.at).ToArray());
@@ -106,11 +146,23 @@ namespace Games.Tests
         {
             public List<ItemStack> Bag;
             public bool Success;
+            /// <summary>Món trả về của việc khác Nâng cấp.</summary>
+            public ItemRow Received;
+            /// <summary>Chồng nguyên liệu còn dư: server trả mọi ô túi đã đổi, theo thứ tự ô.</summary>
+            public ItemRow Leftover;
             public IReadOnlyDictionary<int, int> CharmLimits => null;
 
             public bool Send(SmithRequest q)
             {
                 if (!q.Start) return true;
+                if (q.Job != SmithJob.Upgrade)
+                {
+                    var other = new SmithResult { Job = q.Job, Success = Success };
+                    if (Leftover != null) other.Items.Add(Leftover);
+                    other.Items.Add(Received);
+                    Finished?.Invoke(other);
+                    return true;
+                }
                 foreach ((int slot, int qty) in q.Stones) Bag[slot].Quantity -= qty;
                 if (Success) Bag[q.Item].Plus++;
                 var r = new SmithResult { Job = SmithJob.Upgrade, Success = Success };
@@ -194,6 +246,93 @@ namespace Games.Tests
             Assert.AreEqual(5, b.Main.Item.Plus);
             Assert.AreEqual(SmithFxKind.TierUp, Shot.Kind, "+4 → +5 đổi kiểu viền");
             Assert.AreEqual((4, 5), (Shot.From, Shot.To));
+        }
+
+        void Press(SmithMode mode, bool hold, params (int slot, int qty)[] put)
+        {
+            _hud._windows.Smith(mode, _service);
+            SmithBench b = _hud.SmithBench;
+            foreach ((int slot, int qty) in put) Assert.AreEqual(SmithError.None, b.Put(slot, _hud.State.Items.Bag[slot], qty));
+            b.Quote(new SmithQuote { Job = b.Job, Ready = true, Text = "" });
+            Window.HoldResultWhenFrozen = hold;
+            typeof(SmithWindow).GetMethod("SmithBegin", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(Window, null);
+        }
+
+        SmithFxBanner Banner => (SmithFxBanner)typeof(SmithWindow).GetField("_banner", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(Window);
+
+        [Test]
+        public void Ring_merging_strikes_then_shows_the_ring_it_made()
+        {
+            LogAssert.ignoreFailingMessages = true; // Destroy trong EditMode báo lỗi (cửa sổ dùng Destroy như lúc chơi)
+            _service.Success = true;
+            List<ItemStack> bag = _hud.State.Items.Bag;
+            for (int i = 0; i < 2; i++) bag.Add(new ItemStack { ItemId = SmithSpec.RingTiers[0], Quantity = 1, Durability = 60, MaxDurability = 60 });
+            _hud.State.Items.BagOpen = bag.Count;
+            _service.Received = new ItemRow { Slot = 2, ItemId = (uint)SmithSpec.RingTiers[1], Quantity = 1 };
+            Press(SmithMode.RingMerge, true, (2, 1), (3, 1));
+            Assert.AreEqual(SmithFxKind.Strike, Shot.Kind, "đang đập");
+            Assert.IsFalse(_hud.SmithBench.Grid.Any(p => p.Role == SmithRole.Received), "kết quả còn giữ");
+
+            GameClock.Freeze(100 + SmithFxSpec.StrikeSeconds + 0.01f);
+            Window.FxAdvance();
+            Assert.AreEqual(SmithFxKind.Success, Shot.Kind);
+            Assert.AreEqual(SmithRole.Received, _hud.SmithBench.Grid[_hud.SmithBench.ResultCell].Role, "hiệu ứng ở nhẫn vừa nhận");
+            Assert.IsNotNull(Banner.transform.Find("Content/Number/Item"), "băng hiện nhẫn vừa ghép");
+
+            typeof(SmithWindow).GetMethod("SmithTakeOutAll", BindingFlags.Instance | BindingFlags.NonPublic)
+                .Invoke(Window, new object[] { new List<SmithPlaced>() });
+            Assert.AreEqual(SmithFxKind.None, Shot.Kind, "đổi món trong lưới thì thôi hiệu ứng");
+        }
+
+        [Test]
+        public void Charm_banner_shows_the_new_charm_even_when_leftovers_come_first()
+        {
+            LogAssert.ignoreFailingMessages = true; // Destroy trong EditMode báo lỗi (cửa sổ dùng Destroy như lúc chơi)
+            List<ItemStack> bag = _hud.State.Items.Bag;
+            bag.Add(new ItemStack { ItemId = SmithSpec.CharmFirst, Quantity = 8 });
+            _hud.State.Items.BagOpen = bag.Count;
+            _service.Success = true;
+            _service.Leftover = new ItemRow { Slot = 2, ItemId = SmithSpec.CharmFirst, Quantity = 4 };
+            _service.Received = new ItemRow { Slot = 3, ItemId = SmithSpec.CharmFirst + 1, Quantity = 1 };
+            Press(SmithMode.CharmMerge, false, (2, 4));
+            Assert.AreEqual(SmithFxKind.Success, Shot.Kind);
+            var made = (ItemStack)typeof(SmithWindow).GetField("_fxItem", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(Window);
+            Assert.AreEqual(SmithSpec.CharmFirst + 1, made.ItemId);
+        }
+
+        [Test]
+        public void Result_effect_lands_on_the_gear_before_the_leftover_material()
+        {
+            _hud._windows.Smith(SmithMode.Reelement, _service);
+            SmithBench b = _hud.SmithBench;
+            var r = new SmithResult { Job = SmithJob.Reelement, Success = true };
+            r.Items.Add(new ItemRow { Slot = 0, ItemId = 19, Quantity = 3 });
+            r.Items.Add(new ItemRow { Slot = 1, ItemId = Sword, Quantity = 1 });
+            b.Result(r, row => new ItemStack { ItemId = (int)row.ItemId, Quantity = row.Quantity });
+            Assert.AreEqual(Sword, b.Grid[b.ResultCell].Item.ItemId);
+        }
+
+        [Test]
+        public void Stone_fusing_shows_its_result_at_once_without_any_effect()
+        {
+            LogAssert.ignoreFailingMessages = true; // Destroy trong EditMode báo lỗi (cửa sổ dùng Destroy như lúc chơi)
+            _service.Success = true;
+            _service.Received = new ItemRow { Slot = 1, ItemId = Stone1 + 1, Quantity = 1 };
+            Press(SmithMode.Fuse, true, (1, 4));
+            Assert.AreEqual(SmithFxKind.None, Shot.Kind);
+            Assert.IsTrue(_hud.SmithBench.Grid.Any(p => p.Role == SmithRole.Received), "kết quả hiện ngay");
+            Assert.IsNull(Banner);
+        }
+
+        [Test]
+        public void A_job_that_never_fails_flashes_at_once_without_a_banner()
+        {
+            LogAssert.ignoreFailingMessages = true; // Destroy trong EditMode báo lỗi (cửa sổ dùng Destroy như lúc chơi)
+            _service.Success = true;
+            _service.Received = new ItemRow { Slot = 1, ItemId = Stone1, Quantity = 12 };
+            Press(SmithMode.Split, true, (0, 1));
+            Assert.AreEqual(SmithFxKind.Done, Shot.Kind, "không đập, không giữ kết quả");
+            Assert.IsNull(Banner);
         }
 
         [Test]

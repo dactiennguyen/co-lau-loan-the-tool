@@ -298,6 +298,8 @@ namespace Games.UI.Screens
         internal bool RingQuickOpen => _ringQuick.IsOpen;
         /// <summary>Cửa sổ Ghép nhanh (mock, test).</summary>
         internal RingQuickWindow RingQuickWindow => _ringQuick;
+        /// <summary>Bảng chi tiết món (Chế tạo đặt hiệu ứng cho món vừa chế: <see cref="ItemInfoWindow.Fx"/>).</summary>
+        internal ItemInfoWindow ItemInfoWindow => _itemInfo;
         /// <summary>Cửa sổ Sự kiện Noel ở thẻ <paramref name="tab"/> (<see cref="HudState.Snow"/>).</summary>
         public void Snow(SnowTab tab) => _snow.Open(tab);
         /// <summary>SnowInfo, túi hay tiền vừa đổi: vẽ lại cửa sổ đang mở (sự kiện đóng thì đóng cửa sổ).</summary>

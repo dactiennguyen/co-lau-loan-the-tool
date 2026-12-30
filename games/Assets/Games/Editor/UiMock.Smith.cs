@@ -29,8 +29,57 @@ namespace Games.EditorTools
         static object Call(object target, string method, params object[] args) =>
             target.GetType().GetMethod(method, AnyMember).Invoke(target, args);
 
+        /// <summary>
+        /// Hiệu ứng của một việc ở đúng tuổi: <c>&lt;cảnh&gt;@[strike:|fail:]&lt;giây&gt;</c> (cảnh Pháp sư, bảo thạch, Chế tạo). Cảnh chưa làm việc
+        /// thì bấm Bắt đầu; nguồn giả luôn trúng, <c>fail:</c> luôn trượt, <c>strike:</c> dừng ở lúc búa đập.
+        /// </summary>
+        readonly struct FxShotAt
+        {
+            public readonly string Scene;
+            readonly float _age;
+            readonly bool _on, _strike, _fail;
+
+            public FxShotAt(string name)
+            {
+                int at = name.StartsWith(FxPrefix) ? -1 : name.IndexOf('@');
+                Scene = at < 0 ? name : name.Substring(0, at);
+                string rest = at < 0 ? "" : name.Substring(at + 1);
+                _on = at >= 0;
+                _strike = rest.StartsWith("strike:");
+                _fail = rest.StartsWith("fail:");
+                _age = _on ? float.Parse(rest.Substring(rest.IndexOf(':') + 1), System.Globalization.CultureInfo.InvariantCulture) : 0;
+            }
+
+            /// <summary>Trước khi dựng cảnh (cửa sổ đã mở): chọn trúng / trượt, giữ kết quả lúc đập.</summary>
+            public void Prepare(object window, string serviceField)
+            {
+                if (window is SmithWindow smith) smith.HoldResultWhenFrozen = _strike; // cửa sổ dùng chung cho mọi cảnh
+                if (!_on) return;
+                object service = window.GetType().GetField(serviceField, AnyMember).GetValue(window);
+                service.GetType().GetField("_rng", AnyMember).SetValue(service, new FixedRoll(!_fail));
+            }
+
+            /// <summary>Sau khi dựng cảnh: làm việc nếu cảnh chưa làm, rồi đưa hiệu ứng tới tuổi đã chọn.</summary>
+            public void Finish(object window, string begin)
+            {
+                if (!_on) return;
+                var fx = (SmithFxPlayer)window.GetType().GetField("_fx", AnyMember).GetValue(window);
+                if (fx.Shot.Kind == SmithFxKind.None) Call(window, begin);
+                Call(window, "AgeFx", _age);
+            }
+        }
+
+        sealed class FixedRoll : System.Random
+        {
+            readonly bool _hit;
+            public FixedRoll(bool hit) => _hit = hit;
+            public override int Next(int max) => _hit ? 0 : max; // max: trượt cả tỉ lệ 100%
+        }
+
         static async Task<bool> SmithAt(GameApp app, LocalAuthService auth, string name)
         {
+            var fxAt = new FxShotAt(name);
+            name = fxAt.Scene;
             Games.Dev.MockWorld.Enabled = true; // UiMock chỉ bật túi giả cho tên "mock-…"
             await MockAt(app, auth, "mock-world");
             WorldScreen screen = app.Get<WorldScreen>();
@@ -64,6 +113,7 @@ namespace Games.EditorTools
                 _ => SmithMode.Upgrade,
             };
             hud.OpenSmith(mode, true); // menu NPC có cả [Thường] và [Cẩn thận]
+            fxAt.Prepare(smith, "_smithService");
             switch (name)
             {
                 case "smith-upgrade":
@@ -169,6 +219,8 @@ namespace Games.EditorTools
                 case "smith-ring":
                     Put(Add(new ItemStack { ItemId = 375, Quantity = 1, Durability = 60 }));
                     Put(Add(new ItemStack { ItemId = 375, Quantity = 1, Durability = 60, Locked = true }));
+                    for (int i = 0; i < 2; i++) s.Items.Bag.Add(null); // chỗ cho nhẫn ghép ra
+                    s.Items.BagOpen = s.Items.Bag.Count;
                     break;
                 case "smith-ring-quick":
                 case "smith-ring-quick-run":
@@ -342,6 +394,7 @@ namespace Games.EditorTools
                     break;
                 }
             }
+            fxAt.Finish(smith, "SmithBegin");
             await Task.Delay(200);
             return true;
         }
@@ -350,6 +403,6 @@ namespace Games.EditorTools
 
         static (SmithFxKind, int, int) UpTo(int plus) => (SmithFxTimeline.Outcome(true, plus - 1, plus).Kind, plus - 1, plus);
 
-        static bool IsSmithScreen(string name) => SmithScreens.Contains(name) || name.StartsWith(FxPrefix);
+        static bool IsSmithScreen(string name) => SmithScreens.Contains(new FxShotAt(name).Scene) || name.StartsWith(FxPrefix);
     }
 }

@@ -49,15 +49,21 @@ namespace Games.UI.Screens
         /// </summary>
         (SmithBench bench, int slot)? _autoAsked;
 
-        /// <summary>Hiệu ứng ở ô món của Nâng cấp (đập, thành công, lên mốc, thất bại) và tiếng của nó.</summary>
+        /// <summary>Hiệu ứng ở ô món (đập, thành công, lên mốc, thất bại, loé sáng của việc luôn thành công) và tiếng của nó.</summary>
         readonly SmithFxPlayer _fx = new SmithFxPlayer();
 
-        /// <summary>Băng "+N chữ" giữa màn của lần thành công gần nhất (tự huỷ khi hết).</summary>
+        /// <summary>Băng giữa màn của lần thành công gần nhất (tự huỷ khi hết).</summary>
         SmithFxBanner _banner;
 
+        /// <summary>Món ghép ra của hiệu ứng đang chạy (băng giữa màn); null với Nâng cấp và việc luôn thành công.</summary>
+        ItemStack _fxItem;
+
+        /// <summary>Khảm: lỗ vừa nhận đá, chỗ loé sáng; −1 với việc khác.</summary>
+        int _fxHole = -1;
+
         /// <summary>
-        /// Kết quả nâng cấp tới khi búa chưa đập đủ hai nhát (<see cref="SmithFxSpec.StrikeSeconds"/>): giữ lại, hộp chờ vẫn mở, hết lúc đập thì
-        /// mới áp (<see cref="FxAdvance"/>).
+        /// Kết quả của việc có búa đập (<see cref="SmithFxTimeline.Strikes"/>) tới khi búa chưa đập đủ hai nhát
+        /// (<see cref="SmithFxSpec.StrikeSeconds"/>): giữ lại, hộp chờ vẫn mở, hết lúc đập thì mới áp (<see cref="FxAdvance"/>).
         /// </summary>
         SmithResult _heldResult;
 
@@ -357,7 +363,7 @@ namespace Games.UI.Screens
             Image l = TopSlot(stack, "Left", b.Main?.Item, left.x, left.y, size, transmute ? SmithSpec.Picker.SourceLabel : SmithSpec.Picker.GearLabel, leftTap);
             if (b.UsesPickers) CharmSlot(stack, gridRect.width - size, left.y, size);
             if (b.Main != null) SmithFlash(l.rectTransform, true, size);
-            if (b.Main != null && b.IsUpgrade) SmithFxView.Attach(stack, l.rectTransform, size, _fx.Shot, _fx.Start);
+            if (b.Main != null && !transmute) SmithFxView.Attach(stack, l.rectTransform, size, _fx.Shot, _fx.Start);
             if (b.HasRightSlot)
             {
                 Image arrow = UiKit.Img(stack, "Arrow", Spec.Upgrade.ArrowSheet, arrowRect);
@@ -369,6 +375,7 @@ namespace Games.UI.Screens
                 Image r = transmute ? TopSlot(stack, "Right", right, rightPos.x, rightPos.y, size, SmithSpec.Picker.TargetLabel, tap)
                     : SmithSlot(stack, "Right", right, rightPos.x, rightPos.y, size, tap);
                 if (right != null) SmithFlash(r.rectTransform, false, size);
+                if (transmute) SmithFxView.Attach(stack, r.rectTransform, size, _fx.Shot, _fx.Start);
             }
             SmithGrid(stack, gridRect, b.GridSize, g);
             // Tự chọn đá (chủ game 29/12): chỉ khi server làm (server cũ không biết gói này sẽ cắt kết nối).
@@ -450,8 +457,20 @@ namespace Games.UI.Screens
             bool more = rows.Count == 0 || _smith.GridUnits < _smith.Capacity(rows[0].Item.ItemId);
             int lines = groups.Count + (more ? 1 : 0);
             RectTransform list = Scroll(panel.transform, "List", Spec.Charms.Inset, Spec.Charms.Inset, w, footY - Spec.Charms.Inset - Spec.Charms.Gap, out _);
-            for (int i = 0; i < groups.Count; i++) CharmRow(list, groups[i], i, w);
-            if (more) CharmAddRow(list, groups.Count, w);
+            // Đập: mọi dòng. Hỏng: dòng đầu. Thành công: dòng bùa vừa ghép ra; bùa đã đặt lại cho lần sau thì không có dòng đó, chỉ còn băng giữa màn.
+            int hit = _fx.Shot.Kind == SmithFxKind.Fail ? 0
+                : groups.FindIndex(gr => gr[0].Role == SmithRole.Received && gr[0].Item.ItemId == _fxItem?.ItemId);
+            for (int i = 0; i < groups.Count; i++)
+            {
+                Image icon = CharmRow(list, groups[i], i, w);
+                if (i == hit || Striking) SmithFxView.Attach((RectTransform)icon.transform.parent, icon.rectTransform, Spec.Charms.Icon, _fx.Shot, _fx.Start, inGrid: true, strikes: groups.Count);
+            }
+            if (more)
+            {
+                Image add = CharmAddRow(list, groups.Count, w);
+                if (groups.Count == 0 && hit == 0)
+                    SmithFxView.Attach((RectTransform)add.transform.parent, add.rectTransform, Spec.Charms.Icon, _fx.Shot, _fx.Start, inGrid: true);
+            }
             ContentHeight(list, Spec.Charms.RowStep * lines - Spec.Charms.Gap);
             if (!_smith.Empty)
                 UiKit.Txt(panel.transform, "Count", SmithSpec.Window.CharmCount(_smith.GridUnits, _smith.Capacity(rows[0].Item.ItemId)),
@@ -460,7 +479,8 @@ namespace Games.UI.Screens
         }
 
         /// <summary>Dòng "+" cuối danh sách Ghép bùa: ô trống có dấu "+" và lời "Chạm để chọn bùa"; chạm cả dòng mở bảng chọn.</summary>
-        void CharmAddRow(RectTransform list, int i, float w)
+        /// <returns>Ô "+" của dòng (chỗ gắn hiệu ứng khi hết bùa).</returns>
+        Image CharmAddRow(RectTransform list, int i, float w)
         {
             const float h = Spec.Charms.RowH;
             Image card = Card(list, "Charm Add", HudCommonSpec.RowCard, 0, Spec.Charms.RowStep * i, w, h);
@@ -470,10 +490,12 @@ namespace Games.UI.Screens
             UiKit.Txt(card.transform, "Name", SmithSpec.Picker.CharmAdd, TextStyle.Body(Spec.Charms.NameFont, Ink, TextAnchor.MiddleLeft), Spec.Charms.NameX, 0,
                 w - Spec.Charms.NameX, h).raycastTarget = false;
             UiKit.Click(card, () => OpenPicker(SmithPick.Any));
+            return cell;
         }
 
         /// <summary>Một dòng Ghép bùa: các chồng <paramref name="same"/> cùng bùa, cùng khoá; số là tổng, "Bỏ" bỏ hết các chồng đó.</summary>
-        void CharmRow(RectTransform list, List<SmithPlaced> same, int i, float w)
+        /// <returns>Ô ảnh bùa của dòng (chỗ gắn hiệu ứng).</returns>
+        Image CharmRow(RectTransform list, List<SmithPlaced> same, int i, float w)
         {
             const float h = Spec.Charms.RowH;
             SmithPlaced p = same[0];
@@ -483,7 +505,7 @@ namespace Games.UI.Screens
             Transform row = Card(list, "Charm " + i, HudCommonSpec.RowCard, 0, Spec.Charms.RowStep * i, w, h).transform;
             ItemStack icon = p.Item.Clone();
             icon.Quantity = 0; // không vẽ số ở góc ảnh: số bùa ghi riêng ở bên phải
-            SmithSlot(row, "Icon", icon, Spec.Charms.IconX, (h - Spec.Charms.Icon) / 2, Spec.Charms.Icon, () => SmithPlacedInfo(p));
+            Image cell = SmithSlot(row, "Icon", icon, Spec.Charms.IconX, (h - Spec.Charms.Icon) / 2, Spec.Charms.Icon, () => SmithPlacedInfo(p));
             float qtyX = w - Spec.Charms.DropX - Spec.Charms.QtyW, nameW = qtyX - Spec.Charms.NameX;
             string note = received ? SmithSpec.Window.CharmReceived : p.Item.Locked ? SmithSpec.Window.CharmLocked : null;
             float noteH = note != null ? Spec.Charms.NoteH : 0;
@@ -496,6 +518,7 @@ namespace Games.UI.Screens
             if (!received)
                 Btn(row, SmithSpec.Window.CharmDrop, false, w - Spec.Charms.DropX, (h - Spec.Charms.DropH) / 2, Spec.Charms.DropW, Spec.Charms.DropH,
                     () => SmithTakeOutAll(same));
+            return cell;
         }
 
         /// <summary>Chỗ nút ở góc dưới phải bảng chữ <paramref name="r"/>.</summary>
@@ -529,6 +552,7 @@ namespace Games.UI.Screens
             int n = Math.Max(cells, grid.Count);
             int cols = g.Portrait ? SmithPortrait.Columns(g.ContentW) : Spec.Cells.Columns;
             float left0 = g.Portrait ? SmithPortrait.CellLeft(n, g.ContentW) : Spec.Cells.Left;
+            var slots = new List<Image>(n);
             for (int i = 0; i < n; i++)
             {
                 float x = left0 + Spec.Cells.Step * (i % cols), y = Spec.Cells.Top + Spec.Cells.Step * (i / cols);
@@ -537,13 +561,34 @@ namespace Games.UI.Screens
                 Action tap = p != null ? () => SmithPlacedInfo(p) : plus ? () => OpenPicker(_smith.GridPick) : (Action)null;
                 Image cell = SmithSlot(panel.transform, "Cell " + i, p?.Item, x, y, Spec.Cells.Size, tap);
                 if (plus) PickerPlus(cell.transform, Spec.Cells.Size);
+                slots.Add(cell);
             }
+            GridFx(panel.rectTransform, slots, grid.Count, Spec.Cells.Size);
             if (n > 0) Fieldset(panel, r.size, SmithSpec.Picker.Grid(_smith.Mode));
             // Tách đá không có lưới: chỗ lưới ghi trước món sẽ ra sao, thay cho khung trống.
             else if (_smith.Mode == SmithMode.Split)
                 UiKit.Txt(panel.transform, "Note", SmithSpec.Window.SplitNote, TextStyle.Body(Spec.TextPanel.Size, Ink, TextAnchor.MiddleCenter).Wrapped(),
                     Spec.TextPanel.Inset, 0, r.width - 2 * Spec.TextPanel.Inset, r.height).raycastTarget = false;
             return panel;
+        }
+
+        /// <summary>Búa đang đập (chờ kết quả): mọi ô món đã đặt cùng nảy.</summary>
+        bool Striking => _fx.Shot.Kind == SmithFxKind.Strike;
+
+        /// <summary>
+        /// Hiệu ứng của cửa sổ chỉ có lưới: lúc đập thì <paramref name="filled"/> ô đầu có món cùng nảy, có kết quả thì ở ô món sau việc
+        /// (<see cref="SmithBench.ResultCell"/>). Cửa sổ có ô trang bị riêng gắn hiệu ứng ở ô đó.
+        /// </summary>
+        void GridFx(RectTransform panel, List<Image> cells, int filled, float size)
+        {
+            if (!_smith.IsGrid || cells.Count == 0 || !_fx.Running(GameClock.UnscaledTime)) return;
+            if (!Striking)
+            {
+                SmithFxView.Attach(panel, cells[Math.Min(_smith.ResultCell, cells.Count - 1)].rectTransform, size, _fx.Shot, _fx.Start, inGrid: true);
+                return;
+            }
+            for (int i = 0; i < Math.Min(filled, cells.Count); i++)
+                SmithFxView.Attach(panel, cells[i].rectTransform, size, _fx.Shot, _fx.Start, strikes: filled);
         }
 
         /// <summary>Bảng chữ bên phải; <paramref name="bottom"/> chừa chỗ dưới cùng cho nút (Luyện đá: "Ghép nhiều"), <paramref name="right"/> chừa bên phải.</summary>
@@ -653,6 +698,7 @@ namespace Games.UI.Screens
             if (_batch != null) { HudToast(SmithSpec.Batch.Busy); return; }
             if (!ReferenceEquals(SmithBagItem(slot), raw)) { HudToast(SmithErrorText.Of(SmithError.ItemChanged)); return; }
             SmithError error = _smith.Put(slot, raw, qty);
+            DropResultFx();
             // Chuyển hoá món +0 có lỗ, sao: hộp "Không thể chuyển" (chủ game chốt A5a), lỗi khác báo nhanh.
             if (error == SmithError.TransmuteGems) UiKit.Notice(CurrentRoot, SmithErrorText.Of(error));
             else if (error != SmithError.None) HudToast(SmithErrorText.Of(error, _smith.Capacity(raw.ItemId)));
@@ -664,6 +710,7 @@ namespace Games.UI.Screens
         {
             if (_batch != null) { HudToast(SmithSpec.Batch.Busy); return; }
             _smith.TakeOut(p);
+            DropResultFx();
             SmithAsk();
             DrawSmith();
         }
@@ -673,6 +720,7 @@ namespace Games.UI.Screens
         {
             if (_batch != null) { HudToast(SmithSpec.Batch.Busy); return; }
             foreach (SmithPlaced p in same) _smith.TakeOut(p);
+            DropResultFx();
             SmithAsk();
             DrawSmith();
         }
@@ -757,7 +805,7 @@ namespace Games.UI.Screens
             _smithBusy.CloseAfter = _smith.IsGemJob ? 0 : BenchBusySpec.Timeout;
             _smith.NoteStart(Hud.State.Items.Bag, Hud.State.Items.BagOpen);
             // Bắt đầu đập trước khi gửi: Offline trả kết quả ngay trong lúc gửi.
-            if (_smith.IsUpgrade)
+            if (SmithFxTimeline.Strikes(_smith.Job))
             {
                 HideBanner();
                 _fx.Play(new SmithFxShot(SmithFxKind.Strike), GameClock.UnscaledTime);
@@ -768,7 +816,7 @@ namespace Games.UI.Screens
                 SmithIdle();
                 HudToast(RemoteWorldSource.Lost);
             }
-            else if (_fx.Shot.Kind == SmithFxKind.Strike) Refresh();
+            else if (Striking) Refresh();
         }
 
         /// <summary>Mỗi khung hình khi cửa sổ mở: hạn chờ của Ghép nhiều, tiếng hiệu ứng, kết quả nâng cấp đang giữ.</summary>
@@ -792,13 +840,31 @@ namespace Games.UI.Screens
             Refresh();
         }
 
-        /// <summary>Hiệu ứng ở ô (vẽ ở lần dựng cửa sổ kế tiếp) và, khi thành công, băng chữ giữa màn.</summary>
-        void PlayFx(SmithFxShot shot, float start)
+        /// <summary>Cho ảnh mock: hiệu ứng vừa phát (của việc vừa làm) ở tuổi <paramref name="age"/> giây.</summary>
+        internal void AgeFx(float age)
+        {
+            PlayFx(_fx.Shot, GameClock.UnscaledTime - age, _fxItem);
+            Refresh();
+        }
+
+        /// <summary>
+        /// Hiệu ứng ở ô (vẽ ở lần dựng cửa sổ kế tiếp) và, khi thành công, băng giữa màn: "+N" của Nâng cấp, hay món ghép ra <paramref name="made"/>.
+        /// </summary>
+        void PlayFx(SmithFxShot shot, float start, ItemStack made = null)
         {
             _fx.Play(shot, start);
+            _fxItem = made;
             HideBanner();
-            if ((shot.Kind == SmithFxKind.Success || shot.Kind == SmithFxKind.TierUp) && _smithRoot != null && _smithRoot.parent is RectTransform stage)
-                _banner = SmithFxBanner.Show(stage, Math.Max(0, shot.To), start);
+            if (shot.Kind != SmithFxKind.Success && shot.Kind != SmithFxKind.TierUp) return;
+            if (_smithRoot == null || !(_smithRoot.parent is RectTransform stage)) return;
+            if (made != null) _banner = SmithFxBanner.Show(stage, made, start);
+            else if (_smith.IsUpgrade) _banner = SmithFxBanner.Show(stage, Math.Max(0, shot.To), start);
+        }
+
+        /// <summary>Đặt hay bỏ món khi hiệu ứng kết quả còn chạy: thôi, để món mới không mang hiệu ứng của món cũ. Nâng cấp có ô riêng của món nên để chạy hết.</summary>
+        void DropResultFx()
+        {
+            if (!_smith.IsUpgrade && !Striking) _fx.Clear();
         }
 
         void HideBanner()
@@ -815,9 +881,9 @@ namespace Games.UI.Screens
             if (r != null) OnSmithResult(r);
         }
 
-        /// <summary>Kết quả nâng cấp tới khi búa còn đang đập (chỉ khi game chạy thật: mock và test không có khung hình nào để nhả).</summary>
+        /// <summary>Kết quả tới khi búa còn đang đập (chỉ khi game chạy thật: mock và test không có khung hình nào để nhả).</summary>
         bool HoldsResult(SmithResult r) =>
-            r.Job == SmithJob.Upgrade && _smithBusy != null && _batch == null && _fx.Shot.Kind == SmithFxKind.Strike && _fx.Running(GameClock.UnscaledTime)
+            r.Job == _smith.Job && _smithBusy != null && _batch == null && Striking && _fx.Running(GameClock.UnscaledTime)
             && (HoldResultWhenFrozen || Application.isPlaying && !GameClock.Frozen);
 
         /// <summary>Lúc nhận kết quả Tẩy cánh / cải trang gần nhất (<see cref="SmithSpec.GearWashRestSeconds"/>).</summary>
@@ -924,10 +990,14 @@ namespace Games.UI.Screens
             }
             SmithIdle();
             int plusBefore = _smith.Main?.Item.Plus ?? -1;
+            _fxHole = r.Job == SmithJob.Inlay && r.Success && _smith.Main != null ? GemSpec.FirstFreeHole(_smith.Main.Item) : -1;
+            ItemRow made = r.Success && SmithFxTimeline.Strikes(r.Job) ? _smith.MadeRow(r) : null;
             _smith.Result(r, SmithStack);
             if (r.Job == SmithJob.GearWash) _washedAt = GameClock.UnscaledTime;
             if (_smith.IsUpgrade && r.Job == SmithJob.Upgrade)
                 PlayFx(SmithFxTimeline.Outcome(r.Success, plusBefore, _smith.Main?.Item.Plus ?? -1), GameClock.UnscaledTime);
+            else if (r.Job == _smith.Job)
+                PlayFx(SmithFxTimeline.Result(r.Job, r.Success), GameClock.UnscaledTime, made != null ? SmithStack(made) : null);
             if (_smith.MainFlash.from >= 0) (_mainFlash, _mainFlashAt) = (_smith.MainFlash, GameClock.UnscaledTime);
             if (_smith.TargetFlash.from >= 0) (_targetFlash, _targetFlashAt) = (_smith.TargetFlash, GameClock.UnscaledTime);
             if (_smith.WantsPreviewAfterResult && _smith.Main != null && _smithService != null)
@@ -979,7 +1049,7 @@ namespace Games.UI.Screens
                 BatchEnd();
             }
             bool started = _smithBusy != null; // hộp bận chỉ mở khi bấm làm (Bắt đầu, Tháo)
-            if (_fx.Shot.Kind == SmithFxKind.Strike) _fx.Clear(); // lần nâng bị từ chối: thôi đập
+            if (Striking) _fx.Clear(); // lần làm bị từ chối: thôi đập
             SmithIdle();
             _smith?.SkipAfterResult(); // lần hỏi giá sau kết quả bị trả bằng lời từ chối
             // Việc bảo thạch bị từ chối lúc làm (giá vừa đổi, thiếu tiền...): hỏi giá lại để nút và bảng chữ theo luật hiện tại.

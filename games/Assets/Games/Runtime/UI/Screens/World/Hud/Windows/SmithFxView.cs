@@ -8,7 +8,7 @@ using UnityEngine.UI;
 namespace Games.UI.Screens
 {
     /// <summary>
-    /// Hiệu ứng đang chạy của cửa sổ Nâng cấp và tiếng của nó. Cửa sổ dựng lại cả trang mỗi lần đổi, nên hình vẽ theo tuổi hiệu ứng
+    /// Hiệu ứng đang chạy của cửa sổ Pháp sư, Chế tạo và tiếng của nó. Cửa sổ dựng lại cả trang mỗi lần đổi, nên hình vẽ theo tuổi hiệu ứng
     /// (<see cref="SmithFxView"/>); tiếng phát ở đây, mỗi tiếng một lần.
     /// </summary>
     sealed class SmithFxPlayer
@@ -55,8 +55,9 @@ namespace Games.UI.Screens
     }
 
     /// <summary>
-    /// Hình của hiệu ứng nâng cấp ở ô món (game-server/docs/rules/smith.md#hiệu-ứng-nâng-cấp-app): đập (ô nảy theo nhát búa, tia lửa), thành công
-    /// (tia sáng sau món, vệt lóe, sao toả, số cấp mới), lên mốc (thêm vòng sóng, nhiều sao hơn), thất bại (ô rung, chớp đỏ, chữ rơi).
+    /// Hình của hiệu ứng ở ô món (game-server/docs/rules/smith.md#hiệu-ứng-nâng-cấp-app): đập (ô nảy theo nhát búa, tia lửa), thành công
+    /// (tia sáng sau món, vệt lóe, sao toả), lên mốc (thêm vòng sóng, nhiều sao hơn), thất bại (ô rung, chớp đỏ, chữ rơi), việc luôn thành công
+    /// (như thành công, nhỏ và ngắn hơn).
     /// Mọi thứ tính lại từ tuổi hiệu ứng mỗi khung, nên dựng lại cửa sổ giữa chừng vẫn liền mạch.
     /// </summary>
     sealed class SmithFxView : MonoBehaviour
@@ -71,6 +72,8 @@ namespace Games.UI.Screens
         RectTransform _slot, _pop, _mask, _flash;
         Vector2 _slotBase;
         float _start, _size;
+        int _sparksPerHit;
+        bool _inGrid;
         SmithFxShot _shot;
         Image _rays, _ring, _shine, _flashImage, _impact;
         RectTransform _back;
@@ -81,12 +84,15 @@ namespace Games.UI.Screens
 
         /// <summary>
         /// Gắn hiệu ứng cho ô <paramref name="slot"/> (cỡ <paramref name="size"/>, đơn vị stage) nằm trong <paramref name="stack"/>; bỏ qua khi
-        /// hiệu ứng đã hết.
+        /// hiệu ứng đã hết. <paramref name="inGrid"/>: ô nằm giữa các ô khác (lưới, danh sách): đưa ô lên trên để tia sáng không bị ô bên cạnh che,
+        /// chữ "Thất bại" nằm ngay trên món vì phía trên ô là nhãn hay mép khung.
+        /// <paramref name="strikes"/>: số ô cùng bị đập, chia tia lửa cho các ô.
         /// </summary>
-        public static void Attach(RectTransform stack, RectTransform slot, float size, SmithFxShot shot, float start)
+        public static void Attach(RectTransform stack, RectTransform slot, float size, SmithFxShot shot, float start, bool inGrid = false, int strikes = 1)
         {
             float age = GameClock.UnscaledTime - start;
             if (shot.Kind == SmithFxKind.None || start < 0 || age >= SmithFxTimeline.Length(shot.Kind)) return;
+            if (inGrid) slot.SetAsLastSibling();
             RectTransform back = Centered(UiKit.Node("SmithFxBack", stack), slot, size);
             back.SetSiblingIndex(slot.GetSiblingIndex()); // sau ô: tia sáng nằm dưới món
             RectTransform front = Centered(UiKit.Node("SmithFx", stack), slot, size);
@@ -97,6 +103,8 @@ namespace Games.UI.Screens
             fx._start = start;
             fx._size = size;
             fx._shot = shot;
+            fx._inGrid = inGrid;
+            fx._sparksPerHit = Mathf.Max(HudSmithSpec.Fx.SparksMin, HudSmithSpec.Fx.SparksPerHit / Mathf.Max(1, strikes));
             fx.Build(back, front);
             fx.Update();
         }
@@ -129,11 +137,12 @@ namespace Games.UI.Screens
             {
                 case SmithFxKind.Strike:
                     _impact = Sprite(back, "Impact", HudSmithSpec.Fx.Rays, Color.clear);
-                    for (int i = 0; i < SmithFxSpec.Hits.Count * HudSmithSpec.Fx.SparksPerHit; i++)
+                    for (int i = 0; i < SmithFxSpec.Hits.Count * _sparksPerHit; i++)
                         _sparks.Add(new Piece { Image = Sprite(front, "Spark " + i, HudSmithSpec.Fx.Spark, Color.clear), Index = i });
                     break;
                 case SmithFxKind.Success:
                 case SmithFxKind.TierUp:
+                case SmithFxKind.Done:
                 {
                     bool tier = _shot.Kind == SmithFxKind.TierUp;
                     _rays = Sprite(back, "Rays", HudSmithSpec.Fx.Rays, Color.clear);
@@ -145,7 +154,7 @@ namespace Games.UI.Screens
                     _shine = Sprite(_mask, "Shine", HudSmithSpec.Fx.Shine, Color.clear);
                     _shine.rectTransform.sizeDelta = new Vector2(HudSmithSpec.Fx.ShineW, HudSmithSpec.Fx.ShineH) * S;
                     _shine.rectTransform.localEulerAngles = new Vector3(0, 0, HudSmithSpec.Fx.ShineAngle);
-                    int stars = tier ? HudSmithSpec.Fx.TierStars : HudSmithSpec.Fx.Stars;
+                    int stars = tier ? HudSmithSpec.Fx.TierStars : _shot.Kind == SmithFxKind.Done ? HudSmithSpec.Fx.DoneStars : HudSmithSpec.Fx.Stars;
                     for (int i = 0; i < stars; i++) _stars.Add(new Piece { Image = Sprite(front, "Star " + i, HudSmithSpec.Fx.Star, Color.clear), Index = i });
                     break;
                 }
@@ -169,7 +178,7 @@ namespace Games.UI.Screens
             _pop.sizeDelta = Vector2.zero;
             _popGroup = _pop.gameObject.AddComponent<CanvasGroup>();
             _popGroup.blocksRaycasts = false;
-            // Gốc của chữ là mép dưới, đặt ngay trên ô (PlacePop): chữ không che món.
+            // Gốc của chữ là mép dưới, đặt ngay phía trên ô (PlacePop) để không che món; trong lưới thì giữa ô.
             TextStyle style = TextStyle.Heading(HudSmithSpec.Fx.WordSize, UiColor.Of(color), TextAnchor.MiddleCenter).Graded(UiColor.Of(foot))
                 .Outlined(HudSmithSpec.Fx.WordOutline, UiColor.Of(HudSmithSpec.Fx.Outline));
             const float w = HudSmithSpec.Fx.WordW;
@@ -194,7 +203,8 @@ namespace Games.UI.Screens
             {
                 case SmithFxKind.Strike: Strike(age); break;
                 case SmithFxKind.Success:
-                case SmithFxKind.TierUp: Success(age, length, _shot.Kind == SmithFxKind.TierUp); break;
+                case SmithFxKind.TierUp:
+                case SmithFxKind.Done: Success(age, length); break;
                 case SmithFxKind.Fail: Fail(age, length); break;
             }
         }
@@ -218,7 +228,7 @@ namespace Games.UI.Screens
         }
 
         /// <summary>Mép dưới chữ nổi: ngay trên ô, cộng <paramref name="lift"/> (đơn vị stage, lên trên).</summary>
-        void PlacePop(float lift) => _pop.anchoredPosition = new Vector2(0, _size / 2 + HudSmithSpec.Fx.PopGap + lift) * S;
+        void PlacePop(float lift) => _pop.anchoredPosition = new Vector2(0, (_inGrid ? -HudSmithSpec.Fx.WordH / 2 : _size / 2 + HudSmithSpec.Fx.PopGap) + lift) * S;
 
         void Strike(float age)
         {
@@ -230,7 +240,7 @@ namespace Games.UI.Screens
             _impact.color = new Color(1, 1, 1, bump * HudSmithSpec.Fx.ImpactAlpha);
             foreach (Piece p in _sparks)
             {
-                int hit = p.Index / HudSmithSpec.Fx.SparksPerHit;
+                int hit = p.Index / _sparksPerHit;
                 float t = age - SmithFxSpec.Hits[hit];
                 if (t < 0 || t >= HudSmithSpec.Fx.SparkLife)
                 {
@@ -254,17 +264,18 @@ namespace Games.UI.Screens
             }
         }
 
-        void Success(float age, float length, bool tier)
+        void Success(float age, float length)
         {
+            bool tier = _shot.Kind == SmithFxKind.TierUp, done = _shot.Kind == SmithFxKind.Done;
             PlaceSlot(1 + HudSmithSpec.Fx.SuccessPop * Pulse(age, 0, HudSmithSpec.Fx.SuccessPopSeconds), 0, 0);
             float fadeOut = Mathf.Clamp01((length - age) / HudSmithSpec.Fx.FadeOut);
 
             // Tia sáng: nở ra, xoay chậm, tắt dần cuối hiệu ứng.
             float grow = EaseOutBack(Mathf.Clamp01(age / HudSmithSpec.Fx.RaysGrow));
-            float raySize = _size * (tier ? HudSmithSpec.Fx.TierRaysScale : HudSmithSpec.Fx.RaysScale) * grow;
+            float raySize = _size * (tier ? HudSmithSpec.Fx.TierRaysScale : done ? HudSmithSpec.Fx.DoneRaysScale : HudSmithSpec.Fx.RaysScale) * grow;
             _rays.rectTransform.sizeDelta = new Vector2(raySize, raySize) * S;
             _rays.rectTransform.localEulerAngles = new Vector3(0, 0, -age * HudSmithSpec.Fx.RaysSpin);
-            _rays.color = new Color(1, 1, 1, Mathf.Clamp01(age / HudSmithSpec.Fx.RaysFadeIn) * fadeOut * (tier ? 1 : HudSmithSpec.Fx.RaysAlpha));
+            _rays.color = new Color(1, 1, 1, Mathf.Clamp01(age / HudSmithSpec.Fx.RaysFadeIn) * fadeOut * (tier ? 1 : done ? HudSmithSpec.Fx.DoneRaysAlpha : HudSmithSpec.Fx.RaysAlpha));
 
             // Vòng sóng (lên mốc).
             if (_ring != null)
@@ -282,11 +293,12 @@ namespace Games.UI.Screens
             _shine.color = new Color(1, 1, 1, sweep > 0 && sweep < 1 ? HudSmithSpec.Fx.ShineAlpha : 0);
 
             // Sao vàng toả ra.
-            float radius = _size * (tier ? HudSmithSpec.Fx.TierStarRadius : HudSmithSpec.Fx.StarRadius);
+            float radius = _size * (tier ? HudSmithSpec.Fx.TierStarRadius : done ? HudSmithSpec.Fx.DoneStarRadius : HudSmithSpec.Fx.StarRadius);
+            float starSeconds = done ? HudSmithSpec.Fx.DoneStarSeconds : HudSmithSpec.Fx.StarSeconds;
             foreach (Piece p in _stars)
             {
                 float delay = SmithFxTimeline.Noise(p.Index, 7) * HudSmithSpec.Fx.StarDelay;
-                float t = Mathf.Clamp01((age - delay) / HudSmithSpec.Fx.StarSeconds);
+                float t = Mathf.Clamp01((age - delay) / starSeconds);
                 if (t <= 0 || t >= 1)
                 {
                     p.Image.color = Color.clear;

@@ -58,7 +58,7 @@ namespace Games.UI.Screens
         {
             SmithBench b = _smith;
             const float size = Spec.Upgrade.Slot;
-            GearSlot(area, "Left", Spec.Upgrade.Left.x, size);
+            Image left = GearSlot(area, "Left", Spec.Upgrade.Left.x, size);
             Arrow(area, Spec.Upgrade.Arrow);
             ItemStack right = b.RightItem;
             SmithSlot(area, "Right", right, Spec.Upgrade.Right.x, Spec.Upgrade.Right.y, size, right != null ? () => SmithInfo(right, null) : (Action)null);
@@ -69,6 +69,7 @@ namespace Games.UI.Screens
             // Dọc: lưới hết bề ngang Stack (SmithGrid xếp cột theo bề ngang đó).
             Rect grid = GemUi.Step.Grid;
             SmithGrid(stack, g.Portrait ? new Rect(0, grid.y, g.ContentW, grid.height) : grid, b.GridSize, g);
+            if (b.Main != null) SmithFxView.Attach(area, left.rectTransform, size, _fx.Shot, _fx.Start);
         }
 
         /// <summary>Hàng 6 lỗ của món <paramref name="it"/>: lỗ có đá vẽ đá, lỗ kế tiếp có khung vàng.</summary>
@@ -130,7 +131,7 @@ namespace Games.UI.Screens
             TopSlot(area, "Gem", b.Target?.Item, Spec.Upgrade.Left.x, Spec.Upgrade.Left.y, size, SmithSpec.Picker.GemLabel,
                 b.Target != null ? () => SmithPlacedInfo(b.Target) : (Action)(() => OpenPicker(b.Main == null ? SmithPick.Gear : SmithPick.Other)));
             Arrow(area, Spec.Upgrade.Arrow);
-            GearSlot(area, "Gear", Spec.Upgrade.Right.x, size);
+            Image slot = GearSlot(area, "Gear", Spec.Upgrade.Right.x, size);
             Image panel = Panel(area, "Sockets", GemUi.Inlay.Sockets);
             ItemStack gear = b.Main?.Item;
             if (gear == null)
@@ -139,7 +140,15 @@ namespace Games.UI.Screens
                 return;
             }
             int next = b.Target != null ? GemSpec.FirstFreeHole(gear) : -1;
-            for (int i = 0; i < GemSpec.MaxHoles; i++) InlaySocket(panel.transform, gear, i, i == next, SocketInfo);
+            Image filled = null;
+            for (int i = 0; i < GemSpec.MaxHoles; i++)
+            {
+                Image socket = InlaySocket(panel.transform, gear, i, i == next, SocketInfo);
+                if (i == _fxHole) filled = socket;
+            }
+            // Loé sáng ở lỗ vừa nhận đá; không biết lỗ nào (hay việc hỏng) thì ở ô trang bị.
+            if (filled != null) SmithFxView.Attach(panel.rectTransform, filled.rectTransform, GemUi.Inlay.Cell, _fx.Shot, _fx.Start, inGrid: true);
+            else SmithFxView.Attach(area, slot.rectTransform, size, _fx.Shot, _fx.Start);
         }
 
         /// <summary>
@@ -155,7 +164,8 @@ namespace Games.UI.Screens
             SmithPlaced got = b.Grid.Find(x => x.Role == SmithRole.Received);
             GemSocket chosen = b.ChosenGem;
             ItemStack right = got?.Item ?? (chosen.Filled ? GemIcon(chosen, true) : null);
-            SmithSlot(area, "Gem", right, Spec.Upgrade.Right.x, Spec.Upgrade.Right.y, size, right != null ? () => SmithInfo(right, null) : (Action)null);
+            Image gem = SmithSlot(area, "Gem", right, Spec.Upgrade.Right.x, Spec.Upgrade.Right.y, size, right != null ? () => SmithInfo(right, null) : (Action)null);
+            SmithFxView.Attach(area, gem.rectTransform, size, _fx.Shot, _fx.Start);
             Image panel = Panel(area, "Sockets", GemUi.Inlay.Sockets);
             ItemStack gear = b.Main?.Item;
             if (gear == null)
@@ -173,10 +183,10 @@ namespace Games.UI.Screens
             UiKit.Txt(panel, "NoGear", text, TextStyle.Body(GemUi.Craft.HintSize, Muted, TextAnchor.MiddleCenter).Wrapped(), 0, 0, size.x, size.y).raycastTarget = false;
 
         /// <summary>Ô trang bị (<see cref="SmithBench.Main"/>) ở <paramref name="x"/>: trống thì "+" và chữ "Chọn đồ", chạm mở bảng trang bị.</summary>
-        void GearSlot(RectTransform area, string name, float x, float size)
+        Image GearSlot(RectTransform area, string name, float x, float size)
         {
             SmithBench b = _smith;
-            TopSlot(area, name, b.Main?.Item, x, Spec.Upgrade.Left.y, size, SmithSpec.Picker.GearLabel,
+            return TopSlot(area, name, b.Main?.Item, x, Spec.Upgrade.Left.y, size, SmithSpec.Picker.GearLabel,
                 b.Main != null ? () => SmithPlacedInfo(b.Main) : (Action)(() => OpenPicker(SmithPick.Gear)));
         }
 
@@ -184,12 +194,13 @@ namespace Games.UI.Screens
         void ChooseHole(int hole)
         {
             if (_smith == null || !_smith.ChooseHole(hole)) return;
+            DropResultFx();
             SmithAsk();
             DrawSmith();
         }
 
         /// <summary>Một lỗ của bảng Khảm / Gỡ; chạm viên đã khảm gọi <paramref name="tap"/> với số lỗ.</summary>
-        void InlaySocket(Transform panel, ItemStack gear, int hole, bool focus, Action<int> tap)
+        Image InlaySocket(Transform panel, ItemStack gear, int hole, bool focus, Action<int> tap)
         {
             const float cell = GemUi.Inlay.Cell, colW = GemUi.Inlay.ColW;
             float left = (GemUi.Inlay.Sockets.width - GemUi.Inlay.Columns * colW) / 2;
@@ -213,6 +224,7 @@ namespace Games.UI.Screens
             if (gem.Filled)
                 UiKit.Txt(panel, "Level " + hole, SmithSpec.Gem.Level(gem.Level), TextStyle.Body(GemUi.Inlay.LevelSize, StatInk, TextAnchor.MiddleCenter), cx,
                     ty + GemUi.Inlay.NameH, colW, GemUi.Inlay.NameH).raycastTarget = false;
+            return slot;
         }
 
         /// <summary>Khảm: chạm viên đã khảm hiện bảng chi tiết viên đá (không nút: gỡ ở cửa sổ Gỡ bảo thạch).</summary>
@@ -257,6 +269,7 @@ namespace Games.UI.Screens
                 UiKit.Txt(result.transform, "Question", "?", TextStyle.Heading(GemUi.Craft.QuestionSize, Muted, TextAnchor.MiddleCenter), 0, 0, slot, slot).raycastTarget = false;
             UiKit.Txt(p, "ResultName", SmithSpec.Gem.Level(b.CraftLevel), TextStyle.Body(GemUi.Craft.NameSize, StatInk, TextAnchor.MiddleCenter),
                 GemUi.Craft.ResultX - slot / 2, GemUi.Craft.NameTop, slot * 2, GemUi.Craft.NameH).raycastTarget = false;
+            SmithFxView.Attach((RectTransform)p, result.rectTransform, slot, _fx.Shot, _fx.Start, inGrid: true);
 
             float w = GemUi.Craft.Panel.width, rowH = GemUi.Craft.RowH, x = GemUi.Craft.LabelX + GemUi.Craft.LabelW;
             UiKit.Txt(p, "LevelLabel", SmithSpec.Gem.CraftLevel, TextStyle.Body(GemUi.Craft.LabelSize, Ink, TextAnchor.MiddleLeft), GemUi.Craft.LabelX,
@@ -312,12 +325,14 @@ namespace Games.UI.Screens
 
         void CraftLevel(int level)
         {
+            DropResultFx();
             if (_smith.SetCraftLevel(level)) SmithAsk();
             DrawSmith();
         }
 
         void CraftLocked(bool locked)
         {
+            DropResultFx();
             if (_smith.SetCraftLocked(locked)) SmithAsk();
             DrawSmith();
         }
@@ -337,11 +352,13 @@ namespace Games.UI.Screens
                 Image cell = SmithSlot(p, "Cell " + i, placed?.Item, GemUi.Fuse.Left + GemUi.Fuse.SlotStep * i, GemUi.Fuse.Top, slot,
                     placed != null ? () => SmithPlacedInfo(placed) : plus ? () => OpenPicker(SmithPick.Any) : (Action)null);
                 if (plus) PickerPlus(cell.transform, slot);
+                if (placed != null && Striking) SmithFxView.Attach((RectTransform)p, cell.rectTransform, slot, _fx.Shot, _fx.Start, strikes: stones.Count);
             }
             Arrow((RectTransform)p, new Rect(GemUi.Fuse.ArrowX, GemUi.Fuse.Top + GemUi.Fuse.ArrowDy, Spec.Upgrade.Arrow.width, Spec.Upgrade.Arrow.height));
             SmithPlaced got = b.Grid.Find(x => x.Role == SmithRole.Received);
             ItemStack result = got?.Item ?? b.FuseResult;
-            SmithSlot(p, "Result", result, GemUi.Fuse.ResultX, GemUi.Fuse.Top, slot, result != null ? () => SmithInfo(result, null) : (Action)null);
+            Image made = SmithSlot(p, "Result", result, GemUi.Fuse.ResultX, GemUi.Fuse.Top, slot, result != null ? () => SmithInfo(result, null) : (Action)null);
+            if (!Striking) SmithFxView.Attach((RectTransform)p, made.rectTransform, slot, _fx.Shot, _fx.Start);
             UiKit.Txt(p, "Hint", SmithSpec.Gem.FuseHint, TextStyle.Body(GemUi.Fuse.HintSize, Muted, TextAnchor.UpperCenter).Wrapped(), 0, GemUi.Fuse.HintTop,
                 GemUi.Fuse.Panel.width, GemUi.Fuse.HintH).raycastTarget = false;
         }

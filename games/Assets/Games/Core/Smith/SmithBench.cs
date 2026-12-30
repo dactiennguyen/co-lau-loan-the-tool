@@ -733,6 +733,29 @@ namespace Games.Core.Smith
             return c;
         }
 
+        /// <summary>
+        /// Ô lưới của món sau việc, để vẽ hiệu ứng kết quả: trang bị / thú vừa nhận (server trả cả chồng vật phẩm còn dư, xếp theo ô túi), món
+        /// khác vừa nhận, trang bị / thú còn để lại (Tẩy, Khai Linh), không có nữa thì ô đầu.
+        /// </summary>
+        public int ResultCell
+        {
+            get
+            {
+                bool Main(SmithPlaced p) => IsEquipment(p.Item) || IsPet(p.Item.ItemId);
+                int i = Grid.FindIndex(p => p.Role == SmithRole.Received && Main(p));
+                if (i < 0) i = Grid.FindIndex(p => p.Role == SmithRole.Received);
+                if (i < 0) i = Grid.FindIndex(Main);
+                return System.Math.Max(0, i);
+            }
+        }
+
+        /// <summary>
+        /// Món vừa ghép ra trong kết quả <paramref name="r"/> của các món đang đặt (gọi trước <see cref="Result"/>): server trả mọi ô túi đã đổi,
+        /// kể cả chồng nguyên liệu còn dư, nên bỏ qua món cùng mã cùng cấp với món đã đặt. Null khi không có.
+        /// </summary>
+        public ItemRow? MadeRow(SmithResult r) =>
+            r.Items.Find(row => !Grid.Exists(p => p.Role != SmithRole.Received && p.Item.ItemId == (int)row.ItemId && p.Item.Plus == row.Plus));
+
         /// <summary>Dung hợp: viên sẽ ra (cùng loại, cấp trên) khi lưới có đá; null khi trống.</summary>
         public ItemStack? FuseResult
         {

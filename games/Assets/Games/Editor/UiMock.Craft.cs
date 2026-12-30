@@ -17,6 +17,8 @@ namespace Games.EditorTools
 
         static async Task<bool> CraftAt(GameApp app, LocalAuthService auth, string name)
         {
+            var fxAt = new FxShotAt(name);
+            name = fxAt.Scene;
             Games.Dev.MockWorld.Enabled = true;
             await MockAt(app, auth, "mock-world");
             if (app.Character != null) app.Character.level = 31; // O1: Ttuananh cấp 31
@@ -59,6 +61,7 @@ namespace Games.EditorTools
                     break;
                 default:
                     hud.OpenCraft(CraftKind.Gear, new[] { Recipe(10) }); // Nhẫn Bậc I
+                    fxAt.Prepare(craftWindow, "_craftService");
                     if (name != "craft-gear")
                     {
                         Put(ore);
@@ -68,10 +71,11 @@ namespace Games.EditorTools
                     if (name == "craft-bag") Call(craftWindow, "OpenPicker");
                     break;
             }
+            fxAt.Finish(craftWindow, "CraftBegin");
             await Task.Delay(200);
             return true;
         }
 
-        static bool IsCraftScreen(string name) => CraftScreens.Contains(name);
+        static bool IsCraftScreen(string name) => CraftScreens.Contains(new FxShotAt(name).Scene);
     }
 }

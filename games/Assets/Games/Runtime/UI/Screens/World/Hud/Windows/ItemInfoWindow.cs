@@ -22,6 +22,12 @@ namespace Games.UI.Screens
         /// <summary>Tên bảng chi tiết món trong cửa sổ đang mở (<see cref="HudWindows.DetailShell"/>).</summary>
         internal const string PopupName = "ItemInfo";
 
+        /// <summary>
+        /// Hiệu ứng ở ảnh món của bảng (món vừa chế, <see cref="CraftWindow"/>): chỉ vẽ khi bảng mở đúng món đó, vẽ tiếp khi bảng dựng lại lúc
+        /// server trả GearBonus. Hết giờ thì tự thôi.
+        /// </summary>
+        internal (ItemStack item, SmithFxShot shot, float start) Fx;
+
         /// <summary>Ô của bảng đang mở còn giữ món có hạn đang đếm; bảng không gắn với ô nào của mình thì luôn đúng.</summary>
         internal static bool StillCounting(ItemState items, int wornKind, int bagSlot, StashState stash = null, int stashSlot = -1)
         {
@@ -50,7 +56,8 @@ namespace Games.UI.Screens
             float width = iw - InfoSpec.Inset;
 
             UiKit.Img(b, "IconFrame", InfoSpec.IconFrame, (iw - InfoSpec.IconSize) / 2, InfoSpec.IconTop, InfoSpec.IconSize, InfoSpec.IconSize);
-            ItemSlot(b, "Icon", it, (iw - InfoSpec.IconSize) / 2, InfoSpec.IconTop, InfoSpec.IconSize, null);
+            Image icon = ItemSlot(b, "Icon", it, (iw - InfoSpec.IconSize) / 2, InfoSpec.IconTop, InfoSpec.IconSize, null);
+            if (ReferenceEquals(Fx.item, it)) SmithFxView.Attach(b, icon.rectTransform, InfoSpec.IconSize, Fx.shot, Fx.start);
             float nx = left;
             int element = ItemSlotRules.Element(it.Element, d.elementBits);
             if (element >= 1)

@@ -33,6 +33,9 @@ namespace Games.UI.Screens
         RectTransform _craftRoot;
         UiLoading _craftBusy;
 
+        /// <summary>Hiệu ứng chế hỏng ở ô nguyên liệu đầu; chế được thì loé sáng ở bảng món vừa chế (<see cref="ShowMade"/>).</summary>
+        readonly SmithFxPlayer _fx = new SmithFxPlayer();
+
         public CraftWindow(HudWindows host) : base(host) { }
 
         /// <summary>Cửa sổ Chế tạo đang mở (mock, test).</summary>
@@ -44,6 +47,7 @@ namespace Games.UI.Screens
             RectTransform block = Begin(CraftName, false); // Begin đóng cửa sổ đang mở: OnHide của Chế tạo cũ đã gỡ nghe
             _craft = bench;
             _craftService = service;
+            _fx.Clear();
             if (service != null)
             {
                 service.Crafted += OnCraftResult;
@@ -80,7 +84,27 @@ namespace Games.UI.Screens
             var buttons = new List<(string, Action)>();
             if (_craft.StartCheck() == CraftError.None) buttons.Add((CraftSpec.Again, () => { ClosePopup(); CraftBegin(); }));
             buttons.Add((CraftSpec.CloseMade, ClosePopup));
-            Host.ItemInfo(CraftBagItem(slot), -1, slot, buttons);
+            ItemStack made = CraftBagItem(slot);
+            PlayFx(true);
+            Host.ItemInfoWindow.Fx = (made, _fx.Shot, _fx.Start);
+            Host.ItemInfo(made, -1, slot, buttons);
+        }
+
+        /// <summary>Hiệu ứng của lần chế vừa xong và tiếng của nó (một tiếng, phát ngay).</summary>
+        void PlayFx(bool success)
+        {
+            _fx.Play(new SmithFxShot(success ? SmithFxKind.Done : SmithFxKind.Fail), GameClock.UnscaledTime);
+            _fx.Tick(GameClock.UnscaledTime, sound => MapSounds.Play(SmithFxPlayer.SoundKey(sound)));
+        }
+
+        /// <summary>Cho ảnh mock: hiệu ứng vừa phát ở tuổi <paramref name="age"/> giây.</summary>
+        internal void AgeFx(float age)
+        {
+            _fx.Play(_fx.Shot, GameClock.UnscaledTime - age);
+            ItemStack made = _fx.Shot.Kind == SmithFxKind.Done ? Host.ItemInfoWindow.Fx.item : null;
+            Host.ItemInfoWindow.Fx = (made, _fx.Shot, _fx.Start);
+            DrawCraft();
+            if (made != null) Host.ItemInfo(made, -1, Hud.State.Items.Bag.IndexOf(made), new List<(string, Action)> { (CraftSpec.CloseMade, () => { }) });
         }
 
         /// <summary>Đóng (nút, chạm ngoài, mở cửa sổ khác) hay HUD bị huỷ: gỡ nghe dịch vụ, đóng hộp chờ.</summary>
@@ -177,6 +201,7 @@ namespace Games.UI.Screens
             Image panel = Panel(stack, "Grid", r);
             float left = g.Portrait ? SmithPortrait.CellLeft(n, g.ContentW) : HudCraftSpec.Cells.Left(n);
             int cols = g.Portrait ? SmithPortrait.Columns(g.ContentW) : HudCraftSpec.Cells.Columns;
+            Image first = null;
             for (int i = 0; i < n; i++)
             {
                 float x = left + HudCraftSpec.Cells.Step * (i % cols);
@@ -187,7 +212,10 @@ namespace Games.UI.Screens
                 Image cell = SmithSlot(panel.transform, "Cell " + i, it, x, y, HudCraftSpec.Cells.Size,
                     it != null ? () => CraftPlacedInfo(p) : plus ? OpenPicker : (Action)null);
                 if (plus) PickerPlus(cell.transform, HudCraftSpec.Cells.Size);
+                if (i == 0) first = cell;
             }
+            if (first != null && _fx.Shot.Kind == SmithFxKind.Fail)
+                SmithFxView.Attach(panel.rectTransform, first.rectTransform, HudCraftSpec.Cells.Size, _fx.Shot, _fx.Start, inGrid: true);
             Fieldset(panel, r.size, SmithSpec.Picker.MaterialLabel);
         }
 
@@ -236,6 +264,7 @@ namespace Games.UI.Screens
         {
             if (_craft == null) return;
             if (!ReferenceEquals(CraftBagItem(slot), raw)) { HudToast(CraftErrorText.Of(CraftError.ItemChanged)); return; }
+            _fx.Clear();
             CraftRefusal refusal = _craft.Put(slot, raw, CraftBagItem, CraftHave, Hud.State.Money.Xu);
             if (refusal.Error != CraftError.None) HudToast(CraftErrorText.Of(refusal, _craft.Text));
             DrawCraft();
@@ -243,6 +272,7 @@ namespace Games.UI.Screens
 
         void CraftTakeOut(CraftPlaced p)
         {
+            _fx.Clear();
             _craft.TakeOut(p, CraftBagItem, CraftHave, Hud.State.Money.Xu);
             DrawCraft();
         }
@@ -291,6 +321,7 @@ namespace Games.UI.Screens
             if (_craft == null) return;
             CraftIdle();
             _craft.Result(r);
+            if (r != null && r.Successes == 0) PlayFx(false);
             Hud.Refresh(); // Offline: tiền trên HUD (Online: gói nhân vật của server)
             Refresh();
         }
