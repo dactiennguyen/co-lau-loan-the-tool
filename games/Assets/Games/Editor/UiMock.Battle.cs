@@ -24,6 +24,7 @@ namespace Games.EditorTools
             "battle-pvp:0", "battle-pvp-costume:0", "battle-pvp-attack:14", "battle-wing-attack:14", "battle-wing-hurt:12", "battle-wing-cast:6",
             "battle-surrender", "battle-surrender:1", "battle-surrender:2", "battle-hpbonus:0", "battle-hpbonus:1", "battle-hpbonus:4",
             "battle-power-full:0", "battle-power-full:1", "battle-mana-full", "battle-mana-cue:2", "battle-mana-cue:15", "battle-watch",
+            "battle-trial:0", "battle-trial:1", "battle-trial:2", "battle-trial:3", "battle-trial:4",
             "battle-revive:2", "battle-revive:12", "battle-revive-me:2", "battle-revive-me:12",
         };
 
@@ -82,6 +83,11 @@ namespace Games.EditorTools
             if (parts[0] == "battle-resize") stageWidth = (int)Games.UI.Specs.HudStageSpec.Width;
             bool watch = parts[0] == "battle-watch";
             Games.Dev.MockPlayers.Costumes = parts[0] == "battle-pvp-costume";
+            if (parts[0] == "battle-trial")
+            {
+                MockTrialBattle(app, stageWidth, arg);
+                return true;
+            }
             s = BattlePoses.Open(app, seed, stageWidth, null, parts[0] == "battle" && arg > 0 ? arg : BattleLayoutSpec.BoardScaleDefault,
                 parts[0].StartsWith("battle-pvp") || watch ? BattlePoses.Rival() : null, watch ? BattlePoses.Rival(1) : null,
                 parts[0] == "battle-map" ? arg : 0);

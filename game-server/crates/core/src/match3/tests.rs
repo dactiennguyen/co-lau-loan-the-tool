@@ -227,6 +227,7 @@ fn replaying_with_the_drawn_pieces_gives_the_same_board() {
     server.swap(&m);
     let mut refill = RandomRefill {
         rng: &mut rng,
+        fire: FIRE_SHARE_OF_SWORDS,
         drawn: Vec::new(),
     };
     let o1 = settle(&mut server, Some(&mut refill));

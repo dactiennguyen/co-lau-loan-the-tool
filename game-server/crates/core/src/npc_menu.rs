@@ -112,6 +112,8 @@ pub enum Action {
     WarLeave,
     /// "Kho đồ" (game gốc 1.2.1): client mở cửa sổ Kho đồ (docs/rules/stash.md).
     Stash,
+    /// Dòng `label` của `[trials] npc`: client mở cửa sổ Thập Nhị Ải. Nhận cả khi tắt: server báo "chưa mở" bằng lời riêng.
+    Trials,
     /// Dòng "Đóng" của NPC nào cũng vậy: đóng hộp thoại (game gốc DT1: các hộp có dòng Đóng).
     Close,
 }
@@ -412,6 +414,9 @@ pub fn action(cat: &Catalog, npc_id: u32, label: &str) -> Option<Action> {
     }
     if t.leave_npc == npc_id && label == t.leave_label {
         return Some(Action::WarLeave);
+    }
+    if cat.trials.npc != 0 && cat.trials.npc == npc_id && label == cat.trials.label {
+        return Some(Action::Trials);
     }
     if label == CLOSE_LABEL {
         return Some(Action::Close);

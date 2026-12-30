@@ -157,6 +157,9 @@ pub struct Catalog {
     /// Ủng hộ trên trang web: ngân hàng, mẫu nội dung, tỉ lệ Kim (docs/rules/donate.md#cấu-hình).
     #[serde(default)]
     pub donate: crate::donate::DonateRules,
+    /// Thập Nhị Ải: ải, tuyệt chiêu, thẻ Quân Lệnh (docs/remake/thap-nhi-ai-plan.md).
+    #[serde(default)]
+    pub trials: crate::trials::TrialRules,
 }
 
 pub const BUILTIN: &str = include_str!("../../../../data/world.toml");
@@ -396,6 +399,7 @@ impl Catalog {
         crate::market::problems(self, &mut out);
         crate::alerts::problems(self, &mut out);
         crate::donate::problems(self, &mut out);
+        crate::trials::problems(self, &mut out);
         out
     }
 }

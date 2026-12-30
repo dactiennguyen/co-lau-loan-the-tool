@@ -484,6 +484,7 @@ async fn start<W: AsyncWrite + Unpin>(
         shown: 0,
         floor: 0,
         raid: raid.map(Box::new),
+        trial: None,
     });
     if let Some(j) = boss {
         conn.boss = super::boss::link(shared, spawn_id, j.session);
@@ -520,6 +521,7 @@ pub(crate) async fn player_move<W: AsyncWrite + Unpin>(
             boss_hit(shared, id, f, before);
             f.shown(shown::PLAYER_MOVE);
             let seq = next_seq(f);
+            super::trials::charge(w, &mut f.battle).await?;
             send(w, s2c::BATTLE_TURN, &turn_body(&t, &f.battle, seq)).await?;
             // Nước đã có kết quả: việc sau đó (lượt quái, hết trận) không còn là lời từ chối của nước này.
             conn.request = None;
@@ -538,7 +540,8 @@ pub(crate) async fn next<W: AsyncWrite + Unpin>(
     let Some(f) = conn.fight.as_mut() else {
         return Ok(());
     };
-    let Some(mob) = cat.mob(f.battle.mob_id) else {
+    let trial = f.trial.clone();
+    let Some(mob) = trial.as_deref().or_else(|| cat.mob(f.battle.mob_id)) else {
         f.battle.flee();
         return finish(w, shared, conn, peer).await;
     };
@@ -563,12 +566,17 @@ pub(crate) async fn next<W: AsyncWrite + Unpin>(
         match a {
             MobAction::Move(t) => {
                 let seq = next_seq(f);
+                super::trials::charge(w, &mut f.battle).await?;
                 send(w, s2c::BATTLE_TURN, &turn_body(&t, &f.battle, seq)).await?
             }
             MobAction::Cast(k, c) => {
-                let name = cat.skill(k.id).map_or("", |d| d.name.as_str());
-                let level = cat.battle.mob_skill_level;
                 let seq = next_seq(f);
+                super::trials::charge(w, &mut f.battle).await?;
+                let blow = f.battle.trial.as_ref().map(|t| t.blow.name.as_str());
+                let name = blow
+                    .or_else(|| cat.skill(k.id).map(|d| d.name.as_str()))
+                    .unwrap_or("");
+                let level = cat.battle.mob_skill_level;
                 let body = cast_body(Side::Mob, &k, name, level, &c, &f.battle, seq);
                 send(w, s2c::BATTLE_CAST, &body).await?
             }
@@ -613,6 +621,7 @@ pub(crate) async fn turn_timeout<W: AsyncWrite + Unpin>(
     f.deadline = None;
     let side = f.battle.skip();
     let seq = next_seq(f);
+    super::trials::charge(w, &mut f.battle).await?;
     send(w, s2c::BATTLE_SKIP, &skip_body(side, seq)).await?;
     next(w, shared, conn, peer).await
 }
@@ -670,6 +679,9 @@ pub(crate) async fn use_item<W: AsyncWrite + Unpin>(
     }
     if f.battle.turn != Side::Player || f.battle.result.is_some() {
         return refuse_with(w, conn, &BattleError::NotYourTurn).await;
+    }
+    if f.trial.is_some() {
+        return refuse_with(w, conn, &game_core::trials::TrialError::NoPotions).await;
     }
     let me = f.battle.player;
     let mut used = None;
@@ -783,6 +795,7 @@ pub(crate) async fn cast<W: AsyncWrite + Unpin>(
             }
             boss_hit(shared, id, f, before);
             let seq = next_seq(f);
+            super::trials::charge(w, &mut f.battle).await?;
             let body = cast_body(Side::Player, &skill, &k.name, learned, &c, &f.battle, seq);
             send(w, s2c::BATTLE_CAST, &body).await?;
             conn.request = None;
@@ -811,6 +824,9 @@ pub(crate) async fn finish<W: AsyncWrite + Unpin>(
     conn: &mut Conn,
     peer: SocketAddr,
 ) -> SessionResult {
+    if conn.fight.as_ref().is_some_and(|f| f.trial.is_some()) {
+        return super::trials::finish(w, shared, conn, peer).await;
+    }
     let Some(Fight {
         mut battle,
         boss,
@@ -1002,6 +1018,12 @@ pub(crate) async fn finish<W: AsyncWrite + Unpin>(
 
 /// Tính là bỏ chạy, thả quái, lưu HP và vị trí; không gửi gói.
 pub(crate) async fn abandon(shared: &Shared, conn: &mut Conn, peer: SocketAddr) {
+    // Trận ải không đụng máu, độ bền, EXP ngoài bản đồ; rớt mạng là hết lượt leo.
+    conn.trial = None;
+    if conn.fight.as_ref().is_some_and(|f| f.trial.is_some()) {
+        conn.fight = None;
+        return;
+    }
     // Boss: sát thương đã trừ vào máu chung từng nước; quà vẫn đi bằng thư (`tasks::boss::pay`).
     conn.boss = None;
     // Boss bản đồ: nước kết liễu đã làm con boss biến mất; rớt mạng trước khi kịp gửi kết quả thì vẫn ghi thưởng cho

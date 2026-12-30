@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Games.Core.Battle.Rules;
 using Games.Core.Match3;
 using Games.Core.Net;
+using Games.Core.Trials;
 
 namespace Games.Core.Battle.Net
 {
@@ -42,6 +43,8 @@ namespace Games.Core.Battle.Net
         public short[] Board = new short[0];
         // docs/app/battle-screen.md#hết-giờ-lượt
         public int Kind;
+        /// <summary>Gói TrialCharge ngay trước (trận Thập Nhị Ải); null: trận thường.</summary>
+        public TrialCharge? Trial;
     }
 
     /// <summary>Phần chung của BattleTurn (18) và BattleCast (25): kết quả một lượt của một bên.</summary>
@@ -69,6 +72,10 @@ namespace Games.Core.Battle.Net
         public uint Crc;
         /// <summary>Số thứ tự gói trận (docs/app/battle-screen.md#số-thứ-tự-gói-trận): nước, kỹ năng, bình kế tiếp gửi lại số này.</summary>
         public uint Seq;
+        /// <summary>Gói TrialCharge ngay trước (trận Thập Nhị Ải); null: trận thường.</summary>
+        public TrialCharge? Trial;
+        /// <summary><see cref="MoveResult.Unusual"/>.</summary>
+        public bool Unusual;
     }
 
     /// <summary>BattleTurn (S2C 18): một nước đổi chỗ.</summary>

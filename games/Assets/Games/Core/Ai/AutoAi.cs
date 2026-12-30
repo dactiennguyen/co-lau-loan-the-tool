@@ -4,6 +4,7 @@ using Games.Core.Battle.Rules;
 using Games.Core.Common;
 using Games.Core.Match3;
 using Games.Core.Skills;
+using Games.Core.Trials;
 
 namespace Games.Core.Ai
 {
@@ -38,6 +39,8 @@ namespace Games.Core.Ai
         public YinYangFirst YinYang;
         /// <summary>Farm nhanh: máu nguy vẫn giữ thứ tự ăn kiếm trước, không chuyển sang hồi máu.</summary>
         public bool Race;
+        /// <summary>Trận Thập Nhị Ải: tuyệt chiêu lúc này (<see cref="TrialPlan"/>); null: trận thường.</summary>
+        public TrialCharge? Trial;
 
         /// <summary>Đi xong nước này, dù ăn gì, vẫn tới lượt mình.</summary>
         public bool Keeps => Timed || BonusLeft > 0;
@@ -67,8 +70,9 @@ namespace Games.Core.Ai
     // docs/app/auto-fight-levels.md#hàng-4-và-kiếm-lửa
     /// <summary>Nước đổi chỗ được ăn trước vì sao, lớn hơn thì trước: hạ được quái, được thêm lượt (hàng 4 trở lên, chữ L/T), nổ kiếm lửa
     /// (trận tính giờ: cả hàng 4 kiếm, vì ở đó hàng 4 không cho thêm lượt), hàng 4 âm dương của trận tính giờ, ăn kiếm, ăn âm dương trước khi bơm (<see cref="YinYangFirst.Any"/>). Từ <see cref="Sword"/> xuống chỉ hơn các
-    /// nước đổi chỗ khác và bình đang bơm, không đi trước chưởng.</summary>
-    public enum EatRank { None = 0, Mana = 1, Sword = 2, FourMana = 3, FireSword = 4, ExtraTurn = 5, Kill = 6 }
+    /// nước đổi chỗ khác và bình đang bơm, không đi trước chưởng. <see cref="Break"/>: trận Thập Nhị Ải, nước làm xong Phản (được gấp đôi rồi mới dùng
+    /// lượt thêm); ở trận đó các nước còn lại chỉ xét theo điểm.</summary>
+    public enum EatRank { None = 0, Mana = 1, Sword = 2, FourMana = 3, FireSword = 4, ExtraTurn = 5, Break = 6, Kill = 7 }
 
     public sealed class AiPick
     {
@@ -215,6 +219,7 @@ namespace Games.Core.Ai
                 if (x.Id == before.Id) { found = x; break; }
             if (found == null) return;
             UnitChange u = found.Value;
+            if (r.Unusual && r.Skill > 0) return;
             if (r.Skill > 0)
             {
                 if (u.Damage >= 0) Learn(side, KSkill, u.Damage, 1);
@@ -233,7 +238,7 @@ namespace Games.Core.Ai
             }
             if (o == null) return;
             int swords = o.Count(Piece.Sword), hearts = o.Count(Piece.Heart), yins = o.Count(Piece.YinYang), peaches = o.Count(Piece.Peach);
-            if (swords > 0 && u.Damage >= 0 && !before.PowerFull) Learn(side, KSword, u.Damage, swords);
+            if (swords > 0 && u.Damage >= 0 && !before.PowerFull && !r.Unusual) Learn(side, KSword, u.Damage, swords);
             if (hearts > 0 && u.Hp != UnitChange.Same && before.Hp > 0 && u.Hp >= before.Hp && (before.HpMax <= 0 || u.Hp < before.HpMax))
                 Learn(side, KHeart, u.Hp - before.Hp, hearts);
             if (yins > 0 && u.Mana != UnitChange.Same && u.Mana >= before.Mana && (before.ManaMax <= 0 || u.Mana < before.ManaMax))
@@ -282,7 +287,10 @@ namespace Games.Core.Ai
         public AutoChoice Decide(Board board, BattleStart start, AutoPlayConfig cfg, bool rejected, int bonusLeft = 0)
         {
             Fighter me = start.Player, mob = start.Opponent;
-            AiStrategy s = AiStrategy.For(start.Kind == BattleFlowSpec.TimedKind, bonusLeft);
+            TrialCharge? trial = start.Trial;
+            // Sứ quân sắp mất lượt: đi xong vẫn tới lượt mình, như còn một lượt thêm.
+            AiStrategy s = AiStrategy.For(start.Kind == BattleFlowSpec.TimedKind, bonusLeft + (trial != null && trial.Stunned ? 1 : 0));
+            s.Trial = trial;
             _timed = s.Timed;
             if (rejected && _lastSkill >= 0) _refused.Add(_lastSkill);
             _lastSkill = -1;
@@ -294,6 +302,7 @@ namespace Games.Core.Ai
             List<SkillEffect> learnt = Usable(AutoActions.Learnt(Tree, me, _refused), cfg.Skills, me, Tree);
             AiSide mine = Side(me, 0, -1), theirs = Side(mob, 1, MobSkill(mob));
             if (s.Timed) theirs.Blow = Value(1, KBlow);
+            mine.Sword *= TrialPlan.Factor(trial);
             bool bottle = s.Timed && cfg.MpPotion, fast = bottle && cfg.FastFarm, safe = s.Timed && Safe(mine, theirs);
             // docs/app/auto-fight-levels.md#máu-ở-trận-tính-giờ: chưa thể chết ở đòn kế thì máu không đáng một lượt nào, kể cả lượt uống bình.
             if (safe) mine.Heart = 0;
@@ -305,6 +314,7 @@ namespace Games.Core.Ai
             if (strikes && bottle) kept.RemoveAll(e => e.Kind == SkillKind.Fire);
             (mine.SkillDamage, mine.SkillCost) = AutoActions.SkillWorth(mine.Sword, kept);
             List<SkillEffect> skills = rejected ? new List<SkillEffect>() : learnt.FindAll(e => kept.Contains(e) || Finishes(e, mine, theirs));
+            if (TrialPlan.SavesSkill(mine, trial)) skills.RemoveAll(e => e.Kind == SkillKind.Damage && !Finishes(e, mine, theirs));
             bool wants = WantsMana(kept, me, s.Timed), pump = cfg.MpPotion && CanPump(start, cfg, plan) && wants;
             s.Race = fast;
             if (pump && s.Timed) s.YinYang = fast ? YinYangFirst.None : YinYangFirst.Any;
@@ -592,7 +602,9 @@ namespace Games.Core.Ai
         {
             if (p.Score >= AutoAiSpec.Actions.SureKill) return EatRank.Kill;
             Outcome o = p.Outcome!;
+            if (TrialPlan.Breaks(o, s.Trial)) return EatRank.Break;
             if (o.ExtraTurn && !s.Timed) return EatRank.ExtraTurn;
+            if (s.Trial != null) return EatRank.None;
             if (danger || p.Score <= -AutoAiSpec.DeadlyReply) return EatRank.None;
             int swords = o.Count(Piece.Sword);
             if (s.Timed && p.FourSwords || Explodes(o) && swords >= plainSwords) return EatRank.FireSword;
@@ -628,6 +640,7 @@ namespace Games.Core.Ai
                 double score = MoveValue(o, me, mob, own);
                 if (score < AutoAiSpec.Kill)
                 {
+                    score += TrialPlan.Worth(o, me, s.Trial);
                     AiSide meAfter = After(me, o), mobAfter = mob;
                     mobAfter.Hp = mob.Hp - SwordDamage(o, me);
                     score += Rest(t, o.ExtraTurns, meAfter, mobAfter, s, own);

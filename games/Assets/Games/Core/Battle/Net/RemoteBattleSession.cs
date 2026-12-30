@@ -6,6 +6,7 @@ using Games.Core.Character;
 using Games.Core.Map;
 using Games.Core.Match3;
 using Games.Core.Net;
+using Games.Core.Trials;
 
 namespace Games.Core.Battle.Net
 {
@@ -57,6 +58,8 @@ namespace Games.Core.Battle.Net
             public bool? NextMine;
             /// <summary>BattleSkip: bên bị bỏ lượt.</summary>
             public int SkipSide;
+            /// <summary>BattleSkip của trận Thập Nhị Ải: tuyệt chiêu sau lượt bị bỏ.</summary>
+            public TrialCharge? SkipTrial;
         }
 
         /// <summary>
@@ -121,6 +124,12 @@ namespace Games.Core.Battle.Net
         WatchStartInfo? _watch;
         CharacterInfo? _before;
         MoveResult? _final;
+        /// <summary>Trận đã giao cho màn trận: <see cref="BattleStart.Trial"/> của nó đổi theo các lượt bị bỏ.</summary>
+        BattleStart? _begun;
+        /// <summary>Gói TrialCharge vừa tới, của gói trận kế tiếp.</summary>
+        TrialCharge? _charge;
+        /// <summary>Nước kế của người chơi đang gây gấp đôi (<see cref="TrialCharge.Double"/> của gói trước).</summary>
+        bool _double;
         BattleReward? _reward;
 
         public RemoteBattleSession(NetClient net, Func<CharacterInfo?>? info)
@@ -138,19 +147,48 @@ namespace Games.Core.Battle.Net
             _requests = new PendingRequests(r, () => _now, RemoteBattleSpec.AnswerWaitTicks);
             _requests.Refused += OnRefused;
             _requests.TimedOut += OnNoAnswer;
-            r.On(Opcodes.S2C.BattleStart, f => OnStart(BattleMessages.Start(f.Payload)));
+            r.On(Opcodes.S2C.TrialCharge, f => _charge = TrialMessages.Charge(f.Payload));
+            r.On(Opcodes.S2C.BattleStart, f =>
+            {
+                BattleStartInfo s = BattleMessages.Start(f.Payload);
+                s.Trial = TakeCharge(out _);
+                OnStart(s);
+            });
             r.On(Opcodes.S2C.DuelStart, f => OnDuelStart(DuelMessages.Start(f.Payload)));
             r.On(Opcodes.S2C.WatchStart, f => OnWatchStart(WatchMessages.Start(f.Payload)));
-            r.On(Opcodes.S2C.BattleTurn, f => OnOutcome(BattleMessages.Turn(f.Payload)));
-            r.On(Opcodes.S2C.BattleCast, f => OnOutcome(BattleMessages.Cast(f.Payload)));
+            r.On(Opcodes.S2C.BattleTurn, f => OnOutcome(WithTrial(BattleMessages.Turn(f.Payload))));
+            r.On(Opcodes.S2C.BattleCast, f => OnOutcome(WithTrial(BattleMessages.Cast(f.Payload))));
             r.On(Opcodes.S2C.BattleItem, f => OnItem(BattleMessages.Item(f.Payload)));
-            r.On(Opcodes.S2C.BattleSkip, f => OnSkip(BattleMessages.Skip(f.Payload)));
+            r.On(Opcodes.S2C.BattleSkip, f => OnSkip(BattleMessages.Skip(f.Payload), TakeCharge(out _)));
             r.On(Opcodes.S2C.BattleBlow, f => OnBlow(BattleMessages.Blow(f.Payload)));
             r.On(Opcodes.S2C.BattleEnd, f => OnEnd(BattleMessages.End(f.Payload)));
             r.On(Opcodes.S2C.Notice, f => OnNotice(WorldMessages.Notice(f.Payload)));
             r.On(Opcodes.S2C.CharacterInfo, f => OnCharacter(CharacterMessages.Info(f.Payload)));
             r.On(Opcodes.S2C.BattleChat, f => OnHeard(DuelMessages.Heard(f.Payload)));
         }
+
+        /// <summary>Tuyệt chiêu đi kèm gói trận vừa tới; <paramref name="wasDouble"/>: nước của gói này được gấp đôi.</summary>
+        TrialCharge? TakeCharge(out bool wasDouble)
+        {
+            TrialCharge? c = _charge;
+            _charge = null;
+            wasDouble = _double;
+            _double = c != null && c.Double;
+            return c;
+        }
+
+        BattleOutcomeInfo WithTrial(BattleOutcomeInfo o)
+        {
+            o.Trial = TakeCharge(out bool wasDouble);
+            o.Unusual = o.Trial != null && (o.Side == 0 ? wasDouble || Carded(o, o.Trial) : o.Trial.Struck);
+            return o;
+        }
+
+        /// <summary>Sát thương nước này có thể đã được thẻ cộng: Liên Hoàn khi được thêm lượt, Tử Chiến khi cạn máu (mốc là của server, ở
+        /// đây lấy nửa máu cho chắc).</summary>
+        static bool Carded(BattleOutcomeInfo o, TrialCharge t) =>
+            o.ExtraTurns > 0 && t.HandLevel(TrialCards.Chain) > 0 ||
+            (ulong)o.Player.Hp * 2 < o.Player.MaxHp && t.HandLevel(TrialCards.LastStand) > 0;
 
         /// <summary>Server mở trận: thông số gói BattleStart (chỉ số, bàn) đã đổi sang mô hình của client.</summary>
         public event Action<BattleStart, BattleStartInfo>? Started;
@@ -348,6 +386,10 @@ namespace Games.Core.Battle.Net
             _watch = null;
             _info0 = null;
             _before = null;
+            // Gói TrialCharge tới ngay trước lúc mất kết nối không thuộc trận nào của phiên sau.
+            _charge = null;
+            _double = false;
+            _begun = null;
         }
 
         /// <summary>Thôi xem (WatchLeave, như <c>c2s/49 (tên mình, 0)</c> của game gốc): server không trả gì, gói trận còn trên đường tới lúc
@@ -408,7 +450,7 @@ namespace Games.Core.Battle.Net
                     _mob.Dequeue();
                     _mobWanted = false;
                     _turnPassed = true;
-                    PassTurn(q.SkipSide);
+                    PassTurn(q.SkipSide, q.SkipTrial);
                 }
                 else if (!q.Result.End || _reward != null)
                 {
@@ -534,7 +576,7 @@ namespace Games.Core.Battle.Net
         {
             _info0 = s;
             _state = Phase.Fighting;
-            BattleStart start = BattleWireMapper.ToStart(s);
+            BattleStart start = _begun = BattleWireMapper.ToStart(s);
             Later(0, () => Started?.Invoke(start, s));
         }
 
@@ -691,9 +733,9 @@ namespace Games.Core.Battle.Net
         }
 
         // docs/app/battle-screen.md#số-thứ-tự-gói-trận
-        void OnSkip((int side, uint seq) s)
+        void OnSkip((int side, uint seq) s, TrialCharge? trial)
         {
-            if (Held(() => OnSkip(s)))
+            if (Held(() => OnSkip(s, trial)))
             {
                 _heldSkip = true;
                 return;
@@ -706,7 +748,7 @@ namespace Games.Core.Battle.Net
             // Còn lượt của bên kia chưa diễn (app vừa ở nền): bỏ lượt tới sau chúng, lượt mình chưa từng mở nên không có TurnLost.
             if (QueueBusy && !_pending)
             {
-                _mob.Enqueue(new Queued { SkipSide = s.side });
+                _mob.Enqueue(new Queued { SkipSide = s.side, SkipTrial = trial });
                 return;
             }
             _turnPassed = false;
@@ -720,7 +762,7 @@ namespace Games.Core.Battle.Net
                 _rejectText = null;
                 Rejected?.Invoke(null);
             }
-            PassTurn(s.side);
+            PassTurn(s.side, trial);
         }
 
         void OnEnd(BattleEndInfo e)
@@ -852,7 +894,8 @@ namespace Games.Core.Battle.Net
             // và diễn kết quả cuối đang giữ (như GiveTurn).
             if (_mob.Count > 0 && _mob.Peek().Result == null)
             {
-                PassTurn(_mob.Dequeue().SkipSide);
+                Queued skip = _mob.Dequeue();
+                PassTurn(skip.SkipSide, skip.SkipTrial);
                 return;
             }
             if (q.NextMine.HasValue) Turn?.Invoke(q.NextMine.Value);
@@ -866,10 +909,14 @@ namespace Games.Core.Battle.Net
         /// Bên <paramref name="side"/> mất lượt: lượt sang bên kia ở tick sau. Lời hỏi lượt quái (đối thủ, người đang xem) còn treo là của
         /// lượt vừa bỏ: bỏ luôn, không thì nước kế của bên kia nhả ngay khi tới, trước khi client hỏi.
         /// </summary>
-        void PassTurn(int side)
+        void PassTurn(int side, TrialCharge? trial)
         {
             _mobWanted = false;
-            Later(1, () => Turn?.Invoke(side != 0));
+            Later(1, () =>
+            {
+                if (trial != null && _begun != null) _begun.Trial = trial;
+                Turn?.Invoke(side != 0);
+            });
         }
 
         void Later(int ticks, Action run) => _due.Add((_now + ticks, run));

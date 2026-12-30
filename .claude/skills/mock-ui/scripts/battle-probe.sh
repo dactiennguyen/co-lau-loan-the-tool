@@ -3,11 +3,12 @@
 #
 #   battle-probe.sh [out_dir] [scenarios]
 #     out_dir    default: captures/battle-probe/<yyyymmdd-hhmmss>
-#     scenarios  comma list of normal,auto,timed (default: all three)
+#     scenarios  comma list of normal,auto,timed (default: all three), or trials alone (Thập Nhị Ải; needs PROBE_DATA)
 #   env: PROBE_WT       worktree whose games/ and game-server/ are used (default: this checkout)
 #        PROBE_MIRROR   Unity mirror project (default: /Volumes/D/TEST/unity-mirror-battle-probe; never games/ itself)
 #        SEED_LIBRARY   Library to seed a new mirror with (saves the first import)
 #        GAME_SERVER_BIN prebuilt game-server (default: $PROBE_WT/game-server/target/debug/game-server)
+#        PROBE_DATA     world.toml for the server (default: the worktree's); trials needs one with [trials] enabled = true
 #        PROBE_PORT / PROBE_ADMIN_PORT  default 27877 / 27880 (NetTests use 27777)
 #        UNITY          Unity binary
 #        PROBE_TIMEOUT_MIN  whole-run limit in minutes (default 40), counted from BattleProbe.Batch (after Unity's startup
@@ -69,7 +70,7 @@ case "$PRODUCT" in *"$SUFFIX") ;; *) echo "could not set the mirror productName 
 echo "mirror product: $PRODUCT (own PlayerPrefs: ~/Library/Preferences/unity.<company>.$PRODUCT.plist)"
 
 # Local in-memory server (no DATABASE_URL), maps from the worktree.
-( cd "$WT/game-server" && GAME_MAPS="$PWD/data/maps" GAME_DATA="$PWD/data/world.toml" GAME_SERVER_ADDR=127.0.0.1:$PORT \
+( cd "$WT/game-server" && GAME_MAPS="$PWD/data/maps" GAME_DATA="${PROBE_DATA:-$PWD/data/world.toml}" GAME_SERVER_ADDR=127.0.0.1:$PORT \
   GAME_ADMIN_ADDR=127.0.0.1:$APORT GAME_ADMIN_USER=$ADMIN_USER GAME_ADMIN_PASSWORD=$ADMIN_PASS GAME_CONNS_PER_IP=0 GAME_REGISTERS_PER_IP=0 \
   exec env -u DATABASE_URL "$BIN" ) > "$OUT/server.log" 2>&1 &
 SPID=$!

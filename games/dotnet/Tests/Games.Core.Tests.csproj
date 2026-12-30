@@ -65,6 +65,7 @@
     <Compile Remove="../../Assets/Games/Tests/EditMode/Smith/AutoStonesWindowTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/Smith/SmithFxTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/Smith/WornSmithWindowTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/Trials/TrialsWindowTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/ChatBubbleOnlineTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/ChatBubbleViewTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/ContentTests.cs" />

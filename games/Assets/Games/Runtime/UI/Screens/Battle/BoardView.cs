@@ -22,6 +22,9 @@ namespace Games.UI.Screens
         readonly BoardFlash _flashTimer = new BoardFlash();
         readonly RegionImage _hint, _arrow, _arrowTheirs;
         readonly PieceView[] _cells = new PieceView[N * N];
+        readonly Image[] _squares = new Image[N * N];
+        readonly Color[] _squareInk = new Color[N * N];
+        bool _tinted;
         readonly List<PieceView> _all = new List<PieceView>();
         readonly SheetView _cursor, _cursorTheirs;
         readonly BoardInput _input;
@@ -47,6 +50,7 @@ namespace Games.UI.Screens
                 for (int c = 0; c < N; c++)
                 {
                     Image sq = UiKit.SpriteImg(_checker, $"Square {r},{c}", null, c * Cell, r * Cell, Cell, Cell);
+                    _squares[r * N + c] = sq;
                     sq.color = portrait ? UiColor.Of(BattleViewSpec.Portrait.Checker[(r + c) % 2]) : new Color(0, 0, 0, BattleGeometry.CheckerAlpha(r, c));
                 }
             _frame = UiKit.Nine(parent, "Frame", UiArt.Battle, BattleViewSpec.BoardFrame, BattleLayoutSpec.Frame.Slice, 0, 0, 0, 0);
@@ -104,6 +108,24 @@ namespace Games.UI.Screens
             {
                 foreach (PieceView p in _all) if (p.Motion.Busy) return true;
                 return false;
+            }
+        }
+
+        /// <summary>
+        /// Tô ô bàn theo loại viên đang nằm trên đó (<see cref="Piece.KindIndex"/>, viên lửa tính như viên thường); hàm trả null: ô như thường. Gọi mỗi khung
+        /// (viên đổi chỗ liên tục), ô không đổi màu thì không đụng tới. <paramref name="of"/> null: bỏ hết màu.
+        /// </summary>
+        public void Tint(Func<int, Color?> of)
+        {
+            if (of == null && !_tinted) return;
+            if (!_tinted)
+                for (int i = 0; i < _squares.Length; i++) _squareInk[i] = _squares[i].color;
+            _tinted = of != null;
+            for (int i = 0; i < _squares.Length; i++)
+            {
+                int code = CodeAt(i);
+                Color ink = (code >= 0 ? of?.Invoke(Piece.KindIndex((short)code)) : null) ?? _squareInk[i];
+                if (_squares[i].color != ink) _squares[i].color = ink;
             }
         }
 

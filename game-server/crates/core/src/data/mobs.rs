@@ -100,15 +100,15 @@ fn mob_evasion() -> i32 {
     -250
 }
 
-fn mob_heart() -> f64 {
+pub(crate) fn mob_heart() -> f64 {
     5.0
 }
 
-fn mob_yin() -> f64 {
+pub(crate) fn mob_yin() -> f64 {
     2.5
 }
 
-fn mob_peach() -> f64 {
+pub(crate) fn mob_peach() -> f64 {
     4.5
 }
 

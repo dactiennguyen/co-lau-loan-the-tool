@@ -182,7 +182,7 @@ where
                 c2s::DEVICE_REPORT | c2s::DONATE_INFO | c2s::REFERRAL | c2s::SECURITY
             )
             || frame.opcode == c2s::CLAN_WAR
-            || frame.opcode == c2s::PROFILE;
+            || matches!(frame.opcode, c2s::PROFILE | c2s::TRIALS);
         let needs_login = in_game
             || matches!(
                 frame.opcode,
@@ -407,6 +407,9 @@ where
             }
             c2s::SNOW => {
                 handlers::snow::packet(w, shared, conn, peer, &frame.payload).await?;
+            }
+            c2s::TRIALS => {
+                handlers::trials::packet(w, shared, conn, peer, &frame.payload).await?;
             }
             c2s::STASH => {
                 handlers::stash::packet(w, shared, conn, peer, &frame.payload).await?;

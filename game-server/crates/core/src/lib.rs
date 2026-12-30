@@ -62,6 +62,7 @@ pub mod stats;
 pub mod titles;
 pub mod topup;
 pub mod travel;
+pub mod trials;
 pub mod tuning;
 pub mod verify;
 pub mod wallet;

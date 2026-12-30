@@ -266,6 +266,7 @@ namespace Games.UI.Screens
         {
             // Hết trận: đòn còn chờ chém không diễn nữa, thanh máu hiện đúng số cuối.
             if (r.End || r.Aborted) _blows.Clear();
+            if (r.Trial != null) _start.Trial = r.Trial;
             if (r.Item >= 0) SpendItem(r.Item);
             // Trận tính giờ: đòn theo đồng hồ chỉ áp số ở đây; quái chém, số sát thương, thanh máu diễn ở ShowBlow khi hai người rảnh.
             if (r.Blow)

@@ -221,6 +221,9 @@ namespace Games.Core.Net
             /// <summary>Các gói của PackageCheck mà máy có (<c>u8 n, n × str gói</c>; n = 0: không có). Chỉ gửi sau PackageCheck, mỗi lần quét.
             /// Server không trả lời.</summary>
             public const int PackageReport = 360;
+            /// <summary>Thập Nhị Ải (<c>Games.Core.Trials.TrialMessages</c>): trả TrialInfo, riêng vào ải trả BattleStart. Chỉ gửi sau khi đã
+            /// nhận S2C TrialInfo trong phiên này.</summary>
+            public const int Trials = 370;
             /// <summary>Đổi tên, đổi ngoại hình trả tiền (<c>Games.Core.Profile.ProfileMessages</c>): <c>u8 việc</c>, 0 hỏi giá (trả
             /// ProfileInfo), 1 đổi tên <c>str tên mới</c>, 2 đổi ngoại hình <c>u8 khuôn mặt, u8 kiểu tóc, u8 màu da, u8 màu tóc</c>. Được thì
             /// trả ProfileDone, bị từ chối thì chỉ một Notice.</summary>
@@ -469,6 +472,12 @@ namespace Games.Core.Net
             /// <c>Games.Core.Auth.PackageGuardMessages.ReadCheck</c>): ngay sau Welcome, trước LoginNotice, khi trang quản trị bật và nền tảng máy
             /// có nhóm. Không nhận: không quét.</summary>
             public const int PackageCheck = 360;
+            /// <summary>Lượt leo Thập Nhị Ải và luật của nó (<c>Games.Core.Trials.TrialMessages.Info</c>): NPC bảo mở cửa sổ, sau mỗi ải, và trả lời
+            /// C2S Trials.</summary>
+            public const int TrialInfo = 370;
+            /// <summary>Tuyệt chiêu của sứ quân (<c>Games.Core.Trials.TrialMessages.Charge</c>): ngay trước BattleStart, BattleTurn, BattleCast,
+            /// BattleSkip mà nó mô tả, chỉ trong trận Thập Nhị Ải.</summary>
+            public const int TrialCharge = 371;
         }
     }
 }

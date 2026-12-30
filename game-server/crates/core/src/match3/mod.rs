@@ -141,6 +141,8 @@ impl Refill for ListRefill<'_> {
 
 pub struct RandomRefill<'a> {
     pub rng: &'a mut Rng,
+    /// Phần 0..1 kiếm mới là kiếm lửa ([`FIRE_SHARE_OF_SWORDS`] ở trận thường).
+    pub fire: f64,
     pub drawn: Vec<i16>,
 }
 
@@ -149,7 +151,7 @@ pub const FIRE_SHARE_OF_SWORDS: f64 = 0.1;
 impl Refill for RandomRefill<'_> {
     fn next(&mut self) -> i16 {
         let mut v = piece::KINDS[self.rng.below(piece::KINDS.len())];
-        if v == piece::SWORD && self.rng.next_f64() < FIRE_SHARE_OF_SWORDS {
+        if v == piece::SWORD && self.rng.next_f64() < self.fire {
             v = piece::FIRE_SWORD;
         }
         self.drawn.push(v);
@@ -429,6 +431,7 @@ pub fn new_board(rng: &mut Rng) -> Board {
     loop {
         let mut refill = RandomRefill {
             rng,
+            fire: FIRE_SHARE_OF_SWORDS,
             drawn: Vec::new(),
         };
         let mut b = Board::empty();

@@ -36,6 +36,9 @@ namespace Games.UI.Screens
         public readonly SkillCaster Skills;
         public readonly EndBannerView End;
         public readonly BattleBubbleView Chat;
+        /// <summary>Tuyệt chiêu của sứ quân; null khi không phải trận Thập Nhị Ải.</summary>
+        public readonly BattleTrialView Trial;
+        readonly BattleStart _start;
         public readonly RectTransform Root;
         public readonly BarHold Hold = new BarHold();
         public readonly HitCount Count = new HitCount();
@@ -98,6 +101,8 @@ namespace Games.UI.Screens
             _panels[0] = new SidePanelView(root, 0, 0, false, start.Player, _portrait);
             _panels[1] = new SidePanelView(root, 0, 0, true, start.Opponent, _portrait);
             if (start.Kind == BattleFlowSpec.TimedKind) _panels[1].UseTimeBar();
+            if (start.Trial != null) Trial = new BattleTrialView(root, Board);
+            _start = start;
             RectTransform fighters = UiKit.Node(root, "Fighters");
             (int px, int py) = SpotFor(BattleViewSpec.FighterSlotPlayer, width, height, Cell, by);
             (int ox, int oy) = SpotFor(BattleViewSpec.FighterSlotOpponent, width, height, Cell, by);
@@ -196,6 +201,7 @@ namespace Games.UI.Screens
             (int left, int right, int top) = _portrait ? BattlePortrait.Panels(width, by) : BattleGeometry.Panels(bx, by, Cell);
             _panels[0].Move(left, top);
             _panels[1].Move(right, top);
+            PlaceTrial(left, right, top, SpotFor(BattleViewSpec.FighterSlotOpponent, width, height, Cell, by).y);
             bool beside = BattlePortrait.BarsBesideBoard(width, Cell);
             for (int side = 0; side < 2 && _portrait; side++)
                 _panels[side].PlaceBars(beside, BattlePortrait.Bar(side == 1, false, bx, by, Cell), BattlePortrait.Bar(side == 1, true, bx, by, Cell));
@@ -216,6 +222,16 @@ namespace Games.UI.Screens
             Buttons.Layout(width, height, safeInset);
             FighterMotion me = _fighters[0].Motion, them = _fighters[1].Motion;
             Chat.Move(me.HomeX, me.HomeY - me.H, them.HomeX, them.W, width);
+        }
+
+        /// <summary>Khung tuyệt chiêu dưới khung máu sứ quân, thẻ dưới khung máu mình; màn dọc thì cả hai ở trên đầu hai người.</summary>
+        void PlaceTrial(int left, int right, int top, int feet)
+        {
+            if (Trial == null) return;
+            float y = _portrait
+                ? Mathf.Max(BattleTrialSpec.PortraitMin, feet - BattleTrialSpec.PortraitRaise)
+                : BattleTrialSpec.LandscapeY(top + BattleLayoutSpec.Side.PanelTop + BattleLayoutSpec.Side.PanelHeight);
+            Trial.Move(right, y, left, y);
         }
 
         static RectTransform Group(RectTransform root, string name, float anchorX, float shift)
@@ -265,6 +281,7 @@ namespace Games.UI.Screens
             Board.StepMarks();
             Effects.StepTick();
             Skills.Icons.Step();
+            Trial?.Step();
             for (int i = 0; i < LastSteps; i++) Advance();
             if (_fighters[1].Leading) _fighters[1].ToFront();
             else _fighters[0].ToFront();
@@ -312,6 +329,7 @@ namespace Games.UI.Screens
         public void Present(float alpha)
         {
             TintBackground(DayNight.BackdropTint(GameClock.UtcNowMs, HudPrefs.TimeOfDay, _tinted));
+            Trial?.Present(_start.Trial);
             Board.Present(alpha);
             foreach (SidePanelView p in _panels) p.Present();
             _panels[0].FlashMana(_watching ? 0 : ManaCue.BarAlpha);

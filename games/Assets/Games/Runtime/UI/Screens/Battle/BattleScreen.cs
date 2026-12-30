@@ -38,6 +38,12 @@ namespace Games.UI.Screens
         /// thanh, nối lại tự động ngoài bản đồ.</summary>
         public Func<(bool on, string text)> AutoAssist, AutoJoin;
 
+        /// <summary>Trận Thập Nhị Ải: người chơi giành lại quyền đánh, "Tự leo" phải tắt theo.</summary>
+        public Action ClimbStopped;
+
+        /// <summary>Trận của Thập Nhị Ải: không túi đồ, không hộp phần thưởng, nút máy đánh là "Tự leo", tự động ngoài bản đồ không liên quan.</summary>
+        bool Trial => _start != null && _start.Trial != null;
+
         /// <summary>Trận này cho máy đánh được: đánh quái của mình.</summary>
         bool CanAuto => AutoAssist != null && _start != null && _start.Opponent.IsMob && _start.Kind != BattleFlowSpec.WatchKind;
 
@@ -64,9 +70,10 @@ namespace Games.UI.Screens
             _autoBar.InBattle = true;
             // Màn dọc: hộp cài đặt treo dưới nút, trùng chỗ thanh tự động ở đỉnh màn: thanh nhường chỗ lúc hộp mở.
             // Tạm dừng mà trận này không bật lại được (với người, đang xem): nút Tiếp tục không có việc, ẩn thanh.
-            _autoBar.Hidden = () => _settings != null && StageMode.Portrait || _autoBar.Farm != null && _autoBar.Farm.Paused && !CanAuto;
+            _autoBar.Hidden = () => _settings != null && StageMode.Portrait || _autoBar.Farm != null && _autoBar.Farm.Paused && (!CanAuto || Trial);
             _autoBar.ResumeInBattle = () => TurnAutoOn(AutoJoin);
             _autoBar.BattleAuto = () => _controller != null && _controller.Flow.AutoActive;
+            _autoBar.AssistText = () => Trial ? BattleTrialSpec.Climbing : null;
             _autoFarm = App?.AutoFarm;
             _autoBar.Farm = _autoFarm;
         }
@@ -137,7 +144,8 @@ namespace Games.UI.Screens
             _stage.Buttons.Surrender += () => Gate(BattleViewSpec.Buttons.Surrender, AskSurrender);
             _stage.Buttons.Auto += StopAuto;
             _stage.Buttons.Assist += () => TurnAutoOn(AutoAssist);
-            if (CanAuto) _stage.Buttons.AllowAssist();
+            if (Trial) _stage.Buttons.HideBag();
+            if (CanAuto) _stage.Buttons.AllowAssist(Trial ? BattleTrialSpec.Climb : null);
             _controller.SetAuto(_start.AutoFight);
             _lastTick = long.MinValue;
             _controller.Begin();
@@ -255,6 +263,14 @@ namespace Games.UI.Screens
         {
             if (_controller == null || !_controller.Flow.AutoActive) return;
             _controller.StopAutoThisBattle();
+            if (Trial)
+            {
+                _start.AutoFight = false;
+                ClimbStopped?.Invoke();
+                _stage.Buttons.SetAuto(false);
+                Toast(BattleTrialSpec.ClimbStopped);
+                return;
+            }
             // Máy đang đánh hộ riêng trận này: tự động ngoài bản đồ (tắt hay tạm dừng) giữ nguyên.
             if (_start.AutoFight || _autoFarm != null && _autoFarm.Busy)
             {
@@ -286,9 +302,11 @@ namespace Games.UI.Screens
         {
             BattleReward reward = _controller?.Reward;
             int kind = _start != null ? _start.Kind : 0;
+            bool trial = Trial;
             _start = null;
             Finished?.Invoke();
-            ShowResult(reward, kind);
+            // Ải không có thưởng: cửa sổ Thập Nhị Ải mở lại thay hộp kết quả.
+            if (!trial) ShowResult(reward, kind);
         }
 
         // docs/app/battle-ui.md#khi-nào-hộp-hiện

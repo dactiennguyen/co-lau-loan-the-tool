@@ -365,3 +365,7 @@ path = "remember_store.rs"
 [[test]]
 name = "profile_tcp"
 path = "profile_tcp.rs"
+
+[[test]]
+name = "trials_tcp"
+path = "trials_tcp.rs"

@@ -588,6 +588,7 @@ async fn a_ranked_match_adopted_during_a_mob_fight_is_cancelled_without_points()
         shown: 0,
         floor: 0,
         raid: None,
+        trial: None,
     });
     adopt(&sh, &mut ca).await;
     adopt(&sh, &mut cb).await;
@@ -732,6 +733,7 @@ async fn a_ranked_match_is_not_opened_for_a_player_in_a_mob_fight() {
         shown: 0,
         floor: 0,
         raid: None,
+        trial: None,
     });
     presence::update(&sh, &mut cb, None, None, None);
     let m = ranked::RankedMatch {

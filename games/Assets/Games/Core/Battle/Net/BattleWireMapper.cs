@@ -28,6 +28,7 @@ namespace Games.Core.Battle.Net
                 TurnSeconds = s.TurnSeconds,
                 PlayerFirst = s.First == 0,
                 Kind = s.Kind,
+                Trial = s.Trial,
             };
             b.Player.Id = PlayerId;
             Fill(b.Player, s.Player);
@@ -81,6 +82,8 @@ namespace Games.Core.Battle.Net
                     : o.Blocked ? BattleFighterSpec.Flags.Block
                     : o.Crit ? BattleFighterSpec.Flags.Heavy : 0,
                 Crc = o.Crc,
+                Trial = o.Trial,
+                Unusual = o.Unusual,
             };
             if (o is BattleTurnInfo t) r.Move = t.Move;
             if (o is BattleCastInfo c)

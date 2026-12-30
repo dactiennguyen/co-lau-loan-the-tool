@@ -374,6 +374,7 @@ namespace Games
             Services.Referral?.Reset();
             Services.ClanWar?.Reset();
             Services.Stash?.Reset();
+            Services.Trials?.Reset();
             Services.PinLock?.Reset();
             Services.Security?.Reset();
             Services.Profile?.Reset();

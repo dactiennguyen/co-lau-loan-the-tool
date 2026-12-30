@@ -133,6 +133,11 @@ pub mod security {
     pub use crate::packets::security::client::*;
 }
 
+/// Thập Nhị Ải (docs/remake/thap-nhi-ai-plan.md).
+pub mod trials {
+    pub use crate::packets::trials::client::*;
+}
+
 /// Kho đồ (docs/rules/stash.md).
 pub mod stash {
     pub use crate::packets::stash::client::*;

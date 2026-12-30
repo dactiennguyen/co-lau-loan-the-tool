@@ -425,6 +425,7 @@ namespace Games.UI.Screens
                 case "bachho": _windows.BachHo(); return true;
                 case "donate": _windows.Donate(); return true;
                 case "stash": _windows.Stash(); return true;
+                case "trials": _windows.Trials(); return true;
                 case "snow-craft": _windows.Snow(SnowTab.Craft); return true;
                 case "snow-boxes": _windows.Snow(SnowTab.Boxes); return true;
                 case "snow-build": _windows.Snow(SnowTab.Build); return true;

@@ -35,7 +35,7 @@ namespace Games.EditorTools
     /// (ô bàn cờ <c>BoardView.Down</c>, nút Túi/Tự chơi của thanh nút, cửa sổ Tự động). Ghi từng sự kiện kèm giờ vào
     /// <c>PROBE_OUT/events.log</c>, ảnh vào <c>PROBE_OUT</c>. Chạy bằng <c>.claude/skills/mock-ui/scripts/battle-probe.sh</c>.
     /// Biến môi trường: PROBE_SERVER_URI, PROBE_ADMIN_URI, PROBE_ADMIN_USER, PROBE_ADMIN_PASSWORD, PROBE_OUT, PROBE_SCENARIOS
-    /// (normal,auto,timed), PROBE_TIMEOUT_MIN (giới hạn cả lượt chạy, mặc định 40).
+    /// (normal,auto,timed; trials: Thập Nhị Ải), PROBE_TIMEOUT_MIN (giới hạn cả lượt chạy, mặc định 40).
     /// Chỉ chạy trong mirror có tên sản phẩm kết thúc bằng <see cref="ProductSuffix"/>: PlayerPrefs và persistentDataPath của
     /// Editor đi theo công ty + tên sản phẩm, nên mirror có kho riêng, không đụng Ghi nhớ đăng nhập hay chế độ mạng của Editor
     /// đang mở games/.
@@ -326,7 +326,7 @@ namespace Games.EditorTools
                 _admin = await Admin.Login(AdminUriText, Env("PROBE_ADMIN_USER", "ci-tester"), Env("PROBE_ADMIN_PASSWORD", ""));
 
                 // Nhân vật A: trận thường + Tự chơi ở M1 (Sơn Tặc cấp 9). Nhân vật B: Luyện Ngục 1 (M18) với nhẫn 375.
-                Probe a = null, b = null;
+                Probe a = null, b = null, c = want.Contains("trials") ? await NewClimber() : null;
                 if (want.Contains("normal") || want.Contains("auto"))
                     a = await NewCharacter("A", level: 12, map: 1, x: 2700, y: 704, items: new[] { (1, 10) });
                 if (want.Contains("timed"))
@@ -357,6 +357,12 @@ namespace Games.EditorTools
                 {
                     WorldScreen world = await LoginAs(app, b);
                     await Scenario(app, "timed", () => Timed(app, world, b));
+                }
+                if (c != null)
+                {
+                    if (a != null || b != null) throw new InvalidOperationException("kịch bản trials chạy riêng");
+                    WorldScreen world = await LoginAs(app, c);
+                    await Scenario(app, "trials", () => TrialRun(app, world));
                 }
                 foreach (string line in Verdicts) Log("KẾT LUẬN " + line);
             }

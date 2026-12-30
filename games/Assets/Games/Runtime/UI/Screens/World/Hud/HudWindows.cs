@@ -75,6 +75,7 @@ namespace Games.UI.Screens
         readonly SnowWindow _snow;
         readonly StashWindow _stash;
         readonly TitlesWindow _titles;
+        readonly TrialsWindow _trials;
         readonly TodoWindow _todo;
         readonly TopUpWindow _topUp;
         readonly WelfareWindow _welfare;
@@ -128,6 +129,7 @@ namespace Games.UI.Screens
             _snow = new SnowWindow(this);
             _stash = new StashWindow(this);
             _titles = new TitlesWindow(this);
+            _trials = new TrialsWindow(this);
             _todo = new TodoWindow(this);
             _topUp = new TopUpWindow(this);
             _welfare = new WelfareWindow(this);
@@ -308,6 +310,11 @@ namespace Games.UI.Screens
         public void Stash() => _stash.Open();
         /// <summary>Kho đồ hay túi vừa đổi (gói của server): cập nhật cửa sổ Kho đồ đang mở tại chỗ.</summary>
         public void RefreshStash() => _stash.ServerUpdated();
+        /// <summary>Thập Nhị Ải (<see cref="HudState.Trials"/>).</summary>
+        public void Trials() => _trials.Open();
+        /// <summary>Lượt leo vừa đổi: vẽ lại cửa sổ Thập Nhị Ải đang mở.</summary>
+        public void RefreshTrials() => _trials.ServerUpdated();
+        internal bool TrialsOpen => _trials.IsOpen;
         public void Titles() => _titles.Open();
         /// <summary>Sổ danh hiệu vừa đổi (gói của server): vẽ lại cửa sổ Danh hiệu nếu đang mở.</summary>
         public void RefreshTitles() => _titles.ServerUpdated();

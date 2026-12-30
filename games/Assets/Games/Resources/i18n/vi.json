@@ -2449,5 +2449,96 @@
       "evasion": "Né Tránh",
       "accuracy": "Chính Xác"
     }
+  },
+  "trials": {
+    "guard": "Đỡ",
+    "counter": "Phản",
+    "status": {
+      "none": "Chưa xuất trận",
+      "running": "Đã qua {n}/{total} ải",
+      "risky": "Đã qua {n}/{total} ải, đang Liều",
+      "lost": "Dừng ở ải {n}",
+      "won": "Đã qua hết các ải!"
+    },
+    "window": {
+      "title": "Thập Nhị Ải",
+      "gate": "Ải {n}",
+      "blow": "{name}: mất {percent}% máu",
+      "passed": "Đã qua",
+      "health": "Còn {percent}% máu",
+      "hand": "Đang mang: {cards}",
+      "none": "chưa có thẻ",
+      "enter": "Vào ải {n}",
+      "start": "Xuất trận",
+      "give_up": "Bỏ lượt",
+      "give_up_ask": "Bỏ lượt leo này? Lần sau phải leo lại từ ải 1.",
+      "choose": "Chọn 1 thẻ Quân Lệnh",
+      "skip": "Không lấy",
+      "drop": "Đã đủ thẻ. Bỏ thẻ nào để lấy {name}?",
+      "back": "Quay lại",
+      "cards": "Thẻ Quân Lệnh ({n}/{max})",
+      "no_cards": "Qua mỗi ải được chọn 1 trong 3 thẻ.",
+      "camp": "Đóng quân: chọn một",
+      "rest": "Nghỉ quân",
+      "rest_about": "Hồi {percent}% máu.",
+      "risk": "Liều",
+      "risk_about": "Không hồi máu. Sứ quân ải sau mạnh hơn {percent}%, thắng thì cả 3 thẻ đều là bậc II.",
+      "climb": "Tự leo: máy tự đánh, tự chọn thẻ"
+    },
+    "help": {
+      "title": "Cách phá tuyệt chiêu",
+      "charge": "Sứ quân tụ chiêu",
+      "charge_about": "Sau {n} lượt của bạn, chiêu đánh ra và mất rất nhiều máu.",
+      "guard": "Đỡ",
+      "guard_about": "Ăn đủ {n} viên ở ô bàn màu xanh để không mất máu. Ăn thiếu thì đỡ được một phần.",
+      "counter": "Phản",
+      "counter_about": "Ăn đủ {n} viên ở ô bàn màu cam: phá chiêu, sứ quân mất lượt, bạn đánh gấp đôi."
+    },
+    "battle": {
+      "turns": "{n} lượt",
+      "harm": "Trúng đòn: mất {percent}% máu",
+      "rest_title": "Sứ quân lấy sức",
+      "resting": "{n} lượt nữa tụ chiêu",
+      "soon": "Sắp tụ chiêu",
+      "open_title": "Sứ quân choáng!",
+      "open_text": "Sát thương của bạn gấp đôi",
+      "climb": "Tự leo",
+      "climbing": "Đang tự leo",
+      "climb_stopped": "Đã tắt Tự leo, bạn tự đánh tiếp.",
+      "guarded": "Đỡ được!",
+      "partial": "Đỡ một phần",
+      "countered": "Phản đòn!",
+      "hit": "Trúng {blow}!"
+    },
+    "card": {
+      "level2": "{name} II",
+      "fire_attack": {
+        "name": "Hỏa Công",
+        "about": "{value}% kiếm mới rơi là kiếm lửa (sứ quân cũng ăn được)."
+      },
+      "chain": {
+        "name": "Liên Hoàn",
+        "about": "Nước đi được thêm lượt gây thêm {value}% sát thương."
+      },
+      "nourish": {
+        "name": "Dưỡng Quân",
+        "about": "Qua mỗi ải hồi {value}% máu."
+      },
+      "last_stand": {
+        "name": "Tử Chiến",
+        "about": "Dưới {below}% máu, gây thêm {value}% sát thương."
+      },
+      "vigor": {
+        "name": "Khí Thịnh",
+        "about": "Vào trận có sẵn {value} nội lực."
+      },
+      "breaker": {
+        "name": "Phá Trận",
+        "about": "Mỗi viên Phản được tính thêm {value}%."
+      }
+    },
+    "notice": {
+      "stop_auto": "Hãy dừng Tự động trước khi vào ải"
+    }
   }
 }

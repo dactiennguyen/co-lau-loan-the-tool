@@ -71,7 +71,8 @@ namespace Games.Tests
         }
 
         // docs/app/auto-fight-original.md#đánh-hộ
-        BattleScreen Manual(out AutoFarmController farm, out FakeAutoTransport io, Func<(bool, string)> assist, bool mob = true, int kind = BattleFlowSpec.TimeoutKind, bool auto = false)
+        BattleScreen Manual(out AutoFarmController farm, out FakeAutoTransport io, Func<(bool, string)> assist, bool mob = true, int kind = BattleFlowSpec.TimeoutKind, bool auto = false,
+            Games.Core.Trials.TrialCharge trial = null)
         {
             UnityEngine.TestTools.LogAssert.ignoreFailingMessages = true;
             _host = new GameObject("Host", typeof(RectTransform));
@@ -87,6 +88,7 @@ namespace Games.Tests
             if (!mob) start.Opponent.IsMob = false;
             start.Kind = kind;
             start.AutoFight = auto;
+            start.Trial = trial;
             io = new FakeAutoTransport();
             AutoFarmController f = farm = new AutoFarmController(io);
             screen.AutoAssist = assist;
@@ -165,6 +167,29 @@ namespace Games.Tests
                     Assert.AreEqual(before, farm.Phase, "Tự chơi chỉ tắt đánh hộ");
                 }
                 Assert.AreEqual(0, io.Payloads.Count, "không gửi gói Auto nào");
+            }
+            finally { s.OnHide(); }
+        }
+
+        // docs/remake/thap-nhi-ai-plan.md mục 6
+        [Test]
+        public void A_trial_battle_has_its_own_climb_button_and_no_bag()
+        {
+            int climbs = 0, stops = 0;
+            var charge = new Games.Core.Trials.TrialCharge { Charging = true, Blow = "Chiêu", Left = 4, Total = 4, GuardNeed = 7, CounterNeed = 600, GuardKind = 2, CounterKind = 5 };
+            BattleScreen s = Manual(out AutoFarmController farm, out FakeAutoTransport io, () => { climbs++; return (true, null); }, trial: charge);
+            s.ClimbStopped = () => stops++;
+            try
+            {
+                Assert.IsNull(Button(s, BattleViewSpec.Buttons.Main[BattleViewSpec.Buttons.Bag]), "không dùng bình");
+                Button(s, BattleViewSpec.Buttons.Assist).OnPointerDown(null);
+                Assert.AreEqual((1, true), (climbs, s.Controller.Flow.AutoActive));
+                s.AutoBar.Refresh();
+                Assert.AreEqual("Đang tự leo", BarText(s), "không phải Đang đánh hộ, hết trận sẽ dừng");
+                Button(s, BattleViewSpec.Buttons.Main[0]).OnPointerDown(null);
+                Assert.AreEqual((1, false), (stops, s.Controller.Flow.AutoActive));
+                Assert.AreEqual(0, io.Payloads.Count, "không gửi gói Auto nào");
+                Assert.IsFalse(farm.Active);
             }
             finally { s.OnHide(); }
         }

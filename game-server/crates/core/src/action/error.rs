@@ -36,6 +36,7 @@ use crate::stash::StashError;
 use crate::titles::TitlesError;
 use crate::topup::TopupError;
 use crate::travel::TravelError;
+use crate::trials::TrialError;
 use crate::wallet::Currency;
 use crate::welfare::WelfareError;
 use crate::zones::ZonesError;
@@ -241,6 +242,7 @@ pub enum GameError {
     Stash(StashError),
     PinLock(PinLockError),
     Travel(TravelError),
+    Trials(TrialError),
     Accounts(AccountError),
     Characters(CharactersError),
     Social(SocialError),
@@ -302,6 +304,7 @@ impl Msg for GameError {
             Self::Stash(e) => e.key(),
             Self::PinLock(e) => e.key(),
             Self::Travel(e) => e.key(),
+            Self::Trials(e) => e.key(),
             Self::Accounts(e) => e.key(),
             Self::Characters(e) => e.key(),
             Self::Social(e) => e.key(),
@@ -346,6 +349,7 @@ impl Msg for GameError {
             Self::Stash(e) => e.args(),
             Self::PinLock(e) => e.args(),
             Self::Travel(e) => e.args(),
+            Self::Trials(e) => e.args(),
             Self::Accounts(e) => e.args(),
             Self::Characters(e) => e.args(),
             Self::Social(e) => e.args(),
@@ -526,6 +530,12 @@ impl From<PinLockError> for GameError {
 impl From<StashError> for GameError {
     fn from(e: StashError) -> Self {
         Self::Stash(e)
+    }
+}
+
+impl From<TrialError> for GameError {
+    fn from(e: TrialError) -> Self {
+        Self::Trials(e)
     }
 }
 

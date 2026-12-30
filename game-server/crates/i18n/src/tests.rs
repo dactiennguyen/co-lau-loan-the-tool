@@ -136,6 +136,7 @@ fn all_messages() -> Vec<Box<dyn Msg>> {
     each::<LuckyNotice>(&mut v);
     each::<LuckyText>(&mut v);
     each::<game_core::stash::StashError>(&mut v);
+    each::<game_core::trials::TrialError>(&mut v);
     each::<game_core::pin_lock::PinLockError>(&mut v);
     each::<game_core::pin_lock::PinLockNotice>(&mut v);
     each::<game_core::pin_lock::PinLockMail>(&mut v);

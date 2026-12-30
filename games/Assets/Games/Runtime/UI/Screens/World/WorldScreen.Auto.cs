@@ -280,7 +280,7 @@ namespace Games.UI.Screens
         }
 
         /// <summary>Đưa cài đặt của bản đồ đang đứng vào cài đặt đánh trong trận (<see cref="ApplySaved"/>), cùng số bình và Farm nhanh.</summary>
-        AutoSettings ApplyBattleSettings()
+        internal AutoSettings ApplyBattleSettings()
         {
             AutoSettings s = ApplySaved();
             HudPrefs.ApplyPotions(AutoFarm.Play);

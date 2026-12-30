@@ -241,7 +241,7 @@ namespace Games.Core.Ai
             AiPick? pick = AutoAi.BestMove(b, me, mob, s, rank);
             double perMana = me.SkillCost > 0 ? me.SkillDamage / me.SkillCost : 0;
             if (pick != null) all.Add(new ScoredAction { Kind = AutoChoiceKind.Swap, Move = pick.Move, Score = pick.Score, EatFirst = pick.EatFirst, First = pick.First,
-                OnlyMana = pick.Outcome!.Count(Piece.YinYang) > 0 && pick.Outcome.Count(Piece.Sword) == 0 });
+                OnlyMana = s.Trial == null && pick.Outcome!.Count(Piece.YinYang) > 0 && pick.Outcome.Count(Piece.Sword) == 0 });
             var castable = new List<SkillEffect>();
             if (skills != null)
                 foreach (SkillEffect e in skills)
@@ -417,6 +417,7 @@ namespace Games.Core.Ai
                 double mana = Math.Min(Math.Max(0, me.ManaMax - (me.Mana - e.Cost)), o.Count(Piece.YinYang) * me.YinYang);
                 double power = full ? 0 : Math.Min(Math.Max(0, me.PowerMax - me.Power), o.Count(Piece.Peach) * me.Peach);
                 double v = damage + healed + mana * perMana + (me.PowerMax > 0 ? power / me.PowerMax * AutoAiSpec.PowerSwords * me.Sword : 0) - charge;
+                v += TrialPlan.Worth(o, me, s.Trial);
                 if (e.WeakenChance > 0) v += e.WeakenChance * e.WeakenAmount / 3.0 * AiActions.OwnSwords * e.WeakenTurns / moving;
                 AiSide meAfter = me;
                 meAfter.Hp = me.Hp + healed;

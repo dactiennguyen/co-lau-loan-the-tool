@@ -1937,6 +1937,37 @@ fn remember_vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             s2c::LOGIN_NOTICE,
             login_notice_body("", "Bảo trì"),
         ),
+        // Thập Nhị Ải (docs/remake/thap-nhi-ai-plan.md).
+        (
+            "c2s",
+            "Trials(pick)",
+            c2s::TRIALS,
+            super::trials::client::op(4, 2, 255),
+        ),
+        (
+            "s2c",
+            "TrialInfo(none)",
+            s2c::TRIAL_INFO,
+            super::trials::info_body(&trial_rules(), None, true),
+        ),
+        (
+            "s2c",
+            "TrialInfo(cards)",
+            s2c::TRIAL_INFO,
+            super::trials::info_body(&trial_rules(), Some(&trial_run()), false),
+        ),
+        (
+            "s2c",
+            "TrialCharge(charging)",
+            s2c::TRIAL_CHARGE,
+            trial_charge(false),
+        ),
+        (
+            "s2c",
+            "TrialCharge(countered)",
+            s2c::TRIAL_CHARGE,
+            trial_charge(true),
+        ),
         // App nguy hiểm (docs/rules/package-guard.md#gói).
         (
             "s2c",
@@ -1957,6 +1988,71 @@ fn remember_vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             super::package_guard::client::package_report(&[]),
         ),
     ]
+}
+
+/// Hai ải mẫu, ải sau đổi loại viên giữa chừng; số cố định để byte không theo cân bằng trong world.toml.
+fn trial_rules() -> game_core::trials::TrialRules {
+    use game_core::trials::{BlowDef, GateDef, Gem, Swap, TrialRules};
+    let gate = |name: &str, sprite, swap| GateDef {
+        name: name.into(),
+        sprite,
+        element: 1,
+        hp: 9000,
+        attack: 500,
+        defense: 60,
+        accuracy: 100,
+        evasion: 50,
+        crit: 0,
+        enraged: false,
+        peach: None,
+        blow: BlowDef {
+            name: "Loạn Tiễn".into(),
+            skill: 1004,
+            percent: 55,
+            guard: Gem::Peach,
+            counter: Gem::Star,
+            swap,
+        },
+    };
+    let swap = Swap {
+        left: 2,
+        guard: Gem::Heart,
+        counter: Gem::Drop,
+    };
+    TrialRules {
+        enabled: true,
+        npc: 111,
+        camps: vec![1],
+        gates: vec![
+            gate("Kiều Công Hãn", 101_060, None),
+            gate("Lữ Đường", 101_070, Some(swap)),
+        ],
+        ..Default::default()
+    }
+}
+
+fn trial_run() -> game_core::trials::Run {
+    use game_core::trials::{Card, Held, Phase, Run};
+    let held = |card, level| Held { card, level };
+    Run {
+        hp: 640,
+        cleared: 1,
+        hand: vec![held(Card::FireAttack, 1)],
+        offer: vec![
+            held(Card::FireAttack, 2),
+            held(Card::Vigor, 1),
+            held(Card::LastStand, 1),
+        ],
+        phase: Phase::Cards,
+        ..Run::new(100)
+    }
+}
+
+fn trial_charge(countered: bool) -> Vec<u8> {
+    let r = trial_rules();
+    let mut t = game_core::trials::Trial::new(&r, &r.gates[1].blow, &trial_run().hand);
+    t.tally(&[0, 0, 0, 4, 0, if countered { 9 } else { 2 }, 0]);
+    super::trials::charge_body(&mut t)
 }
 
 /// PackageCheck mẫu: một nhóm không cho vào (hai gói, lời hai dòng), một nhóm cho vào.

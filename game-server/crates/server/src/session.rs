@@ -302,6 +302,8 @@ pub(crate) struct Conn {
     pub(crate) duel: Option<crate::handlers::arena::Link>,
     /// Trận khiêu chiến của người khác đang xem (`handlers/arena/spectate.rs`).
     pub(crate) watch: Option<crate::handlers::arena::Viewing>,
+    /// Lượt leo Thập Nhị Ải (`handlers::trials`); chỉ ở bộ nhớ, rớt mạng là hết.
+    pub(crate) trial: Option<game_core::trials::Run>,
     /// Bước đi bị chặn chưa ghi Nhật ký (`handlers::world::rejected`).
     pub(crate) rejects: movement::Rejects,
     pub(crate) run_meter: movement::pace::RunMeter,
@@ -388,6 +390,8 @@ pub(crate) struct Fight {
     /// Trận ở ải Tiễu phỉ: quái mang cấp người đánh (`clan::raid::mob_for`), thưởng theo `[clan_raid]`; vé lúc thách
     /// đấu (lượt, ải, quái) để trận thắng chỉ trừ đúng ải đã thách đấu.
     pub(crate) raid: Option<Box<RaidFight>>,
+    /// Trận của Thập Nhị Ải: sứ quân của ải (không có trong danh sách quái).
+    pub(crate) trial: Option<Box<game_core::data::MobDef>>,
 }
 
 impl Fight {

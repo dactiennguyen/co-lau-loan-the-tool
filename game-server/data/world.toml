@@ -9022,6 +9022,9 @@ label = "Vào Đấu Trường"
 # Do `[clan_war]` làm (docs/rules/clan.md#tranh-bá-sứ-quân); tắt thì báo "Tranh Bá Sứ Quân chưa mở".
 [[npc.menu]]
 label = "Vào Tranh Bá"
+# Do `[trials]` làm; tắt thì báo "Thập Nhị Ải chưa mở".
+[[npc.menu]]
+label = "Thập Nhị Ải"
 [[npc.menu]]
 label = "Đóng"
 
@@ -29385,3 +29388,99 @@ name = "Jailbreak"
 allow = true
 message = "Máy của bạn đã jailbreak.\nTài khoản có thể bị kiểm tra."
 packages = ["cydia", "sileo", "zbra", "filza", "undecimus", "activator"]
+
+# Thập Nhị Ải, bước 0: bản chơi thử 6 ải (docs/remake/thap-nhi-ai-plan.md). Tắt thì dòng của NPC báo "chưa mở".
+# Chỉ số khai ở cấp `base_level`, nhân (cấp / base_level) ^ pow; sức từng ải đo bằng crates/core/src/trials/balance.rs.
+[trials]
+enabled = false
+npc = 111
+label = "Thập Nhị Ải"
+min_level = 30
+base_level = 124
+hp_pow = 1.0398
+attack_pow = 1.3964
+defense_pow = 0.5256
+charge_turns = 4
+rest_turns = 2
+guard_need = 7
+counter_need = 6
+open_percent = 100
+hand_max = 3
+camps = [3]
+camp_heal = 30
+risk_percent = 25
+
+[trials.cards]
+fire_attack = 25
+chain = 20
+nourish = 25
+last_stand = 50
+last_stand_below = 30
+vigor = 50
+breaker = 50
+level2_percent = 150
+damage_cap = 100
+
+[[trials.gates]]
+name = "Kiều Công Hãn"
+sprite = 101060
+hp = 5000
+attack = 400
+defense = 60
+accuracy = 1629
+evasion = 690
+enraged = true
+peach = 9.0
+blow = { name = "Loạn Tiễn", skill = 1004, percent = 55, guard = "peach", counter = "star" }
+
+[[trials.gates]]
+name = "Lữ Đường"
+sprite = 101070
+hp = 6500
+attack = 460
+defense = 60
+accuracy = 1629
+evasion = 690
+blow = { name = "Biến Trận", skill = 4003, percent = 55, guard = "yin_yang", counter = "star", swap = { left = 2, guard = "heart", counter = "drop" } }
+
+[[trials.gates]]
+name = "Đỗ Cảnh Thạc"
+sprite = 101050
+hp = 8500
+attack = 520
+defense = 180
+accuracy = 1629
+evasion = 690
+blow = { name = "Phá Thành Trảm", skill = 1005, percent = 65, guard = "yin_yang", counter = "gold" }
+
+[[trials.gates]]
+name = "Kiều Công Hãn"
+sprite = 101060
+hp = 12000
+attack = 630
+defense = 80
+accuracy = 1629
+evasion = 690
+enraged = true
+peach = 9.0
+blow = { name = "Loạn Tiễn", skill = 1004, percent = 60, guard = "peach", counter = "star" }
+
+[[trials.gates]]
+name = "Lữ Đường"
+sprite = 101070
+hp = 17000
+attack = 770
+defense = 80
+accuracy = 1629
+evasion = 690
+blow = { name = "Biến Trận", skill = 4003, percent = 60, guard = "yin_yang", counter = "star", swap = { left = 2, guard = "heart", counter = "drop" } }
+
+[[trials.gates]]
+name = "Đỗ Cảnh Thạc"
+sprite = 101050
+hp = 24000
+attack = 920
+defense = 220
+accuracy = 1629
+evasion = 690
+blow = { name = "Phá Thành Trảm", skill = 1005, percent = 70, guard = "yin_yang", counter = "gold" }

@@ -1,0 +1,11 @@
+# Thập Nhị Ải (docs/remake/thap-nhi-ai-plan.md). Lỗi: core::trials::TrialError.
+[trials]
+closed = "Thập Nhị Ải chưa mở"
+level_too_low = "Cần cấp %{need} để vào Thập Nhị Ải"
+no_run = "Bạn chưa xuất trận"
+already_running = "Lượt leo của bạn chưa xong"
+wrong_step = "Chưa làm được việc này lúc này"
+no_such_card = "Không có thẻ này"
+hand_full = "Đã đủ thẻ, hãy chọn một thẻ để bỏ"
+not_here = "Không vào Thập Nhị Ải ở đây được"
+no_potions = "Không dùng được vật phẩm trong Thập Nhị Ải"

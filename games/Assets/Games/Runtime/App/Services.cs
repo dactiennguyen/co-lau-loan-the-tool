@@ -115,6 +115,8 @@ namespace Games
         public Games.Core.ClanWar.RemoteClanWar ClanWar { get; private set; }
         /// <summary>Kho đồ ở NPC (game-server/docs/rules/stash.md); null ở chế độ Offline.</summary>
         public Games.Core.Stash.RemoteStash Stash { get; private set; }
+        /// <summary>Thập Nhị Ải (docs/remake/thap-nhi-ai-plan.md); null ở chế độ Offline.</summary>
+        public Games.Core.Trials.RemoteTrials Trials { get; private set; }
         /// <summary>Khoá đồ (game-server/docs/rules/pin-lock.md); null ở chế độ Offline.</summary>
         public Games.Core.PinLock.RemotePinLock PinLock { get; private set; }
         /// <summary>Bảo mật tài khoản (game-server/docs/rules/security.md); null ở chế độ Offline (mục Bảo mật ẩn).</summary>
@@ -173,6 +175,7 @@ namespace Games
                     Referral = new Games.Core.Referral.RemoteReferral(network.Client),
                     ClanWar = new Games.Core.ClanWar.RemoteClanWar(network.Client),
                     Stash = new Games.Core.Stash.RemoteStash(network.Client),
+                    Trials = new Games.Core.Trials.RemoteTrials(network.Client, () => GameClock.UnscaledTimeAsDouble),
                     PinLock = new Games.Core.PinLock.RemotePinLock(network.Client),
                     Security = new Games.Core.Security.RemoteSecurity(network.Client),
                     Profile = new Games.Core.Profile.RemoteProfile(network.Client),

@@ -22,7 +22,7 @@ namespace Games.UI.Screens
         // Nút Đánh hộ (AllowAssist); null: trận không có nút này.
         Image _assist;
         Text _assistLabel;
-        bool _auto;
+        bool _auto, _noBag;
         int _mode = -1;
         int _width, _height;
         float _safeInset;
@@ -59,12 +59,13 @@ namespace Games.UI.Screens
         // docs/app/auto-fight-original.md#đánh-hộ
         /// <summary>Trận đánh quái: thêm nút "Đánh hộ" ở ô đầu, trước Kỹ năng (ngang: trên cùng cột; dọc: bên trái hàng, ba nút gốc lùi một
         /// ô vì nút trò chuyện đã ẩn), hiện khi đang đánh tay. Bản làm lại, game gốc không có.</summary>
-        public void AllowAssist()
+        /// <param name="label">chữ của nút; null: "Đánh hộ".</param>
+        public void AllowAssist(string label = null)
         {
             if (_assist != null) return;
             _assist = UiKit.Img(_root, ButtonsView.Assist, UiArt.Battle, ButtonsView.Assist, 0, 0, ButtonsLayout.Size, ButtonsLayout.Size);
             UiKit.Down(_assist, () => Assist?.Invoke());
-            _assistLabel = Label(_root, ButtonsView.Assist, ButtonsView.AssistLabel);
+            _assistLabel = Label(_root, ButtonsView.Assist, label ?? ButtonsView.AssistLabel);
             ShowAssist();
             Layout(_width, _height, _safeInset);
         }
@@ -88,6 +89,18 @@ namespace Games.UI.Screens
             if (_chatLabel != null) _chatLabel.gameObject.SetActive(false);
         }
 
+        /// <summary>Bỏ nút Túi đồ (Thập Nhị Ải không dùng được vật phẩm), Đầu hàng lùi vào chỗ của nó.</summary>
+        public void HideBag()
+        {
+            _noBag = true;
+            _main[ButtonsView.Bag].gameObject.SetActive(false);
+            _labels[ButtonsView.Bag].gameObject.SetActive(false);
+            Layout(_width, _height, _safeInset);
+        }
+
+        /// <summary>Nút thứ <paramref name="i"/> đứng ở ô nào trong cột hay hàng bốn nút.</summary>
+        int Slot(int i, bool withAssist) => (withAssist ? i + 1 : i) - (_noBag && i > ButtonsView.Bag ? 1 : 0);
+
         public void Layout(int width, int height, float safeInset = 0)
         {
             (_width, _height, _safeInset) = (width, height, safeInset);
@@ -100,7 +113,7 @@ namespace Games.UI.Screens
             bool withAssist = _assist != null;
             for (int i = 0; i < _main.Length; i++)
             {
-                int slot = withAssist ? i + 1 : i;
+                int slot = Slot(i, withAssist);
                 Place(_main[i], _labels[i], left, BattleGeometry.ButtonTop(height, slot, withAssist), BattleGeometry.LabelTop(height, slot, withAssist));
             }
             if (withAssist) Place(_assist, _assistLabel, left, BattleGeometry.ButtonTop(height, 0, true), BattleGeometry.LabelTop(height, 0, true));
@@ -119,7 +132,7 @@ namespace Games.UI.Screens
         {
             int top = BattlePortrait.ButtonTop(height), labelTop = BattlePortrait.LabelTop(height);
             for (int i = 0; i < _main.Length; i++)
-                Place(_main[i], _labels[i], _assist != null ? BattlePortrait.SlotX(width, i + 1) : BattlePortrait.ButtonX(width, i), top, labelTop);
+                Place(_main[i], _labels[i], _assist != null ? BattlePortrait.SlotX(width, Slot(i, true)) : BattlePortrait.ButtonX(width, i), top, labelTop);
             if (_assist != null) Place(_assist, _assistLabel, BattlePortrait.SlotX(width, 0), top, labelTop);
             int chat = BattlePortrait.ChatX(width);
             UiKit.Box(_chat.rectTransform, chat + PortraitView.ChatInset, top + PortraitView.ChatInset, ButtonsLayout.Small, ButtonsLayout.Small);

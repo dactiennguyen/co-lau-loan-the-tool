@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Games.Core.Common;
 using Games.Core.Match3;
+using Games.Core.Trials;
 
 namespace Games.Core.Battle.Rules
 {
@@ -102,6 +103,8 @@ namespace Games.Core.Battle.Rules
         public int Kind;
         /// <summary>Bản đồ đang đứng lúc vào trận (0: không biết), client đặt, chọn nền trận (docs/app/battle-screen.md#nền-theo-bản-đồ-remake).</summary>
         public int Map;
+        /// <summary>Trận Thập Nhị Ải: tuyệt chiêu của sứ quân lúc này (đổi sau mỗi kết quả đã diễn); null: trận thường.</summary>
+        public TrialCharge? Trial;
 
         public Fighter Side(int side) => side == 0 ? Player : Opponent;
     }
@@ -153,6 +156,11 @@ namespace Games.Core.Battle.Rules
         public BattleReward? Reward;
         /// <summary>Bên đi tiếp theo gói server (chế độ Online, <c>RemoteBattleSession</c>); −1 khi không có (Offline, hết trận).</summary>
         public int NextSide = -1;
+        /// <summary>Trận Thập Nhị Ải: tuyệt chiêu sau kết quả này; null: trận thường.</summary>
+        public TrialCharge? Trial;
+        /// <summary>Sát thương của kết quả này không nói được một kiếm hay một chưởng đáng bao nhiêu (đang gấp đôi, hay là tuyệt chiêu của
+        /// sứ quân): tự đánh không học từ nó.</summary>
+        public bool Unusual;
         /// <summary>CRC32 bàn của server sau nước này (gói BattleTurn/BattleCast, chế độ Online); null khi không có.</summary>
         public uint? Crc;
         public int ArrivedTick;

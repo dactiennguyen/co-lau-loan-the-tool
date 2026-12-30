@@ -146,7 +146,8 @@ namespace Games
                 if (start.Opponent.Sprite <= 0) start.Opponent.Sprite = _target.Sprite;
                 start.Opponent.Iq = _target.Iq;
             }
-            if (_character != null)
+            // Thập Nhị Ải: server từ chối mọi vật phẩm.
+            if (_character != null && start.Trial == null)
                 foreach (ItemRow it in _character.Bag)
                     if (Potion(it.ItemId) is bool hp)
                         start.Items.Add(new BattleItem { Slot = it.Slot, ItemId = ServerItemIds.ClientItemId(it.ItemId), Quantity = it.Quantity, Potion = hp });

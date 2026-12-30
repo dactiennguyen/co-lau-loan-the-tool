@@ -10,6 +10,7 @@ use crate::action::GameError;
 use crate::data::{BattleRules, BuffStat, Catalog, CritMode, MissMode, MobDef, SkillDef};
 use crate::match3::{self, piece, AiWeights, Board, Move, RandomRefill, SIZE};
 use crate::rng::Rng;
+use crate::trials::{Pass, Trial};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Side {
@@ -497,6 +498,8 @@ pub struct Battle {
     /// Trận với boss lang thang: mọi đòn của quái (theo đồng hồ ở trận tính giờ; ăn kiếm, kỹ năng gây sát thương ở trận
     /// theo lượt) trừ theo % máu tối đa của người chơi thay vì Tấn công (docs/rules/boss.md#boss-lang-thang).
     pub pct_blow: Option<PctBlow>,
+    /// Trận của Thập Nhị Ải: tuyệt chiêu của sứ quân và thẻ của người chơi. `None`: trận như thường, không bốc thêm số nào.
+    pub trial: Option<Box<Trial>>,
 }
 
 /// Đòn của boss lang thang: mỗi đòn trừ `lo`–`hi`% máu tối đa của người chơi, `kill`% đòn trừ hết máu. Không hụt, không
@@ -561,6 +564,7 @@ impl Battle {
             timed: false,
             pvp: false,
             pct_blow: None,
+            trial: None,
         }
     }
 
@@ -588,6 +592,7 @@ impl Battle {
             timed: false,
             pvp: true,
             pct_blow: None,
+            trial: None,
         }
     }
 
@@ -680,6 +685,11 @@ impl Battle {
         let mut blocked = false;
         let rage_before = me.rage;
         let pvp = self.pvp;
+        // % sát thương từ thẻ và lúc sứ quân choáng, tính trước khi máu đổi trong nước này.
+        let trial = match (&self.trial, side) {
+            (Some(t), Side::Player) => t.damage_percent(me.hp, me.max_hp, o.extra_turn()),
+            _ => 100,
+        };
         // Người chơi đánh quái: % lên quái của người chơi; trận hai người chơi thì không có.
         let vs_mob = |skill: bool| match side {
             _ if pvp => 0,
@@ -732,6 +742,9 @@ impl Battle {
         if damage > 0 && def.absorb > 0 && pct.is_none() {
             damage = round(damage as f64 * (100 - def.absorb.min(100)) as f64 / 100.0).max(1);
         }
+        if damage > 0 && trial != 100 {
+            damage = round(damage as f64 * trial as f64 / 100.0).max(1);
+        }
         let hit = damage;
         damage = damage.min(foe.hp);
         foe.hp -= damage;
@@ -776,6 +789,75 @@ impl Battle {
         }
     }
 
+    fn fire_share(&self) -> f64 {
+        self.trial
+            .as_ref()
+            .map_or(match3::FIRE_SHARE_OF_SWORDS, |t| t.fire_share())
+    }
+
+    /// Viên người chơi vừa phá tính vào hai thanh của tuyệt chiêu.
+    fn tally(&mut self, side: Side, o: &match3::Outcome) {
+        if side == Side::Player && self.result.is_none() {
+            if let Some(t) = self.trial.as_deref_mut() {
+                t.tally(&o.cleared);
+            }
+        }
+    }
+
+    fn trial_pass(&mut self) -> Pass {
+        self.trial
+            .as_deref_mut()
+            .map_or(Pass::Normal, Trial::pass_turn)
+    }
+
+    /// Tuyệt chiêu của sứ quân thay cho lượt của nó: trừ `percent`% máu tối đa, không hụt, không cản, không hấp thụ.
+    /// Gửi đi như một kỹ năng không đụng bàn.
+    fn trial_blow(&mut self, b: crate::trials::Strike, rules: &BattleRules) -> (SkillUse, Cast) {
+        self.mob_actions += 1;
+        let hit = ((self.player.max_hp as u64 * b.per_10k as u64).div_ceil(10_000)) as u32;
+        let damage = hit.min(self.player.hp);
+        self.player.hp -= damage;
+        let revived = self.player.hp == 0 && self.revive(Side::Player, rules);
+        if self.player.hp == 0 {
+            self.result = Some(BattleResult::Lost);
+        }
+        let reshuffled = self.end_turn(Side::Mob, 0);
+        let k = SkillUse {
+            id: b.skill,
+            mp: 0,
+            damage: 0,
+            heal: 0,
+            heal_percent: 0,
+            board: None,
+            keep_turn: 0,
+            buff: None,
+            weaken: None,
+            drain: None,
+            sap: 0,
+        };
+        let c = Cast {
+            cells: Vec::new(),
+            fire: false,
+            spawns: Vec::new(),
+            cleared: [0; 7],
+            damage,
+            hit,
+            missed: false,
+            crit: false,
+            doubled: false,
+            heal: 0,
+            mana: 0,
+            extra_turns: 0,
+            drained: 0,
+            sapped: 0,
+            weakened: false,
+            revived,
+            reshuffled,
+            crc: self.board.crc32(),
+        };
+        (k, c)
+    }
+
     fn side_hp(&self, side: Side) -> u32 {
         match side {
             Side::Player => self.player.hp,
@@ -792,6 +874,9 @@ impl Battle {
                 self.bonus = 0;
             } else if self.bonus > 0 {
                 self.bonus -= 1;
+            } else if side == Side::Player && self.trial_pass() == Pass::Stunned {
+                // Sứ quân mất lượt: người chơi đi tiếp, hiệu ứng vẫn bớt như quái vừa đi một nước.
+                self.tick();
             } else {
                 self.turn = side.other();
             }
@@ -815,13 +900,16 @@ impl Battle {
             return Err(BattleError::BadMove.into());
         }
         self.board.swap(&mv);
+        let fire = self.fire_share();
         let mut refill = RandomRefill {
             rng: &mut self.rng,
+            fire,
             drawn: Vec::new(),
         };
         let o = match3::settle(&mut self.board, Some(&mut refill));
         let spawns = refill.drawn;
         let g = self.gain(side, &o, Strike::Swords, 0, rules);
+        self.tally(side, &o);
         let extra_turns = if self.result.is_none() {
             o.extra_turns
         } else {
@@ -856,6 +944,10 @@ impl Battle {
     ) -> Option<MobAction> {
         if self.result.is_some() || self.turn != Side::Mob {
             return None;
+        }
+        if let Some(blow) = self.trial.as_deref_mut().and_then(Trial::strike) {
+            let (k, c) = self.trial_blow(blow, rules);
+            return Some(MobAction::Cast(k, Box::new(c)));
         }
         let ready: Vec<SkillUse> = skills
             .iter()
@@ -962,8 +1054,10 @@ impl Battle {
             None => Vec::new(),
         };
         let fire = matches!(k.board, Some(BoardEffect::Fire { .. }));
+        let share = self.fire_share();
         let mut refill = RandomRefill {
             rng: &mut self.rng,
+            fire: share,
             drawn: Vec::new(),
         };
         let o = if fire {
@@ -983,6 +1077,7 @@ impl Battle {
             Strike::Swords
         };
         let g = self.gain(side, &o, strike, extra_heal, rules);
+        self.tally(side, &o);
         // Kỹ năng có K bị né (`skill_miss_rate`): không gây gì lên đối thủ (hút máu, hút nội lực, làm yếu); hồi máu, tăng
         // chỉ số, bàn cờ và nội lực đã tốn vẫn như thường.
         let dodged = k.damage > 0 && g.missed;
@@ -1097,6 +1192,11 @@ impl Battle {
             self.bonus = 0;
             if !self.timed {
                 self.turn = side.other();
+                if side == Side::Player {
+                    if let Some(t) = self.trial.as_deref_mut() {
+                        t.skipped();
+                    }
+                }
             }
             self.tick();
         }

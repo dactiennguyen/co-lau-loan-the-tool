@@ -23,6 +23,8 @@ namespace Games.UI.Screens
         (int x, int y) _fightAt;
         /// <summary>Trận đang mở hay đang diễn là xem trận người khác: không tính vào tự đánh, không đồ rơi.</summary>
         bool _watching;
+        /// <summary>Trận đang diễn là của Thập Nhị Ải: tự động, nhặt đồ ngoài bản đồ không liên quan.</summary>
+        bool _trial;
         /// <summary>Trận xếp hạng tới lúc chưa có nguồn trận: mở ở <see cref="RetryHeldDuel"/> [Suy luận].</summary>
         DuelStartInfo _heldDuel;
         /// <summary>Trận khiêu chiến của hộp VS đang mở (null với trận quái, xem trận).</summary>
@@ -127,6 +129,7 @@ namespace Games.UI.Screens
                 App?.Services.Battle?.Surrender();
                 return;
             }
+            if (s.Trial != null) Host._hud.CloseAll();
             MapEntityArt.Mob kind = view.Entities.KindOf(new MobInfo { Spawn = s.Spawn, MobId = s.MobId, Name = s.Name, Level = s.Level, Element = s.Element, Sprite = s.Sprite });
             if (view.Body != null) Host.Pose.BeforeBattle(view.Body.State, view.Body.FacingRight);
             _fightAt = (Mathf.RoundToInt(view.Feet.x), Mathf.RoundToInt(view.Feet.y));
@@ -279,13 +282,16 @@ namespace Games.UI.Screens
             // docs/app/quest-pathfind.md#vào-trận-và-đổi-bản-đồ: vào trận thì bỏ đường, không nhắn, không đi tiếp sau trận.
             Host.PathDriver.BattleStarted();
             // Trận bị kéo vào tới ngay sau trận trước (tự động còn đang nhặt đồ) cũng là trận tự chơi: không ai đánh thì thua vì lỡ lượt.
-            if (!_watching && AutoFarm.EnteredBattle(forced)) start.AutoFight = true;
+            _trial = start.Trial != null;
+            if (_trial) start.AutoFight = Host.TrialClimbing();
+            else if (!_watching && AutoFarm.EnteredBattle(forced)) start.AutoFight = true;
             start.Map = Host._view?.Map?.id ?? 0; // docs/app/battle-screen.md#nền-theo-bản-đồ-remake
             BattleScreen battle = App.Get<BattleScreen>();
             battle.Finished -= LeaveBattle;
             battle.Finished += LeaveBattle;
-            battle.AutoAssist = _watching ? null : Host.AutoAssistBattle;
-            battle.AutoJoin = _watching ? null : Host.AutoJoinBattle;
+            battle.AutoAssist = _watching ? null : _trial ? Host.TrialClimb : (System.Func<(bool, string)>)Host.AutoAssistBattle;
+            battle.AutoJoin = _watching || _trial ? null : (System.Func<(bool, string)>)Host.AutoJoinBattle;
+            battle.ClimbStopped = _trial ? Host.TrialClimbOff : (System.Action)null;
             battle.Begin(start, Host.BattleSource);
             App.Show<BattleScreen>();
         }
@@ -296,13 +302,15 @@ namespace Games.UI.Screens
             battle.Finished -= LeaveBattle;
             bool watched = _watching;
             _watching = false;
-            if (!watched)
+            bool trial = _trial;
+            _trial = false;
+            if (!watched && !trial)
             {
                 AutoFarm.LeftBattle(battle.Lost, Host.AutoNow);
                 Host.OwnBattleLeft();
             }
             Host._hud.SetPlayVisible(true);
-            KeepView(watched);
+            KeepView(watched || trial);
             App.Show<WorldScreen>();
             DropKept();
         }

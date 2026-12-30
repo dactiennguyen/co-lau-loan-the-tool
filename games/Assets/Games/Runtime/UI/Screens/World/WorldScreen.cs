@@ -170,6 +170,7 @@ namespace Games.UI.Screens
         internal void AutoChallengeReplaced() => AutoFarm.ChallengeReplaced();
 
         internal (bool on, string text) AutoAssistBattle() => _auto.AssistBattle();
+        internal void ApplyBattleSettings() => _auto.ApplyBattleSettings();
         internal (bool on, string text) AutoJoinBattle() => _auto.JoinBattle();
 
         void HookCraft() => _craft.Hook();
@@ -330,6 +331,7 @@ namespace Games.UI.Screens
             AttachReferral(App != null ? App.Services.Referral : null);
             AttachClanWar(App != null ? App.Services.ClanWar : null);
             AttachStash(App != null ? App.Services.Stash : null);
+            AttachTrials(App != null ? App.Services.Trials : null);
             AttachPinLock(App != null ? App.Services.PinLock : null);
             AttachSecurity(App != null ? App.Services.Security : null);
             AttachProfile(App != null ? App.Services.Profile : null);
@@ -468,6 +470,7 @@ namespace Games.UI.Screens
             AttachReferral(null);
             AttachClanWar(null);
             AttachStash(null);
+            AttachTrials(null);
             AttachPinLock(null);
             AttachSecurity(null);
             AttachProfile(null);
@@ -952,6 +955,7 @@ namespace Games.UI.Screens
             ApplyReferral();
             ApplyClanWar();
             ApplyStash();
+            ApplyTrials();
             ApplySnow();
             _hud.TickArena();
             _hud.TickClanWar();
