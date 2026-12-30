@@ -99,6 +99,10 @@ pub struct Buff {
     pub stat: BuffStat,
     pub amount: PerLevel<u32>,
     pub turns: PerLevel<u8>,
+    /// `amount` là % chỉ số gốc của người dùng (lúc dùng kỹ năng, chưa tính hiệu ứng khác) thay vì số cộng thẳng. Chỉ cho
+    /// Tấn công, P.Thủ (chủ game 30/12: Kim Cang Hộ Thể tăng % P.Thủ để không yếu dần về cuối game).
+    #[serde(default)]
+    pub percent: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -249,6 +253,11 @@ impl SkillDef {
         }
         if let Some(b) = &self.buff {
             let (a, t) = (b.amount.at(k), b.turns.at(k));
+            let a = if b.percent {
+                format!("{a}%")
+            } else {
+                a.to_string()
+            };
             add(match b.stat {
                 BuffStat::Attack => format!("Tăng {a} lực tấn công trong {t} lượt."),
                 BuffStat::Defense => format!("Tăng {a} lực phòng thủ cho nhân vật trong {t} lượt."),
@@ -312,6 +321,13 @@ fn skill_problems(out: &mut Vec<String>, at: &str, k: &SkillDef, max_level: u16)
     }
     if let Some(b) = &k.buff {
         lens.push(("buff", b.amount.len_ok(n) && b.turns.len_ok(n)));
+        if b.percent && b.stat == BuffStat::Evasion {
+            out.push(format!("{at}: buff.percent chỉ dùng cho attack, defense"));
+        }
+        let top = b.amount.values().into_iter().max().unwrap_or(0);
+        if b.percent && top > 1000 {
+            out.push(format!("{at}: buff.amount = {top}% quá 1000%"));
+        }
     }
     if let Some(w) = &k.weaken {
         lens.push((

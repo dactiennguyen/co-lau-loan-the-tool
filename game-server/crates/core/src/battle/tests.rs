@@ -539,6 +539,33 @@ fn strong(seed: u64) -> (Catalog, Battle) {
     (cat, b)
 }
 
+/// Tăng theo % (`Buff::percent`, Kim Cang Hộ Thể của world.toml từ 30/12): cộng % P.Thủ gốc lúc dùng, làm tròn xuống;
+/// dùng lại thì vẫn tính trên P.Thủ gốc, không cộng dồn lên phần đã tăng.
+#[test]
+fn a_percent_buff_adds_a_share_of_the_base_stat() {
+    let (cat, mut b) = strong(1);
+    let r = BattleRules::default();
+    let mut def = cat.skill(2001).unwrap().clone();
+    let buff = def.buff.as_mut().unwrap();
+    buff.amount = crate::data::PerLevel::One(25);
+    buff.percent = true;
+    let k = SkillUse::of(&def, 1);
+    assert_eq!(k.buff.map(|b| (b.amount, b.percent)), Some((25, true)));
+    assert_eq!(
+        def.describe(1),
+        "Tăng 25% lực phòng thủ cho nhân vật trong 6 lượt."
+    );
+    b.mob.defense = 403;
+    for _ in 0..2 {
+        b.turn = Side::Mob;
+        b.mob.mp = 50;
+        b.cast(Side::Mob, &k, &r).unwrap();
+        assert_eq!(b.effects.len(), 1);
+        assert_eq!(b.effects[0].amount, 100, "403 × 25% = 100,75 → 100");
+        assert_eq!(b.stats(Side::Mob).defense, 503);
+    }
+}
+
 #[test]
 fn a_buff_lasts_its_turns_counting_both_sides() {
     let (cat, mut b) = strong(1);
@@ -550,7 +577,8 @@ fn a_buff_lasts_its_turns_counting_both_sides() {
             stat: BuffStat::Defense,
             amount: 10,
             turns: 6,
-            chance: 100
+            chance: 100,
+            percent: false,
         })
     );
     b.turn = Side::Mob;
@@ -1553,6 +1581,7 @@ fn harsh(damage: u32) -> SkillUse {
             amount: 10,
             turns: 3,
             chance: 100,
+            percent: false,
         }),
         ..plain(25, damage, 0)
     }

@@ -1,0 +1,27 @@
+Use the image generation tool in EDIT mode on in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it). Keep the exact canvas, the flat magenta #FF00FF background and the grid layout: every figure stays inside its own cell, at exactly the same position, size and foot line as in in.png, with magenta between the cells. Nothing crosses from one cell into another. Empty cells stay plain magenta.
+
+in.png is a sprite sheet for a 2D Vietnamese chibi fantasy mobile game. The TOP-LEFT cell is the finished character, "Co Doc Su (Swamp Poison Shaman)": a chibi swamp poison shaman standing and casting like the mage in the picture: a wiry man with pale green-grey skin, big narrow glowing yellow anime eyes and a sly grin, wearing a wide conical straw hat with a deep teal cloth hanging from the rim, a robe of a few big smooth DEEP TEAL BLUE-GREEN cloth shapes (dark teal at the bottom, lighter turquoise on top) with one plain gold hem band, a bright ORANGE cloth sash, a small round gourd at the belt, holding a gnarled dark bamboo staff topped with a round glass bottle full of bright yellow-green poison, in the same place and angle as the staff in the picture. No emblem, no rune, no pattern on the robe. Keep the colours rich and clearly saturated, fresh and bright (not muddy, not greyish-dull). COLOUR RULES: nothing in the character is purple, violet, pink or the magenta background colour; poison is a clear bright TEAL-GREEN drawn as clean flat shapes with a bold outline, no glow, no haze. Keep the top-left cell exactly as it is.
+
+Every OTHER cell shows an old placeholder monster in a different pose. Replace each placeholder with THE SAME character from the top-left cell: same face, same big eyes, same colours, same markings, same clothes or armour, same weapon (held where the placeholder holds its weapon, at the same angle; if the placeholder has no weapon, neither does the new one). Copy the pose of the placeholder exactly: the same body lean, the same leg, wing, tail and arm positions, the same height and the same feet position, so that the frames animate smoothly. The character always faces LEFT, like the placeholder. Copy only the pose from the placeholders, never their rendering style.
+
+RENDERING: every cell exactly like the top-left cell, with the same amount of detail, in this style:
+
+STYLE: bright, clean casual mobile-RPG monster sprite, like a hand-drawn chibi mascot from an older 2D mobile game. One bold, smooth, even outline around the whole character (a dark shade of the fill colour, never pure black) and thinner clean inner lines. FEW, BIG, SIMPLE SHAPES. MATTE colouring with THREE flat tones per part: one solid base colour, one darker shadow shape on the side away from the light (light from the top-left) with a soft but clearly defined edge, and at most one small soft lighter shape on the biggest round part. NO plastic shine, NO wet look, NO white specular streaks or dots (only the eye highlights), NO rim light, NO airbrushed 3D volume. Gold appears only as a few plain matte bands on real edges. NO emblems, NO runes, NO patterns, NO texture, NO grain, NO noise, NO blur, NO specks, NO smoke, NO haze, NO glow. A big, bright, readable face. Exactly the colours and shading of the top-left cell.
+
+No text. A flat solid dark ellipse shadow under the feet like the placeholder has.
+
+
+LIMBS: the character faces LEFT in every cell, never mirrored. The weapon or the held item stays in the SAME hand as in the top-left cell in every cell, at the placeholder's angle. Legs, wings and tail copy the placeholder exactly: the leg nearer to the viewer and the leg farther away are where the placeholder has them (the far leg drawn a little darker and partly behind), never swapped, never a third leg, never a missing leg; each foot has the same number of toes as in the top-left cell.
+
+THE CELLS, left to right, top to bottom:
+1. Finished character, standing (keep exactly).
+2. Walk frame 1.
+3. Walk frame 2.
+4. Walk frame 3.
+5. Walk frame 4.
+6. Walk frame 5.
+7. Walk frame 6.
+8. Walk frame 7.
+9. Walk frame 8.
+Cells 2 onward are frames of one walk cycle to the left: copy each placeholder's leg (and wing or tail) position exactly; the head, body markings, clothes and weapon look identical from frame to frame, only moving up and down slightly with the step.
+Any cell after these: plain magenta, empty.

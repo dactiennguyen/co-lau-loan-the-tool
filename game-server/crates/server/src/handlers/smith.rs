@@ -188,7 +188,7 @@ where
 }
 
 /// Tự chọn đá (`docs/rules/smith.md#tự-chọn-đá`): `u8 ô món, u8 cẩn thận` → SmithAutoStones; không làm được thì Notice + Refused.
-/// Không đổi gì của người chơi.
+/// Không đổi gì của người chơi, trừ đánh dấu cải trang đã hết hạn (gửi lại túi khi có).
 async fn auto_stones<W>(
     w: &mut W,
     shared: &Shared,
@@ -204,12 +204,19 @@ where
         return bad_layout(w, &format!("{} (Tự chọn đá)", c2s::SMITH_AUTO_STONES)).await;
     };
     let mut picked = None;
-    act(w, shared, conn, peer, |cat, p, _| {
+    let now = (shared.clock)();
+    let mut expired = false;
+    let r = act(w, shared, conn, peer, |cat, p, out| {
         sm::check_open(cat, Job::Upgrade, careful)?;
+        // Cải trang vừa quá hạn mà vòng quét chưa ghi: ghi ngay để không nâng món đã hết hạn.
+        expired = game_core::costume::expire_now(cat, p, now, out);
         picked = Some(sm::auto_stones(cat, p, item, careful)?);
         Ok(())
     })
     .await?;
+    if let (true, Some((p, out))) = (expired, r) {
+        send_outcome(w, now, &shared.cat(), &p, &out, true).await?;
+    }
     if let Some(a) = picked {
         send(w, s2c::SMITH_AUTO_STONES, &auto_stones_body(item, &a)).await?;
     }
@@ -256,9 +263,12 @@ where
     if !start {
         let mut quote = None;
         let mut preview = None;
-        act(w, shared, conn, peer, |cat, p, _| {
+        let now = (shared.clock)();
+        let mut expired = false;
+        let r = act(w, shared, conn, peer, |cat, p, out| {
             sm::check_open(cat, job, careful)?;
             if let Request::Upgrade(r) = &req {
+                expired = game_core::costume::expire_now(cat, p, now, out);
                 preview = game_core::gear::upgrade_preview(cat, p, r.item);
             }
             quote = Some(match &req {
@@ -277,6 +287,9 @@ where
             Ok(())
         })
         .await?;
+        if let (true, Some((p, out))) = (expired, r) {
+            send_outcome(w, now, &shared.cat(), &p, &out, true).await?;
+        }
         if matches!(&req, Request::Charm(picks) if picks.is_empty()) {
             let body = charm_limits_body(&sm::charm_limits(&shared.cat()));
             send(w, s2c::SMITH_CHARM_LIMITS, &body).await?;
@@ -306,8 +319,12 @@ where
         _ => 0,
     };
     let mut done = None;
+    let now = (shared.clock)();
     let r = act(w, shared, conn, peer, |cat, p, out| {
         sm::check_open(cat, job, careful)?;
+        if matches!(&req, Request::Upgrade(_)) {
+            game_core::costume::expire_now(cat, p, now, out);
+        }
         done = Some(match &req {
             Request::Upgrade(r) => sm::upgrade(cat, p, r, dice, out)?,
             Request::Fuse(r) => sm::fuse(cat, p, r, dice, out)?,

@@ -50,6 +50,8 @@ namespace Games.EditorTools
 
         static async Task<bool> GemAt(GameApp app, LocalAuthService auth, string name)
         {
+            var fxAt = new FxShotAt(name);
+            name = fxAt.Scene;
             Games.Dev.MockWorld.Enabled = true;
             await MockAt(app, auth, "mock-world");
             RememberGems();
@@ -107,6 +109,7 @@ namespace Games.EditorTools
                 _ => SmithMode.Inlay,
             };
             hud.OpenSmith(mode);
+            fxAt.Prepare(smith, "_smithService");
             switch (name)
             {
                 case "gem-socket":
@@ -200,10 +203,11 @@ namespace Games.EditorTools
                     Call(smith, "SmithInfo", Bag(hp), null);
                     break;
             }
+            fxAt.Finish(smith, "SmithBegin");
             await Task.Delay(200);
             return true;
         }
 
-        static bool IsGemScreen(string name) => GemScreens.Contains(name);
+        static bool IsGemScreen(string name) => GemScreens.Contains(new FxShotAt(name).Scene);
     }
 }

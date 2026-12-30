@@ -131,7 +131,8 @@ Craft, nên client (`games/…/Core/Craft/CraftBench.cs`) tự dựng chữ và 
 - Cửa sổ Băng Kiếm: đặt Băng Tâm khi cả túi chưa đủ số công thức (50 từ 12/12) thì "Cần 50 Băng Tâm (đang có 2)" [Đo CR1
   lời, khi đó công thức cần 20] và không đặt
   (project đặt: CR1 chỉ thấy `s2c/1256`, không biết chồng có vào ô không).
-- Sẵn sàng: mỗi nguyên liệu có các chồng đã đặt cộng lại đủ số, và đủ Xu cho phí.
+- Sẵn sàng: mỗi nguyên liệu có các chồng đã đặt cộng lại đủ số, và đủ Xu cho phí. Nút "Chế tạo" (game gốc "Kết hợp") chỉ sáng
+  khi sẵn sàng (project đặt, `CraftBench.StartLit`): thiếu thì nút tắt, chữ cửa sổ đã ghi phần thiếu.
 - Lời menu một loại [Đo CR1]: "Chế tạo Nhẫn cần:\nBậc I: Quặng Bậc 1 x24, Linh Thạch Bậc 1 x24, 2.140 …\nBậc
   II: … 23.700 Xu\nBậc III: … 80.400 Xu" (game gốc ghi thêm cách trả Bậc I bằng tiền khoá và câu về đồ ra khoá; bản này bỏ,
   Bậc I ghi "2.140 Xu"). Menu mỗi loại thêm dòng Bậc IV
@@ -203,7 +204,9 @@ trường `repeat`) không còn đọc được: server bỏ qua, chạy bảng 
 
 Chủ game đặt 16/12, khác game gốc (game gốc chỉ ghi "Kết hợp thành công", muốn xem món phải đóng cửa sổ ra xem túi). Chế được thì client mở
 ngay bảng chi tiết của món đó trên cửa sổ Chế tạo: phẩm chất, hệ, chỉ số, khoá. Nút "Chế tiếp" gửi Craft lần nữa với các chồng đang đặt, chỉ có khi
-còn đủ nguyên liệu và phí; nút "Đóng" về cửa sổ Chế tạo, lưới giữ các chồng còn lại. Chế hỏng thì chỉ có chữ như cũ.
+còn đủ nguyên liệu và phí; nút "Đóng" về cửa sổ Chế tạo, lưới giữ các chồng còn lại. Chế hỏng thì không mở bảng.
+Ảnh món trong bảng loé sáng kèm tiếng, chế hỏng thì ô nguyên liệu đầu có hiệu ứng thất bại
+([smith.md](smith.md#hiệu-ứng-nâng-cấp-app)).
 
-Không đổi gói nào: CraftResult chỉ có mã món, nên client nhớ túi lúc bấm Kết hợp, rồi khi BagSlots tới thì tìm ô vừa có món mang mã đó
+Không đổi gói nào: CraftResult chỉ có mã món, nên client nhớ túi lúc bấm Chế tạo, rồi khi BagSlots tới thì tìm ô vừa có món mang mã đó
 (`CraftBench.Begin`, `TakeMade`). Test `CraftTests.The_made_item_is_found_once_the_new_bag_arrives`, `CraftWindowTests`.

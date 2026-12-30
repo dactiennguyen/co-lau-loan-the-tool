@@ -173,7 +173,10 @@ async fn smith_flow(store: Arc<dyn Store>, user: &str, name: &str) {
         (q.job, q.ready, q.rate, q.fee, q.fee_currency, q.kim),
         (0, true, 16, 10, 0, 0)
     );
-    assert_eq!(q.text, "Cần: 10 Xu\nTỉ lệ thành công: 16%");
+    assert_eq!(
+        q.text,
+        "Cần: 10 Xu\nTỉ lệ thành công: 16%\nThất bại: giữ +0, mất đá"
+    );
     assert_eq!(row(&q.preview[0]), (306, 1, 1, true));
 
     let n = smith::roll(&mut dice);

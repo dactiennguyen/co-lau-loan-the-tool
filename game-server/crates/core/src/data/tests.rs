@@ -17,8 +17,8 @@ fn the_bundled_data_is_valid() {
     );
     assert_eq!(
         cat.quests.iter().map(|q| q.id).collect::<Vec<_>>(),
-        (1..=88).collect::<Vec<_>>(),
-        "1 là Nhiệm vụ tân thủ; 63–80 chuỗi Thiên Môn – Mẫu Sơn, 81–88 chuỗi Tuyết Lĩnh của project"
+        (1..=104).collect::<Vec<_>>(),
+        "1 là Nhiệm vụ tân thủ; 63–80 chuỗi Thiên Môn – Mẫu Sơn, 81–88 chuỗi Tuyết Lĩnh, 89–96 chuỗi Hỏa Diệm Sơn, 97–104 chuỗi Vạn Độc Trạch của project"
     );
     assert!(cat.inside(cat.start.map, cat.start.x, cat.start.y));
     assert!(cat.spawns.iter().all(|s| cat.inside(s.map, s.x, s.y)));
@@ -563,23 +563,22 @@ fn items_are_the_original_games() {
 #[test]
 fn world_map_and_portal_kinds_are_checked() {
     let mut cat = Catalog::measured();
-    // 31 dòng (M1–M25 của game gốc, M26–M29 đóng giữ chỗ, M30 Tuyết Lĩnh, M31 Hỏa Diệm Sơn có ô từ 10/12), 13 biển mở Bản đồ thế
-    // giới (+ biển của M16 Thiên Môn, M17 Mẫu Sơn, M30, M31 vẽ mới); 2 cổng ra bị chặn của Luyện Ngục 5, 6 bản làm lại mở về M15 (docs/app/map-travel.md).
-    assert_eq!(cat.world_map.rows(), 31);
+    // 33 dòng (M1–M25 của game gốc, M26–M29 và M32 Chiến Trường Tranh Bá đóng giữ chỗ, M30 Tuyết Lĩnh, M31 Hỏa Diệm Sơn có ô
+    // từ 10/12, M33 Vạn Độc Trạch từ 30/12), 13 biển mở Bản đồ thế giới (+ biển của M16 Thiên Môn, M17 Mẫu Sơn, M30, M31, M33 vẽ
+    // mới); 2 cổng ra bị chặn của Luyện Ngục 5, 6 bản làm lại mở về M15 (docs/app/map-travel.md).
+    assert_eq!(cat.world_map.rows(), 33);
     assert_eq!(
-        (26..=29)
-            .map(|m| cat.world_map.region(m).map(|r| r.closed))
-            .collect::<Vec<_>>(),
-        [Some(true); 4]
+        [26, 27, 28, 29, 32].map(|m| cat.world_map.region(m).map(|r| r.closed)),
+        [Some(true); 5]
     );
     assert_eq!(
-        [30, 31].map(|m| cat.world_map.region(m).map(|r| (r.level, r.closed))),
-        [Some((190, false)), Some((210, false))]
+        [30, 31, 33].map(|m| cat.world_map.region(m).map(|r| (r.level, r.closed))),
+        [Some((190, false)), Some((210, false)), Some((230, false))]
     );
     let kinds = |k: PortalKind| cat.portals.iter().filter(|p| p.kind == k).count();
     assert_eq!(
         (kinds(PortalKind::WorldMap), kinds(PortalKind::Closed)),
-        (17, 0)
+        (18, 0)
     );
     assert_eq!(
         cat.world_map
@@ -600,7 +599,8 @@ fn world_map_and_portal_kinds_are_checked() {
             (14, 42),
             (16, 67), // M16 Thiên Môn, M17 Mẫu Sơn: mốc của chuỗi 63–80 (project đặt)
             (17, 74),
-            (30, 81) // M30 Tuyết Lĩnh: mốc của chuỗi 81–88 (project đặt)
+            (30, 81), // M30 Tuyết Lĩnh: mốc của chuỗi 81–88 (project đặt)
+            (33, 97)  // M33 Vạn Độc Trạch: mốc của chuỗi 97–104 (project đặt)
         ]
     );
 

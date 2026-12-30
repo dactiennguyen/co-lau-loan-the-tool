@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Games.Core.Battle.Presentation;
+using Games.Core.Items;
 using Games.Core.Smith;
 using Games.UI.Specs;
 using UnityEngine;
@@ -9,7 +10,8 @@ using Spec = Games.UI.Specs.HudSmithSpec.Fx.Banner;
 namespace Games.UI.Screens
 {
     /// <summary>
-    /// Băng "+N chữ" giữa màn khi nâng cấp thành công (game-server/docs/rules/smith.md#hiệu-ứng-nâng-cấp-app): dải tối, tia sáng màu bậc, số cấp mới,
+    /// Băng giữa màn khi thành công (game-server/docs/rules/smith.md#hiệu-ứng-nâng-cấp-app): dải tối, tia sáng màu bậc, số cấp mới "+N" (việc ghép:
+    /// icon món ghép ra),
     /// chữ theo hạng, sao lấp lánh. Dựng một lần lúc có kết quả trên nền cả màn của cửa sổ (không mất khi cửa sổ vẽ lại), tự huỷ khi hết.
     /// </summary>
     sealed class SmithFxBanner : MonoBehaviour
@@ -27,16 +29,20 @@ namespace Games.UI.Screens
         public static float Length(int grade) => Spec.Seconds + Spec.SecondsPerGrade * grade;
 
         /// <summary>Băng của cấp <paramref name="plus"/> trên <paramref name="stage"/> (nút phủ cả màn); null khi đã hết giờ.</summary>
-        public static SmithFxBanner Show(RectTransform stage, int plus, float start)
+        public static SmithFxBanner Show(RectTransform stage, int plus, float start) => Make(stage, SmithFxTimeline.Grade(plus), plus, null, start);
+
+        /// <summary>Băng của món ghép ra <paramref name="item"/>: icon thay cho số cấp, hạng theo bậc của món (<see cref="SmithFxTimeline.ItemGrade"/>).</summary>
+        public static SmithFxBanner Show(RectTransform stage, ItemStack item, float start) => Make(stage, SmithFxTimeline.ItemGrade(item), 0, item, start);
+
+        static SmithFxBanner Make(RectTransform stage, int grade, int plus, ItemStack item, float start)
         {
-            int grade = SmithFxTimeline.Grade(plus);
             if (GameClock.UnscaledTime - start >= Length(grade)) return null;
             RectTransform root = Centered(UiKit.Node("SmithBanner", stage));
             SmithFxBanner b = root.gameObject.AddComponent<SmithFxBanner>();
             b._grade = grade;
             b._start = start;
             b._length = Length(grade);
-            b.Build(root, plus);
+            b.Build(root, plus, item);
             b.Update();
             return b;
         }
@@ -60,7 +66,7 @@ namespace Games.UI.Screens
 
         Color Tint(IReadOnlyList<uint> table, float alpha = 1) => UiColor.Of(table[_grade - 1], alpha);
 
-        void Build(RectTransform root, int plus)
+        void Build(RectTransform root, int plus, ItemStack item)
         {
             _group = root.gameObject.AddComponent<CanvasGroup>();
             _group.blocksRaycasts = false;
@@ -81,11 +87,23 @@ namespace Games.UI.Screens
 
             _content = Centered(UiKit.Node("Content", root));
             _number = Centered(UiKit.Node("Number", _content));
-            float scale = Spec.NumberScale + Spec.NumberScalePerGrade * _grade;
-            _number.localScale = new Vector3(scale, scale, 1);
-            _glowY = Spec.NumberLift + BattleNumberSpec.GlyphH * scale / 2; // tâm số: tia sáng, vòng sóng, sao quanh đây
+            // _glowY: tâm số hay icon; tia sáng, vòng sóng, sao quanh đây.
+            if (item == null)
+            {
+                float scale = Spec.NumberScale + Spec.NumberScalePerGrade * _grade;
+                _number.localScale = new Vector3(scale, scale, 1);
+                _glowY = Spec.NumberLift + BattleNumberSpec.GlyphH * scale / 2;
+                new NumberView(_number, "Digits").Show("+" + plus, Spec.NumberRow[_grade - 1], 0, -BattleNumberSpec.GlyphH / 2f);
+            }
+            else
+            {
+                float size = Spec.ItemSize + Spec.ItemSizePerGrade * _grade;
+                _glowY = Spec.NumberLift + size / 2;
+                ItemStack icon = item.Clone();
+                icon.Quantity = 0; // số ở góc là cả chồng trong túi, không phải số vừa ghép
+                HudChrome.ItemSlot(_number, "Item", icon, -size / 2, -size / 2, size, null).raycastTarget = false;
+            }
             _number.anchoredPosition = new Vector2(0, _glowY) * S;
-            new NumberView(_number, "Digits").Show("+" + plus, Spec.NumberRow[_grade - 1], 0, -BattleNumberSpec.GlyphH / 2f);
             TextStyle style = TextStyle.Heading(Spec.WordSize + Spec.WordSizePerGrade * _grade, Tint(Spec.WordColour), TextAnchor.MiddleCenter)
                 .Graded(Tint(Spec.WordFootColour)).Outlined(Spec.Outline, UiColor.Of(Spec.WordOutline));
             UiKit.Txt(_content, "Word", SmithSpec.Fx.Grade(_grade), style, -Spec.WordW / 2, Spec.WordTop, Spec.WordW, Spec.WordH).raycastTarget = false;

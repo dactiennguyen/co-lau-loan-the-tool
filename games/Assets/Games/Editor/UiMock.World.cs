@@ -18,7 +18,7 @@ namespace Games.EditorTools
             { "M1", "Làng Thanh Khê" }, { "M4", "Hồng Giang" }, { "M7", "Nguyệt Đàm" }, { "M8", "Bạch Nham" },
             { "M11", "Tiên Cốc" }, { "M12", "Tam Khê" }, { "M15", "Cổng Luyện Ngục" }, { "M18", "Luyện Ngục 1" },
             { "M19", "Luyện Ngục 2" }, { "M20", "Luyện Ngục 3" }, { "M21", "Luyện Ngục 4" }, { "M24", "Hang Bạch Hổ" },
-            { "M25", "Rìa Hồng Giang" }, { "M29", "Đấu Trường" }, { "M32", "Chiến Trường Tranh Bá" },
+            { "M25", "Rìa Hồng Giang" }, { "M29", "Đấu Trường" }, { "M32", "Chiến Trường Tranh Bá" }, { "M33", "Vạn Độc Trạch" },
         };
 
         static readonly (int type, uint id, string name, int x, int y)[] M1Places =
@@ -139,6 +139,8 @@ namespace Games.EditorTools
                 {
                     new MobInfo { Spawn = 34, MobId = 85, Name = "Thủ Lĩnh Sơn Tặc", Level = 11, Element = 1, Sprite = 100070, Boss = true, X = map.x + 96, Y = map.y + 32, State = MobState.Fighting },
                 });
+            if (values.TryGetValue("mobs", out float mobsOn) && mobsOn != 0 && MoreMobs.TryGetValue(parts[0], out MobInfo[] more))
+                screen.View.Entities.SetServerMobs(more);
             if (values.TryGetValue("petjump", out float petJump))
             {
                 await Task.Delay(100);

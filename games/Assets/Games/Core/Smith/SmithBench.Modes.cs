@@ -37,8 +37,8 @@ namespace Games.Core.Smith
             public virtual bool IsCharmMerge => false;
             /// <summary><see cref="SmithBench.AsksWhenEmpty"/>.</summary>
             public virtual bool AsksWhenEmpty => false;
-            /// <summary>Chữ nút Bắt đầu riêng của cửa sổ; null: "Bắt đầu" (lưới: chữ của Luyện đá).</summary>
-            public virtual string? StartText => null;
+            /// <summary>Chữ nút Bắt đầu của cửa sổ (<see cref="SmithSpec.StartFor"/>); null: "Bắt đầu" (lưới: chữ của Luyện đá).</summary>
+            public virtual string? StartText => SmithSpec.StartFor(Mode);
             /// <summary>
             /// Báo giá cũ hết hiệu lực khi món đặt hay lựa chọn đổi (đặt, bỏ ra, đổi cấp hay loại nguyên liệu): nút Bắt đầu tắt tới lần báo giá
             /// sau. Các cửa sổ bảo thạch như vậy vì số búa, số viên, cấp đá làm đổi phí và tỉ lệ.
@@ -85,7 +85,7 @@ namespace Games.Core.Smith
             /// <summary>Luật của cửa sổ <paramref name="mode"/>; giá trị lạ dùng Nâng cấp [thường] như trước.</summary>
             public static WindowRules For(SmithMode mode) => mode switch
             {
-                SmithMode.Careful => new UpgradeRules(mode, SmithJob.Upgrade, Window.Careful, Window.UpgradePrompt),
+                SmithMode.Careful => new UpgradeRules(mode, SmithJob.Upgrade, Window.Careful, Window.CarefulPrompt),
                 SmithMode.Transmute => new UpgradeRules(mode, SmithJob.Transmute, Window.Transmute, Window.TransmutePrompt),
                 SmithMode.Split => new UpgradeRules(mode, SmithJob.Split, Window.Split, Window.SplitPrompt),
                 SmithMode.Fuse => new FuseRules(mode, Window.Fuse),
@@ -161,6 +161,8 @@ namespace Games.Core.Smith
                     {
                         b.Main = Unit(slot, bag, 1, SmithRole.Stone);
                         b.Preview = null;
+                        // Đổi nguồn: đích không còn cùng chỗ mặc hay thấp cấp hơn thì bỏ ra, như bảng chọn đích.
+                        if (Transmute && b.Target != null && !b.FitsSource(b.Target.Item)) b.Target = null;
                     }
                     return SmithError.None;
                 }
@@ -177,6 +179,9 @@ namespace Games.Core.Smith
             public override int TakeResult(SmithBench b, SmithResult r, Func<ItemRow, ItemStack> stack)
             {
                 int next = 0;
+                // Server xếp món trả về theo ô túi: đá tách ra hay món đích có thể đứng trước món ở ô trái.
+                MoveTo(r.Items, 0, b.Main);
+                if (Transmute) MoveTo(r.Items, 1, b.Target);
                 b.Ready = false;
                 b.Text = Transmute ? r.Success ? SmithSpec.TransmuteOk : SmithSpec.TransmuteFail : r.Success ? SmithSpec.UpgradeOk : SmithSpec.UpgradeFail;
                 if (r.Items.Count > next)
@@ -195,6 +200,16 @@ namespace Games.Core.Smith
                     next++;
                 }
                 return next;
+            }
+
+            /// <summary>Đưa bản ghi cùng ô túi với <paramref name="placed"/> về vị trí <paramref name="at"/>; không có thì giữ thứ tự.</summary>
+            static void MoveTo(List<ItemRow> rows, int at, SmithPlaced? placed)
+            {
+                int i = placed == null ? -1 : rows.FindIndex(row => row.Slot == placed.Slot);
+                if (i <= at) return;
+                ItemRow row = rows[i];
+                rows.RemoveAt(i);
+                rows.Insert(at, row);
             }
         }
 

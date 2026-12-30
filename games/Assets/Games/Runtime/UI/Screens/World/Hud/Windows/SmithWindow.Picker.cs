@@ -45,7 +45,8 @@ namespace Games.UI.Screens
         }
 
         /// <summary>Tiêu đề bảng: ô bảo thạch của Khảm là "Chọn bảo thạch".</summary>
-        string PickerTitle(SmithPick pick) => pick == SmithPick.Other && _smith != null && _smith.IsInlay ? SmithSpec.Picker.GemTitle : SmithSpec.Picker.Title(pick);
+        string PickerTitle(SmithPick pick) => pick == SmithPick.Other && _smith != null && _smith.IsInlay ? SmithSpec.Picker.GemTitle
+            : pick is SmithPick.Other or SmithPick.Any && _smith != null ? SmithSpec.Picker.Grid(_smith.Mode) : SmithSpec.Picker.Title(pick);
 
         /// <summary>Dấu "+" mảnh giữa ô trống (chạm mở bảng chọn).</summary>
         internal static void PickerPlus(Transform cell, float size) =>
@@ -178,23 +179,47 @@ namespace Games.UI.Screens
             float inner = panel.width - 2 * Pick.Inset, visible = panel.height - 2 * Pick.Inset;
             RectTransform list = SlotScroll(box, "List", panel.x + Pick.Inset, panel.y + Pick.Inset, inner, visible);
             int cols = Pick.ColumnsFor(inner);
-            int fill = Math.Max(1, Mathf.FloorToInt((visible + Pick.Step - Pick.Size) / Pick.Step));
-            int rows = Math.Max((cells.Count + cols - 1) / cols, fill);
             float x0 = (inner - (cols * Pick.Step - (Pick.Step - Pick.Size))) / 2;
-            for (int i = 0; i < rows * cols; i++)
+            // Món đang mặc đứng đầu danh sách: có món đang mặc thì chia hai phần có tiêu đề "Đang mặc" / "Hành trang".
+            int wornCount = 0;
+            while (wornCount < cells.Count && cells[wornCount].worn) wornCount++;
+            float y = 0;
+            int blank = 0;
+            void Section(string text)
             {
-                float x = x0 + Pick.Step * (i % cols), y = Pick.Step * (i / cols);
-                if (i >= cells.Count)
-                {
-                    SmithSlot(list, "Pick empty " + i, null, x, y, Pick.Size, null);
-                    continue;
-                }
-                int at = i;
-                (string name, ItemStack shown, bool worn) = cells[i];
-                Image cell = SmithSlot(list, name, shown, x, y, Pick.Size, () => picked(at));
-                if (worn) WornMark(cell.transform);
+                UiKit.Txt(list, "Section " + text, text, TextStyle.Body(Pick.SectionFont, Ink, TextAnchor.MiddleLeft), x0, y, inner - x0, Pick.SectionH)
+                    .raycastTarget = false;
+                y += Pick.SectionH;
             }
-            ContentHeight(list, Mathf.Max(visible, Pick.Step * rows - (Pick.Step - Pick.Size)));
+            // Ô từ <from> tới trước <to>, ít nhất <minRows> hàng (ô thừa là ô trống).
+            void Rows(int from, int to, int minRows)
+            {
+                int rows = Math.Max((to - from + cols - 1) / cols, minRows);
+                for (int k = 0; k < rows * cols; k++)
+                {
+                    float x = x0 + Pick.Step * (k % cols), cy = y + Pick.Step * (k / cols);
+                    int i = from + k;
+                    if (i >= to)
+                    {
+                        SmithSlot(list, "Pick empty " + blank++, null, x, cy, Pick.Size, null);
+                        continue;
+                    }
+                    (string name, ItemStack shown, bool worn) = cells[i];
+                    Image cell = SmithSlot(list, name, shown, x, cy, Pick.Size, () => picked(i));
+                    if (worn) WornMark(cell.transform);
+                }
+                y += Pick.Step * rows;
+            }
+            // Ô trống lấp kín phần còn lại của khung.
+            int Fill() => Math.Max(1, Mathf.FloorToInt((visible - y + Pick.Step - Pick.Size) / Pick.Step));
+            if (wornCount > 0)
+            {
+                Section(SmithSpec.Picker.SectionWorn);
+                Rows(0, wornCount, 1);
+                Section(SmithSpec.Picker.SectionBag);
+            }
+            Rows(wornCount, cells.Count, Fill());
+            ContentHeight(list, Mathf.Max(visible, y - (Pick.Step - Pick.Size)));
             return block.gameObject;
         }
 

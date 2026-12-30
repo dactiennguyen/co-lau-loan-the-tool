@@ -1128,12 +1128,16 @@ def key_tight(im, tol=24, depth=4):
     return im
 
 
-def fit_shadow(im, want=None, zone=0.4, step=3):
+def fit_shadow(im, want=None, zone=0.4, step=3, floor=None, vmax=90):
     """Elip bóng Codex vẽ trong ảnh đã tách nền (toạ độ ảnh, cx, cy, rx, ry) và màu của nó, None nếu không thấy. Màu = màu tối phẳng
     (hàng xóm lệch < 8) nhiều nhất ở phần đáy, tính theo bề rộng; elip = elip chứa nhiều điểm màu đó nhất mà không trùm lên nền trong
     suốt (chân đè lên bóng không sao). Khác `base_shadow` (lấy theo khuôn): bàn chân Codex vẽ nằm đúng trong bóng này.
     want = (cx, đáy, rx) của bóng khuôn: chỉ nhận elip có đáy lệch ≤ 0,55 rx, tâm lệch ≤ 0,7 rx (quần đen, lưỡi đao tối cũng là mảng
-    tối phẳng: Xích Ma Tướng, Vệ Xích, Hắc Viêm Ma bị lấy nhầm). Chỉ nhận khi điểm bóng thấy được ≥ 25 % diện tích elip."""
+    tối phẳng: Xích Ma Tướng, Vệ Xích, Hắc Viêm Ma bị lấy nhầm). Chỉ nhận khi điểm bóng thấy được ≥ 25 % diện tích elip.
+    floor = đáy hình (px ảnh) khi không có `want`: chỉ nhận elip có đáy cách đó ≤ max(8, 0,3 rx); không thì thân than phẳng ở giữa
+    người cũng thành bóng, `lift_shadow` khoét thủng tay (Vạn Độc Xà Vương: ô vung đòn, khuôn 191050 không có bóng).
+    vmax: màu bóng phải tối hơn mức này; thân than có mặt dưới tối (53, 50, 66) cũng phẳng, bị lấy làm màu bóng thì gỡ mất đáy
+    cuộn đuôi (Xà Vương bị đánh: bóng thật ~(15, 7, 12))."""
     W, H = im.size
     bb = im.getchannel('A').point(lambda v: 255 if v > 200 else 0).getbbox()
     if not bb:
@@ -1144,7 +1148,7 @@ def fit_shadow(im, want=None, zone=0.4, step=3):
     for y in range(y0, bb[3] - 1, 2):
         for x in range(bb[0], bb[2] - 2, 2):
             p, q, r = px[x, y], px[x + 2, y], px[x, y + 1]
-            if p[3] > 240 and max(p[:3]) < 90 and q[3] > 240 and r[3] > 240 \
+            if p[3] > 240 and max(p[:3]) < vmax and q[3] > 240 and r[3] > 240 \
                     and max(abs(p[i] - q[i]) for i in range(3)) < 8 and max(abs(p[i] - r[i]) for i in range(3)) < 8:
                 k = tuple(c // 14 for c in p[:3])
                 flat.setdefault(k, []).append((x, y, p[:3]))
@@ -1175,6 +1179,8 @@ def fit_shadow(im, want=None, zone=0.4, step=3):
                 return -1e9
             if want and (abs((y0 + (cy + ry) * step) - want[1]) > max(0.55 * want[2], 8) or abs(cx * step - want[0]) > 0.7 * want[2]
                          or not 0.55 * want[2] < rx * step < 1.7 * want[2]):
+                return -1e9
+            if floor is not None and not want and y0 + (cy + ry) * step < floor - max(8, 0.3 * rx * step):
                 return -1e9
             s = 0
             for j in range(int(cy - ry), int(cy + ry) + 1):
@@ -1525,7 +1531,7 @@ def base_shadow_boxes(shadows, runs):
 
 def cut(codex_png, lay, shadows=None, greens=True, line=True, tone=(1.0, 1.0), ground_up=10, ground_thick=6, ell_grow=(1.3, 6, 3),
         key_edges=False, shadow_runs=False, dark_body=False, no_green=False, ink_edges=False, full_key=(), shadow_near=4, keep_ink=False, sink=0, own_shadow=False, ink_hue=False, crumbs=0,
-        shadow_h=14, matte=False, hue=None, bleed=0, clean=None, ells=None, shadow_band=3, navy=False, level=False):
+        shadow_h=14, matte=False, hue=None, bleed=0, clean=None, ells=None, shadow_band=3, navy=False, level=False, shadow_floor=False):
     """Trả mỗi ô về cỡ hộp + lề PAD (toạ độ gốc của hộp là (PAD, PAD)). Codex giữ bố cục ảnh vào nên ô i ở đúng chỗ ô i ×
     (rộng ra / rộng vào). shadows[i] = khung khuôn của ô i (cỡ hộp): bóng Codex bị xoá, bóng của khuôn đặt xuống dưới."""
     PAD = lay.get('pad', globals()['PAD'])                      # lề của bố cục (cũ: 24)
@@ -1606,7 +1612,11 @@ def cut(codex_png, lay, shadows=None, greens=True, line=True, tone=(1.0, 1.0), g
                 ell = (ell[0] / fx, ell[1] / fy, ell[2] / fx + 0.5, min(max(ell[3] / fy, 4) + 0.5, shadow_h / 2))
                 found = None
             else:
-                found = fit_shadow(part, want)
+                floor = None
+                if shadow_floor and not want:                    # ô khuôn không có bóng: bóng Codex phải nằm ở đáy hình
+                    fb = part.getchannel('A').point(lambda v: 255 if v > 200 else 0).getbbox()
+                    floor = fb[3] if fb else None
+                found = fit_shadow(part, want, floor=floor, vmax=40 if shadow_floor else 90)
             if found:
                 ell = found[0]
                 lift_shadow(part, *found, grow=round(4 * fx))

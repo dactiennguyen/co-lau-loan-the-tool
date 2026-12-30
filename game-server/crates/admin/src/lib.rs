@@ -77,8 +77,8 @@ pub use auth::{
 pub use error::ApiError;
 pub use events::Events;
 
-/// Thân request tối đa.
-pub const BODY_MAX: usize = 64 * 1024;
+/// Thân request tối đa. Bảng cấu hình gửi nguyên cả bảng: `quests` 104 nhiệm vụ đã quá 64 KB, `spawns` cũng sát mức đó.
+pub const BODY_MAX: usize = 256 * 1024;
 
 pub const CSP: &str = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'";
 

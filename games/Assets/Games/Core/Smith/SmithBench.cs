@@ -312,9 +312,22 @@ namespace Games.Core.Smith
                 SmithPick.Charm => IsCharm(it.ItemId),
                 SmithPick.Other => !IsEquipment(it),
                 SmithPick.Source => IsGear(it) && it.Plus > 0,
-                SmithPick.Target => IsGear(it) && it.Plus == 0 && it.Holes == 0 && it.Stars == 0 && !IsHellRing(it.ItemId),
+                SmithPick.Target => IsGear(it) && it.Plus == 0 && it.Holes == 0 && it.Stars == 0 && !IsHellRing(it.ItemId) && FitsSource(it),
                 _ => true,
             };
+
+        /// <summary>
+        /// Chuyển hoá: đồ đích cùng ô mặc với đồ nguồn đã đặt, cấp mặc bằng hoặc cao hơn (server từ chối "phải cùng loại" hay vì bậc);
+        /// chưa đặt nguồn thì món nào cũng được.
+        /// </summary>
+        internal bool FitsSource(ItemStack it)
+        {
+            if (Main == null) return true;
+            ItemDef? src = _def(Main.Item.ItemId), dst = _def(it.ItemId);
+            if (src == null || dst == null) return true;
+            bool known = ItemSpec.EquipSlots.TryGetValue(src.type, out int a) & ItemSpec.EquipSlots.TryGetValue(dst.type, out int b);
+            return (!known || a == b) && dst.level >= src.level;
+        }
 
         /// <summary>Bảng trang bị (đặt từng món, không hỏi số lượng): ô trang bị, đồ nguồn, đồ đích.</summary>
         public static bool IsGearPick(SmithPick pick) => pick is SmithPick.Gear or SmithPick.Source or SmithPick.Target;
@@ -719,6 +732,29 @@ namespace Games.Core.Smith
             }
             return c;
         }
+
+        /// <summary>
+        /// Ô lưới của món sau việc, để vẽ hiệu ứng kết quả: trang bị / thú vừa nhận (server trả cả chồng vật phẩm còn dư, xếp theo ô túi), món
+        /// khác vừa nhận, trang bị / thú còn để lại (Tẩy, Khai Linh), không có nữa thì ô đầu.
+        /// </summary>
+        public int ResultCell
+        {
+            get
+            {
+                bool Main(SmithPlaced p) => IsEquipment(p.Item) || IsPet(p.Item.ItemId);
+                int i = Grid.FindIndex(p => p.Role == SmithRole.Received && Main(p));
+                if (i < 0) i = Grid.FindIndex(p => p.Role == SmithRole.Received);
+                if (i < 0) i = Grid.FindIndex(Main);
+                return System.Math.Max(0, i);
+            }
+        }
+
+        /// <summary>
+        /// Món vừa ghép ra trong kết quả <paramref name="r"/> của các món đang đặt (gọi trước <see cref="Result"/>): server trả mọi ô túi đã đổi,
+        /// kể cả chồng nguyên liệu còn dư, nên bỏ qua món cùng mã cùng cấp với món đã đặt. Null khi không có.
+        /// </summary>
+        public ItemRow? MadeRow(SmithResult r) =>
+            r.Items.Find(row => !Grid.Exists(p => p.Role != SmithRole.Received && p.Item.ItemId == (int)row.ItemId && p.Item.Plus == row.Plus));
 
         /// <summary>Dung hợp: viên sẽ ra (cùng loại, cấp trên) khi lưới có đá; null khi trống.</summary>
         public ItemStack? FuseResult

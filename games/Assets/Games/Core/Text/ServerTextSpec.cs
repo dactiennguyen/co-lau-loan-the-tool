@@ -148,8 +148,9 @@ namespace Games.Core.Text
             public const string Sap = "Triệt tiêu ([0-9]+)% năng lượng";
             public const string Fire = "Biến từ ([0-9]+) đến ([0-9]+) quân cờ thành kiếm lửa, và có ([0-9]+)% cơ hội đi tiếp";
 
-            /// <summary>Mẫu tăng chỉ số: <see cref="BuffHead"/> + tên chỉ số (đã escape) + <see cref="BuffTail"/>.</summary>
-            public const string BuffHead = "Tăng ([0-9]+)", BuffTail = ".* ([0-9]+) lượt";
+            /// <summary>Mẫu tăng chỉ số: <see cref="BuffHead"/> + tên chỉ số (đã escape) + <see cref="BuffTail"/>. Nhóm 2 là "%" khi tăng theo
+            /// % chỉ số gốc (Kim Cang Hộ Thể từ 30/12: "Tăng 25% lực phòng thủ…"), rỗng khi cộng thẳng.</summary>
+            public const string BuffHead = "Tăng ([0-9]+)(%?)", BuffTail = ".* ([0-9]+) lượt";
             public const string BuffAttack = " lực tấn công", BuffDefense = " lực phòng thủ", BuffDodge = " né tránh";
         }
 

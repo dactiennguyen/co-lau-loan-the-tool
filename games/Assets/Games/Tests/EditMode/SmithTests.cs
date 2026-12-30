@@ -37,8 +37,8 @@ namespace Games.Tests
             Assert.AreEqual("Nâng cấp [thường]", Bench(SmithMode.Upgrade).Title);
             Assert.AreEqual("Nâng cấp [cẩn thận]", Bench(SmithMode.Careful).Title);
             Assert.AreEqual("Luyện đá", Bench(SmithMode.Fuse).Title);
-            Assert.AreEqual("Kết hợp", Bench(SmithMode.Fuse).StartLabel);
-            Assert.AreEqual("Bắt đầu", Bench(SmithMode.Split).StartLabel);
+            Assert.AreEqual("Luyện", Bench(SmithMode.Fuse).StartLabel, "nút ghi việc của cửa sổ");
+            Assert.AreEqual("Tách đá", Bench(SmithMode.Split).StartLabel);
             Assert.AreEqual(SmithSpec.UpgradeSlots, Bench(SmithMode.Upgrade).GridSize);
             Assert.AreEqual(SmithSpec.FuseSlots, Bench(SmithMode.Fuse).GridSize);
             Assert.AreEqual(0, Bench(SmithMode.Split).GridSize);
@@ -132,6 +132,31 @@ namespace Games.Tests
         }
 
         [Test]
+        public void Split_and_transmute_results_keep_each_item_in_its_own_slot()
+        {
+            SmithBench s = Bench(SmithMode.Split);
+            Assert.AreEqual(SmithError.None, s.Put(3, It(Hat, 1, 4), 1));
+            var split = new SmithResult { Job = SmithJob.Split, Success = true };
+            split.Items.Add(new ItemRow { Slot = 1, ItemId = Stone1, Quantity = 6 });
+            split.Items.Add(new ItemRow { Slot = 3, ItemId = Hat, Quantity = 1 });
+            split.Items.Add(new ItemRow { Slot = 5, ItemId = Stone1 + 1, Quantity = 2 });
+            s.Result(split, row => It((int)row.ItemId, row.Quantity, row.Plus));
+            Assert.AreEqual((3, Hat), (s.Main.Slot, s.Main.Item.ItemId), "đá ở ô túi trước không chiếm ô trang bị");
+            CollectionAssert.AreEqual(new[] { 1, 5 }, s.Grid.ConvertAll(p => p.Slot));
+
+            SmithBench t = Bench(SmithMode.Transmute);
+            Assert.AreEqual(SmithError.None, t.Put(4, It(Sword, 1, 3), 1));
+            Assert.AreEqual(SmithError.None, t.Put(2, It(Sword, 1, 0), 1));
+            var moved = new SmithResult { Job = SmithJob.Transmute, Success = true };
+            moved.Items.Add(new ItemRow { Slot = 2, ItemId = Sword, Quantity = 1, Plus = 3 });
+            moved.Items.Add(new ItemRow { Slot = 4, ItemId = Sword, Quantity = 1 });
+            t.Result(moved, row => It((int)row.ItemId, row.Quantity, row.Plus));
+            Assert.AreEqual((4, 0), (t.Main.Slot, t.Main.Item.Plus), "nguồn vẫn ở bên trái");
+            Assert.AreEqual((2, 3), (t.Target.Slot, t.Target.Item.Plus));
+            Assert.AreEqual((0, 3), t.TargetFlash);
+        }
+
+        [Test]
         public void Switching_the_upgrade_kind_keeps_the_placed_items()
         {
             SmithBench b = Bench(SmithMode.Upgrade);
@@ -163,7 +188,7 @@ namespace Games.Tests
             Assert.AreEqual(("Phóng sinh", 1, SmithJob.SpiritRelease), (r.Title, r.GridSize, r.Job));
             Assert.AreEqual(SmithSpec.Window.SpiritOpenPrompt, o.Text);
             Assert.IsTrue(o.IsGrid && o.IsPair && !o.HasRightSlot);
-            Assert.AreEqual("Kết hợp", w.StartLabel);
+            Assert.AreEqual("Tẩy Linh", w.StartLabel);
 
             // Cửa sổ trống vẫn hỏi server (0 ô): lời lúc trống theo luật smith.spirit đang chạy, không phải lời viết sẵn.
             Assert.IsTrue(o.Empty && o.AsksWhenEmpty);
@@ -416,7 +441,7 @@ namespace Games.Tests
             Assert.AreEqual(2, m.GridSize);
             Assert.IsTrue(e.IsGrid);
             Assert.IsFalse(e.HasRightSlot);
-            Assert.AreEqual("Kết hợp", m.StartLabel);
+            Assert.AreEqual("Ghép", m.StartLabel);
             Assert.AreEqual(SmithJob.Reelement, e.Job);
             Assert.AreEqual(SmithJob.RingMerge, m.Job);
 

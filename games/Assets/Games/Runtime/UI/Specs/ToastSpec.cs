@@ -12,6 +12,8 @@ namespace Games.UI.Specs
         public const float MeasureHeight = 400, InitialTextHeight = 10;
         public const int Font = 16;
         public const float CenterFromBottom = 0.58f;
+        /// <summary>Tâm toast khi bảng chi tiết món đang mở giữa màn (project đặt): dưới đáy bảng.</summary>
+        public const float LowFromBottom = 0.08f;
         public const float StackGap = 6;
         public const float TopMargin = 146, BottomMargin = 8;
 

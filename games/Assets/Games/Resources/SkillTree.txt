@@ -211,26 +211,26 @@ L	2000	18	Tấn công và gây 152 sát thương cho đối phương, đồng th
 L	2000	19	Tấn công và gây 160 sát thương cho đối phương, đồng thời phá hủy ngẫu nhiên từ 12 đến 14 quân cờ.
 L	2000	20	Tấn công và gây 168 sát thương cho đối phương, đồng thời phá hủy ngẫu nhiên từ 12 đến 14 quân cờ.
 S	2001	Kim Cang Hộ Thể
-L	2001	1	Tăng 10 lực phòng thủ cho nhân vật trong 6 lượt.
-L	2001	2	Tăng 18 lực phòng thủ cho nhân vật trong 6 lượt.
-L	2001	3	Tăng 26 lực phòng thủ cho nhân vật trong 6 lượt.
-L	2001	4	Tăng 34 lực phòng thủ cho nhân vật trong 6 lượt.
-L	2001	5	Tăng 42 lực phòng thủ cho nhân vật trong 6 lượt.
-L	2001	6	Tăng 50 lực phòng thủ cho nhân vật trong 6 lượt.
-L	2001	7	Tăng 58 lực phòng thủ cho nhân vật trong 6 lượt.
-L	2001	8	Tăng 66 lực phòng thủ cho nhân vật trong 6 lượt.
-L	2001	9	Tăng 74 lực phòng thủ cho nhân vật trong 6 lượt.
-L	2001	10	Tăng 82 lực phòng thủ cho nhân vật trong 6 lượt.
-L	2001	11	Tăng 95 lực phòng thủ cho nhân vật trong 6 lượt.
-L	2001	12	Tăng 103 lực phòng thủ cho nhân vật trong 6 lượt.
-L	2001	13	Tăng 111 lực phòng thủ cho nhân vật trong 6 lượt.
-L	2001	14	Tăng 119 lực phòng thủ cho nhân vật trong 6 lượt.
-L	2001	15	Tăng 127 lực phòng thủ cho nhân vật trong 6 lượt.
-L	2001	16	Tăng 135 lực phòng thủ cho nhân vật trong 6 lượt.
-L	2001	17	Tăng 143 lực phòng thủ cho nhân vật trong 6 lượt.
-L	2001	18	Tăng 151 lực phòng thủ cho nhân vật trong 6 lượt.
-L	2001	19	Tăng 159 lực phòng thủ cho nhân vật trong 6 lượt.
-L	2001	20	Tăng 167 lực phòng thủ cho nhân vật trong 6 lượt.
+L	2001	1	Tăng 5% lực phòng thủ cho nhân vật trong 6 lượt.
+L	2001	2	Tăng 6% lực phòng thủ cho nhân vật trong 6 lượt.
+L	2001	3	Tăng 7% lực phòng thủ cho nhân vật trong 6 lượt.
+L	2001	4	Tăng 8% lực phòng thủ cho nhân vật trong 6 lượt.
+L	2001	5	Tăng 9% lực phòng thủ cho nhân vật trong 6 lượt.
+L	2001	6	Tăng 10% lực phòng thủ cho nhân vật trong 6 lượt.
+L	2001	7	Tăng 11% lực phòng thủ cho nhân vật trong 6 lượt.
+L	2001	8	Tăng 12% lực phòng thủ cho nhân vật trong 6 lượt.
+L	2001	9	Tăng 13% lực phòng thủ cho nhân vật trong 6 lượt.
+L	2001	10	Tăng 14% lực phòng thủ cho nhân vật trong 6 lượt.
+L	2001	11	Tăng 16% lực phòng thủ cho nhân vật trong 6 lượt.
+L	2001	12	Tăng 17% lực phòng thủ cho nhân vật trong 6 lượt.
+L	2001	13	Tăng 18% lực phòng thủ cho nhân vật trong 6 lượt.
+L	2001	14	Tăng 19% lực phòng thủ cho nhân vật trong 6 lượt.
+L	2001	15	Tăng 20% lực phòng thủ cho nhân vật trong 6 lượt.
+L	2001	16	Tăng 21% lực phòng thủ cho nhân vật trong 6 lượt.
+L	2001	17	Tăng 22% lực phòng thủ cho nhân vật trong 6 lượt.
+L	2001	18	Tăng 23% lực phòng thủ cho nhân vật trong 6 lượt.
+L	2001	19	Tăng 24% lực phòng thủ cho nhân vật trong 6 lượt.
+L	2001	20	Tăng 25% lực phòng thủ cho nhân vật trong 6 lượt.
 S	2002	Lôi Thần Nhập Thể
 L	2002	1	Tăng 15 né tránh cho nhân vật trong 6 lượt.
 L	2002	2	Tăng 27 né tránh cho nhân vật trong 6 lượt.

@@ -110,8 +110,8 @@ namespace Games.Tests
             Assert.AreEqual(5, GemSpec.UnsocketKim(6), "cấp ngoài bảng lấy số cuối");
         }
 
-        [TestCase(SmithMode.Socket, SmithJob.Socket, "smith.window.socket", "common.button.start", 12)]
-        [TestCase(SmithMode.StarUp, SmithJob.StarUp, "smith.window.star_up", "common.button.start", 12)]
+        [TestCase(SmithMode.Socket, SmithJob.Socket, "smith.window.socket", "smith.action.socket", 12)]
+        [TestCase(SmithMode.StarUp, SmithJob.StarUp, "smith.window.star_up", "smith.action.star_up", 12)]
         [TestCase(SmithMode.Inlay, SmithJob.Inlay, "smith.window.inlay", "smith.gem.inlay", 1)]
         [TestCase(SmithMode.GemCraft, SmithJob.GemCraft, "smith.window.gem_craft", "smith.gem.craft", 0)]
         [TestCase(SmithMode.GemFuse, SmithJob.GemFuse, "smith.window.gem_fuse", "smith.gem.fuse", 4)]

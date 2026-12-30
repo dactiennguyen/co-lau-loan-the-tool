@@ -108,6 +108,14 @@ namespace Games.Tests
             return null;
         }
 
+        Transform LastNode(string name)
+        {
+            Transform last = null;
+            foreach (Transform t in _canvas.GetComponentsInChildren<Transform>(true))
+                if (t.name == name) last = t;
+            return last;
+        }
+
         int Count(string prefix)
         {
             int n = 0;
@@ -249,6 +257,54 @@ namespace Games.Tests
             Assert.Less(wing.GetSiblingIndex(), bag.GetSiblingIndex(), "đồ đang mặc đứng trước đồ trong túi");
             Assert.IsNotNull(Node("Pick empty " + (worn + 1)), "ô trống lấp kín khung");
             if (gearFlag) Assert.Less(Node("Pick worn 200").GetSiblingIndex(), wing.GetSiblingIndex(), "theo thứ tự ô trang bị: vũ khí trước cánh");
+        }
+
+        [Test]
+        public void The_board_puts_worn_and_bag_items_under_their_own_titles()
+        {
+            _smith.TakesWornGear = true;
+            Open(SmithMode.Upgrade);
+            Window.OpenPicker(SmithPick.Gear);
+            Transform worn = Node("Section " + SmithSpec.Picker.SectionWorn), bag = Node("Section " + SmithSpec.Picker.SectionBag);
+            Assert.IsNotNull(worn, "tiêu đề Đang mặc");
+            Assert.IsNotNull(bag, "tiêu đề Hành trang");
+            float Y(Transform t) => -((RectTransform)t).anchoredPosition.y;
+            Assert.Less(Y(worn), Y(Node("Pick worn 200")), "tiêu đề trên hàng đồ đang mặc");
+            Assert.Less(Y(Node("Pick worn 200")), Y(bag), "đồ đang mặc trên tiêu đề Hành trang");
+            Assert.Less(Y(bag), Y(Node("Pick bag 0")), "tiêu đề trên đồ trong túi");
+            Window.OpenPicker(SmithPick.Stone);
+            Assert.IsNull(Node("Section " + SmithSpec.Picker.SectionWorn), "bảng đá không có món đang mặc: không chia phần");
+        }
+
+        [Test]
+        public void Charm_merge_shows_one_row_per_charm_and_lock_with_the_total()
+        {
+            ItemState items = _hud.State.Items;
+            int first = items.Bag.Count;
+            items.Bag.Add(new ItemStack { ItemId = SmithSpec.CharmFirst, Quantity = 1 });
+            items.Bag.Add(new ItemStack { ItemId = SmithSpec.CharmFirst, Quantity = 2 });
+            items.Bag.Add(new ItemStack { ItemId = SmithSpec.CharmFirst, Quantity = 1, Locked = true });
+            items.BagOpen = items.Bag.Count;
+            Open(SmithMode.CharmMerge);
+            MethodInfo put = typeof(SmithWindow).GetMethod("SmithPut", BindingFlags.Instance | BindingFlags.NonPublic);
+            for (int i = first; i < items.Bag.Count; i++) put.Invoke(Window, new object[] { i, items.Bag[i], items.Bag[i].Quantity });
+            Assert.IsNotNull(Node("Charm 0"));
+            Assert.IsNotNull(Node("Charm 1"), "bùa khoá là dòng riêng");
+            Assert.IsNull(Node("Charm 2"), "hai chồng không khoá chung một dòng");
+            // Destroy không chạy trong EditMode nên dòng của lần vẽ trước còn đó: đọc dòng vẽ sau cùng.
+            Assert.AreEqual("x3", LastNode("Charm 0").Find("Quantity").GetComponent<Text>().text, "tổng hai chồng");
+        }
+
+        [Test]
+        public void Inlay_without_gear_shows_a_hint_instead_of_six_shut_holes()
+        {
+            Open(SmithMode.Inlay);
+            Assert.IsNotNull(Node("NoGear"));
+            Assert.IsNull(Node("Socket 0"), "chưa có trang bị: không vẽ lỗ \"Chưa đục\"");
+            ItemStack sword = _hud.State.Items.Bag[0];
+            sword.Holes = 2; // Khảm chỉ nhận món còn lỗ trống
+            Put(0, sword);
+            Assert.IsNotNull(Node("Socket 0"), "có trang bị: hàng 6 lỗ của món");
         }
 
         [Test]

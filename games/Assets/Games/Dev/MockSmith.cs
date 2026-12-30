@@ -57,8 +57,8 @@ namespace Games.Dev
         public bool CanAutoStones => true;
 
         /// <summary>
-        /// Pháp sư giả chỉ tính trên túi: bảng chọn không hiện món đang mặc. UiMock bật để chụp bảng chọn có món đang mặc
-        /// (<c>smith-worn</c>, <c>smith-worn-wash</c>); hỏi giá với món đó thì không tính.
+        /// Mặc định bảng chọn chỉ hiện món trong túi. UiMock bật để chụp các màn có món đang mặc (<c>smith-worn</c>…); khi bật thì
+        /// hỏi giá, nâng cấp cũng nhận món đó.
         /// </summary>
         public bool TakesWorn { get; set; }
 
@@ -128,7 +128,9 @@ namespace Games.Dev
 
         static ItemCatalog Cat => ItemArt.Catalog;
 
-        ItemStack At(int slot) => slot >= 0 && slot < _s.Items.Bag.Count ? _s.Items.Bag[slot] : null;
+        /// <summary>Món ở ô túi, hay món đang mặc ở mã server nhận (như server: chỉ khi bật <see cref="TakesWorn"/>).</summary>
+        ItemStack At(int slot) =>
+            SmithWorn.IsWorn(slot) && !TakesWorn ? null : SmithWorn.At(slot, _s.Items.Bag, _s.Items.Equipped, TakesWornGear);
 
         static int Kind(ItemStack it) => Cat?.Get(it.ItemId)?.type ?? -1;
 
@@ -215,6 +217,14 @@ namespace Games.Dev
             return lines;
         }
 
+        /// <summary>Cấp sau khi thất bại không bùa: mốc gần nhất bên dưới (<c>fail_level</c> của server), dưới +4 giữ nguyên.</summary>
+        static int FailLevel(int plus)
+        {
+            foreach (int m in new[] { 18, 16, 14, 12, 8, 4 })
+                if (plus >= m) return m;
+            return plus;
+        }
+
         string Upgrade(SmithRequest q)
         {
             ItemStack it = At(q.Item);
@@ -231,7 +241,11 @@ namespace Games.Dev
             ItemStack charm = At(q.Charm);
             if (!q.Start)
             {
-                string text = $"Cần: {Dots(fee)} Xu\n" + (kim > 0 ? $"Cần: {kim} Kim\n" : "") + $"Tỉ lệ thành công: {rate}%";
+                int drop = FailLevel(it.Plus);
+                bool saves = drop < it.Plus;
+                string fail = charm == null ? (saves ? $"Thất bại: tụt về +{drop}, mất đá" : $"Thất bại: giữ +{it.Plus}, mất đá")
+                    : saves ? $"Thất bại: giữ +{it.Plus} nhờ bùa bảo vệ, mất đá và bùa" : $"Thất bại: giữ +{it.Plus}, mất đá và bùa (cấp này không cần bùa)";
+                string text = $"Cần: {Dots(fee)} Xu\n" + (kim > 0 ? $"Cần: {kim} Kim\n" : "") + $"Tỉ lệ thành công: {rate}%" + (rate < 100 ? "\n" + fail : "");
                 bool ready = v > 0;
                 if (!ready) text = SmithSpecText.NeedItem;
                 Quoted?.Invoke(new SmithQuote { Job = SmithJob.Upgrade, Ready = ready, Text = text, Rate = rate, Fee = (ulong)fee, Kim = (ulong)kim });
@@ -251,11 +265,7 @@ namespace Games.Dev
                 it.Plus++;
                 it.Locked = true;
             }
-            else if (charm == null)
-            {
-                foreach (int m in new[] { 18, 16, 14, 12, 8, 4 })
-                    if (it.Plus >= m) { it.Plus = m; break; }
-            }
+            else if (charm == null) it.Plus = FailLevel(it.Plus);
             var r = new SmithResult { Job = SmithJob.Upgrade, Success = ok, Text = ok ? $"Nâng cấp thành công! {Name(it.ItemId)} +{it.Plus}" : "Nâng cấp thất bại!" };
             r.Items.Add(Row(q.Item, it));
             Finished?.Invoke(r);
@@ -345,6 +355,7 @@ namespace Games.Dev
                 int at = Give(new ItemStack { ItemId = 410 + level, Quantity = (int)n, Locked = true, Durability = -1 });
                 if (at >= 0) r.Items.Add(Row(at, At(at)));
             }
+            r.Items.Sort((a, b) => a.Slot.CompareTo(b.Slot)); // như server: theo ô túi
             Finished?.Invoke(r);
             return null;
         }
@@ -821,7 +832,7 @@ namespace Games.Dev
             ItemStack it = At(slot);
             if (it == null) return;
             it.Quantity -= qty;
-            if (it.Quantity <= 0) _s.Items.Bag[slot] = null;
+            if (it.Quantity <= 0 && !SmithWorn.IsWorn(slot)) _s.Items.Bag[slot] = null;
         }
 
         int Give(ItemStack it)

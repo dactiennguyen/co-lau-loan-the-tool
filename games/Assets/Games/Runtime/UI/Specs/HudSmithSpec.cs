@@ -126,12 +126,14 @@ namespace Games.UI.Specs
             public const float PanelX = 20, PanelTop = 50, PanelBottom = 20, Inset = 10;
             public const int Columns = 8;
             public const float Size = 48, Step = 56, EmptyFont = 16;
+            /// <summary>Dòng tiêu đề "Đang mặc" / "Hành trang" trên mỗi phần của bảng chọn khi có món đang mặc: cao, cỡ chữ.</summary>
+            public const float SectionH = 24, SectionFont = 15;
             /// <summary>Dấu "+" mảnh trong ô trống của Nâng cấp: xanh đậm hơn viền ô (68AFFD đo trên ảnh mock).</summary>
             public const float PlusFont = 34;
             public static readonly Color PlusInk = new Color32(61, 139, 224, 255);
 
-            /// <summary>Chữ "Chọn đồ" / "Chọn bùa" trên ô trống (mất khi đã chọn): cao 16, sát trên ô, rộng hơn ô mỗi bên 16.</summary>
-            public const float LabelFont = 13, LabelH = 16, LabelGap = 1, LabelOut = 16;
+            /// <summary>Chữ "Chọn trang bị" / "Chọn bùa bảo vệ" trên ô trống (mất khi đã chọn): cao 16, sát trên ô, rộng hơn ô mỗi bên 30.</summary>
+            public const float LabelFont = 13, LabelH = 16, LabelGap = 1, LabelOut = 30;
 
             /// <summary>
             /// Lưới đá kiểu fieldset: không có nền khung, chỉ một đường viền mảnh bo góc (dày <see cref="LineW"/>, bán kính góc
@@ -167,7 +169,8 @@ namespace Games.UI.Specs
 
             // Đập: ô lún xuống theo nhát búa, mỗi nhát một chùm tia lửa toả lên.
             public const float StrikeSquash = 0.10f, StrikeDip = 3, ImpactScale = 1.7f, ImpactAlpha = 0.9f;
-            public const int SparksPerHit = 10;
+            /// <summary>Đập nhiều ô cùng lúc (lưới): chia tia lửa, mỗi ô ít nhất <see cref="SparksMin"/>.</summary>
+            public const int SparksPerHit = 10, SparksMin = 2;
             public const float SparkLife = 0.38f, SparkFan = 160, SparkSpeedMin = 90, SparkSpeedMax = 190, SparkGravity = 480, SparkRise = 10, SparkSize = 24;
             /// <summary>Vàng sáng, vàng, cam (bảng màu của icon-art).</summary>
             public static readonly System.Collections.Generic.IReadOnlyList<uint> SparkColours = new uint[] { 0xF7DF79, 0xF7C243, 0xF08A30 };
@@ -179,6 +182,10 @@ namespace Games.UI.Specs
             public const float ShineFrom = 0.06f, ShineSeconds = 0.34f, ShineW = 14, ShineH = 90, ShineAngle = -28, ShineAlpha = 0.9f;
             public const int Stars = 8, TierStars = 12;
             public const float StarRadius = 0.95f, TierStarRadius = 1.3f, StarSize = 15, StarSeconds = 0.75f, StarDelay = 0.08f;
+
+            // Việc luôn thành công: cùng hình với thành công, nhỏ và nhạt hơn.
+            public const int DoneStars = 6;
+            public const float DoneRaysScale = 2.1f, DoneRaysAlpha = 0.75f, DoneStarRadius = 0.8f, DoneStarSeconds = 0.5f;
 
             // Chữ "Thất bại" (và "Tụt về +N") nổi ngay trên ô.
             public const float PopSeconds = 0.18f, FailPopFrom = 1.3f, PopFadeIn = 0.05f, Fall = 12, PopGap = 2;
@@ -206,6 +213,8 @@ namespace Games.UI.Specs
 
                 public const float Seconds = 1.3f, SecondsPerGrade = 0.12f, PopSeconds = 0.24f, PopFrom = 2.4f, FadeOut = 0.35f, Rise = 14;
                 public const float NumberScale = 1.55f, NumberScalePerGrade = 0.14f, NumberLift = -4;
+                /// <summary>Băng của món ghép ra (Ghép Nhẫn, Ghép bùa, Dung hợp): cỡ icon thay cho số cấp.</summary>
+                public const float ItemSize = 46, ItemSizePerGrade = 3;
                 public const float WordSize = 21, WordSizePerGrade = 1.6f, WordTop = 6, WordW = 420, WordH = 34, Outline = 2;
                 public const float BandW = 380, BandWPerGrade = 30, BandH = 132, BandY = -8;
                 public const float RaysSize = 150, RaysSizePerGrade = 28, RaysAlpha = 0.55f, RaysAlphaPerGrade = 0.06f, RaysSpin = 30;
@@ -226,14 +235,23 @@ namespace Games.UI.Specs
         /// </summary>
         public static class Portrait
         {
-            public const float MaxW = 668, Pad = 20, StackH = 400, EmptyRow = 48;
-            /// <summary>44 + 32 (tab) + 400 + 48 + (6 + 40) + 20 = 590.</summary>
-            public const float H = 44 + 32 + StackH + EmptyRow + 46 + 20;
+            public const float MaxW = 668, Pad = 20, StackH = 400, EmptyRow = 48, ModeRow = 32;
+            /// <summary>
+            /// 44 + 32 (hàng tab của game gốc; bản này: hai nút Thường / Cẩn thận) + 400 + 48 + (6 + 40) + 20 = 590. Cửa sổ không có hai nút
+            /// đó dùng <see cref="StackNoRow"/>: khung cao như nhau, nội dung lên một nửa chỗ hàng đó.
+            /// </summary>
+            public const float H = 44 + ModeRow + StackH + EmptyRow + 46 + 20;
 
             public static float W(int stageW) => Mathf.Min(stageW, MaxW);
             public static float ContentW(int stageW) => W(stageW) - 2 * Pad;
 
             public static Rect Stack(float contentW) => new Rect(Pad, 76, contentW, StackH);
+            /// <summary>
+            /// Stack khi không có hàng Thường / Cẩn thận (project đặt): lên <see cref="NoRowLift"/>, cao thêm chừng đó. Không lên hết
+            /// <see cref="ModeRow"/>: nhãn trên hàng ô (Stack y − 17) phải nằm dưới bảng tên cửa sổ (đáy y = <see cref="PlateTop"/> + 40 = 42).
+            /// </summary>
+            public const float NoRowLift = 16;
+            public static Rect StackNoRow(float contentW) => new Rect(Pad, 76 - NoRowLift, contentW, StackH + NoRowLift);
 
             /// <summary>Nút Bắt đầu: hàng 44 + 432 + 48 = 524, padTop 6, căn phải trong vùng nội dung.</summary>
             public static Rect Start(float contentW) => new Rect(Pad + contentW - 110, 44 + 32 + StackH + EmptyRow + 6, 110, 40);
@@ -258,13 +276,17 @@ namespace Games.UI.Specs
             public const float ArrowDx = 72, RightDx = 124;
             public static Rect UpgradeGrid(float contentW) => new Rect(0, SlotRow + SlotRowGap, contentW, UpperH - SlotRow - SlotRowGap);
             /// <summary>Danh sách bùa khi dọc: hết phần trên ô chữ (ô chữ như tab Nâng cấp).</summary>
-            public static Rect CharmList(float contentW) => new Rect(0, 0, contentW, UpperH);
-            public static Rect UpgradeText(float contentW) => new Rect(0, UpperH + TextGap, contentW, TextH);
+            public static Rect CharmList(float contentW, float stackH = StackH) => new Rect(0, 0, contentW, stackH - TextH - TextGap);
+            /// <summary>Ô chữ dưới hàng ô và lưới, kéo tới đáy Stack (<paramref name="stackH"/>: <see cref="StackH"/> hay Stack không hàng nút).</summary>
+            public static Rect UpgradeText(float contentW, float stackH = StackH) => new Rect(0, UpperH + TextGap, contentW, stackH - UpperH - TextGap);
+            /// <summary>Ô chữ cao <see cref="TextH"/> sát đáy Stack.</summary>
+            public static Rect BottomText(float contentW, float stackH) => new Rect(0, stackH - TextH, contentW, TextH);
 
             /// <summary>
             /// Tab Kết hợp <c>sqj(n, 460, 400, true)</c>: <c>j()</c> 0x304d17c xếp lưới (ScrollPane "inventory") rồi chữ (padTop 8) một cột;
             /// <c>k()</c> 0x30565f4: cao lưới = min(400 − 130 − 8, ceil(14 + 14 + <c>sqfs.getPrefHeight</c>)), prefHeight = 48r + 2(r − 1) + 6
-            /// (giả lập: n 2/5 → 54, n 18/24 → 154). Bảng 460 × 400 không gọi top(): khối lưới + chữ nằm giữa theo chiều cao.
+            /// (giả lập: n 2/5 → 54, n 18/24 → 154). Bảng 460 × 400 không gọi top(): khối lưới + chữ nằm giữa theo chiều cao. Bản này
+            /// (project đặt): lưới sát trên, ô chữ kéo tới đáy Stack, không để hai khoảng trống trên dưới.
             /// </summary>
             public static float FuseGridH(int cells, float contentW)
             {
@@ -273,16 +295,12 @@ namespace Games.UI.Specs
                 return Mathf.Min(UpperH, 2 * GridInset + Cells.Size * rows + Cells.Gap * (rows - 1) + 2 * Cells.Pad);
             }
 
-            public static Rect FuseGrid(int cells, float contentW)
-            {
-                float gh = FuseGridH(cells, contentW);
-                return new Rect(0, (StackH - gh - TextGap - TextH) / 2, contentW, gh);
-            }
+            public static Rect FuseGrid(int cells, float contentW) => new Rect(0, 0, contentW, FuseGridH(cells, contentW));
 
-            public static Rect FuseText(int cells, float contentW)
+            public static Rect FuseText(int cells, float contentW, float stackH = StackH)
             {
                 Rect g = FuseGrid(cells, contentW);
-                return new Rect(0, g.yMax + TextGap, contentW, TextH);
+                return new Rect(0, g.yMax + TextGap, contentW, stackH - g.yMax - TextGap);
             }
 
             const float GridInset = 14;

@@ -101,6 +101,7 @@ namespace Games.Tests
             BagArrives(3, 26);
             Assert.IsNotNull(Popup, "hiện ngay món vừa chế");
             Assert.IsNotNull(Find(Popup, "QualityName"), "có phẩm chất");
+            Assert.IsNotNull(Popup.GetComponentInChildren<SmithFxView>(true), "loé sáng ở món vừa chế");
 
             Press(Find(Popup, CraftSpec.Again));
             Assert.AreEqual(2, _server.Sent, "Chế tiếp gửi luôn, không đặt lại nguyên liệu");
@@ -128,6 +129,7 @@ namespace Games.Tests
             _hud.ServerUpdated();
             Assert.IsNull(Popup);
             Assert.AreEqual(CraftSpec.Fail, _hud.CraftBench.Text);
+            Assert.IsNotNull(_canvas.GetComponentInChildren<SmithFxView>(true), "hiệu ứng thất bại ở lưới nguyên liệu");
         }
 
         [Test]

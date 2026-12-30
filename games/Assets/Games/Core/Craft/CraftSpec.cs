@@ -12,6 +12,9 @@ namespace Games.Core.Craft
     /// </summary>
     public static class CraftSpec
     {
+        /// <summary>Nút làm việc (project đặt; game gốc "Kết hợp" như Luyện đá).</summary>
+        public static string Start => L.T("craft.button.start");
+
         /// <summary>Số ô nguyên liệu (<c>s2c/99</c> n, đo CR1): "abcd1001" trang bị 2, "abcd1006" cánh 5, "abcd1007" Băng Kiếm 5.</summary>
         public const int GearSlots = 2, WingsSlots = 5, IceSwordSlots = 5;
 

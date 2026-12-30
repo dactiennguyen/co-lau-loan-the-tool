@@ -97,7 +97,7 @@ server; giữ nguyên). Nhiều tài khoản admin có phân quyền và bỏ to
   `X-Admin: 1` (form của trang lạ không gửi được header này); thiếu thì 403. Request dùng Bearer không cần.
 - Không bao giờ ghi token, mã phiên, mật khẩu, hash mật khẩu vào log hay vào JSON trả về. Đọc tài khoản chỉ trả tên
   đăng nhập, họ tên, ngày sinh, số điện thoại **che bớt** (giữ 3 số cuối), cờ khoá.
-- Giới hạn: thân request tối đa 64 KB; tối đa ~20 request/giây cho cả API (dùng lại ý tưởng của `limits/` nếu tiện;
+- Giới hạn: thân request tối đa 64 KB (nay 256 KB: game-server/docs/rules/admin.md); tối đa ~20 request/giây cho cả API (dùng lại ý tưởng của `limits/` nếu tiện;
   phần tĩnh không tính).
 - Không bật CORS: khi phát triển, Vite chuyển `/admin/v1` sang game-server (mục `admin/`), khi chạy thật cùng gốc.
 - Mọi lệnh **ghi** đều vào bảng lịch sử (mục dưới), kể cả khi bị từ chối. `actor` là `"token"` hay

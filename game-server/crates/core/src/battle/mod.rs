@@ -300,6 +300,8 @@ pub struct StatChange {
     pub amount: u32,
     pub turns: u8,
     pub chance: u8,
+    /// `amount` là % chỉ số gốc của bên được tăng (`Buff::percent`).
+    pub percent: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -360,12 +362,14 @@ impl SkillUse {
                 amount: b.amount.at(level),
                 turns: b.turns.at(level),
                 chance: 100,
+                percent: b.percent,
             }),
             weaken: k.weaken.as_ref().map(|w| StatChange {
                 stat: BuffStat::Defense,
                 amount: w.amount.at(level),
                 turns: w.turns.at(level),
                 chance: w.chance.at(level),
+                percent: false,
             }),
             drain: k
                 .drain
@@ -643,6 +647,20 @@ impl Battle {
             }
         }
         f
+    }
+
+    /// Chỉ số gốc của một bên, chưa tính hiệu ứng: tăng theo % (`Buff::percent`) tính trên số này nên không cộng dồn với
+    /// tăng của kỹ năng khác.
+    fn base(&self, side: Side, stat: BuffStat) -> i64 {
+        let f = match side {
+            Side::Player => &self.player,
+            Side::Mob => &self.mob,
+        };
+        match stat {
+            BuffStat::Attack => f.attack as i64,
+            BuffStat::Defense => f.defense as i64,
+            BuffStat::Evasion => f.evasion as i64,
+        }
     }
 
     fn tick(&mut self) {
@@ -1118,7 +1136,12 @@ impl Battle {
             self.apply(side.other(), k.id, w.stat, -(w.amount as i64), w.turns);
         }
         if let (None, Some(b)) = (self.result, k.buff) {
-            self.apply(side, k.id, b.stat, b.amount as i64, b.turns);
+            let amount = if b.percent {
+                self.base(side, b.stat) * b.amount as i64 / 100
+            } else {
+                b.amount as i64
+            };
+            self.apply(side, k.id, b.stat, amount, b.turns);
         }
         Ok(Cast {
             cells: cells.into_iter().map(|i| i as u8).collect(),

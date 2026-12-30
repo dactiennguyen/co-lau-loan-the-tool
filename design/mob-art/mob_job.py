@@ -381,7 +381,7 @@ def cmd_stripcut(s, codex_png):
 def cut_kw(s):
     """Tuỳ chọn cắt riêng của con (xem mob_build.cut): key_edges, shadow_runs, dark_body, no_green, ink_edges, full_key,
     shadow_near, ell_grow, keep_ink, sink."""
-    return {k: s[k] for k in ('key_edges', 'shadow_runs', 'dark_body', 'no_green', 'ink_edges', 'full_key', 'shadow_near', 'ell_grow', 'keep_ink', 'sink', 'own_shadow', 'ink_hue', 'crumbs', 'shadow_h', 'matte', 'hue', 'bleed', 'shadow_band', 'navy') if k in s}
+    return {k: s[k] for k in ('key_edges', 'shadow_runs', 'dark_body', 'no_green', 'ink_edges', 'full_key', 'shadow_near', 'ell_grow', 'keep_ink', 'sink', 'own_shadow', 'ink_hue', 'crumbs', 'shadow_h', 'matte', 'hue', 'bleed', 'shadow_band', 'navy', 'shadow_floor') if k in s}
 
 
 def clean_of(s, which):
@@ -475,6 +475,9 @@ def tone_to_stand(s, png, lay, base0, walk_bases=None):
     """Đường cong màu cho một lưới: đo ô 0 (dáng đứng Codex vẽ lại) chưa chỉnh, kéo về số đo của stand.png đã duyệt. Mỗi
     lượt Codex sáng tối khác nhau một chút; so với cùng một dáng đứng thì tấm trận và tấm đi bộ cùng màu."""
     import math
+    if s.get('grid_tone'):
+        # đường cong đặt tay: thân tối ít màu + bụng vàng làm số đo S lệch (Vạn Độc Xà Vương: S ×1,33 biến xám than thành chàm tím)
+        return tuple(s['grid_tone'])
     st = Image.open(s['dir'] / 'stand.png')
     ref = B.measure_img(st.crop(st.getbbox()))
     if walk_bases:
