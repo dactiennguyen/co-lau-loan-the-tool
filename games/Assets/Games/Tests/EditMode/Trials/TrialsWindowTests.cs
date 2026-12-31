@@ -364,6 +364,46 @@ namespace Games.Tests
         }
 
         [Test]
+        public void Every_card_has_its_pictures_and_its_words_fit()
+        {
+            HudArt art = HudArt.Load();
+            for (int id = 1; id <= 6; id++)
+            {
+                Assert.IsNotNull(art.Get(HudTrialsSpec.CardArt.Picture(id)), "tranh thẻ " + id);
+                Assert.IsNotNull(art.Get(HudTrialsSpec.CardArt.Icon(id)), "hình nhỏ thẻ " + id);
+            }
+            var over = new List<string>();
+            foreach (int level in new[] { 1, 2 })
+            {
+                Assert.IsNotNull(art.Get(HudTrialsSpec.CardArt.Frame(level)), "khung bậc " + level);
+                foreach (int first in new[] { 1, 4 })
+                {
+                    Open(TrialState.Ready, 0, new[] { Card(first, level), Card(first + 1, level), Card(first + 2, level) });
+                    for (int c = 0; c < 3; c++)
+                    {
+                        Text name = Find("Card " + c).Find("Name").GetComponent<Text>(), about = Find("Card " + c).Find("About").GetComponent<Text>();
+                        if (name.preferredWidth / HudStageSpec.Scale > HudTrialsSpec.CardArt.Plate.width) over.Add(name.text);
+                        if (UiKit.TextHeight(about) > HudTrialsSpec.CardArt.About.height) over.Add(about.text);
+                        if (name.preferredWidth / HudStageSpec.Scale > BattleTrialSpec.CardW - HudTrialsSpec.CardArt.IconSize - 6) over.Add("trong trận: " + name.text);
+                    }
+                }
+            }
+            Assert.IsEmpty(over, string.Join("\n", over));
+        }
+
+        [Test]
+        public void Cards_stay_in_one_row_inside_the_window()
+        {
+            foreach (HudTrialsSpec.Layout lay in new[] { HudTrialsSpec.Layout.Landscape, HudTrialsSpec.Layout.Portrait })
+                for (int count = 1; count <= 3; count++)
+                {
+                    Assert.GreaterOrEqual(HudTrialsSpec.CardArt.Place(0, count, lay.Run.width).x, 0);
+                    Assert.LessOrEqual(HudTrialsSpec.CardArt.Place(count - 1, count, lay.Run.width).xMax, lay.Run.width);
+                    Assert.LessOrEqual(HudTrialsSpec.CardArt.Place(0, count, lay.Run.width).yMax, HudTrialsSpec.HandY);
+                }
+        }
+
+        [Test]
         public void Every_line_of_the_blow_panel_fits_its_width()
         {
             const int most = 88;

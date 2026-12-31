@@ -1,0 +1,15 @@
+Use your image generation tool (edit mode) and save the result as out.png (1536x1024) in the current folder. Do not draw it with code.
+
+Image 1 (ref.png): original pictures of the game, only for HOW things are drawn.
+
+Draw TWO EMPTY playing-card frames side by side, strict front view, perfectly upright, same size (each 540 px wide, 910 px high, centred in its half of the canvas), perfectly symmetric left to right, on flat pure magenta (#FF00FF).
+Each card from top to bottom:
+- a rounded border, 26 px thick, all round the card;
+- a square PICTURE WINDOW, 470 x 440 px, filled with flat pure magenta (#FF00FF), right under the top border;
+- a NAME PLATE: a bold ribbon-like plate 540 px wide and 100 px high that overlaps the lower edge of the window, empty, one plain dark colour in the middle for white text;
+- a TEXT PANEL below it down to the bottom border, plain flat cream paper (#FBF1DC), completely empty.
+Left card (ordinary): border of polished brown wood with a thin gold inner line and four small simple gold corner caps; name plate dark brown (#5a2f1e) with a gold edge.
+Right card (upgraded, precious): the same shapes and measures, but the whole border is thick bright gold with a crimson inner line, bigger curled gold corner caps, a small red gem in the middle of the top edge; name plate crimson (#9c2a24) with a gold edge.
+Both plates and panels must be EMPTY: no text, no symbols, no pattern.
+STYLE (very important, match image 1 = original pictures of the game): hand-drawn cartoon of a cute mobile RPG. Thick smooth dark-brown outline (#2a1510) of slightly varying weight around the object, thinner lines inside. Each part has two or three FLAT tones with clear edges between light and shade, one small soft highlight. Clean fresh colours: red D5413A, gold F7C243, steel blue 67A9DC and 3F75C2, leaf green 4DA443, cold white F2F6FA, iron grey 8F9AA7, wood AF6E45, paper F5E4C3.
+NOT glossy 3D, NOT airbrushed, NOT realistic, NOT painterly, NO neon, NO glowing halo, NO lens flare, NO sparkle dust, NO texture, NO tiny ornament, NO dragons, NO clouds, NO people, NO text, NO letters.

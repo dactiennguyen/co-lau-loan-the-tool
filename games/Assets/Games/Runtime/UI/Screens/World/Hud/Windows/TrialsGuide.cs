@@ -59,13 +59,13 @@ namespace Games.UI.Screens
             UiKit.Txt(parent, name, text, TextStyle.Heading(size, ink, align), r);
 
         /// <summary>Đoạn chữ nhiều dòng; trả bề cao thật.</summary>
-        static float Body(Transform parent, string name, string text, Color ink, float x, float y, float w)
+        static float Body(Transform parent, string name, string text, Color ink, float x, float y, float w, float middle = 0)
         {
             if (text.Length == 0) return 0;
             Text t = UiKit.Txt(parent, name, text, TextStyle.Body(GuideSpec.TextSize, ink, TextAnchor.UpperLeft).Wrapped(), x, y, w, GuideSpec.LineH);
             t.lineSpacing = GuideSpec.Spacing;
             float h = UiKit.TextHeight(t);
-            UiKit.Put(t.rectTransform, x, y, w, h);
+            UiKit.Put(t.rectTransform, x, y + Mathf.Max(0, (middle - h) / 2), w, h);
             return h;
         }
 
@@ -149,8 +149,7 @@ namespace Games.UI.Screens
             Part(L.T("trials.guide.climb"), L.F("trials.guide.climb_about", ("total", i.Gates.Count)));
             Part(L.T("trials.guide.blow"), L.F("trials.guide.blow_about", ("n", Spec.Turns(i.Gates))),
                 GuardText, CounterText(i), L.T("trials.guide.blow_more"));
-            Part(L.T("trials.guide.cards"), i.Cards.Select(c => new TrialCard(c.Id, 1)).Select(c => Spec.Named(TrialCardText.Name(c), TrialCardText.About(c, i.Rule(c.Id))))
-                .Prepend(L.F("trials.guide.cards_about", ("max", i.HandMax))).ToArray());
+            CardsPart(p, i);
             if (i.Camps.Count > 0)
                 Part(L.T("trials.guide.camp"), L.F("trials.guide.camp_about", ("floors", string.Join(", ", i.Camps))),
                     Spec.Named(L.T("trials.window.rest"), L.F("trials.window.rest_about", ("percent", i.CampHeal))), Spec.Named(L.T("trials.window.risk"), L.F("trials.window.risk_about", ("percent", i.RiskPercent))));
@@ -160,6 +159,26 @@ namespace Games.UI.Screens
             p.Fit();
 
             void Part(string head, params string[] lines) => TrialsGuide.Part(p, head, lines);
+        }
+
+        /// <summary>Ô thẻ Quân Lệnh: lời chung, rồi mỗi thẻ một dòng có hình.</summary>
+        static void CardsPart(Page p, TrialInfo i)
+        {
+            Image card = Card(p.List, "Part", HudCommonSpec.RowCard, 0, p.Y, p.W, GuideSpec.HeadH);
+            const float pad = GuideSpec.Pad, size = GuideSpec.CardIcon, left = pad + size + pad;
+            float y = pad;
+            Line(card.transform, "Part Name", L.T("trials.guide.cards"), Spec.NameSize, GroupInk, new Rect(pad, y, p.W - 2 * pad, GuideSpec.HeadH));
+            y += GuideSpec.HeadH;
+            y += Body(card.transform, "Part Text", L.F("trials.guide.cards_about", ("max", i.HandMax)), TextInk, pad, y, p.W - 2 * pad) + GuideSpec.TextGap;
+            foreach (TrialCardRule rule in i.Cards)
+            {
+                var c = new TrialCard(rule.Id, 1);
+                UiKit.Img(card.transform, "Icon " + c.Id, Spec.CardArt.Icon(c.Id), pad, y, size, size);
+                float h = Body(card.transform, "Part Text", Spec.Named(TrialCardText.Name(c), TrialCardText.About(c, rule)), TextInk, left, y, p.W - left - pad, size);
+                y += Mathf.Max(h, size) + GuideSpec.TextGap;
+            }
+            UiKit.Put(card.rectTransform, 0, p.Y, p.W, y + pad);
+            p.Y += y + pad + GuideSpec.Gap;
         }
 
         /// <summary>Một ô chữ: tiêu đề rồi các đoạn.</summary>

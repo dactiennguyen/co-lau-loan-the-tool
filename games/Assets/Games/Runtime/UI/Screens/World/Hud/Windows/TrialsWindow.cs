@@ -8,6 +8,7 @@ using Games.Core.Trials;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
+using CardSpec = Games.UI.Specs.HudTrialsSpec.CardArt;
 using Spec = Games.UI.Specs.HudTrialsSpec;
 using static Games.UI.Screens.HudChrome;
 
@@ -117,7 +118,7 @@ namespace Games.UI.Screens
                     for (int c = 0; c < i.Hand.Count; c++)
                     {
                         int drop = c;
-                        CardTile(root, w, c, i, i.Hand[c], () => Send(h => h.Pick(_taking, drop)));
+                        CardTile(root, w, c, i.Hand.Count, i, i.Hand[c], () => Send(h => h.Pick(_taking, drop)));
                     }
                     Btn(root, L.T("trials.window.back"), false, 0, by, Spec.ButtonW, Spec.ButtonH, () =>
                     {
@@ -130,7 +131,7 @@ namespace Games.UI.Screens
                     for (int c = 0; c < i.Offer.Count; c++)
                     {
                         int offer = c;
-                        CardTile(root, w, c, i, i.Offer[c], () => Take(offer));
+                        CardTile(root, w, c, i.Offer.Count, i, i.Offer[c], () => Take(offer));
                     }
                     HandLine(root, w, i);
                     Btn(root, L.T("trials.window.skip"), false, 0, by, Spec.ButtonW, Spec.ButtonH, () => Send(h => h.Pick(-1, -1)));
@@ -212,22 +213,18 @@ namespace Games.UI.Screens
             public float At = float.MaxValue;
         }
 
+        /// <summary>Thanh máu như ở góc màn hình (<see cref="HudInfoSpec"/>), kèm trái tim.</summary>
         static void Bar(Transform root, float w, int permille, Func<int, string> text)
         {
-            Image back = UiKit.Image("Hp Back", root, Spec.BarBack, UiKit.Rounded);
-            back.type = Image.Type.Sliced;
-            UiKit.Put(back.rectTransform, 0, Spec.BarY, w, Spec.BarH);
-            float part = Mathf.Clamp01(permille / 1000f);
-            if (part > 0)
-            {
-                Image fill = UiKit.Image("Hp", root, Spec.BarFill, UiKit.Rounded);
-                fill.type = Image.Type.Sliced;
-                UiKit.Put(fill.rectTransform, 0, Spec.BarY, Mathf.Max(w * part, Spec.BarH), Spec.BarH);
-            }
+            UiKit.Img(root, "Hp Icon", HudSelfSpec.Bar.HpIcon, Spec.HeartBox);
+            float x = Spec.BarX, full = w - x - 2 * Spec.BarInset;
+            UiKit.Nine(root, "Hp Back", HudInfoSpec.Trough, HudInfoSpec.ExpTroughSlice, x, Spec.BarY, w - x, Spec.BarH);
+            int fill = HudInfo.BarWidth(permille, HudInfoSpec.PerMille, (int)full, HudInfoSpec.HpBarMin);
+            if (fill > 0) UiKit.Nine(root, "Hp", HudInfoSpec.HpFill, HudInfoSpec.HpSlice, x + Spec.BarInset, Spec.BarY + Spec.BarInset, fill, Spec.BarH - 2 * Spec.BarInset);
             // Còn máu thì không ghi 0%.
             int percent = permille > 0 ? Mathf.Max(1, permille / 10) : 0;
-            UiKit.Txt(root, "Hp Text", text(percent), TextStyle.Heading(Spec.BodySize, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline),
-                0, Spec.BarY, w, Spec.BarH);
+            UiKit.Txt(root, "Hp Text", text(percent), TextStyle.Heading(HudInfoSpec.BarTextSize, Color.white, TextAnchor.MiddleCenter).Outlined(HudInfoSpec.BarTextOutline),
+                x, Spec.BarY, w - x, Spec.BarH);
         }
 
         static void Head(Transform root, float w, string text) => Line(root, "Head", text, Spec.BodySize, GroupInk, new Rect(0, Spec.HeadY, w, Spec.HeadH));
@@ -236,7 +233,7 @@ namespace Games.UI.Screens
         void Hand(Transform root, float w, TrialInfo i)
         {
             Head(root, w, L.F("trials.window.cards", ("n", i.Hand.Count), ("max", i.HandMax)));
-            for (int c = 0; c < i.Hand.Count; c++) CardTile(root, w, c, i, i.Hand[c], null);
+            for (int c = 0; c < i.Hand.Count; c++) CardTile(root, w, c, i.Hand.Count, i, i.Hand[c], null);
             if (i.Hand.Count == 0) Line(root, "No Cards", L.T("trials.window.no_cards"), Spec.BodySize, Muted, new Rect(0, Spec.TilesY, w, Spec.TileH));
         }
 
@@ -244,8 +241,19 @@ namespace Games.UI.Screens
             Line(root, "Hand", Spec.Hand(i.Hand.Count > 0 ? string.Join(", ", i.Hand.Select(TrialCardText.Name)) : L.T("trials.window.none")), Spec.SmallSize, Muted,
                 new Rect(0, Spec.HandY, w, Spec.HandH));
 
-        static void CardTile(Transform root, float w, int row, TrialInfo i, TrialCard c, Action click) =>
-            Tile(root, w, row, TrialCardText.Name(c), TrialCardText.About(c, i.Rule(c.Id)), click);
+        /// <summary>Lá bài thứ <paramref name="at"/> trong hàng <paramref name="count"/> lá; bậc II khung vàng.</summary>
+        static void CardTile(Transform root, float w, int at, int count, TrialInfo i, TrialCard c, Action click)
+        {
+            Rect box = CardSpec.Place(at, count, w);
+            RectTransform card = UiKit.Node(root, "Card " + at, box);
+            UiKit.Img(card, "Picture", CardSpec.Picture(c.Id), CardSpec.Window);
+            Image frame = UiKit.Img(card, "Tile " + at, CardSpec.Frame(c.Level), 0, 0, box.width, box.height);
+            UiKit.Txt(card, "Name", TrialCardText.Name(c), TextStyle.Heading(CardSpec.NameSize, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline), CardSpec.Plate);
+            UiKit.Txt(card, "About", TrialCardText.About(c, i.Rule(c.Id)), TextStyle.Body(Spec.SmallSize, TextInk, TextAnchor.MiddleCenter).Wrapped(), CardSpec.About);
+            if (click == null) return;
+            frame.raycastTarget = true;
+            UiKit.Click(frame, click);
+        }
 
         static Image Tile(Transform root, float w, int row, string name, string about, Action click)
         {

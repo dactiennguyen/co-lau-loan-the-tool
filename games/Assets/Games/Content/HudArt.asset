@@ -853,6 +853,34 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: b57751f09725d0eefde7348a38e48883, type: 3}
   - key: ui/tower/edge
     sprite: {fileID: 21300000, guid: 223b1aa12de80d4a1de913b1a209389d, type: 3}
+  - key: ui/trials/card_1
+    sprite: {fileID: 21300000, guid: f5a13444f9546a410b84aaf92e84c1d2, type: 3}
+  - key: ui/trials/card_2
+    sprite: {fileID: 21300000, guid: fb63389d2ccf1c24fb911cde2b11d959, type: 3}
+  - key: ui/trials/card_3
+    sprite: {fileID: 21300000, guid: 48ab8ba91cbfc4f2428ef2a62296739f, type: 3}
+  - key: ui/trials/card_4
+    sprite: {fileID: 21300000, guid: 963cdc06e674a663b1420b9182813e74, type: 3}
+  - key: ui/trials/card_5
+    sprite: {fileID: 21300000, guid: b53663ce2b61915d96d82c852e4d1d30, type: 3}
+  - key: ui/trials/card_6
+    sprite: {fileID: 21300000, guid: 0e06b4de0dbe0397dc5894ed816a3c17, type: 3}
+  - key: ui/trials/icon_1
+    sprite: {fileID: 21300000, guid: 2bb1b8aa41361c7349480c55fa067e8f, type: 3}
+  - key: ui/trials/icon_2
+    sprite: {fileID: 21300000, guid: d06753f8f254ee04b22c5837083e747b, type: 3}
+  - key: ui/trials/icon_3
+    sprite: {fileID: 21300000, guid: 5963094164ce3495696776732a3c212c, type: 3}
+  - key: ui/trials/icon_4
+    sprite: {fileID: 21300000, guid: ad167d6cb172105ab3bfa34720d6338c, type: 3}
+  - key: ui/trials/icon_5
+    sprite: {fileID: 21300000, guid: 198ce712afb8051c59c38cdf715ec455, type: 3}
+  - key: ui/trials/icon_6
+    sprite: {fileID: 21300000, guid: 04c9ec7471187e0812ce21a550d32218, type: 3}
+  - key: ui/trials/frame_1
+    sprite: {fileID: 21300000, guid: 1373e6e9a0cae7a97501b52e8a0a6d91, type: 3}
+  - key: ui/trials/frame_2
+    sprite: {fileID: 21300000, guid: 5d5d377126844440491189311cf8c7cd, type: 3}
   heading: {fileID: 12800000, guid: 12c54c3e32fad4db68d8d21da4a0ec10, type: 3}
   body: {fileID: 12800000, guid: 577861f5672114af7a7db7fddb2c1f23, type: 3}
   title: {fileID: 12800000, guid: 5219800f6a64948f0b8317c816c9e8ec, type: 3}

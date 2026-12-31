@@ -93,13 +93,35 @@ namespace Games.UI.Specs
         }
 
         /// <summary>Phần lượt leo: tiêu đề, thanh máu, tiêu đề các ô, ba ô, dòng thẻ trên tay, hàng nút.</summary>
-        public const float StatusH = 22, BarY = 26, BarH = 18, HeadY = 52, HeadH = 20, TilesY = 76, TileH = 60, TileStep = 65, HandY = 272, HandH = 18;
-        public const float ButtonY = 298, ButtonH = 40, ButtonW = 150, TileName = 20;
+        public const float StatusH = 22, BarY = 26, BarH = 18, HeadY = 52, HeadH = 20, TilesY = 76, TileH = 60, TileStep = 65, HandY = 288, HandH = 18;
+        /// <summary>Thanh máu: trái tim, chỗ bắt đầu của rãnh, phần đầy cách mép rãnh.</summary>
+        public static readonly Rect HeartBox = new Rect(0, 24, 24, 22);
+        public const float BarX = 28, BarInset = 3;
+        public const float ButtonY = 314, ButtonH = 40, ButtonW = 150, TileName = 20;
+
+        /// <summary>Lá bài Quân Lệnh (design/ui-art/trial-cards): tranh nằm dưới khung, khung khoét ô cửa; tên trên bảng, tác dụng ở phần giấy. Toạ độ từ góc lá.</summary>
+        public static class CardArt
+        {
+            public const float W = 114, H = 206, MaxGap = 14, NameSize = 13, IconSize = 19;
+            public static readonly Rect Window = new Rect(9.5f, 15.5f, 95, 95), Plate = new Rect(9, 111, 96, 18), About = new Rect(14, 132, 86, 62);
+
+            public static string Picture(int id) => "ui/trials/card_" + id;
+            /// <summary>Tranh thu nhỏ, cho thẻ đang mang trong trận và bảng Hướng dẫn.</summary>
+            public static string Icon(int id) => "ui/trials/icon_" + id;
+            public static string Frame(int level) => level >= 2 ? "ui/trials/frame_2" : "ui/trials/frame_1";
+
+            /// <summary>Ô của lá thứ <paramref name="at"/>: cả hàng nằm giữa bề ngang <paramref name="w"/>.</summary>
+            public static Rect Place(int at, int count, float w)
+            {
+                float gap = Mathf.Min(MaxGap, (w - 3 * W) / 2);
+                return new Rect((w - count * W - (count - 1) * gap) / 2 + at * (W + gap), TilesY, W, H);
+            }
+        }
 
         /// <summary>Còn dưới bấy nhiêu giây tới 0:00 thì nhắc trước khi trả Kim; ở 0:00 thì cách bấy nhiêu giây hỏi lại server một lần.</summary>
         public const int LateSeconds = 900, AskAgain = 5;
         /// <summary>Đồng hồ ở góc trên phải; danh sách quà: cao (lúc hết lượt, lúc chưa leo), ô món, bước, lề hàng, khe giữa hai hàng, cột chữ, dòng tỉ lệ dưới ô.</summary>
-        public const float TimeW = 130, GiftsH = 214, GiftsStartH = 190, GiftCell = 44, GiftStep = 48, GiftPad = 7, GiftGap = 5, GiftX = 70, GiftBarW = 16, ShareH = 14;
+        public const float TimeW = 130, GiftsH = 230, GiftsStartH = 206, GiftCell = 44, GiftStep = 48, GiftPad = 7, GiftGap = 5, GiftX = 70, GiftBarW = 16, ShareH = 14;
 
         /// <summary>Phải ăn gì để Đỡ chiêu này.</summary>
         public static string NeedGuard(TrialBlow b) => b.Guard switch
@@ -125,7 +147,7 @@ namespace Games.UI.Specs
             public static readonly Vector2 Landscape = new Vector2(620, 452), Portrait = new Vector2(464, 640);
             public static readonly Color Shade = new Color(0, 0, 0, 0.45f);
             public static readonly Rect BossPic = new Rect(10, 5, 80, 80);
-            public const float BossH = 90, BarW = 14, Pad = 7, Gap = 6, HeadH = 24, FactH = 18, LineH = 18, TextGap = 4, TextSize = 13, Spacing = 1.1f;
+            public const float BossH = 90, BarW = 14, Pad = 7, Gap = 6, HeadH = 24, FactH = 18, LineH = 18, TextGap = 4, TextSize = 13, Spacing = 1.1f, CardIcon = 32;
         }
 
         public static string BlowName(int n, string name) => L.F("trials.window.blow_tab", ("n", n), ("name", name));
@@ -135,7 +157,6 @@ namespace Games.UI.Specs
         /// <summary>Hai nút của câu hỏi đánh tiếp.</summary>
         public const float PayW = 194, EndW = 144;
 
-        public static readonly Color BarBack = UiColor.Of(0x3a2b2b), BarFill = UiColor.Of(0xd5413a);
         public static readonly Color GuardInk = UiColor.Of(0x1f6fd0), CounterInk = UiColor.Of(0xc8620a), DoneInk = UiColor.Of(0x2f8f3a), BadInk = UiColor.Of(0xc0392b);
 
         public static string Title => L.T("trials.window.title");

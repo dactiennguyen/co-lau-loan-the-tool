@@ -80,6 +80,7 @@ dùng để so tầng này với tầng kia, số chốt phải đo trận thậ
 ## 4. Hình
 
 - Tháp 12 tầng trong cửa sổ: chủ game chọn bản B (`design/ui-art/tower6`).
+- Thẻ Quân Lệnh là lá bài đứng: 6 tranh và 2 khung (gỗ bậc I, vàng bậc II) ở `design/ui-art/trial-cards`, đưa vào game bằng `install.py`; hình nhỏ dùng cho thẻ đang mang trong trận và bảng Hướng dẫn.
 - 12 sứ quân: dáng đứng đã vẽ. Bộ động tác đánh, trúng đòn: `design/mob-art/ai/trials12.py`.
 - 12 phòng đánh, mỗi tầng một phòng: `design/ui-art/battle-bg/scripts/tower.py`.
 

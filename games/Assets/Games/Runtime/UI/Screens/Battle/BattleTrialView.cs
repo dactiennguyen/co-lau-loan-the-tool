@@ -264,13 +264,20 @@ namespace Games.UI.Screens
             _cardCount = c.Hand.Count;
             Clear(_cards);
             Chip("Floor", 0, HudTrialsSpec.Gate(c.Floor), Spec.TrickInk);
-            for (int i = 0; i < c.Hand.Count; i++) Chip("Card " + i, i + 1, TrialCardText.Name(c.Hand[i]), Color.white);
+            for (int i = 0; i < c.Hand.Count; i++) Chip("Card " + i, i + 1, TrialCardText.Name(c.Hand[i]), Color.white, HudTrialsSpec.CardArt.Icon(c.Hand[i].Id));
         }
 
-        void Chip(string name, int row, string text, Color ink)
+        void Chip(string name, int row, string text, Color ink, string icon = null)
         {
             Image chip = Flat(_cards, name, new Rect(0, row * Spec.CardStep, Spec.CardW, Spec.CardH), Spec.Back);
-            Txt(chip.transform, "Name", text, Spec.CardSize, ink, TextAnchor.MiddleCenter, new Rect(0, 0, Spec.CardW, Spec.CardH));
+            float x = 0;
+            if (icon != null)
+            {
+                const float size = HudTrialsSpec.CardArt.IconSize, pad = (Spec.CardH - size) / 2;
+                UiKit.Img(chip.transform, "Icon", icon, pad, pad, size, size);
+                x = size + 4 * pad;
+            }
+            Txt(chip.transform, "Name", text, Spec.CardSize, ink, icon == null ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft, new Rect(x, 0, Spec.CardW - x, Spec.CardH));
         }
 
         void Clear(Transform node)
