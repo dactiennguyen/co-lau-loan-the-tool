@@ -82,9 +82,13 @@ namespace Games.EditorTools
             if (parts[0] == "battle-resize") stageWidth = (int)Games.UI.Specs.HudStageSpec.Width;
             bool watch = parts[0] == "battle-watch";
             Games.Dev.MockPlayers.Costumes = parts[0] == "battle-pvp-costume";
-            s = BattlePoses.Open(app, seed, stageWidth, null, parts[0] == "battle" && arg > 0 ? arg : BattleLayoutSpec.BoardScaleDefault,
+            // battle-mob:TẤM:BẢN ĐỒ[:BƯỚC]: quái vẽ mới (tấm trận TẤM) trên nền trận của bản đồ; có BƯỚC thì quái đánh, chụp sau BƯỚC nhịp.
+            bool mob = parts[0] == "battle-mob";
+            int mobMap = mob && parts.Length > 2 && int.TryParse(parts[2], out int mm) ? mm : 0;
+            BattleTarget mobTarget = mob ? new BattleTarget { MobId = "mob0", Name = "Quái " + arg, Level = 250, Sprite = arg, Element = 1 } : null;
+            s = BattlePoses.Open(app, seed, stageWidth, mobTarget, parts[0] == "battle" && arg > 0 ? arg : BattleLayoutSpec.BoardScaleDefault,
                 parts[0].StartsWith("battle-pvp") || watch ? BattlePoses.Rival() : null, watch ? BattlePoses.Rival(1) : null,
-                parts[0] == "battle-map" ? arg : 0);
+                parts[0] == "battle-map" ? arg : mobMap);
             await Task.Delay(50);
             bool Input(BattleFlow f) => f.State == BattleState.Input && f.AcceptsInput;
             switch (parts[0])
@@ -93,6 +97,15 @@ namespace Games.EditorTools
                 case "battle-map": // nền trận của một bản đồ: battle-map:17
                     Require(BattlePoses.StepUntil(s, Input), "input");
                     BattlePoses.Step(s, 40);
+                    break;
+                case "battle-mob":
+                    Require(BattlePoses.StepUntil(s, Input), "input");
+                    BattlePoses.Step(s, 30);
+                    if (parts.Length > 3 && int.TryParse(parts[3], out int mobSteps))
+                    {
+                        BattlePoses.Attack(s, 1, 0);
+                        BattlePoses.Step(s, mobSteps);
+                    }
                     break;
                 case "battle-watch":
                     // Xem trận (ảnh DT1 xem-tran): chỉ nút Thoát, nền khán đài, hai bên là người chơi khác; không nhận nước.

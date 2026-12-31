@@ -40,6 +40,11 @@ trống đồng, ngọc, lửa, băng...).
    lá/lam, Hiếm tím, Sử Thi cam, Truyền Thuyết vàng/hồng), góc bo, viền ngoài màu đậm, có ánh sáng toả sau món đồ.
    Món đồ to, chiếm 75–85 % ô.
 
+## Riêng quái: theo nhân vật cũ cấp thấp, không theo câu STYLE
+
+Chủ game (31/12): quái cấp thấp của game gốc mới là nét và màu đẹp; bộ M34 vẽ "chibi, mắt to tròn, hai tông phẳng" bị chê không cách điệu. Quái
+mới theo mục "How the old characters are drawn" của [mob-art](../mob-art/SKILL.md); điểm 1, 3, 6 ở trên không áp dụng cho quái.
+
 ## Riêng người và cải trang: theo đồ gốc, không theo câu STYLE
 
 Chủ game chê 3 cải trang vẽ theo câu STYLE là "nét và màu nhìn nhựa", "nét ngoài răng cưa" (16/12). Với nhân vật, đồ mặc và cải trang: một nét

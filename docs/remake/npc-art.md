@@ -144,6 +144,22 @@ NPC chưa có dòng `REMAKE_NPCS` thì thêm dòng, tên và lời lấy ở `wo
 Số đo (`m30.py npc_art report`): viền V 0,19–0,23, sạn đứng 2,9–6,9 (gốc ≤ 7,7); đoạn ngắn đứng 2,6–6,9, riêng Xích Tùng
 **8,4** (trên max gốc 7,6: chữ trên bùa vàng và hoa văn viền áo), chân dung 1,5–4,4.
 
+### M34 Bích Hải Đảo (đã gắn)
+
+5 NPC 195–199 (`npcs_m34.py`, chạy qua `m30.py`; gắn bằng `wire.py m34 --write`). Chủ game muốn kiểu **vẽ tay**: sau bản Codex
+đầu, cả dáng đứng và chân dung qua một lượt tô lại (nét mực nâu đen đậm nhạt, mỗi phần hai tông phẳng, vàng đất, không bóng,
+không gradient; câu `pnote` trong `npcs_m34.py`). Không vẽ ốc, sao biển, san hô (chủ game chọn cho cả map).
+
+| NPC | Tấm | Khuôn (cỡ) | Mẫu nét | Nhân vật |
+|---|---|---|---|---|
+| 195 Lão Ngư Ông Hải | 110710 | 110020 (h 175) | 110320, 110380, 110120 | ông lão trưởng làng chài, nón lá, áo bà ba lam, cần câu, giỏ đeo vai |
+| 196 Chị Lái Đò Sương | 110720 | 110040 | 110070, 110310, 110160 | cô lái đò trẻ, bím tóc dây đỏ, áo bà ba xanh ngọc, khăn đỏ, mái chèo |
+| 197 Bà Từ Lăng Ông | 110730 | 110030 (h 165) | 110020, 110400, 110130 | bà cụ giữ Lăng Ông, hiền, biết chuyện biển xưa |
+| 198 Nữ Hiệp Sóng Bạc | 110740 | 110310 | 110300, 110350, 110070 | nữ kiếm khách trẻ, tỷ thí ở trại bờ biển (×3 lượt) |
+| 199 Hải Khấu Râu Đỏ | 110750 | 110330 | 110090, 110370, 110060 | thủ lĩnh hải khấu vạm vỡ, râu đỏ, canh trại tỷ thí |
+
+Giỏ của Lão Ngư: Codex tô lỗ đan màu đỏ rượu, đã đổi sang nâu sẫm (bản gốc giữ ở `stand_hi_fix_raw.png`, `portrait_hi_raw.png`).
+
 ### Làng Thanh Khê M1 vẽ lại (24/12, đã gắn)
 
 Chủ game cho đổi tên (phương án A) và vẽ lại 7 NPC map 1 (`npcs_m1.py`, chạy qua `m30.py` như M30/M31, gắn bằng `wire.py m1 --write`).

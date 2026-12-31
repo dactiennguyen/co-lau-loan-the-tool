@@ -51,6 +51,13 @@ FX = {
         'with a tapered tail of 3–4 mud streaks and two small mud drops trailing to the right, dark brown outline.',
         'Cell 3: the mud SPLASH when it hits, filling the placeholder area: a burst of 8–12 separate brown mud splats and drops '
         'flying outward and downward, a few thick mud drips, one or two small green reed bits, dark brown outline; no lightning.']),
+    # M34 Bích Hải Đảo: Bạch Tuộc Mực cùng khuôn ném 100470, phun cục mực xanh than.
+    'bach_tuoc': dict(base=100470, frames=[6, 7], text=[
+        'Cell 2: a flying INK BLOB flying to the LEFT: a round head of thick dark NAVY ink (navy #2F3E66 body, darker #1F2944 '
+        'shade, one small slate-blue patch on top, matte, no shine) with a tapered tail of 3–4 ink streaks and two small ink '
+        'drops trailing to the right, dark navy outline.',
+        'Cell 3: the ink SPLASH when it hits, filling the placeholder area: a burst of 8–12 separate navy ink splats and drops '
+        'flying outward and downward, a few thick ink drips, dark navy outline; no lightning, nothing purple.']),
 }
 
 

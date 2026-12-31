@@ -20,7 +20,7 @@ namespace Games.Tests
     public class QuestJourneyTests
     {
         const int MaxTicks = 12000;
-        const int Level = 200;
+        const int Level = 250;
         const int MobSize = 40;
 
         [TestCase(false)]

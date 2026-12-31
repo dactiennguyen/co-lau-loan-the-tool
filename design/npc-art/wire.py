@@ -6,7 +6,7 @@
                                  dòng, tên và lời lấy ở world.toml), chạy npm run export:entities, kiểm MapEntityArt.asset có
                                  n và n+1 của mọi NPC trong nhóm
 Nhóm: mặc định 8 NPC M16/M17 (171–178); `m31` = 5 NPC M31 (184–188, npcs_m31.py); `m33` = 5 NPC M33 (190–194,
-npcs_m33.py); `m1` = 7 NPC Làng Thanh Khê vẽ lại
+npcs_m33.py); `m34` = 5 NPC M34 (195–199, npcs_m34.py); `m1` = 7 NPC Làng Thanh Khê vẽ lại
 (npcs_m1.py; tấm đặt sẵn ở REMAKE_LOOKS, không sửa REMAKE_NPCS).
 
 .meta chép của tấm gốc 110160 (png) / 110169 (.fx.bytes), GUID = md5('cllt-npc-<tên tệp>') (cố định, như quái: cllt-mob-)."""
@@ -25,10 +25,12 @@ sys.path.insert(0, str(HERE))
 from npcs import SPECS  # noqa: E402
 from npcs_m31 import IDS_M31, SPECS_M31  # noqa: E402
 from npcs_m33 import IDS_M33, SPECS_M33  # noqa: E402
+from npcs_m34 import IDS_M34, SPECS_M34  # noqa: E402
 from npcs_m1 import IDS_M1, SPECS_M1  # noqa: E402
 
 SPECS.update(SPECS_M31)
 SPECS.update(SPECS_M33)
+SPECS.update(SPECS_M34)
 SPECS.update(SPECS_M1)
 WORLD = ROOT / 'game-server' / 'data' / 'world.toml'
 # id NPC (game-server/data/world.toml, chuỗi nhiệm vụ 63–80) -> khoá trong npcs.py
@@ -38,6 +40,8 @@ if 'm31' in sys.argv:
     IDS = IDS_M31
 if 'm33' in sys.argv:
     IDS = IDS_M33
+if 'm34' in sys.argv:
+    IDS = IDS_M34
 if 'm1' in sys.argv:
     IDS = IDS_M1
 

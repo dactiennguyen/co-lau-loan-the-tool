@@ -151,6 +151,11 @@ const REMAKE_NPCS = [
   { id: 192, name: 'Thủ Miếu Lão Xà', sheet: 110680, text: 'Ta giữ miếu sáu mươi năm, chưa thấy nhang tắt lần nào như bây giờ.' },
   { id: 193, name: 'Kiếm Khách Rừng Tre', sheet: 110690, text: 'Kiếm của ta luyện giữa rừng tre, nhanh như gió qua lá.' },
   { id: 194, name: 'Thủy Trại Chủ Hắc Ngạc', sheet: 110700, text: 'Thủy trại chỉ phục kẻ lật được thuyền của ta.' },
+  { id: 195, name: 'Lão Ngư Ông Hải', sheet: 110710, text: 'Biển cho làng chài miếng ăn bao đời, giờ thì sóng đen như mực.' },
+  { id: 196, name: 'Chị Lái Đò Sương', sheet: 110720, text: 'Qua đảo nào cũng được, miễn là lũ rái cá để yên thuyền của ta.' },
+  { id: 197, name: 'Bà Từ Lăng Ông', sheet: 110730, text: 'Cá Ông cứu người đi biển, lăng này thắp hương cho Ngài quanh năm.' },
+  { id: 198, name: 'Nữ Hiệp Sóng Bạc', sheet: 110740, text: 'Kiếm của ta theo sóng mà đi, không ai đỡ được hai lần.' },
+  { id: 199, name: 'Hải Khấu Râu Đỏ', sheet: 110750, text: 'Muốn qua mũi đảo thì phải thắng được bộ râu đỏ này!' },
 ];
 for (const n of REMAKE_NPCS)
   if (!npcs.has(n.id))

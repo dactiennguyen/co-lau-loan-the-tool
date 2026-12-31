@@ -1,0 +1,29 @@
+Use the image generation tool in EDIT mode on in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it). Keep the exact canvas, the flat magenta #FF00FF background and the grid layout: every figure stays inside its own cell, at exactly the same position, size and foot line as in in.png, with magenta between the cells. Nothing crosses from one cell into another. Empty cells stay plain magenta.
+
+in.png is a sprite sheet for a 2D Vietnamese chibi fantasy mobile game. The TOP-LEFT cell is the finished character, "Sua Dien (Thunder Jellyfish)": a chibi thunder jellyfish floating like the flying creature in the picture: ONE big round dome bell of smooth opaque bright SKY-BLUE (deeper blue at the rim, light aqua on top, matte, NOT see-through) with a cute angry face on the front (big round golden anime eyes, a small fanged mouth), a wavy lighter frill around the rim, four short wavy tentacles of bright LEMON-YELLOW with a zigzag lightning shape at their ends hanging below the bell, a plain gold band around the bell rim. Keep the colours rich and clearly saturated, fresh and bright (not muddy, not greyish-dull). COLOUR RULES: nothing in the character is purple, violet, pink or the magenta background colour; poison is a clear bright TEAL-GREEN drawn as clean flat shapes with a bold outline, no glow, no haze. No seashells, no snails, no starfish, no coral, no barnacles anywhere on the character. Keep the top-left cell exactly as it is.
+
+Every OTHER cell shows an old placeholder monster in a different pose. Replace each placeholder with THE SAME character from the top-left cell: same face, same big eyes, same colours, same markings, same clothes or armour, same weapon (held where the placeholder holds its weapon, at the same angle; if the placeholder has no weapon, neither does the new one). Copy the pose of the placeholder exactly: the same body lean, the same leg, wing, tail and arm positions, the same height and the same feet position, so that the frames animate smoothly. The character always faces LEFT, like the placeholder. Copy only the pose from the placeholders, never their rendering style.
+
+RENDERING: every cell exactly like the top-left cell, with the same amount of detail, in this style:
+
+STYLE: bright, clean casual mobile-RPG monster sprite, like a hand-drawn chibi mascot from an older 2D mobile game. One bold, smooth, even outline around the whole character (a dark shade of the fill colour, never pure black) and thinner clean inner lines. FEW, BIG, SIMPLE SHAPES. MATTE colouring with THREE flat tones per part: one solid base colour, one darker shadow shape on the side away from the light (light from the top-left) with a soft but clearly defined edge, and at most one small soft lighter shape on the biggest round part. NO plastic shine, NO wet look, NO white specular streaks or dots (only the eye highlights), NO rim light, NO airbrushed 3D volume. Gold appears only as a few plain matte bands on real edges. NO emblems, NO runes, NO patterns, NO texture, NO grain, NO noise, NO blur, NO specks, NO smoke, NO haze, NO glow. A big, bright, readable face. Exactly the colours and shading of the top-left cell.
+
+No text. A flat solid dark ellipse shadow under the feet like the placeholder has.
+
+
+LIMBS: the character faces LEFT in every cell, never mirrored. The weapon or the held item stays in the SAME hand as in the top-left cell in every cell, at the placeholder's angle. Legs, wings and tail copy the placeholder exactly: the leg nearer to the viewer and the leg farther away are where the placeholder has them (the far leg drawn a little darker and partly behind), never swapped, never a third leg, never a missing leg; each foot has the same number of toes as in the top-left cell.
+
+HAND-PAINTED LOOK: the top-left cell is hand-painted with a brush pen: a dark ink outline whose weight varies a little, and exactly TWO flat tones per part (base and one shadow shape with a clear edge), no gradient, no airbrush, no gloss, gold is a warm ochre. Paint every other cell in exactly this way and with these exact colours.
+
+THE CELLS, left to right, top to bottom:
+1. Finished character, standing (keep exactly).
+2. Walk frame 1.
+3. Walk frame 2.
+4. Walk frame 3.
+5. Walk frame 4.
+6. Walk frame 5.
+7. Walk frame 6.
+8. Walk frame 7.
+9. Walk frame 8.
+Cells 2 onward are frames of one walk cycle to the left: copy each placeholder's leg (and wing or tail) position exactly; the head, body markings, clothes and weapon look identical from frame to frame, only moving up and down slightly with the step.
+Any cell after these: plain magenta, empty.

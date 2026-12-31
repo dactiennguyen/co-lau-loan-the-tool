@@ -32,6 +32,15 @@ namespace Games.EditorTools
                     (MapPlace.Npc, 194u, "Thủy Trại Chủ Hắc Ngạc", 4496, 768),
                 }
             },
+            // Bích Hải Đảo: NPC 195–199, chỗ chân như server gửi (world.toml x + 16, y + 32).
+            {
+                "M34", new[]
+                {
+                    (MapPlace.Npc, 195u, "Lão Ngư Ông Hải", 304, 768), (MapPlace.Npc, 196u, "Chị Lái Đò Sương", 1456, 800),
+                    (MapPlace.Npc, 197u, "Bà Từ Lăng Ông", 3344, 704), (MapPlace.Npc, 198u, "Nữ Hiệp Sóng Bạc", 4400, 672),
+                    (MapPlace.Npc, 199u, "Hải Khấu Râu Đỏ", 4496, 672),
+                }
+            },
         };
 
         // mobs=1: quái server gửi khi vào bản đồ (world.toml [[spawn]] của map đó), để xem chỗ đứng và hình trên map.
@@ -49,6 +58,20 @@ namespace Games.EditorTools
                     Mob(805, 345, "Nê Thủy Quái", 247, 4, 102500, 2016, 160), Mob(806, 345, "Nê Thủy Quái", 247, 4, 102500, 2304, 160),
                     Mob(807, 345, "Nê Thủy Quái", 247, 4, 102500, 2592, 160),
                     new MobInfo { Spawn = 820, MobId = 346, Name = "Vạn Độc Xà Vương", Level = 248, Element = 2, Sprite = 102510, Boss = true, X = 2336, Y = 160 },
+                }
+            },
+            {
+                "M34", new[]
+                {
+                    Mob(821, 349, "Hải Âu Tặc", 252, 2, 102520, 704, 704), Mob(822, 349, "Hải Âu Tặc", 252, 2, 102520, 992, 704),
+                    Mob(823, 350, "Rái Cá Xiên Cá", 254, 4, 102530, 1984, 672), Mob(824, 350, "Rái Cá Xiên Cá", 254, 4, 102530, 2176, 672),
+                    Mob(825, 351, "Bạch Tuộc Mực", 256, 4, 102540, 2656, 800), Mob(826, 351, "Bạch Tuộc Mực", 256, 4, 102540, 2944, 800),
+                    Mob(827, 352, "Sứa Điện", 259, 2, 102550, 3904, 768), Mob(828, 352, "Sứa Điện", 259, 2, 102550, 4128, 768),
+                    Mob(829, 353, "Cá Nóc Gai", 261, 1, 102560, 2624, 384), Mob(830, 353, "Cá Nóc Gai", 261, 1, 102560, 2752, 512),
+                    Mob(831, 354, "Sa Ngư Đao Khách", 264, 1, 102570, 3648, 416), Mob(832, 354, "Sa Ngư Đao Khách", 264, 1, 102570, 4160, 608),
+                    Mob(833, 355, "Dạ Xoa Long Cung", 267, 2, 102580, 2016, 160), Mob(834, 355, "Dạ Xoa Long Cung", 267, 2, 102580, 2304, 160),
+                    Mob(835, 355, "Dạ Xoa Long Cung", 267, 2, 102580, 2592, 160),
+                    new MobInfo { Spawn = 840, MobId = 356, Name = "Ngư Long Vương", Level = 268, Element = 4, Sprite = 102590, Boss = true, X = 2336, Y = 160 },
                 }
             },
         };

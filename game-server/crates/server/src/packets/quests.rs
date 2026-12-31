@@ -393,6 +393,25 @@ mod tests {
     }
 
     #[test]
+    fn the_bich_hai_dao_chain_has_maps_for_every_goal() {
+        let cat = Catalog::builtin();
+        for id in 105..=112 {
+            for (i, s) in cat.quest(id).unwrap().steps.iter().enumerate() {
+                let (kind, _) = goal(&cat, s);
+                assert_eq!(
+                    kind == GOAL_NONE,
+                    step_maps(&cat, s).is_empty(),
+                    "nhiệm vụ {id} bước {i}"
+                );
+            }
+        }
+        assert_eq!(goal(&cat, step(&cat, 112, 2)), (GOAL_BOSS, 356));
+        assert_eq!(step_maps(&cat, step(&cat, 112, 2)), [34]);
+        assert_eq!(goal(&cat, step(&cat, 105, 1)), (GOAL_MAP, 34));
+        assert_eq!(step_maps(&cat, step(&cat, 106, 1)), [34]);
+    }
+
+    #[test]
     fn quest_maps_follow_the_quest_goals_order_and_steps() {
         let cat = Catalog::sample();
         let p = super::super::snapshots::player(&cat);

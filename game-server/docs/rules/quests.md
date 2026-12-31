@@ -157,7 +157,7 @@ Hàn Binh canh Băng Môn trên đỉnh như Ngọc Sư Gác Cổng của M16). 
 
 Hàn Băng Long: Vệ Xích Hóa Ma nhân theo cấp (máu × 5212/4960 = quái thường cấp 208/190), đánh ×2,37 quái thường cùng
 cấp; một chỗ (spawn 730) trước Băng Môn trên đỉnh (x 3552, y 160, trên làn Hàn Binh giữa), hồi 60 s, boss bản đồ máu chung
-như 696. Test: core `the_main_chain_runs_from_1_to_104`, server `the_tuyet_linh_chain_has_maps_for_every_goal`.
+như 696. Test: core `the_main_chain_runs_from_1_to_112`, server `the_tuyet_linh_chain_has_maps_for_every_goal`.
 
 **M31 Hỏa Diệm Sơn (cấp 210, chuỗi 89–96 ở mục dưới).** Khí đen cuối cùng của chuỗi Tuyết Lĩnh trốn vào lòng núi lửa. Đã
 có map, cổng (102830 ở trại luyện binh M30 ↔ 102731 cột 3 của M31) và 5 NPC (hình 110530–110570,
@@ -226,7 +226,7 @@ chuỗi Tuyết Lĩnh), quái thường ở khối "Quái M31 vẽ mới".
 | 337 Hỏa Vệ Binh | 225 | Hỏa | tỷ thí | 4.905 | 1.885 | 94 | 100660 |
 | 338 Võ Sư Liệt Hỏa | 226 | Hỏa | tỷ thí | 4.945 | 1.933 | 94 | 101060 |
 
-Test: core `the_main_chain_runs_from_1_to_104` (tỷ thí Hỏa Vệ ×3, quà 96), server
+Test: core `the_main_chain_runs_from_1_to_112` (tỷ thí Hỏa Vệ ×3, quà 96), server
 `the_hoa_diem_son_chain_has_maps_for_every_goal`.
 
 ## Chuỗi Vạn Độc Trạch (97–104)
@@ -291,9 +291,73 @@ Vạn Độc Xà Vương tính như Hắc Viêm Ma: Vệ Xích Hóa Ma nhân the
 đánh ×2,37 quái thường cùng cấp; một chỗ (spawn 820, x 2336, y 160) trên làn Nê Thủy Quái giữa, lệch con thường 806 một ô như 760 với 744, hồi 60 s, boss bản đồ máu
 chung như 760. Ô sinh thường 793–807 (còn chỗ tới 819).
 
-Test: core `the_main_chain_runs_from_1_to_104` (tỷ thí Kiếm Khách Rừng Tre ×3, quà 104, kết ở M16),
-`world_map_and_portal_kinds_are_checked` (33 dòng, mốc (33, 97)), travel `closed_regions_blocked_exits_and_world_map_signs`
+Test: core `the_main_chain_runs_from_1_to_112` (tỷ thí Kiếm Khách Rừng Tre ×3, quà 104, kết ở M16),
+`world_map_and_portal_kinds_are_checked` (mốc (33, 97)), travel `closed_regions_blocked_exits_and_world_map_signs`
 (M33 dòng 32), server `the_van_doc_trach_chain_has_maps_for_every_goal`.
+
+## Chuỗi Bích Hải Đảo (105–112)
+
+Project đặt (30/12): sau 104, vệt khí đen cuối của Thiên Ấn trôi ra biển Đông tới **Bích Hải Đảo** (M34, cấp 250, cổng
+103033 ở M33 x 4288 ↔ 102934 cột 3 của M34), làm mê **Ngư Long Vương** giữ cổng Long Cung. Dữ liệu ở khối "Chuỗi Bích Hải
+Đảo" của `world.toml` (sau chuỗi Vạn Độc Trạch), quái thường ở khối "Quái M34 vẽ mới" (`design/mob-art/wire.py`, hình
+`design/mob-art/ai/m34.py`, tô tay hai tông theo `ai/m34_review_mau.md`), NPC trong khối M34 (hình 110710–110750,
+`design/npc-art/npcs_m34.py`). Không quái nào mang ốc, sò, sao biển, san hô (chủ game chê trên map).
+
+- Khuôn như 97–104: bước cấp đầu, mỗi loại quái 20 con (Dạ Xoa 3, boss 1), báo cáo về Lão Ngư Ông Hải (112 về tới Bạch
+  Vân Tiên Ông). Xu nối từ 104 (+60 mỗi nhiệm vụ, 112 hạ boss ×2,3); EXP 0,32 % / 0,71 % số EXP lên cấp của bước đầu.
+- M34 khoá cấp 250 và nhiệm vụ 105 trên Bản đồ thế giới (như M33 với 97); ô M34 vẽ thêm lên mm.png dưới Vạn Độc Trạch
+  (`design/map-art/ai/worldmap_m34`), dòng 33.
+- Tỷ thí ở trại mũi đảo: 357 Nữ Hiệp Sóng Bạc (NPC 198) ×3, 358 Hải Khấu Râu Đỏ (NPC 199); hình và cách tính như 347, 348.
+- Chính xác / né theo dải 10 cấp nối tiếp: 251–260 là 3383 / 1432, 261–270 là 3518 / 1489 (`HIT_BANDS`).
+
+| NPC | Chỗ (x, y) | Ở |
+|---|---|---|
+| 195 Lão Ngư Ông Hải | 288, 736 | mặt hàng 24 trong Làng Chài, cạnh vòng xoáy từ M33 (người giao nhiệm vụ) |
+| 196 Chị Lái Đò Sương | 1440, 768 | mặt hàng 25 bên trái Bến Thuyền |
+| 197 Bà Từ Lăng Ông | 3328, 672 | mặt hàng 22 trước Lăng Ông |
+| 198 Nữ Hiệp Sóng Bạc | 4384, 640 | mặt hàng 21, trại tỷ thí mũi đảo |
+| 199 Hải Khấu Râu Đỏ | 4480, 640 | mặt hàng 21, trại tỷ thí mũi đảo |
+
+| # | Cấp | Tên | Người giao | Các bước (sau bước cấp) | Thưởng EXP / Xu |
+|---|---|---|---|---|---|
+| 105 | 252 | Sóng Đen Biển Đông | Tiên Ông (171) | đến Bích Hải Đảo (M34) → Lão Ngư Ông Hải (195) | 26.630 / 6.900 |
+| 106 | 254 | Hải Âu Cướp Cá | Lão Ngư (195) | Hải Âu Tặc ×20 → Lão Ngư | 27.190 / 6.960 |
+| 107 | 256 | Bến Thuyền Xao Động | Lão Ngư | Chị Lái Đò Sương (196) → Rái Cá Xiên Cá ×20 → Lái Đò → Lão Ngư | 27.740 / 7.020 |
+| 108 | 259 | Mực Đen Dưới Ghềnh | Lão Ngư | Bạch Tuộc Mực ×20, Sứa Điện ×20 → Lão Ngư | 28.570 / 7.080 |
+| 109 | 261 | Lăng Ông Nam Hải | Lão Ngư | Bà Từ Lăng Ông (197) → Cá Nóc Gai ×20 → Bà Từ → Lão Ngư | 29.130 / 7.140 |
+| 110 | 264 | Đao Khách Sa Ngư | Lão Ngư | Sa Ngư Đao Khách ×20 → Lão Ngư | 29.960 / 7.200 |
+| 111 | 266 | Thử Thách Mũi Đảo | Lão Ngư | tỷ thí Nữ Hiệp Sóng Bạc (198, 357) ×3, Hải Khấu Râu Đỏ (199, 358) → Lão Ngư | 30.510 / 7.260 |
+| 112 | 268 | Cổng Long Cung | Lão Ngư | Dạ Xoa Long Cung ×3, hạ Ngư Long Vương (356) → Bà Từ → Lão Ngư → Tiên Ông (lời kết) | 68.920 / 16.840 |
+
+### Quái M34 Bích Hải Đảo
+
+Cấp như M33 dời lên 20, Máu và Tấn công cùng công thức; P.Thủ theo luật 80 % độ trâu Luyện Ngục
+([world-data.md](world-data.md)). Mỗi loại một mặt đất riêng (`ZONES`); Cá Nóc Gai, Sa Ngư mỗi làn một mặt.
+Làn tránh NPC (`AVOID`, hàng làn: 23 cột 0–11, 24 cột 43–53, 21 cột 102–112, 20 cột 134–149). Dạ Xoa canh cổng Long
+Cung trên đỉnh (`GUARD`, 3 làn cột 60–66, 69–75, 78–84). Bạch Tuộc Mực có đòn ném (khuôn 100470): cục mực bay và mực bắn
+vẽ lại bằng `ai/roam_fx.py`. Sa Ngư thu 0,8 (khuôn gấu to hơn con canh). Chưa có đồ rơi riêng.
+
+| Quái | Cấp | Hệ | Kiểu | Ô sinh | Máu | Tấn công | P.Thủ | Hình |
+|---|---|---|---|---|---|---|---|---|
+| 349 Hải Âu Tặc | 252 | Lôi | nhanh | 821–822 | 4.954 | 1.828 | 3.290 | 102520 |
+| 350 Rái Cá Xiên Cá | 254 | Thủy | vua | 823–824 | 5.856 | 1.474 | 2.690 | 102530 |
+| 351 Bạch Tuộc Mực | 256 | Thủy | trau | 825–826 | 7.061 | 1.189 | 2.110 | 102540 |
+| 352 Sứa Điện | 259 | Lôi | nhanh | 827–828 | 5.037 | 1.880 | 3.470 | 102550 |
+| 353 Cá Nóc Gai | 261 | Hỏa | vua | 829–830 | 5.954 | 1.516 | 2.840 | 102560 |
+| 354 Sa Ngư Đao Khách | 264 | Hỏa | trau | 831–832 | 7.195 | 1.227 | 2.250 | 102570 |
+| 355 Dạ Xoa Long Cung | 267 | Lôi | to | 833–835 | 9.057 | 2.328 | 1.640 | 102580 |
+| 356 Ngư Long Vương (boss) | 268 | Thủy | boss | 840 | 310.000 | 3.690 | 50 | 102590 |
+| 357 Nữ Hiệp Sóng Bạc | 265 | Thủy | tỷ thí | – | 5.409 | 2.233 | 104 | 100660 |
+| 358 Hải Khấu Râu Đỏ | 266 | Hỏa | tỷ thí | – | 5.452 | 2.288 | 104 | 101060 |
+
+Ngư Long Vương tính như Vạn Độc Xà Vương: máu × quái thường "vua" cấp 268/248 (làm tròn chục nghìn), thủ cùng tỉ lệ, đánh
+×2,37 quái thường cùng cấp; một chỗ (spawn 840, x 2336, y 160) trên làn Dạ Xoa giữa, hồi 60 s, boss bản đồ máu chung như 820.
+Ô sinh thường 821–835 (còn chỗ tới 839).
+
+Test: core `the_main_chain_runs_from_1_to_112` (tỷ thí Nữ Hiệp Sóng Bạc ×3, quà 112, kết ở M16),
+`world_map_and_portal_kinds_are_checked` (34 dòng, mốc (34, 105)), travel `closed_regions_blocked_exits_and_world_map_signs`
+(M34 dòng 33), layout `m34_mobs_walk_their_own_ground_and_leave_the_npc_spots_free`, server
+`the_bich_hai_dao_chain_has_maps_for_every_goal`.
 
 ## Nhiệm vụ tân thủ
 

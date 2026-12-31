@@ -95,8 +95,8 @@ fn world_map_locks_match_every_captured_m99_packet() {
         );
     }
     let p = hero(146, 59, 1);
-    // + M26–M29 đóng giữ chỗ, M30, M31 (ô thêm 10/12), M32 đóng giữ chỗ, M33 (ô thêm 30/12)
-    assert_eq!(rows(&cat, &p).len(), 33);
+    // + M26–M29 đóng giữ chỗ, M30, M31 (ô thêm 10/12), M32 đóng giữ chỗ, M33, M34 (ô thêm 30/12)
+    assert_eq!(rows(&cat, &p).len(), 34);
     assert_eq!(
         rows(&cat, &p)[25..],
         [
@@ -107,7 +107,8 @@ fn world_map_locks_match_every_captured_m99_packet() {
             (190, true),
             (210, true),
             (0, true),
-            (230, true)
+            (230, true),
+            (250, true)
         ]
     );
     // Cấp 210 chưa nhận nhiệm vụ 81: M30 khoá theo nhiệm vụ, M31 chưa có mốc nhiệm vụ.
@@ -122,6 +123,9 @@ fn world_map_locks_match_every_captured_m99_packet() {
     // M33 Vạn Độc Trạch khoá tới cấp 230 và nhiệm vụ 97 như M30.
     assert_eq!(rows(&cat, &hero(230, 96, 1))[32], (230, true));
     assert_eq!(rows(&cat, &hero(230, 97, 1))[32], (230, false));
+    // M34 Bích Hải Đảo khoá tới cấp 250 và nhiệm vụ 105 như M33.
+    assert_eq!(rows(&cat, &hero(250, 104, 1))[33], (250, true));
+    assert_eq!(rows(&cat, &hero(250, 105, 1))[33], (250, false));
     assert_eq!(rows(&cat, &p)[2], (130, true));
     assert_eq!(rows(&cat, &p)[15], (150, true)); // M16 Thiên Môn: bản làm lại mở cấp 150 (game gốc 0, khoá)
     assert_eq!(rows(&cat, &p)[16], (170, true)); // M17 Mẫu Sơn: bản làm lại mở cấp 170
@@ -343,7 +347,7 @@ fn closed_regions_blocked_exits_and_world_map_signs() {
         Ok(())
     );
     assert_eq!(top.character.map, 17);
-    // Dòng 25–28 (M26–M29, vào bằng NPC) và 31 (M32 Chiến Trường Tranh Bá) đóng giữ chỗ; sau dòng cuối (M33 dòng 32) là
+    // Dòng 25–28 (M26–M29, vào bằng NPC) và 31 (M32 Chiến Trường Tranh Bá) đóng giữ chỗ; sau dòng cuối (M34 dòng 33) là
     // không có dòng.
     for row in [25, 26, 27, 28, 31] {
         assert_eq!(
@@ -352,7 +356,7 @@ fn closed_regions_blocked_exits_and_world_map_signs() {
         );
     }
     assert_eq!(
-        enter_region(&cat, &mut p, 33, &mut Outcome::default()),
+        enter_region(&cat, &mut p, 34, &mut Outcome::default()),
         Err(TravelError::Blocked.into())
     );
     // M30 Tuyết Lĩnh dòng 29 (cấp 190, mốc nhiệm vụ 81), M31 Hỏa Diệm Sơn dòng 30 (cấp 210): ô thêm 10/12, cấp như cổng xoáy.
@@ -414,6 +418,30 @@ fn closed_regions_blocked_exits_and_world_map_signs() {
     assert_eq!(
         (swamp.character.map, current_row(&cat, &swamp)),
         (33, Some(32))
+    );
+    // M34 Bích Hải Đảo dòng 33: cấp 250 như cổng M33 → M34, mốc nhiệm vụ 105.
+    let mut coast = hero(249, 105, 1);
+    assert_eq!(
+        enter_region(&cat, &mut coast, 33, &mut Outcome::default()),
+        Err(TravelError::Level {
+            level: 250,
+            map: "Bích Hải Đảo".into()
+        }
+        .into())
+    );
+    let mut early = hero(250, 104, 1);
+    assert_eq!(
+        enter_region(&cat, &mut early, 33, &mut Outcome::default()),
+        Err(TravelError::Quest.into())
+    );
+    coast.character.level = 250;
+    assert_eq!(
+        enter_region(&cat, &mut coast, 33, &mut Outcome::default()),
+        Ok(())
+    );
+    assert_eq!(
+        (coast.character.map, current_row(&cat, &coast)),
+        (34, Some(33))
     );
     // Vào Luyện Ngục 5 bằng Bản đồ thế giới được. Cổng ra của Luyện Ngục 5, 6 game gốc chặn; bản làm lại mở về
     // Cổng Luyện Ngục M15 (12/12, docs/rules/luyen-nguc.md#tầng-5-6).

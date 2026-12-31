@@ -38,8 +38,8 @@ Bộ hiện có là **thế giới thật của game gốc**:
   12/12 (chủ game chọn, [luyen-nguc](luyen-nguc.md#tầng-5-6)): quái vẽ mới 331–336 (khối `design/mob-art/wire.py` trong
   "Chuỗi Tuyết Lĩnh"), cổng 100415, 100515 ở M15 và cổng ra 2122, 2223 về M15 (khối viết tay "Bản đồ thế giới…"). M24 có
   cổng 23 ↔ 1006 của M15.
-- Bản đồ thế giới (`[world_map]`, viết tay sau vùng sinh): 33 dòng (25 như game gốc; từ 10/12 thêm M26–M29 đóng giữ chỗ, M30 cấp 190, M31 cấp 210; từ 30/12 M32 đóng giữ chỗ, M33 cấp 230), cấp như `s2c/1274`, khoá theo nhiệm vụ cho M3, M4, M6,
-  M7, M8, M11–M14 và M16 (nhiệm vụ 67), M17 (nhiệm vụ 74), M30 (nhiệm vụ 81), M33 (nhiệm vụ 97) của bản làm lại; 15 biển mở Bản đồ thế giới (13 biển "Bản
+- Bản đồ thế giới (`[world_map]`, viết tay sau vùng sinh): 34 dòng (25 như game gốc; từ 10/12 thêm M26–M29 đóng giữ chỗ, M30 cấp 190, M31 cấp 210; từ 30/12 M32 đóng giữ chỗ, M33 cấp 230, M34 cấp 250), cấp như `s2c/1274`, khoá theo nhiệm vụ cho M3, M4, M6,
+  M7, M8, M11–M14 và M16 (nhiệm vụ 67), M17 (nhiệm vụ 74), M30 (nhiệm vụ 81), M33 (nhiệm vụ 97), M34 (nhiệm vụ 105) của bản làm lại; 15 biển mở Bản đồ thế giới (13 biển "Bản
   đồ", gồm biển 1616, 1717 của M16, M17, "Trở Về" và "Sơn Vi" của M15). Luật: [movement.md](movement.md#khoá-bản-đồ).
 - Chưa có: NPC lính canh có nhiều chỗ đứng cùng mã thì chỉ giữ chỗ đầu.
 - Khác game gốc (sửa tay trong vùng sinh, 05/12, chủ game yêu cầu): M9 Lam Lĩnh (cấp 120) không dùng Cá Sấu 31 và Voi
@@ -63,9 +63,10 @@ Bộ hiện có là **thế giới thật của game gốc**:
   theo cấp giữa 19 quái Luyện Ngục, trên cấp 210 kéo dài theo đoạn 200–210), làm tròn 10, không hạ con nào. Máu, Tấn công
   giữ nguyên. Luyện Ngục được ×2 EXP nên vẫn nhanh hơn ngoài khoảng 1,6 lần. Ví dụ Hồng Xà 114: 53 → 620, Cá Sấu 120:
   48 → 990, Độc Phong 241: 98 → 3010. Trước đó quái ngoài cấp 110–150 chỉ trâu bằng 41–60%, M30/M31/M33 22–45%, vì
-  quái Luyện Ngục 3–6 đã được nâng P.Thủ lên 250–1800 còn quái ngoài vẫn 50–110. Chạy lại công cụ thì phải đặt lại.
-  Production đã có số này từ 31/12 qua bản sửa `mobs` trong admin (51 quái, chưa có quái M33): deploy server có
-  world.toml này thì bấm **Về mặc định** cho mục `mobs`, không thì bản sửa che quái M33 và mọi thay đổi quái sau này.
+  quái Luyện Ngục 3–6 đã được nâng P.Thủ lên 250–1800 còn quái ngoài vẫn 50–110. Chạy lại công cụ thì phải đặt lại
+  (riêng M33, M34: `design/mob-art/wire.py` `stats()` tự tính). M34 Bích Hải Đảo theo cùng luật ngay từ đầu.
+  Production đã có số này từ 31/12 qua bản sửa `mobs` trong admin (51 quái, chưa có quái M33, M34): deploy server có
+  world.toml này thì bấm **Về mặc định** cho mục `mobs`, không thì bản sửa che quái M33, M34 và mọi thay đổi quái sau này.
 
 Phần thế giới sinh bằng `python3 tools/world-from-data.py` từ `data/maps.json`, `data/quests.json`, `data/items.json` ở
 gốc repo, ghi vào vùng có dòng đánh dấu cuối `world.toml`; phần trên (luật, kỹ năng, vật phẩm bình máu) vẫn sửa tay.

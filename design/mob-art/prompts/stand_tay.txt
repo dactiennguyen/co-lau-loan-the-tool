@@ -1,0 +1,16 @@
+Use the image generation tool in EDIT mode on in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+in.png is one approved character sprite, "{name}", of a 2D Vietnamese chibi fantasy mobile game (like the original Adobe Flash game art), on a flat magenta #FF00FF background. The DESIGN is approved: keep exactly the same pose, silhouette, size, position, proportions, the face and the big eyes, every part, every colour family and the dark ellipse shadow under the feet. Change ONLY the way it is painted.
+
+HOW TO PAINT, the whole point of this job. The sprite looks computer-generated: airbrushed plastic, soft gradients on every part, every edge perfect, shiny white spots, a thin even grey-brown outline. Repaint it as a professional game illustrator would by hand with a brush-pen and flat colour:
+- INK: one bold outline around the whole character in a very dark shade of the local colour (never pure black, never grey), drawn with a brush-pen: a living line, thicker on the shadow side and at the bottom, thinner where the light falls, with small natural irregularities; inner lines thinner, in the shadow colour of the part, left open in places;
+- COLOUR: flat paint, each part has ONE base tone (about 70 %) and ONE clearly shaped darker shadow tone with a firm edge on the side away from the light (light from the top-left) and under the chin, arms, hat and clothes; at most one small lighter patch of the SAME colour on the biggest round part. NO airbrush gradient, NO soft blending around every edge, NO glow, NO gloss, NO white shine spots, NO bright rim along the edges, NO bevel or embossing, NO texture, NO grain;
+- EYES stay big and readable: a dark iris shape with ONE white catchlight dot, nothing sparkling;
+- METAL (gold, steel) may keep one small matt light patch cut as a simple shape; gold is ochre metal (base #DDA63F, shadow #A86F2C), never lemon yellow, never orange plastic; steel is cool grey (#A9B3BC, shadow #6E7884);
+- remove small decoration that says nothing: rivets, double gold rims, embossed or printed patterns, tiny ornaments, extra folds;
+- hand-made shapes: curves a little uneven, left and right not mirror copies, hair, fur, fins and cloth in a few confident shapes.
+
+PALETTE FOR THIS CHARACTER (keep these colour families, calm and natural but clearly coloured, not muddy, not pastel; white stays white, no brown or yellow cast over the picture):
+{palette}
+
+Nothing in the character is purple, violet, pink or the magenta background colour. No seashells, starfish, coral or barnacles. Keep the flat magenta #FF00FF background everywhere outside the character and its shadow, also in every gap. No text, no extra objects.

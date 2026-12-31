@@ -2007,9 +2007,10 @@ groups = [
 ], quality = 1 },
 ]
 
+# Nhóm cao nhất tới cấp tối đa 301 (trước là 250): quái M34 Bích Hải Đảo cấp 252–268 cũng rơi Rương đồ, Xu như M33.
 [[drop_band]]
 min_level = 151
-max_level = 250
+max_level = 301
 rolls = []
 
 [[drop_band.chests]]
@@ -15294,6 +15295,10 @@ spots = [[2016, 160]]
 spawn = 820    # Vạn Độc Xà Vương, Vạn Độc Trạch
 spots = [[2336, 160]]
 
+[[map_boss]]
+spawn = 840    # Ngư Long Vương, Bích Hải Đảo
+spots = [[2336, 160]]
+
 # --- Quái Luyện Ngục 5, 6 vẽ mới (design/mob-art/wire.py) ---
 # M22, design/mob-art/ai/huyet_lien; chỉ số theo luật Luyện Ngục (trung bình quái ngoài ±5 cấp)
 [[mob]]
@@ -16252,8 +16257,237 @@ x = 32
 y = 752
 kind = "world_map"
 
+# --- Quái M34 vẽ mới (design/mob-art/wire.py) ---
+# M34, design/mob-art/ai/hai_au; chỉ số nội suy theo cấp, kiểu "nhanh"
+[[mob]]
+id = 349
+name = "Hải Âu Tặc"
+level = 252
+element = 2
+sprite = 102520
+hp = 4954
+attack = 1828
+defense = 100
+accuracy = 3383
+evasion = 2046
+
+# M34, design/mob-art/ai/rai_ca; chỉ số nội suy theo cấp, kiểu "vua"
+[[mob]]
+id = 350
+name = "Rái Cá Xiên Cá"
+level = 254
+element = 4
+sprite = 102530
+hp = 5856
+attack = 1474
+defense = 101
+accuracy = 3383
+evasion = 2046
+
+# M34, design/mob-art/ai/bach_tuoc; chỉ số nội suy theo cấp, kiểu "trau"
+[[mob]]
+id = 351
+name = "Bạch Tuộc Mực"
+level = 256
+element = 4
+sprite = 102540
+hp = 7061
+attack = 1189
+defense = 102
+accuracy = 3383
+evasion = 2046
+
+# M34, design/mob-art/ai/sua_dien; chỉ số nội suy theo cấp, kiểu "nhanh"
+[[mob]]
+id = 352
+name = "Sứa Điện"
+level = 259
+element = 2
+sprite = 102550
+hp = 5037
+attack = 1880
+defense = 102
+accuracy = 3383
+evasion = 2046
+
+# M34, design/mob-art/ai/ca_noc; chỉ số nội suy theo cấp, kiểu "vua"
+[[mob]]
+id = 353
+name = "Cá Nóc Gai"
+level = 261
+element = 1
+sprite = 102560
+hp = 5954
+attack = 1516
+defense = 103
+accuracy = 3518
+evasion = 2127
+
+# M34, design/mob-art/ai/sa_ngu; chỉ số nội suy theo cấp, kiểu "trau"
+[[mob]]
+id = 354
+name = "Sa Ngư Đao Khách"
+level = 264
+element = 1
+sprite = 102570
+hp = 7195
+attack = 1227
+defense = 104
+accuracy = 3518
+evasion = 2127
+
+# M34, design/mob-art/ai/da_xoa; chỉ số nội suy theo cấp, kiểu "to"
+[[mob]]
+id = 355
+name = "Dạ Xoa Long Cung"
+level = 267
+element = 2
+sprite = 102580
+hp = 9057
+attack = 2328
+defense = 114
+accuracy = 3518
+evasion = 2127
+
+# Hải Âu Tặc, ô (22, 21), làn cột 19–25
+[[spawn]]
+id = 821
+mob = 349
+map = 34
+x = 704
+y = 704
+respawn_secs = 15
+
+# Hải Âu Tặc, ô (31, 21), làn cột 28–35
+[[spawn]]
+id = 822
+mob = 349
+map = 34
+x = 992
+y = 704
+respawn_secs = 15
+
+# Rái Cá Xiên Cá, ô (62, 20), làn cột 60–64
+[[spawn]]
+id = 823
+mob = 350
+map = 34
+x = 1984
+y = 672
+respawn_secs = 15
+
+# Rái Cá Xiên Cá, ô (68, 20), làn cột 66–70
+[[spawn]]
+id = 824
+mob = 350
+map = 34
+x = 2176
+y = 672
+respawn_secs = 15
+
+# Bạch Tuộc Mực, ô (83, 24), làn cột 80–86
+[[spawn]]
+id = 825
+mob = 351
+map = 34
+x = 2656
+y = 800
+respawn_secs = 15
+
+# Bạch Tuộc Mực, ô (92, 24), làn cột 89–95
+[[spawn]]
+id = 826
+mob = 351
+map = 34
+x = 2944
+y = 800
+respawn_secs = 15
+
+# Sứa Điện, ô (122, 23), làn cột 120–124
+[[spawn]]
+id = 827
+mob = 352
+map = 34
+x = 3904
+y = 768
+respawn_secs = 15
+
+# Sứa Điện, ô (129, 23), làn cột 127–131
+[[spawn]]
+id = 828
+mob = 352
+map = 34
+x = 4128
+y = 768
+respawn_secs = 15
+
+# Cá Nóc Gai, ô (82, 11), làn cột 79–86
+[[spawn]]
+id = 829
+mob = 353
+map = 34
+x = 2624
+y = 384
+respawn_secs = 15
+
+# Cá Nóc Gai, ô (86, 15), làn cột 83–88
+[[spawn]]
+id = 830
+mob = 353
+map = 34
+x = 2752
+y = 512
+respawn_secs = 15
+
+# Sa Ngư Đao Khách, ô (114, 12), làn cột 111–116
+[[spawn]]
+id = 831
+mob = 354
+map = 34
+x = 3648
+y = 416
+respawn_secs = 15
+
+# Sa Ngư Đao Khách, ô (130, 18), làn cột 127–135
+[[spawn]]
+id = 832
+mob = 354
+map = 34
+x = 4160
+y = 608
+respawn_secs = 15
+
+# Dạ Xoa Long Cung, ô (63, 4), làn cột 60–66
+[[spawn]]
+id = 833
+mob = 355
+map = 34
+x = 2016
+y = 160
+respawn_secs = 15
+
+# Dạ Xoa Long Cung, ô (72, 4), làn cột 69–75
+[[spawn]]
+id = 834
+mob = 355
+map = 34
+x = 2304
+y = 160
+respawn_secs = 15
+
+# Dạ Xoa Long Cung, ô (81, 4), làn cột 78–84
+[[spawn]]
+id = 835
+mob = 355
+map = 34
+x = 2592
+y = 160
+respawn_secs = 15
+
+# --- hết quái M34 ---
+
 # M34 Bích Hải Đảo (cấp 250, tên tạm): bờ biển, đảo đá, lưới 30 × 150 ô (design/map-art/layout_m34.py, seed 425),
-# tileset 25, nền 10069 / 10070. Mới nối bản đồ + cổng; chưa có quái, NPC, nhiệm vụ, ô trên Bản đồ thế giới.
+# tileset 25, nền 10069 / 10070. Quái ở khối "Quái M34", nhiệm vụ 105–112 ở khối "Chuỗi Bích Hải Đảo".
 [[map]]
 id = 34
 name = "Bích Hải Đảo"
@@ -16283,7 +16517,7 @@ to_x = 4256
 to_y = 768
 min_level = 230
 look = "vortex"
-# Biển "Bản đồ" của M34 (như 3333 của M33): mở Bản đồ thế giới, M34 chưa có ô trên đó.
+# Biển "Bản đồ" của M34 (như 3333 của M33): mở Bản đồ thế giới (M34 có ô Bích Hải Đảo từ 30/12).
 [[portal]]
 id = 3434
 name = "Bản đồ"
@@ -16336,6 +16570,52 @@ map = 33
 x = 4480
 y = 736
 text = "Thủy trại chỉ phục kẻ lật được thuyền của ta."
+
+# NPC M34 Bích Hải Đảo (design/npc-art/npcs_m34.py): chân (x + 16, y + 32) trên ô Ground của M34.bin, ngoài làn quái (các
+# đoạn AVOID của design/mob-art/wire.py).
+# M34, mặt hàng 24 trong Làng Chài (cột 9), cạnh vòng xoáy từ Vạn Độc Trạch (cột 3).
+[[npc]]
+id = 195
+name = "Lão Ngư Ông Hải"
+map = 34
+x = 288
+y = 736
+text = "Biển cho làng chài miếng ăn bao đời, giờ thì sóng đen như mực."
+
+# M34, mặt hàng 25 bên trái Bến Thuyền (cột 45).
+[[npc]]
+id = 196
+name = "Chị Lái Đò Sương"
+map = 34
+x = 1440
+y = 768
+text = "Qua đảo nào cũng được, miễn là lũ rái cá để yên thuyền của ta."
+
+# M34, mặt hàng 22 trước Lăng Ông (cột 104).
+[[npc]]
+id = 197
+name = "Bà Từ Lăng Ông"
+map = 34
+x = 3328
+y = 672
+text = "Cá Ông cứu người đi biển, lăng này thắp hương cho Ngài quanh năm."
+
+# M34, trại tỷ thí ở mũi đảo (mặt hàng 21, cột 134–149 không có làn quái).
+[[npc]]
+id = 198
+name = "Nữ Hiệp Sóng Bạc"
+map = 34
+x = 4384
+y = 640
+text = "Kiếm của ta theo sóng mà đi, không ai đỡ được hai lần."
+
+[[npc]]
+id = 199
+name = "Hải Khấu Râu Đỏ"
+map = 34
+x = 4480
+y = 640
+text = "Muốn qua mũi đảo thì phải thắng được bộ râu đỏ này!"
 
 # ---- Chuỗi Vạn Độc Trạch: nhiệm vụ 97–104 (viết tay, project đặt 30/12; game-server/docs/rules/quests.md) ----
 # Sau nhiệm vụ 96: lúc Hắc Viêm Ma tan, khói độc tràn qua núi lửa xuống đầm lầy Vạn Độc Trạch (M33, cấp 230), nhập vào Xà
@@ -16508,6 +16788,176 @@ reward = { exp = 56640, xu = 15870 }
 
 # ---- Chuỗi Vạn Độc Trạch: hết ----
 
+# ---- Chuỗi Bích Hải Đảo: nhiệm vụ 105–112 (viết tay, project đặt 30/12; game-server/docs/rules/quests.md) ----
+# Sau nhiệm vụ 104: vệt khí đen cuối của Thiên Ấn trôi ra biển Đông, tới Bích Hải Đảo (M34, cấp 250), làm mê Ngư Long Vương
+# giữ cổng Long Cung. Quái thường 349–355 và chỗ sinh của chúng ở khối "Quái M34" (design/mob-art/wire.py); NPC 195–199 ở
+# khối M34 phía trên; quái tỷ thí 357, 358 và boss 356 ở đây. M34 khoá cấp 250 và nhiệm vụ 105 ([[world_map.region]] map 34),
+# như M33 với 97.
+# Quái tỷ thí: như 347, 348 (quái thường cùng cấp của wire.py × máu 0,90 / 0,905, đánh 1,45 / 1,48; hình lính / tướng).
+[[mob]]
+id = 357
+name = "Nữ Hiệp Sóng Bạc"
+level = 265
+element = 4
+sprite = 100660
+hp = 5409
+attack = 2233
+defense = 104
+accuracy = 3518
+evasion = 2127
+
+[[mob]]
+id = 358
+name = "Hải Khấu Râu Đỏ"
+level = 266
+element = 1
+sprite = 101060
+hp = 5452
+attack = 2288
+defense = 104
+accuracy = 3518
+evasion = 2127
+
+# Boss của nhiệm vụ 112: tính như Vạn Độc Xà Vương (346): máu × 6052/5772 (quái thường "vua" cấp 268/248, làm tròn chục
+# nghìn), thủ cùng tỉ lệ, đánh ×2,37 quái thường cùng cấp. Hình riêng design/mob-art/ai/ngu_long.
+[[mob]]
+id = 356
+name = "Ngư Long Vương"
+level = 268
+element = 4
+sprite = 102590
+hp = 310000
+attack = 3690
+defense = 50
+accuracy = 3518
+evasion = 2127
+boss = true
+
+# Đỉnh Bích Hải Đảo trước cổng Long Cung (mặt hàng 5), trên làn Dạ Xoa Long Cung giữa (cột 69–75), ô (73, 4) như boss M33. Hồi
+# như 820. Mã 840: ô sinh thường của M34 là 821–835, chừa chỗ nếu thêm làn.
+[[spawn]]
+id = 840
+mob = 356
+map = 34
+x = 2336
+y = 160
+respawn_secs = 60
+
+[[quest]]
+id = 105
+name = "Sóng Đen Biển Đông"
+description = "Tưởng khí đen của Thiên Ấn đã tan hết, nhưng một vệt cuối trôi theo sông ra biển Đông. Tiên Ông nghe tin thuyền chài ở Bích Hải Đảo không ai dám ra khơi."
+giver = 171
+requires = { quest = 104 }
+steps = [
+  { kind = "level", level = 252, text = "Đạt cấp độ 252" },
+  { kind = "reach", map = 34, text = "Đến vùng đất Bích Hải Đảo", say = "Bạn đã tới Bích Hải Đảo" },
+  { kind = "talk", npc = 195, text = "Gặp Lão Ngư Ông Hải", say = "Ba mươi năm ta đi biển, chưa thấy sóng nào đen như bây giờ.\nCá bỏ đi, chim biển hóa dữ, thuyền ra khơi không thấy về.\nLàng chài này chỉ còn trông vào người lạ như ngươi." },
+]
+reward = { exp = 26630, xu = 6900 }
+
+[[quest]]
+id = 106
+name = "Hải Âu Cướp Cá"
+description = "Bầy Hải Âu Tặc sà xuống giàn phơi, cướp sạch mẻ cá của làng chài."
+giver = 195
+requires = { quest = 105 }
+steps = [
+  { kind = "level", level = 254, text = "Đạt cấp độ 254" },
+  { kind = "kill", mob = 349, count = 20, text = "Tiêu diệt Hải Âu Tặc" },
+  { kind = "talk", npc = 195, text = "Báo cáo với Lão Ngư Ông Hải", say = "Giàn cá yên rồi.\nChị Lái Đò ở bến thuyền nhắn sang, lũ rái cá đang phá thuyền của chị ấy." },
+]
+reward = { exp = 27190, xu = 6960 }
+
+[[quest]]
+id = 107
+name = "Bến Thuyền Xao Động"
+description = "Rái Cá Xiên Cá kéo nhau lên bến, cắn đứt dây neo, đâm thủng mạn thuyền."
+giver = 195
+requires = { quest = 106 }
+steps = [
+  { kind = "level", level = 256, text = "Đạt cấp độ 256" },
+  { kind = "talk", npc = 196, text = "Gặp Chị Lái Đò Sương", say = "Thuyền của ta bị đâm thủng ba chiếc rồi.\nLũ rái cá vốn hiền, giờ đứa nào mắt cũng đỏ ngầu." },
+  { kind = "kill", mob = 350, count = 20, text = "Tiêu diệt Rái Cá Xiên Cá" },
+  { kind = "talk", npc = 196, text = "Báo cho Chị Lái Đò Sương", say = "Bến thuyền yên rồi, cảm ơn ngươi.\nNước quanh bến cứ đen lại mỗi khi lũ bạch tuộc dưới ghềnh phun mực." },
+  { kind = "talk", npc = 195, text = "Báo cáo với Lão Ngư Ông Hải", say = "Mực đen ấy là khí đen tan vào biển.\nPhải dọn sạch ghềnh đá thì nước mới trong lại." },
+]
+reward = { exp = 27740, xu = 7020 }
+
+[[quest]]
+id = 108
+name = "Mực Đen Dưới Ghềnh"
+description = "Bạch Tuộc Mực phun mực kín ghềnh đá, Sứa Điện giăng đầy bãi cạn ngoài mũi đảo."
+giver = 195
+requires = { quest = 107 }
+steps = [
+  { kind = "level", level = 259, text = "Đạt cấp độ 259" },
+  { kind = "kill", mob = 351, count = 20, text = "Tiêu diệt Bạch Tuộc Mực" },
+  { kind = "kill", mob = 352, count = 20, text = "Tiêu diệt Sứa Điện" },
+  { kind = "talk", npc = 195, text = "Báo cáo với Lão Ngư Ông Hải", say = "Nước đã trong hơn rồi.\nKhói nhang bên Lăng Ông mấy hôm nay thưa hẳn, hãy tới hỏi Bà Từ xem có chuyện gì." },
+]
+reward = { exp = 28570, xu = 7080 }
+
+[[quest]]
+id = 109
+name = "Lăng Ông Nam Hải"
+description = "Lăng Ông thờ Cá Ông, vị thần cứu người đi biển. Từ ngày sóng đen nổi lên, Bà Từ giữ lăng không dám ra khỏi cửa."
+giver = 195
+requires = { quest = 108 }
+steps = [
+  { kind = "level", level = 261, text = "Đạt cấp độ 261" },
+  { kind = "talk", npc = 197, text = "Gặp Bà Từ Lăng Ông", say = "Bầy Cá Nóc Gai phồng mình chắn kín lối lên lăng.\nNgười đi lễ bị gai đâm sưng cả chân." },
+  { kind = "kill", mob = 353, count = 20, text = "Tiêu diệt Cá Nóc Gai" },
+  { kind = "talk", npc = 197, text = "Báo cho Bà Từ Lăng Ông", say = "Đêm qua ta nằm mộng thấy Cá Ông.\nNgài nói Ngư Long Vương giữ cổng Long Cung đã bị khí đen làm mê, sai bọn Sa Ngư lên bờ quấy phá." },
+  { kind = "talk", npc = 195, text = "Báo cáo với Lão Ngư Ông Hải", say = "Ngư Long Vương mà cũng mê muội thì biển này còn ai giữ nữa." },
+]
+reward = { exp = 29130, xu = 7140 }
+
+[[quest]]
+id = 110
+name = "Đao Khách Sa Ngư"
+description = "Sa Ngư Đao Khách lên bờ chiếm các mỏm đá cao, chặn đường lên Long Cung."
+giver = 195
+requires = { quest = 109 }
+steps = [
+  { kind = "level", level = 264, text = "Đạt cấp độ 264" },
+  { kind = "kill", mob = 354, count = 20, text = "Tiêu diệt Sa Ngư Đao Khách" },
+  { kind = "talk", npc = 195, text = "Báo cáo với Lão Ngư Ông Hải", say = "Bọn cá mập đã rút xuống nước.\nNhưng muốn lên Long Cung phải qua trại của Hải Khấu Râu Đỏ ở mũi đảo.\nHắn chỉ cho kẻ thắng được hắn đi qua." },
+]
+reward = { exp = 29960, xu = 7200 }
+
+[[quest]]
+id = 111
+name = "Thử Thách Mũi Đảo"
+description = "Trại ở mũi đảo là cửa ải cuối trước Long Cung. Muốn qua, phải thắng Nữ Hiệp Sóng Bạc rồi Hải Khấu Râu Đỏ."
+giver = 195
+requires = { quest = 110 }
+steps = [
+  { kind = "level", level = 266, text = "Đạt cấp độ 266" },
+  { kind = "duel", npc = 198, mob = 357, count = 3, text = "Đánh bại Nữ Hiệp Sóng Bạc" },
+  { kind = "duel", npc = 199, mob = 358, text = "Đánh bại Hải Khấu Râu Đỏ", say = "Ha ha! Râu ta đỏ thế này mà cũng có ngày thua.\nThuyền của ta sẽ đưa ngươi tới cổng Long Cung." },
+  { kind = "talk", npc = 195, text = "Báo cáo với Lão Ngư Ông Hải", say = "Ngươi thắng cả Râu Đỏ rồi sao?\nTrên đỉnh đảo, bọn Dạ Xoa canh cổng Long Cung cho Ngư Long Vương." },
+]
+reward = { exp = 30510, xu = 7260 }
+
+[[quest]]
+id = 112
+name = "Cổng Long Cung"
+description = "Ngư Long Vương bị khí đen làm mê, đứng chắn cổng Long Cung. Hãy đánh tỉnh ngài để trả lại bình yên cho biển."
+giver = 195
+requires = { quest = 111 }
+steps = [
+  { kind = "level", level = 268, text = "Đạt cấp độ 268" },
+  { kind = "kill", mob = 355, count = 3, text = "Tiêu diệt Dạ Xoa Long Cung" },
+  { kind = "kill", mob = 356, count = 1, text = "Đánh bại Ngư Long Vương" },
+  { kind = "talk", npc = 197, text = "Báo cho Bà Từ Lăng Ông", say = "Hương trong lăng lại cháy rồi.\nNgư Long Vương đã tỉnh, Cá Ông lại giữ biển cho dân chài." },
+  { kind = "talk", npc = 195, text = "Báo cáo với Lão Ngư Ông Hải", say = "Sóng đã xanh, cá đã về.\nThuyền làng chài lại ra khơi được rồi.\nNgươi về báo cho Tiên Ông đi." },
+  { kind = "talk", npc = 171, text = "Báo tin cho Bạch Vân Tiên Ông", say = "Vệt khí đen cuối cùng đã tan trong sóng biển.\nThiên Môn lại mang ơn ngươi." },
+]
+reward = { exp = 68920, xu = 16840 }
+
+# ---- Chuỗi Bích Hải Đảo: hết ----
+
 # ---- Bản đồ thế giới, khoá bản đồ, cổng đặc biệt (viết tay; docs/app/map-travel.md, docs/rules/movement.md#khoá-bản-đồ) ----
 # Như s2c/11 "M99" của game gốc: mỗi bản đồ một dòng, dòng = mã bản đồ − 1 (M1 dòng 0 … M25 dòng 24); client vẽ 17 dòng đầu.
 # level: cấp yêu cầu, hiện trên Bản đồ thế giới (s2c/11 "M99"), cũng là min_level của mọi cổng vào bản đồ (server bắt bằng nhau).
@@ -16673,6 +17123,11 @@ closed = true
 map = 33    # Vạn Độc Trạch (bản làm lại, cấp 230 như cổng M31 → M33; ô thêm 30/12); mốc nhiệm vụ 97 "Khói Độc Tràn Qua Núi" (project đặt, như M30)
 level = 230
 quest = 97
+
+[[world_map.region]]
+map = 34    # Bích Hải Đảo (bản làm lại, cấp 250 như cổng M33 → M34; ô thêm 30/12); mốc nhiệm vụ 105 "Sóng Đen Biển Đông" (project đặt, như M33)
+level = 250
+quest = 105
 
 # Biển dẫn tới Bản đồ thế giới (game gốc: bản ghi loại 0 của s2c/11 dẫn tới "M99"; server trả s2c/13 ("M99", …) và client mở
 # Bản đồ thế giới). Chỗ, tên của data/maps.json; mã server = mã gốc × 100 + mã bản đồ như các cổng khác. Biển "Bản đồ" rộng

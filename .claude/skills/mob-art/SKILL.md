@@ -1,15 +1,84 @@
 ---
 name: mob-art
-description: Draw new mobs (quái) for the Unity remake in the common art style (art-style skill), or study existing mob sprites. Use when the user asks to "vẽ quái", add mobs to a new map (M16 Thiên Môn, M17 Mẫu Sơn, later maps), draw the attack / walk / hurt poses of a mob, read mob sprite sheets / .fx files, check a mob's colours, shadow or animation, or says a drawn mob "nhìn AI" / "lệch style" / "màu chưa chuẩn". Covers the sheet format (battle sheet + walk sheet, actions, ticks), the measured style (chibi, thick coloured outline, soft gradients, white gloss, left-facing, solid baked shadow), the tested Codex pipeline (standing pose, then one grid per sheet), post-processing, packing + .fx writing, and the full check list (colour numbers, positions, GIFs, Unity mirror).
+description: Draw new mobs (quái) for the Unity remake in the style of the original game's low-level mobs, or study existing mob sprites. Use when the user asks to "vẽ quái", add mobs to a new map (M16 Thiên Môn, M17 Mẫu Sơn, later maps), draw the attack / walk / hurt poses of a mob, read mob sprite sheets / .fx files, check a mob's colours, shadow or animation, or says a drawn mob "nhìn AI" / "lệch style" / "màu chưa chuẩn" / "ko cách điệu". Covers the sheet format (battle sheet + walk sheet, actions, ticks), how the old characters are drawn (exaggerated shape, lidded eyes, hue-shifting shading, shaped highlights, coloured tapering line) with a measuring tool, the tested Codex pipeline (standing pose, then one grid per sheet), post-processing, packing + .fx writing, and the full check list (colour numbers, positions, GIFs, Unity mirror).
 ---
 
 # Mob art in the original game's style
 
-> **Phong cách: đọc skill chung [art-style](../art-style/SKILL.md) trước** (từ 07/12/2026: kiểu thẻ RPG mobile sáng, viền đậm, một màu rực + vàng kim, chuyển màu mượt). Câu STYLE trong đó thay mọi câu mô tả cách vẽ "như hoạ sĩ game gốc" ở trang này và trong prompt của pipeline. Phần dưới vẫn đúng cho định dạng, khung hình, kích thước, công cụ và các bước kiểm.
+> **Style: the original game's low-level mobs, not the general [art-style](../art-style/SKILL.md) sentence** (owner, 31/12: "các nhân
+> vật cũ" are the ones that look good and hand-drawn; the M34 set looked "ko cách điệu như game cũ"). Read "How the old characters are
+> drawn" below before any brief, and look at [ref_goc_cap_thap.png](../../../design/mob-art/prompts/ref_goc_cap_thap.png) and the close-ups
+> [ref_goc_can_canh.png](../../../design/mob-art/prompts/ref_goc_can_canh.png).
 
 Read [docs/remake/mob-art.md](../../../docs/remake/mob-art.md) first: format (§1), style numbers (§2), pipeline (§3), checks
 (§3.1). Worked sets: M17 Mẫu Sơn `102000–102060` (`ai/m17.py`), M16 Thiên Môn `102070–102130` (`ai/m16.py`) (one folder per mob under `design/mob-art/ai/`).
 Python: `/usr/bin/python3` (Pillow, no numpy). Codex: `codex exec --skip-git-repo-check -s workspace-write -C <dir> -i in.png - < prompt.txt`.
+
+## How the old characters are drawn (studied at 9×, 20 mobs of level 1–53, 31/12)
+
+**Colour: it is how each area is painted, not how many colours a character has** (owner corrected this: "ko phải nhiều màu"). Heo Mọi is
+nearly all red and still looks rich.
+
+| What the artist does | Seen in | Our mistake (M34) |
+|---|---|---|
+| **The hue moves with the light.** Shadow = darker, richer and turned towards its warm or deep neighbour; light = lighter and turned the other way | Gà Điên: lemon → golden orange → brown-orange line. Comb: red-orange with drop-shaped YELLOW lights. Hổ: peach → orange → brick. Cá Sấu: yellow-green → forest green. Skin: peach → brick orange at the eyelids, nose, jaw | shadow = the same colour made darker (`#DF6443` → `#A12F2B` as one flat patch), so areas look like stickers |
+| **Four steps in every area**: base, smooth shadow, lighter side, 1–2 crisp highlights | every mob | base + one shadow patch |
+| **Highlight shape follows the material**: slanted tapered strokes on hair, thin strip on the upper-left edge of cloth, drops on a comb, round spot on a ball-like body | Võ Quan, Hào Trưởng, Sơn Tặc, Gà Điên, Cóc Xanh | none, or the same white dot on every part (= "nhìn AI") |
+| **Every wrinkle, cheek, brow is its own rounded form**: light on top, dark below | Cá Sấu's snout, Hổ's face | lines drawn on a flat fill |
+| **Big dark masses next to a light mass.** About a third of the body is clearly dark and a tenth very dark, as large connected shapes: far limbs, underside, back of the hair, lower tail, under the armour. In greyscale the figure reads at once as light / middle / dark | belly against back of Cóc Xanh, light face against dark limbs of Hỏa Hầu, Sói Đỏ | 13 % dark, 4 % very dark: a thin darker rim, the whole figure one even grey (owner, 31/12: "tô màu mảng tối mảng đậm") |
+| **Strong pure colour somewhere**, shadows richer than lights | cyan eye on the maroon wolf, teal eyes under black brows | ochre, slate and grey-brown everywhere; `SOFT_S` pulls a body to S 0.48 unless `soft_s` or `keep_sat` is set |
+
+**Line.** Each area has its own line colour (yellow body: brown-orange, mauve mane: violet, tusk: slate); pure black only for lids, brows and
+mouth. Strokes swell and taper; inner lines are short and stay open (ear and leg of Heo Mọi). Build with `soft_ink` + `flat`, never
+`clean` / `sharpen` (doc §3 "Nét như người vẽ").
+
+**Body marks (hoa văn cách điệu, owner 31/12: "con lợn nó có những cách điệu ở lưng").** No big calm part of the body stays empty. Heo Mọi: a yin-yang
+emblem on the flank plus small spirals on haunch and leg. Rắn: a wedge on the forehead, patches on the coils. Sói Đỏ: slanted slashes on the back. Cá
+Sấu: drops along the tail. Hổ Tướng, Ngưu Ma: curls and frets on the armour. Humans: war-paint strokes on the cheeks, a curl on the blade. Rules:
+- one MAIN mark (about a quarter of the part it sits on) on the largest calm area: flank, shoulder, side of the head, chest plate, near wing;
+  then 1–2 smaller ECHOES of the same kind on a leg, the tail, the forehead or the cheek. Nothing on the face features or the outline;
+- tone on tone: one step darker or lighter than the area, one flat colour, no outline, no gloss, no glow; it follows the roundness and gets darker in
+  the shadow. A strong second hue only for patches like the snake's;
+- one brush stroke that swells and tapers, not geometric, readable at 100 px. Theme it to the map (M34: sea-wave and cloud spirals, shark stripes,
+  thunder curl);
+- the same mark sits in the same place in every pose of the battle and walk grids.
+Prompt block: [hoa_van_goc.txt](../../../design/mob-art/prompts/hoa_van_goc.txt) (`{n}`, `{marks}`), picture reference
+[ref_goc_hoa_van.png](../../../design/mob-art/prompts/ref_goc_hoa_van.png).
+
+**Shape.** One part is far too big and the rest is small: chest of Gà Điên, snout of Sói Xám, belly of Cóc Xanh, claws of Cua Càng, weapon of
+Sơn Tặc. Curves meet sharp corners, the two halves differ, animals crouch or hunch. **Eyes are wedges cut flat by a heavy slanted lid**, iris
+half hidden, one small dot: mean or bored, not cute. Not "chibi", not "big round eyes" for a NEW
+mob. Once the owner has accepted a design, keep its shape, face and eyes and change only the painting: the redrawn, more exaggerated M34 pilots were
+turned down ("ko như cũ ok rồi"), the repainted ones were approved.
+
+**Measure it**: `colour_check.py <sheet…>` compares a standing pose with the 20 old mobs (old p25–p75 → M34 as built 31/12):
+flat share 0.14–0.36 → 0.62–0.94; accent S 0.69–0.98 → 0.66–1.00; light-to-dark range 0.22–0.40 → 0.18–0.47; how much richer the shadow
+is 0.08–0.28 → 0.01–0.39. The flat share is the number that gives a drawing away: above 0.45, repaint. The numbers find problems; the 9× look
+next to an old mob decides.
+
+**Prompt**: [stand_goc.txt](../../../design/mob-art/prompts/stand_goc.txt) (fill `{name}`, `{exaggerate}`, `{palette}`; give each palette colour as
+light / base / shadow with the hue shift, e.g. "yellow #F5EE6A / #F0D84A / #D9942A"), with `ref_goc_cap_thap.png` as ref.png and
+`ref_goc_can_canh.png` as ref_near.png. Set `raw_tone` in SPECS: the build then keeps the colours
+Codex painted (no `SOFT_S`, no `fit_sheet`, no `lift_darks`; only a small match between the grids). Without it half of the paint job is lost in the build.
+
+**Repainting a mob whose drawing is already approved** (M34, 31/12, the way the owner approved): keep the drawing, change the paint.
+1. `to_mau_goc.txt` on `stand_out.png` (`{name}`, `{dark}` = which parts are dark masses, `{light}`, `{palette}` = light / middle / deep per area with the
+   hue shift), with the `hoa_van_goc.txt` block added; or `them_dau_goc.txt` to add only the marks.
+2. Grids: paste the new standing pose over cell 1 of the old `codex_battle.png` / `codex_walk.png` and let Codex repaint the other cells like it
+   (`luoi_goc.txt`: dark masses, palette, marks, list of mistakes to fix). Two Codex runs at a time; four gave 429.
+3. Look at every result next to its input. Adding marks tends to wash out the dark masses again (otter tail, octopus head): name those masses with their hex
+   in the prompt ("not to be lightened, softened or shrunk"). No round spots on a face, they read as pimples.
+4. `match_stand.py <grid> <lay.json> <stand> <out>` on every grid: Codex shifts the colours a little on each run; this pulls the whole grid to the approved
+   stand and pastes the stand back into cell 1. SPECS: `raw_tone=True` (keep the painted colours), `shadow_out=True` (`shadow_key.py` measures and removes
+   the drawn shadow, so dark tails, trousers and feet are not mistaken for it).
+5. A figure in the grid smaller than its size in the game comes out blurred (big mobs, strips of several figures): split the grid into 2×2 sheets
+   (cell 1 = stand, 3 poses), draw them large, paste them back into the grid.
+6. After `build`, look at every frame ×2 on grass green: leftovers of the shadow, pink pockets under the arms, a blade cut off where it crosses the shadow
+   (`shadow_span.json`), heads that change size between steps (`walk_scale`), heads cut flat by the top of the frame.
+
+Pilot one mob, show the owner, then do the rest.
+
+`stand_tay.txt`, `stand_matte.txt` and the "MATTE … flat tones" STYLE of `ai/m31.py`–`m33.py` give the flat look; do not use them for new mobs.
 
 ## Tools (`design/mob-art/`)
 
@@ -18,6 +87,8 @@ Python: `/usr/bin/python3` (Pillow, no numpy). Codex: `codex exec --skip-git-rep
 | `mob_job.py stand\|standcut\|grids\|build <bundle> <key> [n] [dir]` | whole pipeline for one mob from `ai/<bundle>.py` SPECS (n, base, name, desc, trail) |
 | `mob_sheets.py` | read originals: `contact`, `strip <sheet>`, `stats`, `groups`, `fx <sheet>` |
 | `mob_build.py` | `grid`, `cut` (key, `strip_shadow`, `fill_holes`, calm greens, resize, tone, `smooth_flat`, `outline_lit`, `despeck`, `ground_lines` (per-mob `ground_up`/`ground_thick`), base shadow, feet on ground), `breathe`, `lift_darks`, `fit_sheet` (one S/V/edge/dark correction per sheet when frames sit just outside the originals' range), `pack`, `write_fx` (`roundtrip` = byte-exact on all 172 originals), `report` |
+| `match_stand.py`, `shadow_key.py` | colours of a grid → the approved stand; drawn shadow measured and removed (called by `mob_job.py` with `shadow_out`) |
+| `colour_check.py [sheets]` | how a standing pose is painted next to the 20 low-level originals: flat share, dark mass, very dark mass, accent, light-to-dark range, shadow richness, light / mid / dark swatches |
 | `feet_gap.py <dir> <n> <base>` | feet → shadow-bottom gap per step, stand + walk, new vs base ("bay" check) |
 | `preview.py <dir> <n> <base> <out>` | `board_battle.png`, `board_walk.png`, `feet.png` (bottom of every frame ×2), GIFs on the tick tables |
 | `mirror_check.sh <dir with 100000 files> <out>` | temporarily replaces Gà Điên in the Unity mirror, shoots battle + M1 map, restores the original |
@@ -48,13 +119,13 @@ Python: `/usr/bin/python3` (Pillow, no numpy). Codex: `codex exec --skip-git-rep
 ## Checks (all of them, every time)
 
 - **Colour numbers** (`report`, target ≈ p25–p75 of the originals): outline V 0.20–0.60 with S ≥ 0.6, fill V 0.56–0.83,
-  fill S 0.40–0.72 (new stands 0.48), dark 2–18 % (else `lift_darks` kicks in), 800 – max(2500, 1.1 × base colours), shadow alpha ≥ 200.
+  fill S 0.40–0.72, dark 2–18 % (else `lift_darks` kicks in), 800 – max(2500, 1.1 × base colours), shadow alpha ≥ 200.
   Allowed flags: frames with a white slash trail or dash streaks; `colours` under 800 when the base itself is near it (a
   quarter of the originals are under 800, Heo Rừng 100010 has 798); `colours` over the ceiling when the sheet's grain is
   within the base's ±1 (smooth gradients, M16 crane/lion 3000–3500; colours is a grain proxy, so measure grain); white mobs (fill V ~0.9, S ~0.13, like white tiger 100570, snowman
   101040). Anything else flagged → fix, do not explain it away.
 - **Line look** at 3× next to an original of the same size: coloured outline (never pitch black), thin tapered inner lines,
-  big soft white gloss, big anime eyes, no grain, no magenta specks, no lime/neon green. Recolours: no leftover old-colour
+  highlights shaped by the material, lidded wedge eyes, no grain, no magenta specks, no lime/neon green. Recolours: no leftover old-colour
   lines (brown-red lines on white fur).
 - **Sharpness / grain**: lines at least as crisp as the base, flat fills smooth (grain = mean |L − blur1| on flat pixels;
   originals p10–p90 0.75–4.7). Codex grid must keep cell 0 at 1.00× size; `cut` refuses a grid whose aspect changed and
@@ -62,10 +133,9 @@ Python: `/usr/bin/python3` (Pillow, no numpy). Codex: `codex exec --skip-git-rep
   (fx < 1, Gấu walk 0.80) is upscaled and soft.
 - **Line weight**: like the originals' hand inking, thin on the lit top/front (left) side, thicker on the back and underside:
   outer line median 2 px, 15–35 % of scanlines only 1 px. A uniform 2–3 px ring all round reads as AI ("AI vẽ là đậm hết",
-  user 05/12); `cut` uses `outline_lit(1.5, 3)`, not `outline`.
-- **Softness**: stand fill S ≈ 0.48 (`SOFT_S`, user 05/12 "màu nhẹ nhàng hơn"), outline S 0.7–0.85. Every mob of a set, old
-  ones too: when the target changes, rerun `standcut` + `build` for the mobs made before (06/12: Sơn Dương, Họa Mi, Rắn Lục,
-  Heo Hồi and Khỉ Đá were still S 0.63–0.67 next to 0.48 mobs on the same map).
+  user 05/12). New mobs: `soft_ink` (`colour_ink`); `outline_lit` and `defringe` leave a dotted, stepped line.
+- **Painting**: `colour_check.py` on the new sheet, then 9× next to an old mob: hue moves from light to shadow, four steps per area, highlights
+  follow the material. (The old rule "stand fill S ≈ 0.48", user 05/12 "màu nhẹ nhàng hơn", is over since 31/12; outline S stays 0.7–0.85.)
 - **Grid shape**: every cell drawn (a 3.4:1 grid lost its last row: `grids` now picks the column count for ~3:2); composite
   steps (bat 100230 dash = 4 bats) are drawn once and split per bat (`sub_frame`), never one frame wider than the 512 px sheet.
 - **Tone between grids**: `tone_to_stand` never uses a gamma > 1 (it crushed the jade sword to black); walk grids are matched
@@ -101,7 +171,7 @@ Python: `/usr/bin/python3` (Pillow, no numpy). Codex: `codex exec --skip-git-rep
 
 ## Rules
 
-- Mobs are NOT map style: thick coloured outline, soft 2–3 tone gradients, white gloss, big anime eyes, oversized weapons.
+- Mobs are NOT map style: coloured tapering outline, soft gradients that change hue, shaped highlights, lidded eyes, one oversized part.
   Do not reuse the map prompt ("flat, no gradient").
 - Drawn at 2× (the game halves sheets), facing LEFT, baked solid shadow, soft anti-aliased edges. Each pose is one whole
   drawing (no part rig).

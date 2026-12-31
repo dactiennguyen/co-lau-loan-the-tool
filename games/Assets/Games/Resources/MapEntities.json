@@ -931,6 +931,61 @@
    "measured": false
   },
   {
+   "id": 195,
+   "name": "Lão Ngư Ông Hải",
+   "sheet": 110710,
+   "portrait": 110711,
+   "text": "Biển cho làng chài miếng ăn bao đời, giờ thì sóng đen như mực.",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
+   "id": 196,
+   "name": "Chị Lái Đò Sương",
+   "sheet": 110720,
+   "portrait": 110721,
+   "text": "Qua đảo nào cũng được, miễn là lũ rái cá để yên thuyền của ta.",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
+   "id": 197,
+   "name": "Bà Từ Lăng Ông",
+   "sheet": 110730,
+   "portrait": 110731,
+   "text": "Cá Ông cứu người đi biển, lăng này thắp hương cho Ngài quanh năm.",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
+   "id": 198,
+   "name": "Nữ Hiệp Sóng Bạc",
+   "sheet": 110740,
+   "portrait": 110741,
+   "text": "Kiếm của ta theo sóng mà đi, không ai đỡ được hai lần.",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
+   "id": 199,
+   "name": "Hải Khấu Râu Đỏ",
+   "sheet": 110750,
+   "portrait": 110751,
+   "text": "Muốn qua mũi đảo thì phải thắng được bộ râu đỏ này!",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
    "id": 900,
    "name": "Cây Thông Noel",
    "sheet": 110580,

@@ -5369,10 +5369,10 @@ async fn a_lower_max_level_applies_after_the_keys_it_depends_on() {
     let shared = Shared::with_today(store.clone(), day).with_catalog(Catalog::measured());
     let app = app_with(shared.clone(), None);
     let def = shared.cat();
-    // world.toml: quái tới cấp 248 (boss M33 Vạn Độc Trạch), quà lên cấp tới 200.
+    // world.toml: quái tới cấp 268 (boss M34 Bích Hải Đảo), quà lên cấp tới 200.
     let top = def.mobs.iter().map(|m| m.level).max().unwrap();
-    // Không dưới 230: cấp ô M33 Vạn Độc Trạch trên Bản đồ thế giới (không sửa trong admin), cổng phải bằng cấp ô.
-    let new_max = 230;
+    // Không dưới 250: cấp ô M34 Bích Hải Đảo trên Bản đồ thế giới (không sửa trong admin), cổng phải bằng cấp ô.
+    let new_max = 250;
     assert!(top > new_max, "có quái cấp {top} > {new_max}");
     // Quái cao hạ cấp trước, rồi bảng EXP hạ cấp tối đa.
     let mut mobs = get(&app, "/api/v1/admin/config/mobs").await.json()["value"].clone();
@@ -5406,7 +5406,7 @@ async fn a_lower_max_level_applies_after_the_keys_it_depends_on() {
     )
     .await;
     assert_eq!(r.json()["applied"], true, "{}", r.text);
-    // Cấp tối thiểu của cổng cũng vậy (cổng M31 → M33 Vạn Độc Trạch đòi cấp 230).
+    // Cấp tối thiểu của cổng cũng vậy. Nay cổng cao nhất (M33 → M34, 250) vừa bằng cấp mới; vòng này chờ cổng cao hơn.
     let mut portals = get(&app, "/api/v1/admin/config/portals").await.json()["value"].clone();
     for p in portals.as_array_mut().unwrap() {
         if p["min_level"].as_u64().is_some_and(|l| l > new_max as u64) {
