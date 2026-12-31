@@ -99,6 +99,12 @@ namespace Games.Core.Text
             };
         }
 
+        public static class Market
+        {
+            /// <summary>Nút của người giữ chợ (Ngọc Nga) mở Chợ trời, xếp theo tab của cửa sổ: Mua, Bán, Đang bán.</summary>
+            public static readonly IReadOnlyList<string> MenuTabs = new[] { "Chợ trời", "Bán vật phẩm", "Đang bán" };
+        }
+
         /// <summary>Dòng menu mở cửa hàng của Lái Buôn (106) và Bà Tư Hạnh (103), đã chuẩn hoá (<c>ShopRules.Normalize</c>), như
         /// <c>[[shop]]</c> của world.toml: tên dòng → mã cửa hàng.</summary>
         public static class Shop

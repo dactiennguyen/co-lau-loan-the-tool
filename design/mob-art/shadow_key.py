@@ -3,15 +3,17 @@
 
   python3 shadow_key.py <vào.png> <ra.png> [lay.json] [stand|battle|walk]
 
-Bóng -> magenta, elip từng ô ghi ở <ra.png>.shadow.json; SPECS đặt `shadow_out=True` thì mob_build.cut đọc elip đó thay cho phép đoán.
+Bóng -> magenta, elip từng ô ghi ở <ra.png>.shadow.json; SPECS đặt `shadow_out=True` thì mob_build.cut đọc elip đó thay cho phép đoán;
+`shadow_out='rim'` còn chừa viền chân, đuôi nằm trên bóng (nên dùng cho con mới); viền mảnh thì ghi số thay 'rim' (bề dày viền, 2.2).
 Lưỡi đao đè lên bóng thì đo nhầm: ghi khoảng ngang của bóng ở `shadow_span.json` cạnh ảnh ra, {"battle": {"0": [x0, x1]}}, điểm ảnh của ảnh vào; ô là dải nhiều hình thì ghi một danh sách khoảng.
+Thân đè gần kín bóng thì ghi thẳng elip bốn số [cx, cy, rx, ry].
 Bóng = mảng ngang phẳng, tối, thấp nhất ở 15 % đáy của từng ô; chỉ đổi điểm cùng màu trong đúng elip của nó."""
 import json
 import sys
 from collections import Counter
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageFilter
 
 MAGENTA = (255, 0, 255)
 
@@ -111,7 +113,42 @@ def crumbs(op, box, most):
                     op[q] = MAGENTA
 
 
-def shadow_key(src, dst, lay=None, sheet='stand'):
+def rim_clear(px, op, box, col, ell, T):
+    """`shadow_out='rim'`: xoá bóng nhưng chừa T điểm sát mảng màu của thân (viền chân, đuôi, vải đậm nằm trên bóng), rồi loang ra
+    phần bóng còn thò ngoài elip (Codex vẽ bóng nghiêng). Xoá cả viền thì giữa bàn chân và bóng khuôn hở ra một khe."""
+    cx, cy, rx, ry = ell
+    x0, x1 = max(box[0], int(cx - 1.2 * rx)), min(box[2], int(cx + 1.2 * rx) + 2)
+    y0, y1 = max(box[1], int(cy - 2 * ry)), min(box[3], int(cy + 2 * ry) + 2)
+    pink = lambda p: min(p[0], p[2]) - p[1] > 22
+    body = Image.new('L', (x1 - x0 + 2 * T, y1 - y0 + 2 * T), 0)
+    bp = body.load()
+    for y in range(max(box[1], y0 - T), min(box[3], y1 + T)):
+        for x in range(max(box[0], x0 - T), min(box[2], x1 + T)):
+            p = px[x, y]
+            if not is_key(p) and not pink(p) and max(p) >= 60 and far(p, col) >= 45:
+                bp[x - x0 + T, y - y0 + T] = 255
+    bp = body.filter(ImageFilter.MaxFilter(2 * T + 1)).load()
+    free = lambda x, y: is_key(px[x, y]) or pink(px[x, y]) or not bp[x - x0 + T, y - y0 + T]
+    seen, todo, n = set(), [], 0
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            if ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1.0 and free(x, y):
+                seen.add((x, y))
+                todo.append((x, y))
+    while todo:
+        x, y = todo.pop()
+        n += not is_key(px[x, y])
+        op[x, y] = MAGENTA
+        if is_key(px[x, y]) and ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 > 1.0:
+            continue
+        for q in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+            if x0 <= q[0] < x1 and y0 <= q[1] < y1 and q not in seen and free(*q):
+                seen.add(q)
+                todo.append(q)
+    return n
+
+
+def shadow_key(src, dst, lay=None, sheet='stand', rim=0):
     spans = Path(dst).parent / 'shadow_span.json'
     spans = json.load(open(spans)).get(sheet, {}) if spans.exists() else {}
     im = Image.open(src).convert('RGB')
@@ -125,22 +162,28 @@ def shadow_key(src, dst, lay=None, sheet='stand'):
         fx, fy = W / L['size'][0], H / L['size'][1]
         boxes = [(max(0, round(x * fx)), max(0, round(y * fy)), min(W, round((x + w) * fx)), min(H, round((y + h) * fy)))
                  for x, y, w, h in (c['cell'] for c in L['cells'])]
-    done, ells = [], []
+    done, ells, strips = [], [], {}
     todo = []                                               # (ô, khoảng) — một ô có thể là dải nhiều hình (Sứa Điện)
     for i, box in enumerate(boxes):
         sp = spans.get(str(i))
         for q in ([None] if sp is None else sp if isinstance(sp[0], list) else [sp]):
-            todo.append((i, box if q is None else (q[0], box[1], q[1], box[3])))
+            todo.append((i, box if q is None else (q[0], box[1], q[1], box[3]) if len(q) == 2 else box + tuple(q)))
     for i, box in todo:
-        found = cell_shadow(px, box)
+        found = cell_shadow(px, box) if len(box) == 4 else (px[round(box[4] - 0.9 * box[6]), round(box[5])], box[4:])
+        if found and isinstance(spans.get(str(i), [0])[0], list):
+            strips.setdefault(i, []).append(list(found[1]))
         if i < len(ells):
-            ells[i] = None                                  # dải nhiều hình: không có một elip chung, bóng khuôn đặt lại như cũ
+            ells[i] = None                                  # dải nhiều hình: không có một elip chung, `strips` giữ từng elip
         else:
             ells.append(list(found[1]) if found else None)
         if not found:
             done.append(None)
             continue
         col, (cx, cy, rx, ry) = found
+        if rim:
+            f = W / L['size'][0] if lay else 2
+            done.append(rim_clear(px, op, box, col, found[1], max(2, round(rim * f))))
+            continue
         n = 0
         for y in range(max(box[1], int(cy - ry)), min(box[3], int(cy + ry) + 2)):
             for x in range(max(box[0], int(cx - rx)), min(box[2], int(cx + rx) + 2)):
@@ -167,7 +210,7 @@ def shadow_key(src, dst, lay=None, sheet='stand'):
                 op[x, y] = MAGENTA
     out.save(dst)
     # bề ngang bóng từng ô (theo ảnh ra) cho mob_build.cut: bóng khuôn rộng hơn hẳn thì thu lại
-    json.dump(dict(size=[W, H], ells=ells), open(str(dst) + '.shadow.json', 'w'))
+    json.dump(dict(size=[W, H], ells=ells, strips=strips), open(str(dst) + '.shadow.json', 'w'))
     print(str(src).split('/ai/')[-1], 'điểm bóng', done)
 
 

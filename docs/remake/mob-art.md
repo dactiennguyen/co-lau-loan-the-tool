@@ -393,6 +393,12 @@ thấy hai tông phẳng "ko cách điệu như game cũ", chọn lối tô có 
 ô theo cao dáng làm đầu to nhỏ theo bước. Con to (Sa Ngư, Ngư Long) và lưới có dải nhiều hình (Sứa Điện trận): hình trong lưới nhỏ hơn cỡ trong
 game nên nét bệt; tách lưới thành tấm 2×2 (ô 1 = dáng đứng, 3 dáng), Codex vẽ to rồi ghép về lưới gấp đôi.
 
+**Bản đang dùng của M33 cũng là lượt tô lại 31/12**, cùng cách với M34 nhưng nhạt hơn (chủ game: "đừng đậm quá"; `prompts/to_mau_goc_nhe.txt`), boss
+đổi từ xám than sang xanh lam. Các đường chỉnh màu cũ bị gỡ ở cuối `ai/m33.py`. Sau `build`: `doc_phong/fix_streak.py` (vệt gió ngả tím),
+`truc_diep_thanh/fix_bits.py`; hai con ném chạy `python3 ai/roam_fx.py apply <khoá> ai/<khoá>/out <n>` rồi `fix_pink.py` (Nê Thủy Quái: bùn bay về màu cam
+đất của bùn trên tay). `nam_doc_yeu/fix_trail.py`, `co_doc_su/walk_bottle.py`, `xa_vuong/fix_tail.py`, `ne_thuy_quai/fix_walk_shadow.py` thuộc bản cũ,
+không chạy trên bản này. Hoa văn M34, M33 gần như con nào cũng xoắn ốc; chủ game dặn lần sau vẽ kiểu khác (bảng gợi ý trong skill mob-art). `shadow_out='rim'` chừa viền chân, đuôi nằm trên bóng; `shadow_span.json` nhận cả elip bốn số.
+
 **`wire.py --write` còn làm mất dữ liệu** (30/12): nó ghi lại ảnh của mọi quái 102000–102430 từ thư mục `out/` cũ trong
 `design/` và viết lại khối `world.toml` của map khác, bỏ các dòng `accuracy`/`evasion` thêm tay; `npm run export:entities`
 không có `captures/` thì xoá số đo của `MapEntities.json`. Chạy xong phải `git checkout` ảnh quái cũ, so khối `world.toml`

@@ -18,11 +18,10 @@ namespace Games.Tests
         [Test]
         public void Every_scene_is_used_by_a_map_and_has_both_pictures()
         {
-            string[] used = Enumerable.Range(1, 31).Select(BattleSceneSpec.ForMap).Distinct().ToArray();
+            string[] used = Enumerable.Range(1, 34).Select(BattleSceneSpec.ForMap).Distinct().ToArray();
             string[] tower = Enumerable.Range(1, 12).Select(BattleSceneSpec.ForTower).ToArray();
             CollectionAssert.AreEquivalent(BattleSceneSpec.Addresses, used.Concat(tower));
             Assert.AreEqual(BattleSceneSpec.ForMap(3), BattleSceneSpec.ForMap(34), "M34 Bích Hải Đảo dùng cảnh bờ biển của Cổ Phong");
-            Assert.AreEqual(BattleSceneSpec.ForMap(5), BattleSceneSpec.ForMap(33), "M33 Vạn Độc Trạch dùng cảnh đầm nước của Lạc Cốc");
             foreach (string scene in BattleSceneSpec.Addresses)
             {
                 BattleSceneArt art = BattleSceneArt.Load(scene);
@@ -47,6 +46,7 @@ namespace Games.Tests
         [TestCase(17, "Highlands")]
         [TestCase(29, "Arena")]
         [TestCase(10, "NinePeaks")]
+        [TestCase(33, "Swamp")]
         [TestCase(0, "Village")]
         public void The_stage_draws_the_scene_of_the_map_over_the_whole_screen(int map, string picture)
         {

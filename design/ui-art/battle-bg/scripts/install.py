@@ -6,7 +6,7 @@ from PIL import Image
 W = Path(__file__).resolve().parents[1]; R = W.parents[2]/'games/Assets'
 SCENES = dict(langque='Village', cophong='Coast', honggiang='River', damngoc='Lagoon', nguyetdam='MoonLake', nuibay='CloudPeaks', thacnuoc='Waterfall',
     cuuphong='NinePeaks', huyenho='DarkLake', doanhtrai='Camp', sontrai='Stronghold', thienmon='HeavenGate', mauson='Highlands', tuyetlinh='Snow', hoadiemson='Volcano', luyennguc='Hell',
-    luyennguc5='HellFire', luyennguc6='HellJade', bachho='TigerLair', dautruong_moi='Arena', **{f'thap{n:02d}': f'Tower{n}' for n in range(1, 13)})
+    luyennguc5='HellFire', luyennguc6='HellJade', bachho='TigerLair', dautruong_moi='Arena', vandoc='Swamp', **{f'thap{n:02d}': f'Tower{n}' for n in range(1, 13)})
 fresh = lambda s: hashlib.md5(('tnsq-battle-scene/'+s).encode()).hexdigest()
 def kept(meta, pattern):  # giá trị đang ghi trong .meta (None: chưa có file)
     m = re.search(pattern, meta.read_text(), re.M) if meta.exists() else None

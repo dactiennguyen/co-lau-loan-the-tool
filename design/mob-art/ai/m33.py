@@ -163,3 +163,17 @@ for _k, _d in DETAIL.items():
     SPECS[_k]['detail'] = _d
 for _s in SPECS.values():
     _s['grid_note'] = _LIMBS
+
+# Tô lại 31/12 theo cách của M34 (chủ game: giữ hình, mảng bóng rõ có đổi sắc, hoa văn trên thân, "đừng đậm quá"; boss đổi sang xanh
+# lam): màu đã nằm trong ảnh Codex nên bản dựng giữ nguyên màu, bỏ các đường chỉnh màu và tô lại viền của lượt trước.
+for _s in SPECS.values():
+    for _o in ('clean', 'sharpen', 'ink_hue', 'hue', 'white', 'soft_s', 'grid_tone', 'matte', 'fill_v'):
+        _s.pop(_o, None)
+    _s.update(flat=(2, 22, 2), soft_ink=True, raw_tone=True, shadow_out='rim')
+
+# khuôn 100130 lao tới: mũi vệt chém chẻ bóng khuôn làm hai mẩu; lấy bóng theo chính hình mới
+SPECS['nam_doc_yeu']['own_shadow'] = 'fit'
+# khuôn 100230: bóng khuôn dày hơn và chạm chân ong ở vài khung
+SPECS['doc_phong']['own_shadow'] = 'fit'
+SPECS['truc_diep_thanh']['shadow_out'] = 1.0              # viền mảnh: chừa dày thì mẩu bóng dính vào bụng thành gai
+SPECS['truc_diep_thanh']['own_shadow'] = 'fit'           # khuôn: bóng lệch hẳn sang trái ở bước há miệng

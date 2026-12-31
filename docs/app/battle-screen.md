@@ -419,9 +419,9 @@ khung bên trái/phải từ 217 / tới 851, đáy mây khung trên y 197, đĩ
   trả màu trắng sau khi vẽ (giả lập `captures/evidence-static-rea/sr-board/s/lm_a2.py`). Remake: `BattleStage.TintBackground` với
   `DayNight.BackdropTint(giờ, HudPrefs.TimeOfDay, true)` mỗi lần vẽ; trước 03/12 nền không nhuộm.
 - <a id="nền-theo-bản-đồ-remake"></a>**Nền theo bản đồ (remake, khác game gốc; chủ game chọn 14/12).** Game gốc chỉ có hai nền ở trên, không theo
-  bản đồ. Remake có 20 cảnh riêng: bảng bản đồ → cảnh ở `BattleSceneSpec.ForMap`, ảnh ở `GameAssets/battle/scenes/` (`X.jpg` 2148×1200 màn
+  bản đồ. Remake có 21 cảnh riêng: bảng bản đồ → cảnh ở `BattleSceneSpec.ForMap`, ảnh ở `GameAssets/battle/scenes/` (`X.jpg` 2148×1200 màn
   ngang, `X_v.jpg` 1024×1024 màn dọc), mỗi cảnh một `Content/BattleScene*.asset`. Chỗ đặt và cách phóng ảnh như hai nền gốc.
-  - M34 Bích Hải Đảo dùng chung cảnh bờ biển của Cổ Phong (`Coast`); M33 Vạn Độc Trạch dùng chung cảnh đầm nước của Lạc Cốc (`Lagoon`).
+  - M34 Bích Hải Đảo dùng chung cảnh bờ biển của Cổ Phong (`Coast`); M33 Vạn Độc Trạch có cảnh đầm lầy riêng (`Swamp`).
   - Bản đồ mới chưa khai cảnh (hay không biết bản đồ) dùng cảnh làng. Nạp cảnh lỗi thì nền một màu `BattleSceneSpec.Missing`, trận vẫn đánh được.
   - Bốn ảnh gốc `bkplay`, `bkplay_v`, `bkplay_arena`, `bkplay_arena_v` đã xoá khỏi project và `BattleArt` (chủ game, 14/12; xem lại: `git show 050855da:games/Assets/GameAssets/unclassified/bkplay.png`).
     App bản cũ đọc chung dữ liệu tải sau nên đời dữ liệu tăng lên `g3` (games/README.md, mục Dữ liệu tải sau).

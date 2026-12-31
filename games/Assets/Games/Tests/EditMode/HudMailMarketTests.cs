@@ -3,10 +3,13 @@ using System.Linq;
 using Games.Core.Character;
 using Games.Core.Items;
 using Games.Core.Mail;
+using Games.Core.Map;
 using Games.Core.Market;
 using Games.Core.Net;
+using Games.UI;
 using Games.UI.Screens;
 using NUnit.Framework;
+using UnityEngine;
 
 namespace Games.Tests
 {
@@ -17,6 +20,47 @@ namespace Games.Tests
     public class HudMailMarketTests
     {
         const long Now = 1_764_000_100_000;
+
+        /// <summary>
+        /// Nút của Ngọc Nga trong menu server gửi (world.toml: "Bán\nvật phẩm" hai dòng): mở Chợ trời ở đúng tab, không gửi NpcChoose, không treo
+        /// hộp chờ; nút khác (Kho đồ) vẫn gửi server.
+        /// </summary>
+        [Test]
+        public void Npc_market_rows_open_the_window_at_their_tab()
+        {
+            TextAsset offline = Resources.Load<TextAsset>(Games.UI.Specs.WorldScreenSpec.OfflineMap);
+            Assume.That(offline, Is.Not.Null);
+            var go = new GameObject("Viewport", typeof(RectTransform));
+            try
+            {
+                var rt = (RectTransform)go.transform;
+                rt.sizeDelta = new Vector2(1068, 500) * Games.UI.Specs.HudStageSpec.Scale;
+                MapEntityLayer e = new MapView(rt, MapPacket.Read(offline.bytes), null, null, null).Entities;
+                var tabs = new List<int>();
+                var sent = new List<byte>();
+                e.ChooseOverride = (npc, row) =>
+                {
+                    sent.Add(row);
+                    return false;
+                };
+                WorldMailMarket.AttachMenu(e, tabs.Add);
+                string[] labels = { "Chợ trời", "Bán\nvật phẩm", "Đang bán", "Kho đồ" };
+                var rows = labels.Select((l, i) => new NpcRow((byte)i, l)).ToArray();
+                for (byte i = 0; i < rows.Length; i++)
+                {
+                    e.ShowSay(104, "Chủ Chợ Ngọc Nga", "Xin chào.", rows);
+                    e.Dialog.Pick(i);
+                    Assert.IsFalse(e.Dialog.Open, labels[i]);
+                    Assert.IsNull(UiWait.Current, labels[i]);
+                }
+                CollectionAssert.AreEqual(new[] { 0, 1, 2 }, tabs, "Mua, Bán, Đang bán");
+                CollectionAssert.AreEqual(new byte[] { 3 }, sent, "chỉ Kho đồ là việc của server");
+            }
+            finally
+            {
+                Object.DestroyImmediate(go);
+            }
+        }
 
         sealed class Rig
         {

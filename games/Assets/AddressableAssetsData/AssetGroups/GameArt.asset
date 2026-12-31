@@ -191,6 +191,12 @@ MonoBehaviour:
     m_SerializedLabels:
     - game
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a7b30ee66038927ce5129d685a939152
+    m_Address: BattleSceneSwamp
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - game
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: bd30ba90db344c97a99fb44f12f36a06
     m_Address: CharacterCreateArt
     m_ReadOnly: 0
