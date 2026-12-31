@@ -354,8 +354,8 @@ def stats(level, kind, mid=0):
     hm, am, dp = KINDS[kind]
     d = level - 150
     hp, df = round((4400 + 14 * d) * hm), round(75 + d / 4) + dp
-    if mid >= 33:                                            # world-data.md: Máu × (1000 + P.Thủ) / 1000 = 80 % quái Luyện Ngục cùng cấp
-        df = round((19154.76 + 176.15 * (level - 240)) / hp * 100 - 100) * 10
+    if mid >= 33:                                            # world-data.md: Máu × (1000 + P.Thủ) / 1000 = 100 % quái Luyện Ngục cùng cấp
+        df = round((23943.45 + 220.1875 * (level - 240)) / hp * 100 - 100) * 10
     return hp, round((850 + 6 * d) * am), df
 
 

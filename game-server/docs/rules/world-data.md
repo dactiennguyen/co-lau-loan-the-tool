@@ -57,16 +57,20 @@ Bộ hiện có là **thế giới thật của game gốc**:
   dải quái M7 thành 95–120. Nhiệm vụ 46 "Đường Vào Nguyệt Đàm" (đến M7 rồi diệt 20 Dơi Tím, 15 Quái Điểu) trỏ sang 311, 312;
   phần thưởng giữ (đã theo nhịp 45 → 47). M6, M11, M13 và nhiệm vụ 29, 32, 33 vẫn dùng 220, 228. Chạy lại công cụ thì cũng
   phải thêm lại phần này.
-- Khác game gốc (31/12, chủ game: "quái ở phía ngoài yếu quá, phang còn nhanh hơn cả Luyện Ngục"): P.Thủ của 58 quái
-  thường ngoài Luyện Ngục cấp 90 trở lên (có chỗ đứng, không phải boss, quái Sứ quân, Bạch Hổ, Đại Thú Vương; máu dưới
-  100.000) nâng lên sao cho độ trâu `Máu × (defense_k + P.Thủ) / defense_k` bằng **80%** quái Luyện Ngục cùng cấp (nội suy
-  theo cấp giữa 19 quái Luyện Ngục, trên cấp 210 kéo dài theo đoạn 200–210), làm tròn 10, không hạ con nào. Máu, Tấn công
-  giữ nguyên. Luyện Ngục được ×2 EXP nên vẫn nhanh hơn ngoài khoảng 1,6 lần. Ví dụ Hồng Xà 114: 53 → 620, Cá Sấu 120:
-  48 → 990, Độc Phong 241: 98 → 3010. Trước đó quái ngoài cấp 110–150 chỉ trâu bằng 41–60%, M30/M31/M33 22–45%, vì
-  quái Luyện Ngục 3–6 đã được nâng P.Thủ lên 250–1800 còn quái ngoài vẫn 50–110. Chạy lại công cụ thì phải đặt lại
-  (riêng M33, M34: `design/mob-art/wire.py` `stats()` tự tính). M34 Bích Hải Đảo theo cùng luật ngay từ đầu.
-  Production đã có số này từ 31/12 qua bản sửa `mobs` trong admin (51 quái, chưa có quái M33, M34): deploy server có
-  world.toml này thì bấm **Về mặc định** cho mục `mobs`, không thì bản sửa che quái M33, M34 và mọi thay đổi quái sau này.
+- Khác game gốc (31/12, chủ game: "quái ở phía ngoài yếu quá, phang còn nhanh hơn cả Luyện Ngục"; "Luyện Ngục mất tiền nên
+  phải nhanh hơn, ở ngoài không cần nhanh", "cùng thời gian một trận thì Luyện Ngục phải gấp đôi EXP ngoài"): P.Thủ của
+  60 quái thường ngoài Luyện Ngục cấp 90 trở lên (có chỗ đứng, không phải boss, quái Sứ quân, Bạch Hổ, Đại Thú Vương; máu
+  dưới 100.000) nâng lên sao cho độ trâu `Máu × (defense_k + P.Thủ) / defense_k` bằng **100%** quái Luyện Ngục cùng cấp
+  (nội suy theo cấp giữa 19 quái Luyện Ngục, trên cấp 210 kéo dài theo đoạn 200–210), làm tròn 10, không hạ con nào. Máu,
+  Tấn công giữ nguyên. Đánh lâu như nhau nên Luyện Ngục (×2 EXP) nhanh gấp khoảng 2 lần ngoài; người chơi hay đánh quái
+  ngoài cao hơn mình 10–20 cấp (EXP gốc và thưởng chênh cấp cao hơn) nên thực tế khoảng 1,7–2 lần. Ví dụ Hồng Xà 114:
+  53 → 1030, Báo Nâu 132: 70 → 1620, Độc Phong 241: 98 → 4010. Trước đó quái ngoài cấp 110–150 chỉ trâu bằng 41–60%,
+  M30/M31/M33 22–45%, vì quái Luyện Ngục 3–6 đã được nâng P.Thủ lên 250–1800 còn quái ngoài vẫn 50–110; battle_log
+  production 28–31/12 (cấp 100+): ngoài 4.500–5.300 EXP/phút, Luyện Ngục 5.600–6.200. Cùng ngày đã đặt 80% trước (Luyện
+  Ngục chỉ nhanh hơn khoảng 1,4 lần). Chạy lại công cụ thì phải đặt lại (riêng M33, M34: `design/mob-art/wire.py`
+  `stats()` tự tính theo 100%). M34 Bích Hải Đảo theo cùng luật ngay từ đầu.
+  Production đặt số này qua bản sửa `mobs` trong admin (chưa có quái M33, M34): deploy server có world.toml này thì bấm
+  **Về mặc định** cho mục `mobs`, không thì bản sửa che quái M33, M34 và mọi thay đổi quái sau này.
 
 Phần thế giới sinh bằng `python3 tools/world-from-data.py` từ `data/maps.json`, `data/quests.json`, `data/items.json` ở
 gốc repo, ghi vào vùng có dòng đánh dấu cuối `world.toml`; phần trên (luật, kỹ năng, vật phẩm bình máu) vẫn sửa tay.
