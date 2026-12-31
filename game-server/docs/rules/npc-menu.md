@@ -72,7 +72,7 @@ label = "Nón"
    | Mã 255 | [Quay lại](#quay-lại) menu cha |
    | OK | Đóng menu, gửi NpcClose |
    | Việc server tự làm (Mã quà tặng, Đổi Kim, Nhiệm vụ hàng ngày, Điểm năng động) | Menu con server dựng theo người chơi, hay mở cửa sổ, xem [dưới](#dòng-server-tự-làm) |
-   | Việc của NPC (cửa hàng, cửa sổ Pháp sư, Chợ trời…) | Chưa nối: Notice "‹nhãn›: chức năng này chưa mở.", đóng menu |
+   | Việc của NPC (cửa hàng, cửa sổ Pháp sư, Chợ trời…) | App tự mở cửa sổ, không gửi NpcChoose. App cũ chưa biết nút đó mà gửi: Notice "‹nhãn›: chức năng này chưa mở.", đóng menu |
 
 6. Không dùng trong trận ("Đang trong trận"). NpcChoose của menu khai trong dữ liệu không đổi gì của nhân vật, nên không
    ghi database; dòng server tự làm đi qua transaction của nhân vật (`act`).

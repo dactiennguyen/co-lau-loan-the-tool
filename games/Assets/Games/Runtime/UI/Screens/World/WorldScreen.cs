@@ -402,6 +402,7 @@ namespace Games.UI.Screens
             _mapOpens++; // cảnh mới (sqa.v): tìm đường đang qua cổng so với cảnh lúc nhận bản đồ
             HookMapEvents();
             HookShop();
+            _mailMarket.Hook();
             if (_remote != null)
             {
                 RemoteWorld remote = _remote;

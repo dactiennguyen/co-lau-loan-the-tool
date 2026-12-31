@@ -582,6 +582,9 @@ namespace Games.UI.Screens
             set => _mailMarket.MailHandler = value;
         }
 
+        /// <summary>Mở Chợ trời ở tab <paramref name="tab"/> (0 Mua, 1 Bán, 2 Đang bán).</summary>
+        public void ShowMarket(int tab) => _windows.Market(tab);
+
         /// <summary>Chợ trời của server (chế độ Online, bước 6); null: Offline.</summary>
         public IHudMarket MarketHandler
         {

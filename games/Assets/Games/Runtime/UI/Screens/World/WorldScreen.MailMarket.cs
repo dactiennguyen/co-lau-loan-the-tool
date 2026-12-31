@@ -1,4 +1,8 @@
+using System;
+using Games.Core.Common;
 using Games.Core.Mail;
+using Games.Core.Shop;
+using Games.Core.Text;
 
 namespace Games.UI.Screens
 {
@@ -23,6 +27,29 @@ namespace Games.UI.Screens
             if (_mailMarket == null) return;
             _mailMarket.Changed += MarkMailMarket;
             _mailMarketDirty = true;
+        }
+
+        /// <summary>Nút Chợ trời, Bán vật phẩm, Đang bán của NPC trên bản đồ vừa mở (cả Offline lẫn Online).</summary>
+        internal void Hook()
+        {
+            if (Host._view?.Entities != null) AttachMenu(Host._view.Entities, Host._hud.ShowMarket);
+        }
+
+        /// <summary>
+        /// Bắt các nút chợ trước <see cref="MapEntityLayer.PickOverride"/> đang có: hộp thoại đóng, <paramref name="open"/> mở cửa sổ ở đúng tab.
+        /// Không gửi NpcChoose vì server trả "chức năng này chưa mở" cho các nút này (game-server/docs/rules/npc-menu.md); cửa sổ tự gửi
+        /// MarketOpen như nút Chợ trời trong menu.
+        /// </summary>
+        internal static void AttachMenu(MapEntityLayer e, Action<int> open)
+        {
+            Func<uint, string, bool?> inner = e.PickOverride;
+            e.PickOverride = (npc, label) =>
+            {
+                int tab = ServerTextSpec.Market.MenuTabs.IndexOf(ShopRules.Normalize(label));
+                if (tab < 0) return inner?.Invoke(npc, label);
+                open(tab);
+                return false;
+            };
         }
 
         void MarkMailMarket() => _mailMarketDirty = true;
