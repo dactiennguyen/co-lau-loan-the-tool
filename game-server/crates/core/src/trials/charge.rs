@@ -7,11 +7,13 @@ use super::config::{BlowDef, Card, Gem, TrialRules, Trick, CLAWS, HALF, STOLEN_M
 use super::run::Held;
 use crate::match3::{Outcome, FIRE_SHARE_OF_SWORDS, SIZE};
 
-/// Một viên ở thanh Phản tính bằng phần trăm, để thẻ Phá Trận cho 1,5 viên.
+/// Một viên ở thanh Phản tính bằng phần trăm, để thẻ Phá Trận cho 1,3 viên.
 pub const PIECE: u32 = 100;
 const TURNS: u8 = u8::MAX;
 /// Nước dâng tới đây là hết, để bàn luôn còn chỗ ăn.
 const WATER_MAX: usize = 5;
+/// Thẻ Phá Trận làm mỗi bức thành ([`Trick::Wall`]) thiếu sẵn nhiều nhất bấy nhiêu viên gạch.
+const BRICKS_OFF: u32 = 2;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Charge {
@@ -54,6 +56,8 @@ pub enum Event {
     Stolen = 7,
     /// Phá trúng vuốt hổ.
     Reclaimed = 8,
+    /// Khiên của người chơi vỡ, thẻ Phản Kích đánh trả.
+    Riposte = 9,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -115,7 +119,19 @@ pub struct Trial {
     last_stand: u32,
     last_stand_below: u32,
     damage_cap: u32,
-    piece: u32,
+    /// Một viên đúng loại tính bấy nhiêu ở thanh Phản, đơn vị [`PIECE`].
+    pub piece: u32,
+    /// Nộ thêm cho mỗi kiếm lửa nổ.
+    pub blaze: u32,
+    /// % nội lực kỹ năng được bớt.
+    pub thrift: u32,
+    seize: u32,
+    /// Khiên của người chơi: đỡ thay máu. `blood`: % máu hồi dư thành khiên, tới `blood_cap`.
+    pub shield: u32,
+    blood: u32,
+    blood_cap: u32,
+    /// % máu tối đa sứ quân mất khi khiên vỡ.
+    riposte: u32,
     pub charge: Option<Charge>,
     /// Số lượt nghỉ còn lại trước chiêu kế.
     pub rest: u8,
@@ -142,8 +158,8 @@ pub struct Trial {
 }
 
 impl Trial {
-    /// `gate`: thứ tự ải từ 0, phải có trong `rules`.
-    pub fn new(rules: &TrialRules, gate: usize, hand: &[Held]) -> Trial {
+    /// `gate`: thứ tự ải từ 0, phải có trong `rules`; `max_hp`: máu tối đa của người chơi.
+    pub fn new(rules: &TrialRules, gate: usize, hand: &[Held], max_hp: u32) -> Trial {
         let def = &rules.gates[gate];
         let pace = rules.pace(def);
         let c = &rules.cards;
@@ -152,7 +168,9 @@ impl Trial {
                 .find(|h| h.card == card)
                 .map_or(0, |h| c.value(card, h.level))
         };
+        let part = |percent: u32| (max_hp as u64 * percent as u64 / 100) as u32;
         let fire = of(Card::FireAttack);
+        let riposte = of(Card::Riposte);
         let mut t = Trial {
             floor: gate as u8 + 1,
             blows: std::iter::once(&def.blow)
@@ -179,6 +197,17 @@ impl Trial {
             last_stand_below: c.last_stand_below,
             damage_cap: c.damage_cap,
             piece: PIECE + of(Card::Breaker),
+            blaze: of(Card::Blaze),
+            thrift: of(Card::Thrift).min(100),
+            seize: of(Card::Seize),
+            shield: if riposte > 0 {
+                part(c.riposte_shield)
+            } else {
+                0
+            },
+            blood: of(Card::BloodShield),
+            blood_cap: part(c.blood_shield_cap),
+            riposte,
             charge: None,
             rest: 0,
             stunned: false,
@@ -191,7 +220,7 @@ impl Trial {
             breaker: hand
                 .iter()
                 .find(|h| h.card == Card::Breaker)
-                .map_or(0, |h| h.level as u32),
+                .map_or(0, |h| (h.level as u32).min(BRICKS_OFF)),
             fury_below: def.fury,
             fury: false,
             stolen: 0,
@@ -299,14 +328,38 @@ impl Trial {
         });
     }
 
+    /// Máu hồi quá mức đầy: thẻ Huyết Thuẫn biến thành khiên. Khiên đang nhiều hơn trần (Phản Kích) thì giữ nguyên.
+    pub fn overheal(&mut self, over: u32) {
+        let more = (over as u64 * self.blood as u64 / 100).min(u32::MAX as u64) as u32;
+        let cap = self.blood_cap.max(self.shield);
+        self.shield = self.shield.saturating_add(more).min(cap);
+    }
+
+    /// Khiên đỡ trước cho máu: phần sát thương còn lại, và % máu tối đa sứ quân mất nếu khiên vừa vỡ (Phản Kích, mỗi trận một lần).
+    pub fn absorb(&mut self, damage: u32) -> (u32, u32) {
+        let taken = damage.min(self.shield);
+        self.shield -= taken;
+        if taken == 0 || self.shield > 0 {
+            return (damage - taken, 0);
+        }
+        let back = std::mem::take(&mut self.riposte);
+        if back > 0 && self.event == Event::None {
+            self.event = Event::Riposte;
+        }
+        (damage - taken, back)
+    }
+
     /// % sát thương của người chơi (100 là như thường): thẻ cộng với nhau, có trần, rồi mới nhân phần lúc choáng.
-    pub fn damage_percent(&self, hp: u32, max_hp: u32, extra_turn: bool) -> u32 {
+    pub fn damage_percent(&self, hp: u32, max_hp: u32, extra_turn: bool, skill: bool) -> u32 {
         let mut add = 0;
         if extra_turn {
             add += self.chain;
         }
         if (hp as u64) * 100 < max_hp as u64 * self.last_stand_below as u64 {
             add += self.last_stand;
+        }
+        if skill && self.open {
+            add += self.seize;
         }
         let cards = (100 + add.min(self.damage_cap)) * 100u32.saturating_sub(self.stolen) / 100;
         if self.open {
@@ -351,6 +404,7 @@ impl Trial {
     pub fn seen(&self, o: &Outcome) -> Outcome {
         let mut o = o.clone();
         let water = self.charge.map_or(0, |c| c.water);
+        o.fires[SIZE - water..].fill(0);
         for row in &mut o.rows[SIZE - water..] {
             for (sum, n) in o.cleared.iter_mut().zip(std::mem::take(row)) {
                 *sum -= n;

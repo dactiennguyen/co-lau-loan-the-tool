@@ -247,7 +247,7 @@ namespace Games.UI.Screens
                 Toast(BattleSkillSpec.Kind.NoSkillsText);
                 return;
             }
-            _pick = SkillDialog.Open(Root, _start.Player, SkillTreeData.Tree, id => _controller != null && _controller.Cast(id));
+            _pick = SkillDialog.Open(Root, _start.Player, _start.Trial, SkillTreeData.Tree, id => _controller != null && _controller.Cast(id));
         }
 
         // docs/app/battle-screen.md#hộp-đầu-hàng

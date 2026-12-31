@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Games.Core.Battle.Rules;
 using Games.Core.Skills;
+using Games.Core.Trials;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -11,7 +12,7 @@ namespace Games.UI.Screens
 {
     static class SkillDialog
     {
-        public static GameObject Open(Transform parent, Fighter player, SkillTree tree, Func<int, bool> use)
+        public static GameObject Open(Transform parent, Fighter player, TrialCharge trial, SkillTree tree, Func<int, bool> use)
         {
             var learned = new List<int>();
             foreach (FighterSkill s in player.Skills) if (s.Id > 0) learned.Add(s.Id);
@@ -55,13 +56,15 @@ namespace Games.UI.Screens
             // ảnh slot-focus cả ô 47 đứng yên: docs/app/battle-skills.md#nút-và-hộp-kỹ-năng.
             BagDialog.FocusCorners focus = BagDialog.FocusCorners.Make(pane, SkillDialogSpec.Cell);
             int selected = -1;
+            int Cost(int id) => TrialCharge.Cost(BattleSkillSpec.Cost(id), trial);
 
             void Select(int i)
             {
                 selected = i;
                 int id = learned[i];
                 name.text = BattleSkillSpec.Name(id);
-                cost.text = SkillDialogSpec.CostPrefix + BattleSkillSpec.Cost(id) / BattleSkillSpec.ManaPerStep + SkillDialogSpec.CostSuffix;
+                // Giá đã bớt không chẵn thành: ghi số nội lực.
+                cost.text = SkillDialogSpec.CostPrefix + (Cost(id) == BattleSkillSpec.Cost(id) ? Cost(id) / BattleSkillSpec.ManaPerStep + SkillDialogSpec.CostSuffix : Cost(id).ToString());
                 desc.text = tree != null ? tree.Description(id, player.SkillLevel(id)) : "";
                 focus.At(gx + i % columns * SkillDialogSpec.Pitch, gy + i / columns * SkillDialogSpec.Pitch);
             }
@@ -69,12 +72,12 @@ namespace Games.UI.Screens
             for (int i = 0; i < learned.Count; i++)
             {
                 int k = i, id = learned[i];
-                bool grey = player.Mana < BattleSkillSpec.Cost(id);
+                bool grey = player.Mana < Cost(id);
                 string key = SkillDialogSpec.IconPrefix + BattleSkillSpec.Element(id) + (grey ? SkillDialogSpec.GreySuffix : "");
                 Image icon = UiKit.Img(pane, "Skill " + id, "", gx + i % columns * SkillDialogSpec.Pitch, gy + i / columns * SkillDialogSpec.Pitch, SkillDialogSpec.Cell, SkillDialogSpec.Cell);
                 icon.sprite = BattleArt.Load() != null ? BattleArt.Load().Cell(key, SkillDialogSpec.Strip, 1, BattleSkillSpec.Index(id) % SkillDialogSpec.Strip, 0) : null;
                 icon.color = icon.sprite != null ? Color.white : HudColorSpec.MissingSprite;
-                UiKit.Click(icon, () => Press(selected == k, player.Mana >= BattleSkillSpec.Cost(id), () => Select(k), () => use?.Invoke(id), () => UnityEngine.Object.Destroy(go)));
+                UiKit.Click(icon, () => Press(selected == k, player.Mana >= Cost(id), () => Select(k), () => use?.Invoke(id), () => UnityEngine.Object.Destroy(go)));
             }
             focus.transform.SetAsLastSibling();
             if (learned.Count > 0) Select(0);
@@ -89,7 +92,7 @@ namespace Games.UI.Screens
             {
                 if (selected < 0) return;
                 int id = learned[selected];
-                Press(true, player.Mana >= BattleSkillSpec.Cost(id), () => Select(selected), () => use?.Invoke(id), () => UnityEngine.Object.Destroy(go));
+                Press(true, player.Mana >= Cost(id), () => Select(selected), () => use?.Invoke(id), () => UnityEngine.Object.Destroy(go));
             };
             return go;
         }

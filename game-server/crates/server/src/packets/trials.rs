@@ -2,7 +2,7 @@
 
 use game_core::data::Catalog;
 use game_core::items::LOCK_SCALE;
-use game_core::trials::{BlowDef, Card, Held, Run, Trial, TrialRules, FULL};
+use game_core::trials::{BlowDef, Card, Held, Run, Trial, TrialRules, FULL, LEVEL_MAX};
 use game_core::welfare::next_reset;
 
 use crate::prelude::*;
@@ -59,7 +59,15 @@ pub(crate) fn info_body(
         .u8(u.risky as u8 | (u.broken_off as u8) << 1)
         .u16(mob_hp(r, u))
         .u8(u.continues_left(r));
+    let (card, level, hit) = u
+        .spin
+        .map_or((0, 0, false), |s| (s.card.id(), s.level, s.hit));
     w = held(held(w, &u.hand), &u.offer)
+        .u8(card)
+        .u8(level)
+        .u8(hit as u8)
+        .u8(r.card_every)
+        .u8(u8_of(r.spin_percent))
         .u8(r.hand_max)
         .u8(u8_of(r.camp_heal))
         .u8(u8_of(r.risk_percent))
@@ -83,14 +91,11 @@ pub(crate) fn info_body(
             .fold(w, |w, b| blow(w, b, pace.guard_need, pace.counter_need))
     });
     w = Card::all().fold(w.u8(Card::all().count() as u8), |w, c| {
-        let extra = match c {
-            Card::LastStand => r.cards.last_stand_below,
-            _ => 0,
-        };
-        w.u8(c.id())
-            .u16(u16_of(r.cards.value(c, 1)))
-            .u16(u16_of(r.cards.value(c, 2)))
-            .u16(u16_of(extra))
+        (1..=LEVEL_MAX)
+            .fold(w.u8(c.id()), |w, level| {
+                w.u16(u16_of(r.cards.value(c, level)))
+            })
+            .u16(u16_of(r.cards.extra(c)))
     });
     let rows = r.gifts_for(u.level);
     w = w
@@ -168,7 +173,10 @@ pub(crate) fn charge_body(t: &mut Trial) -> Vec<u8> {
         .u8(u8_of(t.guard_need))
         .u8(b.counter_kind(c.counter))
         .u16(u16_of(c.counter_have))
-        .u16(u16_of(t.counter_need));
+        .u16(u16_of(t.counter_need))
+        .u16(u16_of(t.piece))
+        .u8(u8_of(t.thrift))
+        .u32(t.shield);
     held(w, &t.hand).into_bytes()
 }
 
@@ -234,13 +242,17 @@ pub mod client {
         pub continues: u8,
         pub hand: Vec<CardRow>,
         pub offer: Vec<CardRow>,
+        /// `(thẻ, bậc sau khi quay, trúng)`; thẻ 0: không có lần quay nào.
+        pub spin: (u8, u8, bool),
+        /// Cứ mấy ải thì ra thẻ, % quay trúng.
+        pub draws: (u8, u8),
         pub hand_max: u8,
         /// % Nghỉ quân, % Liều, % gấp thêm.
         pub numbers: [u8; 3],
         pub camps: Vec<u8>,
         pub gates: Vec<GateRow>,
-        /// `(thẻ, bậc 1, bậc 2, số phụ)`.
-        pub cards: Vec<(u8, u16, u16, u16)>,
+        /// `(thẻ, số bậc 1–3, số phụ)`.
+        pub cards: Vec<(u8, [u16; 3], u16)>,
         /// Còn được đánh lại bao nhiêu ải khi rớt mạng giữa trận.
         pub replays: u8,
         /// Quà có thể ra ở từng ải.
@@ -277,6 +289,12 @@ pub mod client {
         /// `(loại viên, đã ăn, cần)`; Phản tính theo phần trăm viên.
         pub guard: (u8, u8, u8),
         pub counter: (u8, u16, u16),
+        /// Một viên đúng loại tính bấy nhiêu phần trăm viên ở thanh Phản.
+        pub piece: u16,
+        /// % nội lực kỹ năng được bớt.
+        pub thrift: u8,
+        /// Khiên của người chơi.
+        pub shield: u32,
         pub hand: Vec<CardRow>,
     }
 
@@ -305,6 +323,8 @@ pub mod client {
             continues: rd.u8()?,
             hand: cards(&mut rd)?,
             offer: cards(&mut rd)?,
+            spin: (rd.u8()?, rd.u8()?, rd.flag()?),
+            draws: (rd.u8()?, rd.u8()?),
             hand_max: rd.u8()?,
             numbers: [rd.u8()?, rd.u8()?, rd.u8()?],
             camps: rd.list_u8(|rd| rd.u8())?,
@@ -329,7 +349,8 @@ pub mod client {
                     })?,
                 })
             })?,
-            cards: rd.list_u8(|rd| Some((rd.u8()?, rd.u16()?, rd.u16()?, rd.u16()?)))?,
+            cards: rd
+                .list_u8(|rd| Some((rd.u8()?, [rd.u16()?, rd.u16()?, rd.u16()?], rd.u16()?)))?,
             replays: rd.u8()?,
             gifts: rd.list_u8(|rd| {
                 let gate = rd.u8()?;
@@ -370,6 +391,9 @@ pub mod client {
             zone: rd.u32()? as u64 | (rd.u32()? as u64) << 32,
             guard: (rd.u8()?, rd.u8()?, rd.u8()?),
             counter: (rd.u8()?, rd.u16()?, rd.u16()?),
+            piece: rd.u16()?,
+            thrift: rd.u8()?,
+            shield: rd.u32()?,
             hand: cards(&mut rd)?,
         };
         rd.done().then_some(v)

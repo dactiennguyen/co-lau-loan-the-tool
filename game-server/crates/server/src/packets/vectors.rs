@@ -2099,12 +2099,17 @@ fn trial_run() -> game_core::trials::Run {
     Run {
         hp: 640,
         cleared: 1,
-        hand: vec![held(Card::FireAttack, 1)],
+        hand: vec![held(Card::FireAttack, 1), held(Card::Riposte, 3)],
         offer: vec![
             held(Card::FireAttack, 2),
             held(Card::Vigor, 1),
             held(Card::LastStand, 1),
         ],
+        spin: Some(game_core::trials::Spin {
+            card: Card::Riposte,
+            level: 3,
+            hit: true,
+        }),
         phase: Phase::Cards,
         gifts: vec![game_core::trials::Got {
             gate: 1,
@@ -2121,6 +2126,7 @@ fn trial_fallen() -> game_core::trials::Run {
     game_core::trials::Run {
         hp: 0,
         offer: Vec::new(),
+        spin: None,
         phase: game_core::trials::Phase::Fallen,
         mob_hp: Some(full / 2),
         continues: 1,
@@ -2130,7 +2136,7 @@ fn trial_fallen() -> game_core::trials::Run {
 
 fn trial_charge(countered: bool) -> Vec<u8> {
     let r = trial_rules();
-    let mut t = game_core::trials::Trial::new(&r, 1, &trial_run().hand);
+    let mut t = game_core::trials::Trial::new(&r, 1, &trial_run().hand, 100_000);
     t.tally(&game_core::match3::Outcome {
         cleared: [0, 0, 0, 4, 0, if countered { 9 } else { 2 }, 0],
         ..Default::default()

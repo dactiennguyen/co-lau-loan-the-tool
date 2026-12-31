@@ -171,10 +171,13 @@ pub struct Outcome {
     pub cols: [u32; SIZE],
     /// Các ô có viên bị phá ở bất kỳ đợt nào, bit thấp là ô đầu.
     pub cells: u64,
+    /// Số kiếm lửa nổ theo hàng.
+    pub fires: [u32; SIZE],
 }
 
 impl Outcome {
     fn clear(&mut self, cell: usize, value: i16) {
+        self.fires[cell / SIZE] += (value == piece::FIRE_SWORD) as u32;
         if let Some(k) = piece::kind_index(value) {
             self.cleared[k] += 1;
             self.rows[cell / SIZE][k] += 1;
@@ -408,6 +411,9 @@ pub fn destroy(b: &mut Board, cells: &[usize], mut refill: Option<&mut dyn Refil
         *sum += n;
     }
     for (sum, n) in broken.cols.iter_mut().zip(o.cols) {
+        *sum += n;
+    }
+    for (sum, n) in broken.fires.iter_mut().zip(o.fires) {
         *sum += n;
     }
     broken.cells |= o.cells;

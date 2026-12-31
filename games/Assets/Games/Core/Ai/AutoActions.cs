@@ -54,6 +54,14 @@ namespace Games.Core.Ai
         public double KeepTurn;
 
         public bool IsBuff => Kind == SkillKind.Buff;
+
+        /// <summary>Kỹ năng này với giá khác.</summary>
+        public SkillEffect Priced(int cost)
+        {
+            var e = (SkillEffect)MemberwiseClone();
+            e.Cost = cost;
+            return e;
+        }
     }
 
     /// <summary>Một hành động của mình và điểm (tính bằng HP), như Scored của battle_actions.rs.</summary>

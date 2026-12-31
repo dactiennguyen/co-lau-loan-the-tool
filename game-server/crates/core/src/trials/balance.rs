@@ -319,15 +319,15 @@ fn fight(cat: &Catalog, mut b: Battle, mob: &MobDef, skills: &[SkillUse], plan: 
             && b.player.mp < b.player.max_mp;
         let k = skills
             .iter()
+            .map(|&k| b.priced(k))
             .filter(|k| k.damage > 0 && k.mp <= b.player.mp)
             .max_by_key(|k| k.damage)
-            .copied()
             .filter(|_| !save);
         let hurt = b.player.hp * 100 < b.player.max_hp * 60;
         let heal = skills
             .iter()
-            .find(|k| k.heal_percent > 0 && k.mp <= b.player.mp && hurt)
-            .copied();
+            .map(|&k| b.priced(k))
+            .find(|k| k.heal_percent > 0 && k.mp <= b.player.mp && hurt);
         if let Some(k) = heal.or(k) {
             b.cast(Side::Player, &k, &cat.battle).unwrap();
         } else if let Some(m) = choose(&b, plan) {
@@ -490,7 +490,7 @@ fn climb(cat: &Catalog, p: &Player, seed: u64, plan: Plan, want: Option<Card>, p
                 .offer
                 .iter()
                 .position(|h| Some(h.card) == want)
-                .or_else(|| run.offer.iter().position(|h| h.level == 2))
+                .or_else(|| run.offer.iter().position(|h| h.level > 1))
                 .unwrap_or(0);
             if run.pick(&cat.trials, Some(i), None).is_err() {
                 run.pick(&cat.trials, None, None).unwrap();

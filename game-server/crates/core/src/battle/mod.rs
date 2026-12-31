@@ -690,6 +690,7 @@ impl Battle {
         side: Side,
         o: &match3::Outcome,
         strike: Strike,
+        cast: bool,
         extra_heal: u32,
         rules: &BattleRules,
     ) -> Gains {
@@ -705,7 +706,7 @@ impl Battle {
         let pvp = self.pvp;
         // % sát thương từ thẻ và lúc sứ quân choáng, tính trước khi máu đổi trong nước này.
         let mut trial = match (&self.trial, side) {
-            (Some(t), Side::Player) => t.damage_percent(me.hp, me.max_hp, o.extra_turn()),
+            (Some(t), Side::Player) => t.damage_percent(me.hp, me.max_hp, o.extra_turn(), cast),
             _ => 100,
         };
         // Người chơi đánh quái: % lên quái của người chơi; trận hai người chơi thì không có.
@@ -766,24 +767,38 @@ impl Battle {
         if damage > 0 && trial != 100 {
             damage = round(damage as f64 * trial as f64 / 100.0).max(1);
         }
+        // Khiên của người chơi trong trận ải đỡ trước cho máu.
+        let mut riposte = 0;
+        if let (Side::Mob, Some(t)) = (side, self.trial.as_deref_mut()) {
+            let whole = damage;
+            (damage, riposte) = t.absorb(damage);
+            blocked |= whole > 0 && damage == 0;
+        }
         let hit = damage;
         damage = damage.min(foe.hp);
         foe.hp -= damage;
-        let heal = round(o.count(piece::HEART) as f64 * me.heart)
-            .saturating_add(extra_heal)
-            .min(me.max_hp.saturating_sub(me.hp));
+        let wanted = round(o.count(piece::HEART) as f64 * me.heart).saturating_add(extra_heal);
+        let heal = wanted.min(me.max_hp.saturating_sub(me.hp));
         me.hp += heal;
         let mana =
             round(o.count(piece::YIN_YANG) as f64 * me.yin).min(me.max_mp.saturating_sub(me.mp));
         me.mp += mana;
         // Nước vừa tốn nộ đầy thì đào của chính nước đó không cộng (docs/rules/battle.md#nộ-đầy).
+        let mut blaze = 0;
+        if let (Side::Player, Some(t)) = (side, self.trial.as_deref_mut()) {
+            t.overheal(wanted - heal);
+            blaze = o.fires.iter().sum::<u32>() * t.blaze;
+        }
         if me.rage >= rage_before {
             me.rage = me
                 .rage
                 .saturating_add(round(o.count(piece::PEACH) as f64 * me.peach))
+                .saturating_add(blaze)
                 .min(rules.rage_full);
         }
-        let revived = foe.hp == 0 && self.revive(side.other(), rules);
+        let down = foe.hp == 0;
+        self.riposte(riposte);
+        let revived = down && self.revive(side.other(), rules);
         if self.side_hp(side.other()) == 0 {
             self.result = Some(if side == Side::Player {
                 BattleResult::Won
@@ -807,6 +822,37 @@ impl Battle {
             heal,
             mana,
             revived,
+        }
+    }
+
+    /// Khiên vỡ, thẻ Phản Kích đánh trả `percent`% máu tối đa của sứ quân. Như mũi tên, không bao giờ hạ gục: trận chỉ thắng ở lượt
+    /// của người chơi.
+    fn riposte(&mut self, percent: u32) {
+        let hit = (self.mob.max_hp as u64 * percent as u64).div_ceil(100) as u32;
+        let damage = hit.min(self.mob.hp.saturating_sub(1));
+        self.mob.hp -= damage;
+        self.dealt += damage as u64;
+    }
+
+    /// Biến nhiều nhất `n` viên kiếm trên bàn thành kiếm lửa (thẻ Hỏa Trận). Cùng loại viên nên không sinh hàng mới.
+    pub fn light_swords(&mut self, n: usize) {
+        if n == 0 {
+            return;
+        }
+        let swords = (0..SIZE * SIZE)
+            .filter(|&i| self.board.cells[i] == piece::SWORD)
+            .collect();
+        for i in pick(&mut self.rng, swords, n) {
+            self.board.cells[i] = piece::FIRE_SWORD;
+        }
+    }
+
+    /// Kỹ năng của người chơi với giá nội lực trong trận này (thẻ Tiết Khí).
+    pub fn priced(&self, k: SkillUse) -> SkillUse {
+        let off = self.trial.as_ref().map_or(0, |t| t.thrift);
+        SkillUse {
+            mp: (k.mp * (100 - off)).div_ceil(100),
+            ..k
         }
     }
 
@@ -859,7 +905,16 @@ impl Battle {
     fn trial_arrow(&mut self) {
         let percent = self.trial.as_deref_mut().map_or(0, Trial::take_arrow);
         let damage = (self.player.max_hp as u64 * percent as u64).div_ceil(100) as u32;
+        let (damage, riposte) = self.shielded(damage);
         self.player.hp -= damage.min(self.player.hp.saturating_sub(1));
+        self.riposte(riposte);
+    }
+
+    /// [`Trial::absorb`]; trận thường thì sát thương giữ nguyên.
+    fn shielded(&mut self, damage: u32) -> (u32, u32) {
+        self.trial
+            .as_deref_mut()
+            .map_or((damage, 0), |t| t.absorb(damage))
     }
 
     /// Tuyệt chiêu của sứ quân thay cho lượt của nó: trừ `percent`% máu tối đa, không hụt, không cản, không hấp thụ.
@@ -867,8 +922,10 @@ impl Battle {
     fn trial_blow(&mut self, b: crate::trials::Strike, rules: &BattleRules) -> (SkillUse, Cast) {
         self.mob_actions += 1;
         let hit = ((self.player.max_hp as u64 * b.per_10k as u64).div_ceil(10_000)) as u32;
+        let (hit, riposte) = self.shielded(hit);
         let damage = hit.min(self.player.hp);
         self.player.hp -= damage;
+        self.riposte(riposte);
         let revived = self.player.hp == 0 && self.revive(Side::Player, rules);
         if self.player.hp == 0 {
             self.result = Some(BattleResult::Lost);
@@ -966,7 +1023,7 @@ impl Battle {
         let o = match3::settle(&mut self.board, Some(&mut refill));
         let spawns = refill.drawn;
         let seen = self.seen(side, &o);
-        let mut g = self.gain(side, &seen, Strike::Swords, 0, rules);
+        let mut g = self.gain(side, &seen, Strike::Swords, false, 0, rules);
         self.tally(side, &seen, &mut g);
         let extra_turns = if self.result.is_none() {
             o.extra_turns
@@ -1135,7 +1192,7 @@ impl Battle {
             Strike::Swords
         };
         let seen = self.seen(side, &o);
-        let mut g = self.gain(side, &seen, strike, extra_heal, rules);
+        let mut g = self.gain(side, &seen, strike, true, extra_heal, rules);
         let missed = g.missed;
         self.tally(side, &seen, &mut g);
         // Kỹ năng có K bị né (`skill_miss_rate`): không gây gì lên đối thủ (hút máu, hút nội lực, làm yếu); hồi máu, tăng
@@ -1148,8 +1205,12 @@ impl Battle {
                     Side::Player => &mut self.player,
                     Side::Mob => &mut self.mob,
                 };
-                drained = hp.min(g.damage).min(me.max_hp.saturating_sub(me.hp));
+                let wanted = hp.min(g.damage);
+                drained = wanted.min(me.max_hp.saturating_sub(me.hp));
                 me.hp += drained;
+                if let (Side::Player, Some(t)) = (side, self.trial.as_deref_mut()) {
+                    t.overheal(wanted - drained);
+                }
             }
         }
         let foe = match side {

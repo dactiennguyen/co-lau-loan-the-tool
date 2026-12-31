@@ -21,8 +21,6 @@ namespace Games.Core.Ai
         const double GuardSwords = 1, CounterSwords = 0.87, BreakSwords = 4, HeartSwords = 1;
         /// <summary>Vỡ một viên gạch; phá trúng vuốt hổ; một viên Đỡ khỏi trúng tên; mỗi viên kiếm làm đòn mạnh thêm.</summary>
         const double BrickSwords = 0.7, ClawSwords = 3, ArrowSwords = 1.7, DecreeSwords = 0.5;
-        /// <summary>Thẻ Phá Trận: một viên tính bằng bấy nhiêu viên ở thanh Phản, theo bậc (0: không có thẻ).</summary>
-        static readonly double[] BreakerPiece = { 1, 1.5, 1.75 };
 
         /// <summary>Số nhân sát thương của mình lúc này: sứ quân choáng, đang có khiên hay thành, đang bị cướp sức đánh.</summary>
         public static double Factor(TrialCharge? t)
@@ -82,7 +80,7 @@ namespace Games.Core.Ai
             int n = Pieces(o, t, t.CounterKind);
             // Gạch đếm nguyên viên: thẻ Phá Trận đã làm thành thiếu sẵn gạch.
             if (t.CounterKind == TrialGem.Bricks) return n;
-            double all = n * BreakerPiece[Math.Min(t.HandLevel(TrialCards.Breaker), BreakerPiece.Length - 1)];
+            double all = n * t.PieceWorth / (double)TrialCharge.Piece;
             return t.Trick == TrialTrick.Shift ? all - Pieces(o, t, t.GuardKind) : all;
         }
 

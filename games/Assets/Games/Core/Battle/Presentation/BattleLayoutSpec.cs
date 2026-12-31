@@ -22,6 +22,8 @@ namespace Games.Core.Battle.Presentation
             public const float Pad = 11.62f, RatioMin = 0.75f, RatioMax = 1.5f;
             public const int Slice = 21;
             public const int EvenAlpha = 128, OddAlpha = 179;
+            /// <summary>Trận trong tháp (game-server/docs/rules/trials.md): phòng nhiều màu, thảm và cột nằm ngay dưới bàn, nên ô phải đục hơn.</summary>
+            public const int TowerEvenAlpha = 205, TowerOddAlpha = 230;
         }
 
         // docs/app/battle-screen.md#hai-bên-chân-dung-tên-thanh

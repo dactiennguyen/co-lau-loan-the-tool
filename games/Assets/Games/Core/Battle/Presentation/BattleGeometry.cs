@@ -71,8 +71,12 @@ namespace Games.Core.Battle.Presentation
             return Round(BattleLayoutSpec.Frame.Pad * r);
         }
 
-        public static float CheckerAlpha(int row, int col) =>
-            ((row + col) % 2 == 0 ? BattleLayoutSpec.Frame.EvenAlpha : BattleLayoutSpec.Frame.OddAlpha) / 255f;
+        public static float CheckerAlpha(int row, int col, bool tower = false)
+        {
+            bool even = (row + col) % 2 == 0;
+            if (tower) return (even ? BattleLayoutSpec.Frame.TowerEvenAlpha : BattleLayoutSpec.Frame.TowerOddAlpha) / 255f;
+            return (even ? BattleLayoutSpec.Frame.EvenAlpha : BattleLayoutSpec.Frame.OddAlpha) / 255f;
+        }
 
         public static int PanelTop(int boardY) => Math.Max(boardY - BattleLayoutSpec.Side.Raise, BattleLayoutSpec.Side.MinTop);
 

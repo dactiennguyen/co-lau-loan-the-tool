@@ -625,18 +625,20 @@ pub mod s2c {
     /// Lượt leo Thập Nhị Ải (`docs/rules/trials.md`) [project đặt 30/12]: `u8 mở cửa sổ, u8 bước` (0 hôm nay chưa leo, 1 chờ vào
     /// ải, 2 chọn thẻ, 3 chọn Nghỉ quân hay Liều, 4 hết lượt hôm nay, 5 phá đủ, 6 vừa thua, chờ trả Kim
     /// đánh tiếp), `u16 máu phần nghìn, u8 số ải đã qua, u8 cờ (1 đang Liều, 2 trận ải kế rớt giữa chừng chưa đánh lại), u16 máu sứ quân ải kế phần nghìn, u8 còn được đánh tiếp mấy lần`,
-    /// `u8 n, n × (u8 thẻ, u8 bậc)` đang mang, `u8 n, n × (u8 thẻ, u8 bậc)` chờ chọn, `u8 mang tối đa, u8 % Nghỉ quân, u8 % Liều,
+    /// `u8 n, n × (u8 thẻ, u8 bậc)` đang mang, `u8 n, n × (u8 thẻ, u8 bậc)` chờ chọn, `u8 thẻ vừa quay (0:
+    /// không quay), u8 bậc của nó sau khi quay, u8 trúng, u8 cứ mấy ải thì ra thẻ, u8 % quay trúng, u8 mang tối đa, u8 % Nghỉ quân, u8 % Liều,
     /// u8 % gấp thêm lúc choáng`, `u8 n, n × u8` ải có Nghỉ quân, `u8 n, n × (str tên, u32
     /// hình, u8 hệ, u32 Kim mỗi lần đánh tiếp, u8 dưới mấy % máu thì nổi giận, u8 số lượt tụ chiêu, u8 m, m × chiêu dùng lần lượt (str tên, u8 % chiêu, u8 viên Đỡ, u8 viên Phản,
-    /// u8 đổi khi còn mấy lượt (0: không đổi), u8 viên Đỡ sau, u8 viên Phản sau, u8 phần riêng (`trials::Trick`), u8 số của nó, u8 thanh Đỡ, u8 thanh Phản cần mấy viên))`, `u8 n, n × (u8 thẻ, u16 số bậc 1, u16 số bậc 2, u16 số phụ)`, `u8 còn được đánh lại
+    /// u8 đổi khi còn mấy lượt (0: không đổi), u8 viên Đỡ sau, u8 viên Phản sau, u8 phần riêng (`trials::Trick`), u8 số của nó, u8 thanh Đỡ, u8 thanh Phản cần mấy viên))`, `u8 n, n × (u8 thẻ, u16 số bậc 1, u16 số bậc 2, u16 số bậc 3, u16 số phụ)`, `u8 còn được đánh lại
     /// mấy ải khi rớt mạng, u8 n, n × {u8 ải, u8 m, m × (u32 mã món, str tên, u32 ít nhất, u32 nhiều nhất, u8 khoá, u16 tỉ
     /// lệ phần vạn)}` quà có thể ra ở từng ải, `u8 đã nhận quà, u8 n, n × (u8 ải, u32 mã món, str tên, u32 số, u8 khoá)` quà lượt
     /// này đang giữ, `u32 giây còn tới 0:00`. Loại viên: 0 kiếm, 1 tim, 2 âm dương,
     /// 3 đào, 4 giọt, 5 sao, 6 vàng; viên Đỡ 255: mọi viên trong vùng ngắm, 252: mọi viên trong nửa bàn của vùng; viên Phản 254: mọi viên ở nửa kia, 253: ô có gạch. Trả Trials, và sau BattleEnd của trận ải.
     pub const TRIAL_INFO: u16 = 370;
     /// Tuyệt chiêu trong trận ải [project đặt 30/12]: `u8 tầng, u8 cờ (1 đang tụ, 2 mất lượt kế, 4 sứ quân đang choáng), u8 chuyện vừa xảy ra` (0 không,
-    /// 1 Đỡ đủ, 2 Đỡ một phần, 3 Phản, 4 trúng trọn, 5 trúng tên, 6 sứ quân nổi giận, 7 để sót vuốt hổ nên bị cướp sức đánh, 8 phá trúng vuốt hổ), `str chiêu, u8 % chiêu (đang tụ thì kể cả phần mạnh thêm), u8 phần riêng, u8 số của nó, u8 còn mấy lượt thì đổi viên (0: không đổi), u8 lượt còn, u8 lượt tụ, u8 lượt nghỉ còn, u8 % gây thêm lúc
-    /// choáng, u8 % sức đánh đang bị cướp, u32 u32 ô bàn của vùng pháo ngắm, vùng ngập, nửa bàn để Đỡ, gạch thành hay vuốt hổ (bit thấp là ô đầu, 32 ô trên trước), u8 viên Đỡ, u8 đã ăn, u8 cần, u8 viên Phản, u16 đã ăn, u16 cần` (phần trăm viên), `u8 n, n × (u8 thẻ, u8 bậc)`. Gửi ngay TRƯỚC gói
+    /// 1 Đỡ đủ, 2 Đỡ một phần, 3 Phản, 4 trúng trọn, 5 trúng tên, 6 sứ quân nổi giận, 7 để sót vuốt hổ nên bị cướp sức đánh, 8 phá trúng vuốt hổ, 9 khiên vỡ và Phản Kích đánh trả), `str chiêu, u8 % chiêu (đang tụ thì kể cả phần mạnh thêm), u8 phần riêng, u8 số của nó, u8 còn mấy lượt thì đổi viên (0: không đổi), u8 lượt còn, u8 lượt tụ, u8 lượt nghỉ còn, u8 % gây thêm lúc
+    /// choáng, u8 % sức đánh đang bị cướp, u32 u32 ô bàn của vùng pháo ngắm, vùng ngập, nửa bàn để Đỡ, gạch thành hay vuốt hổ (bit thấp là ô đầu, 32 ô trên trước), u8 viên Đỡ, u8 đã ăn, u8 cần, u8 viên Phản, u16 đã ăn, u16 cần` (phần trăm viên), `u16 một viên Phản tính bấy nhiêu phần trăm viên, u8 % nội lực kỹ năng được bớt, u32 khiên
+    /// của người chơi, u8 n, n × (u8 thẻ, u8 bậc)`. Gửi ngay TRƯỚC gói
     /// BattleStart, BattleTurn, BattleCast, BattleSkip nó đi kèm: là trạng thái sau gói đó. Chỉ có ở trận ải.
     pub const TRIAL_CHARGE: u16 = 371;
 }

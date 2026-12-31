@@ -5,7 +5,7 @@ import { Explain } from '@/components/config/Explain'
 import { useItemNames } from '@/components/config/ItemSelect'
 import { Hint, IntInput, fmt } from '@/components/config/fields'
 import { useConfigDraft } from '@/hooks/useConfigDraft'
-import { GEMS, PACE, TRIAL_BOSSES, TRIAL_EFFECTS, TRIAL_LIMITS as LIM, TRICKS, addGate, addGift, bandOverlaps, fastestTurns, fireTooHigh, gateIsDefault, gateProblems, idleGems, newGift, ownNeeds, removeGate, resetGate, setTrick } from '@/lib/trials'
+import { GEMS, PACE, TRIAL_BOSSES, TRIAL_EFFECTS, TRIAL_LIMITS as LIM, TRICKS, addGate, addGift, bandOverlaps, cardFloors, cardsTooHigh, fastestTurns, gateIsDefault, gateProblems, idleGems, levelsRise, newGift, ownNeeds, removeGate, resetGate, setTrick } from '@/lib/trials'
 import { DrawLine, DrawModal } from '@/pages/bosses/PrizeDraws'
 import { mutate } from '@/pages/drops/BandsEditor'
 import { DecimalInput, PinnedFields, RulesShell } from '@/pages/rules/parts'
@@ -251,7 +251,7 @@ function Rules({ r, set }: { r: TrialRules; set: SetRules }) {
       </Card>
       <Card size="small" title="Thẻ Quân Lệnh (số ở bậc I)" style={{ gridColumn: '1 / -1' }}>
         <Form layout="vertical" style={GRID}>
-          {card('Hỏa Công: kiếm rơi là kiếm lửa', 'fire_attack', 100, 'Bậc II cũng không được quá 100%')}
+          {card('Hỏa Công: kiếm rơi là kiếm lửa', 'fire_attack', 100, 'Bậc II, III cũng không được quá 100%')}
           {card('Liên Hoàn: sát thương nước được thêm lượt', 'chain')}
           {card('Dưỡng Quân: hồi máu sau mỗi tầng', 'nourish')}
           {card('Tử Chiến: sát thương thêm', 'last_stand')}
@@ -260,15 +260,39 @@ function Rules({ r, set }: { r: TrialRules; set: SetRules }) {
             <IntInput max={LIM.percent} width={120} value={c.vigor} onChange={(v) => set((d) => void (d.cards.vigor = v))} />
           </Form.Item>
           {card('Phá Trận: mỗi viên Phản tính thêm', 'breaker')}
+          <Form.Item label="Liệt Hỏa: nộ thêm mỗi kiếm lửa nổ">
+            <IntInput max={100} width={120} value={c.blaze} onChange={(v) => set((d) => void (d.cards.blaze = v))} />
+          </Form.Item>
+          <Form.Item label="Hỏa Trận: số kiếm lửa có sẵn">
+            <IntInput max={LIM.fireBoard} width={120} value={c.fire_board} onChange={(v) => set((d) => void (d.cards.fire_board = v))} />
+          </Form.Item>
+          {card('Huyết Thuẫn: máu hồi dư thành khiên', 'blood_shield')}
+          {card('Huyết Thuẫn: khiên nhiều nhất', 'blood_shield_cap', 100, '% máu tối đa của người chơi; bậc nào cũng vậy')}
+          {card('Phản Kích: khiên vỡ thì sứ quân mất máu', 'riposte', 50, '% máu tối đa của sứ quân; không đánh gục được sứ quân')}
+          {card('Phản Kích: khiên có sẵn', 'riposte_shield', 100, '% máu tối đa của người chơi; bậc nào cũng vậy')}
+          {card('Tiết Khí: kỹ năng bớt nội lực', 'thrift', 100, 'Bậc II, III cũng không được quá 100%')}
+          {card('Thừa Thế: kỹ năng thêm sát thương lúc sứ quân choáng', 'seize')}
           {card('Bậc II so với bậc I', 'level2_percent', LIM.percent, '150% là gấp rưỡi')}
-          {fireTooHigh(c) && (
+          {card('Bậc III so với bậc I', 'level3_percent', LIM.percent, '200% là gấp đôi')}
+          {!levelsRise(c) && (
             <div style={{ gridColumn: '1 / -1', marginBottom: 12 }}>
-              <Hint danger>Hỏa Công ở bậc II đang quá 100%: hạ Hỏa Công hay hạ Bậc II.</Hint>
+              <Hint danger>Bậc II cần từ 100% bậc I, bậc III không được thấp hơn bậc II.</Hint>
+            </div>
+          )}
+          {cardsTooHigh(c).length > 0 && (
+            <div style={{ gridColumn: '1 / -1', marginBottom: 12 }}>
+              <Hint danger>{cardsTooHigh(c).join('; ')}: hạ số của thẻ hay hạ số của bậc.</Hint>
             </div>
           )}
           {card('Trần sát thương thêm của các thẻ', 'damage_cap')}
           <Form.Item label="Số thẻ mang tối đa">
             <IntInput min={1} max={LIM.handMax} width={110} value={r.hand_max} onChange={(v) => set((d) => void (d.hand_max = v))} />
+          </Form.Item>
+          <Form.Item label="Cứ mấy tầng ra thẻ một lần" tooltip="1 là tầng nào cũng ra thẻ" extra={`Ra thẻ sau tầng ${cardFloors(r).join(', ')}`}>
+            <IntInput min={1} max={LIM.gates} width={110} value={r.card_every} onChange={(v) => set((d) => void (d.card_every = v))} />
+          </Form.Item>
+          <Form.Item label="Quay lên bậc sau mỗi tầng: tỉ lệ trúng" tooltip="Trúng thì một thẻ đang mang lên một bậc. 0% là không quay">
+            <IntInput max={100} width={120} suffix="%" value={r.spin_percent} onChange={(v) => set((d) => void (d.spin_percent = v))} />
           </Form.Item>
         </Form>
       </Card>

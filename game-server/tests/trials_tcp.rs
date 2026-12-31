@@ -107,7 +107,7 @@ async fn a_whole_run_over_tcp() {
     let i = info(&got);
     assert_eq!(
         (i.open, i.state, i.gates.len(), i.cards.len()),
-        (true, 0, 12, 6)
+        (true, 0, 12, 12)
     );
 
     // Chưa xuất trận thì chưa vào ải được.
@@ -144,15 +144,19 @@ async fn a_whole_run_over_tcp() {
             assert_eq!(i.state, 5);
             break;
         }
-        assert_eq!((i.state, i.offer.len()), (2, 3));
-        // Tay tối đa 3 thẻ: từ lần thứ tư, thẻ mới phải thay một thẻ.
-        let new = i.offer[0].1 == 1;
-        let mut got = p.op(4, 0, NONE).await;
-        if new && i.hand.len() == 3 {
-            assert_eq!(notice(&got), "Đã đủ thẻ, hãy chọn một thẻ để bỏ");
-            got = p.op(4, 0, 1).await;
+        // Tầng lẻ mới ra thẻ; tầng chẵn đi thẳng tới bước sau.
+        let mut i = i;
+        if gate % 2 == 1 {
+            assert_eq!((i.state, i.offer.len()), (2, 3));
+            // Tay tối đa 3 thẻ: đủ rồi thì thẻ mới phải thay một thẻ.
+            let new = i.hand.iter().all(|h| h.0 != i.offer[0].0);
+            let mut got = p.op(4, 0, NONE).await;
+            if new && i.hand.len() == 3 {
+                assert_eq!(notice(&got), "Đã đủ thẻ, hãy chọn một thẻ để bỏ");
+                got = p.op(4, 0, 1).await;
+            }
+            i = info(&got);
         }
-        let i = info(&got);
         assert_eq!(i.offer, []);
         if [3, 6, 9].contains(&gate) {
             assert_eq!(i.state, 3);

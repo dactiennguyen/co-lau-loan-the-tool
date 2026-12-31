@@ -23,7 +23,7 @@ namespace Games.Core.Trials
         Fallen = 6,
     }
 
-    /// <summary>Một thẻ Quân Lệnh và bậc của nó (1, 2).</summary>
+    /// <summary>Một thẻ Quân Lệnh và bậc của nó (1–<see cref="TrialCards.LevelMax"/>).</summary>
     public readonly struct TrialCard
     {
         public readonly int Id, Level;
@@ -31,14 +31,24 @@ namespace Games.Core.Trials
         public TrialCard(int id, int level) => (Id, Level) = (id, level);
     }
 
-    /// <summary>Số của một loại thẻ: bậc 1, bậc 2, số phụ (Tử Chiến: dưới mấy % máu).</summary>
+    /// <summary>Số của một loại thẻ ở ba bậc và số phụ, không đổi theo bậc (Tử Chiến: dưới mấy % máu; Huyết Thuẫn: khiên nhiều nhất, Phản Kích: khiên
+    /// có sẵn mấy % máu).</summary>
     public readonly struct TrialCardRule
     {
-        public readonly int Id, Value1, Value2, Extra;
+        public readonly int Id, Value1, Value2, Value3, Extra;
 
-        public TrialCardRule(int id, int value1, int value2, int extra) => (Id, Value1, Value2, Extra) = (id, value1, value2, extra);
+        public TrialCardRule(int id, int value1, int value2, int value3, int extra) => (Id, Value1, Value2, Value3, Extra) = (id, value1, value2, value3, extra);
 
-        public int Value(int level) => level >= 2 ? Value2 : Value1;
+        public int Value(int level) => level >= 3 ? Value3 : level == 2 ? Value2 : Value1;
+    }
+
+    /// <summary>Lần quay sau ải vừa qua: thẻ được quay (bậc là bậc sau khi quay) và trúng hay trượt.</summary>
+    public readonly struct TrialSpin
+    {
+        public readonly TrialCard Card;
+        public readonly bool Hit;
+
+        public TrialSpin(TrialCard card, bool hit) => (Card, Hit) = (card, hit);
     }
 
     /// <summary>Phần riêng của một chiêu; số là byte trong gói (<c>core::trials::Trick</c>), <see cref="TrialBlow.Value"/> là số của nó.</summary>
@@ -174,7 +184,10 @@ namespace Games.Core.Trials
     /// <summary>Mã thẻ Quân Lệnh của server.</summary>
     public static class TrialCards
     {
-        public const int FireAttack = 1, Chain = 2, Nourish = 3, LastStand = 4, Vigor = 5, Breaker = 6;
+        public const int FireAttack = 1, Chain = 2, Nourish = 3, LastStand = 4, Vigor = 5, Breaker = 6, Blaze = 7, FireBoard = 8, BloodShield = 9, Riposte = 10, Thrift = 11, Seize = 12;
+        public const int LevelMax = 3;
+        /// <summary>Phá Trận làm mỗi bức thành thiếu sẵn nhiều nhất bấy nhiêu viên gạch.</summary>
+        public const int BricksOff = 2;
     }
 
     /// <summary>Gói TrialInfo đã đọc: lượt leo và luật đang dùng.</summary>
@@ -191,6 +204,10 @@ namespace Games.Core.Trials
         /// <summary>Trận của ải kế bị rớt giữa chừng, chưa đánh lại: dừng lúc này tính là thua.</summary>
         public bool BrokenOff;
         public IReadOnlyList<TrialCard> Hand = new TrialCard[0], Offer = new TrialCard[0];
+        /// <summary>Kết quả quay của ải vừa qua; null: không quay, hay đã sang việc khác.</summary>
+        public TrialSpin? Spin;
+        /// <summary>Ra thẻ sau ải 1 rồi cứ bấy nhiêu ải; % quay trúng.</summary>
+        public int CardEvery = 1, SpinPercent;
         public int HandMax, CampHeal, RiskPercent, OpenPercent;
         /// <summary>Các ải mà qua xong thì được Nghỉ quân / Liều.</summary>
         public IReadOnlyList<int> Camps = new int[0];
@@ -240,20 +257,29 @@ namespace Games.Core.Trials
         /// <summary>Ải kế; null khi đã qua hết.</summary>
         public TrialGate? Next => Cleared < Gates.Count ? Gates[Cleared] : null;
 
+        /// <summary>Các ải mà qua xong thì được chọn thẻ.</summary>
+        public IEnumerable<int> CardFloors()
+        {
+            for (int n = 1; n < Gates.Count; n += Math.Max(1, CardEvery)) yield return n;
+        }
+
         public bool HandFull => Hand.Count >= HandMax;
 
-        public bool Holds(int card)
+        public bool Holds(int card) => Held(card) > 0;
+
+        /// <summary>Bậc của thẻ này trên tay; 0: không mang.</summary>
+        public int Held(int card)
         {
             foreach (TrialCard c in Hand)
-                if (c.Id == card) return true;
-            return false;
+                if (c.Id == card) return c.Level;
+            return 0;
         }
 
         public TrialCardRule Rule(int card)
         {
             foreach (TrialCardRule c in Cards)
                 if (c.Id == card) return c;
-            return new TrialCardRule(card, 0, 0, 0);
+            return new TrialCardRule(card, 0, 0, 0, 0);
         }
     }
 
@@ -276,12 +302,14 @@ namespace Games.Core.Trials
         Stolen = 7,
         /// <summary>Phá trúng vuốt hổ.</summary>
         Reclaimed = 8,
+        /// <summary>Khiên của người chơi vỡ, thẻ Phản Kích đánh trả.</summary>
+        Riposte = 9,
     }
 
     /// <summary>Gói TrialCharge đã đọc: tuyệt chiêu của sứ quân sau gói trận đi ngay sau nó.</summary>
     public sealed class TrialCharge
     {
-        /// <summary>Một viên trong <see cref="CounterHave"/>, <see cref="CounterNeed"/> (thẻ Phá Trận cho 1,5 viên).</summary>
+        /// <summary>Một viên trong <see cref="CounterHave"/>, <see cref="CounterNeed"/> (thẻ Phá Trận cho <see cref="PieceWorth"/>).</summary>
         public const int Piece = 100;
 
         /// <summary>Ải đang đánh, từ 1.</summary>
@@ -315,7 +343,16 @@ namespace Games.Core.Trials
         public int Rest;
         public int GuardKind, GuardHave, GuardNeed;
         public int CounterKind, CounterHave, CounterNeed;
+        /// <summary>Một viên đúng loại thêm cho thanh Phản bấy nhiêu phần trăm viên.</summary>
+        public int PieceWorth = Piece;
+        /// <summary>% nội lực kỹ năng được bớt (thẻ Tiết Khí).</summary>
+        public int Thrift;
+        /// <summary>Khiên của người chơi: đỡ thay máu.</summary>
+        public int Shield;
         public IReadOnlyList<TrialCard> Hand = new TrialCard[0];
+
+        /// <summary>Giá thật của kỹ năng giá <paramref name="mana"/> trong trận này; <paramref name="t"/> null: trận thường.</summary>
+        public static int Cost(int mana, TrialCharge? t) => t == null ? mana : (mana * (100 - t.Thrift) + 99) / 100;
 
         /// <summary>Đòn của sứ quân vừa ra.</summary>
         public bool Struck => Event == TrialEvent.Guarded || Event == TrialEvent.Partial || Event == TrialEvent.Hit;
@@ -363,6 +400,13 @@ namespace Games.Core.Trials
 
         static TrialCard Card(PacketReader r) => new TrialCard(r.U8(), r.U8());
 
+        static TrialSpin? SpinOf(PacketReader r)
+        {
+            var card = Card(r);
+            bool hit = r.U8() != 0;
+            return card.Id == 0 ? (TrialSpin?)null : new TrialSpin(card, hit);
+        }
+
         static LuckyCard Item(PacketReader r) => new LuckyCard(r.U32(), r.Str(), r.U32(), r.U8() != 0);
 
         static TrialPick PickOf(PacketReader r)
@@ -376,8 +420,8 @@ namespace Games.Core.Trials
 
         /// <summary>
         /// TrialInfo (S2C 370): <c>u8 mở, u8 trạng thái, u16 máu phần nghìn, u8 số ải đã qua, u8 cờ (1 đang Liều, 2 trận ải kế rớt giữa chừng), u16 máu sứ quân phần nghìn, u8 còn đánh tiếp mấy lần, u8 n × thẻ trên tay {u8 mã, u8 bậc},
-        /// u8 n × thẻ đang chọn, u8 tay tối đa, u8 % Nghỉ quân, u8 % Liều, u8 % gấp thêm, u8 n × u8 ải nghỉ,
-        /// u8 n × ải (<see cref="TrialGate"/>), u8 n × {u8 mã thẻ, u16 bậc 1, u16 bậc 2, u16 số phụ}, u8 còn được đánh lại mấy ải,
+        /// u8 n × thẻ đang chọn, u8 thẻ vừa quay (0: không quay), u8 bậc sau khi quay, u8 trúng, u8 cứ mấy ải ra thẻ, u8 % quay trúng, u8 tay tối đa, u8 % Nghỉ quân, u8 % Liều, u8 % gấp thêm, u8 n × u8 ải nghỉ,
+        /// u8 n × ải (<see cref="TrialGate"/>), u8 n × {u8 mã thẻ, u16 bậc 1, u16 bậc 2, u16 bậc 3, u16 số phụ}, u8 còn được đánh lại mấy ải,
         /// u8 n × quà {u8 ải, u8 m × {u32 món, str tên, u32 ít nhất, u32 nhiều nhất, u8 khoá, u16 tỉ lệ phần vạn}}, u8 đã nhận,
         /// u8 n × quà đang giữ {u8 ải, u32 món, str tên, u32 số, u8 khoá}, u32 giây còn lại tới 0:00</c>.
         /// </summary>
@@ -397,13 +441,16 @@ namespace Games.Core.Trials
                 Continues = r.U8(),
                 Hand = List(r, Card),
                 Offer = List(r, Card),
+                Spin = SpinOf(r),
+                CardEvery = r.U8(),
+                SpinPercent = r.U8(),
                 HandMax = r.U8(),
                 CampHeal = r.U8(),
                 RiskPercent = r.U8(),
                 OpenPercent = r.U8(),
                 Camps = List(r, x => x.U8()),
                 Gates = List(r, x => new TrialGate(x)),
-                Cards = List(r, x => new TrialCardRule(x.U8(), x.U16(), x.U16(), x.U16())),
+                Cards = List(r, x => new TrialCardRule(x.U8(), x.U16(), x.U16(), x.U16(), x.U16())),
                 Replays = r.U8(),
                 Gifts = List(r, x => new TrialGift(x.U8(), List(x, PickOf))),
                 Claimed = r.U8() == 1,
@@ -416,7 +463,7 @@ namespace Games.Core.Trials
 
         /// <summary>
         /// TrialCharge (S2C 371): <c>u8 ải, u8 cờ (1 đang tụ, 2 sứ quân mất lượt kế, 4 đang gấp đôi), u8 chuyện vừa xảy ra, str tên chiêu, u8 %, u8 phần riêng, u8 số của nó, u8 còn mấy lượt thì đổi viên, u8 lượt còn,
-        /// u8 tổng lượt, u8 lượt nghỉ, u8 % gây thêm lúc choáng, u8 % sức đánh bị cướp, u32 u32 ô của vùng ngắm hay vùng ngập, u8 loại viên Đỡ, u8 đã ăn, u8 cần, u8 loại viên Phản, u16 đã ăn, u16 cần (phần trăm viên), u8 n × thẻ</c>.
+        /// u8 tổng lượt, u8 lượt nghỉ, u8 % gây thêm lúc choáng, u8 % sức đánh bị cướp, u32 u32 ô của vùng ngắm hay vùng ngập, u8 loại viên Đỡ, u8 đã ăn, u8 cần, u8 loại viên Phản, u16 đã ăn, u16 cần (phần trăm viên), u16 một viên Phản tính bấy nhiêu, u8 % nội lực được bớt, u32 khiên, u8 n × thẻ</c>.
         /// Tới ngay trước BattleStart, BattleTurn, BattleCast, BattleSkip mà nó mô tả.
         /// </summary>
         public static TrialCharge Charge(byte[] payload)
@@ -447,6 +494,9 @@ namespace Games.Core.Trials
                 CounterKind = r.U8(),
                 CounterHave = r.U16(),
                 CounterNeed = r.U16(),
+                PieceWorth = r.U16(),
+                Thrift = r.U8(),
+                Shield = (int)r.U32(),
                 Hand = List(r, Card),
             };
             r.End();

@@ -69,7 +69,20 @@ export interface TrialCards {
   last_stand_below: number
   vigor: number
   breaker: number
+  /** Nộ thêm cho mỗi kiếm lửa nổ. */
+  blaze: number
+  /** Số kiếm lửa có sẵn trên bàn. */
+  fire_board: number
+  blood_shield: number
+  /** Khiên của Huyết Thuẫn nhiều nhất bấy nhiêu % máu tối đa. */
+  blood_shield_cap: number
+  riposte: number
+  /** Khiên có sẵn của Phản Kích, % máu tối đa. */
+  riposte_shield: number
+  thrift: number
+  seize: number
   level2_percent: number
+  level3_percent: number
   damage_cap: number
 }
 
@@ -96,6 +109,10 @@ export interface TrialRules {
   counter_need: number
   open_percent: number
   hand_max: number
+  /** Ra thẻ sau tầng 1 rồi cứ bấy nhiêu tầng. */
+  card_every: number
+  /** % quay trúng sau mỗi tầng; 0: không quay. */
+  spin_percent: number
   camps: number[]
   camp_heal: number
   risk_percent: number

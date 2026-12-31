@@ -1,15 +1,13 @@
 Use your image generation tool (edit mode) and save the result as out.png (1536x1024) in the current folder. Do not draw it with code.
 
-Image 1 (ref.png): original pictures of the game, only for HOW things are drawn.
-
-Draw TWO EMPTY playing-card frames side by side, strict front view, perfectly upright, same size (each 540 px wide, 910 px high, centred in its half of the canvas), perfectly symmetric left to right, on flat pure magenta (#FF00FF).
-Each card from top to bottom:
-- a rounded border, 26 px thick, all round the card;
-- a square PICTURE WINDOW, 470 x 440 px, filled with flat pure magenta (#FF00FF), right under the top border;
-- a NAME PLATE: a bold ribbon-like plate 540 px wide and 100 px high that overlaps the lower edge of the window, empty, one plain dark colour in the middle for white text;
-- a TEXT PANEL below it down to the bottom border, plain flat cream paper (#FBF1DC), completely empty.
-Left card (ordinary): border of polished brown wood with a thin gold inner line and four small simple gold corner caps; name plate dark brown (#5a2f1e) with a gold edge.
-Right card (upgraded, precious): the same shapes and measures, but the whole border is thick bright gold with a crimson inner line, bigger curled gold corner caps, a small red gem in the middle of the top edge; name plate crimson (#9c2a24) with a gold edge.
-Both plates and panels must be EMPTY: no text, no symbols, no pattern.
-STYLE (very important, match image 1 = original pictures of the game): hand-drawn cartoon of a cute mobile RPG. Thick smooth dark-brown outline (#2a1510) of slightly varying weight around the object, thinner lines inside. Each part has two or three FLAT tones with clear edges between light and shade, one small soft highlight. Clean fresh colours: red D5413A, gold F7C243, steel blue 67A9DC and 3F75C2, leaf green 4DA443, cold white F2F6FA, iron grey 8F9AA7, wood AF6E45, paper F5E4C3.
-NOT glossy 3D, NOT airbrushed, NOT realistic, NOT painterly, NO neon, NO glowing halo, NO lens flare, NO sparkle dust, NO texture, NO tiny ornament, NO dragons, NO clouds, NO people, NO text, NO letters.
+Image 1 (ref.png): ORIGINAL pictures and panels of a 2010-era 2D mobile wuxia game, for the way of painting.
+Image 2 (grid.png): exact layout of FOUR upright playing cards side by side on flat pure magenta (#FF00FF): cards 1, 2, 3 have a border, a magenta picture window, a dark name band and a cream text panel; card 4 is a plain card back.
+Paint over image 2, keeping every edge exactly in its place: the outer sizes, the magenta windows, the bands and the panels stay where they are. Outside and in the three windows stays flat pure magenta.
+The cards are old army order tablets, modest and used, made by hand:
+card 1: border of dark brown lacquered wood, worn lighter at the edges, thin dull bronze line inside; name band dark brown.
+card 2: the same border in blue-grey hammered steel, thin pale silver line inside, small plain rivet in each corner; name band dark slate blue.
+card 3: the same border in deep crimson lacquer, thin bright gold line inside and a plain flat gold plate folded round each corner; name band dark crimson.
+cards 1 to 3: the text panel is plain pale rice paper, one even colour (#F6EAD2), completely empty; the band is empty, one even colour.
+card 4 (back): deep crimson lacquer with the thin gold line near the edge, in the middle one big simple brush-painted old-gold emblem: a triangular army signal flag on a short staff, painted with three or four confident brush strokes.
+Way of painting: like image 1, soft hand painting, edges slightly uneven, thin dark contour in a shade of the part's own colour, gentle shading from upper left, small wear marks.
+FORBIDDEN, because it looks machine-made: thick even black outline, curled baroque gold corners, gems, ribbons, wings, glossy plastic shine, gradients of neon colour, patterns, dragons, clouds, text, letters.

@@ -33,10 +33,12 @@ namespace Games.Tests
 
             TrialInfo i = TrialMessages.Info(V("s2c TrialInfo(cards)", Opcodes.S2C.TrialInfo).Bytes);
             Assert.AreEqual((false, TrialState.Cards, 640, 1, false), (i.Open, i.State, i.Hp, i.Cleared, i.Risky));
-            CollectionAssert.AreEqual(new[] { (1, 1) }, i.Hand.Select(c => (c.Id, c.Level)));
+            CollectionAssert.AreEqual(new[] { (1, 1), (10, 3) }, i.Hand.Select(c => (c.Id, c.Level)));
             CollectionAssert.AreEqual(new[] { (1, 2), (5, 1), (4, 1) }, i.Offer.Select(c => (c.Id, c.Level)));
             Assert.AreEqual((3, 30, 25, 100, 4, 3), (i.HandMax, i.CampHeal, i.RiskPercent, i.OpenPercent, i.Gates[0].Turns, i.Gates[1].Turns));
+            Assert.AreEqual((10, 3, true, 2, 30), (i.Spin.Value.Card.Id, i.Spin.Value.Card.Level, i.Spin.Value.Hit, i.CardEvery, i.SpinPercent));
             Assert.AreEqual(2, i.Gates.Count);
+            Assert.AreEqual(12, i.Cards.Count);
             Assert.AreEqual((1, 2), (i.Gates[0].Blows.Count, i.Gates[1].Blows.Count));
             TrialBlow a = i.Gates[0].Blows[0], b = i.Gates[1].Blows[0], more = i.Gates[1].Blows[1];
             Assert.AreEqual((55, 3, 5, 0, TrialTrick.Ward, 40), (a.Percent, a.Guard, a.Counter, a.SwapLeft, a.Trick, a.Value));
@@ -46,7 +48,8 @@ namespace Games.Tests
             Assert.AreSame(i.Gates[1], i.Next);
             i.Cleared = 2;
             Assert.IsNull(i.Next, "đã qua hết");
-            Assert.AreEqual((50, 75, 30), (i.Rule(TrialCards.LastStand).Value(1), i.Rule(TrialCards.LastStand).Value(2), i.Rule(TrialCards.LastStand).Extra));
+            TrialCardRule last = i.Rule(TrialCards.LastStand);
+            Assert.AreEqual((30, 45, 60, 30), (last.Value(1), last.Value(2), last.Value(3), last.Extra));
 
             Assert.AreEqual(1, i.Replays);
             CollectionAssert.AreEqual(new[] { 1, 2 }, i.Gifts.Select(g => g.Gate));
@@ -64,12 +67,13 @@ namespace Games.Tests
 
             TrialInfo none = TrialMessages.Info(V("s2c TrialInfo(none)", Opcodes.S2C.TrialInfo).Bytes);
             Assert.AreEqual((true, TrialState.None, 1000, 0, 0), (none.Open, none.State, none.Hp, none.Hand.Count, none.Offer.Count));
+            Assert.IsNull(none.Spin);
 
             TrialCharge c = TrialMessages.Charge(V("s2c TrialCharge(charging)", Opcodes.S2C.TrialCharge).Bytes);
             Assert.AreEqual((true, false, false, TrialEvent.None, 3, 3), (c.Charging, c.Stunned, c.Double, c.Event, c.Left, c.Total));
             Assert.AreEqual((3, 4, 7, 5, 200, 600), (c.GuardKind, c.GuardHave, c.GuardNeed, c.CounterKind, c.CounterHave, c.CounterNeed));
             Assert.AreEqual((100, 2, TrialTrick.Ward, 40, 2), (c.OpenPercent, c.Floor, c.Trick, c.Value, c.SwapLeft));
-            Assert.AreEqual((0, 0ul), (c.Stolen, c.Zone));
+            Assert.AreEqual((0, 0ul, 100, 0, 10000), (c.Stolen, c.Zone, c.PieceWorth, c.Thrift, c.Shield), "thẻ Phản Kích có sẵn khiên 10% máu");
             TrialCharge done = TrialMessages.Charge(V("s2c TrialCharge(countered)", Opcodes.S2C.TrialCharge).Bytes);
             Assert.AreEqual((false, true, true, TrialEvent.Countered, 2), (done.Charging, done.Stunned, done.Double, done.Event, done.Rest));
         }
@@ -178,7 +182,7 @@ namespace Games.Tests
                 battle.Tick();
                 battle.Join();
                 byte[] charge = (byte[])V("s2c TrialCharge(charging)", Opcodes.S2C.TrialCharge).Bytes.Clone();
-                charge[charge.Length - 2] = (byte)card;
+                charge[charge.Length - 4] = (byte)card; // hai thẻ cuối gói, mỗi thẻ 2 byte
                 router.Dispatch(new Frame(Opcodes.S2C.TrialCharge, charge));
                 byte[] turn = (byte[])V("s2c BattleTurn", Opcodes.S2C.BattleTurn).Bytes.Clone();
                 int at = -1; // máu 60/80 của người chơi

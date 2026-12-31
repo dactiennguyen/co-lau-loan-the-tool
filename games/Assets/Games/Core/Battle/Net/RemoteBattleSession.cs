@@ -175,7 +175,7 @@ namespace Games.Core.Battle.Net
             _charge = null;
             wasScaled = _scaled;
             _scaled = TrialPlan.Factor(c) != 1;
-            _mobScaled = c != null && (c.Stolen > 0 || c.Charging && c.Trick == TrialTrick.Rally && c.Left < c.Total);
+            _mobScaled = c != null && (c.Stolen > 0 || c.Shield > 0 || c.Charging && c.Trick == TrialTrick.Rally && c.Left < c.Total);
             return c;
         }
 

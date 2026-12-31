@@ -10,9 +10,11 @@ use crate::common::Date;
 use crate::items::RewardItem;
 use crate::rng::Rng;
 
-/// Số thẻ đưa ra sau mỗi ải.
+/// Số thẻ đưa ra mỗi lần chọn.
 pub const OFFER: usize = 3;
-pub const LEVEL_MAX: u8 = 2;
+pub const LEVEL_MAX: u8 = 3;
+/// Thắng ải đã Liều thì thẻ đưa ra ít nhất bậc này.
+const RISKY_LEVEL: u8 = 2;
 /// Máu của lượt leo tính theo phần nghìn: đổi đồ giữa chừng không được lợi máu.
 pub const FULL: u32 = 1000;
 
@@ -20,6 +22,15 @@ pub const FULL: u32 = 1000;
 pub struct Held {
     pub card: Card,
     pub level: u8,
+}
+
+/// Lần quay sau ải vừa qua.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Spin {
+    pub card: Card,
+    /// Bậc của thẻ sau khi quay.
+    pub level: u8,
+    pub hit: bool,
 }
 
 /// Số là mã trong gói.
@@ -99,6 +110,9 @@ pub struct Run {
     pub hand: Vec<Held>,
     /// `level` là bậc nhận được nếu chọn.
     pub offer: Vec<Held>,
+    /// Kết quả quay, để cửa sổ diễn lại; bỏ khi đã làm việc kế.
+    #[serde(default)]
+    pub spin: Option<Spin>,
     pub phase: Phase,
     /// Ải kế đang chịu phần thêm của Liều.
     pub risky: bool,
@@ -150,6 +164,7 @@ impl Run {
             cleared: 0,
             hand: Vec::new(),
             offer: Vec::new(),
+            spin: None,
             phase: Phase::Ready,
             risky: false,
             revived: false,
@@ -216,8 +231,40 @@ impl Run {
             self.finish(End::Won);
             return;
         }
-        self.offer = self.draw(risky, rng);
-        self.phase = Phase::Cards;
+        self.spin = self.roll(rules, rng);
+        if risky || rules.gives_cards(self.cleared) {
+            self.offer = self.draw(risky, rng);
+            self.phase = Phase::Cards;
+        } else {
+            self.phase = self.after_cards(rules);
+        }
+    }
+
+    /// Quay một thẻ đang mang, chưa tới bậc cao nhất: trúng thì lên một bậc.
+    fn roll(&mut self, rules: &TrialRules, rng: &mut Rng) -> Option<Spin> {
+        let low: Vec<usize> = (0..self.hand.len())
+            .filter(|&i| self.hand[i].level < LEVEL_MAX)
+            .collect();
+        if low.is_empty() || rules.spin_percent == 0 {
+            return None;
+        }
+        let h = &mut self.hand[low[rng.below(low.len())]];
+        let hit = rng.below(100) < rules.spin_percent as usize;
+        h.level += hit as u8;
+        Some(Spin {
+            card: h.card,
+            level: h.level,
+            hit,
+        })
+    }
+
+    /// Bước sau khi xong phần thẻ của ải vừa qua.
+    fn after_cards(&self, rules: &TrialRules) -> Phase {
+        if rules.camps.contains(&(self.cleared as u8)) {
+            Phase::Camp
+        } else {
+            Phase::Ready
+        }
     }
 
     /// Bốc quà của ải vừa qua.
@@ -276,6 +323,7 @@ impl Run {
         }
         self.fighting = false;
         self.offer.clear();
+        self.spin = None;
         self.phase = if end == End::Won {
             Phase::Won
         } else {
@@ -301,7 +349,7 @@ impl Run {
         }
     }
 
-    /// Thẻ khác nhau, trừ thẻ đã bậc 2; thẻ đang mang thì ra ở bậc 2.
+    /// Thẻ khác nhau, trừ thẻ đã bậc cao nhất; thẻ đang mang thì ra ở bậc kế.
     fn draw(&self, risky: bool, rng: &mut Rng) -> Vec<Held> {
         let level = |c: Card| {
             self.hand
@@ -313,13 +361,10 @@ impl Run {
         let mut out = Vec::new();
         while out.len() < OFFER && !pool.is_empty() {
             let card = pool.swap_remove(rng.below(pool.len()));
+            let least = if risky { RISKY_LEVEL } else { 1 };
             out.push(Held {
                 card,
-                level: if risky || level(card) > 0 {
-                    LEVEL_MAX
-                } else {
-                    1
-                },
+                level: (level(card) + 1).max(least),
             });
         }
         out
@@ -347,11 +392,8 @@ impl Run {
             }
         }
         self.offer.clear();
-        self.phase = if rules.camps.contains(&(self.cleared as u8)) {
-            Phase::Camp
-        } else {
-            Phase::Ready
-        };
+        self.spin = None;
+        self.phase = self.after_cards(rules);
         Ok(())
     }
 
@@ -362,6 +404,7 @@ impl Run {
         } else {
             self.heal(rules.camp_heal);
         }
+        self.spin = None;
         self.phase = Phase::Ready;
         Ok(())
     }

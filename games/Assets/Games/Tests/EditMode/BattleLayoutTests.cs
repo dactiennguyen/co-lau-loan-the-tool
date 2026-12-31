@@ -18,6 +18,8 @@ namespace Games.Tests
         {
             Assert.AreEqual(128 / 255f, BattleGeometry.CheckerAlpha(0, 0), 1e-6);
             Assert.AreEqual(179 / 255f, BattleGeometry.CheckerAlpha(0, 1), 1e-6);
+            Assert.AreEqual(205 / 255f, BattleGeometry.CheckerAlpha(0, 0, true), 1e-6, "phòng tháp nhiều màu: ô đục hơn");
+            Assert.AreEqual(230 / 255f, BattleGeometry.CheckerAlpha(0, 1, true), 1e-6);
         }
 
         [Test]

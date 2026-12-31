@@ -55,7 +55,7 @@ namespace Games.Tests
             Assert.IsFalse(TrialPlan.Breaks(Eats(Counter, 3), t));
             Assert.IsTrue(TrialPlan.Breaks(Eats(Counter, 4), t));
             Assert.Greater(TrialPlan.Worth(Eats(Counter, 4), Me(1000), t), 2 * TrialPlan.Worth(Eats(Counter, 3), Me(1000), t));
-            t.Hand = new[] { new TrialCard(TrialCards.Breaker, 1) };
+            t.PieceWorth = 150;
             Assert.IsTrue(TrialPlan.Breaks(Eats(Counter, 3), t), "ba viên tính bốn rưỡi");
         }
 
@@ -92,7 +92,7 @@ namespace Games.Tests
             Assert.AreEqual(0, TrialPlan.Worth(new Outcome { Cells = 0b0101 }, Me(1000), wall));
             Assert.Greater(TrialPlan.Worth(new Outcome { Cells = 0b0010 }, Me(1000), wall), 0);
             Assert.IsTrue(TrialPlan.Breaks(new Outcome { Cells = 0b1111 }, wall));
-            wall.Hand = new[] { new TrialCard(TrialCards.Breaker, 2) };
+            wall.PieceWorth = 200;
             Assert.IsFalse(TrialPlan.Breaks(new Outcome { Cells = 0b0010 }, wall), "gạch đếm nguyên viên");
             Assert.IsFalse(TrialPlan.SavesSkill(Me(1000), wall));
             wall.CounterHave = TrialCharge.Piece;
@@ -108,6 +108,13 @@ namespace Games.Tests
             Assert.Less(TrialPlan.Worth(Column(7), Me(1000), shift), 0);
             (shift.GuardHave, shift.CounterHave) = (shift.GuardNeed, 0);
             Assert.Less(TrialPlan.Worth(Column(7), Me(1000), shift), 0, "Đỡ đầy thì giữ, đừng phá cho tụt");
+        }
+
+        [Test]
+        public void Thrift_lowers_the_price_of_a_skill_rounded_up()
+        {
+            Assert.AreEqual((25, 25), (TrialCharge.Cost(25, null), TrialCharge.Cost(25, new TrialCharge())));
+            Assert.AreEqual((22, 53), (TrialCharge.Cost(25, new TrialCharge { Thrift = 15 }), TrialCharge.Cost(75, new TrialCharge { Thrift = 30 })));
         }
 
         [Test]

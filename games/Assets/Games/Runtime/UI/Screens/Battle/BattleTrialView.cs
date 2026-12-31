@@ -36,7 +36,8 @@ namespace Games.UI.Screens
         Image _claw, _clawGone;
         int _clawAt;
         int _popLeft;
-        int _cardCount = -1;
+        bool _riposted;
+        (int, int) _cardKey = (-1, 0);
 
         public BattleTrialView(Transform parent, BoardView board)
         {
@@ -80,12 +81,13 @@ namespace Games.UI.Screens
         {
             if (c != null && !ReferenceEquals(c, _shown))
             {
+                bool broke = _shown != null && _shown.Shield > 0 && c.Shield == 0;
                 _shown = c;
                 if (c.Event == TrialEvent.Reclaimed) (_claw, _clawGone) = (_clawGone, _claw);
                 _tint = c.Charging ? (cell, kind) => CellInk(c, cell, kind) : null;
                 Draw(c);
                 Cards(c);
-                Pop(c);
+                Pop(c, broke);
             }
             _board.Tint(_tint);
             Zone();
@@ -166,9 +168,13 @@ namespace Games.UI.Screens
             return c;
         }
 
-        void Pop(TrialCharge c)
+        /// <param name="broke">khiên vừa vỡ: lần đầu trong trận thì thẻ Phản Kích đánh trả, dù gói đang báo chuyện khác.</param>
+        void Pop(TrialCharge c, bool broke)
         {
             string text = Spec.Pop(c.Event);
+            bool riposte = broke && !_riposted && c.HandLevel(TrialCards.Riposte) > 0;
+            _riposted |= riposte;
+            if (riposte && text.Length > 0 && c.Event != TrialEvent.Riposte) text = Spec.PopTwo(text, Spec.Pop(TrialEvent.Riposte));
             if (text.Length == 0) return;
             _pop.text = text;
             _pop.color = Spec.PopInk(c.Event);
@@ -257,14 +263,15 @@ namespace Games.UI.Screens
         /// <summary>Số viên từ phần trăm viên: "4", "4,5".</summary>
         internal static string Pieces(int hundredths) => (hundredths / (double)TrialCharge.Piece).ToString("0.##", Comma);
 
-        /// <summary>Số tầng, rồi thẻ đang mang.</summary>
+        /// <summary>Số tầng, thẻ đang mang, rồi khiên đang còn.</summary>
         void Cards(TrialCharge c)
         {
-            if (_cardCount == c.Hand.Count) return;
-            _cardCount = c.Hand.Count;
+            if (_cardKey == (c.Hand.Count, c.Shield)) return;
+            _cardKey = (c.Hand.Count, c.Shield);
             Clear(_cards);
             Chip("Floor", 0, HudTrialsSpec.Gate(c.Floor), Spec.TrickInk);
             for (int i = 0; i < c.Hand.Count; i++) Chip("Card " + i, i + 1, TrialCardText.Name(c.Hand[i]), Color.white, HudTrialsSpec.CardArt.Icon(c.Hand[i].Id));
+            if (c.Shield > 0) Chip("Shield", c.Hand.Count + 1, Spec.Shield(c.Shield), Spec.GuardInk, HudTrialsSpec.CardArt.Icon(Spec.ShieldIcon));
         }
 
         void Chip(string name, int row, string text, Color ink, string icon = null)

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Games.Core.Arena;
 using Games.Core.Items;
@@ -8,7 +9,6 @@ using Games.Core.Trials;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
-using CardSpec = Games.UI.Specs.HudTrialsSpec.CardArt;
 using Spec = Games.UI.Specs.HudTrialsSpec;
 using static Games.UI.Screens.HudChrome;
 
@@ -16,7 +16,7 @@ namespace Games.UI.Screens
 {
     /// <summary>
     /// Thập Nhị Ải (game-server/docs/rules/trials.md): tháp các ải (<see cref="TrialsTower"/>); máu và thẻ của lượt leo; việc phải làm lúc này (Xuất trận,
-    /// Vào ải, chọn thẻ, Nghỉ quân hay Liều, nhận hết quà hay tiếp tục, trả Kim đánh tiếp); cách đánh từng ải nằm ở nút "?" (<see cref="TrialsGuide"/>). Server giữ lượt leo: mỗi lệnh gửi qua <see cref="ITrialsHandler"/>, vẽ lại khi có trả lời.
+    /// Vào ải, quay nâng thẻ (<see cref="TrialsSpin"/>), chọn thẻ, Nghỉ quân hay Liều, nhận hết quà hay tiếp tục, trả Kim đánh tiếp); cách đánh từng ải nằm ở nút "?" (<see cref="TrialsGuide"/>). Server giữ lượt leo: mỗi lệnh gửi qua <see cref="ITrialsHandler"/>, vẽ lại khi có trả lời.
     /// </summary>
     sealed class TrialsWindow : HudWindowBase
     {
@@ -27,6 +27,19 @@ namespace Games.UI.Screens
         /// <summary>Thẻ mới đã chọn khi tay đầy, chờ chọn thẻ bỏ; −1: không chờ.</summary>
         int _taking = -1;
 
+        /// <summary>Lá vừa chọn đang diễn (<see cref="TrialsTake"/>): thẻ thứ mấy, bỏ thẻ nào trên tay (−1: không bỏ), từ giây nào, đã gửi lệnh chưa.</summary>
+        sealed class Picking
+        {
+            public int Offer, Drop;
+            public float At;
+            public bool Sent;
+        }
+
+        Picking _picking;
+
+        /// <summary>Lúc bắt đầu chia ba lá của ải này; âm: chưa chia.</summary>
+        float _dealt = -1;
+
         const int Rules = -1;
 
         /// <summary>Bảng đang mở đè lên cửa sổ: chỉ dẫn của tầng thứ mấy, <see cref="Rules"/>: Hướng dẫn, 0: không.</summary>
@@ -35,8 +48,16 @@ namespace Games.UI.Screens
         /// <summary>Bước của lượt leo ở lần vẽ trước: đổi bước thì đóng bảng đang đè, để việc phải làm không bị che.</summary>
         (TrialState, int) _step;
 
-        /// <summary>Đã bấm Tiếp tục sau khi qua bấy nhiêu ải: thôi hỏi dừng hay leo.</summary>
-        int _onward;
+        /// <summary>Vừa qua một ải, chưa bấm Tiếp tục: còn phải hỏi dừng hay leo.</summary>
+        bool _asking;
+
+        /// <summary>Lần quay của ải vừa qua: chờ diễn, đang hiện kết quả, hay đã xem xong.</summary>
+        enum SpinStep { Closed, Running, Shown }
+
+        SpinStep _spin;
+
+        /// <summary>Lúc bắt đầu bước quay này; âm: chưa vẽ lần nào.</summary>
+        float _spinAt = -1;
 
         /// <summary>Lịch hỏi lại server lúc 0:00, giữ trên cửa sổ: mỗi lần vẽ lại dựng <see cref="DayClock"/> mới.</summary>
         readonly DayAsk _ask = new DayAsk();
@@ -59,19 +80,36 @@ namespace Games.UI.Screens
                 return;
             }
             if (i.State != TrialState.Cards || _taking >= i.Offer.Count) _taking = -1;
+            if (_step != (i.State, i.Cleared) || !wasOpen) (_picking, _dealt) = (null, -1);
             if (_step != (i.State, i.Cleared)) _page = 0;
             if (!wasOpen || _page > i.Gates.Count) _page = 0;
-            // Lượt hôm sau cũng qua đúng bấy nhiêu ải thì vẫn phải hỏi.
-            if (!wasOpen || i.State != TrialState.Cards) _onward = 0;
+            Asks(i, wasOpen);
             _step = (i.State, i.Cleared);
             TrialsTower.Draw(f, lay.Gates, i, (parent, item, x, y, size) => GiftItem(parent, "Won", item, x, y, size, item.Quantity > 1 ? null : "", true), Show, () => Show(Rules));
             Run(UiKit.Node(f, "Run", lay.Run), lay.Run.width, i);
             Show(_page);
         }
 
+        /// <summary>Vừa qua thêm một ải thì diễn lần quay, rồi hỏi dừng hay leo. Đang đánh dở ải kế (trả Kim, rớt mạng) thì đã trả lời rồi.</summary>
+        void Asks(TrialInfo i, bool wasOpen)
+        {
+            bool passed = i.Cleared > 0 && (i.State == TrialState.Cards || i.State == TrialState.Camp || i.State == TrialState.Ready);
+            bool more = i.Cleared != _step.Item2;
+            if (!passed) (_asking, _spin) = (false, SpinStep.Closed);
+            else if (more || !wasOpen && i.State == TrialState.Cards)
+            {
+                _asking = !i.BrokenOff && i.MobHp >= FullHealth;
+                if (more) (_spin, _spinAt) = (_asking && i.Spin != null ? SpinStep.Running : SpinStep.Closed, -1);
+            }
+        }
+
+        const int FullHealth = HudInfoSpec.PerMille;
+
         public void ServerUpdated()
         {
             if (!IsOpen) return;
+            // Lệnh chọn thẻ vừa đi cũng báo đổi: còn chờ server thì giữ lá đã chọn, bị từ chối mới trả ba lá về.
+            if (_picking != null && _picking.Sent && Hud.TrialsHandler?.Waiting != true) _picking = null;
             // Vừa nối lại: lượt leo phải hỏi lại ở NPC, để cửa sổ trống thì trông như còn mất mạng.
             if (Info == null) Host.Close();
             else Host.KeepScroll(Open);
@@ -99,8 +137,29 @@ namespace Games.UI.Screens
             if (fallen) Bar(root, w, i.MobHp, Spec.MobHealth);
             else if (running) Bar(root, w, i.Hp, Spec.Health);
             float by = Spec.ButtonY;
+            if (_spin != SpinStep.Closed && i.Spin is TrialSpin spin)
+            {
+                if (_spinAt < 0) _spinAt = GameClock.UnscaledTime;
+                SpinStep step = _spin;
+                TrialsSpin.Draw(root, w, i, spin, step == SpinStep.Shown, _spinAt, () =>
+                {
+                    // Bấm đúng khung vòng quay tự dừng thì bản vẽ cũ còn gọi thêm lần nữa.
+                    if (!IsOpen || _spin != step) return;
+                    (_spin, _spinAt) = (_spin == SpinStep.Running ? SpinStep.Shown : SpinStep.Closed, -1);
+                    Open();
+                });
+                return;
+            }
+            if (_asking)
+            {
+                Onward(root, w, i);
+                return;
+            }
             switch (i.State)
             {
+                case TrialState.Cards when _picking != null:
+                    Taken(root, w, i, _picking);
+                    break;
                 case TrialState.Ready:
                     Hand(root, w, i);
                     Line(root, "Tap", L.T("trials.window.tap"), Spec.SmallSize, Muted, new Rect(0, Spec.HandY, w, Spec.HandH));
@@ -110,15 +169,12 @@ namespace Games.UI.Screens
                 case TrialState.Fallen:
                     Fallen(root, w, i);
                     break;
-                case TrialState.Cards when _onward != i.Cleared:
-                    Onward(root, w, i);
-                    break;
                 case TrialState.Cards when _taking >= 0:
                     Head(root, w, L.F("trials.window.drop", ("name", TrialCardText.Name(i.Offer[_taking]))));
                     for (int c = 0; c < i.Hand.Count; c++)
                     {
                         int drop = c;
-                        CardTile(root, w, c, i.Hand.Count, i, i.Hand[c], () => Send(h => h.Pick(_taking, drop)));
+                        TrialsCard.Draw(root, w, c, i.Hand.Count, i, i.Hand[c], 0, () => Pick(_taking, drop));
                     }
                     Btn(root, L.T("trials.window.back"), false, 0, by, Spec.ButtonW, Spec.ButtonH, () =>
                     {
@@ -128,11 +184,9 @@ namespace Games.UI.Screens
                     break;
                 case TrialState.Cards:
                     Head(root, w, L.T("trials.window.choose"));
-                    for (int c = 0; c < i.Offer.Count; c++)
-                    {
-                        int offer = c;
-                        CardTile(root, w, c, i.Offer.Count, i, i.Offer[c], () => Take(offer));
-                    }
+                    if (_dealt < 0) _dealt = GameClock.UnscaledTime;
+                    RectTransform row = UiKit.Node(root, "Offer", 0, 0, w, 0);
+                    TrialsDeal.Run(row, Offers(row, w, i, true), _dealt);
                     HandLine(root, w, i);
                     Btn(root, L.T("trials.window.skip"), false, 0, by, Spec.ButtonW, Spec.ButtonH, () => Send(h => h.Pick(-1, -1)));
                     Stop(root, w, by, i);
@@ -233,27 +287,20 @@ namespace Games.UI.Screens
         void Hand(Transform root, float w, TrialInfo i)
         {
             Head(root, w, L.F("trials.window.cards", ("n", i.Hand.Count), ("max", i.HandMax)));
-            for (int c = 0; c < i.Hand.Count; c++) CardTile(root, w, c, i.Hand.Count, i, i.Hand[c], null);
-            if (i.Hand.Count == 0) Line(root, "No Cards", L.T("trials.window.no_cards"), Spec.BodySize, Muted, new Rect(0, Spec.TilesY, w, Spec.TileH));
+            for (int c = 0; c < i.Hand.Count; c++) TrialsCard.Draw(root, w, c, i.Hand.Count, i, i.Hand[c], 0, null);
+            if (i.Hand.Count == 0) Line(root, "No Cards", NoCards(i), Spec.BodySize, Muted, new Rect(0, Spec.TilesY, w, Spec.TileH));
+        }
+
+        static string NoCards(TrialInfo i)
+        {
+            foreach (int n in i.CardFloors())
+                if (n > i.Cleared) return L.F("trials.window.no_cards", ("n", n));
+            return L.T("trials.window.none_ahead");
         }
 
         static void HandLine(Transform root, float w, TrialInfo i) =>
             Line(root, "Hand", Spec.Hand(i.Hand.Count > 0 ? string.Join(", ", i.Hand.Select(TrialCardText.Name)) : L.T("trials.window.none")), Spec.SmallSize, Muted,
                 new Rect(0, Spec.HandY, w, Spec.HandH));
-
-        /// <summary>Lá bài thứ <paramref name="at"/> trong hàng <paramref name="count"/> lá; bậc II khung vàng.</summary>
-        static void CardTile(Transform root, float w, int at, int count, TrialInfo i, TrialCard c, Action click)
-        {
-            Rect box = CardSpec.Place(at, count, w);
-            RectTransform card = UiKit.Node(root, "Card " + at, box);
-            UiKit.Img(card, "Picture", CardSpec.Picture(c.Id), CardSpec.Window);
-            Image frame = UiKit.Img(card, "Tile " + at, CardSpec.Frame(c.Level), 0, 0, box.width, box.height);
-            UiKit.Txt(card, "Name", TrialCardText.Name(c), TextStyle.Heading(CardSpec.NameSize, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline), CardSpec.Plate);
-            UiKit.Txt(card, "About", TrialCardText.About(c, i.Rule(c.Id)), TextStyle.Body(Spec.SmallSize, TextInk, TextAnchor.MiddleCenter).Wrapped(), CardSpec.About);
-            if (click == null) return;
-            frame.raycastTarget = true;
-            UiKit.Click(frame, click);
-        }
 
         static Image Tile(Transform root, float w, int row, string name, string about, Action click)
         {
@@ -353,7 +400,7 @@ namespace Games.UI.Screens
             Tile(root, w, 2, L.T("trials.window.onward"), n > 1 ? L.F("trials.window.onward_about", ("next", n + 1), ("n", n)) : L.T("trials.window.onward_safe"), null);
             Btn(root, L.T("trials.window.onward"), true, 0, Spec.ButtonY, Spec.ButtonW, Spec.ButtonH, () =>
             {
-                _onward = n;
+                _asking = false;
                 Open();
             });
             Stop(root, w, Spec.ButtonY, i);
@@ -393,7 +440,52 @@ namespace Games.UI.Screens
                 _taking = offer;
                 Open();
             }
-            else Send(h => h.Pick(offer, -1));
+            else Pick(offer, -1);
+        }
+
+        /// <summary>Diễn lá vừa chọn rồi mới gửi lệnh.</summary>
+        void Pick(int offer, int drop)
+        {
+            (_picking, _taking) = (new Picking { Offer = offer, Drop = drop, At = GameClock.UnscaledTime }, -1);
+            Open();
+        }
+
+        /// <summary>Các lá được đưa ra, có nhãn thẻ mới hay nâng cấp.</summary>
+        List<TrialsCard> Offers(RectTransform row, float w, TrialInfo i, bool dealing)
+        {
+            var cards = new List<TrialsCard>();
+            for (int c = 0; c < i.Offer.Count; c++)
+            {
+                int offer = c, held = i.Held(i.Offer[c].Id);
+                TrialsCard card = TrialsCard.Draw(row, w, c, i.Offer.Count, i, i.Offer[c], held, dealing ? () => Take(offer) : offer == _picking.Offer ? (Action)SendPick : null);
+                cards.Add(dealing ? card.Tagged(held > 0).Backed() : held > 0 ? card.Rising(i, new TrialCard(i.Offer[c].Id, held)) : card);
+            }
+            return cards;
+        }
+
+        void Taken(RectTransform root, float w, TrialInfo i, Picking p)
+        {
+            TrialCard got = i.Offer[p.Offer];
+            bool upgrade = i.Holds(got.Id);
+            string name = TrialCardText.Name(got);
+            string words = upgrade ? L.F("trials.window.taken_up", ("name", name)) : p.Drop >= 0 ? L.F("trials.window.taken_swap", ("old", TrialCardText.Name(i.Hand[p.Drop])), ("name", name)) : L.F("trials.window.taken", ("name", name));
+            RectTransform row = UiKit.Node(root, "Offer", 0, 0, w, 0);
+            row.SetAsFirstSibling();
+            TrialsTake.Run(row, w, Offers(row, w, i, false), p.Offer, upgrade, words, p.At, SendPick);
+        }
+
+        void SendPick()
+        {
+            Picking p = _picking;
+            if (p == null || p.Sent) return;
+            p.Sent = true;
+            // Không gửi được thì trả ba lá về để chọn lại.
+            Send(h => h.Pick(p.Offer, p.Drop), () =>
+            {
+                if (_picking != p) return;
+                _picking = null;
+                if (IsOpen) Open();
+            });
         }
 
         void Stop(Transform root, float w, float y, TrialInfo i) =>
@@ -405,18 +497,28 @@ namespace Games.UI.Screens
                     UiKit.Ask(Host.HudRoot, ask, () => Send(h => h.GiveUp()));
                 });
 
-        void Send(Func<ITrialsHandler, string> send)
+        /// <param name="failed">lệnh không đi được hay chờ quá lâu.</param>
+        void Send(Func<ITrialsHandler, string> send, Action failed = null)
         {
             ITrialsHandler h = Hud.TrialsHandler;
             if (h == null)
             {
                 HudToast(Offline);
+                failed?.Invoke();
                 return;
             }
             string error = send(h);
-            if (!string.IsNullOrEmpty(error)) HudToast(error);
+            if (!string.IsNullOrEmpty(error))
+            {
+                HudToast(error);
+                failed?.Invoke();
+            }
             else if (h.Waiting)
-                UiTimedWait.Show(Host.HudRoot, () => Hud.TrialsHandler == null || !Hud.TrialsHandler.Waiting, () => HudToast(TimedWaitSpec.TimeoutText));
+                UiTimedWait.Show(Host.HudRoot, () => Hud.TrialsHandler == null || !Hud.TrialsHandler.Waiting, () =>
+                {
+                    HudToast(TimedWaitSpec.TimeoutText);
+                    failed?.Invoke();
+                });
         }
     }
 }

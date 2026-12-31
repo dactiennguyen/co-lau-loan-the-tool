@@ -21,11 +21,11 @@ namespace Games.UI.Specs
         public static readonly Color Back = UiColor.Of(0x15213f, 0.82f), Trough = UiColor.Of(0x0a1020, 0.9f);
         public static readonly Color GuardInk = UiColor.Of(0x5aa9ff), CounterInk = UiColor.Of(0xffa42e), Danger = UiColor.Of(0xff6a5a), Good = UiColor.Of(0x8ce65a);
         public static readonly Color Quiet = UiColor.Of(0xd5dcea);
-        /// <summary>Màu ô bàn dưới viên cần ăn.</summary>
-        public static readonly Color GuardCell = UiColor.Of(0x2f7fe0, 0.75f), CounterCell = UiColor.Of(0xe8811a, 0.75f);
+        /// <summary>Màu ô bàn dưới viên cần ăn: tối vừa đủ để viên nổi lên, gần kín để phòng phía sau không pha vào.</summary>
+        public static readonly Color GuardCell = UiColor.Of(0x1f5596, 0.92f), CounterCell = UiColor.Of(0x9c5514, 0.92f);
 
         /// <summary>Bàn chia đôi: màu ô của nửa để Đỡ, nửa để Phản, và vạch quanh nửa để Đỡ.</summary>
-        public static readonly Color GuardHalf = UiColor.Of(0x2f7fe0, 0.6f), CounterHalf = UiColor.Of(0xe8811a, 0.5f), HalfEdge = UiColor.Of(0xffffff, 0.9f);
+        public static readonly Color GuardHalf = UiColor.Of(0x1c4a82, 0.92f), CounterHalf = UiColor.Of(0x7d4512, 0.92f), HalfEdge = UiColor.Of(0xffffff, 0.9f);
         /// <summary>Gạch thành phủ lên một ô, vuốt hổ phủ lên 2 × 2 ô; vỡ thì to ra và mờ đi, mỗi khung bấy nhiêu phần.</summary>
         public const string Brick = "ui/tower/brick", Claw = "ui/tower/claw";
         /// <summary>Khung vuốt trùm bấy nhiêu ô mỗi chiều, chìa ra ngoài mỗi bên bấy nhiêu đơn vị để không che viên.</summary>
@@ -53,7 +53,11 @@ namespace Games.UI.Specs
         public const float PopSize = 22, PopH = 30, PopGap = 4;
         public const int PopSteps = 60, PopFade = 15;
 
-        public const float CardW = 116, CardH = 21, CardStep = 24, CardSize = 13;
+        public const float CardW = 134, CardH = 21, CardStep = 24, CardSize = 13;
+
+        /// <summary>Ô khiên dưới hàng thẻ, dùng hình của thẻ này.</summary>
+        public const int ShieldIcon = TrialCards.BloodShield;
+        public static string Shield(int n) => L.F("trials.battle.shield", ("n", Games.Core.Shop.ShopRules.Dots((ulong)n)));
 
         /// <summary>Hỏi khi bấm đầu hàng.</summary>
         public static string Leave => L.T("trials.battle.leave");
@@ -80,8 +84,12 @@ namespace Games.UI.Specs
             TrialEvent.Fury => L.T("trials.battle.fury"),
             TrialEvent.Stolen => L.T("trials.battle.robbed"),
             TrialEvent.Reclaimed => L.T("trials.battle.reclaimed"),
+            TrialEvent.Riposte => L.T("trials.battle.riposte"),
             _ => "",
         };
+
+        /// <summary>Hai chuyện trong một gói: trúng đòn rồi Phản Kích.</summary>
+        public static string PopTwo(string first, string second) => L.F("trials.battle.two", ("first", first), ("second", second));
 
         public static Color PopInk(TrialEvent e) => e switch
         {
@@ -89,6 +97,7 @@ namespace Games.UI.Specs
             TrialEvent.Partial => GuardInk,
             TrialEvent.Countered => CounterInk,
             TrialEvent.Reclaimed => Good,
+            TrialEvent.Riposte => Good,
             _ => Danger,
         };
     }
@@ -166,24 +175,35 @@ namespace Games.UI.Specs
     /// <summary>Tên và lời của thẻ Quân Lệnh; số lấy từ gói TrialInfo.</summary>
     public static class TrialCardText
     {
+        /// <summary>Tên không kèm bậc: lá bài ghi bậc bằng sao.</summary>
+        public static string Plain(int card) => card switch
+        {
+            TrialCards.FireAttack => L.T("trials.card.fire_attack.name"),
+            TrialCards.Chain => L.T("trials.card.chain.name"),
+            TrialCards.Nourish => L.T("trials.card.nourish.name"),
+            TrialCards.LastStand => L.T("trials.card.last_stand.name"),
+            TrialCards.Vigor => L.T("trials.card.vigor.name"),
+            TrialCards.Breaker => L.T("trials.card.breaker.name"),
+            TrialCards.Blaze => L.T("trials.card.blaze.name"),
+            TrialCards.FireBoard => L.T("trials.card.fire_board.name"),
+            TrialCards.BloodShield => L.T("trials.card.blood_shield.name"),
+            TrialCards.Riposte => L.T("trials.card.riposte.name"),
+            TrialCards.Thrift => L.T("trials.card.thrift.name"),
+            TrialCards.Seize => L.T("trials.card.seize.name"),
+            _ => card.ToString(),
+        };
+
         public static string Name(TrialCard c)
         {
-            string name = c.Id switch
-            {
-                TrialCards.FireAttack => L.T("trials.card.fire_attack.name"),
-                TrialCards.Chain => L.T("trials.card.chain.name"),
-                TrialCards.Nourish => L.T("trials.card.nourish.name"),
-                TrialCards.LastStand => L.T("trials.card.last_stand.name"),
-                TrialCards.Vigor => L.T("trials.card.vigor.name"),
-                TrialCards.Breaker => L.T("trials.card.breaker.name"),
-                _ => c.Id.ToString(),
-            };
-            return c.Level >= 2 ? L.F("trials.card.level2", ("name", name)) : name;
+            string name = Plain(c.Id);
+            return c.Level >= 3 ? L.F("trials.card.level3", ("name", name)) : c.Level == 2 ? L.F("trials.card.level2", ("name", name)) : name;
         }
 
-        public static string About(TrialCard c, TrialCardRule rule)
+        /// <param name="from">thẻ này nâng từ bậc đó lên: ghi số cũ rồi số mới; 0: chỉ số của bậc này.</param>
+        public static string About(TrialCard c, TrialCardRule rule, int from = 0)
         {
-            int value = rule.Value(c.Level);
+            string Rise(int old, int now) => from > 0 && old != now ? L.F("trials.card.rise", ("from", old), ("to", "<color=#" + ColorUtility.ToHtmlStringRGB(HudTrialsSpec.DoneInk) + ">" + now + "</color>")) : now.ToString();
+            string value = Rise(rule.Value(from), rule.Value(c.Level));
             return c.Id switch
             {
                 TrialCards.FireAttack => L.F("trials.card.fire_attack.about", ("value", value)),
@@ -191,7 +211,13 @@ namespace Games.UI.Specs
                 TrialCards.Nourish => L.F("trials.card.nourish.about", ("value", value)),
                 TrialCards.LastStand => L.F("trials.card.last_stand.about", ("value", value), ("below", rule.Extra)),
                 TrialCards.Vigor => L.F("trials.card.vigor.about", ("value", value)),
-                TrialCards.Breaker => L.F("trials.card.breaker.about", ("value", value), ("bricks", c.Level)),
+                TrialCards.Breaker => L.F("trials.card.breaker.about", ("value", value), ("bricks", Rise(System.Math.Min(from, TrialCards.BricksOff), System.Math.Min(c.Level, TrialCards.BricksOff)))),
+                TrialCards.Blaze => L.F("trials.card.blaze.about", ("value", value)),
+                TrialCards.FireBoard => L.F("trials.card.fire_board.about", ("value", value)),
+                TrialCards.BloodShield => L.F("trials.card.blood_shield.about", ("value", value), ("most", rule.Extra)),
+                TrialCards.Riposte => L.F("trials.card.riposte.about", ("value", value), ("shield", rule.Extra)),
+                TrialCards.Thrift => L.F("trials.card.thrift.about", ("value", value)),
+                TrialCards.Seize => L.F("trials.card.seize.about", ("value", value)),
                 _ => "",
             };
         }

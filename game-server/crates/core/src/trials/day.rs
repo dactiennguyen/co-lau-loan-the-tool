@@ -82,7 +82,7 @@ fn active_today(p: &mut Player, now: u64) -> Result<&mut Run, GameError> {
 pub fn enter(p: &mut Player, now: u64) -> Result<&mut Run, GameError> {
     let run = active_today(p, now)?;
     run.check_enter()?;
-    (run.fighting, run.cut) = (true, None);
+    (run.fighting, run.cut, run.spin) = (true, None, None);
     Ok(run)
 }
 
