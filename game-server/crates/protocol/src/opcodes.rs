@@ -267,8 +267,8 @@ pub mod c2s {
     pub const PROFILE: u16 = 340;
     /// Thập Nhị Ải (`docs/rules/trials.md`) [project đặt 30/12]: `u8 việc, u8 a, u8 b`: 1 hỏi trạng thái; 2 xuất trận;
     /// 3 vào ải kế; 4 chọn thẻ (a: thứ tự trong 3 thẻ, 255 không lấy; b: thứ tự thẻ phải bỏ, 255 không bỏ); 5 Nghỉ quân (a 0)
-    /// hay Liều (a 1); 6 dừng leo và nhận luôn quà (túi đầy thì từ chối, lượt còn nguyên); 7 trả Kim đánh tiếp ải vừa thua; 8 nhận
-    /// hết quà khi hết lượt. Trả TrialInfo; vào ải (3, 7) thì trả TrialCharge rồi BattleStart. Trong trận chỉ nhận việc 1.
+    /// hay Liều (a 1); 6 dừng leo và nhận luôn quà (túi đầy thì từ chối, lượt còn nguyên); 7 trả Kim đánh tiếp ải vừa thua, thêm `u32 giá đã đồng ý`
+    /// (giá vừa đổi thì Notice, Refused rồi TrialInfo mới); 8 nhận hết quà khi hết lượt. Trả TrialInfo; vào ải (3, 7) thì trả TrialCharge rồi BattleStart. Trong trận chỉ nhận việc 1.
     pub const TRIALS: u16 = 370;
 }
 

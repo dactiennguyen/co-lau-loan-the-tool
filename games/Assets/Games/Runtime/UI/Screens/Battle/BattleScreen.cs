@@ -252,7 +252,7 @@ namespace Games.UI.Screens
 
         // docs/app/battle-screen.md#hộp-đầu-hàng
         void AskSurrender() =>
-            _dialog = UiKit.Ask(Root, BattleViewSpec.Buttons.ConfirmBody, () => _controller?.Surrender(), null, BattleViewSpec.Buttons.Yes, BattleViewSpec.Buttons.No);
+            _dialog = UiKit.Ask(Root, _start.Trial != null ? BattleTrialSpec.Leave : BattleViewSpec.Buttons.ConfirmBody, () => _controller?.Surrender(), null, BattleViewSpec.Buttons.Yes, BattleViewSpec.Buttons.No);
 
         // docs/app/battle-screen.md#nút-trong-trận-comgtsqad
         void StopAuto()

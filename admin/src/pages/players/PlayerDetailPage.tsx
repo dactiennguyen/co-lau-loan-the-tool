@@ -692,7 +692,7 @@ function TrialLine({ d, trial }: { d: PlayerDetail; trial: PlayerTrial }) {
     modal.confirm({
       title: 'Cho leo lại Vượt Tháp?',
       content: running
-        ? `${d.character.name} đang leo dở (qua ${trial.cleared} tầng). Lượt này và quà của nó sẽ mất, ${d.character.name} leo lại từ tầng 1.`
+        ? `${d.character.name} đang leo dở (qua ${trial.cleared} tầng). Lượt này, quà của nó và Kim đã trả để đánh tiếp sẽ mất, ${d.character.name} leo lại từ tầng 1.`
         : `${d.character.name} được leo thêm một lượt trong hôm nay. Quà lượt trước mà chưa bấm nhận thì mất, lượt mới có quà riêng.`,
       okText: 'Cho leo lại',
       okButtonProps: { danger: true },

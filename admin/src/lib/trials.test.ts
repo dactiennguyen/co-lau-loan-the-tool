@@ -2,15 +2,16 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { TRIALS_DEFAULT } from '../api/sampleTrials.ts'
 import type { TrialGroup, TrialRules } from '../types/trials.ts'
-import { PACE, TRIAL_BOSSES, TRIAL_EFFECTS, addGate, addGift, gateIsDefault, gateStats, newGift, ownNeeds, removeGate, resetGate, runTotals, setTrick } from './trials.ts'
+import { PACE, TRIAL_BOSSES, TRIAL_EFFECTS, addGate, addGift, bandOverlaps, fastestTurns, fireTooHigh, gateIsDefault, gateProblems, gateStats, newGift, ownNeeds, removeGate, resetGate, runTotals, setTrick } from './trials.ts'
 
 const group = (cleared: number, end: TrialGroup['end'], runs: number): TrialGroup => ({ level: 60, cleared, end, runs, guarded: runs, partial: 0, countered: 2 * runs, hit: 1, kim: 10 * runs })
 
 test('mỗi ải đếm lượt tới, qua, dừng', () => {
-  const rows = gateStats([group(0, 'lost', 4), group(1, 'quit', 1), group(1, 'lost', 2), group(2, 'won', 3)], 2)
+  const rows = gateStats([group(0, 'lost', 4), group(1, 'quit', 5), group(1, 'day', 1), group(1, 'dropped', 1), group(1, 'lost', 2), group(2, 'won', 3)], 2)
+  // Tự dừng, hết ngày ở tầng 2: không tính là đã đánh tầng 2.
   assert.deepEqual(rows, [
-    { gate: 1, reached: 10, passed: 6, stops: { lost: 4 } },
-    { gate: 2, reached: 6, passed: 3, stops: { quit: 1, lost: 2 } },
+    { gate: 1, fought: 16, passed: 12, stops: { lost: 4 } },
+    { gate: 2, fought: 6, passed: 3, stops: { quit: 5, day: 1, dropped: 1, lost: 2 } },
   ])
   // Trước đó có nhiều ải hơn: vẫn hiện đủ.
   assert.equal(gateStats([group(4, 'lost', 1)], 2).length, 5)
@@ -51,6 +52,27 @@ test('hình và hiệu ứng đang dùng đều có trong ô chọn; số riêng
   assert.ok(gates.flatMap((g) => [g.blow, ...g.more]).every((b) => skills.includes(b.skill)))
   assert.ok(gates.every((g) => PACE.every(({ key }) => g[key] === null)))
   assert.deepEqual([ownNeeds([gates[2].blow]).length, ownNeeds([gates[9].blow]).length, ownNeeds([gates[11].blow, ...gates[11].more]).length], [0, 1, 1])
+})
+
+test('chỗ server sẽ không nhận thì báo ngay trên trang', () => {
+  const r = structuredClone(TRIALS_DEFAULT)
+  assert.deepEqual(r.gates.flatMap((g) => gateProblems(r, g)), [])
+  const g = r.gates[1]
+  g.blow.swap = { left: 2, guard: 'sword', counter: 'heart' }
+  assert.equal(gateProblems(r, g).length, 0)
+  setTrick(g.blow, 'hurry')
+  assert.equal(fastestTurns(r, g, g.blow), 2)
+  assert.equal(gateProblems(r, g).length, 1)
+  g.blow.swap = null
+  g.charge_turns = 1
+  g.fury = 30
+  assert.equal(gateProblems(r, g).length, 1)
+  r.gates[0].counter_need = r.gates[0].blow.trick_value
+  assert.equal(gateProblems(r, r.gates[0]).length, 1)
+  assert.equal(fireTooHigh(r.cards), false)
+  assert.equal(fireTooHigh({ ...r.cards, fire_attack: 80 }), true)
+  const band = (from: number, to: number) => ({ from, to })
+  assert.deepEqual([[band(1, 9), band(10, 20)], [band(1, 9), band(9, 20)], [band(1, 9), band(20, 10)]].map((b) => bandOverlaps(b, 1)), [false, true, true])
 })
 
 test('đặt lại một tầng thì tầng khác và quà tầng khác giữ nguyên', () => {

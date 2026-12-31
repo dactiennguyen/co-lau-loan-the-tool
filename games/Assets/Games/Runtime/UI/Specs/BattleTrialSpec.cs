@@ -55,8 +55,10 @@ namespace Games.UI.Specs
 
         public const float CardW = 116, CardH = 21, CardStep = 24, CardSize = 13;
 
+        /// <summary>Hỏi khi bấm đầu hàng.</summary>
+        public static string Leave => L.T("trials.battle.leave");
         public static string Turns(int n) => L.F("trials.battle.turns", ("n", n));
-        public static string HarmText(int turns, int percent) => L.F("trials.battle.harm", ("n", turns), ("percent", percent));
+        public static string HarmText(int turns, int percent) => turns < 1 ? L.F("trials.battle.harm_now", ("percent", percent)) : L.F("trials.battle.harm", ("n", turns), ("percent", percent));
         public static string Stolen(int percent) => L.F("trials.battle.stolen", ("percent", percent));
         public static string Clawed(int percent) => L.F("trials.battle.clawed", ("percent", percent));
         public static string KeepGuard => L.T("trials.trick.shift.keep");

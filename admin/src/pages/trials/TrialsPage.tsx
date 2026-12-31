@@ -5,7 +5,7 @@ import { Explain } from '@/components/config/Explain'
 import { useItemNames } from '@/components/config/ItemSelect'
 import { Hint, IntInput, fmt } from '@/components/config/fields'
 import { useConfigDraft } from '@/hooks/useConfigDraft'
-import { GEMS, PACE, TRIAL_BOSSES, TRIAL_EFFECTS, TRIAL_LIMITS as LIM, TRICKS, addGate, addGift, gateIsDefault, newGift, ownNeeds, removeGate, resetGate, setTrick } from '@/lib/trials'
+import { GEMS, PACE, TRIAL_BOSSES, TRIAL_EFFECTS, TRIAL_LIMITS as LIM, TRICKS, addGate, addGift, bandOverlaps, fastestTurns, fireTooHigh, gateIsDefault, gateProblems, idleGems, newGift, ownNeeds, removeGate, resetGate, setTrick } from '@/lib/trials'
 import { DrawLine, DrawModal } from '@/pages/bosses/PrizeDraws'
 import { mutate } from '@/pages/drops/BandsEditor'
 import { DecimalInput, PinnedFields, RulesShell } from '@/pages/rules/parts'
@@ -47,7 +47,7 @@ function BlowFields({ at, b, turns, edit, onRemove }: { at: string; b: TrialBlow
     <Space orientation="vertical" size={8} style={{ width: '100%', borderTop: '1px solid rgba(255,255,255,.12)', paddingTop: 10 }}>
       <Space wrap size={[12, 6]}>
         Lối chơi
-        <Select<Trick> aria-label={`${at}: lối chơi`} value={b.trick} options={TRICKS} onChange={(v) => edit((x) => setTrick(x, v))} style={{ width: 380, maxWidth: '100%' }} />
+        <Select<Trick> aria-label={`${at}: lối chơi`} value={b.trick} options={TRICKS} onChange={(v) => edit((x) => setTrick(x, v))} style={{ width: 'min(380px, calc(100vw - 96px))' }} />
         {trick?.range && <IntInput aria-label={`${at}: số của lối chơi`} min={trick.range[0]} max={trick.range[1]} width={130} suffix={trick.suffix} value={b.trick_value} onChange={(v) => edit((x) => void (x.trick_value = v))} />}
       </Space>
       <Space wrap size={[12, 6]}>
@@ -58,7 +58,8 @@ function BlowFields({ at, b, turns, edit, onRemove }: { at: string; b: TrialBlow
         {onRemove && <Button size="small" type="text" danger icon={<DeleteOutlined />} aria-label={`${at}: bỏ chiêu này`} onClick={onRemove} />}
       </Space>
       <GemPair at={at} value={b} onChange={(k, v) => edit((x) => void (x[k] = v))} />
-      <Checkbox checked={b.swap !== null} disabled={turns < 2} onChange={(e) => edit((x) => void (x.swap = e.target.checked ? { left: 1, guard: x.counter, counter: x.guard } : null))}>
+      {idleGems(b.trick) && <Hint>{idleGems(b.trick)}.</Hint>}
+      <Checkbox checked={b.swap !== null} disabled={turns < 2 && b.swap === null} onChange={(e) => edit((x) => void (x.swap = e.target.checked ? { left: 1, guard: x.counter, counter: x.guard } : null))}>
         Đổi loại viên giữa chừng
       </Checkbox>
       {b.swap && (
@@ -79,8 +80,7 @@ function BlowFields({ at, b, turns, edit, onRemove }: { at: string; b: TrialBlow
 function GateCard({ r, def, i, set }: { r: TrialRules; def?: TrialRules; i: number; set: SetRules }) {
   const g = r.gates[i]
   const at = `Tầng ${i + 1}`
-  // Nổi giận thì tụ nhanh hơn một lượt, vẫn phải kịp đổi viên.
-  const turns = (g.charge_turns ?? r.charge_turns) - (g.fury > 0 ? 1 : 0)
+  const bad = gateProblems(r, g)
   const edit = (fn: (x: TrialGate) => void) => set((d) => fn(d.gates[i]))
   const own = ownNeeds([g.blow, ...g.more])
   const stat = (label: string, key: 'hp' | 'attack' | 'defense' | 'accuracy' | 'evasion' | 'crit', min = 0, tooltip?: string) => (
@@ -102,7 +102,7 @@ function GateCard({ r, def, i, set }: { r: TrialRules; def?: TrialRules; i: numb
           {def?.gates[i] && (
             <Popconfirm
               title={`Đặt lại ${at.toLowerCase()} về mặc định (${def.gates[i].name})?`}
-              description="Sứ quân, chỉ số, chiêu, số lần đánh tiếp và quà của riêng tầng này về như ban đầu. Tầng khác giữ nguyên. Bấm Áp dụng ở đầu trang mới lưu."
+              description="Sứ quân, chỉ số, chiêu, số lần đánh tiếp và quà của riêng tầng này về như ban đầu. Bậc quà nào đã đổi khoảng cấp thì quà của bậc đó giữ nguyên. Tầng khác giữ nguyên. Bấm Áp dụng ở đầu trang mới lưu."
               okText="Đặt lại"
               cancelText="Huỷ"
               onConfirm={() => set((d) => resetGate(d, def, i))}
@@ -128,7 +128,7 @@ function GateCard({ r, def, i, set }: { r: TrialRules; def?: TrialRules; i: numb
     >
       <Form layout="vertical" style={GRID}>
         <Form.Item label="Cấp sứ quân" tooltip="Không chặn ai vào. Người chơi thấp cấp hơn sứ quân thì đánh yếu đi, cao cấp hơn thì đánh mạnh lên" style={{ marginBottom: 10 }}>
-          <IntInput min={1} max={1000} width={130} value={g.level} onChange={(v) => edit((x) => void (x.level = v))} />
+          <IntInput min={1} max={LIM.level} width={130} value={g.level} onChange={(v) => edit((x) => void (x.level = v))} />
         </Form.Item>
         <Form.Item label="Đồ vừa sức" tooltip="Ghi chú để cân sức: tầng này nhắm tới người mặc đồ cộng mấy. Người chơi không thấy. Muốn tầng khó hay dễ hơn thì sửa Máu và Tấn công" style={{ marginBottom: 10 }}>
           <IntInput min={0} max={LIM.plus} width={130} prefix="+" value={g.plus} onChange={(v) => edit((x) => void (x.plus = v))} />
@@ -150,11 +150,12 @@ function GateCard({ r, def, i, set }: { r: TrialRules; def?: TrialRules; i: numb
           </Form.Item>
         ))}
       </Form>
+      {bad.length > 0 && <Hint danger>{bad.join('. ')}.</Hint>}
       {own.length > 0 && <Hint>{own.join('. ')}.</Hint>}
       <Space orientation="vertical" size={10} style={{ width: '100%', marginTop: own.length > 0 ? 8 : 0 }}>
-        <BlowFields at={at} b={g.blow} turns={turns} edit={(fn) => edit((x) => fn(x.blow))} />
+        <BlowFields at={at} b={g.blow} turns={fastestTurns(r, g, g.blow)} edit={(fn) => edit((x) => fn(x.blow))} />
         {g.more.map((b, k) => (
-          <BlowFields key={k} at={`${at}, chiêu ${k + 2}`} b={b} turns={turns} edit={(fn) => edit((x) => fn(x.more[k]))} onRemove={() => edit((x) => void x.more.splice(k, 1))} />
+          <BlowFields key={k} at={`${at}, chiêu ${k + 2}`} b={b} turns={fastestTurns(r, g, b)} edit={(fn) => edit((x) => fn(x.more[k]))} onRemove={() => edit((x) => void x.more.splice(k, 1))} />
         ))}
         {g.more.length < LIM.more && (
           <Button size="small" icon={<PlusOutlined />} onClick={() => edit((x) => void x.more.push(structuredClone(x.more.at(-1) ?? x.blow)))}>
@@ -260,6 +261,11 @@ function Rules({ r, set }: { r: TrialRules; set: SetRules }) {
           </Form.Item>
           {card('Phá Trận: mỗi viên Phản tính thêm', 'breaker')}
           {card('Bậc II so với bậc I', 'level2_percent', LIM.percent, '150% là gấp rưỡi')}
+          {fireTooHigh(c) && (
+            <div style={{ gridColumn: '1 / -1', marginBottom: 12 }}>
+              <Hint danger>Hỏa Công ở bậc II đang quá 100%: hạ Hỏa Công hay hạ Bậc II.</Hint>
+            </div>
+          )}
           {card('Trần sát thương thêm của các thẻ', 'damage_cap')}
           <Form.Item label="Số thẻ mang tối đa">
             <IntInput min={1} max={LIM.handMax} width={110} value={r.hand_max} onChange={(v) => set((d) => void (d.hand_max = v))} />
@@ -287,6 +293,7 @@ function GiftBand({ r, i, set }: { r: TrialRules; i: number; set: SetRules }) {
           <IntInput aria-label="Từ cấp" size="small" min={1} max={LEVEL_MAX} width={90} value={b.from} onChange={(v) => edit((x) => void (x.from = v))} />
           đến
           <IntInput aria-label="Đến cấp" size="small" min={1} max={LEVEL_MAX} width={90} value={b.to} onChange={(v) => edit((x) => void (x.to = v))} />
+          {bandOverlaps(r.gifts, i) && <Hint danger>khoảng cấp bị ngược hay chồng lên bậc trước</Hint>}
         </Space>
       }
       extra={<Button size="small" type="text" danger icon={<DeleteOutlined />} aria-label="Bỏ bậc cấp này" onClick={() => set((d) => void d.gifts.splice(i, 1))} />}
@@ -378,6 +385,7 @@ function Gifts({ r, set }: { r: TrialRules; set: SetRules }) {
 export function TrialsPage() {
   const cfg = useConfigDraft<TrialRules>('trials')
   const set: SetRules = (fn) => mutate(cfg, fn)
+  const live = cfg.info?.value.enabled
   return (
     <RulesShell
       cfg={cfg}
@@ -393,14 +401,16 @@ export function TrialsPage() {
           <Space wrap size={[24, 8]}>
             <Space>
               <Switch aria-label="Mở Vượt Tháp" checked={r.enabled} onChange={(v) => set((d) => void (d.enabled = v))} />
-              <Typography.Text strong>{r.enabled ? 'Đang mở' : 'Đang tắt'}</Typography.Text>
+              <Typography.Text strong>
+                {r.enabled === live ? (r.enabled ? 'Đang mở' : 'Đang tắt') : r.enabled ? 'Sẽ mở khi bấm Áp dụng' : 'Sẽ tắt khi bấm Áp dụng'}
+              </Typography.Text>
             </Space>
             <Space>
               Từ cấp
-              <IntInput aria-label="Cấp được vào" min={1} max={1000} width={90} value={r.min_level} onChange={(v) => set((d) => void (d.min_level = v))} />
+              <IntInput aria-label="Cấp được vào" min={1} max={LIM.level} width={90} value={r.min_level} onChange={(v) => set((d) => void (d.min_level = v))} />
             </Space>
           </Space>
-          {!r.enabled && <Alert type="info" showIcon title="Đang tắt: bấm dòng Vượt Tháp ở NPC thì game báo chưa mở. Lượt đang leo dở được giữ tới hết ngày." />}
+          {live === false && <Alert type="info" showIcon title="Đang tắt: bấm dòng Vượt Tháp ở NPC thì game báo chưa mở. Lượt đang leo dở được giữ tới hết ngày: người chơi vẫn dừng và nhận đủ quà được." />}
           <Tabs
             items={[
               { key: 'gates', label: `Các tầng (${r.gates.length})`, children: <Gates r={r} def={cfg.info?.default} set={set} /> },

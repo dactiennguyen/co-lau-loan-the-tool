@@ -136,7 +136,7 @@ namespace Games.UI.Screens
             var target = new BattleTarget
             {
                 MobId = "spawn" + s.Spawn, Name = kind.name, Level = kind.level, Sprite = kind.sprite, Element = kind.element, Iq = kind.iq, Button = true,
-                Spawn = s.Spawn,
+                Spawn = s.Spawn, Floor = s.Trial?.Floor ?? 0,
             };
             StartTransition(target, kind.mapSprite > 0 ? kind.mapSprite : kind.sprite);
         }

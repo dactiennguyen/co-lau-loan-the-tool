@@ -2559,6 +2559,7 @@
       "pay_about": "Trả {kim} Kim: bạn hồi đầy máu, sứ quân giữ nguyên máu đang còn.",
       "pay": "Đánh tiếp: {kim} Kim",
       "pay_ask": "Trả {kim} Kim để đánh tiếp tầng {n}?",
+      "pay_late": "Sắp tới 0:00: qua 0:00 thì hết lượt leo, quà chưa nhận sẽ mất.",
       "end": "Kết thúc",
       "end_title": "Kết thúc lượt leo",
       "end_lose": "Mất quà tầng {n}, nhận quà các tầng trước.",
@@ -2576,7 +2577,9 @@
     },
     "battle": {
       "turns": "{n} lượt",
+      "leave": "Thoát trận thì tính là thua tầng này. Bạn vẫn muốn thoát?",
       "harm": "Sau {n} lượt: mất {percent}% máu",
+      "harm_now": "Sắp ra đòn: mất {percent}% máu",
       "rest_title": "Sứ quân lấy sức",
       "resting": "{n} lượt nữa tụ chiêu",
       "soon": "Sắp tụ chiêu",
@@ -2640,13 +2643,13 @@
         "tip": "Tầng này dễ Phản, cứ ưu tiên ăn viên Phản."
       },
       "volley": {
-        "short": "Lượt không ăn Đỡ: mất {n}% máu",
+        "short": "Không ăn Đỡ: mất {n}% máu",
         "about": "Lượt nào không ăn viên Đỡ thì trúng tên, mất {n}% máu.",
         "tip": "Mỗi lượt nhớ ăn ít nhất một viên Đỡ. Thanh Đỡ đầy rồi thì không trúng tên nữa."
       },
       "decree": {
-        "short": "Ăn 1 kiếm: đòn mạnh thêm {n}%",
-        "about": "Lúc tụ chiêu, bạn ăn mỗi viên kiếm thì đòn mạnh thêm {n}%.",
+        "short": "Ăn 1 kiếm: mất thêm {n}% máu",
+        "about": "Lúc tụ chiêu, bạn ăn mỗi viên kiếm thì đòn làm mất thêm {n}% máu.",
         "tip": "Lúc sứ quân tụ chiêu thì tránh ăn kiếm, để kiếm lại cho lúc sứ quân lấy sức."
       },
       "steal": {

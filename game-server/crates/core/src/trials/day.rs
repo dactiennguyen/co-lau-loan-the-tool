@@ -2,7 +2,7 @@
 //! ở cửa sổ trong ngày đó (docs/rules/trials.md). Hàm thuần: giờ truyền vào.
 
 use super::messages::{TrialError, TrialNotice};
-use super::run::{End, Phase, Run};
+use super::run::{Cut, End, Phase, Run};
 use super::Count;
 use crate::action::{CommonError, GameError, Outcome};
 use crate::data::Catalog;
@@ -31,7 +31,7 @@ pub fn today(p: &Player, now: u64) -> Option<&Run> {
     p.welfare.trial.as_ref().filter(|r| r.day == day_of(now))
 }
 
-/// Đưa lượt leo về đúng lúc này: trận bị bỏ dở (rớt mạng, server khởi động lại), sang ngày mới, bớt ải.
+/// Đưa lượt leo về đúng lúc này: trận bị bỏ dở, sang ngày mới, bớt ải.
 /// `live`: trận ải còn đang chạy trên kết nối này, để yên.
 pub fn sync(cat: &Catalog, p: &mut Player, now: u64, live: bool, out: &mut Outcome) {
     let rules = &cat.trials;
@@ -67,12 +67,31 @@ pub fn active(p: &mut Player) -> Result<&mut Run, GameError> {
         .ok_or_else(|| TrialError::NoRun.into())
 }
 
+/// Lượt đang leo dở, chắc chắn của hôm nay: 0:00 có thể vừa qua sau lần [`sync`] cuối.
+fn active_today(p: &mut Player, now: u64) -> Result<&mut Run, GameError> {
+    active(p).and_then(|r| {
+        if r.day == day_of(now) {
+            Ok(r)
+        } else {
+            Err(TrialError::NoRun.into())
+        }
+    })
+}
+
 /// Vào ải kế: từ đây tới [`fought`] mà lượt được đọc lại ([`sync`]) thì trận coi như đã mất.
-pub fn enter(p: &mut Player) -> Result<&mut Run, GameError> {
-    let run = active(p)?;
+pub fn enter(p: &mut Player, now: u64) -> Result<&mut Run, GameError> {
+    let run = active_today(p, now)?;
     run.check_enter()?;
-    run.fighting = true;
+    (run.fighting, run.cut) = (true, None);
     Ok(run)
+}
+
+/// Người chơi rời trận đang đánh, chưa phân thắng bại; [`sync`] tính sau. Server đang tắt thì đừng gọi: không phải lỗi của họ.
+pub fn cut(p: &mut Player, started: u64, cut: Cut) {
+    let run = p.welfare.trial.as_mut();
+    if let Some(run) = run.filter(|r| r.fighting && r.started == started) {
+        run.cut = Some(cut);
+    }
 }
 
 /// Xuất trận. Gọi sau [`sync`].
@@ -89,17 +108,21 @@ pub fn start(p: &mut Player, now: u64) -> Result<(), GameError> {
     Ok(())
 }
 
-/// Trả Kim đánh tiếp ải vừa thua. Gọi [`enter`] ngay sau đó.
-pub fn resume(cat: &Catalog, p: &mut Player) -> Result<(), GameError> {
-    let price = active(p)?.resume(&cat.trials)?;
+/// Trả Kim đánh tiếp ải vừa thua, đúng giá `agreed` đã đồng ý. Gọi [`enter`] ngay sau đó.
+pub fn resume(cat: &Catalog, p: &mut Player, agreed: u32, now: u64) -> Result<(), GameError> {
+    let price = active_today(p, now)?.resume(&cat.trials, agreed)?;
     wallet::pay(&mut p.character, Currency::Kim, price)?;
     Ok(())
 }
 
-/// Dừng leo: giữ quà mọi ải đã qua; đang chờ đánh tiếp hay trận vừa bỏ dở chưa đánh lại thì là chịu thua.
-pub fn give_up(p: &mut Player) -> Result<(), GameError> {
+/// Dừng leo: giữ quà mọi ải đã qua; đang chờ đánh tiếp hay trận vừa bỏ dở chưa đánh lại thì là chịu thua. Quản trị vừa tắt chế độ hay
+/// nâng cấp vào thì họ không còn cách đánh tiếp, nên không tính là thua.
+pub fn give_up(cat: &Catalog, p: &mut Player) -> Result<(), GameError> {
+    let open = cat.trials.on() && p.character.level >= cat.trials.min_level;
     let run = active(p)?;
-    run.finish(if run.phase == Phase::Fallen {
+    run.finish(if !open {
+        End::Quit
+    } else if run.phase == Phase::Fallen {
         End::Lost
     } else if run.broken_off {
         End::Dropped
@@ -111,7 +134,7 @@ pub fn give_up(p: &mut Player) -> Result<(), GameError> {
 
 /// Dừng leo và nhận luôn quà vào túi. Túi đầy thì lỗi, lượt leo còn nguyên (nơi gọi bỏ nhân vật đã sửa dở).
 pub fn leave(cat: &Catalog, p: &mut Player, now: u64, out: &mut Outcome) -> Result<(), GameError> {
-    give_up(p)?;
+    give_up(cat, p)?;
     if today(p, now).is_some_and(|r| !r.gifts.is_empty()) {
         claim(cat, p, now, out)?;
     }

@@ -202,6 +202,15 @@ impl Trial {
         t
     }
 
+    /// Sứ quân vào trận với máu còn lại của trận trước: đã dưới mốc nổi giận thì lần tụ đầu nhanh luôn.
+    pub fn meet(&mut self, hp: u32, max_hp: u32) {
+        self.watch(hp, max_hp);
+        if let Some(c) = self.charge.as_mut().filter(|_| self.fury) {
+            c.total = c.total.saturating_sub(1).max(1);
+            c.left = c.total;
+        }
+    }
+
     pub fn fire_share(&self) -> f64 {
         self.fire
     }

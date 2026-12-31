@@ -20,7 +20,7 @@ namespace Games.EditorTools
             public string Pick(int offer, int drop) => "";
             public string Camp(bool risk) => "";
             public string GiveUp() => "";
-            public string Continue() => "";
+            public string Continue(int kim) => "";
             public string Claim() => "";
         }
 

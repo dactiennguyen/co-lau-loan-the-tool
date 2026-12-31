@@ -57,6 +57,10 @@ impl Player {
         self.ask(c2s::TRIALS, &t::op(what, a, b)).await
     }
 
+    async fn pay(&mut self, price: u32) -> Vec<Frame> {
+        self.ask(c2s::TRIALS, &t::resume(price)).await
+    }
+
     async fn enter_gate(&mut self) -> client::BattleStart {
         let got = self.op(3, 0, 0).await;
         assert_eq!(opcodes(&got), [s2c::TRIAL_CHARGE, s2c::BATTLE_START]);
@@ -298,7 +302,7 @@ async fn losing_can_be_continued_with_kim() {
         notice(&p.op(3, 0, 0).await),
         "Chưa làm được việc này lúc này"
     );
-    assert_eq!(notice(&p.op(7, 0, 0).await), "Không đủ Kim để thực hiện");
+    assert_eq!(notice(&p.pay(15).await), "Không đủ Kim để thực hiện");
     assert_eq!(info(&p.op(1, 0, 0).await).continues, 2);
 
     let id = store.character("ai_kim").await.unwrap().unwrap().id;
@@ -306,8 +310,15 @@ async fn losing_can_be_continued_with_kim() {
         .update_player(id, Box::new(|p| p.character.kim = 40))
         .await
         .unwrap();
+    // Admin vừa đổi giá: không trừ, gửi lại cửa sổ với giá mới.
+    let got = p.pay(10).await;
+    assert_eq!(
+        notice(&got),
+        "Giá đánh tiếp vừa đổi, bạn xem lại giá mới nhé"
+    );
+    assert_eq!((info(&got).state, info(&got).gates[1].kim), (6, 15));
     for left in [1, 0] {
-        let got = p.op(7, 0, 0).await;
+        let got = p.pay(15).await;
         assert_eq!(
             opcodes(&got),
             [s2c::CHARACTER_INFO, s2c::TRIAL_CHARGE, s2c::BATTLE_START]
@@ -353,6 +364,29 @@ async fn a_lost_connection_replays_the_gate_once() {
     let mut p = Player { r, w };
     enter(&mut p.r, &mut p.w).await;
     assert_eq!(info(&p.op(1, 0, 0).await).state, 6);
+}
+
+/// Rớt mạng mà tính là thua thì sứ quân giữ máu còn lại như mọi trận thua.
+#[tokio::test]
+async fn a_lost_connection_counted_as_a_loss_keeps_the_mob_hp() {
+    let mut cat = hard_second_gate();
+    cat.trials.replays = 0;
+    let addr = start(Arc::new(MemoryStore::default()), cat, fixed_day, |s| {
+        s.with_seed(11)
+    })
+    .await;
+    let (r, w) = new_player(addr, "ai_mau", "AiMau").await;
+    let mut p = Player { r, w };
+    let b = reach_second_gate(&mut p).await;
+    let mv = client::battle_move(&best_sword_move(&b.board), 0);
+    p.ask(c2s::BATTLE_MOVE, &mv).await;
+    drop(p);
+    let (r, w) = login(addr, "ai_mau").await;
+    let mut p = Player { r, w };
+    enter(&mut p.r, &mut p.w).await;
+    let i = info(&p.op(1, 0, 0).await);
+    assert_eq!((i.state, i.cleared), (6, 1));
+    assert!(i.mob_hp < 1000, "{}", i.mob_hp);
 }
 
 #[tokio::test]

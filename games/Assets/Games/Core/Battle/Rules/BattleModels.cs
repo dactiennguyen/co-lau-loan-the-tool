@@ -64,6 +64,8 @@ namespace Games.Core.Battle.Rules
         public uint Spawn;
         /// <summary>Đối thủ là người chơi (Khiêu chiến ở Đấu Trường): ngoại hình và đồ để vẽ; null khi là quái, NPC.</summary>
         public CharacterRecord? Rival;
+        /// <summary>Tầng của Vượt Tháp, từ 1: hiện thay cho cấp (người chơi không cần biết cấp của sứ quân); 0: trận khác.</summary>
+        public int Floor;
     }
 
     public sealed class BattleItem

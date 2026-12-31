@@ -1402,8 +1402,8 @@ export const trialStatsSample = (days: number): TrialStats => ({
   days,
   players: 41,
   groups: [
-    row(60, 1, "lost", 5), row(60, 2, "lost", 9), row(60, 3, "won", 2), row(66, 2, "lost", 4), row(75, 2, "lost", 6), row(75, 3, "lost", 11),
-    row(88, 4, "lost", 8), row(88, 5, "won", 3), row(120, 0, "dropped", 1), row(120, 4, "lost", 12), row(134, 5, "lost", 7), row(134, 8, "won", 2),
+    row(60, 1, "lost", 5), row(60, 2, "lost", 9), row(60, 3, "quit", 2), row(66, 2, "lost", 4), row(75, 2, "lost", 6), row(75, 3, "lost", 11),
+    row(88, 4, "lost", 8), row(88, 5, "quit", 3), row(120, 0, "dropped", 1), row(120, 4, "lost", 12), row(134, 5, "lost", 7), row(134, 8, "quit", 2),
     row(160, 5, "day", 1), row(160, 7, "lost", 6), row(205, 9, "lost", 5), row(212, 12, "won", 1),
   ],
   cards: [{ card: 1, runs: 12 }, { card: 2, runs: 21 }, { card: 3, runs: 58 }, { card: 4, runs: 17 }, { card: 5, runs: 44 }, { card: 6, runs: 39 }],

@@ -177,6 +177,8 @@ namespace Games.UI.Screens
             TrialInfo _info;
             Action _ended;
             long _shown = -1;
+            /// <summary>Lúc hỏi lại server lần nữa: lần trước có thể trúng lúc đang chờ việc khác, hay không có trả lời.</summary>
+            float _askAt = float.MaxValue;
 
             public void Set(Text label, TrialInfo info, Action ended)
             {
@@ -187,8 +189,12 @@ namespace Games.UI.Screens
             void Update()
             {
                 long left = _info.SecondsLeft(GameClock.UtcNowMs);
+                if (left == 0 && (_shown > 0 || Time.unscaledTime >= _askAt))
+                {
+                    _askAt = Time.unscaledTime + Spec.AskAgain;
+                    _ended();
+                }
                 if (left == _shown) return;
-                if (left == 0 && _shown > 0) _ended();
                 _shown = left;
                 _label.text = L.F(_info.Done && !_info.Claimable ? "trials.window.time_next" : "trials.window.time_left", ("time", ArenaTab.Clock(left)));
             }
@@ -340,7 +346,8 @@ namespace Games.UI.Screens
         void Fallen(Transform root, float w, TrialInfo i)
         {
             int n = i.Cleared;
-            string kim = Dots(i.Next?.Kim ?? 0);
+            int price = i.Next?.Kim ?? 0;
+            string kim = Dots(price);
             Head(root, w, L.F("trials.window.pay_head", ("n", i.Continues)));
             Tile(root, w, 0, L.T("trials.window.pay_title"), L.F("trials.window.pay_about", ("kim", kim)), null);
             string end = LoseText(n);
@@ -348,7 +355,12 @@ namespace Games.UI.Screens
             Line(root, "Money", L.F("trials.window.money", ("kim", Dots(Hud.State.Money.Kim))), Spec.BodySize, Ink, new Rect(0, Spec.TilesY + 2 * Spec.TileStep, w, Spec.HeadH));
             Line(root, "Later", L.T("trials.window.later"), Spec.SmallSize, Muted, new Rect(0, Spec.TilesY + 2 * Spec.TileStep + Spec.HeadH, w, Spec.HandH));
             Btn(root, L.F("trials.window.pay", ("kim", kim)), true, 0, Spec.ButtonY, Spec.PayW, Spec.ButtonH,
-                () => UiKit.Ask(Host.HudRoot, L.F("trials.window.pay_ask", ("kim", kim), ("n", n + 1)), () => Send(h => h.Continue())));
+                () =>
+                {
+                    string ask = L.F("trials.window.pay_ask", ("kim", kim), ("n", n + 1));
+                    if (i.SecondsLeft(GameClock.UtcNowMs) < Spec.LateSeconds) ask += "\n" + L.T("trials.window.pay_late");
+                    UiKit.Ask(Host.HudRoot, ask, () => Send(h => h.Continue(price)));
+                });
             Btn(root, L.T("trials.window.end"), false, w - Spec.EndW, Spec.ButtonY, Spec.EndW, Spec.ButtonH,
                 () => UiKit.Ask(Host.HudRoot, L.F("trials.window.end_ask", ("about", end)), () => Send(h => h.GiveUp())));
         }

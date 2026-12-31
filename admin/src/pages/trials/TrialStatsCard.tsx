@@ -35,8 +35,8 @@ export function TrialStatsCard({ r }: { r: TrialRules }) {
   const blows = all.guarded + all.partial + all.countered + all.hit
   const columns: TableColumnsType<GateStat> = [
     { title: 'Tầng', dataIndex: 'gate', width: 190, render: (n: number) => `${n}. ${r.gates[n - 1]?.name ?? 'đã bỏ'}` },
-    { title: 'Tới được', dataIndex: 'reached', align: 'right', width: 90, render: cell },
-    { title: 'Qua được', key: 'passed', width: 210, render: (_, g) => share(g.passed, g.reached) },
+    { title: 'Đã đánh', dataIndex: 'fought', align: 'right', width: 90, render: cell },
+    { title: 'Qua được', key: 'passed', width: 210, render: (_, g) => share(g.passed, g.fought) },
     ...(['lost', 'quit', 'dropped', 'day'] as TrialEnd[]).map((e) => ({
       title: TRIAL_ENDS[e],
       key: e,
@@ -60,11 +60,11 @@ export function TrialStatsCard({ r }: { r: TrialRules }) {
       {data && all.runs > 0 && (
         <>
           <Space wrap size={[32, 12]}>
-            {!picked && <Statistic title="Người đã leo" value={data.players} />}
-            <Statistic title="Số lượt" value={all.runs} />
+            {!picked && <Statistic title="Người đã leo" value={data.players} groupSeparator="." />}
+            <Statistic title="Số lượt" value={all.runs} groupSeparator="." />
             <Statistic title="Qua hết tầng" value={percent(all.won, all.runs)} suffix="%" />
             <Statistic title="Trung bình qua" value={num(all.average, 1)} suffix="tầng" />
-            <Statistic title="Kim đánh tiếp" value={all.kim} />
+            <Statistic title="Kim đánh tiếp" value={all.kim} groupSeparator="." />
           </Space>
           <Table<GateStat> rowKey="gate" size="small" columns={columns} dataSource={gateStats(groups, r.gates.length)} pagination={false} scroll={{ x: 'max-content' }} />
           <div style={{ display: 'grid', gap: 16, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))' }}>
@@ -97,7 +97,10 @@ export function TrialStatsCard({ r }: { r: TrialRules }) {
               ]}
             />
           </div>
-          <Hint>Đếm các lượt đã hết, lượt đang leo dở chưa tính. Tầng có tỉ lệ qua thấp hẳn so với tầng trước là chỗ nên hạ.</Hint>
+          <Hint>
+            Đếm các lượt đã hết. Lượt đang leo dở, lượt bỏ dở mà người chơi chưa mở lại Vượt Tháp, và lượt bị quản trị cho leo lại thì không tính. “Qua được” so
+            với số lượt đã đánh tầng đó, ai tự dừng trước khi đánh không bị tính là thua. Tầng có tỉ lệ qua thấp hẳn so với tầng trước là chỗ nên hạ.
+          </Hint>
         </>
       )}
     </Space>

@@ -12,9 +12,11 @@ pub use config::{
     problems, warnings, BlowDef, Card, CardRules, GateDef, Gem, GiftBand, GiftRow, Swap,
     TrialRules, Trick, ANY_IN_ZONE, BRICKS, GATES_MAX, HALF_BOARD, OUT_OF_ZONE,
 };
-pub use day::{active, claim, enter, fought, give_up, leave, resume, start, sync, today, Fought};
+pub use day::{
+    active, claim, cut, enter, fought, give_up, leave, resume, start, sync, today, Fought,
+};
 pub use messages::{TrialError, TrialNotice};
-pub use run::{End, Got, Held, Phase, Run, FULL, LEVEL_MAX, OFFER};
+pub use run::{Cut, End, Got, Held, Phase, Run, FULL, LEVEL_MAX, OFFER};
 
 use crate::battle::{Battle, Fighter};
 use crate::data::{Catalog, MobDef};
@@ -45,7 +47,9 @@ pub fn battle(
     if gate.enraged {
         b.mob.rage = cat.battle.rage_full;
     }
-    b.trial = Some(Box::new(Trial::new(rules, run.gate(), &run.hand)));
+    let mut trial = Trial::new(rules, run.gate(), &run.hand);
+    trial.meet(b.mob.hp, b.mob.max_hp);
+    b.trial = Some(Box::new(trial));
     Ok((b, mob))
 }
 

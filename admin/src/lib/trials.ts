@@ -1,10 +1,10 @@
 // Thập Nhị Ải (khoá `trials`): các hàm thuần của trang. Công thức chép theo server (`core::trials::config`).
 import type { BossPrizePick, TrialEnd } from '../types/index.ts'
-import type { Gem, TrialBlow, TrialGiftBand, TrialGroup, TrialRules, Trick } from '../types/trials.ts'
+import type { Gem, TrialBlow, TrialGate, TrialGiftBand, TrialGroup, TrialRules, Trick } from '../types/trials.ts'
 import { sameValue } from './sameValue.ts'
 
 /** Giới hạn kiểm của server (`core::trials::config`). */
-export const TRIAL_LIMITS = { gates: 12, turns: 20, need: 60, replays: 10, short: 200, percent: 1000, handMax: 3, continues: 100, continueKim: 1_000_000, more: 3, plus: 20 }
+export const TRIAL_LIMITS = { gates: 12, turns: 20, need: 60, replays: 10, short: 200, percent: 1000, handMax: 3, continues: 100, continueKim: 1_000_000, more: 3, plus: 20, level: 300 }
 
 export const GEMS: { value: Gem; label: string }[] = [
   { value: 'sword', label: 'Kiếm' },
@@ -29,9 +29,9 @@ export const TRICKS: { value: Trick; label: string; range?: [number, number]; su
   { value: 'crush', label: 'Đỡ thiếu là trúng trọn đòn' },
   { value: 'opening', label: 'Sơ hở: Phản cần ít hơn', range: [1, 5], suffix: 'viên', fresh: 2 },
   { value: 'volley', label: 'Mưa tên: lượt không ăn viên Đỡ thì mất', range: [1, 50], suffix: '% máu', fresh: 6 },
-  { value: 'decree', label: 'Ăn mỗi viên kiếm thì đòn mạnh thêm', range: [1, 20], suffix: '%', fresh: 8 },
+  { value: 'decree', label: 'Ăn mỗi viên kiếm thì đòn mạnh thêm', range: [1, 20], suffix: '% máu', fresh: 8 },
   { value: 'steal', label: 'Vuốt hổ mỗi lượt một chỗ: phá trúng lấy lại, để sót bị cướp sức đánh', range: [1, 50], suffix: '%', fresh: 10 },
-  { value: 'cannon', label: 'Pháo ngắm vùng: Đỡ bằng viên phá trong', range: [1, 4], suffix: 'cột', fresh: 2 },
+  { value: 'cannon', label: 'Pháo ngắm vùng: Đỡ bằng viên phá trong', range: [1, 3], suffix: 'cột', fresh: 2 },
   { value: 'tide', label: 'Nước dâng, viên dưới nước vô tác dụng, hai thanh bớt 2 viên; mỗi lượt', range: [1, 2], suffix: 'hàng', fresh: 1 },
   { value: 'shift', label: 'Giằng co hai nửa bàn, nửa này tăng thì nửa kia tụt; Phản cần gấp rưỡi, Đỡ cần', range: [1, 60], suffix: 'viên', fresh: 8 },
   { value: 'wall', label: 'Gạch thành trên bàn, vỡ hết là Phản; còn gạch thì giảm sát thương', range: [1, 90], suffix: '%', fresh: 60 },
@@ -68,6 +68,38 @@ export function ownNeeds(blows: Pick<TrialBlow, 'trick'>[]): string[] {
     ...(has('opening') ? ['Sơ hở: Phản bớt theo số của lối chơi'] : []),
   ]
 }
+
+/** Lượt tụ ngắn nhất của chiêu `b` ở tầng `g` (`trials::problems`): nổi giận nhanh hơn một lượt, tụ nhanh dần thì tới số của nó. */
+export function fastestTurns(r: TrialRules, g: TrialGate, b: TrialBlow) {
+  const turns = g.charge_turns ?? r.charge_turns
+  return (b.trick === 'hurry' ? Math.min(turns, b.trick_value) : turns) - (g.fury > 0 ? 1 : 0)
+}
+
+/** Loại viên mà lối chơi không đếm tới (`BlowDef::guard_kind`, `counter_kind`): chọn gì cũng không đổi trận đánh. */
+export function idleGems(trick: Trick): string | null {
+  if (trick === 'shift') return 'Lối chơi này đếm viên theo nửa bàn, không dùng loại viên Đỡ và Phản'
+  if (trick === 'cannon') return 'Lối chơi này đếm viên trong vùng pháo, không dùng loại viên Đỡ'
+  if (trick === 'wall') return 'Lối chơi này đếm gạch, không dùng loại viên Phản'
+  return null
+}
+
+/** Chỗ của tầng mà server sẽ không nhận, để báo ngay trên trang. */
+export function gateProblems(r: TrialRules, g: TrialGate): string[] {
+  const blows = [g.blow, ...g.more]
+  const need = g.counter_need ?? r.counter_need
+  return [
+    ...(g.fury > 0 && (g.charge_turns ?? r.charge_turns) < 2 ? ['Có Nổi giận thì Lượt tụ chiêu cần từ 2'] : []),
+    ...(blows.some((b) => b.swap !== null && b.swap.left >= fastestTurns(r, g, b)) ? ['Đổi loại viên giữa chừng: số lượt còn phải nhỏ hơn số lượt tụ lúc nhanh nhất'] : []),
+    ...(blows.some((b) => b.trick === 'opening' && b.trick_value >= need) ? [`Sơ hở phải bớt ít hơn số viên để Phản (${need})`] : []),
+  ]
+}
+
+/** Hỏa Công ở bậc II quá 100% thì server không nhận. */
+export const fireTooHigh = (c: TrialRules['cards']) => Math.ceil((c.fire_attack * c.level2_percent) / 100) > 100
+
+/** Bậc cấp thứ `i` của bảng quà ngược hay chồng lên bậc trước. */
+export const bandOverlaps = (gifts: Pick<TrialGiftBand, 'from' | 'to'>[], i: number) =>
+  gifts[i].to < gifts[i].from || gifts.slice(0, i).some((b) => b.to >= gifts[i].from)
 
 /** Đổi phần riêng của chiêu: số về mức thường dùng của loại đó. */
 export function setTrick(b: TrialBlow, trick: Trick) {
@@ -134,19 +166,20 @@ export function resetGate(r: TrialRules, def: TrialRules, i: number) {
 export interface GateStat {
   /** Từ 1. */
   gate: number
-  reached: number
+  /** Số lượt đã vào đánh tầng này: không tính lượt dừng hay hết ngày trước khi có kết quả. */
+  fought: number
   passed: number
   stops: Partial<Record<TrialEnd, number>>
 }
 
-/** Mỗi ải: bao nhiêu lượt tới được, qua được, và dừng ở đó vì sao. */
+/** Mỗi ải: bao nhiêu lượt đánh có kết quả, qua được, và lượt leo hết ở đó vì sao. Tự dừng hay hết ngày không phải là thua. */
 export function gateStats(groups: TrialGroup[], gates: number): GateStat[] {
   const count = Math.max(gates, ...groups.map((g) => g.cleared + (g.end === 'won' ? 0 : 1)))
   return Array.from({ length: count }, (_, i) => {
-    const out: GateStat = { gate: i + 1, reached: 0, passed: 0, stops: {} }
+    const out: GateStat = { gate: i + 1, fought: 0, passed: 0, stops: {} }
     for (const g of groups) {
       if (g.cleared > i) out.passed += g.runs
-      if (g.cleared > i || (g.cleared === i && g.end !== 'won')) out.reached += g.runs
+      if (g.cleared > i || (g.cleared === i && (g.end === 'lost' || g.end === 'dropped'))) out.fought += g.runs
       if (g.cleared === i && g.end !== 'won') out.stops[g.end] = (out.stops[g.end] ?? 0) + g.runs
     }
     return out

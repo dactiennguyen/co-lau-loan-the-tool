@@ -1,10 +1,13 @@
 using System.Collections.Generic;
+using Games.Core.Battle.Presentation;
+using Games.Core.Battle.Rules;
 using Games.Core.Common;
 using Games.Core.Lucky;
 using Games.Core.Net;
 using Games.Core.Trials;
 using Games.UI;
 using Games.UI.Screens;
+using Games.UI.Specs;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -12,7 +15,7 @@ using UnityEngine.UI;
 
 namespace Games.Tests
 {
-    /// <summary>Cửa sổ Thập Nhị Ải: nút nào gửi lệnh nào ở từng trạng thái của lượt leo.</summary>
+    /// <summary>Cửa sổ Thập Nhị Ải: nút nào gửi lệnh nào ở từng trạng thái của lượt leo; phần trận ải khác trận thường.</summary>
     public class TrialsWindowTests
     {
         sealed class Handler : ITrialsHandler
@@ -32,7 +35,7 @@ namespace Games.Tests
             public string Pick(int offer, int drop) => Add($"pick {offer} {drop}");
             public string Camp(bool risk) => Add(risk ? "risk" : "rest");
             public string GiveUp() => Add("give up");
-            public string Continue() => Add("continue");
+            public string Continue(int kim) => Add("continue " + kim);
             public string Claim() => Add("claim");
         }
 
@@ -161,6 +164,58 @@ namespace Games.Tests
             Assert.IsEmpty(_sent.Sent, "hỏi lại trước khi trừ Kim");
             Assert.IsNotNull(Find("Kết thúc"));
             Assert.IsNull(Find("Vào tầng 2"));
+        }
+
+        string AskPrice(int secondsLeft)
+        {
+            _dayLeft = secondsLeft;
+            Open(TrialState.Fallen, 1, new TrialCard[0]);
+            Click("Đánh tiếp: 300 Kim");
+            Transform ask = null;
+            foreach (Transform t in _canvas.GetComponentsInChildren<Transform>())
+                if (t.name == "Ask") ask = t;
+            string body = ask.Find("Body").GetComponent<Text>().text;
+            Object.DestroyImmediate(ask.gameObject);
+            return body;
+        }
+
+        [Test]
+        public void Paying_close_to_midnight_warns_that_the_run_is_about_to_end()
+        {
+            StringAssert.DoesNotContain("0:00", AskPrice(901));
+            StringAssert.Contains("0:00", AskPrice(899));
+        }
+
+        [Test]
+        public void A_tower_fight_names_the_floor_and_hides_the_level_of_the_boss()
+        {
+            var me = new CharacterRecord { name = "A", element = (int)Element.Fire, level = 100 };
+            string[] Lines(BattleTarget target)
+            {
+                var host = new GameObject("Vs", typeof(RectTransform));
+                host.transform.SetParent(_canvas.transform, false);
+                new VsDialogView(host.transform, 1068, 500, me, null, target);
+                var lines = new List<string>();
+                foreach (Text t in host.transform.Find("Combat Dialog/Bottom Content").GetComponentsInChildren<Text>()) lines.Add(t.text);
+                Object.DestroyImmediate(host);
+                return lines.ToArray();
+            }
+            BattleTarget Boss(int floor) => new BattleTarget { Name = "Sứ quân", Level = 187, Button = true, Floor = floor };
+            CollectionAssert.Contains(Lines(Boss(4)), "Tầng 4");
+            Assert.IsFalse(System.Array.Exists(Lines(Boss(4)), t => t.Contains("187") || t.StartsWith(BattleVsSpec.Iq)));
+            Assert.IsTrue(System.Array.Exists(Lines(Boss(0)), t => t.Contains("187")), "quái thường vẫn ghi cấp");
+
+            bool Level(bool show)
+            {
+                var host = new GameObject("Panel", typeof(RectTransform));
+                host.transform.SetParent(_canvas.transform, false);
+                new SidePanelView(host.transform, 0, 0, true, new Fighter { Name = "a", Level = 187, Hp = 1, HpMax = 1, ManaMax = 1, IsMob = true }, false, show);
+                bool shown = System.Array.Exists(host.GetComponentsInChildren<Text>(), t => t.enabled && t.text.Contains("187"));
+                Object.DestroyImmediate(host);
+                return shown;
+            }
+            Assert.IsTrue(Level(true));
+            Assert.IsFalse(Level(false));
         }
 
         [Test]
@@ -306,6 +361,28 @@ namespace Games.Tests
             foreach (TrialTrick t in System.Enum.GetValues(typeof(TrialTrick)))
                 Assert.AreEqual(t == TrialTrick.None, Games.UI.Specs.TrialTrickText.Short(t, 3, 0, 2).Length == 0, t.ToString());
             StringAssert.Contains("2", Games.UI.Specs.TrialTrickText.Short(TrialTrick.None, 0, 2, 3), "sắp đổi viên");
+        }
+
+        [Test]
+        public void Every_line_of_the_blow_panel_fits_its_width()
+        {
+            const int most = 88;
+            var lines = new List<string>
+            {
+                BattleTrialSpec.HarmText(9, most), BattleTrialSpec.HarmText(0, most), BattleTrialSpec.Stolen(most), BattleTrialSpec.Clawed(most),
+                BattleTrialSpec.KeepGuard, BattleTrialSpec.Resting(9), BattleTrialSpec.Resting(0), BattleTrialSpec.OpenText(100), TrialTrickText.Short(TrialTrick.None, 0, 2, 3),
+            };
+            foreach (TrialTrick t in System.Enum.GetValues(typeof(TrialTrick))) lines.Add(TrialTrickText.Short(t, most, 0, 2));
+            Open(TrialState.Ready, 0, new TrialCard[0]);
+            Text line = UiKit.Txt(Find("Status").parent, "Line", "", TextStyle.Heading(BattleTrialSpec.SmallSize, Color.white, TextAnchor.MiddleLeft), BattleTrialSpec.Harm);
+            var wide = new List<string>();
+            foreach (string s in lines)
+            {
+                line.text = s;
+                float w = line.preferredWidth / HudStageSpec.Scale;
+                if (w > BattleTrialSpec.Harm.width) wide.Add(s + ": " + w);
+            }
+            Assert.IsEmpty(wide, string.Join("\n", wide));
         }
     }
 }

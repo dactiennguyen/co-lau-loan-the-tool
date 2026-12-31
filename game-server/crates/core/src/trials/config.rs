@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use strum::{EnumIter, IntoEnumIterator};
 
 use crate::boss::{draw_problems, PrizeDraw, PrizePick};
-use crate::data::{Catalog, MobDef};
+use crate::data::{element_ok, long, Catalog, MobDef, NAME_MAX};
 use crate::match3::{piece, SIZE};
 use crate::smith::PLUS_MAX;
 use crate::wallet::Currency;
@@ -218,7 +218,8 @@ impl Trick {
             Trick::None | Trick::Crush => 0..=0,
             Trick::Heal | Trick::Sap | Trick::Rally => 1..=100,
             Trick::Ward | Trick::Backfire | Trick::Wall => 1..=90,
-            Trick::Cannon => 1..=4,
+            // 4 cột thì lần tụ nào cũng ngắm một chỗ (`Trial::start_charge`).
+            Trick::Cannon => 1..=3,
             Trick::Tide => 1..=2,
             Trick::Hurry => 1..=TURNS_MAX as u32,
             Trick::Ebb | Trick::Opening => 1..=5,
@@ -513,22 +514,22 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
         bad(format!("cần 1–{GATES_MAX} tầng"));
     }
     if r.min_level == 0 || r.min_level > cat.max_level() {
-        bad(format!("min_level cần 1–{}", cat.max_level()));
+        bad(format!("Từ cấp cần 1–{}", cat.max_level()));
     }
     if r.replays > REPLAYS_MAX {
-        bad(format!("replays tối đa {REPLAYS_MAX}"));
+        bad(format!("Số lần đánh lại khi rớt mạng tối đa {REPLAYS_MAX}"));
     }
     for (what, v) in [
-        ("charge_turns", r.charge_turns),
-        ("rest_turns", r.rest_turns),
+        ("Số lượt tụ chiêu", r.charge_turns),
+        ("Số lượt nghỉ", r.rest_turns),
     ] {
         if v == 0 || v > TURNS_MAX {
             bad(format!("{what} cần 1–{TURNS_MAX}"));
         }
     }
     for (what, v) in [
-        ("guard_need", r.guard_need),
-        ("counter_need", r.counter_need),
+        ("Số viên để Đỡ đủ", r.guard_need),
+        ("Số viên để Phản", r.counter_need),
     ] {
         if v == 0 || v > NEED_MAX {
             bad(format!("{what} cần 1–{NEED_MAX}"));
@@ -536,36 +537,44 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
     }
     let c = &r.cards;
     for (what, v, max) in [
-        ("open_percent", r.open_percent, SHORT_PERCENT_MAX),
-        ("risk_percent", r.risk_percent, SHORT_PERCENT_MAX),
-        ("camp_heal", r.camp_heal, 100),
-        ("cards.fire_attack", c.fire_attack, 100),
-        ("cards.last_stand_below", c.last_stand_below, 100),
-        ("cards.chain", c.chain, PERCENT_MAX),
-        ("cards.nourish", c.nourish, PERCENT_MAX),
-        ("cards.last_stand", c.last_stand, PERCENT_MAX),
-        ("cards.vigor", c.vigor, PERCENT_MAX),
-        ("cards.breaker", c.breaker, PERCENT_MAX),
-        ("cards.level2_percent", c.level2_percent, PERCENT_MAX),
-        ("cards.damage_cap", c.damage_cap, PERCENT_MAX),
+        (
+            "Sát thương thêm lúc sứ quân choáng",
+            r.open_percent,
+            SHORT_PERCENT_MAX,
+        ),
+        ("Liều: sứ quân mạnh thêm", r.risk_percent, SHORT_PERCENT_MAX),
+        ("Nghỉ quân: hồi máu", r.camp_heal, 100),
+        ("Hỏa Công", c.fire_attack, 100),
+        ("Tử Chiến: khi máu dưới", c.last_stand_below, 100),
+        ("Liên Hoàn", c.chain, PERCENT_MAX),
+        ("Dưỡng Quân", c.nourish, PERCENT_MAX),
+        ("Tử Chiến: sát thương thêm", c.last_stand, PERCENT_MAX),
+        ("Khí Thịnh", c.vigor, PERCENT_MAX),
+        ("Phá Trận", c.breaker, PERCENT_MAX),
+        ("Bậc II so với bậc I", c.level2_percent, PERCENT_MAX),
+        (
+            "Trần sát thương thêm của các thẻ",
+            c.damage_cap,
+            PERCENT_MAX,
+        ),
     ] {
         if v > max {
             bad(format!("{what} tối đa {max}"));
         }
     }
     if c.value(Card::FireAttack, 2) > 100 {
-        bad("cards.fire_attack ở bậc 2 quá 100%".into());
+        bad("Hỏa Công nhân với Bậc II không được quá 100%".into());
     }
     // Luôn còn đủ thẻ chưa lên bậc 2 để đưa ra.
     let most = Card::all().count() - super::OFFER;
     if r.hand_max == 0 || r.hand_max as usize > most {
-        bad(format!("hand_max cần 1–{most}"));
+        bad(format!("Số thẻ mang tối đa cần 1–{most}"));
     }
     // Qua ải cuối là xong, không còn ải kế để Nghỉ quân hay Liều.
     let camp_ok = |&c: &u8| c > 0 && (c as usize) < r.gates.len();
     if !r.camps.iter().all(camp_ok) || r.camps.windows(2).any(|w| w[0] >= w[1]) {
         bad(format!(
-            "camps cần 1–{}, tăng dần",
+            "Chọn Nghỉ quân hay Liều sau tầng: cần tầng 1–{}, tăng dần",
             r.gates.len().saturating_sub(1)
         ));
     }
@@ -581,47 +590,62 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
             ));
         }
         if g.level == 0 || g.level > cat.max_level() {
-            bad(format!("tầng {at}: level cần 1–{}", cat.max_level()));
+            bad(format!("tầng {at}: Cấp sứ quân cần 1–{}", cat.max_level()));
         }
         if g.plus > PLUS_MAX {
-            bad(format!("tầng {at}: plus tối đa {PLUS_MAX}"));
+            bad(format!("tầng {at}: Đồ vừa sức tối đa +{PLUS_MAX}"));
         }
         if g.more.len() > MORE_MAX {
-            bad(format!("tầng {at}: more tối đa {MORE_MAX} chiêu"));
+            bad(format!("tầng {at}: tối đa {MORE_MAX} chiêu thêm"));
         }
         if g.continues > CONTINUES_MAX {
-            bad(format!("tầng {at}: continues tối đa {CONTINUES_MAX}"));
+            bad(format!(
+                "tầng {at}: số lần đánh tiếp tối đa {CONTINUES_MAX}"
+            ));
         }
         if g.continue_kim == 0 || g.continue_kim > CONTINUE_KIM_MAX {
-            bad(format!("tầng {at}: continue_kim cần 1–{CONTINUE_KIM_MAX}"));
+            bad(format!(
+                "tầng {at}: Kim mỗi lần đánh tiếp cần 1–{CONTINUE_KIM_MAX}"
+            ));
         }
         if g.hp == 0 || g.attack == 0 {
-            bad(format!("tầng {at}: hp, attack cần từ 1"));
+            bad(format!("tầng {at}: Máu, Tấn công cần từ 1"));
         }
         for (what, v, max) in [
-            ("charge_turns", g.charge_turns, TURNS_MAX),
-            ("rest_turns", g.rest_turns, TURNS_MAX),
-            ("guard_need", g.guard_need, NEED_MAX),
-            ("counter_need", g.counter_need, NEED_MAX),
+            ("Lượt tụ chiêu", g.charge_turns, TURNS_MAX),
+            ("Lượt nghỉ", g.rest_turns, TURNS_MAX),
+            ("Viên để Đỡ", g.guard_need, NEED_MAX),
+            ("Viên để Phản", g.counter_need, NEED_MAX),
         ] {
             if v.is_some_and(|v| v == 0 || v > max) {
                 bad(format!("tầng {at}: {what} cần 1–{max}"));
             }
         }
         let pace = r.pace(g);
-        if g.fury > 90 || g.fury > 0 && pace.charge_turns < 2 {
-            bad(format!("tầng {at}: fury cần 0–90 và charge_turns từ 2"));
+        if !element_ok(cat, g.element) {
+            bad(format!("tầng {at}: hệ {} không có", g.element));
+        }
+        if g.fury > 90 {
+            bad(format!("tầng {at}: Nổi giận cần 0–90% máu"));
+        } else if g.fury > 0 && pace.charge_turns < 2 {
+            bad(format!("tầng {at}: có Nổi giận thì Lượt tụ chiêu cần từ 2"));
         }
         for b in std::iter::once(&g.blow).chain(&g.more) {
-            // Nổi giận thì tụ nhanh hơn một lượt, vẫn phải kịp đổi viên.
-            let turns = pace.charge_turns.saturating_sub((g.fury > 0) as u8);
+            // Nổi giận thì tụ nhanh hơn một lượt, `Hurry` thì nhanh dần tới số của nó: vẫn phải kịp đổi viên.
+            let fastest = match b.trick {
+                Trick::Hurry => pace
+                    .charge_turns
+                    .min(b.trick_value.min(TURNS_MAX as u32) as u8),
+                _ => pace.charge_turns,
+            };
+            let turns = fastest.saturating_sub((g.fury > 0) as u8);
             if b.swap.is_some_and(|s| s.left == 0 || s.left >= turns) {
                 bad(format!(
-                    "tầng {at}: swap.left cần nhỏ hơn số lượt tụ ({turns})"
+                    "tầng {at}: đổi loại viên khi còn mấy lượt phải nhỏ hơn số lượt tụ lúc nhanh nhất ({turns})"
                 ));
             }
             if b.percent == 0 || b.percent > 100 {
-                bad(format!("tầng {at}: percent của chiêu cần 1–100"));
+                bad(format!("tầng {at}: % máu mất của chiêu cần 1–100"));
             }
             if cat.skill(b.skill).is_none() {
                 bad(format!("tầng {at}: không có kỹ năng {}", b.skill));
@@ -632,12 +656,15 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
             let range = b.trick.range();
             if !range.contains(&b.trick_value) {
                 bad(format!(
-                    "tầng {at}: trick_value cần {}–{}",
+                    "tầng {at}: số của lối chơi cần {}–{}",
                     range.start(),
                     range.end()
                 ));
             } else if b.trick == Trick::Opening && b.trick_value >= pace.counter_need as u32 {
-                bad(format!("tầng {at}: trick_value cần nhỏ hơn counter_need"));
+                bad(format!(
+                    "tầng {at}: Sơ hở phải bớt ít hơn số viên để Phản ({})",
+                    pace.counter_need
+                ));
             }
         }
     }
@@ -662,6 +689,13 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
                 bad(format!("{at}, tầng {}: chỉ phát vật phẩm", g.gate));
             }
             draws.push((format!("trials: {at}, tầng {}", g.gate), g.draw()));
+        }
+    }
+    for (i, g) in r.gates.iter().enumerate() {
+        let at = format!("trials: tầng {}", i + 1);
+        long(out, &at, "tên sứ quân", &g.name, NAME_MAX);
+        for b in std::iter::once(&g.blow).chain(&g.more) {
+            long(out, &at, "tên chiêu", &b.name, NAME_MAX);
         }
     }
     for (at, d) in draws {

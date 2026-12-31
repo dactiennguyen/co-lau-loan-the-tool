@@ -36,7 +36,7 @@ namespace Games.UI.Screens
 
         internal Text NameText => _name;
 
-        public SidePanelView(Transform parent, int x, int y, bool right, Fighter f, bool portrait = false)
+        public SidePanelView(Transform parent, int x, int y, bool right, Fighter f, bool portrait = false, bool showLevel = true)
         {
             Right = right;
             _portrait = portrait;
@@ -66,7 +66,8 @@ namespace Games.UI.Screens
             Image badge = UiKit.Img(_root, "Badge", UiArt.Battle, BattleViewSpec.Side.Badge, badgeX - SideLayout.BadgeW / 2f, SideLayout.LineY - SideLayout.BadgeH / 2f, SideLayout.BadgeW, SideLayout.BadgeH);
             _level = UiKit.Txt(_root, "Level", f.Level.ToString(), TextStyle.Heading(BattleViewSpec.Side.LevelFont, Color.white, TextAnchor.MiddleCenter).WithFont(UiArt.Title).Outlined(HudFontSpec.Outline),
                 badgeX - SideLayout.BadgeW / 2f, SideLayout.LineY - SideLayout.BadgeH / 2f, SideLayout.BadgeW, SideLayout.BadgeH);
-            string name = badge.sprite != null || f.Level < 1 ? f.Name : BattleViewSpec.Side.LevelPrefix + f.Level + " " + f.Name;
+            badge.enabled = _level.enabled = showLevel;
+            string name = badge.sprite != null || f.Level < 1 || !showLevel ? f.Name : BattleViewSpec.Side.LevelPrefix + f.Level + " " + f.Name;
             int cell = SideNameLayout.ElementIcon(f.Element);
             Sprite elementSprite = cell >= 0 && cell < HudCommonSpec.ElementCells && HudArt.Current != null
                 ? HudArt.Current.Cell(HudCommonSpec.Elements, HudCommonSpec.ElementCells, cell) : null;

@@ -482,9 +482,19 @@ fn synced(cat: &Catalog, p: &mut Player, now: u64) -> Vec<crate::action::Notice>
     out.notices.iter().cloned().collect()
 }
 
+/// Người chơi rời trận đang đánh lúc sứ quân còn `mob_hp` máu.
+fn lose_connection(p: &mut Player, mob_hp: u32) {
+    let started = p.welfare.trial.as_ref().unwrap().started;
+    let left = Cut {
+        mob_hp,
+        revived: true,
+    };
+    cut(p, started, left);
+}
+
 /// Đánh xong ải kế.
 fn fight(cat: &Catalog, p: &mut Player, win: bool, now: u64) -> bool {
-    let started = enter(p).unwrap().started;
+    let started = enter(p, now).unwrap().started;
     let f = Fought {
         started,
         won: win,
@@ -560,7 +570,7 @@ fn the_gifts_of_a_stopped_run_are_claimed_once_on_the_same_day() {
         assert!(fight(&cat, &mut p, true, NOW));
         refused(claimed(&cat, &mut p, NOW), TrialError::NoGifts);
     }
-    give_up(&mut p).unwrap();
+    give_up(&cat, &mut p).unwrap();
     let run = p.welfare.trial.clone().unwrap();
     assert_eq!((run.end, run.cleared), (Some(End::Quit), 5));
     assert_eq!(run.count.guarded, 5);
@@ -589,7 +599,7 @@ fn the_gifts_of_a_stopped_run_are_claimed_once_on_the_same_day() {
     assert_eq!(bag, items(1..=5));
     refused(claimed(&cat, &mut p, NOW), TrialError::NoGifts);
     refused(start(&mut p, NOW + 1), TrialError::DoneToday);
-    refused(enter(&mut p).map(|_| ()), TrialError::NoRun);
+    refused(enter(&mut p, NOW).map(|_| ()), TrialError::NoRun);
     // Mai leo tiếp được.
     synced(&cat, &mut p, NOW + DAY);
     start(&mut p, NOW + DAY).unwrap();
@@ -611,7 +621,7 @@ fn passing_every_gate_pays_them_all() {
         }
         assert_eq!(p.welfare.trial.as_ref().unwrap().end, Some(End::Won));
         assert_eq!(gifts(&p), items(1..=top));
-        refused(enter(&mut p).map(|_| ()), TrialError::NoRun);
+        refused(enter(&mut p, NOW).map(|_| ()), TrialError::NoRun);
     }
 }
 
@@ -1083,6 +1093,32 @@ fn bad_tricks_and_levels_are_reported() {
     assert_eq!(bad(|r| r.gates[1].blow.trick_value = 0), 1);
     assert_eq!(bad(|r| r.gates[1].charge_turns = Some(0)), 1);
     assert_eq!(bad(|r| r.gates[1].rest_turns = Some(21)), 1);
+    assert_eq!(bad(|r| r.gates[1].element = 99), 1);
+    assert_eq!(bad(|r| r.gates[1].name = "x".repeat(101)), 1);
+    assert_eq!(bad(|r| r.gates[1].blow.name = "x".repeat(101)), 1);
+    // Tụ nhanh dần tới 2 lượt thì đổi viên khi còn 2 lượt không bao giờ tới.
+    let quick = |r: &mut TrialRules| {
+        let b = &mut r.gates[1].blow;
+        (b.trick, b.trick_value) = (Trick::Hurry, 2);
+        b.swap = Some(Swap {
+            left: 1,
+            guard: b.counter,
+            counter: b.guard,
+        });
+    };
+    assert_eq!(bad(quick), 0);
+    assert_eq!(
+        bad(|r| {
+            r.gates[1].blow.trick = Trick::Hurry;
+            r.gates[1].blow.trick_value = 2;
+            r.gates[1].blow.swap = Some(Swap {
+                left: 2,
+                guard: Gem::Sword,
+                counter: Gem::Heart,
+            });
+        }),
+        1
+    );
     assert_eq!(bad(|r| r.gates[1].guard_need = Some(61)), 1);
     // Kiểm theo số riêng của ải, không theo số chung: sơ hở 2 viên, nổi giận cần 2 lượt.
     assert_eq!(bad(|r| r.gates[0].counter_need = Some(2)), 1);
@@ -1109,7 +1145,7 @@ fn losing_offers_to_continue_against_the_same_mob_hp_then_costs_the_last_gift() 
         fight(&cat, &mut p, true, NOW);
     }
     cat.trials.gates[4].continue_kim = 10;
-    refused(resume(&cat, &mut p), TrialError::WrongStep);
+    refused(resume(&cat, &mut p, 10, NOW), TrialError::WrongStep);
     for left in [2, 1] {
         assert!(fight(&cat, &mut p, false, NOW));
         let run = p.welfare.trial.as_ref().unwrap();
@@ -1117,8 +1153,8 @@ fn losing_offers_to_continue_against_the_same_mob_hp_then_costs_the_last_gift() 
             (run.phase, run.continues_left(&cat.trials)),
             (Phase::Fallen, left)
         );
-        refused(enter(&mut p).map(|_| ()), TrialError::WrongStep);
-        resume(&cat, &mut p).unwrap();
+        refused(enter(&mut p, NOW).map(|_| ()), TrialError::WrongStep);
+        resume(&cat, &mut p, 10, NOW).unwrap();
         let run = p.welfare.trial.as_ref().unwrap();
         let b = start_battle(&cat, run);
         assert_eq!((b.player.hp, b.mob.hp), (b.player.max_hp, 70));
@@ -1139,7 +1175,7 @@ fn passing_a_gate_brings_a_fresh_mob_and_fresh_continues() {
     p.character.kim = 1000;
     start(&mut p, NOW).unwrap();
     fight(&cat, &mut p, false, NOW);
-    resume(&cat, &mut p).unwrap();
+    resume(&cat, &mut p, 10, NOW).unwrap();
     fight(&cat, &mut p, true, NOW);
     let run = p.welfare.trial.as_ref().unwrap();
     assert_eq!((run.mob_hp, run.continues), (None, 0));
@@ -1156,14 +1192,15 @@ fn without_the_kim_nothing_changes_and_giving_up_there_counts_as_a_loss() {
     }
     fight(&cat, &mut p, false, NOW);
     let mut poor = p.clone();
+    let price = cat.trials.gates[3].continue_kim;
     assert_eq!(
-        resume(&cat, &mut poor),
+        resume(&cat, &mut poor, price, NOW),
         Err(crate::action::CommonError::NoMoney {
             currency: crate::wallet::Currency::Kim
         }
         .into())
     );
-    give_up(&mut p).unwrap();
+    give_up(&cat, &mut p).unwrap();
     assert_eq!(p.welfare.trial.as_ref().unwrap().end, Some(End::Lost));
     assert_eq!(gifts(&p), items(1..=2));
 }
@@ -1216,7 +1253,7 @@ fn an_unfinished_run_is_settled_on_the_next_day() {
     let mut p = climber(60);
     start(&mut p, NOW).unwrap();
     fight(&cat, &mut p, true, NOW);
-    let started = enter(&mut p).unwrap().started;
+    let started = enter(&mut p, NOW).unwrap().started;
     let f = Fought {
         started,
         won: true,
@@ -1236,32 +1273,118 @@ fn a_dropped_fight_is_replayed_once_and_the_second_one_counts_as_a_loss() {
     let cat = world();
     let mut p = climber(60);
     start(&mut p, NOW).unwrap();
-    enter(&mut p).unwrap();
+    enter(&mut p, NOW).unwrap();
     // Trận còn đang chạy trên kết nối này: để yên.
     let mut out = Outcome::default();
     sync(&cat, &mut p, NOW, true, &mut out);
     assert!(p.welfare.trial.as_ref().unwrap().fighting);
 
+    lose_connection(&mut p, 40);
     assert_eq!(
         synced(&cat, &mut p, NOW),
         [crate::action::Notice::from(TrialNotice::Replay { left: 0 })]
     );
     let run = p.welfare.trial.as_ref().unwrap();
     assert_eq!((run.fighting, run.hp, run.over()), (false, FULL, false));
+    // Đánh lại từ đầu thì sứ quân cũng đầy máu; cánh đã hồi sinh rồi thì thôi.
+    assert_eq!((run.mob_hp, run.revived), (None, true));
     assert!(synced(&cat, &mut p, NOW).is_empty(), "chỉ báo một lần");
-    enter(&mut p).unwrap();
+    enter(&mut p, NOW).unwrap();
+    lose_connection(&mut p, 40);
     assert_eq!(
         synced(&cat, &mut p, NOW),
         [crate::action::Notice::from(TrialNotice::Dropped)]
     );
-    assert_eq!(p.welfare.trial.as_ref().unwrap().phase, Phase::Fallen);
+    let run = p.welfare.trial.as_ref().unwrap();
+    assert_eq!((run.phase, run.mob_hp), (Phase::Fallen, Some(40)));
     // Không cho đánh tiếp thì hết lượt.
     let mut cat = cat;
     cat.trials.gates[0].continues = 0;
     let run = p.welfare.trial.as_mut().unwrap();
     (run.phase, run.fighting) = (Phase::Ready, true);
+    lose_connection(&mut p, 40);
     synced(&cat, &mut p, NOW);
     assert_eq!(p.welfare.trial.as_ref().unwrap().end, Some(End::Dropped));
+}
+
+/// Server tắt giữa trận: không tốn lần đánh lại, lần đánh tiếp vừa trả Kim vẫn còn, dừng thì đủ quà.
+#[test]
+fn a_fight_lost_by_the_server_costs_the_player_nothing() {
+    let mut cat = world();
+    sure_gifts(&mut cat);
+    let mut p = climber(120);
+    p.character.kim = 10;
+    start(&mut p, NOW).unwrap();
+    for _ in 0..2 {
+        fight(&cat, &mut p, true, NOW);
+    }
+    fight(&cat, &mut p, false, NOW);
+    p.welfare.trial.as_mut().unwrap().replays = 1;
+    resume(&cat, &mut p, 10, NOW).unwrap();
+    enter(&mut p, NOW).unwrap();
+    assert_eq!(
+        synced(&cat, &mut p, NOW),
+        [crate::action::Notice::from(TrialNotice::Replay { left: 0 })]
+    );
+    let run = p.welfare.trial.as_ref().unwrap();
+    assert_eq!((run.phase, run.hp), (Phase::Ready, FULL));
+    assert_eq!((run.replays, run.mob_hp), (1, Some(70)));
+    give_up(&cat, &mut p).unwrap();
+    assert_eq!(gifts(&p), items(1..=2));
+}
+
+#[test]
+fn only_the_agreed_price_is_paid_and_only_on_the_same_day() {
+    let mut cat = world();
+    let mut p = climber(120);
+    p.character.kim = 1000;
+    start(&mut p, NOW).unwrap();
+    fight(&cat, &mut p, false, NOW);
+    cat.trials.gates[0].continue_kim = 500;
+    refused(resume(&cat, &mut p, 10, NOW), TrialError::PriceChanged);
+    refused(resume(&cat, &mut p, 500, NOW + DAY), TrialError::NoRun);
+    assert_eq!(p.character.kim, 1000);
+    resume(&cat, &mut p, 500, NOW).unwrap();
+    refused(enter(&mut p, NOW + DAY).map(|_| ()), TrialError::NoRun);
+}
+
+/// Quản trị tắt chế độ hay nâng cấp vào lúc đang chờ đánh tiếp: không còn cách đánh nên dừng không phải là thua.
+#[test]
+fn stopping_a_closed_mode_keeps_every_gift() {
+    let mut cat = world();
+    sure_gifts(&mut cat);
+    let mut p = climber(120);
+    start(&mut p, NOW).unwrap();
+    for _ in 0..3 {
+        fight(&cat, &mut p, true, NOW);
+    }
+    fight(&cat, &mut p, false, NOW);
+    let min_level = cat.trials.min_level;
+    for (on, level) in [(false, min_level), (true, 121)] {
+        (cat.trials.enabled, cat.trials.min_level) = (on, level);
+        let mut p = p.clone();
+        give_up(&cat, &mut p).unwrap();
+        assert_eq!(p.welfare.trial.as_ref().unwrap().end, Some(End::Quit));
+        assert_eq!(gifts(&p), items(1..=3));
+    }
+    (cat.trials.enabled, cat.trials.min_level) = (true, min_level);
+    give_up(&cat, &mut p).unwrap();
+    assert_eq!(gifts(&p), items(1..=2));
+}
+
+/// Đánh tiếp với sứ quân đã dưới mốc nổi giận: lần tụ đầu đã nhanh hơn một lượt.
+#[test]
+fn a_mob_met_below_its_fury_mark_is_angry_from_the_first_charge() {
+    let cat = world();
+    let gate = cat.trials.gates.iter().position(|g| g.fury > 0).unwrap();
+    let turns = cat.trials.pace(&cat.trials.gates[gate]).charge_turns;
+    let left = |hp: u32| {
+        let mut t = Trial::new(&cat.trials, gate, &[]);
+        t.meet(hp, 100);
+        (t.fury, t.charge.unwrap().left)
+    };
+    assert_eq!(left(100), (false, turns));
+    assert_eq!(left(1), (true, turns - 1));
 }
 
 #[test]
@@ -1276,13 +1399,14 @@ fn stopping_after_a_dropped_fight_counts_as_a_loss_until_it_is_fought_again() {
             run.won(&cat.trials, 1, 1, false, &mut rng);
             run.pick(&cat.trials, None, None).unwrap();
         }
-        enter(&mut p).unwrap();
+        enter(&mut p, NOW).unwrap();
+        lose_connection(&mut p, 40);
         synced(&cat, &mut p, NOW);
         if replayed {
             let run = p.welfare.trial.as_mut().unwrap();
             run.won(&cat.trials, 1, 1, false, &mut rng);
         }
-        give_up(&mut p).unwrap();
+        give_up(&cat, &mut p).unwrap();
         let run = p.welfare.trial.unwrap();
         (run.end, run.gifts.len())
     };
@@ -1330,12 +1454,12 @@ fn a_reset_run_ignores_the_old_fight() {
     let cat = world();
     let mut p = climber(200);
     start(&mut p, NOW).unwrap();
-    give_up(&mut p).unwrap();
+    give_up(&cat, &mut p).unwrap();
 
     // Quản trị đặt lại giữa trận: trận cũ không tính cho lượt mới.
     p.welfare.trial = None;
     start(&mut p, NOW + 5).unwrap();
-    enter(&mut p).unwrap();
+    enter(&mut p, NOW).unwrap();
     let old = Fought {
         started: NOW,
         won: true,
@@ -1378,8 +1502,8 @@ fn bad_gifts_are_reported() {
     assert!(bad(|r| r.gifts[0].rows[0].picks[0].item = 40).contains("chỉ phát vật phẩm"));
     assert!(bad(|r| r.gifts[0].rows[0].picks.clear()).contains("cần từ 1 tới"));
     assert!(bad(|r| r.gifts[0].rows[0].picks[0].min = 0).contains("số lượng cần"));
-    assert!(bad(|r| r.gates[0].continue_kim = 0).contains("continue_kim"));
-    assert!(bad(|r| r.gates[0].continues = 200).contains("continues"));
+    assert!(bad(|r| r.gates[0].continue_kim = 0).contains("Kim mỗi lần"));
+    assert!(bad(|r| r.gates[0].continues = 200).contains("số lần đánh tiếp"));
     let mut r = world().trials;
     assert!(warnings(&r, 300).is_empty());
     r.gifts[1].rows.remove(3);

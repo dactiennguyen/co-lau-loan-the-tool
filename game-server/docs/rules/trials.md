@@ -27,14 +27,18 @@ trận, `balance` đo cân bằng), `crates/server/src/handlers/trials.rs`, `pac
 
 Ví dụ: qua ải 6 rồi dừng thì được quà ải 1–6; leo tiếp, thua ải 7 và không trả Kim thì được quà ải 1–5. Quà ải 1 không bao giờ mất.
 
-Câu hỏi đánh tiếp giữ tới 0:00, thoát game vào lại vẫn còn. Đánh tiếp thì chiêu, viên đã ăn, nộ và bàn cờ bắt đầu lại, chỉ máu sứ quân là giữ. Giá
-tính lúc bấm. Kim trả ở đây **không** tính vào Mốc tiêu (như phí đổi tên).
+Câu hỏi đánh tiếp giữ tới 0:00, thoát game vào lại vẫn còn. Đánh tiếp thì chiêu, viên đã ăn, nộ và bàn cờ bắt đầu lại, chỉ máu sứ quân là giữ. Lệnh
+mang theo giá người chơi vừa đồng ý: quản trị viên vừa đổi giá thì server không trừ Kim, báo và gửi giá mới. Dưới 15 phút tới 0:00 thì câu hỏi nhắc thêm là qua 0:00 hết lượt. Kim trả ở đây **không** tính vào Mốc tiêu (như phí đổi tên).
 
-**Rớt mạng giữa trận** (cả tắt app, server khởi động lại): vào ải thì `Run::fighting` bật và lưu ngay; đọc lại mà còn bật là trận đã mất. Còn lần
-đánh lại (`replays`, 1 lần cho cả lượt) thì đánh lại ải đó với máu lúc vào ải, hết lần thì tính là thua ở ải đó. Chưa đánh lại mà bấm Dừng thì cũng là thua (`Run::broken_off`, cửa sổ hỏi trước). Không có giới hạn
-này thì ai sắp thua cũng tắt mạng để đánh lại. Trận không được cất để đánh tiếp.
+**Rớt mạng giữa trận** (cả tắt app): vào ải thì `Run::fighting` bật và lưu ngay. Người chơi rời trận thì server ghi `Run::cut` (máu sứ quân lúc đó, cánh đã hồi sinh
+chưa). Còn lần đánh lại (`replays`, 1 lần cho cả lượt) thì đánh lại ải đó với máu lúc vào ải; hết lần thì tính là thua ở ải đó, trả Kim đánh tiếp thì sứ quân vẫn giữ
+máu còn lại. Chưa đánh lại mà bấm Dừng thì cũng là thua (`Run::broken_off`, cửa sổ hỏi trước). Không có giới hạn này thì ai sắp thua cũng tắt mạng để đánh lại. Trận
+không được cất để đánh tiếp.
 
-**Tắt chế độ** (`enabled = false`, mặc định của world.toml; bật ở trang quản trị): NPC báo chưa mở, không vào ải được; lượt đang dở vẫn giữ tới hết ngày, quà của lượt đã hết vẫn nhận được.
+**Server tắt hay sập giữa trận:** `fighting` bật mà không có `cut` là lỗi của server: trận coi như chưa đánh, không mất lần đánh lại, không tính thua.
+
+**Tắt chế độ** (`enabled = false`, mặc định của world.toml; bật ở trang quản trị) hay nâng `min_level` quá cấp người đang leo: không vào ải được. Lượt đang dở vẫn giữ tới
+hết ngày; bấm Dừng lúc này thì nhận đủ quà mọi ải đã qua, kể cả khi vừa thua, vì người chơi không còn cách leo tiếp. Quà của lượt đã hết vẫn nhận được.
 
 **Không chọn được tầng.** Lệnh vào tầng không mang số tầng: server luôn mở ải kế của lượt. Trên tháp chỉ có nút "?" ở mỗi tầng (quà, chiêu, mẹo đánh) và nút
 "Hướng dẫn" (luật cả chế độ, số lấy từ TrialInfo), cả hai chỉ để đọc. Tầng đặt `continues` = 0 thì gói gửi giá đánh tiếp 0, bảng "?" ghi là không đánh tiếp được.
@@ -54,7 +58,7 @@ Sứ quân tụ chiêu ngay lượt đầu, trong 4 lượt; ra chiêu hay bị 
 - Lượt chỉ trừ khi chuyển sang quái, nên lượt thêm không tốn. Người chơi hết giờ cũng trừ một lượt.
 - Đòn trừ % máu tối đa (`blow.percent`), không hụt, không cản, không theo Phòng thủ. Đánh thường theo công thức quái thường.
 - Mỗi chiêu có thể kèm một luật riêng (`trick`, xem [dưới](#luật-riêng-của-chiêu)). `more`: sứ quân có thêm chiêu, dùng lần lượt. `fury`: máu dưới % này thì
-  sứ quân nổi giận tới hết trận, mỗi lần tụ nhanh hơn 1 lượt.
+  sứ quân nổi giận tới hết trận, mỗi lần tụ nhanh hơn 1 lượt. Vào trận mà máu đã dưới mức đó (đánh tiếp) thì nhanh ngay từ lần tụ đầu.
 - `blow.swap`: khi còn `left` lượt thì đổi loại viên của cả hai thanh; số viên đã ăn giữ nguyên.
 - Nước vừa Phản xong chưa được cộng sát thương.
 
@@ -72,7 +76,7 @@ Loại viên của thanh trong gói là số thứ tự viên (0–6); số khá
 | `rally` | mỗi lượt đã tụ, đánh thường mạnh thêm n% | 5 |
 | `sap` | trúng đòn mất n% nội lực, theo phần chưa Đỡ | 6 |
 | `steal` | lúc tụ, mỗi lượt vuốt hổ chụp 2 × 2 ô ở một chỗ khác (7 chỗ giữa bàn, xoay vòng): phá viên ở đó thì lấy lại n% sức đánh (mỗi lượt một lần), để sót cả lượt thì mất thêm n%, đánh thường của sứ quân thêm bấy nhiêu; cộng dồn tới 60%, giữ tới hết trận, Phản không lấy lại được | 7 |
-| `cannon` | vùng n cột, chỗ khác nhau mỗi lần tụ; thanh Đỡ đếm **mọi** viên vỡ trong vùng | 8, 12 |
+| `cannon` | vùng n cột (1–3), chỗ khác nhau mỗi lần tụ; thanh Đỡ đếm **mọi** viên vỡ trong vùng | 8, 12 |
 | `tide` | ngập n hàng dưới cùng ngay lượt đầu, mỗi lượt thêm n hàng (tối đa 5); viên người chơi phá dưới nước không có tác dụng gì: không vào thanh nào, không gây sát thương, không hồi máu, nội lực (hàng 4 viên vẫn được thêm lượt); bàn hẹp dần nên hai thanh cần ít hơn số chung 2 viên | 9, 12 |
 | `shift` | bàn chia đôi theo cột: **mọi** viên vỡ ở nửa này thêm cho Đỡ và bớt của Phản, ở nửa kia thì ngược lại (không xuống dưới 0), mỗi lượt hai nửa đổi chỗ; Đỡ cần n viên, Phản cần gấp rưỡi (thay cho số chung); lần tụ sau bắt đầu ở nửa kia | 10 |
 | `wall` | giảm n% sát thương lúc tụ; 4 viên gạch nằm trên ô bàn, người chơi phá viên ở ô nào thì gạch ô đó vỡ, vỡ hết là Phản; gạch đã vỡ giữ cho lần tụ sau, Phản xong thì dựng bức thành kế (4 kiểu, xoay vòng, bức khó nhất ở cuối); gạch đếm nguyên viên, thẻ Phá Trận bậc I, II làm mỗi bức thiếu sẵn 1, 2 viên | 11 |
@@ -99,8 +103,8 @@ Mang tối đa 3 thẻ. Lấy lại thẻ đang có thì lên bậc II (gấp r�
 Cố định theo từng ải, không theo cấp người leo [chủ game chọn 31/12]: muốn ải khó hơn thì tăng `hp`, `attack` của ải đó. `level` là cấp của sứ quân, vào
 công thức chênh cấp của đòn đánh thường như mọi quái. Liều nhân thêm vào máu và tấn công.
 
-`level` và `plus` cũng là mốc để cân chỉ số (người chơi cấp đó, đồ cộng đó thì vừa sức): không chặn ai, không gửi cho client nên người chơi không thấy
-[chủ game chốt 31/12]; `plus` không vào phép tính nào, chỉ là ghi chú trong admin. Số đo từng ải: [thap-nhi-ai-plan.md](../../../docs/remake/thap-nhi-ai-plan.md#3-sức-các-tầng).
+`level` và `plus` cũng là mốc để cân chỉ số (người chơi cấp đó, đồ cộng đó thì vừa sức): không chặn ai và không hiện cho người chơi
+[chủ game chốt 31/12]: hộp vào trận ghi "Tầng N", trong trận không có huy hiệu cấp; `plus` không vào phép tính nào, chỉ là ghi chú trong admin. Số đo từng ải: [thap-nhi-ai-plan.md](../../../docs/remake/thap-nhi-ai-plan.md#3-sức-các-tầng).
 
 ## Quà
 
@@ -133,4 +137,4 @@ trận thì máy dừng. **Không có tự leo** [chủ game chọn 31/12]: vào
 
 `trials::problems`: 1–12 ải; NPC, kỹ năng diễn chiêu có thật; `min_level` 1–cấp tối đa; `level` của ải 1–cấp tối đa, `plus` ≤ 20; lượt tụ, nghỉ 1–20; viên cần 1–60 (số chung và số riêng của ải); `open_percent`,
 `risk_percent` ≤ 200; `replays` ≤ 10; `hand_max` 1–3 (để luôn đủ 3 thẻ đưa ra); `camps` nhỏ hơn số ải; Đỡ và Phản khác loại viên; giá đánh
-tiếp 1–1.000.000 Kim, `continues` ≤ 100; các bậc quà tăng dần không chồng nhau, mỗi ải một dòng, ô ngẫu nhiên theo luật chung của quà boss và không có tiền.
+tiếp 1–1.000.000 Kim, `continues` ≤ 100; hệ của sứ quân có thật; tên sứ quân và chiêu tối đa 100 ký tự; `swap.left` nhỏ hơn số lượt tụ lúc nhanh nhất (tính cả `hurry` và `fury`); các bậc quà tăng dần không chồng nhau, mỗi ải một dòng, ô ngẫu nhiên theo luật chung của quà boss và không có tiền.

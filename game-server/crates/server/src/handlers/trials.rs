@@ -4,12 +4,15 @@
 use game_core::battle::rewards::Rewards;
 use game_core::battle::BattleResult;
 use game_core::rng::Rng;
-use game_core::trials::{self, Fought, TrialError};
+use game_core::trials::{self, Cut, Fought, TrialError};
 
 use super::fight::{fighter_of, send_mobs};
 use crate::packets::battle::{end_body, start_body, Kind};
 use crate::packets::trials::{charge_body, info_body};
 use crate::prelude::*;
+
+/// Nguồn trong lịch sử đồ và Nhật ký: lượt leo có thể hết trong gói của trận hay của NPC, không chỉ gói Trials.
+const SOURCE: &str = "trials";
 
 /// Không chọn thẻ nào, không bỏ thẻ nào.
 const NONE: u8 = u8::MAX;
@@ -45,7 +48,7 @@ async fn sync<W: AsyncWrite + Unpin>(
 ) -> SessionResult<Option<Player>> {
     let now = (shared.clock)();
     let live = conn.fight.as_ref().is_some_and(|f| f.trial.is_some());
-    let got = act(w, shared, conn, peer, |cat, p, out| {
+    let got = act_as(w, shared, conn, peer, SOURCE, |cat, p, out| {
         trials::sync(cat, p, now, live, out);
         Ok(())
     })
@@ -112,8 +115,11 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     peer: SocketAddr,
     payload: &[u8],
 ) -> SessionResult {
-    let &[what @ 1..=8, a, b] = payload else {
-        return bad_layout(w, "Trials").await;
+    // Việc 7 kèm giá đã đồng ý.
+    let (what, a, b, agreed) = match *payload {
+        [7, a, b, c, d, e, f] => (7, a, b, u32::from_be_bytes([c, d, e, f])),
+        [what @ (1..=6 | 8), a, b] => (what, a, b, 0),
+        _ => return bad_layout(w, "Trials").await,
     };
     if what != 1 && conn.in_battle() {
         return refuse_with(w, conn, &CommonError::InBattle).await;
@@ -134,7 +140,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
         };
     }
     if matches!(what, 3 | 7) {
-        return enter(w, shared, conn, peer, what == 7).await;
+        return enter(w, shared, conn, peer, (what == 7).then_some(agreed)).await;
     }
     let now = (shared.clock)();
     let place = Place::of(conn);
@@ -166,13 +172,13 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     info(w, shared, &p, false).await
 }
 
-/// `pay`: trả Kim đánh tiếp ải vừa thua.
+/// `pay`: trả Kim đánh tiếp ải vừa thua, với giá người chơi đã đồng ý.
 async fn enter<W: AsyncWrite + Unpin>(
     w: &mut W,
     shared: &Shared,
     conn: &mut Conn,
     peer: SocketAddr,
-    pay: bool,
+    pay: Option<u32>,
 ) -> SessionResult {
     let rng = match shared.seed {
         Some(s) => Rng::new(s ^ conn.id),
@@ -182,21 +188,28 @@ async fn enter<W: AsyncWrite + Unpin>(
     let mut made = None;
     let got = act(w, shared, conn, peer, |cat, p, out| {
         place.allows(cat, p)?;
-        if pay {
-            trials::resume(cat, p)?;
+        let now = (shared.clock)();
+        if let Some(agreed) = pay {
+            trials::resume(cat, p, agreed, now)?;
             out.character_changed = true;
         }
         let fighter = fighter_of(cat, p, true);
-        let run = trials::enter(p)?;
+        let run = trials::enter(p, now)?;
         let (battle, mob) = trials::battle(cat, run, fighter, rng)?;
         made = Some((battle, mob, run.started));
         Ok(())
     })
     .await?;
     let (Some((p, out)), Some((mut battle, mob, run))) = (got, made) else {
+        // Giá hay lượt leo có thể vừa đổi: cửa sổ đang mở phải thấy số mới.
+        if pay.is_some() {
+            if let Some(p) = sync(w, shared, conn, peer).await? {
+                info(w, shared, &p, false).await?;
+            }
+        }
         return Ok(());
     };
-    if pay {
+    if pay.is_some() {
         send_outcome(w, (shared.clock)(), &shared.cat(), &p, &out, true).await?;
     }
     let secs = shared.cat().battle.turn_secs as u32;
@@ -238,6 +251,32 @@ pub(crate) async fn charge<W: AsyncWrite + Unpin>(w: &mut W, battle: &mut Battle
     }
 }
 
+/// Người chơi rời trận chưa phân thắng bại: ghi máu sứ quân lúc đó vào lượt leo, [`trials::sync`] tính ở lần đọc sau.
+pub(crate) async fn cut(shared: &Shared, conn: &mut Conn, peer: SocketAddr) -> SessionResult {
+    let Some((run, cut)) = conn.fight.as_ref().and_then(|f| {
+        let cut = Cut {
+            mob_hp: f.battle.mob.hp,
+            revived: f.battle.player.revived,
+        };
+        Some((f.trial.as_ref()?.run, cut))
+    }) else {
+        return Ok(());
+    };
+    act_as(
+        &mut tokio::io::sink(),
+        shared,
+        conn,
+        peer,
+        SOURCE,
+        |_, p, _| {
+            trials::cut(p, run, cut);
+            Ok(())
+        },
+    )
+    .await
+    .map(|_| ())
+}
+
 /// Xong một trận ải: ghi vào lượt leo, BattleEnd không thưởng, Mobs như trận thường (nhân vật không đổi thì không có
 /// CharacterInfo), rồi TrialInfo mở lại cửa sổ.
 pub(crate) async fn finish<W: AsyncWrite + Unpin>(
@@ -265,7 +304,7 @@ pub(crate) async fn finish<W: AsyncWrite + Unpin>(
     };
     let mut rng = b.rng.clone();
     let now = (shared.clock)();
-    let got = act(w, shared, conn, peer, |cat, p, _| {
+    let got = act_as(w, shared, conn, peer, SOURCE, |cat, p, _| {
         trials::fought(cat, p, fought, &mut rng, now);
         Ok(())
     })

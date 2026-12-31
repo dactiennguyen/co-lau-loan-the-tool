@@ -288,6 +288,11 @@ pub mod client {
         vec![what, a, b]
     }
 
+    /// Trả Kim đánh tiếp với giá đã đồng ý.
+    pub fn resume(price: u32) -> Vec<u8> {
+        Writer::new().u8(7).u8(0).u8(0).u32(price).into_bytes()
+    }
+
     pub fn info(payload: &[u8]) -> Option<Info> {
         let mut rd = Reader::new(payload);
         let v = Info {

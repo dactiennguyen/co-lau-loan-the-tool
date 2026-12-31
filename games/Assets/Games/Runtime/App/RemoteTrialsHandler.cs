@@ -30,7 +30,7 @@ namespace Games
 
         public string Enter() => Fight(TrialMessages.Enter());
 
-        public string Continue() => Fight(TrialMessages.Continue());
+        public string Continue(int kim) => Fight(TrialMessages.Continue(kim));
 
         string Fight(byte[] payload)
         {

@@ -20,6 +20,8 @@ pub enum TrialError {
     NoGifts,
     /// Đã hết số lần trả Kim đánh tiếp ở ải này.
     NoContinues,
+    /// Quản trị vừa đổi giá đánh tiếp, khác giá người chơi đã đồng ý.
+    PriceChanged,
     /// Gói không hợp với bước hiện tại (chọn thẻ lúc chưa thắng…).
     WrongStep,
     NoSuchCard,
@@ -40,6 +42,7 @@ impl Msg for TrialError {
             Self::DoneToday => "trials.done_today",
             Self::NoGifts => "trials.no_gifts",
             Self::NoContinues => "trials.no_continues",
+            Self::PriceChanged => "trials.price_changed",
             Self::WrongStep => "trials.wrong_step",
             Self::NoSuchCard => "trials.no_such_card",
             Self::HandFull => "trials.hand_full",
@@ -57,6 +60,7 @@ impl Msg for TrialError {
             | Self::DoneToday
             | Self::NoGifts
             | Self::NoContinues
+            | Self::PriceChanged
             | Self::WrongStep
             | Self::NoSuchCard
             | Self::HandFull

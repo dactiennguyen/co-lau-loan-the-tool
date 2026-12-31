@@ -53,7 +53,9 @@ namespace Games.UI.Screens
             else
             {
                 (_mob, _mobIdle) = Mob(Clip(theirs, !mineTop, false), BoxX(!mineTop), target, mobSheet);
-                Texts(theirs, !mineTop, target.Name, target.Element, target.Level, BattleVsSpec.Iq + BattleIq.Name(target.Iq), false);
+                bool tower = target.Floor > 0;
+                Texts(theirs, !mineTop, target.Name, target.Element, target.Level, tower ? null : BattleVsSpec.Iq + BattleIq.Name(target.Iq), false,
+                    tower ? HudTrialsSpec.Gate(target.Floor) : null);
             }
             _mobFlip = !mineTop;
 
@@ -158,7 +160,8 @@ namespace Games.UI.Screens
         internal static float MobFit(int w, int h) =>
             w <= 0 || h <= 0 ? 1 : Mathf.Min(1f, BattleVsSpec.MobMaxW / (float)w, BattleVsSpec.MobMaxH / (float)h);
 
-        static void Texts(RectTransform content, bool left, string name, int element, int level, string third, bool fullName)
+        /// <param name="second">thay cho dòng cấp.</param>
+        static void Texts(RectTransform content, bool left, string name, int element, int level, string third, bool fullName, string second = null)
         {
             int top = BattleVsSpec.PortraitInset + BattleVsSpec.TextTop;
             int edge = TextEdge(left);
@@ -174,7 +177,7 @@ namespace Games.UI.Screens
             }
             else
                 Line(content, "Name", TextMeasure.Shorten(name, UiArt.Body, BattleVsSpec.NameFont, BattleVsSpec.NameWidth), BattleVsSpec.NameFont, left, nameX, top);
-            Line(content, "Level", BattleVsSpec.Level + level, BattleVsSpec.LevelFont, left, edge, top + BattleVsSpec.NameLine);
+            Line(content, "Level", second ?? BattleVsSpec.Level + level, BattleVsSpec.LevelFont, left, edge, top + BattleVsSpec.NameLine);
             if (third != null) Line(content, "Iq", third, BattleVsSpec.LevelFont, left, edge, top + BattleVsSpec.NameLine + BattleVsSpec.LevelLine);
         }
 

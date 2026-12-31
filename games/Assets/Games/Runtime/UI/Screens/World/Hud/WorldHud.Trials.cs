@@ -16,7 +16,8 @@ namespace Games.UI.Screens
         /// <summary>Dừng leo và nhận luôn quà.</summary>
         string GiveUp();
         /// <summary>Trả Kim đánh tiếp ải vừa thua.</summary>
-        string Continue();
+        /// <param name="kim">giá người chơi vừa đồng ý.</param>
+        string Continue(int kim);
         /// <summary>Nhận hết quà của lượt đã xong.</summary>
         string Claim();
     }

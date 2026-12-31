@@ -28,9 +28,9 @@ namespace Games.UI.Screens
         Func<int, int, Color?> _tint;
         /// <summary>Mép trên của vùng ngập đang vẽ, theo hàng: đuổi dần theo gói để nước dâng từ từ.</summary>
         float _water = BattleBoardSpec.Grid;
-        /// <summary>Gạch thành đang vẽ trên từng ô; null: ô đó không có.</summary>
         /// <summary>Trận này đã có gạch; chưa có thì mỗi khung khỏi xét 64 ô.</summary>
         bool _walled;
+        /// <summary>Gạch thành đang vẽ trên từng ô; null: ô đó không có.</summary>
         readonly Image[] _bricks = new Image[BattleBoardSpec.Grid * BattleBoardSpec.Grid];
         /// <summary>Vuốt hổ, cái vừa bị phá đang mờ đi, và ô trên trái vuốt đang chụp.</summary>
         Image _claw, _clawGone;

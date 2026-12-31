@@ -15,7 +15,7 @@ namespace Games.Tests
     {
         static readonly string[] TrialCovered =
         {
-            "c2s Trials(pick)", "s2c TrialInfo(none)", "s2c TrialInfo(cards)", "s2c TrialInfo(fallen)", "s2c TrialCharge(charging)", "s2c TrialCharge(countered)",
+            "c2s Trials(pick)", "c2s Trials(continue)", "s2c TrialInfo(none)", "s2c TrialInfo(cards)", "s2c TrialInfo(fallen)", "s2c TrialCharge(charging)", "s2c TrialCharge(countered)",
         };
 
         static Frame TrialFrame(string name, int op) => new Frame(op, V(name, op).Bytes);
@@ -28,7 +28,7 @@ namespace Games.Tests
             CollectionAssert.AreEqual(new byte[] { 3, 0, 0 }, TrialMessages.Enter());
             CollectionAssert.AreEqual(new byte[] { 5, 1, 0 }, TrialMessages.Camp(true));
             CollectionAssert.AreEqual(new byte[] { 6, 0, 0 }, TrialMessages.GiveUp());
-            CollectionAssert.AreEqual(new byte[] { 7, 0, 0 }, TrialMessages.Continue());
+            CollectionAssert.AreEqual(V("c2s Trials(continue)", Opcodes.C2S.Trials).Bytes, TrialMessages.Continue(15));
             CollectionAssert.AreEqual(new byte[] { 8, 0, 0 }, TrialMessages.Claim());
 
             TrialInfo i = TrialMessages.Info(V("s2c TrialInfo(cards)", Opcodes.S2C.TrialInfo).Bytes);

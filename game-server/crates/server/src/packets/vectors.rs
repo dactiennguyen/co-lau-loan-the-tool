@@ -1945,6 +1945,12 @@ fn remember_vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             super::trials::client::op(4, 2, 255),
         ),
         (
+            "c2s",
+            "Trials(continue)",
+            c2s::TRIALS,
+            super::trials::client::resume(15),
+        ),
+        (
             "s2c",
             "TrialInfo(none)",
             s2c::TRIAL_INFO,

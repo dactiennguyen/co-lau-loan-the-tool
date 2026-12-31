@@ -99,7 +99,7 @@ namespace Games.UI.Screens
             (int bx, int by) = OriginFor(width, height, Cell);
             Board = new BoardView(root, bx, by, Cell, PadFor(width, height, Cell), _portrait);
             _panels[0] = new SidePanelView(root, 0, 0, false, start.Player, _portrait);
-            _panels[1] = new SidePanelView(root, 0, 0, true, start.Opponent, _portrait);
+            _panels[1] = new SidePanelView(root, 0, 0, true, start.Opponent, _portrait, start.Trial == null);
             if (start.Kind == BattleFlowSpec.TimedKind) _panels[1].UseTimeBar();
             if (start.Trial != null) Trial = new BattleTrialView(root, Board);
             _start = start;

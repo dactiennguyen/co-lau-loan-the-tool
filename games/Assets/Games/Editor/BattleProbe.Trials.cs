@@ -26,8 +26,8 @@ namespace Games.EditorTools
         }
 
         /// <summary>
-        /// Thập Nhị Ải (server phải bật <c>[trials] enabled</c>, PROBE_DATA): nói chuyện với NPC 111, bấm Bắt đầu, Vào ải, trong trận bấm "Tự
-        /// leo" rồi để máy đi hết lượt. Kiểm: cửa sổ mở lại sau mỗi trận, khung tuyệt chiêu hiện, lượt leo tới lúc hết.
+        /// Thập Nhị Ải (server phải bật <c>[trials] enabled</c>, PROBE_DATA): nói chuyện với NPC 111, bấm Bắt đầu, Vào ải, trong trận bấm "Đánh hộ",
+        /// hết trận thì tự đi tiếp tới lúc hết lượt. Kiểm: cửa sổ mở lại sau mỗi trận, khung tuyệt chiêu hiện, lượt leo tới lúc hết.
         /// </summary>
         static async Task TrialRun(GameApp app, WorldScreen world)
         {

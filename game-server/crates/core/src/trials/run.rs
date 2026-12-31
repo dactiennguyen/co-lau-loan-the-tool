@@ -104,8 +104,11 @@ pub struct Run {
     pub risky: bool,
     /// Cánh đã hồi sinh trong lượt leo này.
     pub revived: bool,
-    /// Đang trong trận của ải kế. Đọc lại mà còn bật thì trận đã mất (rớt mạng, server khởi động lại).
+    /// Đang trong trận của ải kế. Đọc lại mà còn bật thì trận đã mất: có `cut` là người chơi rời trận, không thì do server.
     pub fighting: bool,
+    /// Người chơi rời trận đang đánh (rớt mạng, tắt app).
+    #[serde(default)]
+    pub cut: Option<Cut>,
     /// Trận của ải kế vừa mất vì rớt mạng, chưa đánh lại: dừng lúc này là thua, không thì sắp thua cứ tắt mạng rồi dừng.
     #[serde(default)]
     pub broken_off: bool,
@@ -130,6 +133,13 @@ pub struct Run {
     pub claimed: bool,
 }
 
+/// Trận lúc người chơi rời đi.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Cut {
+    pub mob_hp: u32,
+    pub revived: bool,
+}
+
 impl Run {
     pub fn new(level: u16, day: Date, started: u64) -> Run {
         Run {
@@ -144,6 +154,7 @@ impl Run {
             risky: false,
             revived: false,
             fighting: false,
+            cut: None,
             broken_off: false,
             replays: 0,
             gifts: Vec::new(),
@@ -238,11 +249,15 @@ impl Run {
     }
 
     /// Đánh tiếp sau khi thua: người chơi đầy máu, sứ quân giữ máu còn lại. Trả số Kim phải trả.
-    pub fn resume(&mut self, rules: &TrialRules) -> Result<u64, GameError> {
+    /// `agreed`: giá người chơi đã đồng ý.
+    pub fn resume(&mut self, rules: &TrialRules, agreed: u32) -> Result<u64, GameError> {
         self.at(Phase::Fallen)?;
         let gate = rules.gates.get(self.gate()).ok_or(TrialError::WrongStep)?;
         if self.continues_left(rules) == 0 {
             return Err(TrialError::NoContinues.into());
+        }
+        if gate.continue_kim != agreed {
+            return Err(TrialError::PriceChanged.into());
         }
         let price = gate.continue_kim as u64;
         self.continues += 1;
@@ -269,12 +284,19 @@ impl Run {
         };
     }
 
-    /// Trận đang đánh bị mất: đánh lại ải đó với máu lúc vào ải, quá số lần của `rules` thì tính là thua.
+    /// Trận đang đánh bị mất. Do server (tắt giữa trận) thì coi như chưa vào ải. Người chơi rời trận thì đánh lại ải đó với máu
+    /// lúc vào ải, quá số lần của `rules` thì tính là thua như mọi trận thua: sứ quân giữ máu còn lại.
     pub fn dropped(&mut self, rules: &TrialRules) {
+        let Some(cut) = self.cut.take() else {
+            self.fighting = false;
+            return;
+        };
+        self.revived |= cut.revived;
         if self.replays < rules.replays {
             self.replays += 1;
             (self.fighting, self.broken_off) = (false, true);
         } else {
+            self.mob_hp = Some(cut.mob_hp.max(1));
             self.fall(rules, End::Dropped);
         }
     }

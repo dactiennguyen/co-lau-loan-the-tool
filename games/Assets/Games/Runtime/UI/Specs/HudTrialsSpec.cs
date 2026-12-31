@@ -96,6 +96,8 @@ namespace Games.UI.Specs
         public const float StatusH = 22, BarY = 26, BarH = 18, HeadY = 52, HeadH = 20, TilesY = 76, TileH = 60, TileStep = 65, HandY = 272, HandH = 18;
         public const float ButtonY = 298, ButtonH = 40, ButtonW = 150, TileName = 20;
 
+        /// <summary>Còn dưới bấy nhiêu giây tới 0:00 thì nhắc trước khi trả Kim; ở 0:00 thì cách bấy nhiêu giây hỏi lại server một lần.</summary>
+        public const int LateSeconds = 900, AskAgain = 5;
         /// <summary>Đồng hồ ở góc trên phải; danh sách quà: cao (lúc hết lượt, lúc chưa leo), ô món, bước, lề hàng, khe giữa hai hàng, cột chữ, dòng tỉ lệ dưới ô.</summary>
         public const float TimeW = 130, GiftsH = 214, GiftsStartH = 190, GiftCell = 44, GiftStep = 48, GiftPad = 7, GiftGap = 5, GiftX = 70, GiftBarW = 16, ShareH = 14;
 

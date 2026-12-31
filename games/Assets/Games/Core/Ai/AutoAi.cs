@@ -239,7 +239,8 @@ namespace Games.Core.Ai
             if (o == null) return;
             int swords = o.Count(Piece.Sword), hearts = o.Count(Piece.Heart), yins = o.Count(Piece.YinYang), peaches = o.Count(Piece.Peach);
             if (swords > 0 && u.Damage >= 0 && !before.PowerFull && !r.Unusual) Learn(side, KSword, u.Damage, swords);
-            if (hearts > 0 && u.Hp != UnitChange.Same && before.Hp > 0 && u.Hp >= before.Hp && (before.HpMax <= 0 || u.Hp < before.HpMax))
+            // Mưa tên trừ máu ngay trong gói của nước này: phần hồi của tim bị che mất.
+            if (hearts > 0 && r.Trial?.Trick != TrialTrick.Volley && u.Hp != UnitChange.Same && before.Hp > 0 && u.Hp >= before.Hp && (before.HpMax <= 0 || u.Hp < before.HpMax))
                 Learn(side, KHeart, u.Hp - before.Hp, hearts);
             if (yins > 0 && u.Mana != UnitChange.Same && u.Mana >= before.Mana && (before.ManaMax <= 0 || u.Mana < before.ManaMax))
                 Learn(side, KYin, u.Mana - before.Mana, yins);

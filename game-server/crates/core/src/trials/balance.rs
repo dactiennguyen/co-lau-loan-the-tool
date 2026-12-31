@@ -480,7 +480,8 @@ fn climb(cat: &Catalog, p: &Player, seed: u64, plan: Plan, want: Option<Card>, p
             if run.over() || run.continues >= paid {
                 break;
             }
-            run.resume(&cat.trials).unwrap();
+            run.resume(&cat.trials, cat.trials.gates[run.gate()].continue_kim)
+                .unwrap();
             continue;
         }
         run.won(&cat.trials, (r.hp * 1e6) as u32, 1_000_000, false, &mut rng);

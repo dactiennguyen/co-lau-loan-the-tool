@@ -348,7 +348,8 @@ namespace Games.Core.Trials
         public static byte[] GiveUp() => Ask(DoGiveUp);
 
         /// <summary>Trả Kim vào lại ải vừa thua: đầy máu, sứ quân giữ máu còn lại. Server trả bằng BattleStart.</summary>
-        public static byte[] Continue() => Ask(DoContinue);
+        /// <param name="kim">giá người chơi vừa đồng ý: khác giá của server lúc này thì server từ chối và gửi lại TrialInfo.</param>
+        public static byte[] Continue(int kim) => new PacketWriter().Raw(Ask(DoContinue)).U32((uint)kim).ToArray();
 
         /// <summary>Hết lượt: nhận mọi món trong <see cref="TrialInfo.Got"/>.</summary>
         public static byte[] Claim() => Ask(DoClaim);
@@ -374,11 +375,11 @@ namespace Games.Core.Trials
         }
 
         /// <summary>
-        /// TrialInfo (S2C 370): <c>u8 mở, u8 trạng thái, u16 máu phần nghìn, u8 số ải đã qua, u8 số ải leo được ở cấp này, u8 cờ (1 đang Liều, 2 trận ải kế rớt giữa chừng), u16 máu sứ quân phần nghìn, u8 còn đánh tiếp mấy lần, u8 n × thẻ trên tay {u8 mã, u8 bậc},
+        /// TrialInfo (S2C 370): <c>u8 mở, u8 trạng thái, u16 máu phần nghìn, u8 số ải đã qua, u8 cờ (1 đang Liều, 2 trận ải kế rớt giữa chừng), u16 máu sứ quân phần nghìn, u8 còn đánh tiếp mấy lần, u8 n × thẻ trên tay {u8 mã, u8 bậc},
         /// u8 n × thẻ đang chọn, u8 tay tối đa, u8 % Nghỉ quân, u8 % Liều, u8 % gấp thêm, u8 n × u8 ải nghỉ,
         /// u8 n × ải (<see cref="TrialGate"/>), u8 n × {u8 mã thẻ, u16 bậc 1, u16 bậc 2, u16 số phụ}, u8 còn được đánh lại mấy ải,
         /// u8 n × quà {u8 ải, u8 m × {u32 món, str tên, u32 ít nhất, u32 nhiều nhất, u8 khoá, u16 tỉ lệ phần vạn}}, u8 đã nhận,
-        /// u8 n × quà đang giữ {u8 ải, u32 món, str tên, u32 số, u8 khoá}</c>.
+        /// u8 n × quà đang giữ {u8 ải, u32 món, str tên, u32 số, u8 khoá}, u32 giây còn lại tới 0:00</c>.
         /// </summary>
         public static TrialInfo Info(byte[] payload)
         {

@@ -1024,9 +1024,17 @@ pub(crate) async fn finish<W: AsyncWrite + Unpin>(
 pub(crate) async fn abandon(shared: &Shared, conn: &mut Conn, peer: SocketAddr) {
     // Trận ải không đụng máu, độ bền, EXP ngoài bản đồ; lượt leo còn cờ `fighting` nên lần đọc sau biết trận đã mất.
     if let Some(f) = conn.fight.as_ref().filter(|f| f.trial.is_some()) {
-        // Đã phân thắng bại, chỉ chưa gửi được: vẫn ghi vào lượt leo.
+        // Đã phân thắng bại, chỉ chưa gửi được: vẫn ghi vào lượt leo. Server đang tắt thì để yên: trận coi như chưa đánh.
         if f.battle.result.is_none() {
+            let saved = if shared.shutdown.stopping().is_some() {
+                Ok(())
+            } else {
+                super::trials::cut(shared, conn, peer).await
+            };
             conn.fight = None;
+            if let Err(e) = saved {
+                tracing::error!("[{peer}] không ghi được trận Vượt Tháp bỏ dở: {e}");
+            }
         } else if let Err(e) =
             super::trials::finish(&mut tokio::io::sink(), shared, conn, peer).await
         {

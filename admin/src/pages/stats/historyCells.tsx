@@ -447,10 +447,10 @@ function journalText(r: JournalLog): ReactNode {
       const end = String(d.end) as TrialEnd
       return (
         <span className="num">
-          Qua <b>{n('cleared')}</b>/{n('gates')} ải{' '}
+          Qua <b>{n('cleared')}</b>/{n('gates')} tầng{' '}
           <Typography.Text type="secondary">
             · {TRIAL_ENDS[end] ?? end} · cấp {n('level')} · Đỡ {n('guarded')}, đỡ một phần {n('partial')}, Phản {n('countered')}, trúng đòn {n('hit')}
-            {n('replays') > 0 && ` · đánh lại ${n('replays')} ải`}
+            {n('replays') > 0 && ` · đánh lại ${n('replays')} tầng`}
             {n('kim') > 0 && ` · đánh tiếp ${n('kim')} Kim`}
           </Typography.Text>
         </span>
