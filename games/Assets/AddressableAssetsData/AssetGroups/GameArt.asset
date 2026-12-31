@@ -17,6 +17,12 @@ MonoBehaviour:
     m_SerializedData: []
   m_GUID: 37d88d171590249d2ab20fd52ce4c5e4
   m_SerializeEntries:
+  - m_GUID: 0e86ea0133a59309cd80b5463e4cf16e
+    m_Address: BattleSceneTower2
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - game
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 13228090a97c4db43acab82fc30c7b4b
     m_Address: BattleSceneSnow
     m_ReadOnly: 0
@@ -35,6 +41,12 @@ MonoBehaviour:
     m_SerializedLabels:
     - game
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 329728defa4668b8d8513a65f4d13d2f
+    m_Address: BattleSceneTower12
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - game
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 33c46c8e59d72e68c981e00b78d792c8
     m_Address: ItemArt
     m_ReadOnly: 0
@@ -49,6 +61,24 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 3843e9b65e12e33f1e07a8057c421134
     m_Address: BattleSceneArena
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - game
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 3bdd2708e6d761740f57744548b857d4
+    m_Address: BattleSceneTower9
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - game
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 3c09ab0d75a870634d1c18d1badbb4c1
+    m_Address: BattleSceneTower10
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - game
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4a2270bd65a3de06289298cc19837449
+    m_Address: BattleSceneTower3
     m_ReadOnly: 0
     m_SerializedLabels:
     - game
@@ -89,6 +119,12 @@ MonoBehaviour:
     m_SerializedLabels:
     - game
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7508a47e75e3b03a4f780fdb0489e42d
+    m_Address: BattleSceneTower5
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - game
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 802b4ae46f6b05b41d4350489fdd34e0
     m_Address: BattleSceneCloudPeaks
     m_ReadOnly: 0
@@ -101,8 +137,32 @@ MonoBehaviour:
     m_SerializedLabels:
     - game
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 89b1d2bed7c956882a0186604538b545
+    m_Address: BattleSceneTower1
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - game
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8c38dd916b91df6385345322a7198b10
+    m_Address: BattleSceneTower4
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - game
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 8e32964a97fc212689b4b3af3758a277
     m_Address: BattleSceneHellJade
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - game
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 906f9f1477f181b1fef1b5cfad4e2992
+    m_Address: BattleSceneTower11
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - game
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 90c4e06cecb48477c658131bcfd6986c
+    m_Address: BattleSceneTower8
     m_ReadOnly: 0
     m_SerializedLabels:
     - game
@@ -133,6 +193,12 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: bd30ba90db344c97a99fb44f12f36a06
     m_Address: CharacterCreateArt
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - game
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c018cb6a7da15ec61805f72d28226537
+    m_Address: BattleSceneTower6
     m_ReadOnly: 0
     m_SerializedLabels:
     - game
@@ -193,6 +259,12 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: f484e2c9074638a90d453770ef9d2cf6
     m_Address: CharacterSheets
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - game
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ffc7af34beb1e072007f1055320feb4f
+    m_Address: BattleSceneTower7
     m_ReadOnly: 0
     m_SerializedLabels:
     - game

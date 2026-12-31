@@ -115,7 +115,7 @@ namespace Games
         public Games.Core.ClanWar.RemoteClanWar ClanWar { get; private set; }
         /// <summary>Kho đồ ở NPC (game-server/docs/rules/stash.md); null ở chế độ Offline.</summary>
         public Games.Core.Stash.RemoteStash Stash { get; private set; }
-        /// <summary>Thập Nhị Ải (docs/remake/thap-nhi-ai-plan.md); null ở chế độ Offline.</summary>
+        /// <summary>Thập Nhị Ải (game-server/docs/rules/trials.md); null ở chế độ Offline.</summary>
         public Games.Core.Trials.RemoteTrials Trials { get; private set; }
         /// <summary>Khoá đồ (game-server/docs/rules/pin-lock.md); null ở chế độ Offline.</summary>
         public Games.Core.PinLock.RemotePinLock PinLock { get; private set; }

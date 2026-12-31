@@ -190,6 +190,18 @@ pub(super) fn war(v: &crate::clan::WarRules, d: &crate::clan::WarRules) -> crate
     }
 }
 
+/// Thập Nhị Ải: NPC và chữ dòng của nó theo world.toml (dòng nằm trong menu của NPC đó); còn lại admin sửa.
+pub(super) fn trials(
+    v: &crate::trials::TrialRules,
+    d: &crate::trials::TrialRules,
+) -> crate::trials::TrialRules {
+    crate::trials::TrialRules {
+        npc: d.npc,
+        label: d.label.clone(),
+        ..v.clone()
+    }
+}
+
 /// 12 châu: chữ hai dòng NPC châu, quái Lính / Tướng (có `[[spawn]]` ở bản đồ châu) và mã, tên, bản đồ, NPC của từng châu
 /// theo world.toml; bảng châu sửa được số (cấp, quyền lợi) của châu đã có, không thêm, bớt châu.
 pub(super) fn siege(v: &SiegeRules, d: &SiegeRules) -> SiegeRules {
@@ -269,6 +281,7 @@ fn pin(p: &Patch, default: &Catalog) -> Option<Patch> {
         Patch::ClanRaid(x) => Patch::ClanRaid(Box::new(raid(x, &default.clan_raid))),
         Patch::ClanSiege(x) => Patch::ClanSiege(Box::new(siege(x, &default.clan_siege))),
         Patch::ClanWar(x) => Patch::ClanWar(Box::new(war(x, &default.clan_war))),
+        Patch::Trials(x) => Patch::Trials(Box::new(trials(x, &default.trials))),
         Patch::Ground(x) => Patch::Ground(ground(x, &default.ground)),
         Patch::LuyenNguc(x) => Patch::LuyenNguc(luyen_nguc(x, &default.luyen_nguc)),
         // Chỉ thay tên, giữ thứ tự và các hệ bản sửa gửi (hệ lạ, thiếu hệ do `Patch::apply` báo).

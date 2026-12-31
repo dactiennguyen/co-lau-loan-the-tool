@@ -83,7 +83,10 @@ pub(crate) struct Kicked {
     kicked: bool,
 }
 
-async fn exists(a: &Admin, id: i64) -> Result<(game_core::model::Account, Player), ApiError> {
+pub(crate) async fn exists(
+    a: &Admin,
+    id: i64,
+) -> Result<(game_core::model::Account, Player), ApiError> {
     a.shared
         .store
         .player(id)

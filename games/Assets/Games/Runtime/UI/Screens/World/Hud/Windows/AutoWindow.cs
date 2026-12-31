@@ -471,46 +471,12 @@ namespace Games.UI.Screens
                     RowSpec.ElementSize);
                 if (HudArt.Current != null && HudArt.Current.Cell(CommonSpec.Elements, CommonSpec.ElementCells, icon) is Sprite cell) el.sprite = cell;
             }
-            MobImage(r, m, RowSpec.ImageX - x0, 0, RowSpec.ImageW, RowSpec.ImageH);
+            MobImage(r, m.Sprite, m.Element, RowSpec.ImageX - x0, 0, RowSpec.ImageW, RowSpec.ImageH);
             Text name = UiKit.Txt(r, "Name", label, TextStyle.Heading(FontSpec.Check, Ink, TextAnchor.MiddleLeft), RowSpec.NameX - x0,
                 (RowSpec.H - LineSpec.Check) / 2 + TextDy.Check, w - RowSpec.NameX - AutoSpec.MobX, LineSpec.Check);
             name.raycastTarget = false;
             UiKit.Click(row, () => pick(m)).transition = Selectable.Transition.None;
             return check;
-        }
-
-        /// <summary>Hình quái: bước đầu của động tác 0 tấm đi (<c>sprite + 1</c>; thiếu thì tấm cục theo hệ, như hộp VS), thu vừa ô
-        /// <paramref name="bw"/> × <paramref name="bh"/> theo khung bao các mảnh (giữ tỉ lệ), giữa ngang và giữa dọc.</summary>
-        static void MobImage(Transform parent, AutoState.AutoMob m, float x, float y, float bw, float bh)
-        {
-            Image holder = UiKit.Image("MobImage", parent, new Color(1, 1, 1, 0));
-            holder.raycastTarget = false;
-            UiKit.Put(holder.rectTransform, x, y, bw, bh);
-            MapEntityArt art = MapEntityArt.Load();
-            if (art == null || m.Sprite <= 0 && m.Element < 0) return;
-            int sheet = m.Sprite + MapEntityViewSpec.Mob.WalkSheetOffset;
-            FxSheet fx = m.Sprite > 0 ? art.Fx(sheet) : null;
-            if (fx == null) fx = art.Fx(sheet = MobLabel.BlobSheet(m.Element));
-            FxAction a = fx?.Action(0);
-            Texture2D tex = art.Picture(sheet);
-            if (a == null || tex == null || a.Steps.Length == 0) return;
-            int step = Math.Max(0, a.StepAt(0));
-            float x0 = float.MaxValue, y0 = float.MaxValue, x1 = float.MinValue, y1 = float.MinValue;
-            foreach (FxPiece p in a.Steps[step])
-            {
-                FxFrame fr = fx.Frames[p.Frame];
-                if (fr.Width == 0 || fr.Height == 0) continue;
-                x0 = Mathf.Min(x0, p.Dx); y0 = Mathf.Min(y0, p.Dy);
-                x1 = Mathf.Max(x1, p.Dx + fr.Width); y1 = Mathf.Max(y1, p.Dy + fr.Height);
-            }
-            if (x1 <= x0 || y1 <= y0) return;
-            // FxView vẽ mảnh ở (Dx, −Dy) · PixelScale · unit (điểm canvas); chọn unit để khung bao vừa ô (đơn vị stage).
-            float k = Mathf.Min(bw / (x1 - x0), bh / (y1 - y0)) / FxViewSpec.PixelScale;
-            float unit = k * HudStageSpec.Scale, px = FxViewSpec.PixelScale * k;
-            var view = new FxView("Mob", holder.rectTransform, fx, tex, unit);
-            view.Show(a, step, false);
-            float left = (bw - (x1 - x0) * px) / 2 - x0 * px, top = (bh - (y1 - y0) * px) / 2 - y0 * px;
-            view.Root.anchoredPosition = new Vector2(left, -top) * HudStageSpec.Scale;
         }
 
         /// <summary>Ô tích đọc giá trị từ ngoài (<see cref="Sync"/> sau khi giá trị đổi không qua ô, như <c>setChecked</c> của scene2d),

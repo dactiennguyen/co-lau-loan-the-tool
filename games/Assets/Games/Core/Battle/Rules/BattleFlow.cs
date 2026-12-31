@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Games.Core.Ai;
 using Games.Core.Match3;
 
 namespace Games.Core.Battle.Rules
@@ -570,6 +571,7 @@ namespace Games.Core.Battle.Rules
             if (r.Skill <= 0) _auto.NoteResult(r.ArrivedTick);
             // Bên đi trong _start chưa nhận kết quả này: tự đánh học giá trị quân từ trước/sau (docs/app/auto-fight-levels.md#học-giá-trị-quân).
             // Xem trận: nước của người khác, không phải quái của mình, nên không học.
+            if (_settled != null && r.Side == 0) TrialPlan.Drown(_settled, _start.Trial);
             if (!Watching) _auto.Observe(r, r.Skill > 0 ? null : _settled, _start.Side(r.Side), r.Side);
             _settled = null;
             _stage.ApplyUnits(r);

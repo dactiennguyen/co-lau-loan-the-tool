@@ -299,6 +299,20 @@ export interface PlayerPinLock {
   blockedUntil: number;
 }
 
+/** Vì sao hết lượt leo Thập Nhị Ải. */
+export type TrialEnd = "won" | "lost" | "quit" | "day" | "dropped";
+
+/** Lượt leo Thập Nhị Ải của hôm nay. */
+export interface PlayerTrial {
+  started: number;
+  /** Cấp lúc xuất trận. */
+  level: number;
+  cleared: number;
+  gates: number;
+  /** null: đang leo dở. */
+  end: TrialEnd | null;
+}
+
 export interface PlayerDetail {
   character: Character;
   online: boolean;
@@ -309,6 +323,8 @@ export interface PlayerDetail {
   stash?: Item[];
   /** Khoá đồ bằng mã 4 số (túi, kho, tiền); null khi chưa đặt mã, server cũ không gửi. */
   pinLock?: PlayerPinLock | null;
+  /** null khi hôm nay chưa leo; server cũ không gửi. */
+  trial?: PlayerTrial | null;
   equipment: Item[];
   skills: { id: number; name: string; level: number }[];
   quests: Quest[];
@@ -997,7 +1013,8 @@ export type ConfigKey =
   | "site"
   | "login_notice"
   | "package_guard"
-  | "npc_menu";
+  | "npc_menu"
+  | "trials";
 
 export interface ConfigInfo {
   key: ConfigKey;
@@ -1584,7 +1601,8 @@ export type JournalKind =
   | "clan_war_fight"
   | "clan_war_prize"
   | "rename"
-  | "look";
+  | "look"
+  | "trial";
 
 export interface JournalLog {
   id: number;

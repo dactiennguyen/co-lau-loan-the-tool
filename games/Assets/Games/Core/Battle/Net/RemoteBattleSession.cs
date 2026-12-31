@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Games.Core.Ai;
 using Games.Core.Arena;
 using Games.Core.Battle.Rules;
 using Games.Core.Character;
@@ -128,8 +129,8 @@ namespace Games.Core.Battle.Net
         BattleStart? _begun;
         /// <summary>Gói TrialCharge vừa tới, của gói trận kế tiếp.</summary>
         TrialCharge? _charge;
-        /// <summary>Nước kế của người chơi đang gây gấp đôi (<see cref="TrialCharge.Double"/> của gói trước).</summary>
-        bool _double;
+        /// <summary>Sát thương nước kế của người chơi, của sứ quân đang bị chiêu làm khác thường (theo gói trước).</summary>
+        bool _scaled, _mobScaled;
         BattleReward? _reward;
 
         public RemoteBattleSession(NetClient net, Func<CharacterInfo?>? info)
@@ -167,20 +168,22 @@ namespace Games.Core.Battle.Net
             r.On(Opcodes.S2C.BattleChat, f => OnHeard(DuelMessages.Heard(f.Payload)));
         }
 
-        /// <summary>Tuyệt chiêu đi kèm gói trận vừa tới; <paramref name="wasDouble"/>: nước của gói này được gấp đôi.</summary>
-        TrialCharge? TakeCharge(out bool wasDouble)
+        /// <summary>Tuyệt chiêu đi kèm gói trận vừa tới; <paramref name="wasScaled"/>: sát thương nước của gói này đã nhân theo tuyệt chiêu.</summary>
+        TrialCharge? TakeCharge(out bool wasScaled)
         {
             TrialCharge? c = _charge;
             _charge = null;
-            wasDouble = _double;
-            _double = c != null && c.Double;
+            wasScaled = _scaled;
+            _scaled = TrialPlan.Factor(c) != 1;
+            _mobScaled = c != null && (c.Stolen > 0 || c.Charging && c.Trick == TrialTrick.Rally && c.Left < c.Total);
             return c;
         }
 
         BattleOutcomeInfo WithTrial(BattleOutcomeInfo o)
         {
-            o.Trial = TakeCharge(out bool wasDouble);
-            o.Unusual = o.Trial != null && (o.Side == 0 ? wasDouble || Carded(o, o.Trial) : o.Trial.Struck);
+            bool mobScaled = _mobScaled;
+            o.Trial = TakeCharge(out bool wasScaled);
+            o.Unusual = o.Trial != null && (o.Side == 0 ? wasScaled || Carded(o, o.Trial) : mobScaled || o.Trial.Struck);
             return o;
         }
 
@@ -388,7 +391,7 @@ namespace Games.Core.Battle.Net
             _before = null;
             // Gói TrialCharge tới ngay trước lúc mất kết nối không thuộc trận nào của phiên sau.
             _charge = null;
-            _double = false;
+            _scaled = _mobScaled = false;
             _begun = null;
         }
 

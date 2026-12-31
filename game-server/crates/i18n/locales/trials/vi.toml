@@ -1,11 +1,17 @@
-# Thập Nhị Ải (docs/remake/thap-nhi-ai-plan.md). Lỗi: core::trials::TrialError.
+# Thập Nhị Ải (docs/rules/trials.md). Lỗi: core::trials::TrialError; báo lúc vào lại: TrialNotice.
 [trials]
-closed = "Thập Nhị Ải chưa mở"
-level_too_low = "Cần cấp %{need} để vào Thập Nhị Ải"
+closed = "Vượt Tháp chưa mở"
+level_too_low = "Cần cấp %{need} để vào Vượt Tháp"
 no_run = "Bạn chưa xuất trận"
 already_running = "Lượt leo của bạn chưa xong"
+done_today = "Hôm nay bạn đã leo rồi, mai lại đến nhé"
+no_gifts = "Không có quà nào để nhận (quà phải nhận trong ngày leo)"
+no_continues = "Đã hết số lần đánh tiếp ở tầng này"
 wrong_step = "Chưa làm được việc này lúc này"
 no_such_card = "Không có thẻ này"
 hand_full = "Đã đủ thẻ, hãy chọn một thẻ để bỏ"
-not_here = "Không vào Thập Nhị Ải ở đây được"
-no_potions = "Không dùng được vật phẩm trong Thập Nhị Ải"
+not_here = "Không vào Vượt Tháp ở đây được"
+no_potions = "Không dùng được vật phẩm trong Vượt Tháp"
+
+replay = "Trận trước bị ngắt giữa chừng: bạn được đánh lại tầng này. Số lần đánh lại còn: %{left}"
+dropped = "Trận trước bị ngắt giữa chừng, đã hết lần đánh lại: tính là thua tầng này"

@@ -25,6 +25,8 @@ namespace Games.EditorTools
             "battle-surrender", "battle-surrender:1", "battle-surrender:2", "battle-hpbonus:0", "battle-hpbonus:1", "battle-hpbonus:4",
             "battle-power-full:0", "battle-power-full:1", "battle-mana-full", "battle-mana-cue:2", "battle-mana-cue:15", "battle-watch",
             "battle-trial:0", "battle-trial:1", "battle-trial:2", "battle-trial:3", "battle-trial:4",
+            "battle-tower:1", "battle-tower:2", "battle-tower:3", "battle-tower:4", "battle-tower:5", "battle-tower:6",
+            "battle-tower:7", "battle-tower:8", "battle-tower:9", "battle-tower:10", "battle-tower:11", "battle-tower:12",
             "battle-revive:2", "battle-revive:12", "battle-revive-me:2", "battle-revive-me:12",
         };
 
@@ -86,6 +88,11 @@ namespace Games.EditorTools
             if (parts[0] == "battle-trial")
             {
                 MockTrialBattle(app, stageWidth, arg);
+                return true;
+            }
+            if (parts[0] == "battle-tower")
+            {
+                MockTower(app, stageWidth, arg);
                 return true;
             }
             s = BattlePoses.Open(app, seed, stageWidth, null, parts[0] == "battle" && arg > 0 ? arg : BattleLayoutSpec.BoardScaleDefault,

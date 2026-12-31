@@ -58,6 +58,13 @@ pub struct PrizeDraw {
 }
 
 impl PrizeDraw {
+    /// Bốc một vật phẩm; `None` khi ra tiền hay mọi trọng số bằng 0.
+    pub fn roll_item(&self, rng: &mut Rng) -> Option<RewardItem> {
+        let mut out = Prize::default();
+        self.roll_into(&mut out, rng);
+        out.items.pop()
+    }
+
     /// Bốc một món, số lượng và khoá của nó cộng vào `out`. Mọi trọng số bằng 0 thì không có gì.
     fn roll_into(&self, out: &mut Prize, rng: &mut Rng) {
         let total: u64 = self.picks.iter().map(|p| p.weight as u64).sum();
@@ -413,7 +420,7 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
 
 /// Một ô ngẫu nhiên: 1–`REWARD_ITEMS_MAX` món, có món tỉ lệ khác 0, món có thật (hay Xu), số lượng trong khoảng,
 /// tỉ lệ khoá trong thang và không đặt cho tiền.
-fn draw_problems(cat: &Catalog, d: &PrizeDraw, at: &str, out: &mut Vec<String>) {
+pub(crate) fn draw_problems(cat: &Catalog, d: &PrizeDraw, at: &str, out: &mut Vec<String>) {
     if d.picks.is_empty() || d.picks.len() > REWARD_ITEMS_MAX {
         out.push(format!("{at}: cần từ 1 tới {REWARD_ITEMS_MAX} món"));
     }
@@ -423,7 +430,7 @@ fn draw_problems(cat: &Catalog, d: &PrizeDraw, at: &str, out: &mut Vec<String>) 
     for k in &d.picks {
         let money = Currency::of_item(k.item);
         if money == Some(Currency::Kim) {
-            out.push(format!("{at}: quà boss thế giới không nhận Kim"));
+            out.push(format!("{at}: ô ngẫu nhiên không nhận Kim"));
         } else if money.is_none() && cat.item(k.item).is_none() {
             out.push(format!("{at}: vật phẩm {} không có", k.item));
         }

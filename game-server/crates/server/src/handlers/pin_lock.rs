@@ -44,6 +44,8 @@ fn guarded(opcode: u16, payload: &[u8]) -> bool {
         c2s::CLAN => matches!(what, Some(3 | 20)),
         // Đổi tên, đổi ngoại hình (trả Xu hay Kim).
         c2s::PROFILE => matches!(what, Some(1 | 2)),
+        // Vượt Tháp: trả Kim đánh tiếp.
+        c2s::TRIALS => what == Some(7),
         // Có phần thưởng: còn byte sau tên và hai cờ.
         c2s::DUEL_INVITE => {
             let mut rd = Reader::new(payload);

@@ -19,17 +19,18 @@ namespace Games.Tests
         public void Every_scene_is_used_by_a_map_and_has_both_pictures()
         {
             string[] used = Enumerable.Range(1, 31).Select(BattleSceneSpec.ForMap).Distinct().ToArray();
-            CollectionAssert.AreEquivalent(BattleSceneSpec.Addresses, used);
-            foreach (int map in Enumerable.Range(1, 31))
+            string[] tower = Enumerable.Range(1, 12).Select(BattleSceneSpec.ForTower).ToArray();
+            CollectionAssert.AreEquivalent(BattleSceneSpec.Addresses, used.Concat(tower));
+            foreach (string scene in BattleSceneSpec.Addresses)
             {
-                BattleSceneArt art = BattleSceneArt.ForMap(map);
-                Assert.IsNotNull(art, $"M{map}");
-                Assert.AreEqual(new Vector2(2148, 1200), art.For(false).rect.size, $"M{map} ngang");
-                Assert.AreEqual(new Vector2(1024, 1024), art.For(true).rect.size, $"M{map} dọc");
+                BattleSceneArt art = BattleSceneArt.Load(scene);
+                Assert.IsNotNull(art, scene);
+                Assert.AreEqual(new Vector2(2148, 1200), art.For(false).rect.size, scene + " ngang");
+                Assert.AreEqual(new Vector2(1024, 1024), art.For(true).rect.size, scene + " dọc");
             }
         }
 
-        static BattleStage Stage(GameObject host, int map)
+        static BattleStage Stage(GameObject host, int map, int floor = 0)
         {
             BattleStart start = null;
             var src = new OfflineBattleSource { Seed = 7 };
@@ -37,6 +38,7 @@ namespace Games.Tests
             src.Challenge(BattlePoses.Target(), new CharacterRecord { name = "test", level = 15, element = 1 });
             for (int i = 0; i < 1000 && start == null; i++) src.Tick();
             start.Map = map;
+            if (floor > 0) start.Trial = new Games.Core.Trials.TrialCharge { Floor = floor };
             return new BattleStage(UiKit.Node(host.transform, "Stage"), start, null, null, 1068, 500, BattleLayoutSpec.BoardScaleDefault, new System.Random(7));
         }
 
@@ -55,6 +57,22 @@ namespace Games.Tests
                 Vector2 size = back.rectTransform.sizeDelta / HudStageSpec.Scale;
                 Assert.AreEqual(1068, size.x, 0.5f);
                 Assert.AreEqual(1068 * 1200f / 2148, size.y, 0.5f);
+            }
+            finally
+            {
+                Object.DestroyImmediate(host);
+            }
+        }
+
+        [Test]
+        public void A_trial_battle_is_drawn_in_the_room_of_its_floor()
+        {
+            UnityEngine.TestTools.LogAssert.ignoreFailingMessages = true;
+            var host = new GameObject("Host", typeof(RectTransform));
+            try
+            {
+                Assert.AreEqual("Tower7", Stage(host, 17, 7).Center.Find("Background").GetComponent<Image>().sprite.texture.name);
+                Assert.IsFalse(BattleSceneSpec.FollowsDayNight(BattleSceneSpec.ForTower(7)));
             }
             finally
             {

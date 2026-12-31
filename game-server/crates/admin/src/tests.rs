@@ -17,6 +17,7 @@ use game_server::Shared;
 
 /// Dòng tiền, giá Chợ trời, thông báo hẹn giờ.
 mod stats;
+mod trials;
 
 /// Hoàn đồ, cảnh báo bất thường.
 mod restore_alerts;
@@ -2349,7 +2350,7 @@ fn the_openapi_file_lists_every_route_and_is_up_to_date() {
         }
     }
     ops.sort();
-    assert_eq!(ops.len(), 150, "{ops:#?}");
+    assert_eq!(ops.len(), 152, "{ops:#?}");
     let file =
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/admin-openapi.json");
     let text = spec.to_pretty_json().unwrap() + "\n";
@@ -5839,7 +5840,7 @@ async fn action_logins_and_journal_are_listed_filtered_and_checked() {
         .unwrap()
         .iter()
         .any(|x| x["code"] == "register"));
-    assert_eq!(l["journalKinds"].as_array().unwrap().len(), 17);
+    assert_eq!(l["journalKinds"].as_array().unwrap().len(), 18);
 }
 
 #[tokio::test]

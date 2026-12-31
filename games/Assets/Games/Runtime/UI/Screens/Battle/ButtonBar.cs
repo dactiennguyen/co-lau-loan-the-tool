@@ -59,13 +59,12 @@ namespace Games.UI.Screens
         // docs/app/auto-fight-original.md#đánh-hộ
         /// <summary>Trận đánh quái: thêm nút "Đánh hộ" ở ô đầu, trước Kỹ năng (ngang: trên cùng cột; dọc: bên trái hàng, ba nút gốc lùi một
         /// ô vì nút trò chuyện đã ẩn), hiện khi đang đánh tay. Bản làm lại, game gốc không có.</summary>
-        /// <param name="label">chữ của nút; null: "Đánh hộ".</param>
-        public void AllowAssist(string label = null)
+        public void AllowAssist()
         {
             if (_assist != null) return;
             _assist = UiKit.Img(_root, ButtonsView.Assist, UiArt.Battle, ButtonsView.Assist, 0, 0, ButtonsLayout.Size, ButtonsLayout.Size);
             UiKit.Down(_assist, () => Assist?.Invoke());
-            _assistLabel = Label(_root, ButtonsView.Assist, label ?? ButtonsView.AssistLabel);
+            _assistLabel = Label(_root, ButtonsView.Assist, ButtonsView.AssistLabel);
             ShowAssist();
             Layout(_width, _height, _safeInset);
         }

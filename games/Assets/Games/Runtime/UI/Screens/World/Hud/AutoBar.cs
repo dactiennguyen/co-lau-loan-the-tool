@@ -27,8 +27,6 @@ namespace Games.UI.Screens
 
         /// <summary>Tự chơi trong trận đang bật (<c>com.mh.a.sqa.c()</c>).</summary>
         public Func<bool> BattleAuto = () => false;
-        /// <summary>Chữ thay cho "Đang đánh hộ…" lúc máy đánh hộ; null: chữ thường.</summary>
-        public Func<string> AssistText = () => null;
         /// <summary>Bản đồ và khu đang đứng, cho Tiếp tục (<c>sqb.resume()</c> so bản đồ).</summary>
         public Func<(int map, int zone)> Place;
         public Action OpenWindow;
@@ -83,7 +81,7 @@ namespace Games.UI.Screens
             if (_body.activeSelf != on) _body.SetActive(on);
             if (_hit.raycastTarget != on) _hit.raycastTarget = on;
             if (!on) return;
-            (string m, string n) = assist && AssistText() is string text ? (text, "") : farm.BarText(BattleAuto(), Now());
+            (string m, string n) = farm.BarText(BattleAuto(), Now());
             if (m != _shownLeft || n != _shownRight)
             {
                 _shownLeft = m;

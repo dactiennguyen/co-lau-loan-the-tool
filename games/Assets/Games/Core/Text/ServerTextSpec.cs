@@ -93,7 +93,7 @@ namespace Games.Core.Text
                 ["Vào Công thành"] = "ui/sq_stage_lair", ["Tiễu phỉ"] = "ui/sq_act_raid", ["Phỉ tướng"] = "ui/sq_act_boss",
                 ["Vào ải"] = "ui/sq_stage_gate", ["Binh pháp"] = "unclassified/i-book", ["Quân nhu"] = "ui/sq_tech_3",
                 ["Báo danh"] = "unclassified/i-task", ["Điểm của tôi"] = "unclassified/i-title-badge", ["Danh sách trận đấu"] = "ui/ic_action_watch",
-                ["Thập Nhị Ải"] = "ui/sq_stage_lair",
+                ["Vượt Tháp"] = "ui/npc_tower",
                 ["Luật"] = "ui/x1/icon_menu_guide", ["Luật và Thưởng"] = "ui/x1/icon_menu_guide", ["Thưởng"] = "unclassified/icon10",
                 ["Cửa hàng Lôi Đài"] = "items/i331", ["Mã quà tặng"] = "unclassified/i-giftcode", ["Bảng xếp hạng"] = "unclassified/i-rank",
             };

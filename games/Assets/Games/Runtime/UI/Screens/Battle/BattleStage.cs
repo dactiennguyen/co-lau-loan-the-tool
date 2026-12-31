@@ -80,11 +80,11 @@ namespace Games.UI.Screens
             _rightEdge = Group(root, "Right", 1, -width);
             root = _center;
             // docs/app/battle-screen.md#nền-theo-bản-đồ-remake
-            int map = start?.Map ?? 0;
-            BattleSceneArt scene = BattleSceneArt.ForMap(map);
-            _background = UiKit.SpriteImg(root, "Background", scene != null ? scene.For(_portrait) : null, 0, 0, 0, 0);
+            string scene = start?.Trial != null ? BattleSceneSpec.ForTower(start.Trial.Floor) : BattleSceneSpec.ForMap(start?.Map ?? 0);
+            BattleSceneArt art = BattleSceneArt.Load(scene);
+            _background = UiKit.SpriteImg(root, "Background", art != null ? art.For(_portrait) : null, 0, 0, 0, 0);
             if (_background.sprite == null) _background.color = BattleSceneSpec.Missing;
-            _tinted = BattleSceneSpec.FollowsDayNight(BattleSceneSpec.ForMap(map));
+            _tinted = BattleSceneSpec.FollowsDayNight(scene);
             if (_portrait)
             {
                 _panelFill = UiKit.Node(root, "Panel Fill");

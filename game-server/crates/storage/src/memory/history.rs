@@ -1,6 +1,6 @@
 //! Phần lịch sử trận và đồ của `MemoryStore` (`crate::history`).
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use game_core::common::text::fold;
 use game_core::history::{ActionKind, ActionResult, JournalKind, LoginResult};
@@ -458,5 +458,40 @@ impl HistoryStore for MemoryStore {
         all.sort_by(|a, b| (b.at, b.id).cmp(&(a.at, a.id)));
         let p = page(all, limit, offset);
         Box::pin(async move { Ok(p) })
+    }
+
+    fn trial_stats(&self, since: u64) -> BoxFuture<'_, Result<TrialStats, StoreError>> {
+        let h = self.history.lock().unwrap();
+        let mut players = HashSet::new();
+        let mut groups: BTreeMap<(u16, u32, String), TrialGroup> = BTreeMap::new();
+        let mut cards: BTreeMap<u8, u64> = BTreeMap::new();
+        let ended = |r: &&JournalRow| r.kind == JournalKind::Trial && r.at >= since;
+        for r in h.journal.iter().filter(ended) {
+            let n = |k: &str| r.detail[k].as_u64().unwrap_or(0);
+            let end = r.detail["end"].as_str().unwrap_or_default().to_string();
+            let (level, cleared) = (n("level") as u16, n("cleared") as u32);
+            players.insert(r.character_id);
+            let g = groups
+                .entry((level, cleared, end.clone()))
+                .or_insert_with(|| TrialGroup {
+                    level,
+                    cleared,
+                    end,
+                    ..TrialGroup::default()
+                });
+            g.runs += 1;
+            for (sum, k) in g.counts.iter_mut().zip(TRIAL_COUNTS) {
+                *sum += n(k);
+            }
+            for c in r.detail["cards"].as_array().into_iter().flatten() {
+                *cards.entry(c[0].as_u64().unwrap_or(0) as u8).or_default() += 1;
+            }
+        }
+        let out = TrialStats {
+            players: players.len() as u64,
+            groups: groups.into_values().collect(),
+            cards: cards.into_iter().collect(),
+        };
+        Box::pin(async move { Ok(out) })
     }
 }

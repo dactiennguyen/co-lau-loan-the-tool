@@ -1,0 +1,24 @@
+Use the image generation tool in EDIT mode on in.png (in the current directory) and save the result as pick_out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+in.png: the TOP ROW holds five ORIGINAL characters of a 2010-era Flash-drawn 2D mobile wuxia game on flat pure green #00FF00. The BOTTOM HALF is empty green. Keep the top row exactly as it is. In the bottom half draw THREE NEW characters side by side (1 left, 2 middle, 3 right), with clear green between them (no part of one touches or overlaps another), all inside the picture, standing on the same ground height near the bottom edge, about 430 pixels tall, facing the viewer's LEFT.
+
+THE ONLY GOAL: the three new characters must look as if the SAME HAND that drew the top row drew them in the same week with the same tool. Someone who sees all eight together must not be able to tell which ones are new. Study the top row and copy its way of drawing:
+- PROPORTIONS: the head with its hair or hat is HALF of the whole height; the body is tiny and simple, short legs close together, small feet. The weapon is big, held low across the front, its business end at the lower left.
+- FACE: charismatic and sharp, not a cartoon mascot: big slanted eyes with thick black upper lids, a BRIGHT CLEARLY COLOURED iris with one white dot; very thick black slanting eyebrows; a tiny nose line and a tiny mouth; orange-red skin shadow at the cheek and neck side. The outline around skin is red-brown.
+- HAIR: strong colour, 5 to 9 pointed locks, a darker root and several clean light streaks following the locks, exactly like the red and yellow hair in the top row.
+- LINES: a hand-inked outline of the SAME THICKNESS as the top row, never thicker, a little uneven, in a very dark shade of the part's own colour; only a few inner lines.
+- COLOUR: strong clear jewel colours, soft shading from a darker side to a lighter side in each part, a small light patch on hair and metal. Neighbouring parts have clearly different colours, so the figure reads as 4 to 6 separate colour blocks.
+- CLOTHES: simple plain cloth, leather and metal shapes: a collar, a belt and one or two more parts, softly shaded.
+- WEAPON: the one rich part, like the glaives and swords in the top row: a bold unusual shape, a blade shaded from deep blue to pale ice blue (or the colour named below), a simple coloured guard, at most two coloured stones.
+
+LIMITS: outside the weapon NO embroidery, NO engraved patterns, NO filigree, NO scale armour, NO tassels, NO medallions, NO gold trim on every edge. Yellow metal covers less than one tenth of the character. Every character has ONE special thing to remember, named below. NOT a modern gacha-game illustration, NOT clip-art, NOT a sticker, no rim light, no glow, no particles, no smoke, no text, no line drawn as ground.
+
+Each character stands on its own flat solid dark ellipse shadow. Exactly two arms and two legs, hands really hold the weapon. Nothing in the characters is the bright green of the background.
+
+THE THREE CHARACTERS, warlords of 10th-century Vietnam; their faces, ages and body shapes are clearly different from each other:
+
+1. NGUYEN THU TIEP, a calm stubborn defender of about thirty-five, sturdy. Main colour OCHRE YELLOW-BROWN with dark brown. Special thing: a huge round bronze SHIELD, almost as big as his body, with one simple sun star in the middle, held in front on the left side. A plain dark brown leather helmet with a short white plume, brown eyes, a short brown beard. In his other hand a short spear with an ice-blue head.
+
+2. LY KHUE, a sinister gaunt man of forty who drains the inner strength of others. Main colours CHARCOAL BLACK and CRIMSON. Special thing: a very pale grey-white face with dark shadows under glowing-red-coloured eyes and long straight black hair hanging down with ONE wide white streak. A thin cruel smile. A plain charcoal robe with a tall crimson collar. Weapon: a big wicked crescent SICKLE with a crimson-to-pink blade and a black handle.
+
+3. NGUYEN KHOAN, a loud fat commander of forty-five with a big belly. Main colours CREAM WHITE and ORANGE-BROWN. Special thing: a giant curved buffalo WAR HORN, dark with ivory-coloured tip and two red bands, held low across his front in both hands with its wide mouth at the lower left. A bright orange turban cloth, curly black beard, round cheeks, hazel eyes, shouting mouth. A cream coat open over his belly, an orange-brown sash.

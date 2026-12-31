@@ -18,6 +18,8 @@ namespace Games.UI.Screens
         const int Cell = BattleBoardSpec.Cell;
 
         readonly RectTransform _root, _grid, _pieces, _checker;
+        /// <summary>Vùng phủ lên viên: nền, rồi bốn mép (trên, dưới, trái, phải).</summary>
+        readonly Image[] _zone = new Image[5];
         readonly Image _frame, _frameRed, _flash, _flashRed;
         readonly BoardFlash _flashTimer = new BoardFlash();
         readonly RegionImage _hint, _arrow, _arrowTheirs;
@@ -69,6 +71,13 @@ namespace Games.UI.Screens
             _grid = UiKit.Node(_root, "Grid", 0, 0, N * Cell, N * Cell);
             _pieces = UiKit.Node(_grid, "Pieces");
             for (int i = 0; i < N * N; i++) _all.Add(new PieceView(_pieces, i));
+            for (int i = 0; i < _zone.Length; i++)
+            {
+                _zone[i] = UiKit.Image("Zone " + i, _grid, Color.clear);
+                _zone[i].raycastTarget = false;
+                _zone[i].gameObject.SetActive(false);
+            }
+            Overlay = UiKit.Node(_grid, "Overlay");
             _cursor = new SheetView(_grid, "Cursor", BattleViewSpec.CursorSheetMine, BattleViewSpec.SheetDivisor);
             _cursorTheirs = new SheetView(_grid, "Cursor Theirs", BattleViewSpec.CursorSheetTheirs, BattleViewSpec.SheetDivisor);
             _arrow = new RegionImage(_grid, "Arrow", BattleViewSpec.ArrowMine);
@@ -97,6 +106,9 @@ namespace Games.UI.Screens
 
         public RectTransform Root => _root;
 
+        /// <summary>Lớp nằm trên viên, dưới con trỏ, tính theo điểm của bàn.</summary>
+        public RectTransform Overlay { get; }
+
         public (float x, float y) BoardPoint(int x, int y) => (X + x * Zoom, Y + y * Zoom);
 
         public (float x, float y) CellCenter(int cell) =>
@@ -112,10 +124,34 @@ namespace Games.UI.Screens
         }
 
         /// <summary>
-        /// Tô ô bàn theo loại viên đang nằm trên đó (<see cref="Piece.KindIndex"/>, viên lửa tính như viên thường); hàm trả null: ô như thường. Gọi mỗi khung
+        /// Phủ một vùng lên viên; <paramref name="at"/> tính theo ô bàn, có thể lẻ, rỗng thì bỏ vùng. <paramref name="framed"/>: kẻ cả bốn mép, không thì
+        /// chỉ mép trên (mặt nước).
+        /// </summary>
+        public void Zone(Rect at, Color fill, Color edge, float line, bool framed)
+        {
+            bool on = at.width > 0 && at.height > 0;
+            for (int i = 0; i < _zone.Length; i++) _zone[i].gameObject.SetActive(on && (framed || i < 2));
+            if (!on) return;
+            var r = new Rect(at.x * Cell, at.y * Cell, at.width * Cell, at.height * Cell);
+            for (int i = 0; i < _zone.Length; i++)
+            {
+                _zone[i].color = i == 0 ? fill : edge;
+                UiKit.Put(_zone[i].rectTransform, i switch
+                {
+                    0 => r,
+                    1 => new Rect(r.x, r.y, r.width, line),
+                    2 => new Rect(r.x, r.yMax - line, r.width, line),
+                    3 => new Rect(r.x, r.y, line, r.height),
+                    _ => new Rect(r.xMax - line, r.y, line, r.height),
+                });
+            }
+        }
+
+        /// <summary>
+        /// Tô ô bàn theo số ô và loại viên đang nằm trên đó (<see cref="Piece.KindIndex"/>, viên lửa tính như viên thường); hàm trả null: ô như thường. Gọi mỗi khung
         /// (viên đổi chỗ liên tục), ô không đổi màu thì không đụng tới. <paramref name="of"/> null: bỏ hết màu.
         /// </summary>
-        public void Tint(Func<int, Color?> of)
+        public void Tint(Func<int, int, Color?> of)
         {
             if (of == null && !_tinted) return;
             if (!_tinted)
@@ -124,7 +160,7 @@ namespace Games.UI.Screens
             for (int i = 0; i < _squares.Length; i++)
             {
                 int code = CodeAt(i);
-                Color ink = (code >= 0 ? of?.Invoke(Piece.KindIndex((short)code)) : null) ?? _squareInk[i];
+                Color ink = (code >= 0 ? of?.Invoke(i, Piece.KindIndex((short)code)) : null) ?? _squareInk[i];
                 if (_squares[i].color != ink) _squares[i].color = ink;
             }
         }

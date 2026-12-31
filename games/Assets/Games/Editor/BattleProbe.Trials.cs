@@ -26,7 +26,7 @@ namespace Games.EditorTools
         }
 
         /// <summary>
-        /// Thập Nhị Ải (server phải bật <c>[trials] enabled</c>, PROBE_DATA): nói chuyện với NPC 111, bấm Xuất trận, Vào ải, trong trận bấm "Tự
+        /// Thập Nhị Ải (server phải bật <c>[trials] enabled</c>, PROBE_DATA): nói chuyện với NPC 111, bấm Bắt đầu, Vào ải, trong trận bấm "Tự
         /// leo" rồi để máy đi hết lượt. Kiểm: cửa sổ mở lại sau mỗi trận, khung tuyệt chiêu hiện, lượt leo tới lúc hết.
         /// </summary>
         static async Task TrialRun(GameApp app, WorldScreen world)
@@ -48,31 +48,35 @@ namespace Games.EditorTools
 
             MapEntityLayer entities = world.View.Entities;
             entities.Talk(entities.Npcs.First(n => n.Place.id == 111));
-            await Until(() => TextButton(app, "Thập Nhị Ải") != null, 15, "dòng Thập Nhị Ải");
+            await Until(() => TextButton(app, "Vượt Tháp") != null, 15, "dòng Thập Nhị Ải");
             await Shot(app, "ai-npc");
-            Tap(TextButton(app, "Thập Nhị Ải"));
+            Tap(TextButton(app, "Vượt Tháp"));
             RemoteTrials trials = app.Services.Trials;
             await Until(() => world.Hud.TrialsOpen && trials.Info != null, 15, "cửa sổ Thập Nhị Ải");
             await Shot(app, "ai-cua-so");
-            Tap(TextButton(app, "Xuất trận"));
+            Tap(TextButton(app, "Bắt đầu"));
             await Until(() => trials.Info.State == TrialState.Ready && !trials.Waiting, 10, "xuất trận");
-            await Task.Delay(700);
-            Tap(TextButton(app, "Vào ải 1"));
 
             int fights = 0;
             bool reopened = true, panel = true;
             while (trials.Info.State != TrialState.Lost && trials.Info.State != TrialState.Won)
             {
-                TrialInfo before = trials.Info;
+                if (trials.Info.State != TrialState.Fallen) await EnterNext(app, trials);
+                else
+                {
+                    trials.Send(TrialMessages.GiveUp());
+                    await Until(() => trials.Info.Done, 10, "kết thúc");
+                    break;
+                }
                 await Until(() => Shown<BattleScreen>(app) || trials.Info.State == TrialState.Lost, 40, "trận ải kế");
                 await Task.Delay(4000);
                 Transform battle = app.Get<BattleScreen>().Root;
-                if (fights++ == 0)
+                if (fights++ == 0) await Shot(app, "ai-tran");
+                Down(battle.GetComponentsInChildren<UiDown>().First(d => d.name == BattleViewSpec.Buttons.Assist).gameObject);
+                await Task.Delay(500);
+                if (fights == 1)
                 {
-                    await Shot(app, "ai-tran");
-                    Down(battle.GetComponentsInChildren<UiDown>().First(d => d.name == BattleViewSpec.Buttons.Assist).gameObject);
-                    await Task.Delay(500);
-                    Verdict("trials: nút Tự leo trong trận bật được " + (trials.Climber.On ? "PASS" : "FAIL"));
+                    Verdict("trials: nút Đánh hộ trong trận bật được " + (app.Get<BattleScreen>().MachineFights ? "PASS" : "FAIL"));
                 }
                 panel &= battle.GetComponentsInChildren<Text>().Any(t => t.text == "Đỡ" || t.text.Contains("Sứ quân"));
                 double until = EditorApplication.timeSinceStartup + 25;
@@ -83,11 +87,25 @@ namespace Games.EditorTools
                 reopened &= open;
                 await Task.Delay(600);
                 await Shot(app, $"ai-sau-{fights}");
-                Log($"Ải {fights}: {trials.Info.State}, qua {trials.Info.Cleared}, máu {trials.Info.Hp}‰, thẻ {trials.Info.Hand.Count}, Tự leo {trials.Climber.On}");
+                Log($"Ải {fights}: {trials.Info.State}, qua {trials.Info.Cleared}, máu {trials.Info.Hp}‰, thẻ {trials.Info.Hand.Count}");
             }
             Verdict("trials: khung tuyệt chiêu hiện trong mọi trận " + (panel ? "PASS" : "FAIL"));
             Verdict("trials: cửa sổ mở lại sau mỗi trận " + (reopened ? "PASS" : "FAIL"));
             Verdict($"trials: lượt leo hết ở {trials.Info.State}, qua {trials.Info.Cleared}/{trials.Info.Gates.Count} ải, {fights} trận " + (fights > 1 ? "PASS" : "FAIL"));
+        }
+
+        /// <summary>Bấm như người chơi tới khi vào ải kế: leo tiếp, lấy thẻ đầu (tay đầy thì thôi), nghỉ quân, vào tầng.</summary>
+        static async Task EnterNext(GameApp app, RemoteTrials trials)
+        {
+            while (trials.Info.State != TrialState.Ready)
+            {
+                await Task.Delay(700);
+                TrialInfo at = trials.Info;
+                trials.Send(at.State == TrialState.Camp ? TrialMessages.Camp(false) : TrialMessages.Pick(at.HandFull ? -1 : 0, -1));
+                await Until(() => trials.Info != at && !trials.Waiting, 10, "chọn xong");
+            }
+            await Task.Delay(700);
+            Tap(TextButton(app, $"Vào tầng {trials.Info.Cleared + 1}"));
         }
 
         /// <summary>Vật bấm được có chữ <paramref name="text"/> đang hiện; null khi chưa có.</summary>

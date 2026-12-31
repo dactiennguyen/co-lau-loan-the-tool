@@ -170,7 +170,6 @@ namespace Games.UI.Screens
         internal void AutoChallengeReplaced() => AutoFarm.ChallengeReplaced();
 
         internal (bool on, string text) AutoAssistBattle() => _auto.AssistBattle();
-        internal void ApplyBattleSettings() => _auto.ApplyBattleSettings();
         internal (bool on, string text) AutoJoinBattle() => _auto.JoinBattle();
 
         void HookCraft() => _craft.Hook();

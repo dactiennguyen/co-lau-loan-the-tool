@@ -1186,11 +1186,30 @@ namespace Games.Tests
                 Assert.AreEqual(0, advisor.Observed, "nước của người khác không dạy tự đánh");
             }
 
-            /// <summary>Tự đánh giả: đếm số kết quả được cho xem.</summary>
+            [TestCase(0ul, false)]
+            [TestCase(ulong.MaxValue, true)]
+            public void Auto_does_not_learn_from_pieces_under_water(ulong water, bool nothing)
+            {
+                var stage = new Stage();
+                var advisor = new CountingAdvisor();
+                BattleStart start = Start(true);
+                start.Trial = new Games.Core.Trials.TrialCharge { Charging = true, Trick = Games.Core.Trials.TrialTrick.Tide, Zone = water };
+                var flow = new BattleFlow(stage, start, advisor);
+                flow.Begin();
+                flow.OnTurn(true);
+                for (int i = 0; i < 400 && flow.State != BattleState.Input; i++) flow.Tick();
+                Move m = Rules.LegalMoves(flow.Board)[0];
+                Assert.IsTrue(flow.TryMove(m));
+                flow.OnResult(new MoveResult { Side = 0, Move = m, Refill = CountRefill(), NextSide = 1 });
+                for (int i = 0; i < 1000 && advisor.Observed == 0; i++) flow.Tick();
+                Assert.AreEqual((1, nothing), (advisor.Observed, advisor.Pieces == 0));
+            }
+
+            /// <summary>Tự đánh giả: đếm số kết quả, số viên được cho xem.</summary>
             sealed class CountingAdvisor : IBattleAdvisor
             {
-                public int Observed;
-                public void Observe(MoveResult result, Outcome? settled, Fighter before, int side) => Observed++;
+                public int Observed, Pieces;
+                public void Observe(MoveResult result, Outcome? settled, Fighter before, int side) => (Observed, Pieces) = (Observed + 1, Pieces + (settled?.Total ?? 0));
                 public AutoChoice Decide(Board board, BattleStart start, AutoPlayConfig cfg, bool rejected, int bonusLeft) => default;
             }
 

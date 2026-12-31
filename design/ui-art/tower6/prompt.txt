@@ -1,0 +1,28 @@
+Use your image generation tool (edit mode) and save the result as out.png in the current folder. Landscape 1536x1280, same as image 1.
+
+Image 1 (guide.png): exact LAYOUT, one wide 12-storey tower on flat magenta. Keep all 12 storeys at these heights and widths: thin roof strip,
+TALL wall band, one big picture spot (the oval) in the middle of each wall.
+Image 2 (chon.png): the version the game owner already chose. Keep its idea, themes, order and cheerful cartoon drawing.
+Image 3 (ref.png): original buildings of the game; match this outline and colouring.
+
+Goal: the same tower but MUCH CLEARER when each storey is only 60 pixels tall on a phone. So:
+- roofs: low, one single row of big rounded tiles, fat curled ends; walls: plain, one flat colour with a soft light patch, almost no ornament;
+- in the middle of every wall ONE big bold emblem that fills the height of the wall, nothing small around it; at most two simple side shapes;
+- strong contrast between a storey's roof, its wall and the storeys above and below; thick warm dark-brown outline everywhere.
+Storeys from the bottom:
+1 cream wall, big red double door with gold rings; orange roof
+2 cream wall, one big round red lattice window; leaf-green roof
+3 green bamboo wall, one big straw hat; yellow straw roof
+4 brown wood wall, one big round golden shield; golden roof
+5 white wall, two crossed swords on a red round plate; crimson roof
+6 grey stone wall, one big green coiled snake; dark green roof
+7 violet crystal wall, one big golden beast face; purple roof
+8 dark red brick wall, one big orange fire in an arch; dark red roof
+9 pink wall, one big pink lotus flower; coral roof
+10 ice-blue wall, one big white snowflake crystal; thick snow roof with a few icicles
+11 cream wall, one big red lantern; teal roof
+12 (top) golden wall, one big red-and-gold sun drum; golden roof with a big round golden ball
+Strict front view, symmetric, one solid building, storeys directly on each other, one low grey stone step at the bottom.
+
+Everything outside the tower: flat pure magenta (#FF00FF), nothing else. No ground, clouds, shadow, text, numbers or characters.
+NOT realistic, NOT painterly, NO tiny ornament, NO texture, NO dramatic light. Before saving count the roofs: exactly 12.

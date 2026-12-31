@@ -1,8 +1,13 @@
 //! Lượt leo: ải kế, máu còn lại, thẻ đang mang, ba thẻ chờ chọn, Nghỉ quân hay Liều.
 
+use serde::{Deserialize, Serialize};
+
 use super::config::{Card, TrialRules};
 use super::messages::TrialError;
+use super::Count;
 use crate::action::GameError;
+use crate::common::Date;
+use crate::items::RewardItem;
 use crate::rng::Rng;
 
 /// Số thẻ đưa ra sau mỗi ải.
@@ -11,14 +16,15 @@ pub const LEVEL_MAX: u8 = 2;
 /// Máu của lượt leo tính theo phần nghìn: đổi đồ giữa chừng không được lợi máu.
 pub const FULL: u32 = 1000;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Held {
     pub card: Card,
     pub level: u8,
 }
 
 /// Số là mã trong gói.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum Phase {
     /// Chờ vào ải kế (đang đánh cũng ở bước này).
     Ready = 1,
@@ -26,10 +32,65 @@ pub enum Phase {
     Camp = 3,
     Lost = 4,
     Won = 5,
+    /// Vừa thua, còn được trả Kim đánh tiếp.
+    Fallen = 6,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+/// Vì sao hết lượt (Nhật ký nhân vật, thống kê).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, strum::EnumIter)]
+#[serde(rename_all = "snake_case")]
+pub enum End {
+    Won,
+    Lost,
+    /// Người chơi dừng leo để nhận quà.
+    Quit,
+    /// Sang ngày mới.
+    Day,
+    /// Rớt mạng giữa trận quá số lần đánh lại.
+    Dropped,
+}
+
+impl End {
+    pub fn code(self) -> &'static str {
+        match self {
+            End::Won => "won",
+            End::Lost => "lost",
+            End::Quit => "quit",
+            End::Day => "day",
+            End::Dropped => "dropped",
+        }
+    }
+}
+
+mod date_text {
+    use super::Date;
+    use serde::{de::Error, Deserialize, Deserializer, Serializer};
+
+    pub fn serialize<S: Serializer>(d: &Date, s: S) -> Result<S::Ok, S::Error> {
+        s.collect_str(&format_args!("{:04}-{:02}-{:02}", d.year, d.month, d.day))
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Date, D::Error> {
+        let s = String::deserialize(d)?;
+        Date::parse(&s).ok_or_else(|| D::Error::custom("sai ngày"))
+    }
+}
+
+/// Món đã bốc được ở ải `gate` (từ 1).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Got {
+    pub gate: u8,
+    pub item: RewardItem,
+}
+
+/// Lưu nguyên thành JSON (`character_welfare.trial`): thêm trường thì đặt `#[serde(default)]`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Run {
+    /// Ngày xuất trận (giờ Việt Nam).
+    #[serde(with = "date_text")]
+    pub day: Date,
+    /// Lúc xuất trận, ms Unix; cũng là mã của lượt.
+    pub started: u64,
     /// Cấp lúc xuất trận, giữ tới hết lượt.
     pub level: u16,
     /// Phần nghìn ([`FULL`]).
@@ -43,11 +104,37 @@ pub struct Run {
     pub risky: bool,
     /// Cánh đã hồi sinh trong lượt leo này.
     pub revived: bool,
+    /// Đang trong trận của ải kế. Đọc lại mà còn bật thì trận đã mất (rớt mạng, server khởi động lại).
+    pub fighting: bool,
+    /// Trận của ải kế vừa mất vì rớt mạng, chưa đánh lại: dừng lúc này là thua, không thì sắp thua cứ tắt mạng rồi dừng.
+    #[serde(default)]
+    pub broken_off: bool,
+    /// Số ải đã đánh lại vì rớt mạng giữa trận.
+    pub replays: u8,
+    /// Quà của các ải đã qua, nhận khi hết lượt (`day::claim`).
+    #[serde(default)]
+    pub gifts: Vec<Got>,
+    /// Máu còn lại của sứ quân ải kế sau trận thua; `None`: đầy.
+    #[serde(default)]
+    pub mob_hp: Option<u32>,
+    /// Số lần đã trả Kim đánh tiếp ở ải kế.
+    #[serde(default)]
+    pub continues: u8,
+    /// Kim đã trả trong cả lượt leo.
+    #[serde(default)]
+    pub kim: u64,
+    pub count: Count,
+    pub end: Option<End>,
+    /// Đã nhận quà.
+    #[serde(default)]
+    pub claimed: bool,
 }
 
 impl Run {
-    pub fn new(level: u16) -> Run {
+    pub fn new(level: u16, day: Date, started: u64) -> Run {
         Run {
+            day,
+            started,
             level,
             hp: FULL,
             cleared: 0,
@@ -56,7 +143,22 @@ impl Run {
             phase: Phase::Ready,
             risky: false,
             revived: false,
+            fighting: false,
+            broken_off: false,
+            replays: 0,
+            gifts: Vec::new(),
+            mob_hp: None,
+            continues: 0,
+            kim: 0,
+            count: Count::default(),
+            end: None,
+            claimed: false,
         }
+    }
+
+    /// Đã qua hết các ải.
+    pub fn at_top(&self, rules: &TrialRules) -> bool {
+        self.cleared >= rules.gates.len()
     }
 
     /// Ải kế, đếm từ 0.
@@ -96,20 +198,85 @@ impl Run {
             self.heal(rules.cards.value(h.card, h.level));
         }
         self.cleared += 1;
+        (self.mob_hp, self.continues, self.broken_off) = (None, 0, false);
+        self.draw_gift(rules, rng);
         let risky = std::mem::take(&mut self.risky);
-        if self.cleared >= rules.gates.len() {
-            self.phase = Phase::Won;
-            self.offer.clear();
+        if self.at_top(rules) {
+            self.finish(End::Won);
             return;
         }
         self.offer = self.draw(risky, rng);
         self.phase = Phase::Cards;
     }
 
-    pub fn lost(&mut self) {
-        self.phase = Phase::Lost;
+    /// Bốc quà của ải vừa qua.
+    fn draw_gift(&mut self, rules: &TrialRules, rng: &mut Rng) {
+        let gate = self.cleared as u8;
+        let row = rules.gifts_for(self.level).iter().find(|r| r.gate == gate);
+        if let Some(item) = row.and_then(|r| r.draw().roll_item(rng)) {
+            self.gifts.push(Got { gate, item });
+        }
+    }
+
+    /// Số lần còn được trả Kim đánh tiếp ở ải kế.
+    pub fn continues_left(&self, rules: &TrialRules) -> u8 {
+        rules
+            .gates
+            .get(self.gate())
+            .map_or(0, |g| g.continues.saturating_sub(self.continues))
+    }
+
+    /// Thua ải kế: còn lần đánh tiếp thì chờ người chơi trả Kim, không thì hết lượt vì `end`.
+    pub fn fall(&mut self, rules: &TrialRules, end: End) {
+        (self.fighting, self.broken_off) = (false, false);
         self.hp = 0;
+        if self.continues_left(rules) > 0 {
+            self.phase = Phase::Fallen;
+        } else {
+            self.finish(end);
+        }
+    }
+
+    /// Đánh tiếp sau khi thua: người chơi đầy máu, sứ quân giữ máu còn lại. Trả số Kim phải trả.
+    pub fn resume(&mut self, rules: &TrialRules) -> Result<u64, GameError> {
+        self.at(Phase::Fallen)?;
+        let gate = rules.gates.get(self.gate()).ok_or(TrialError::WrongStep)?;
+        if self.continues_left(rules) == 0 {
+            return Err(TrialError::NoContinues.into());
+        }
+        let price = gate.continue_kim as u64;
+        self.continues += 1;
+        self.kim += price;
+        self.hp = FULL;
+        self.phase = Phase::Ready;
+        Ok(price)
+    }
+
+    /// Hết lượt. Thua thì mất quà của ải vừa qua, trừ quà ải 1.
+    pub fn finish(&mut self, end: End) {
+        self.end = Some(end);
+        if matches!(end, End::Lost | End::Dropped) && self.cleared > 1 {
+            let top = self.cleared as u8;
+            self.gifts.retain(|g| g.gate != top);
+        }
+        self.fighting = false;
         self.offer.clear();
+        self.phase = if end == End::Won {
+            Phase::Won
+        } else {
+            self.hp = 0;
+            Phase::Lost
+        };
+    }
+
+    /// Trận đang đánh bị mất: đánh lại ải đó với máu lúc vào ải, quá số lần của `rules` thì tính là thua.
+    pub fn dropped(&mut self, rules: &TrialRules) {
+        if self.replays < rules.replays {
+            self.replays += 1;
+            (self.fighting, self.broken_off) = (false, true);
+        } else {
+            self.fall(rules, End::Dropped);
+        }
     }
 
     /// Thẻ khác nhau, trừ thẻ đã bậc 2; thẻ đang mang thì ra ở bậc 2.

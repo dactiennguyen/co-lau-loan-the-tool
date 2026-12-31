@@ -777,6 +777,8 @@ pub struct PlayerOut {
     pub stash: Vec<ItemOut>,
     /// Khoá đồ (docs/rules/pin-lock.md); null khi chưa đặt mã.
     pub pin_lock: Option<PinLockOut>,
+    /// Lượt leo Thập Nhị Ải của hôm nay (docs/rules/trials.md); null khi hôm nay chưa leo.
+    pub trial: Option<TrialOut>,
     pub equipment: Vec<ItemOut>,
     pub skills: Vec<SkillOut>,
     pub quests: Vec<QuestOut>,
@@ -860,6 +862,20 @@ pub struct PinLockOut {
     pub fails: u32,
     /// Chưa được nhập mã tới lúc này (ms Unix); từ bây giờ trở về trước là nhập được.
     pub blocked_until: u64,
+}
+
+/// Lượt leo Thập Nhị Ải của hôm nay.
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct TrialOut {
+    /// Lúc xuất trận, ms Unix.
+    pub started: u64,
+    /// Cấp lúc xuất trận.
+    pub level: u16,
+    pub cleared: usize,
+    pub gates: usize,
+    /// Vì sao hết lượt: `won`, `lost`, `quit`, `day`, `dropped`; null khi còn đang leo.
+    pub end: Option<&'static str>,
 }
 
 /// Mã và tên hiển thị của một cờ thiết bị.
@@ -1013,6 +1029,13 @@ pub fn player_out(cat: &Catalog, a: &Account, p: &Player, now: u64) -> PlayerOut
             open_until: l.open_until,
             fails: l.fails,
             blocked_until: l.blocked_until,
+        }),
+        trial: game_core::trials::today(p, now).map(|r| TrialOut {
+            started: r.started,
+            level: r.level,
+            cleared: r.cleared,
+            gates: cat.trials.gates.len(),
+            end: r.end.map(|e| e.code()),
         }),
         stash: p
             .stash

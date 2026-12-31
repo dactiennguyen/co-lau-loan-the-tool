@@ -11,9 +11,11 @@ namespace Games.UI.Screens
         public Sprite For(bool portrait) => portrait ? tall : wide;
 
         /// <summary>Nạp trước cảnh của bản đồ vừa mở, bỏ cảnh của bản đồ cũ khỏi bộ nhớ.</summary>
-        public static void Prepare(int map) => GameContent.Prepare(BattleSceneSpec.ForMap(map));
+        public static void Prepare(int map) => Prepare(BattleSceneSpec.ForMap(map));
 
-        /// <summary>Cảnh của bản đồ; null khi nạp lỗi (nền một màu <see cref="BattleSceneSpec.Missing"/>).</summary>
-        public static BattleSceneArt ForMap(int map) => GameContent.Prepared<BattleSceneArt>(BattleSceneSpec.ForMap(map));
+        public static void Prepare(string scene) => GameContent.Prepare(scene);
+
+        /// <summary>Cảnh theo tên trong <see cref="BattleSceneSpec.Addresses"/>; null khi nạp lỗi (nền một màu <see cref="BattleSceneSpec.Missing"/>).</summary>
+        public static BattleSceneArt Load(string scene) => GameContent.Prepared<BattleSceneArt>(scene);
     }
 }

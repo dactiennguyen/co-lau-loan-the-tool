@@ -38,6 +38,11 @@ export function useRemovePinLock() {
   return useMutation({ mutationFn: (id: number) => AdminPlayerService.removePinLock(id), onSettled: invalidate })
 }
 
+export function useResetTrial() {
+  const invalidate = useInvalidatePlayers()
+  return useMutation({ mutationFn: (id: number) => AdminPlayerService.resetTrial(id), onSettled: invalidate })
+}
+
 export function useEditPlayer() {
   const invalidate = useInvalidatePlayers()
   return useMutation({

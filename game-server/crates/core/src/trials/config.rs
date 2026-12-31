@@ -1,20 +1,49 @@
-//! `[trials]` của `data/world.toml`: ải, sứ quân, tuyệt chiêu, thẻ Quân Lệnh (docs/remake/thap-nhi-ai-plan.md).
+//! `[trials]` của `data/world.toml`: ải, sứ quân, tuyệt chiêu, thẻ Quân Lệnh (docs/rules/trials.md).
 
 use serde::{Deserialize, Serialize};
 use strum::{EnumIter, IntoEnumIterator};
 
+use crate::boss::{draw_problems, PrizeDraw, PrizePick};
 use crate::data::{Catalog, MobDef};
-use crate::match3::piece;
+use crate::match3::{piece, SIZE};
+use crate::smith::PLUS_MAX;
+use crate::wallet::Currency;
 
 /// Số ải nhiều nhất (gói TrialInfo ghi số ải bằng `u8`; chế độ có 12 sứ quân).
 pub const GATES_MAX: usize = 12;
 const PERCENT_MAX: u32 = 1000;
 /// % mà gói TrialInfo ghi bằng `u8`.
 const SHORT_PERCENT_MAX: u32 = 200;
-/// Số mũ theo cấp lớn nhất.
-const POW_MAX: f64 = 3.0;
 const TURNS_MAX: u8 = 20;
 const NEED_MAX: u8 = 60;
+const REPLAYS_MAX: u8 = 10;
+/// Số chiêu thêm nhiều nhất của một sứ quân.
+const MORE_MAX: usize = 3;
+/// Bề ngang của nửa bàn để Đỡ ([`Trick::Shift`]).
+pub(super) const HALF: usize = SIZE / 2;
+/// Vuốt hổ trùm 2 × 2 ô ([`Trick::Steal`]): ô trên trái của từng chỗ, dùng lần lượt. Chỉ ở giữa bàn, nơi khoảng 8 phần 10 số bàn có
+/// nước phá trúng; sát mép thì chỉ còn 5–7 phần.
+pub(super) const CLAWS: [(usize, usize); 7] =
+    [(3, 1), (2, 4), (4, 2), (3, 5), (2, 2), (4, 4), (1, 3)];
+/// Hai thanh cần ít đi bấy nhiêu viên khi bàn bị ngập ([`Trick::Tide`]).
+const TIDE_EASE: u32 = 2;
+/// Số viên gạch của mọi kiểu trong [`WALLS`].
+pub(super) const WALL_BRICKS: u32 = 4;
+/// Ô có gạch của từng bức thành ([`Trick::Wall`]), dùng lần lượt; bit thấp là ô đầu của hàng trên cùng.
+pub(super) const WALLS: [u64; 4] = [
+    // Bậc thang.
+    0x0000_000c_3000_0000,
+    // Tường ngang.
+    0x0000_003c_0000_0000,
+    // Cổng thành.
+    0x0000_0024_1800_0000,
+    // Hai tháp canh: hai bên xa nhau nên lâu vỡ nhất.
+    0x0000_0042_4200_0000,
+];
+/// % sức đánh bị cướp nhiều nhất ([`Trick::Steal`]).
+pub(super) const STOLEN_MAX: u32 = 60;
+const CONTINUES_MAX: u8 = 100;
+const CONTINUE_KIM_MAX: u32 = 1_000_000;
 
 /// Loại viên của một thanh Đỡ hay Phản.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, EnumIter)]
@@ -134,6 +163,72 @@ pub struct Swap {
     pub counter: Gem,
 }
 
+/// Phần riêng của tuyệt chiêu; `BlowDef::trick_value` là số của nó. Số là mã trong gói.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, EnumIter)]
+#[serde(rename_all = "snake_case")]
+pub enum Trick {
+    #[default]
+    None = 0,
+    /// Đòn ra thì sứ quân hồi bấy nhiêu % máu tối đa (Đỡ được bao nhiêu thì bớt bấy nhiêu).
+    Heal = 1,
+    /// Đang tụ chiêu thì chịu ít sát thương đi bấy nhiêu %.
+    Ward = 2,
+    /// Đang tụ chiêu, mỗi lượt qua đi thì đánh thường mạnh thêm bấy nhiêu %.
+    Rally = 3,
+    /// Đòn ra thì hút bấy nhiêu % nội lực tối đa (Đỡ được bao nhiêu thì bớt bấy nhiêu).
+    Sap = 4,
+    /// Chiêu sau tụ nhanh hơn chiêu trước một lượt, nhanh nhất bấy nhiêu lượt.
+    Hurry = 5,
+    /// Bị Phản thì sứ quân mất bấy nhiêu % máu tối đa.
+    Backfire = 6,
+    /// Mỗi lượt qua đi, hai thanh tụt bấy nhiêu viên.
+    Ebb = 7,
+    /// Đỡ thiếu thì vẫn chịu trọn đòn; không dùng số.
+    Crush = 8,
+    /// Thanh Phản cần ít đi bấy nhiêu viên.
+    Opening = 9,
+    /// Đang tụ chiêu, lượt nào người chơi không ăn viên Đỡ thì trúng tên, mất bấy nhiêu % máu tối đa.
+    Volley = 10,
+    /// Đang tụ chiêu, người chơi ăn một viên kiếm thì đòn mạnh thêm bấy nhiêu %.
+    Decree = 11,
+    /// Đang tụ chiêu, mỗi lượt vuốt hổ chụp một chỗ khác trên bàn ([`CLAWS`]): người chơi phá viên ở đó thì lấy lại bấy nhiêu % sức
+    /// đánh, để lỡ cả lượt thì bị cướp thêm bấy nhiêu; cộng dồn tới [`STOLEN_MAX`], Phản không lấy lại được.
+    Steal = 12,
+    /// Pháo ngắm bấy nhiêu cột liền nhau: thanh Đỡ đếm viên phá trong vùng đó, loại nào cũng được.
+    Cannon = 13,
+    /// Nước ngập từ hàng dưới cùng, mỗi lượt dâng thêm bấy nhiêu hàng: viên người chơi phá dưới nước không tính gì, hai thanh cần ít
+    /// viên hơn ([`TIDE_EASE`]).
+    Tide = 14,
+    /// Bàn chia đôi, giằng co: viên phá ở nửa này thêm cho Đỡ và bớt của Phản, ở nửa kia thì ngược lại, loại nào cũng được; mỗi lượt
+    /// qua đi hai nửa đổi chỗ. Đỡ cần bấy nhiêu viên, Phản cần gấp rưỡi.
+    Shift = 15,
+    /// Thành chặn bấy nhiêu % sát thương lúc tụ chiêu, gạch nằm trên bàn ([`WALLS`]): người chơi phá viên ở ô có gạch thì gạch vỡ, vỡ
+    /// hết là Phản. Gạch đã vỡ không mọc lại ở lần tụ sau; sau một lần Phản thì dựng bức thành kế.
+    Wall = 16,
+}
+
+impl Trick {
+    pub fn id(self) -> u8 {
+        self as u8
+    }
+
+    /// Khoảng cho phép của `trick_value`.
+    fn range(self) -> std::ops::RangeInclusive<u32> {
+        match self {
+            Trick::None | Trick::Crush => 0..=0,
+            Trick::Heal | Trick::Sap | Trick::Rally => 1..=100,
+            Trick::Ward | Trick::Backfire | Trick::Wall => 1..=90,
+            Trick::Cannon => 1..=4,
+            Trick::Tide => 1..=2,
+            Trick::Hurry => 1..=TURNS_MAX as u32,
+            Trick::Ebb | Trick::Opening => 1..=5,
+            Trick::Volley | Trick::Steal => 1..=50,
+            Trick::Shift => 1..=NEED_MAX as u32,
+            Trick::Decree => 1..=20,
+        }
+    }
+}
+
 /// Tuyệt chiêu của một sứ quân.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -147,14 +242,68 @@ pub struct BlowDef {
     pub counter: Gem,
     #[serde(default)]
     pub swap: Option<Swap>,
+    #[serde(default)]
+    pub trick: Trick,
+    #[serde(default)]
+    pub trick_value: u32,
 }
 
-/// Một ải: chỉ số khai ở cấp `base_level`.
+/// Thanh Đỡ, Phản không đếm theo loại viên: số gửi thay cho [`Gem::index`].
+pub const ANY_IN_ZONE: u8 = 255;
+pub const OUT_OF_ZONE: u8 = 254;
+pub const BRICKS: u8 = 253;
+pub const HALF_BOARD: u8 = 252;
+
+impl BlowDef {
+    /// Số của thanh Đỡ trong gói khi viên Đỡ là `gem`.
+    pub fn guard_kind(&self, gem: Gem) -> u8 {
+        match self.trick {
+            Trick::Cannon => ANY_IN_ZONE,
+            Trick::Shift => HALF_BOARD,
+            _ => gem.index() as u8,
+        }
+    }
+
+    /// Thanh Đỡ cần bấy nhiêu viên; `base` là số chung của mọi tầng.
+    pub fn guard_need(&self, base: u32) -> u32 {
+        match self.trick {
+            Trick::Shift => self.trick_value,
+            Trick::Tide => base.saturating_sub(TIDE_EASE).max(1),
+            _ => base,
+        }
+    }
+
+    /// Thanh Phản cần bấy nhiêu viên (thành: bấy nhiêu gạch); `base` là số chung của mọi tầng.
+    pub fn counter_need(&self, base: u32) -> u32 {
+        match self.trick {
+            Trick::Wall => WALL_BRICKS,
+            Trick::Shift => (self.trick_value * 3).div_ceil(2),
+            Trick::Tide => base.saturating_sub(TIDE_EASE).max(1),
+            Trick::Opening => base.saturating_sub(self.trick_value).max(1),
+            _ => base,
+        }
+    }
+
+    pub fn counter_kind(&self, gem: Gem) -> u8 {
+        match self.trick {
+            Trick::Wall => BRICKS,
+            Trick::Shift => OUT_OF_ZONE,
+            _ => gem.index() as u8,
+        }
+    }
+}
+
+/// Một ải. Sứ quân có sức cố định, ai leo cũng gặp như nhau: yếu quá thì không qua được.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct GateDef {
     pub name: String,
     pub sprite: u32,
+    /// Cấp của sứ quân: tính chênh cấp trong trận, không chặn ai vào.
+    pub level: u16,
+    /// Đồ cộng mà chỉ số của tầng được cân cho vừa: ghi chú cho admin, không vào trận đánh, không gửi cho client.
+    #[serde(default)]
+    pub plus: u8,
     #[serde(default)]
     pub element: u8,
     pub hp: u32,
@@ -171,6 +320,70 @@ pub struct GateDef {
     #[serde(default)]
     pub peach: Option<f64>,
     pub blow: BlowDef,
+    /// Các chiêu dùng lần lượt sau `blow`, hết thì quay lại `blow`.
+    #[serde(default)]
+    pub more: Vec<BlowDef>,
+    /// Máu sứ quân dưới bấy nhiêu % thì nổi giận: chiêu tụ nhanh hơn một lượt (0: không có).
+    #[serde(default)]
+    pub fury: u32,
+    /// Thua ở ải này thì được trả Kim đánh tiếp mấy lần (0: thua là hết lượt), và giá mỗi lần.
+    #[serde(default = "continues")]
+    pub continues: u8,
+    #[serde(default = "continue_kim")]
+    pub continue_kim: u32,
+    /// Nhịp riêng của ải; không khai thì theo số chung của [`TrialRules`].
+    #[serde(default)]
+    pub charge_turns: Option<u8>,
+    #[serde(default)]
+    pub rest_turns: Option<u8>,
+    #[serde(default)]
+    pub guard_need: Option<u8>,
+    #[serde(default)]
+    pub counter_need: Option<u8>,
+}
+
+/// Nhịp của một ải: số riêng, thiếu thì số chung ([`TrialRules::pace`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Pace {
+    pub charge_turns: u8,
+    pub rest_turns: u8,
+    pub guard_need: u8,
+    pub counter_need: u8,
+}
+
+fn continues() -> u8 {
+    2
+}
+
+fn continue_kim() -> u32 {
+    10
+}
+
+/// Quà của một bậc cấp (tính theo cấp lúc xuất trận), cả hai đầu.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GiftBand {
+    pub from: u16,
+    pub to: u16,
+    /// Mỗi ải nhiều nhất một dòng; cộng dồn theo số ải đã qua.
+    pub rows: Vec<GiftRow>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GiftRow {
+    /// Từ 1.
+    pub gate: u8,
+    /// Qua ải thì được đúng một món, bốc theo `weight`.
+    pub picks: Vec<PrizePick>,
+}
+
+impl GiftRow {
+    pub fn draw(&self) -> PrizeDraw {
+        PrizeDraw {
+            picks: self.picks.clone(),
+        }
+    }
 }
 
 /// `[trials]`. `enabled = false`: dòng NPC báo "chưa mở", server không nhận gói nào của chế độ.
@@ -181,11 +394,7 @@ pub struct TrialRules {
     pub npc: u32,
     pub label: String,
     pub min_level: u16,
-    pub base_level: u16,
-    pub hp_pow: f64,
-    pub attack_pow: f64,
-    pub defense_pow: f64,
-    /// Số lượt sứ quân tụ chiêu và số lượt nghỉ giữa hai chiêu.
+    /// Số lượt sứ quân tụ chiêu, số lượt nghỉ giữa hai chiêu, số viên của hai thanh; ải nào có số riêng thì dùng số riêng.
     pub charge_turns: u8,
     pub rest_turns: u8,
     pub guard_need: u8,
@@ -199,8 +408,11 @@ pub struct TrialRules {
     pub camp_heal: u32,
     /// Liều: máu và tấn công của ải kế thêm %.
     pub risk_percent: u32,
+    /// Số lần được đánh lại ải khi rớt mạng giữa trận, cho cả lượt leo; quá số đó thì rớt mạng là hết lượt.
+    pub replays: u8,
     pub cards: CardRules,
     pub gates: Vec<GateDef>,
+    pub gifts: Vec<GiftBand>,
 }
 
 impl Default for TrialRules {
@@ -208,12 +420,8 @@ impl Default for TrialRules {
         TrialRules {
             enabled: false,
             npc: 0,
-            label: "Thập Nhị Ải".into(),
-            min_level: 30,
-            base_level: 124,
-            hp_pow: 1.0398,
-            attack_pow: 1.3964,
-            defense_pow: 0.5256,
+            label: "Vượt Tháp".into(),
+            min_level: 51,
             charge_turns: 4,
             rest_turns: 2,
             guard_need: 7,
@@ -223,8 +431,10 @@ impl Default for TrialRules {
             camps: vec![3],
             camp_heal: 30,
             risk_percent: 25,
+            replays: 1,
             cards: CardRules::default(),
             gates: Vec::new(),
+            gifts: Vec::new(),
         }
     }
 }
@@ -234,29 +444,42 @@ impl TrialRules {
         self.enabled && !self.gates.is_empty()
     }
 
-    /// Sứ quân của ải `gate` (đếm từ 0) ở cấp `level`; `risky`: đã chọn Liều trước ải này.
-    pub fn mob(&self, gate: usize, level: u16, risky: bool) -> Option<MobDef> {
+    pub fn pace(&self, g: &GateDef) -> Pace {
+        Pace {
+            charge_turns: g.charge_turns.unwrap_or(self.charge_turns),
+            rest_turns: g.rest_turns.unwrap_or(self.rest_turns),
+            guard_need: g.guard_need.unwrap_or(self.guard_need),
+            counter_need: g.counter_need.unwrap_or(self.counter_need),
+        }
+    }
+
+    /// Bảng quà của cấp `level`.
+    pub fn gifts_for(&self, level: u16) -> &[GiftRow] {
+        self.gifts
+            .iter()
+            .find(|b| (b.from..=b.to).contains(&level))
+            .map_or(&[], |b| &b.rows)
+    }
+
+    /// Sứ quân của ải `gate` (đếm từ 0); `risky`: đã chọn Liều trước ải này.
+    pub fn mob(&self, gate: usize, risky: bool) -> Option<MobDef> {
         let g = self.gates.get(gate)?;
-        let k = level.max(1) as f64 / self.base_level.max(1) as f64;
         let more = if risky {
             1.0 + self.risk_percent as f64 / 100.0
         } else {
             1.0
         };
-        let scale =
-            |v: u32, p: f64, m: f64| (v as f64 * k.powf(p) * m).round().min(u32::MAX as f64) as u32;
-        // Chính xác, né của quái thường tăng gần như thẳng theo cấp.
-        let line = |v: i32| (v as f64 * k).round() as i32;
+        let scale = |v: u32| (v as f64 * more).round().min(u32::MAX as f64) as u32;
         Some(MobDef {
             name: g.name.clone(),
-            level: level.max(1),
+            level: g.level.max(1),
             element: g.element,
             sprite: g.sprite,
-            hp: scale(g.hp, self.hp_pow, more).max(1),
-            attack: scale(g.attack, self.attack_pow, more).max(1),
-            defense: scale(g.defense, self.defense_pow, 1.0),
-            accuracy: line(g.accuracy),
-            evasion: line(g.evasion),
+            hp: scale(g.hp).max(1),
+            attack: scale(g.attack).max(1),
+            defense: g.defense,
+            accuracy: g.accuracy,
+            evasion: g.evasion,
             crit: g.crit,
             peach: g.peach.unwrap_or_else(crate::data::mob_peach),
             // Chọn nước theo boss.
@@ -278,7 +501,8 @@ impl TrialRules {
 
 pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
     let r = &cat.trials;
-    if !r.enabled {
+    // Chưa khai gì (dữ liệu test nhỏ). Khai rồi thì kiểm cả lúc tắt, để bật lên là chạy được.
+    if !r.enabled && r.gates.is_empty() {
         return;
     }
     let mut bad = |s: String| out.push(format!("trials: {s}"));
@@ -286,10 +510,13 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
         bad(format!("không có NPC {}", r.npc));
     }
     if r.gates.is_empty() || r.gates.len() > GATES_MAX {
-        bad(format!("cần 1–{GATES_MAX} ải"));
+        bad(format!("cần 1–{GATES_MAX} tầng"));
     }
-    if r.base_level == 0 {
-        bad("base_level cần từ 1".into());
+    if r.min_level == 0 || r.min_level > cat.max_level() {
+        bad(format!("min_level cần 1–{}", cat.max_level()));
+    }
+    if r.replays > REPLAYS_MAX {
+        bad(format!("replays tối đa {REPLAYS_MAX}"));
     }
     for (what, v) in [
         ("charge_turns", r.charge_turns),
@@ -305,15 +532,6 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
     ] {
         if v == 0 || v > NEED_MAX {
             bad(format!("{what} cần 1–{NEED_MAX}"));
-        }
-    }
-    for (what, v) in [
-        ("hp_pow", r.hp_pow),
-        ("attack_pow", r.attack_pow),
-        ("defense_pow", r.defense_pow),
-    ] {
-        if !(0.0..=POW_MAX).contains(&v) {
-            bad(format!("{what} cần 0–{POW_MAX}"));
         }
     }
     let c = &r.cards;
@@ -344,34 +562,143 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
         bad(format!("hand_max cần 1–{most}"));
     }
     // Qua ải cuối là xong, không còn ải kế để Nghỉ quân hay Liều.
-    if r.camps
-        .iter()
-        .any(|&c| c == 0 || c as usize >= r.gates.len())
-    {
-        bad(format!("camps cần 1–{}", r.gates.len().saturating_sub(1)));
+    let camp_ok = |&c: &u8| c > 0 && (c as usize) < r.gates.len();
+    if !r.camps.iter().all(camp_ok) || r.camps.windows(2).any(|w| w[0] >= w[1]) {
+        bad(format!(
+            "camps cần 1–{}, tăng dần",
+            r.gates.len().saturating_sub(1)
+        ));
     }
     for (i, g) in r.gates.iter().enumerate() {
         let at = i + 1;
-        if g.name.trim().is_empty() || g.blow.name.trim().is_empty() {
-            bad(format!("ải {at}: name, blow.name không được trống"));
-        }
-        if g.blow
-            .swap
-            .is_some_and(|s| s.left == 0 || s.left >= r.charge_turns)
+        if g.name.trim().is_empty()
+            || std::iter::once(&g.blow)
+                .chain(&g.more)
+                .any(|b| b.name.trim().is_empty())
         {
-            bad(format!("ải {at}: blow.swap.left cần nhỏ hơn charge_turns"));
+            bad(format!(
+                "tầng {at}: tên sứ quân, tên chiêu không được trống"
+            ));
+        }
+        if g.level == 0 || g.level > cat.max_level() {
+            bad(format!("tầng {at}: level cần 1–{}", cat.max_level()));
+        }
+        if g.plus > PLUS_MAX {
+            bad(format!("tầng {at}: plus tối đa {PLUS_MAX}"));
+        }
+        if g.more.len() > MORE_MAX {
+            bad(format!("tầng {at}: more tối đa {MORE_MAX} chiêu"));
+        }
+        if g.continues > CONTINUES_MAX {
+            bad(format!("tầng {at}: continues tối đa {CONTINUES_MAX}"));
+        }
+        if g.continue_kim == 0 || g.continue_kim > CONTINUE_KIM_MAX {
+            bad(format!("tầng {at}: continue_kim cần 1–{CONTINUE_KIM_MAX}"));
         }
         if g.hp == 0 || g.attack == 0 {
-            bad(format!("ải {at}: hp, attack cần từ 1"));
+            bad(format!("tầng {at}: hp, attack cần từ 1"));
         }
-        if g.blow.percent == 0 || g.blow.percent > 100 {
-            bad(format!("ải {at}: blow.percent cần 1–100"));
+        for (what, v, max) in [
+            ("charge_turns", g.charge_turns, TURNS_MAX),
+            ("rest_turns", g.rest_turns, TURNS_MAX),
+            ("guard_need", g.guard_need, NEED_MAX),
+            ("counter_need", g.counter_need, NEED_MAX),
+        ] {
+            if v.is_some_and(|v| v == 0 || v > max) {
+                bad(format!("tầng {at}: {what} cần 1–{max}"));
+            }
         }
-        if cat.skill(g.blow.skill).is_none() {
-            bad(format!("ải {at}: không có kỹ năng {}", g.blow.skill));
+        let pace = r.pace(g);
+        if g.fury > 90 || g.fury > 0 && pace.charge_turns < 2 {
+            bad(format!("tầng {at}: fury cần 0–90 và charge_turns từ 2"));
         }
-        if g.blow.guard == g.blow.counter || g.blow.swap.is_some_and(|s| s.guard == s.counter) {
-            bad(format!("ải {at}: Đỡ và Phản phải khác loại viên"));
+        for b in std::iter::once(&g.blow).chain(&g.more) {
+            // Nổi giận thì tụ nhanh hơn một lượt, vẫn phải kịp đổi viên.
+            let turns = pace.charge_turns.saturating_sub((g.fury > 0) as u8);
+            if b.swap.is_some_and(|s| s.left == 0 || s.left >= turns) {
+                bad(format!(
+                    "tầng {at}: swap.left cần nhỏ hơn số lượt tụ ({turns})"
+                ));
+            }
+            if b.percent == 0 || b.percent > 100 {
+                bad(format!("tầng {at}: percent của chiêu cần 1–100"));
+            }
+            if cat.skill(b.skill).is_none() {
+                bad(format!("tầng {at}: không có kỹ năng {}", b.skill));
+            }
+            if b.guard == b.counter || b.swap.is_some_and(|s| s.guard == s.counter) {
+                bad(format!("tầng {at}: Đỡ và Phản phải khác loại viên"));
+            }
+            let range = b.trick.range();
+            if !range.contains(&b.trick_value) {
+                bad(format!(
+                    "tầng {at}: trick_value cần {}–{}",
+                    range.start(),
+                    range.end()
+                ));
+            } else if b.trick == Trick::Opening && b.trick_value >= pace.counter_need as u32 {
+                bad(format!("tầng {at}: trick_value cần nhỏ hơn counter_need"));
+            }
         }
     }
+    let mut top = 0;
+    let mut draws = Vec::new();
+    for b in &r.gifts {
+        let at = format!("gifts cấp {}–{}", b.from, b.to);
+        if b.from <= top || b.to < b.from {
+            bad(format!("{at}: các bậc cấp phải tăng dần, không chồng nhau"));
+        }
+        top = top.max(b.to);
+        let mut last = 0;
+        for g in &b.rows {
+            if g.gate <= last || g.gate as usize > r.gates.len() {
+                bad(format!(
+                    "{at}: số tầng phải tăng dần, trong 1–{}",
+                    r.gates.len()
+                ));
+            }
+            last = last.max(g.gate);
+            if g.picks.iter().any(|k| Currency::of_item(k.item).is_some()) {
+                bad(format!("{at}, tầng {}: chỉ phát vật phẩm", g.gate));
+            }
+            draws.push((format!("trials: {at}, tầng {}", g.gate), g.draw()));
+        }
+    }
+    for (at, d) in draws {
+        draw_problems(cat, &d, &at, out);
+    }
+}
+
+/// Chỗ đáng xem lại khi lưu, không chặn. Món không khoá đã có `tuning::warnings` nhắc.
+pub fn warnings(r: &TrialRules, max_level: u16) -> Vec<String> {
+    let mut out = Vec::new();
+    if r.gifts.is_empty() {
+        out.push("Chưa có quà nào: leo xong không được gì".to_string());
+    }
+    // Cấp vào được mà không bậc quà nào trùm: leo xong không được gì.
+    let mut next = r.min_level.max(1) as u32;
+    for b in &r.gifts {
+        if b.from as u32 > next {
+            out.push(format!("Cấp {next}–{} chưa có bậc quà nào", b.from - 1));
+        }
+        next = next.max(b.to as u32 + 1);
+    }
+    if !r.gifts.is_empty() && next <= max_level as u32 {
+        out.push(format!("Cấp {next} trở lên chưa có bậc quà nào"));
+    }
+    for b in &r.gifts {
+        let none: Vec<String> = (1..=r.gates.len())
+            .filter(|&n| b.rows.iter().all(|g| g.gate as usize != n))
+            .map(|n| n.to_string())
+            .collect();
+        if !none.is_empty() {
+            out.push(format!(
+                "Quà cấp {}–{}: tầng {} chưa có quà",
+                b.from,
+                b.to,
+                none.join(", ")
+            ));
+        }
+    }
+    out
 }

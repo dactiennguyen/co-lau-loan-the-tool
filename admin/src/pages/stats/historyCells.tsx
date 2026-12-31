@@ -6,9 +6,10 @@ import { AdminHistoryService, SOURCE_LABELS } from '@/services/adminHistory.serv
 import { formatCount, formatDuration, formatTime } from '@/lib/format'
 import { ELEMENTS, QUALITY_COLORS, QUALITY_NAMES, itemName } from '@/lib/constants'
 import { lookChanges, priceText } from '@/lib/profile'
+import { TRIAL_ENDS } from '@/lib/trials'
 import { BRAND } from '@/theme'
 import { ElementTag } from '@/components/GameCells'
-import type { ActionItem, ActionLog, ActionResult, JournalLog, LoginLog, LoginResult } from '@/types'
+import type { ActionItem, ActionLog, ActionResult, JournalLog, LoginLog, LoginResult, TrialEnd } from '@/types'
 import { plusText } from '@/lib/gems'
 
 /** Mã và tên tiếng Việt của loại việc, kết quả, lý do (GET /history/labels; đổi theo server, giữ lâu). */
@@ -442,6 +443,19 @@ function journalText(r: JournalLog): ReactNode {
           </Typography.Text>
         </span>
       )
+    case 'trial': {
+      const end = String(d.end) as TrialEnd
+      return (
+        <span className="num">
+          Qua <b>{n('cleared')}</b>/{n('gates')} ải{' '}
+          <Typography.Text type="secondary">
+            · {TRIAL_ENDS[end] ?? end} · cấp {n('level')} · Đỡ {n('guarded')}, đỡ một phần {n('partial')}, Phản {n('countered')}, trúng đòn {n('hit')}
+            {n('replays') > 0 && ` · đánh lại ${n('replays')} ải`}
+            {n('kim') > 0 && ` · đánh tiếp ${n('kim')} Kim`}
+          </Typography.Text>
+        </span>
+      )
+    }
     case 'rename':
       return (
         <span className="num">
@@ -476,6 +490,7 @@ const JOURNAL_COLOR: Partial<Record<JournalLog['kind'], string>> = {
   clan_war_prize: 'gold',
   rename: 'purple',
   look: 'magenta',
+  trial: 'geekblue',
 }
 
 /** Bảng Nhật ký nhân vật. */

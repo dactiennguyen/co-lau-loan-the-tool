@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { Button, Modal, Space, Table, Tag, Typography, type TableColumnsType } from 'antd'
 import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons'
 import { barColor } from '@/components/config/Explain'
@@ -39,7 +39,7 @@ export function PrizeDraws({ title, value, onChange }: { title: string; value: B
   return (
     <Space orientation="vertical" size={4} style={{ width: '100%' }}>
       {draws.map((d, i) => (
-        <DrawLine key={i} n={i + 1} draw={d} names={names} onEdit={() => setOpen(i)} onRemove={() => change((p) => removeDraw(p, i))} label={`${title}: ô ngẫu nhiên ${i + 1}`} />
+        <DrawLine key={i} name={`Ô ngẫu nhiên ${i + 1}`} draw={d} names={names} onEdit={() => setOpen(i)} onRemove={() => change((p) => removeDraw(p, i))} label={`${title}: ô ngẫu nhiên ${i + 1}`} />
       ))}
       <Space size={8} wrap>
         <Button
@@ -60,6 +60,16 @@ export function PrizeDraws({ title, value, onChange }: { title: string; value: B
           title={`${title}: ô ngẫu nhiên ${open + 1}`}
           draw={editing}
           names={names}
+          note={
+            <>
+              Mỗi người nhận quà này được thêm <b>đúng một món</b> trong danh sách, bốc riêng từng người theo % lúc boss chết. Số
+              lượng bốc đều từ ít nhất tới nhiều nhất. Món đã bốc gửi chung thư với phần quà cố định. Bấm Xong rồi Áp dụng ở
+              đầu trang để lưu.
+            </>
+          }
+          lockNote="Mỗi người nhận bốc một lần cho cả chồng món."
+          money
+          fresh={newPick}
           set={(fn) => change((p) => fn(p.random![open].picks))}
           onClose={() => setOpen(null)}
         />
@@ -69,14 +79,14 @@ export function PrizeDraws({ title, value, onChange }: { title: string; value: B
 }
 
 /** Một dòng tóm tắt: "Ô ngẫu nhiên 1 (một món): Xu ×10.000–30.000 60% · Đá cấp 7 ×1–2 30% (Không khóa)". */
-function DrawLine({ n, draw, names, onEdit, onRemove, label }: { n: number; draw: BossPrizeDraw; names: Map<number, ItemDef>; onEdit: () => void; onRemove: () => void; label: string }) {
+export function DrawLine({ name, draw, names, onEdit, onRemove, label }: { name: string; draw: BossPrizeDraw; names: Map<number, ItemDef>; onEdit: () => void; onRemove: () => void; label: string }) {
   const shares = pickShares(draw)
   const problems = drawProblems(draw)
   return (
     <div style={{ maxWidth: 620 }}>
       <Space size={4} wrap style={{ rowGap: 2 }}>
         <Tag color="purple" style={{ marginInlineEnd: 4 }}>
-          Ô ngẫu nhiên {n} · một món
+          {name} · một món
         </Tag>
         <Button type="text" size="small" icon={<EditOutlined />} aria-label={`Sửa ${label}`} onClick={onEdit}>
           Sửa
@@ -108,17 +118,28 @@ function DrawLine({ n, draw, names, onEdit, onRemove, label }: { n: number; draw
   )
 }
 
-/** Cửa sổ sửa các món của một ô: vòng %, bảng món (số lượng từ–đến, % trong ô, khóa). Sửa vào thẳng bản nháp; Xong chỉ đóng. */
-function DrawModal({
+/**
+ * Cửa sổ sửa các món của một ô: vòng %, bảng món (số lượng từ–đến, % trong ô, khóa). Sửa vào thẳng bản nháp; Xong chỉ đóng.
+ * `money`: chọn được Xu; `fresh`: món của dòng mới.
+ */
+export function DrawModal({
   title,
   draw,
   names,
+  note,
+  lockNote,
+  money = false,
+  fresh,
   set,
   onClose,
 }: {
   title: string
   draw: BossPrizeDraw
   names: Map<number, ItemDef>
+  note: ReactNode
+  lockNote: string
+  money?: boolean
+  fresh: () => BossPrizePick
   set: (fn: (p: BossPrizePick[]) => void) => void
   onClose: () => void
 }) {
@@ -134,7 +155,7 @@ function DrawModal({
       title: 'Món',
       key: 'item',
       render: (_, x, i) => (
-        <ItemSelect names={names} money exclude={NO_KIM} value={x.item} onChange={(v) => set((p) => setPickItem(p[i], v))} style={{ width: 240 }} aria-label={`${title}: món ${i + 1}`} />
+        <ItemSelect names={names} money={money} exclude={NO_KIM} value={x.item} onChange={(v) => set((p) => setPickItem(p[i], v))} style={{ width: 240 }} aria-label={`${title}: món ${i + 1}`} />
       ),
     },
     {
@@ -184,7 +205,7 @@ function DrawModal({
             rate={luckyLock(x)}
             autoLabel="Mặc định"
             modes={['locked', 'free', 'random']}
-            note="Mỗi người nhận bốc một lần cho cả chồng món."
+            note={lockNote}
             label={`${title}: khóa giao dịch món ${i + 1}`}
             pins={pins}
             pinKey={`lock-${i}`}
@@ -233,9 +254,7 @@ function DrawModal({
     >
       <Space orientation="vertical" size={10} style={{ width: '100%' }}>
         <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
-          Mỗi người nhận quà này được thêm <b>đúng một món</b> trong danh sách, bốc riêng từng người theo % lúc boss chết. Số
-          lượng bốc đều từ ít nhất tới nhiều nhất. Món đã bốc gửi chung thư với phần quà cố định. Bấm Xong rồi Áp dụng ở
-          đầu trang để lưu.
+          {note}
         </Typography.Paragraph>
         <GiftWheel caption="món" parts={picks.map((x, i) => ({ label: `${itemName(x.item, names.get(x.item)?.name)} ${qtyText(x)}`, value: x.weight, color: barColor(i) }))} />
         <Table<Row> rowKey="_key" size="small" columns={columns} dataSource={keyed(picks)} pagination={false} scroll={{ x: 'max-content' }} />
@@ -247,7 +266,7 @@ function DrawModal({
             onClick={() =>
               set((p) => {
                 const w = addRow(weights, pinned)
-                p.push(newPick())
+                p.push(fresh())
                 setWeights(p, w)
               })
             }

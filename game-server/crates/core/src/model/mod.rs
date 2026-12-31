@@ -283,6 +283,8 @@ pub struct Welfare {
     pub auto: AutoTime,
     /// Số món đã mua tuần này ở các dòng cửa hàng có giới hạn tuần (`crate::shops`, docs/rules/shops.md#giới-hạn-tuần).
     pub shop_week: ShopWeek,
+    /// Lượt leo Thập Nhị Ải gần nhất (`crate::trials`, docs/rules/trials.md); `None`: chưa leo hay vừa được đặt lại.
+    pub trial: Option<crate::trials::Run>,
 }
 
 /// Kim một nhân vật đã tiêu trong một đợt Mốc tiêu Kim. `event` khác đợt hiện tại thì coi như chưa tiêu, chưa nhận mốc nào.

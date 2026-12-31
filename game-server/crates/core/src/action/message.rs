@@ -22,6 +22,7 @@ use crate::quests::QuestNotice;
 use crate::shops::ShopsNotice;
 use crate::snow::SnowNotice;
 use crate::titles::TitlesNotice;
+use crate::trials::TrialNotice;
 use crate::welfare::WelfareNotice;
 
 /// Lời hiển thị: khoá i18n (`<thư mục>.<tên>`, ví dụ `inventory.repaired`) và tham số (`%{tên}` trong câu).
@@ -90,6 +91,7 @@ pub enum Notice {
     Daily(DailyNotice),
     Welfare(WelfareNotice),
     Snow(SnowNotice),
+    Trials(TrialNotice),
     Activity(ActivityNotice),
     Lucky(LuckyNotice),
     Quest(QuestNotice),
@@ -132,6 +134,7 @@ impl Msg for Notice {
             Self::Daily(n) => n.key(),
             Self::Welfare(n) => n.key(),
             Self::Snow(n) => n.key(),
+            Self::Trials(n) => n.key(),
             Self::Activity(n) => n.key(),
             Self::Lucky(n) => n.key(),
             Self::Quest(n) => n.key(),
@@ -164,6 +167,7 @@ impl Msg for Notice {
             Self::Daily(n) => n.args(),
             Self::Welfare(n) => n.args(),
             Self::Snow(n) => n.args(),
+            Self::Trials(n) => n.args(),
             Self::Activity(n) => n.args(),
             Self::Lucky(n) => n.args(),
             Self::Quest(n) => n.args(),
@@ -274,6 +278,12 @@ impl From<DailyNotice> for Notice {
 impl From<WelfareNotice> for Notice {
     fn from(n: WelfareNotice) -> Self {
         Self::Welfare(n)
+    }
+}
+
+impl From<TrialNotice> for Notice {
+    fn from(n: TrialNotice) -> Self {
+        Self::Trials(n)
     }
 }
 

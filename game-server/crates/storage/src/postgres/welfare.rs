@@ -1,6 +1,6 @@
 //! Phúc lợi của `PgStore` (migration 0015; số lượt Lật hình may mắn trong ngày: 0030; Điểm năng động: 0031; giờ tự động: 0039;
 //! lượt mua tuần của cửa hàng: 0054; thưởng mốc Lật hình: 0062; mốc tiêu Kim: 0071; Sự kiện Noel: 0078; đổi điểm năng động lấy vật phẩm: 0067;
-//! sau khi gộp migration: mốc nạp 0002): đọc và
+//! sau khi gộp migration: mốc nạp 0002; lượt leo Thập Nhị Ải 0007): đọc và
 //! ghi trong transaction của `update_player`.
 
 use sqlx::{PgConnection, Row};
@@ -62,7 +62,7 @@ pub(crate) async fn load(db_: &mut PgConnection, character_id: i64) -> Result<We
                 snow_event, snow_boxes, snow_built, snow_built_at, snow_box_claimed, snow_build_claimed,
                 snow_opened_items, snow_opened_counts, snow_crafted_items, snow_crafted_counts,
                 to_char(snow_day, 'YYYY-MM-DD') AS snow_day, snow_map_drops, snow_ln_drops,
-                snow_free_taken, snow_quests, snow_bought
+                snow_free_taken, snow_quests, snow_bought, trial::text AS trial
          FROM character_welfare WHERE character_id = $1",
     )
     .bind(character_id)
@@ -156,6 +156,10 @@ pub(crate) async fn load(db_: &mut PgConnection, character_id: i64) -> Result<We
                 .and_then(|d| Date::parse(&d)),
             bought: from_bought(r.get("shop_bought")),
         },
+        // Không đọc được (khuôn đã đổi) thì coi như chưa leo, không chặn người chơi vào game.
+        trial: r
+            .get::<Option<String>, _>("trial")
+            .and_then(|t| serde_json::from_str(&t).ok()),
     })
 }
 
@@ -180,13 +184,13 @@ pub(crate) async fn save(
               snow_event, snow_boxes, snow_built, snow_box_claimed, snow_build_claimed, snow_day,
               snow_map_drops, snow_ln_drops, snow_free_taken, snow_quests, snow_bought, snow_built_at,
               snow_opened_items, snow_opened_counts, snow_crafted_items, snow_crafted_counts,
-              topup_events, topup_ids)
+              topup_events, topup_ids, trial)
          VALUES ($1, $2, $3, $4, $5, $6::date, $7, $8, $9::date, $10,
                  $11::date, $12, $13::date, $14, $15, $16, $17, $18::date, $19,
                  $20::date, $21, $22, $23, $24, $25, $26, $27,
                  $28, $29, $30,
                  $31, $32, $33, $34, $35, $36::date, $37, $38, $39, $40, $41, $42, $43, $44, $45, $46,
-                 $47, $48)
+                 $47, $48, $49::jsonb)
          ON CONFLICT (character_id) DO UPDATE
          SET checkin_month = $2, checkin_days = $3, month_claimed = $4, level_claimed = $5,
              online_day = $6::date, online_secs = $7, online_claimed = $8, lucky_day = $9::date,
@@ -202,7 +206,7 @@ pub(crate) async fn save(
              snow_ln_drops = $38, snow_free_taken = $39, snow_quests = $40, snow_bought = $41, snow_built_at = $42,
              snow_opened_items = $43, snow_opened_counts = $44,
              snow_crafted_items = $45, snow_crafted_counts = $46,
-             topup_events = $47, topup_ids = $48,
+             topup_events = $47, topup_ids = $48, trial = $49::jsonb,
              updated_at = now()",
     )
     .bind(character_id)
@@ -260,6 +264,7 @@ pub(crate) async fn save(
             .collect::<Vec<_>>(),
     )
     .bind(ids(&w.topup.claimed.iter().map(|&(_, i)| i).collect::<Vec<_>>()))
+    .bind(w.trial.as_ref().and_then(|t| serde_json::to_string(t).ok()))
     .execute(db_)
     .await
     .map_err(db)?;

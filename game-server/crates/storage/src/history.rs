@@ -331,6 +331,31 @@ impl Pruned {
     }
 }
 
+/// Các lượt leo cùng cấp, cùng số ải đã qua, cùng lý do hết lượt.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct TrialGroup {
+    pub level: u16,
+    pub cleared: u32,
+    /// `game_core::trials::End::code`.
+    pub end: String,
+    pub runs: u64,
+    /// Tổng số lần chiêu được Đỡ đủ, Đỡ một phần, Phản, trúng trọn; tổng Kim đã trả để đánh tiếp.
+    pub counts: [u64; 5],
+}
+
+/// Tên trong JSON của `TrialGroup::counts`.
+pub(crate) const TRIAL_COUNTS: [&str; 5] = ["guarded", "partial", "countered", "hit", "kim"];
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct TrialStats {
+    /// Số nhân vật khác nhau.
+    pub players: u64,
+    /// Theo cấp, số ải, lý do.
+    pub groups: Vec<TrialGroup>,
+    /// `(thẻ, số lượt còn mang thẻ đó lúc hết)`, theo mã thẻ.
+    pub cards: Vec<(u8, u64)>,
+}
+
 pub trait HistoryStore: Send + Sync {
     /// Ghi một lô (`id`, `ActionRow::name` bỏ qua).
     fn history_write(&self, batch: HistoryBatch) -> BoxFuture<'_, Result<(), StoreError>>;
@@ -397,6 +422,8 @@ pub trait HistoryStore: Send + Sync {
         limit: usize,
         offset: usize,
     ) -> BoxFuture<'a, Result<HistoryPage<JournalRow>, StoreError>>;
+    /// Các lượt leo Thập Nhị Ải đã hết từ `since` (dòng `JournalKind::Trial` của mọi nhân vật).
+    fn trial_stats(&self, since: u64) -> BoxFuture<'_, Result<TrialStats, StoreError>>;
 }
 
 #[cfg(test)]

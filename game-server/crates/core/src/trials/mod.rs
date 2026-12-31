@@ -1,15 +1,20 @@
-//! Thập Nhị Ải: leo từng ải, mỗi ải một sứ quân có tuyệt chiêu, máu giữ qua ải (docs/remake/thap-nhi-ai-plan.md).
-//! Thuần: `battle::Battle` mang [`Trial`] (chiêu, thẻ), handler giữ [`Run`] (lượt leo).
+//! Thập Nhị Ải: leo từng ải, mỗi ải một sứ quân có tuyệt chiêu, máu giữ qua ải (docs/rules/trials.md, kế hoạch: docs/remake/thap-nhi-ai-plan.md).
+//! Thuần: `battle::Battle` mang [`Trial`] (chiêu, thẻ), nhân vật mang [`Run`] (lượt leo của ngày, `Welfare::trial`).
 
 mod charge;
 mod config;
+mod day;
 mod messages;
 mod run;
 
 pub use charge::{Charge, Count, Event, Pass, Strike, Trial, PIECE};
-pub use config::{problems, BlowDef, Card, CardRules, GateDef, Gem, Swap, TrialRules, GATES_MAX};
-pub use messages::TrialError;
-pub use run::{Held, Phase, Run, FULL, LEVEL_MAX, OFFER};
+pub use config::{
+    problems, warnings, BlowDef, Card, CardRules, GateDef, Gem, GiftBand, GiftRow, Swap,
+    TrialRules, Trick, ANY_IN_ZONE, BRICKS, GATES_MAX, HALF_BOARD, OUT_OF_ZONE,
+};
+pub use day::{active, claim, enter, fought, give_up, leave, resume, start, sync, today, Fought};
+pub use messages::{TrialError, TrialNotice};
+pub use run::{End, Got, Held, Phase, Run, FULL, LEVEL_MAX, OFFER};
 
 use crate::battle::{Battle, Fighter};
 use crate::data::{Catalog, MobDef};
@@ -25,7 +30,7 @@ pub fn battle(
     let rules = &cat.trials;
     let gate = rules.gates.get(run.gate()).ok_or(TrialError::WrongStep)?;
     let mob = rules
-        .mob(run.gate(), run.level, run.risky)
+        .mob(run.gate(), run.risky)
         .ok_or(TrialError::WrongStep)?;
     player.hp = run.hp_of(player.max_hp);
     player.revived = run.revived;
@@ -34,10 +39,13 @@ pub fn battle(
         .map_or(0, |h| rules.cards.value(h.card, h.level))
         .min(player.max_mp);
     let mut b = Battle::new(0, &mob, player, rng);
+    if let Some(hp) = run.mob_hp {
+        b.mob.hp = hp.clamp(1, b.mob.max_hp);
+    }
     if gate.enraged {
         b.mob.rage = cat.battle.rage_full;
     }
-    b.trial = Some(Box::new(Trial::new(rules, &gate.blow, &run.hand)));
+    b.trial = Some(Box::new(Trial::new(rules, run.gate(), &run.hand)));
     Ok((b, mob))
 }
 

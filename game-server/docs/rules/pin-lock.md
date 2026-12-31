@@ -42,6 +42,7 @@ Lúc đồ đang khoá, server từ chối mọi việc làm mất đồ hay ti�
 | Lập sứ quân, góp quân lương | Các việc khác của sứ quân |
 | Khiêu chiến có phần thưởng: gửi lời mời và nhận lời | Khiêu chiến thường |
 | Đổi tên, đổi ngoại hình ([profile.md](profile.md)) | Xem giá Đổi tên, Ngoại hình |
+| Trả Kim đánh tiếp trong Vượt Tháp ([trials.md](trials.md)) | Leo, chọn thẻ, dừng, nhận quà |
 
 Gói mới mà người chơi mất đồ hay tiền vì nó thì thêm vào `guarded`. Việc không đọc ra được từ gói (đổi Kim, đổi điểm qua hộp thoại NPC, nhận
 lời khiêu chiến có phần thưởng) thì nơi xử lý gọi `refused`. Không đọc được database để biết đồ có khoá không thì không cho làm.

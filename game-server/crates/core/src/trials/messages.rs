@@ -14,6 +14,12 @@ pub enum TrialError {
     NoRun,
     /// Đang có lượt leo dở mà lại xuất trận.
     AlreadyRunning,
+    /// Hôm nay đã leo xong.
+    DoneToday,
+    /// Chưa hết lượt, đã nhận, hay đã sang ngày khác.
+    NoGifts,
+    /// Đã hết số lần trả Kim đánh tiếp ở ải này.
+    NoContinues,
     /// Gói không hợp với bước hiện tại (chọn thẻ lúc chưa thắng…).
     WrongStep,
     NoSuchCard,
@@ -31,6 +37,9 @@ impl Msg for TrialError {
             Self::LevelTooLow { .. } => "trials.level_too_low",
             Self::NoRun => "trials.no_run",
             Self::AlreadyRunning => "trials.already_running",
+            Self::DoneToday => "trials.done_today",
+            Self::NoGifts => "trials.no_gifts",
+            Self::NoContinues => "trials.no_continues",
             Self::WrongStep => "trials.wrong_step",
             Self::NoSuchCard => "trials.no_such_card",
             Self::HandFull => "trials.hand_full",
@@ -45,11 +54,39 @@ impl Msg for TrialError {
             Self::Closed
             | Self::NoRun
             | Self::AlreadyRunning
+            | Self::DoneToday
+            | Self::NoGifts
+            | Self::NoContinues
             | Self::WrongStep
             | Self::NoSuchCard
             | Self::HandFull
             | Self::NotHere
             | Self::NoPotions => Vec::new(),
+        }
+    }
+}
+
+/// Báo khi vào lại sau lúc rớt mạng giữa trận.
+#[derive(Debug, Clone, PartialEq, Eq, EnumIter)]
+pub enum TrialNotice {
+    /// Đánh lại ải đó; `left`: còn được đánh lại bao nhiêu lần nữa.
+    Replay { left: u32 },
+    /// Hết số lần đánh lại nên tính là thua ải đó.
+    Dropped,
+}
+
+impl Msg for TrialNotice {
+    fn key(&self) -> &'static str {
+        match self {
+            Self::Replay { .. } => "trials.replay",
+            Self::Dropped => "trials.dropped",
+        }
+    }
+
+    fn args(&self) -> Vec<(&'static str, String)> {
+        match self {
+            Self::Replay { left } => vec![("left", left.to_string())],
+            Self::Dropped => Vec::new(),
         }
     }
 }

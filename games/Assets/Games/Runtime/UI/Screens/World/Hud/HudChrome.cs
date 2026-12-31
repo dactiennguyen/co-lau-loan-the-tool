@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Games.Core.Art;
 using Games.Core.Common;
 using Games.Core.Items;
+using Games.Core.Map;
 using Games.Core.Smith;
 using Games.Core.Text;
 using Games.UI.Specs;
@@ -342,6 +343,41 @@ namespace Games.UI.Screens
             scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
         }
 
+        /// <summary>Hình quái: bước đầu của động tác 0 tấm đi (<c>sprite + 1</c>; thiếu thì tấm cục theo hệ, như hộp VS), thu vừa ô
+        /// <paramref name="bw"/> × <paramref name="bh"/> theo khung bao các mảnh (giữ tỉ lệ), giữa ngang và giữa dọc;
+        /// <paramref name="standing"/>: chân sát đáy ô.</summary>
+        internal static void MobImage(Transform parent, int sprite, int element, float x, float y, float bw, float bh, bool standing = false)
+        {
+            Image holder = UiKit.Image("MobImage", parent, new Color(1, 1, 1, 0));
+            holder.raycastTarget = false;
+            UiKit.Put(holder.rectTransform, x, y, bw, bh);
+            MapEntityArt art = MapEntityArt.Load();
+            if (art == null || sprite <= 0 && element < 0) return;
+            int sheet = sprite + MapEntityViewSpec.Mob.WalkSheetOffset;
+            FxSheet fx = sprite > 0 ? art.Fx(sheet) : null;
+            if (fx == null) fx = art.Fx(sheet = MobLabel.BlobSheet(element));
+            FxAction a = fx?.Action(0);
+            Texture2D tex = art.Picture(sheet);
+            if (a == null || tex == null || a.Steps.Length == 0) return;
+            int step = Math.Max(0, a.StepAt(0));
+            float x0 = float.MaxValue, y0 = float.MaxValue, x1 = float.MinValue, y1 = float.MinValue;
+            foreach (FxPiece p in a.Steps[step])
+            {
+                FxFrame fr = fx.Frames[p.Frame];
+                if (fr.Width == 0 || fr.Height == 0) continue;
+                x0 = Mathf.Min(x0, p.Dx); y0 = Mathf.Min(y0, p.Dy);
+                x1 = Mathf.Max(x1, p.Dx + fr.Width); y1 = Mathf.Max(y1, p.Dy + fr.Height);
+            }
+            if (x1 <= x0 || y1 <= y0) return;
+            // FxView vẽ mảnh ở (Dx, −Dy) · PixelScale · unit (điểm canvas); chọn unit để khung bao vừa ô (đơn vị stage).
+            float k = Mathf.Min(bw / (x1 - x0), bh / (y1 - y0)) / FxViewSpec.PixelScale;
+            float unit = k * HudStageSpec.Scale, px = FxViewSpec.PixelScale * k;
+            var view = new FxView("Mob", holder.rectTransform, fx, tex, unit);
+            view.Show(a, step, false);
+            float left = (bw - (x1 - x0) * px) / 2 - x0 * px, top = (bh - (y1 - y0) * px) / (standing ? 1 : 2) - y0 * px;
+            view.Root.anchoredPosition = new Vector2(left, -top) * HudStageSpec.Scale;
+        }
+
         internal static Text Azuki(Text t)
         {
             if (HudArt.Current != null && HudArt.Current.title != null) t.font = HudArt.Current.title;
@@ -581,7 +617,7 @@ namespace Games.UI.Screens
                 ? (q / (float)WelfareSpec.Million).ToString(WelfareSpec.MillionFormat, System.Globalization.CultureInfo.InvariantCulture) + WelfareSpec.MillionSuffix
                 : q >= WelfareSpec.KiloFrom ? (q / WelfareSpec.Kilo) + WelfareSpec.KiloSuffix : q.ToString();
 
-        internal static void GiftCell(Transform parent, string name, WelfareState.Reward r, bool dim, float x, float y, float size = WelfareSpec.Cell.Size)
+        internal static void GiftCell(Transform parent, string name, WelfareState.Reward r, bool dim, float x, float y, float size = WelfareSpec.Cell.Size, string qty = null)
         {
             Image cell = UiKit.Img(parent, name, WelfareSpec.Cell.Frame, x, y, size, size);
             Image icon = null;
@@ -596,7 +632,7 @@ namespace Games.UI.Screens
                 cell.color = UiColor.Of(HudColorSpec.GiftLockedCell);
                 if (icon != null) icon.color = WelfareSpec.Colors.DimIcon;
             }
-            UiKit.Txt(cell.transform, "Qty", ShortQty(r.Quantity), TextStyle.Heading(HudListSpec.ItemCell.QuantitySize, dim ? UiColor.Of(HudColorSpec.GiftDimQuantity) : Color.white, TextAnchor.LowerRight).Outlined(HudFontSpec.Outline), 0, 0, size - WelfareSpec.Cell.QuantityInsetX, size);
+            UiKit.Txt(cell.transform, "Qty", qty ?? ShortQty(r.Quantity), TextStyle.Heading(HudListSpec.ItemCell.QuantitySize, dim ? UiColor.Of(HudColorSpec.GiftDimQuantity) : Color.white, TextAnchor.LowerRight).Outlined(HudFontSpec.Outline), 0, 0, size - WelfareSpec.Cell.QuantityInsetX, size);
             if (r.Locked) UiKit.Img(cell.transform, "Lock", HudListSpec.ItemCell.Lock, HudListSpec.ItemCell.LockRect);
         }
 

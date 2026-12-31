@@ -75,9 +75,12 @@ def job(name, ref, ref_size, place, prompt):
     Image.open(ref).convert('RGB').resize(ref_size, Image.LANCZOS).save(d/'in.png')
     Image.open(place).convert('RGB').resize((1536, 858), Image.LANCZOS).save(d/'map.png')
     (d/'prompt.txt').write_text(prompt + (STYLE if 'DRAWING STYLE' not in prompt else '') + SAVE); print(name)
-kind, *names = sys.argv[1:]
-if kind == 'ngang' and names[0] == 'dautruong_moi': job(names[0], names[2], (1536, 858), names[1], ARENA)
-elif kind == 'ngang': job(names[0], A/'Village.jpg', (1536, 858), names[1], WIDE + J[names[0]] + '\n')
-elif names[0] == 'dautruong_moi': job('dautruong_moi_doc', names[1], (1024, 1024), W/'final/dautruong_moi.png', ARENA_TALL)
-else:
-    for n in names: job(f'{n}_doc', A/'Village_v.jpg', (1024, 1024), W/'final'/f'{n}.png', TALL)
+
+
+if __name__ == '__main__':
+    kind, *names = sys.argv[1:]
+    if kind == 'ngang' and names[0] == 'dautruong_moi': job(names[0], names[2], (1536, 858), names[1], ARENA)
+    elif kind == 'ngang': job(names[0], A/'Village.jpg', (1536, 858), names[1], WIDE + J[names[0]] + '\n')
+    elif names[0] == 'dautruong_moi': job('dautruong_moi_doc', names[1], (1024, 1024), W/'final/dautruong_moi.png', ARENA_TALL)
+    else:
+        for n in names: job(f'{n}_doc', A/'Village_v.jpg', (1024, 1024), W/'final'/f'{n}.png', TALL)

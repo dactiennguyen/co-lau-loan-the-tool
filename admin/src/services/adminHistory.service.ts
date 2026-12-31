@@ -150,6 +150,7 @@ export const SOURCE_LABELS: Record<string, string> = {
   clan: 'Sứ quân',
   clan_war: 'Tranh Bá Sứ Quân',
   profile: 'Đổi tên, ngoại hình',
+  trials: 'Vượt Tháp',
   skill: 'Kỹ năng',
   equip: 'Mặc, tháo',
   zone: 'Đổi khu',

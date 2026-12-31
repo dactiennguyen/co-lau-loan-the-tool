@@ -1,0 +1,13 @@
+The attached picture shows two ORIGINAL pieces of a cute mobile game: a tiger head icon and a brick frame. Use them only for how things are drawn: thick smooth dark-brown outline, two or three flat tones per part, small soft highlights, warm colours, no glossy 3D, no painterly texture.
+
+Draw ONE new picture for the same game: a tiger-claw FRAME that is laid over a square of a match-3 board, so the player can still see the gems under it.
+
+- Canvas 1024x1024, flat pure green background (0,255,0), nothing else.
+- The frame is a rounded square ring that nearly fills the canvas (30 px margin), ring thickness about 80 px, orange tiger fur with a few bold dark-brown stripes and a thin cream inner edge.
+- From the TOP edge a plump white tiger paw reaches down over the ring into the square: only its toes, four rounded cream toes, each with one curved ivory claw pointing down. The paw takes at most the top quarter of the inside of the square.
+- From the BOTTOM edge two small curved ivory claws point up, at the left and at the right corner.
+- The middle of the square stays completely empty: pure green (0,255,0).
+- Symmetric left to right. Must read clearly when shown only 84 px wide: few big shapes, no thin lines, no fur strands.
+- No text, no glow, no shadow on the background, no sparkles, no extra objects.
+
+Save the picture as out.png (1024x1024) in the current directory. Use the image generation tool; do not draw it with code.

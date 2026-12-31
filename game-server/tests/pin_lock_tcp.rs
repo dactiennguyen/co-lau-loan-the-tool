@@ -432,6 +432,8 @@ async fn locked_items_stay_and_auto_still_works() {
         (c2s::STASH, client::stash::withdraw(0, 0, 1)),
         (c2s::CLAN, vec![20, 0, 0, 0, 100]),
         (c2s::DUEL_INVITE, duel(true)),
+        // Trả Kim đánh tiếp trong Vượt Tháp.
+        (c2s::TRIALS, client::trials::op(7, 0, 0)),
     ];
     for (op, body) in held {
         let got = exchange(&mut r, &mut w, op, &body).await;

@@ -10,12 +10,12 @@ using NUnit.Framework;
 
 namespace Games.Tests
 {
-    /// <summary>Vector byte của Thập Nhị Ải (opcode 370, 371; docs/remake/thap-nhi-ai-plan.md), <see cref="RemoteTrials"/> và Tự leo.</summary>
+    /// <summary>Vector byte của Thập Nhị Ải (opcode 370, 371; game-server/docs/rules/trials.md), <see cref="RemoteTrials"/>.</summary>
     public partial class NetVectorTests
     {
         static readonly string[] TrialCovered =
         {
-            "c2s Trials(pick)", "s2c TrialInfo(none)", "s2c TrialInfo(cards)", "s2c TrialCharge(charging)", "s2c TrialCharge(countered)",
+            "c2s Trials(pick)", "s2c TrialInfo(none)", "s2c TrialInfo(cards)", "s2c TrialInfo(fallen)", "s2c TrialCharge(charging)", "s2c TrialCharge(countered)",
         };
 
         static Frame TrialFrame(string name, int op) => new Frame(op, V(name, op).Bytes);
@@ -28,30 +28,54 @@ namespace Games.Tests
             CollectionAssert.AreEqual(new byte[] { 3, 0, 0 }, TrialMessages.Enter());
             CollectionAssert.AreEqual(new byte[] { 5, 1, 0 }, TrialMessages.Camp(true));
             CollectionAssert.AreEqual(new byte[] { 6, 0, 0 }, TrialMessages.GiveUp());
+            CollectionAssert.AreEqual(new byte[] { 7, 0, 0 }, TrialMessages.Continue());
+            CollectionAssert.AreEqual(new byte[] { 8, 0, 0 }, TrialMessages.Claim());
 
             TrialInfo i = TrialMessages.Info(V("s2c TrialInfo(cards)", Opcodes.S2C.TrialInfo).Bytes);
             Assert.AreEqual((false, TrialState.Cards, 640, 1, false), (i.Open, i.State, i.Hp, i.Cleared, i.Risky));
             CollectionAssert.AreEqual(new[] { (1, 1) }, i.Hand.Select(c => (c.Id, c.Level)));
             CollectionAssert.AreEqual(new[] { (1, 2), (5, 1), (4, 1) }, i.Offer.Select(c => (c.Id, c.Level)));
-            Assert.AreEqual((3, 30, 25, 4, 7, 6, 100), (i.HandMax, i.CampHeal, i.RiskPercent, i.ChargeTurns, i.GuardNeed, i.CounterNeed, i.OpenPercent));
+            Assert.AreEqual((3, 30, 25, 100, 4, 3), (i.HandMax, i.CampHeal, i.RiskPercent, i.OpenPercent, i.Gates[0].Turns, i.Gates[1].Turns));
             Assert.AreEqual(2, i.Gates.Count);
-            Assert.AreEqual((55, 3, 5, 0), (i.Gates[0].Percent, i.Gates[0].Guard, i.Gates[0].Counter, i.Gates[0].SwapLeft));
-            Assert.AreEqual((2, 1, 4), (i.Gates[1].SwapLeft, i.Gates[1].Guard2, i.Gates[1].Counter2));
+            Assert.AreEqual((1, 2), (i.Gates[0].Blows.Count, i.Gates[1].Blows.Count));
+            TrialBlow a = i.Gates[0].Blows[0], b = i.Gates[1].Blows[0], more = i.Gates[1].Blows[1];
+            Assert.AreEqual((55, 3, 5, 0, TrialTrick.Ward, 40), (a.Percent, a.Guard, a.Counter, a.SwapLeft, a.Trick, a.Value));
+            Assert.AreEqual((2, 1, 4), (b.SwapLeft, b.Guard2, b.Counter2));
+            Assert.AreEqual((60, 2, 6, TrialTrick.Crush), (more.Percent, more.Guard, more.Counter, more.Trick));
+            Assert.AreEqual((30, 7, 6, 6), (i.Gates[1].Fury, a.GuardNeed, a.CounterNeed, more.CounterNeed));
             Assert.AreSame(i.Gates[1], i.Next);
+            i.Cleared = 2;
+            Assert.IsNull(i.Next, "đã qua hết");
             Assert.AreEqual((50, 75, 30), (i.Rule(TrialCards.LastStand).Value(1), i.Rule(TrialCards.LastStand).Value(2), i.Rule(TrialCards.LastStand).Extra));
+
+            Assert.AreEqual(1, i.Replays);
+            CollectionAssert.AreEqual(new[] { 1, 2 }, i.Gifts.Select(g => g.Gate));
+            CollectionAssert.AreEqual(new[] { (414u, 1, 1u, 10000, true) }, i.Gifts[0].Picks.Select(x => (x.Item.ItemId, x.Min, x.Item.Quantity, x.Share, x.Item.Locked)));
+            CollectionAssert.AreEqual(new[] { (415u, 1, 1u, 7500, true), (5u, 1, 3u, 2500, false) }, i.Gifts[1].Picks.Select(x => (x.Item.ItemId, x.Min, x.Item.Quantity, x.Share, x.Item.Locked)));
+            Assert.AreEqual((1000, 2, 300, false), (i.MobHp, i.Continues, i.Gates[1].Kim, i.Claimed));
+            CollectionAssert.AreEqual(new[] { (1, 414u, 1u, true) }, i.Got.Select(x => (x.Gate, x.Item.ItemId, x.Item.Quantity, x.Item.Locked)));
+            Assert.AreEqual(414u, i.GotAt(1)?.ItemId);
+            Assert.IsNull(i.GotAt(2));
+            i.ReceivedMs = 10_000;
+            Assert.AreEqual((3600L, 3590L, 0L), (i.SecondsLeft(9_000), i.SecondsLeft(20_500), i.SecondsLeft(4_000_000)));
+
+            TrialInfo fallen = TrialMessages.Info(V("s2c TrialInfo(fallen)", Opcodes.S2C.TrialInfo).Bytes);
+            Assert.AreEqual((TrialState.Fallen, 0, 500, 1, false, false), (fallen.State, fallen.Hp, fallen.MobHp, fallen.Continues, fallen.Done, fallen.Claimable));
 
             TrialInfo none = TrialMessages.Info(V("s2c TrialInfo(none)", Opcodes.S2C.TrialInfo).Bytes);
             Assert.AreEqual((true, TrialState.None, 1000, 0, 0), (none.Open, none.State, none.Hp, none.Hand.Count, none.Offer.Count));
 
             TrialCharge c = TrialMessages.Charge(V("s2c TrialCharge(charging)", Opcodes.S2C.TrialCharge).Bytes);
-            Assert.AreEqual((true, false, false, TrialEvent.None, 4, 4), (c.Charging, c.Stunned, c.Double, c.Event, c.Left, c.Total));
+            Assert.AreEqual((true, false, false, TrialEvent.None, 3, 3), (c.Charging, c.Stunned, c.Double, c.Event, c.Left, c.Total));
             Assert.AreEqual((3, 4, 7, 5, 200, 600), (c.GuardKind, c.GuardHave, c.GuardNeed, c.CounterKind, c.CounterHave, c.CounterNeed));
+            Assert.AreEqual((100, 2, TrialTrick.Ward, 40, 2), (c.OpenPercent, c.Floor, c.Trick, c.Value, c.SwapLeft));
+            Assert.AreEqual((0, 0ul), (c.Stolen, c.Zone));
             TrialCharge done = TrialMessages.Charge(V("s2c TrialCharge(countered)", Opcodes.S2C.TrialCharge).Bytes);
             Assert.AreEqual((false, true, true, TrialEvent.Countered, 2), (done.Charging, done.Stunned, done.Double, done.Event, done.Rest));
         }
 
         [Test]
-        public void Trial_commands_wait_for_the_reply_and_a_refusal_stops_the_climb()
+        public void Trial_commands_wait_for_the_reply()
         {
             var sent = new List<byte[]>();
             var router = new PacketRouter();
@@ -64,19 +88,17 @@ namespace Games.Tests
 
             Assert.IsTrue(trials.Send(TrialMessages.Start()));
             Assert.IsFalse(trials.Send(TrialMessages.Start()), "đang chờ trả lời");
-            trials.Climb(true);
             router.Dispatch(TrialFrame("s2c TrialInfo(cards)", Opcodes.S2C.TrialInfo));
-            Assert.AreEqual((false, false, true), (trials.Waiting, trials.TakeOpen(), trials.Climber.On));
+            Assert.AreEqual((false, false), (trials.Waiting, trials.TakeOpen()));
 
-            trials.Send(TrialClimber.Next(trials.Info));
+            Assert.IsTrue(trials.Send(TrialMessages.Pick(0, -1)));
             router.Dispatch(new Frame(Opcodes.S2C.Refused, SessionMessages.Refused(Opcodes.C2S.Trials)));
-            Assert.AreEqual((false, false), (trials.Waiting, trials.Climber.On));
+            Assert.IsFalse(trials.Waiting, "bị từ chối");
 
-            trials.Climb(true);
-            trials.Send(TrialMessages.Enter());
+            Assert.IsTrue(trials.Send(TrialMessages.Enter()));
             now = 60;
             trials.Tick();
-            Assert.AreEqual((false, false), (trials.Waiting, trials.Climber.On), "quá hạn");
+            Assert.IsFalse(trials.Waiting, "quá hạn");
             trials.Reset();
             Assert.IsNull(trials.Info);
         }
@@ -109,7 +131,7 @@ namespace Games.Tests
             Play("s2c TrialCharge(charging)");
             Play(null);
             Assert.AreEqual(3, got.Count);
-            Assert.AreEqual((TrialEvent.Countered, false), (got[0].Trial.Event, got[0].Unusual), "nước vừa Phản chưa được gấp đôi");
+            Assert.AreEqual((TrialEvent.Countered, got[0].Side == 0), (got[0].Trial.Event, got[0].Unusual), "nước vừa Phản còn chịu khiên của lúc tụ chiêu");
             Assert.AreEqual((TrialEvent.None, got[1].Side == 0), (got[1].Trial.Event, got[1].Unusual), "nước sau thì có");
             Assert.IsNull(got[2].Trial, "trận thường");
             Assert.IsFalse(got[2].Unusual);
@@ -186,20 +208,6 @@ namespace Games.Tests
             for (int i = 0; i < 4; i++) battle.Tick();
             CollectionAssert.AreEqual(new[] { true }, turns);
             Assert.AreEqual((TrialEvent.Countered, true), (start.Trial.Event, start.Trial.Double));
-        }
-
-        [Test]
-        public void Climber_takes_upgrades_first_and_skips_new_cards_when_the_hand_is_full()
-        {
-            TrialCard Card(int id, int level) => new TrialCard(id, level);
-            TrialInfo With(TrialCard[] hand, params TrialCard[] offer) =>
-                new TrialInfo { State = TrialState.Cards, HandMax = 3, Hand = hand, Offer = offer };
-            Assert.AreEqual(2, TrialClimber.Choose(With(new[] { Card(1, 1) }, Card(3, 1), Card(5, 1), Card(1, 2))), "lên bậc trước");
-            Assert.AreEqual(1, TrialClimber.Choose(With(new TrialCard[0], Card(2, 1), Card(3, 1), Card(1, 1))), "không có thì theo thứ tự");
-            Assert.AreEqual(-1, TrialClimber.Choose(With(new[] { Card(1, 1), Card(2, 1), Card(3, 1) }, Card(4, 1), Card(5, 1), Card(6, 1))));
-            CollectionAssert.AreEqual(TrialMessages.Enter(), TrialClimber.Next(new TrialInfo { State = TrialState.Ready }));
-            CollectionAssert.AreEqual(TrialMessages.Camp(false), TrialClimber.Next(new TrialInfo { State = TrialState.Camp }));
-            Assert.IsNull(TrialClimber.Next(new TrialInfo { State = TrialState.Lost }));
         }
     }
 }

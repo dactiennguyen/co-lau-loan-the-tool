@@ -1,4 +1,4 @@
-//! Thập Nhị Ải qua TCP (docs/remake/thap-nhi-ai-plan.md): mở từ NPC 111, xuất trận, vào ải, thẻ, Nghỉ quân; TrialCharge đi ngay trước
+//! Thập Nhị Ải qua TCP (docs/rules/trials.md): mở từ NPC 111, xuất trận, vào ải, thẻ, Nghỉ quân; TrialCharge đi ngay trước
 //! gói trận của nó; Phản thì quái mất lượt; tuyệt chiêu đi bằng BattleCast; trận ải không đụng máu, EXP, đồ của nhân vật.
 
 mod common;
@@ -10,7 +10,7 @@ use game_core::data::{Catalog, Start};
 use game_core::trials::Gem;
 use game_protocol::{c2s, s2c, Frame};
 use game_server::client::{self, trials as t};
-use game_storage::MemoryStore;
+use game_storage::{MemoryStore, Store};
 use tokio::net::tcp::{OwnedReadHalf, OwnedWriteHalf};
 
 const NPC: u32 = 111;
@@ -28,7 +28,6 @@ fn world() -> Catalog {
     let r = &mut cat.trials;
     r.enabled = true;
     r.min_level = 1;
-    r.base_level = 1;
     for g in &mut r.gates {
         (g.hp, g.attack, g.evasion, g.enraged) = (1, 1, -100_000, false);
     }
@@ -91,8 +90,8 @@ async fn the_npc_row_says_closed_while_the_switch_is_off() {
     let mut p = Player::new(cat, "tat").await;
     p.ask(c2s::TALK_NPC, &client::talk(NPC)).await;
     let got = p.ask(c2s::NPC_CHOOSE, &client::choose(NPC, 3)).await;
-    assert_eq!(notice(&got), "Thập Nhị Ải chưa mở");
-    assert_eq!(notice(&p.op(2, 0, 0).await), "Thập Nhị Ải chưa mở");
+    assert_eq!(notice(&got), "Vượt Tháp chưa mở");
+    assert_eq!(notice(&p.op(2, 0, 0).await), "Vượt Tháp chưa mở");
 }
 
 #[tokio::test]
@@ -104,7 +103,7 @@ async fn a_whole_run_over_tcp() {
     let i = info(&got);
     assert_eq!(
         (i.open, i.state, i.gates.len(), i.cards.len()),
-        (true, 0, 6, 6)
+        (true, 0, 12, 6)
     );
 
     // Chưa xuất trận thì chưa vào ải được.
@@ -119,7 +118,7 @@ async fn a_whole_run_over_tcp() {
         "Chưa làm được việc này lúc này"
     );
 
-    for gate in 1..=6u8 {
+    for gate in 1..=12u8 {
         let b = p.enter_gate().await;
         assert_eq!((b.spawn, b.mob, b.first), (0, 0, 0));
         if gate == 1 {
@@ -137,7 +136,7 @@ async fn a_whole_run_over_tcp() {
         assert_eq!(got.last().unwrap().opcode, s2c::TRIAL_INFO);
         assert!(i.open);
         assert_eq!(i.cleared, gate);
-        if gate == 6 {
+        if gate == 12 {
             assert_eq!(i.state, 5);
             break;
         }
@@ -151,7 +150,7 @@ async fn a_whole_run_over_tcp() {
         }
         let i = info(&got);
         assert_eq!(i.offer, []);
-        if gate == 3 {
+        if [3, 6, 9].contains(&gate) {
             assert_eq!(i.state, 3);
             assert_eq!(info(&p.op(5, 0, 0).await).state, 1);
         } else {
@@ -160,18 +159,200 @@ async fn a_whole_run_over_tcp() {
     }
 }
 
-#[tokio::test]
-async fn fleeing_ends_the_run_and_a_new_one_can_start() {
+/// Ải 1 yếu, ải 2 không đánh nổi; ải 1 luôn ra một Đá cấp 4.
+fn hard_second_gate() -> Catalog {
     let mut cat = world();
-    cat.trials.gates[0].hp = 1_000_000;
-    let mut p = Player::new(cat, "dauhang").await;
+    cat.trials.gates[1].hp = 1_000_000;
+    let band = &mut cat.trials.gifts[0];
+    band.from = 1;
+    let picks = &mut band.rows[0].picks;
+    picks.truncate(1);
+    (picks[0].item, picks[0].min, picks[0].max) = (414, 1, 1);
+    cat
+}
+
+/// Qua ải 1 rồi vào ải 2.
+async fn reach_second_gate(p: &mut Player) -> client::BattleStart {
+    p.op(2, 0, 0).await;
+    let b = p.enter_gate().await;
+    fight_to_the_end(&mut p.r, &mut p.w, b.board).await;
+    p.op(4, 0, NONE).await;
+    p.enter_gate().await
+}
+
+/// Dừng leo là nhận luôn quà vào túi, chỉ một lần; mỗi ngày một lượt.
+#[tokio::test]
+async fn stopping_takes_the_gifts_at_once() {
+    let mut cat = hard_second_gate();
+    // Ải 1 chỉ có một món để biết trước món nào ra.
+    let first = &mut cat.trials.gifts[0].rows[0].picks;
+    first.truncate(1);
+    (first[0].min, first[0].max) = (1, 1);
+    let mut p = Player::new(cat, "dung").await;
+    let i = info(&p.op(2, 0, 0).await);
+    assert_eq!((i.replays, i.gifts.len()), (1, 12));
+    let pick = &i.gifts[0].1[0];
+    assert_eq!((i.gifts[0].0, pick.item, pick.share), (1, 414, 10_000));
+    let b = p.enter_gate().await;
+    let got = fight_to_the_end(&mut p.r, &mut p.w, b.board).await;
+    let row = (1, 414, pick.name.clone(), 1, true);
+    assert_eq!(
+        info(&got).got,
+        std::slice::from_ref(&row),
+        "thấy quà ngay khi qua ải"
+    );
+    let none = "Không có quà nào để nhận (quà phải nhận trong ngày leo)";
+    assert_eq!(notice(&p.op(8, 0, 0).await), none, "còn đang leo");
+    let got = p.op(6, 0, 0).await;
+    let i = info(&got);
+    assert_eq!((i.state, i.claimed, i.got), (4, true, vec![row]));
+    assert!((1..=86_400).contains(&i.day_left), "{}", i.day_left);
+    assert!(
+        opcodes(&got).contains(&s2c::BAG_SLOTS),
+        "{:?}",
+        opcodes(&got)
+    );
+    assert!(!opcodes(&got).contains(&s2c::MAIL_NEW));
+    assert_eq!(notice(&p.op(8, 0, 0).await), none);
+    assert_eq!(notice(&p.op(3, 0, 0).await), "Bạn chưa xuất trận");
+    assert_eq!(
+        notice(&p.op(2, 0, 0).await),
+        "Hôm nay bạn đã leo rồi, mai lại đến nhé"
+    );
+}
+
+/// Đang leo mà chế độ bị tắt, hay cấp vào bị nâng lên: vẫn mở được cửa sổ để dừng rồi nhận quà, chỉ không vào ải nữa.
+#[tokio::test]
+async fn gifts_survive_closing_the_mode() {
+    for tag in ["tat", "nang"] {
+        let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+        let addr = start(store.clone(), hard_second_gate(), fixed_day, |s| {
+            s.with_seed(11)
+        })
+        .await;
+        let user = format!("ai_{tag}");
+        let (r, w) = new_player(addr, &user, &format!("Ai{tag}")).await;
+        let mut p = Player { r, w };
+        p.op(2, 0, 0).await;
+        let b = p.enter_gate().await;
+        fight_to_the_end(&mut p.r, &mut p.w, b.board).await;
+        p.op(4, 0, NONE).await;
+        drop(p);
+
+        let mut cat = hard_second_gate();
+        match tag {
+            "tat" => cat.trials.enabled = false,
+            _ => cat.trials.min_level = 50,
+        }
+        let addr = start(store, cat, fixed_day, |s| s.with_seed(11)).await;
+        let (r, w) = login(addr, &user).await;
+        let mut p = Player { r, w };
+        enter(&mut p.r, &mut p.w).await;
+        p.ask(c2s::TALK_NPC, &client::talk(NPC)).await;
+        let got = p.ask(c2s::NPC_CHOOSE, &client::choose(NPC, 3)).await;
+        let i = info(&got);
+        assert_eq!((i.open, i.state, i.got.len()), (true, 1, 1), "{tag}");
+        assert!(opcodes(&p.op(3, 0, 0).await).contains(&s2c::NOTICE));
+        assert!(info(&p.op(6, 0, 0).await).claimed, "{tag}");
+    }
+}
+
+/// Quản trị cho leo lại lúc cửa sổ của lượt cũ còn mở: bấm gì cũng được vẽ lại cửa sổ.
+#[tokio::test]
+async fn a_reset_run_redraws_the_window() {
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    let addr = start(store.clone(), world(), fixed_day, |s| s.with_seed(11)).await;
+    let (r, w) = new_player(addr, "ai_lai", "AiLai").await;
+    let mut p = Player { r, w };
+    p.op(2, 0, 0).await;
+    let id = store.character("ai_lai").await.unwrap().unwrap().id;
+    store
+        .update_player(id, Box::new(|p| p.welfare.trial = None))
+        .await
+        .unwrap();
+    let got = p.op(3, 0, 0).await;
+    assert_eq!(info(&got).state, 0);
+    assert_eq!(notice(&got), "Bạn chưa xuất trận");
+    assert_eq!(info(&p.op(8, 0, 0).await).state, 0);
+}
+
+/// Thua thì trả Kim đánh tiếp: người chơi đầy máu, sứ quân giữ máu; không đủ Kim thì không đổi gì.
+#[tokio::test]
+async fn losing_can_be_continued_with_kim() {
+    let mut cat = hard_second_gate();
+    cat.trials.gates[1].continue_kim = 15;
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    let addr = start(store.clone(), cat, fixed_day, |s| s.with_seed(11)).await;
+    let (r, w) = new_player(addr, "ai_kim", "AiKim").await;
+    let mut p = Player { r, w };
+    let b = reach_second_gate(&mut p).await;
+    let max = b.foe.max_hp;
+    let mv = client::battle_move(&best_sword_move(&b.board), 0);
+    let got = p.ask(c2s::BATTLE_MOVE, &mv).await;
+    charges_come_first(&got);
+    let i = info(&p.ask(c2s::FLEE, &[]).await);
+    assert_eq!((i.state, i.cleared, i.continues), (6, 1, 2));
+    assert_eq!((i.hp, i.gates[1].kim, i.got.len()), (0, 15, 1));
+    assert!(i.mob_hp < 1000, "{}", i.mob_hp);
+    assert_eq!(
+        notice(&p.op(3, 0, 0).await),
+        "Chưa làm được việc này lúc này"
+    );
+    assert_eq!(notice(&p.op(7, 0, 0).await), "Không đủ Kim để thực hiện");
+    assert_eq!(info(&p.op(1, 0, 0).await).continues, 2);
+
+    let id = store.character("ai_kim").await.unwrap().unwrap().id;
+    store
+        .update_player(id, Box::new(|p| p.character.kim = 40))
+        .await
+        .unwrap();
+    for left in [1, 0] {
+        let got = p.op(7, 0, 0).await;
+        assert_eq!(
+            opcodes(&got),
+            [s2c::CHARACTER_INFO, s2c::TRIAL_CHARGE, s2c::BATTLE_START]
+        );
+        let b = client::battle_start(&got[2].payload).unwrap();
+        assert_eq!(b.player.hp, b.player.max_hp);
+        assert_eq!(b.foe.max_hp, max);
+        assert!(b.foe.hp < max, "sứ quân giữ máu còn lại");
+        let i = info(&p.ask(c2s::FLEE, &[]).await);
+        assert_eq!(i.continues, left);
+        // Hết lần đánh tiếp thì thua là hết lượt; quà ải 1 không bao giờ mất.
+        assert_eq!((i.state, i.got.len()), (if left > 0 { 6 } else { 4 }, 1));
+    }
+    let kim = store.player(id).await.unwrap().unwrap().1.character.kim;
+    assert_eq!(kim, 10);
+}
+
+/// Rớt mạng giữa trận: vào lại được đánh lại ải đó một lần, lần sau thì tính là thua.
+#[tokio::test]
+async fn a_lost_connection_replays_the_gate_once() {
+    let addr = start(Arc::new(MemoryStore::default()), world(), fixed_day, |s| {
+        s.with_seed(11)
+    })
+    .await;
+    let (r, w) = new_player(addr, "ai_rot", "AiRot").await;
+    let mut p = Player { r, w };
     p.op(2, 0, 0).await;
     p.enter_gate().await;
-    let got = p.ask(c2s::FLEE, &[]).await;
-    assert_eq!(info(&got).state, 4);
-    assert_eq!(notice(&p.op(3, 0, 0).await), "Bạn chưa xuất trận");
-    assert_eq!(info(&p.op(2, 0, 0).await).state, 1);
-    assert_eq!(info(&p.op(6, 0, 0).await).state, 4);
+    drop(p);
+    let (r, w) = login(addr, "ai_rot").await;
+    let mut p = Player { r, w };
+    enter(&mut p.r, &mut p.w).await;
+    let got = p.op(1, 0, 0).await;
+    assert_eq!(
+        notice(&got),
+        "Trận trước bị ngắt giữa chừng: bạn được đánh lại tầng này. Số lần đánh lại còn: 0"
+    );
+    let i = info(&got);
+    assert_eq!((i.state, i.replays, i.hp, i.flags), (1, 0, 1000, 2));
+    p.enter_gate().await;
+    drop(p);
+    let (r, w) = login(addr, "ai_rot").await;
+    let mut p = Player { r, w };
+    enter(&mut p.r, &mut p.w).await;
+    assert_eq!(info(&p.op(1, 0, 0).await).state, 6);
 }
 
 #[tokio::test]

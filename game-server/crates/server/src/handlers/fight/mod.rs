@@ -541,7 +541,11 @@ pub(crate) async fn next<W: AsyncWrite + Unpin>(
         return Ok(());
     };
     let trial = f.trial.clone();
-    let Some(mob) = trial.as_deref().or_else(|| cat.mob(f.battle.mob_id)) else {
+    let Some(mob) = trial
+        .as_deref()
+        .map(|t| &t.mob)
+        .or_else(|| cat.mob(f.battle.mob_id))
+    else {
         f.battle.flee();
         return finish(w, shared, conn, peer).await;
     };
@@ -572,7 +576,7 @@ pub(crate) async fn next<W: AsyncWrite + Unpin>(
             MobAction::Cast(k, c) => {
                 let seq = next_seq(f);
                 super::trials::charge(w, &mut f.battle).await?;
-                let blow = f.battle.trial.as_ref().map(|t| t.blow.name.as_str());
+                let blow = f.battle.trial.as_ref().map(|t| t.blow().name.as_str());
                 let name = blow
                     .or_else(|| cat.skill(k.id).map(|d| d.name.as_str()))
                     .unwrap_or("");
@@ -1018,10 +1022,16 @@ pub(crate) async fn finish<W: AsyncWrite + Unpin>(
 
 /// Tính là bỏ chạy, thả quái, lưu HP và vị trí; không gửi gói.
 pub(crate) async fn abandon(shared: &Shared, conn: &mut Conn, peer: SocketAddr) {
-    // Trận ải không đụng máu, độ bền, EXP ngoài bản đồ; rớt mạng là hết lượt leo.
-    conn.trial = None;
-    if conn.fight.as_ref().is_some_and(|f| f.trial.is_some()) {
-        conn.fight = None;
+    // Trận ải không đụng máu, độ bền, EXP ngoài bản đồ; lượt leo còn cờ `fighting` nên lần đọc sau biết trận đã mất.
+    if let Some(f) = conn.fight.as_ref().filter(|f| f.trial.is_some()) {
+        // Đã phân thắng bại, chỉ chưa gửi được: vẫn ghi vào lượt leo.
+        if f.battle.result.is_none() {
+            conn.fight = None;
+        } else if let Err(e) =
+            super::trials::finish(&mut tokio::io::sink(), shared, conn, peer).await
+        {
+            tracing::error!("[{peer}] không ghi được kết quả trận Vượt Tháp: {e}");
+        }
         return;
     }
     // Boss: sát thương đã trừ vào máu chung từng nước; quà vẫn đi bằng thư (`tasks::boss::pay`).

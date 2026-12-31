@@ -1,10 +1,13 @@
+using System.Collections.Generic;
+using System.Globalization;
 using Games.Core.Text;
+using Games.Core.Trials;
 using UnityEngine;
 
 namespace Games.UI.Specs
 {
     /// <summary>
-    /// Cửa sổ Thập Nhị Ải (docs/remake/thap-nhi-ai-plan.md) [project đặt]: danh sách ải và lượt leo đang chạy; màn ngang hai cột, màn dọc ải ở trên.
+    /// Cửa sổ Thập Nhị Ải (game-server/docs/rules/trials.md) [project đặt]: tháp và lượt leo đang chạy; màn ngang hai cột, màn dọc tháp ở trên.
     /// Toạ độ tính từ góc khung; các ô trong một hàng tính từ góc hàng.
     /// </summary>
     public static class HudTrialsSpec
@@ -13,43 +16,142 @@ namespace Games.UI.Specs
 
         public sealed class Layout
         {
-            public float W, H, RowH, RowStep;
+            public float W, H;
             public Rect Gates, Run;
 
             public static Layout Now => StageMode.Portrait ? Portrait : Landscape;
 
             internal static readonly Layout Landscape = new Layout
             {
-                W = 800, H = 456, RowH = 58, RowStep = 63,
-                Gates = new Rect(PadX, PadTop + 6, 400, 378), Run = new Rect(PadX + 412, PadTop + 6, 348, 378),
+                W = 884, H = 456,
+                Gates = new Rect(PadX, PadTop + 6, 476, 378), Run = new Rect(PadX + 488, PadTop + 6, 356, 378),
             };
 
             internal static readonly Layout Portrait = new Layout
             {
-                W = 480, H = PadTop + 4 + 324 + 10 + 378 + PadBottom, RowH = 50, RowStep = 54,
+                W = 480, H = PadTop + 4 + 324 + 10 + 378 + PadBottom,
                 Gates = new Rect(PadX, PadTop + 4, 440, 324), Run = new Rect(PadX, PadTop + 4 + 324 + 10, 440, 378),
             };
         }
 
         public const float NameSize = 15, SmallSize = 12, BodySize = 13, HeadSize = 16;
 
-        /// <summary>Một hàng ải: số ải, tên và chiêu, viên Đỡ và Phản.</summary>
-        public const float NumberW = 38, TextX = 44, GemSize = 24, GemStep = 25, TagW = 34;
-        public static float GuardX(float w) => w - 2 * (TagW + 2 * GemStep) - 14;
-        public static float CounterX(float w) => w - (TagW + 2 * GemStep) - 6;
+        /// <summary>Viên phải ăn: cỡ, bước, rộng chữ Đỡ / Phản.</summary>
+        public const float GemSize = 24, GemStep = 25, TagW = 34;
 
-        /// <summary>Phần lượt leo: tiêu đề, thanh máu, tiêu đề các ô, ba ô, dòng thẻ trên tay, hàng nút, ô Tự leo.</summary>
+        /// <summary>
+        /// Tháp (design/ui-art/tower6): cả 12 tầng nằm gọn trong khung, mỗi tầng một ảnh cắt ngang từ một tranh. Số có chữ Art là điểm của tranh, đổi
+        /// sang đơn vị khung bằng <see cref="Zoom"/>.
+        /// </summary>
+        public static class Tower
+        {
+            public const int Floors = 12;
+            public const string Sky = "ui/tower/sky", Base = "ui/tower/base", Edge = "ui/tower/edge", Lock = "unclassified/lock";
+            public static readonly Vector4 EdgeSlice = new Vector4(9, 9, 9, 9);
+            public static string Picture(int n) => "ui/tower/floor_" + n;
+
+            /// <summary>Cao trên rộng của ảnh trời; mặt cỏ cách đáy khung; khe trên nóc.</summary>
+            public const float SkyRatio = 814f / 973, GroundUp = 24, TopPad = 7;
+
+            const float ArtW = 1296, ArtBase = 1237, ArtEnd = 1280, ArtTop = 0, ArtLap = 32, EaveLow = 583, EaveStep = 28.45f;
+            static readonly float[] Cut = { ArtBase, 1137, 1047, 945, 848, 752, 650, 549, 448, 351, 249, 151, ArtTop };
+
+            public static float Zoom(float h) => (h - GroundUp - TopPad) / (ArtEnd - ArtTop);
+            static float Y(float art, float h) => TopPad + (art - ArtTop) * Zoom(h);
+
+            /// <summary>Ô của ảnh tầng thứ n (từ 1) trong khung w × h; 0: bệ. Ảnh tầng 2 trở lên thò xuống sau mái tầng dưới.</summary>
+            public static Rect Row(int n, float w, float h)
+            {
+                float k = Zoom(h), top = n == 0 ? ArtBase : Cut[n], end = n == 0 ? ArtEnd : Cut[n - 1] + (n > 1 ? ArtLap : 0);
+                return new Rect((w - ArtW * k) / 2, Y(top, h), ArtW * k, (end - top) * k);
+            }
+
+            /// <summary>Hàng của tầng: dải sáng, bảng số, quà và nút "?"; các hàng cao bằng nhau.</summary>
+            public static Rect Tap(int n, float w, float h)
+            {
+                float step = (ArtBase - Cut[Floors - 1]) / (Floors - 1) * Zoom(h);
+                return new Rect(0, Y(ArtBase, h) - n * step, w, step);
+            }
+
+            /// <summary>Đầu mái tầng thứ n cách giữa tháp.</summary>
+            public static float Eave(float n, float h) => (EaveLow - (n - 1) * EaveStep) * Zoom(h);
+
+            /// <summary>Bảng "Tầng n" bên trái: rộng, khe tới mái, chừa trên dưới, viền.</summary>
+            public const float TagW = 60, TagGap = 5, TagPad = 2.5f, TagEdge = 1.5f, TagSize = 13;
+
+            /// <summary>Bên phải: ô quà đã trúng, ổ khoá và chữ của tầng chưa mở.</summary>
+            public const float Gift = 25, SideGap = 5, LockW = 13, LockH = 16, SoonW = 56;
+
+            /// <summary>Nút "?" sát mép phải: đường kính, cách mép, bề ngang vùng chạm; nút Hướng dẫn ở góc trên trái.</summary>
+            public const float HelpSize = 21, HelpRight = 3, HelpHitW = 38, HelpFont = 14;
+            public const string HelpMark = "?";
+            public static readonly Rect Guide = new Rect(4, 4, 93, 27);
+
+            /// <summary>Tầng chưa mở ám xanh tối; dải sáng sau tầng đang tới; màu bảng số theo trạng thái; màu nút "?".</summary>
+            public static readonly Color Closed = UiColor.Of(0x8194bd), Glow = new Color(1, 0.86f, 0.3f, 0.75f);
+            public static readonly Color TagEdgeInk = UiColor.Of(0xf4f8ff), Passed = UiColor.Of(0x3a9a44), Next = UiColor.Of(0xe8901a), Ahead = UiColor.Of(0x34508c), Shut = UiColor.Of(0x5b6784), HelpInk = UiColor.Of(0x2f7fd6);
+        }
+
+        /// <summary>Phần lượt leo: tiêu đề, thanh máu, tiêu đề các ô, ba ô, dòng thẻ trên tay, hàng nút.</summary>
         public const float StatusH = 22, BarY = 26, BarH = 18, HeadY = 52, HeadH = 20, TilesY = 76, TileH = 60, TileStep = 65, HandY = 272, HandH = 18;
-        public const float ButtonY = 298, ButtonH = 40, ButtonW = 150, ClimbY = 348, TileName = 20;
+        public const float ButtonY = 298, ButtonH = 40, ButtonW = 150, TileName = 20;
+
+        /// <summary>Đồng hồ ở góc trên phải; danh sách quà: cao (lúc hết lượt, lúc chưa leo), ô món, bước, lề hàng, khe giữa hai hàng, cột chữ, dòng tỉ lệ dưới ô.</summary>
+        public const float TimeW = 130, GiftsH = 214, GiftsStartH = 190, GiftCell = 44, GiftStep = 48, GiftPad = 7, GiftGap = 5, GiftX = 70, GiftBarW = 16, ShareH = 14;
+
+        /// <summary>Phải ăn gì để Đỡ chiêu này.</summary>
+        public static string NeedGuard(TrialBlow b) => b.Guard switch
+        {
+            TrialGem.Zone => L.F("trials.window.need_zone", ("n", b.GuardNeed)),
+            TrialGem.Half => L.F("trials.window.need_half_guard", ("n", b.GuardNeed)),
+            _ => L.F("trials.window.need_guard", ("n", b.GuardNeed)),
+        };
+
+        public static string NeedCounter(TrialBlow b) => b.Counter switch
+        {
+            TrialGem.Bricks => L.F("trials.window.need_bricks", ("n", b.CounterNeed)),
+            TrialGem.Outside => L.F("trials.window.need_half_counter", ("n", b.CounterNeed)),
+            _ => L.F("trials.window.need_counter", ("n", b.CounterNeed)),
+        };
+
+        /// <summary>Bề ngang chữ Đỡ / Phản và viên phải ăn ở đầu hàng.</summary>
+        public const float GemsLabelW = 110;
+
+        /// <summary>Bảng đè lên cửa sổ: nút "?" của một tầng và Hướng dẫn. Một danh sách cuộn; số tính theo đơn vị khung.</summary>
+        public static class Guide
+        {
+            public static readonly Vector2 Landscape = new Vector2(620, 452), Portrait = new Vector2(464, 640);
+            public static readonly Color Shade = new Color(0, 0, 0, 0.45f);
+            public static readonly Rect BossPic = new Rect(10, 5, 80, 80);
+            public const float BossH = 90, BarW = 14, Pad = 7, Gap = 6, HeadH = 24, FactH = 18, LineH = 18, TextGap = 4, TextSize = 13, Spacing = 1.1f;
+        }
+
+        public static string BlowName(int n, string name) => L.F("trials.window.blow_tab", ("n", n), ("name", name));
+        public static string Harm(int turns, int percent) => L.F("trials.floor.harm", ("n", turns), ("percent", percent));
+        public static string Named(string name, string about) => L.F("trials.guide.named", ("name", name), ("about", about));
+
+        /// <summary>Hai nút của câu hỏi đánh tiếp.</summary>
+        public const float PayW = 194, EndW = 144;
 
         public static readonly Color BarBack = UiColor.Of(0x3a2b2b), BarFill = UiColor.Of(0xd5413a);
         public static readonly Color GuardInk = UiColor.Of(0x1f6fd0), CounterInk = UiColor.Of(0xc8620a), DoneInk = UiColor.Of(0x2f8f3a), BadInk = UiColor.Of(0xc0392b);
 
         public static string Title => L.T("trials.window.title");
         public static string Gate(int n) => L.F("trials.window.gate", ("n", n));
-        public static string Blow(string name, int percent) => L.F("trials.window.blow", ("name", name), ("percent", percent));
+
+        /// <summary>Số lượt tụ chiêu của cả tháp: một số, hay từ ít tới nhiều khi các tầng khác nhau.</summary>
+        public static string Turns(IReadOnlyList<TrialGate> gates)
+        {
+            int min = int.MaxValue, max = 0;
+            foreach (TrialGate g in gates) (min, max) = (Mathf.Min(min, g.Turns), Mathf.Max(max, g.Turns));
+            return min >= max ? max.ToString() : L.F("trials.window.range", ("min", min), ("max", max));
+        }
         public static string Passed => L.T("trials.window.passed");
         public static string Health(int percent) => L.F("trials.window.health", ("percent", percent));
+        public static string MobHealth(int percent) => L.F("trials.window.mob_health", ("percent", percent));
+        public static string Item(string name, uint n) => L.F("trials.window.item", ("name", name), ("n", n));
+        public static string Range(int min, uint max) => L.F("trials.window.range", ("min", min), ("max", max));
+        public static string Share(int permyriad) => L.F("trials.window.share", ("percent", (permyriad / 100m).ToString("0.##", CultureInfo.InvariantCulture).Replace('.', ',')));
         public static string Hand(string cards) => L.F("trials.window.hand", ("cards", cards));
         public static string Enter(int gate) => L.F("trials.window.enter", ("n", gate));
     }

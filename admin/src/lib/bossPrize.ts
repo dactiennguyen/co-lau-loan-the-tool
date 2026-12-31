@@ -52,7 +52,7 @@ export function drawProblems(d: BossPrizeDraw): string[] {
   else if (d.picks.every((p) => p.weight === 0)) out.push('tỉ lệ các món đều bằng 0')
   for (const p of d.picks) {
     const cap = pickQtyMax(p.item)
-    if (p.item === KIM) out.push('quà boss thế giới không nhận Kim')
+    if (p.item === KIM) out.push('ô ngẫu nhiên không nhận Kim')
     if (!(Number.isInteger(p.min) && Number.isInteger(p.max)) || p.min < 1 || p.min > p.max || p.max > cap) out.push(`số lượng cần 1 ≤ ít nhất ≤ nhiều nhất ≤ ${num(cap)}`)
     if (p.lock_rate != null && (!Number.isInteger(p.lock_rate) || p.lock_rate < 0 || p.lock_rate > LOCK_SCALE)) out.push(`lock_rate 0–${LOCK_SCALE}`)
     if (isPrizeMoney(p.item) && p.lock_rate != null) out.push('tiền không đặt lock_rate')

@@ -2488,61 +2488,202 @@
     "guard": "Đỡ",
     "counter": "Phản",
     "status": {
-      "none": "Chưa xuất trận",
-      "running": "Đã qua {n}/{total} ải",
-      "risky": "Đã qua {n}/{total} ải, đang Liều",
-      "lost": "Dừng ở ải {n}",
-      "won": "Đã qua hết các ải!"
+      "none": "Hôm nay chưa leo",
+      "at": "Hôm nay đang ở tầng {n}/{total}",
+      "risky": "Đang Liều ở tầng {n}/{total}",
+      "passed": "Hôm nay đã qua {n}/{total} tầng",
+      "fallen": "Thua ở tầng {n}",
+      "won": "Đã qua hết các tầng!"
     },
     "window": {
-      "title": "Thập Nhị Ải",
-      "gate": "Ải {n}",
-      "blow": "{name}: mất {percent}% máu",
+      "title": "Vượt Tháp",
+      "gate": "Tầng {n}",
+      "blow_tab": "{n}. {name}",
       "passed": "Đã qua",
+      "soon": "Sắp mở",
+      "need_guard": "Ăn {n} viên để không mất máu",
+      "need_counter": "Ăn {n} viên để phá chiêu",
+      "need_zone": "Phá {n} viên bất kỳ trong khung đỏ",
+      "need_half_guard": "Phá {n} viên bất kỳ ở nửa bàn xanh",
+      "need_half_counter": "Phá {n} viên bất kỳ ở nửa bàn cam",
+      "need_bricks": "Phá viên ở {n} ô có gạch cho vỡ thành",
+      "fury": "Dưới {percent}% máu: nổi giận, tụ chiêu nhanh hơn",
       "health": "Còn {percent}% máu",
       "hand": "Đang mang: {cards}",
       "none": "chưa có thẻ",
-      "enter": "Vào ải {n}",
-      "start": "Xuất trận",
-      "give_up": "Bỏ lượt",
-      "give_up_ask": "Bỏ lượt leo này? Lần sau phải leo lại từ ải 1.",
+      "enter": "Vào tầng {n}",
+      "start": "Bắt đầu",
+      "time_left": "Còn {time}",
+      "time_next": "Lượt mới: {time}",
       "choose": "Chọn 1 thẻ Quân Lệnh",
       "skip": "Không lấy",
       "drop": "Đã đủ thẻ. Bỏ thẻ nào để lấy {name}?",
       "back": "Quay lại",
       "cards": "Thẻ Quân Lệnh ({n}/{max})",
-      "no_cards": "Qua mỗi ải được chọn 1 trong 3 thẻ.",
+      "no_cards": "Qua mỗi tầng được chọn 1 trong 3 thẻ.",
       "camp": "Đóng quân: chọn một",
       "rest": "Nghỉ quân",
       "rest_about": "Hồi {percent}% máu.",
       "risk": "Liều",
-      "risk_about": "Không hồi máu. Sứ quân ải sau mạnh hơn {percent}%, thắng thì cả 3 thẻ đều là bậc II.",
-      "climb": "Tự leo: máy tự đánh, tự chọn thẻ"
+      "risk_about": "Không hồi máu. Sứ quân tầng sau mạnh hơn {percent}%, thắng thì cả 3 thẻ đều là bậc II.",
+      "gifts_title": "Qua mỗi tầng được một món của tầng đó",
+      "gift": "Quà tầng {n}: được 1 trong các món",
+      "gift_got": "Quà tầng {n}",
+      "tap": "Bấm nút ? ở mỗi tầng để xem quà và cách đánh.",
+      "no_gifts": "Cấp của bạn chưa có quà.",
+      "daily": "Mỗi ngày leo một lượt.",
+      "daily_replays": "Mỗi ngày leo một lượt. Rớt mạng giữa trận: còn {n} lần đánh lại.",
+      "done": "Hôm nay đã leo xong, mai lại đến nhé!",
+      "got_none": "Lượt này không có quà để nhận.",
+      "gift_lost": "Mất quà",
+      "gift_none": "Tầng này không có quà.",
+      "item": "{name} ×{n}",
+      "range": "{min}–{max}",
+      "share": "{percent}%",
+      "claim": "Nhận hết quà",
+      "claim_hint": "Nhận trước 0:00, sang ngày mới là mất quà.",
+      "claimed": "Đã nhận hết quà của lượt này",
+      "onward_head": "Qua tầng {n}! Nhận quà hay tiếp tục?",
+      "onward": "Tiếp tục",
+      "onward_about": "Thua tầng {next} mà không đánh tiếp thì mất quà tầng {n}.",
+      "onward_safe": "Thua tầng 2 vẫn giữ quà tầng 1.",
+      "stop_empty": "Dừng leo",
+      "stop_about": "Dừng leo, quà tầng 1 đến tầng {n} vào túi ngay.",
+      "stop_about_one": "Dừng leo, quà tầng 1 vào túi ngay.",
+      "stop_ask": "Nhận hết quà và dừng leo? Hôm nay không leo lại được.",
+      "stop_ask_broken": "Trận vừa rồi bị rớt giữa chừng, dừng lúc này tính là thua. {about} Vẫn dừng?",
+      "stop_ask_empty": "Dừng leo lúc này thì không có quà, hôm nay cũng không leo lại được. Vẫn dừng?",
+      "mob_health": "Sứ quân còn {percent}% máu",
+      "pay_head": "Đánh tiếp không? Còn {n} lần ở tầng này",
+      "pay_title": "Đánh tiếp",
+      "pay_about": "Trả {kim} Kim: bạn hồi đầy máu, sứ quân giữ nguyên máu đang còn.",
+      "pay": "Đánh tiếp: {kim} Kim",
+      "pay_ask": "Trả {kim} Kim để đánh tiếp tầng {n}?",
+      "end": "Kết thúc",
+      "end_title": "Kết thúc lượt leo",
+      "end_lose": "Mất quà tầng {n}, nhận quà các tầng trước.",
+      "end_safe": "Vẫn nhận quà tầng 1.",
+      "end_none": "Chưa qua tầng nào nên không có quà.",
+      "end_ask": "Kết thúc lượt leo? {about} Hôm nay không leo lại được.",
+      "money": "Bạn đang có {kim} Kim.",
+      "later": "Chưa muốn trả lời thì để sau cũng được, trước 0:00 hôm nay.",
+      "waiting": "Quà đang chờ bạn nhận"
     },
     "help": {
       "title": "Cách phá tuyệt chiêu",
-      "charge": "Sứ quân tụ chiêu",
-      "charge_about": "Sau {n} lượt của bạn, chiêu đánh ra và mất rất nhiều máu.",
-      "guard": "Đỡ",
-      "guard_about": "Ăn đủ {n} viên ở ô bàn màu xanh để không mất máu. Ăn thiếu thì đỡ được một phần.",
-      "counter": "Phản",
-      "counter_about": "Ăn đủ {n} viên ở ô bàn màu cam: phá chiêu, sứ quân mất lượt, bạn đánh gấp đôi."
+      "guard_about": "Ăn đủ số viên ghi trên thanh xanh để không mất máu. Ăn thiếu thì đỡ được một phần.",
+      "counter_about": "Ăn đủ số viên ghi trên thanh cam: phá chiêu, sứ quân mất lượt, bạn gây thêm {percent}% sát thương."
     },
     "battle": {
       "turns": "{n} lượt",
-      "harm": "Trúng đòn: mất {percent}% máu",
+      "harm": "Sau {n} lượt: mất {percent}% máu",
       "rest_title": "Sứ quân lấy sức",
       "resting": "{n} lượt nữa tụ chiêu",
       "soon": "Sắp tụ chiêu",
       "open_title": "Sứ quân choáng!",
-      "open_text": "Sát thương của bạn gấp đôi",
-      "climb": "Tự leo",
-      "climbing": "Đang tự leo",
-      "climb_stopped": "Đã tắt Tự leo, bạn tự đánh tiếp.",
+      "open_text": "Bạn gây thêm {percent}% sát thương",
       "guarded": "Đỡ được!",
       "partial": "Đỡ một phần",
       "countered": "Phản đòn!",
-      "hit": "Trúng {blow}!"
+      "hit": "Trúng đòn!",
+      "arrow": "Trúng tên!",
+      "fury": "Sứ quân nổi giận!",
+      "stolen": "Đang bị cướp {percent}% sức đánh",
+      "clawed": "Mất {percent}% sức, phá vuốt lấy lại!",
+      "robbed": "Bị cướp sức đánh!",
+      "reclaimed": "Phá được vuốt hổ!"
+    },
+    "trick": {
+      "heal": {
+        "short": "Sứ quân hồi thêm {n}% máu",
+        "about": "Trúng đòn thì sứ quân còn hồi {n}% máu.",
+        "tip": "Đỡ đủ hoặc Phản được thì sứ quân không hồi máu."
+      },
+      "ward": {
+        "short": "Đang tụ: giảm {n}% sát thương",
+        "about": "Lúc tụ chiêu, sứ quân giảm {n}% sát thương phải chịu.",
+        "tip": "Lúc sứ quân tụ chiêu thì lo ăn viên Đỡ, viên Phản. Để dành kỹ năng cho lúc sứ quân choáng hoặc lấy sức."
+      },
+      "rally": {
+        "short": "Mỗi lượt đánh mạnh thêm {n}%",
+        "about": "Càng tụ lâu đánh thường càng mạnh: mỗi lượt thêm {n}%.",
+        "tip": "Phản càng sớm càng đỡ đau, đừng để sứ quân tụ hết lượt."
+      },
+      "sap": {
+        "short": "Hút thêm {n}% nội lực",
+        "about": "Trúng đòn thì bạn mất thêm {n}% nội lực.",
+        "tip": "Dùng kỹ năng trước khi chiêu đánh ra, kẻo mất nội lực."
+      },
+      "hurry": {
+        "short": "Mỗi lần tụ nhanh hơn 1 lượt",
+        "about": "Lần tụ sau nhanh hơn 1 lượt, nhanh nhất còn {n} lượt.",
+        "tip": "Đánh nhanh cho xong, càng kéo dài thì chiêu tới càng dày."
+      },
+      "backfire": {
+        "short": "Bị Phản: nổ mất {n}% máu",
+        "about": "Phản được thì chiêu nổ ngược, sứ quân mất {n}% máu.",
+        "tip": "Cố Phản cho được: vừa phá chiêu vừa làm sứ quân mất máu."
+      },
+      "ebb": {
+        "short": "Mỗi lượt tụt {n} viên Đỡ, Phản",
+        "about": "Hết mỗi lượt, thanh Đỡ và thanh Phản tụt {n} viên.",
+        "tip": "Chỉ dồn viên vào một thanh, ăn cho đủ thật nhanh."
+      },
+      "crush": {
+        "short": "Đỡ thiếu là trúng trọn đòn",
+        "about": "Phải Đỡ đủ: thiếu một viên cũng trúng trọn đòn.",
+        "tip": "Thấy không kịp Đỡ đủ thì chuyển sang ăn viên Phản."
+      },
+      "opening": {
+        "short": "Sơ hở: Phản cần ít hơn {n} viên",
+        "about": "Chiêu còn sơ hở: Phản cần ít hơn {n} viên.",
+        "tip": "Tầng này dễ Phản, cứ ưu tiên ăn viên Phản."
+      },
+      "volley": {
+        "short": "Lượt không ăn Đỡ: mất {n}% máu",
+        "about": "Lượt nào không ăn viên Đỡ thì trúng tên, mất {n}% máu.",
+        "tip": "Mỗi lượt nhớ ăn ít nhất một viên Đỡ. Thanh Đỡ đầy rồi thì không trúng tên nữa."
+      },
+      "decree": {
+        "short": "Ăn 1 kiếm: đòn mạnh thêm {n}%",
+        "about": "Lúc tụ chiêu, bạn ăn mỗi viên kiếm thì đòn mạnh thêm {n}%.",
+        "tip": "Lúc sứ quân tụ chiêu thì tránh ăn kiếm, để kiếm lại cho lúc sứ quân lấy sức."
+      },
+      "steal": {
+        "short": "Phá ô vuốt hổ kẻo bị cướp sức",
+        "about": "Để sót vuốt hổ là bị cướp {n}% sức đánh, phá trúng thì lấy lại.",
+        "tip": "Mỗi lượt phá ngay viên trong ô vuốt hổ, vừa khỏi bị cướp vừa lấy lại sức đã mất."
+      },
+      "cannon": {
+        "short": "Phá viên trong khung đỏ để Đỡ",
+        "about": "Pháo ngắm {n} cột: phá viên trong khung đỏ để Đỡ.",
+        "tip": "Viên loại nào cũng tính, miễn là nằm trong khung đỏ. Mỗi lần tụ, khung đỏ sang chỗ khác."
+      },
+      "tide": {
+        "short": "Viên dưới nước vô tác dụng",
+        "about": "Nước dâng mỗi lượt {n} hàng, viên dưới nước không có tác dụng.",
+        "tip": "Nước dâng từ dưới lên, nên ghép viên ở các hàng trên và ăn đủ ngay từ những lượt đầu."
+      },
+      "shift": {
+        "short": "Nửa này tăng thì nửa kia tụt",
+        "last": "Xanh để Đỡ, cam để Phản",
+        "keep": "Đỡ đủ rồi, phá cam là tụt",
+        "about": "Phá nửa nào nửa đó tăng, nửa kia tụt. Mỗi lượt đổi chỗ.",
+        "tip": "Chọn một bên rồi theo tới cùng. Mỗi lượt nhìn màu nửa bàn trước khi đi: xanh là Đỡ, cam là Phản."
+      },
+      "wall": {
+        "short": "Phá viên ở ô gạch cho vỡ thành",
+        "about": "Thành chặn {n}% sát thương lúc tụ, gạch đã vỡ không mọc lại.",
+        "tip": "Mỗi lượt phá được một ô gạch là kịp. Gạch đã vỡ giữ nguyên cho lần tụ sau."
+      },
+      "swap": {
+        "short": "Còn {n} lượt thì đổi viên",
+        "about": "Còn {n} lượt thì đổi loại viên phải ăn.",
+        "tip": "Ăn loại viên đang hiện trước khi đổi, số viên đã ăn vẫn được giữ."
+      },
+      "none": {
+        "tip": "Còn ít máu thì ăn viên Đỡ cho chắc, còn khỏe thì ăn viên Phản để phá chiêu."
+      }
     },
     "card": {
       "level2": "{name} II",
@@ -2556,7 +2697,7 @@
       },
       "nourish": {
         "name": "Dưỡng Quân",
-        "about": "Qua mỗi ải hồi {value}% máu."
+        "about": "Qua mỗi tầng hồi {value}% máu."
       },
       "last_stand": {
         "name": "Tử Chiến",
@@ -2568,11 +2709,42 @@
       },
       "breaker": {
         "name": "Phá Trận",
-        "about": "Mỗi viên Phản được tính thêm {value}%."
+        "about": "Mỗi viên Phản tính thêm {value}%. Gạch thành: vỡ sẵn {bricks} viên."
       }
     },
     "notice": {
-      "stop_auto": "Hãy dừng Tự động trước khi vào ải"
+      "stop_auto": "Hãy dừng Tự động trước khi vào tầng"
+    },
+    "floor": {
+      "next": "Đang tới",
+      "ahead": "Chưa tới",
+      "kim": "Thua thì trả {kim} Kim để đánh tiếp.",
+      "no_kim": "Thua ở tầng này là hết lượt, không đánh tiếp được.",
+      "how": "Cách đánh {name}",
+      "harm": "Tụ chiêu {n} lượt rồi đánh ra, trúng là mất {percent}% máu.",
+      "tip": "Mẹo: {tip}"
+    },
+    "guide": {
+      "button": "Hướng dẫn",
+      "title": "Hướng dẫn",
+      "named": "{name}: {about}",
+      "climb": "Leo tháp",
+      "climb_about": "Tháp có {total} tầng, mỗi tầng một sứ quân. Phải đánh lần lượt từ tầng 1, qua tầng này mới lên được tầng sau, không chọn được tầng hay sứ quân.\nCàng lên cao sứ quân càng mạnh: lên cấp, nâng đồ thì leo được cao hơn.\nMỗi ngày leo một lượt, 0:00 có lượt mới. Máu còn lại được giữ sang tầng sau.",
+      "blow": "Tuyệt chiêu của sứ quân",
+      "blow_about": "Sứ quân tụ chiêu {n} lượt rồi đánh ra, mất rất nhiều máu. Trong lúc đó bạn chọn Đỡ hoặc Phản:",
+      "blow_more": "Mỗi tầng có lối đánh riêng. Bấm nút ? ở tầng đó để xem chiêu, mẹo và quà.",
+      "cards": "Thẻ Quân Lệnh",
+      "cards_about": "Qua mỗi tầng được chọn 1 trong 3 thẻ, mang tối đa {max} thẻ. Lấy lại thẻ đang có thì thẻ lên bậc II, mạnh hơn.",
+      "camp": "Đóng quân",
+      "camp_about": "Qua tầng {floors} thì được chọn một trong hai:",
+      "gifts": "Quà",
+      "gifts_about": "Qua tầng nào được ngay 1 món ngẫu nhiên của tầng đó.\nBấm Nhận hết quà thì dừng leo và quà các tầng đã qua vào túi ngay.\nThua mà không đánh tiếp thì mất quà của tầng vừa qua, riêng quà tầng 1 không bao giờ mất.\nHết lượt cũng phải bấm nhận trước 0:00, sang ngày mới là mất.",
+      "lose": "Khi thua",
+      "lose_about": "Có thể trả Kim để đánh tiếp: bạn hồi đầy máu, sứ quân giữ nguyên máu đang còn. Giá và số lần tùy từng tầng.",
+      "replays": "Rớt mạng giữa trận: còn được đánh lại {n} lần, hết lần thì tính là thua.",
+      "no_replay": "Rớt mạng giữa trận thì tính là thua.",
+      "auto": "Đánh hộ",
+      "auto_about": "Đang đánh có thể bấm Đánh hộ để máy đánh nốt trận đó. Hết trận thì máy dừng: bạn tự chọn thẻ và tự bấm vào tầng sau."
     }
   }
 }

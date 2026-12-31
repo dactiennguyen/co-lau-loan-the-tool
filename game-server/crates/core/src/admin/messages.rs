@@ -83,6 +83,8 @@ pub enum AdminError {
         username: String,
     },
     NoPinLock,
+    /// Hôm nay nhân vật chưa leo Thập Nhị Ải.
+    NoTrialToday,
     /// Nhân vật chưa nhập mã giới thiệu của ai.
     NoReferral,
     PlayerOnline,
@@ -480,6 +482,7 @@ impl Msg for AdminError {
             Self::NoCharacter { .. } => "admin.no_character",
             Self::NoAccount { .. } => "admin.no_account",
             Self::NoPinLock => "admin.no_pin_lock",
+            Self::NoTrialToday => "admin.no_trial_today",
             Self::NoReferral => "admin.no_referral",
             Self::PlayerOnline => "admin.player_online",
             Self::PlayerOffline => "admin.player_offline",
@@ -775,6 +778,7 @@ impl Msg for AdminError {
             | Self::Forbidden { .. }
             | Self::OwnPasswordElsewhere
             | Self::NoPinLock
+            | Self::NoTrialToday
             | Self::NoReferral
             | Self::PlayerOnline
             | Self::PlayerOffline
@@ -884,6 +888,7 @@ pub enum AdminText {
     ConfigLoginNotice,
     ConfigPackageGuard,
     ConfigNpcMenu,
+    ConfigTrials,
     ConfigClanRules,
     ConfigMobAi,
     ConfigElements,
@@ -981,6 +986,7 @@ impl Msg for AdminText {
             Self::ConfigLoginNotice => "admin.text.config.login_notice",
             Self::ConfigPackageGuard => "admin.text.config.package_guard",
             Self::ConfigNpcMenu => "admin.text.config.npc_menu",
+            Self::ConfigTrials => "admin.text.config.trials",
             Self::ConfigClanRules => "admin.text.config.clan_rules",
             Self::ConfigMobAi => "admin.text.config.mob_ai",
             Self::ConfigElements => "admin.text.config.elements",
@@ -1064,6 +1070,7 @@ impl Msg for AdminText {
             | Self::ConfigLoginNotice
             | Self::ConfigPackageGuard
             | Self::ConfigNpcMenu
+            | Self::ConfigTrials
             | Self::ConfigClanRules
             | Self::ConfigMobAi
             | Self::ConfigElements

@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using Games.Core.Battle.Presentation;
+using Games.Core.Battle.Rules;
 using Games.Core.Match3;
+using Games.Core.Text;
 using Games.Core.Trials;
 using Games.UI.Specs;
 using UnityEngine;
@@ -23,7 +25,16 @@ namespace Games.UI.Screens
         readonly List<GameObject> _made = new List<GameObject>();
         TrialCharge _shown;
         /// <summary>Màu ô bàn theo loại viên của <see cref="_shown"/>; null: không tô.</summary>
-        Func<int, Color?> _tint;
+        Func<int, int, Color?> _tint;
+        /// <summary>Mép trên của vùng ngập đang vẽ, theo hàng: đuổi dần theo gói để nước dâng từ từ.</summary>
+        float _water = BattleBoardSpec.Grid;
+        /// <summary>Gạch thành đang vẽ trên từng ô; null: ô đó không có.</summary>
+        /// <summary>Trận này đã có gạch; chưa có thì mỗi khung khỏi xét 64 ô.</summary>
+        bool _walled;
+        readonly Image[] _bricks = new Image[BattleBoardSpec.Grid * BattleBoardSpec.Grid];
+        /// <summary>Vuốt hổ, cái vừa bị phá đang mờ đi, và ô trên trái vuốt đang chụp.</summary>
+        Image _claw, _clawGone;
+        int _clawAt;
         int _popLeft;
         int _cardCount = -1;
 
@@ -70,12 +81,15 @@ namespace Games.UI.Screens
             if (c != null && !ReferenceEquals(c, _shown))
             {
                 _shown = c;
-                _tint = c.Charging ? kind => Cell(c, kind) : null;
+                if (c.Event == TrialEvent.Reclaimed) (_claw, _clawGone) = (_clawGone, _claw);
+                _tint = c.Charging ? (cell, kind) => CellInk(c, cell, kind) : null;
                 Draw(c);
-                Cards(c.Hand);
+                Cards(c);
                 Pop(c);
             }
             _board.Tint(_tint);
+            Zone();
+            Covers();
             _pop.color = Fade(_pop.color, _popLeft >= Spec.PopFade ? 1 : _popLeft / (float)Spec.PopFade);
         }
 
@@ -84,8 +98,67 @@ namespace Games.UI.Screens
             if (_popLeft > 0) _popLeft--;
         }
 
-        static Color? Cell(TrialCharge t, int kind) =>
-            kind == t.CounterKind ? Spec.CounterCell : kind == t.GuardKind && t.GuardHave < t.GuardNeed ? Spec.GuardCell : (Color?)null;
+        internal static Color? CellInk(TrialCharge t, int cell, int kind)
+        {
+            if (t.Trick == TrialTrick.Tide && t.InZone(cell)) return null;
+            bool guarding = t.GuardHave < t.GuardNeed;
+            if (t.Trick == TrialTrick.Shift) return t.InZone(cell) ? Spec.GuardHalf : Spec.CounterHalf;
+            if (t.CounterKind == TrialGem.Bricks ? t.InZone(cell) : kind == t.CounterKind) return Spec.CounterCell;
+            bool guards = t.GuardKind == TrialGem.Zone ? t.InZone(cell) : kind == t.GuardKind;
+            return guards && guarding ? Spec.GuardCell : (Color?)null;
+        }
+
+        /// <summary>Vùng pháo ngắm (khung đỏ), nửa bàn để Đỡ hay mặt nước đang dâng trên bàn.</summary>
+        void Zone()
+        {
+            const int n = BattleBoardSpec.Grid;
+            TrialCharge c = _shown;
+            bool tide = c != null && c.Charging && c.Trick == TrialTrick.Tide;
+            int first = 0, count = 0;
+            for (int i = 0; c != null && i < n; i++)
+            {
+                if (!c.InZone(tide ? i * n : i)) continue;
+                if (count++ == 0) first = i;
+            }
+            _water = Mathf.MoveTowards(_water, tide && count > 0 ? first : n, Spec.WaterStep);
+            if (c != null && c.Trick == TrialTrick.Cannon && count > 0) _board.Zone(new Rect(first, 0, count, n), Spec.AimFill, Spec.AimEdge, Spec.AimLine, true);
+            else if (c != null && c.Trick == TrialTrick.Shift && count > 0) _board.Zone(new Rect(first, 0, count, n), Color.clear, Spec.HalfEdge, Spec.AimLine, true);
+            else _board.Zone(new Rect(0, _water, n, n - _water), Spec.WaterFill, Spec.WaterEdge, Spec.WaterLine, false);
+        }
+
+        /// <summary>Gạch thành và vuốt hổ còn trên bàn. Mất vì người chơi phá thì to ra rồi mờ hẳn, mất vì đòn đã ra thì thôi luôn.</summary>
+        void Covers()
+        {
+            TrialCharge c = _shown;
+            bool charging = c != null && c.Charging, walled = charging && c.CounterKind == TrialGem.Bricks;
+            bool clawed = charging && c.Trick == TrialTrick.Steal && c.Zone != 0, broke = charging || c != null && c.Event == TrialEvent.Countered;
+            _walled |= walled;
+            for (int i = 0; _walled && i < _bricks.Length; i++) Cover(ref _bricks[i], "Brick", Spec.Brick, i, 1, 0, walled && c.InZone(i), broke);
+            for (int i = _bricks.Length - 1; clawed && i >= 0; i--)
+                if (c.InZone(i)) _clawAt = i;
+            Cover(ref _claw, "Claw", Spec.Claw, _clawAt, Spec.ClawSpan, Spec.ClawOver, clawed, false);
+            Cover(ref _clawGone, "Claw", Spec.Claw, 0, Spec.ClawSpan, Spec.ClawOver, false, true);
+        }
+
+        /// <summary>Hình <paramref name="art"/> phủ lên <paramref name="span"/> × <paramref name="span"/> ô kể từ ô <paramref name="cell"/>, chìa ra mỗi bên <paramref name="over"/>.</summary>
+        void Cover(ref Image cover, string name, string art, int cell, int span, float over, bool on, bool broke)
+        {
+            const int n = BattleBoardSpec.Grid, side = BattleBoardSpec.Cell;
+            if (on)
+            {
+                float size = span * side + 2 * over;
+                if (cover == null) cover = UiKit.Img(_board.Overlay, name, art, 0, 0, size, size);
+                UiKit.CenterAt(cover.rectTransform, (cell % n + span / 2f) * side, (cell / n + span / 2f) * side, size, size);
+                cover.color = Color.white;
+                cover.transform.localScale = Vector3.one;
+            }
+            else if (cover != null && cover.color.a > 0)
+            {
+                float left = broke ? Mathf.Max(0, cover.color.a - Spec.CoverFade) : 0;
+                cover.color = Fade(cover.color, left);
+                cover.transform.localScale = Vector3.one * (1 + (1 - left) * Spec.CoverGrow);
+            }
+        }
 
         static Color Fade(Color c, float a)
         {
@@ -95,22 +168,37 @@ namespace Games.UI.Screens
 
         void Pop(TrialCharge c)
         {
-            string text = Spec.Pop(c.Event, c.Blow);
+            string text = Spec.Pop(c.Event);
             if (text.Length == 0) return;
             _pop.text = text;
             _pop.color = Spec.PopInk(c.Event);
             _popLeft = Spec.PopSteps;
         }
 
+        /// <summary>Dòng nói phần riêng của chiêu; rỗng khi không có gì phải nói.</summary>
+        static string TrickLine(TrialCharge c, out bool robbed)
+        {
+            bool claw = c.Charging && c.Trick == TrialTrick.Steal && c.Zone != 0, stealing = !c.Charging || c.Trick == TrialTrick.Steal;
+            robbed = c.Stolen > 0 && stealing;
+            if (robbed) return claw ? Spec.Clawed(c.Stolen) : Spec.Stolen(c.Stolen);
+            // Vuốt đã bị phá trong lượt này, hay đòn sắp ra: trên bàn không còn gì để phá.
+            if (stealing && !claw) return "";
+            if (c.Trick == TrialTrick.Shift && c.GuardHave >= c.GuardNeed) return Spec.KeepGuard;
+            return TrialTrickText.Short(c.Trick, c.Value, c.SwapLeft, c.Left);
+        }
+
         void Draw(TrialCharge c)
         {
             Clear(_body);
             // Không tụ chiêu thì không có viên nào phải ăn: khung chỉ còn hai dòng chữ.
-            UiKit.Put(_back, new Rect(0, 0, Spec.W, c.Charging ? Spec.H : Spec.IdleH));
+            string trick = TrickLine(c, out bool robbed);
+            float down = trick.Length > 0 ? Spec.TrickH : 0, bottom = (c.Charging ? Spec.H : Spec.IdleH) + down;
+            UiKit.Put(_back, new Rect(0, 0, Spec.W, bottom));
+            UiKit.Put(_pop.rectTransform, new Rect(-Spec.W / 2, bottom + Spec.PopGap, 2 * Spec.W, Spec.PopH));
             if (c.Double || c.Stunned)
             {
                 Txt(_body, "Title", Spec.OpenTitle, Spec.NameSize, Spec.Good, TextAnchor.MiddleLeft, Spec.Left);
-                Txt(_body, "Text", Spec.OpenText, Spec.SmallSize, Spec.Quiet, TextAnchor.MiddleLeft, Spec.Harm);
+                Txt(_body, "Text", Spec.OpenText(c.OpenPercent), Spec.SmallSize, Spec.Quiet, TextAnchor.MiddleLeft, Spec.Harm);
             }
             else if (!c.Charging)
             {
@@ -121,21 +209,21 @@ namespace Games.UI.Screens
             {
                 Txt(_body, "Blow", c.Blow, Spec.NameSize, Color.white, TextAnchor.MiddleLeft, Spec.Name);
                 Txt(_body, "Turns", Spec.Turns(c.Left), Spec.NameSize, c.Left <= Spec.LateTurns ? Spec.Danger : Color.white, TextAnchor.MiddleRight, Spec.Left);
-                Txt(_body, "Harm", Spec.HarmText(c.Percent), Spec.SmallSize, Spec.Quiet, TextAnchor.MiddleLeft, Spec.Harm);
+                Txt(_body, "Harm", Spec.HarmText(c.Left, c.Percent), Spec.SmallSize, Spec.Quiet, TextAnchor.MiddleLeft, Spec.Harm);
             }
+            if (down > 0) Txt(_body, "Trick", trick, Spec.SmallSize, robbed ? Spec.Danger : Spec.TrickInk, TextAnchor.MiddleLeft, new Rect(Spec.Harm.x, Spec.Harm.yMax, Spec.Harm.width, Spec.TrickH));
             if (!c.Charging) return;
-            Row("Guard", Spec.Guard, 0, c.GuardKind, c.GuardHave * TrialCharge.Piece, c.GuardNeed * TrialCharge.Piece, Spec.GuardInk);
-            Row("Counter", Spec.Counter, 1, c.CounterKind, c.CounterHave, c.CounterNeed, Spec.CounterInk);
+            Row("Guard", Spec.Guard, down, c.GuardKind, c.GuardHave * TrialCharge.Piece, c.GuardNeed * TrialCharge.Piece, Spec.GuardInk);
+            Row("Counter", Spec.Counter, down + Spec.RowStep, c.CounterKind, c.CounterHave, c.CounterNeed, Spec.CounterInk);
         }
 
-        void Row(string name, string label, int row, int kind, int have, int need, Color ink)
+        void Row(string name, string label, float down, int kind, int have, int need, Color ink)
         {
-            float y = Spec.RowY + row * Spec.RowStep;
-            RectTransform r = UiKit.Node(_body, name, 0, y, Spec.W, Spec.RowStep);
+            RectTransform r = UiKit.Node(_body, name, 0, Spec.RowY + down, Spec.W, Spec.RowStep);
             Txt(r, "Label", label, Spec.RowSize, ink, TextAnchor.MiddleLeft, new Rect(Spec.Name.x, 0, Spec.IconX, Spec.IconSize));
             float top = (Spec.IconSize - Spec.BarH) / 2;
             Flat(r, "Trough", new Rect(Spec.BarX, top, Spec.BarW, Spec.BarH), Spec.Trough);
-            PieceIcon.Put(r, "Gem", Gem(kind), Spec.IconX, 0, Spec.IconSize);
+            GemIcon(r, "Gem", kind, Spec.IconX, 0, Spec.IconSize);
             float full = Spec.BarW - 2 * Spec.BarInset, part = need > 0 ? Mathf.Clamp01(have / (float)need) : 0;
             if (part > 0) Flat(r, "Fill", new Rect(Spec.BarX + Spec.BarInset, top + Spec.BarInset, Mathf.Max(full * part, Spec.BarH), Spec.BarH - 2 * Spec.BarInset), ink);
             Txt(r, "Count", Pieces(have) + "/" + Pieces(need), Spec.RowSize, Color.white, TextAnchor.MiddleCenter, new Rect(Spec.BarX, top, Spec.BarW, Spec.BarH));
@@ -144,21 +232,45 @@ namespace Games.UI.Screens
         /// <summary>Loại viên của gói (<see cref="Piece.KindIndex"/>) thành tấm hình của <see cref="PieceIcon"/>.</summary>
         internal static int Gem(int kind) => PieceMotion.SheetOf(kind >= 0 && kind < Piece.Kinds.Count ? Piece.Kinds[kind] : Piece.Sword);
 
+        /// <summary>Hình của thứ phải ăn: viên, vùng pháo ngắm, nửa bàn (ô cùng màu), hay gạch thành.</summary>
+        internal static void GemIcon(Transform parent, string name, int kind, float x, float y, float size)
+        {
+            const float pad = Spec.BadgePad;
+            if (kind < TrialGem.Half)
+            {
+                PieceIcon.Put(parent, name, Gem(kind), x, y, size);
+                return;
+            }
+            if (kind == TrialGem.Bricks)
+            {
+                UiKit.Img(parent, name, Spec.Brick, x + pad, y + pad, size - 2 * pad, size - 2 * pad).raycastTarget = false;
+                return;
+            }
+            Image edge = Flat(parent, name, new Rect(x + pad, y + pad, size - 2 * pad, size - 2 * pad), Spec.Quiet);
+            float inner = size - 2 * pad - 2 * Spec.BadgeLine;
+            Flat(edge.transform, "Fill", new Rect(Spec.BadgeLine, Spec.BadgeLine, inner, inner), kind == TrialGem.Zone ? Spec.Trough : kind == TrialGem.Half ? Spec.GuardInk : Spec.CounterInk);
+            if (kind == TrialGem.Zone) Flat(edge.transform, "Aim", new Rect(Spec.BadgeLine + (inner - Spec.BadgeAim) / 2, 0, Spec.BadgeAim, size - 2 * pad), Spec.AimEdge);
+        }
+
         static readonly NumberFormatInfo Comma = new NumberFormatInfo { NumberDecimalSeparator = "," };
 
         /// <summary>Số viên từ phần trăm viên: "4", "4,5".</summary>
         internal static string Pieces(int hundredths) => (hundredths / (double)TrialCharge.Piece).ToString("0.##", Comma);
 
-        void Cards(IReadOnlyList<TrialCard> hand)
+        /// <summary>Số tầng, rồi thẻ đang mang.</summary>
+        void Cards(TrialCharge c)
         {
-            if (_cardCount == hand.Count) return;
-            _cardCount = hand.Count;
+            if (_cardCount == c.Hand.Count) return;
+            _cardCount = c.Hand.Count;
             Clear(_cards);
-            for (int i = 0; i < hand.Count; i++)
-            {
-                Image chip = Flat(_cards, "Card " + i, new Rect(0, i * Spec.CardStep, Spec.CardW, Spec.CardH), Spec.Back);
-                Txt(chip.transform, "Name", TrialCardText.Name(hand[i]), Spec.CardSize, Color.white, TextAnchor.MiddleCenter, new Rect(0, 0, Spec.CardW, Spec.CardH));
-            }
+            Chip("Floor", 0, HudTrialsSpec.Gate(c.Floor), Spec.TrickInk);
+            for (int i = 0; i < c.Hand.Count; i++) Chip("Card " + i, i + 1, TrialCardText.Name(c.Hand[i]), Color.white);
+        }
+
+        void Chip(string name, int row, string text, Color ink)
+        {
+            Image chip = Flat(_cards, name, new Rect(0, row * Spec.CardStep, Spec.CardW, Spec.CardH), Spec.Back);
+            Txt(chip.transform, "Name", text, Spec.CardSize, ink, TextAnchor.MiddleCenter, new Rect(0, 0, Spec.CardW, Spec.CardH));
         }
 
         void Clear(Transform node)

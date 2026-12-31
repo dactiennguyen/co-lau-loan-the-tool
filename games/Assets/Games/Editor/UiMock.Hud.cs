@@ -256,7 +256,7 @@ namespace Games.EditorTools
             "hud-welfare-net-milestone", "hud-welfare-net-milestone-claimed", "hud-welfare-net-milestone-item",
             "hud-welfare-net-spin", "hud-welfare-net-spin-blink", "hud-welfare-net-spin-done",
             "hud-worldmap-net", "hud-worldmap-net-hb1", "hud-duel-invite", "hud-duel-incoming", "hud-duel-prize", "hud-duel-prize-help", "hud-duel-prize-incoming", "hud-duel-prize-incoming-kim", "hud-duel-incoming-noskill", "hud-duel-prize-incoming-noskill", "hud-duel-matches", "hud-duel-matches-empty",
-            "hud-trials", "hud-trials-ready", "hud-trials-cards", "hud-trials-drop", "hud-trials-camp", "hud-trials-lost", "hud-trials-won",
+            "hud-trials", "hud-trials-guide", "hud-trials-ready", "hud-trials-floor", "hud-trials-high", "hud-trials-floor-1", "hud-trials-floor-7", "hud-trials-floor-8", "hud-trials-floor-9", "hud-trials-floor-10", "hud-trials-floor-11", "hud-trials-onward", "hud-trials-cards", "hud-trials-drop", "hud-trials-camp", "hud-trials-lost", "hud-trials-won", "hud-trials-claimed", "hud-trials-fallen",
             "hud-stash", "hud-stash-withdraw", "hud-stash-quantity", "hud-stash-empty",
             "hud-pinlock-bag", "hud-pinlock-bag-open", "hud-pinlock-bag-kept", "hud-pinlock-bag-unset", "hud-pinlock-stash", "hud-pinlock-market",
             "hud-pinlock", "hud-pinlock-wrong", "hud-pinlock-blocked", "hud-pinlock-set", "hud-pinlock-open", "hud-pinlock-auto", "hud-pinlock-auto-off", "hud-pinlock-mail",

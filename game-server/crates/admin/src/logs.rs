@@ -59,7 +59,7 @@ pub(crate) fn range(from: Option<u64>, to: Option<u64>) -> Result<(), ApiError> 
 }
 
 /// Số ngày 1–`GAME_LOG_DAYS` (mặc định 7) → mốc bắt đầu.
-fn since(a: &Admin, days: Option<u64>) -> Result<(u64, u64), ApiError> {
+pub(crate) fn since(a: &Admin, days: Option<u64>) -> Result<(u64, u64), ApiError> {
     let keep = game_server::history_days();
     let days = days.unwrap_or(7);
     if days == 0 || days > keep {

@@ -367,5 +367,9 @@ name = "profile_tcp"
 path = "profile_tcp.rs"
 
 [[test]]
+name = "trials_store"
+path = "trials_store.rs"
+
+[[test]]
 name = "trials_tcp"
 path = "trials_tcp.rs"

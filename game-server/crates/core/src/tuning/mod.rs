@@ -111,6 +111,7 @@ pub const SITE: &str = "site";
 pub const LOGIN_NOTICE: &str = "login_notice";
 pub const PACKAGE_GUARD: &str = "package_guard";
 pub const NPC_MENU: &str = "npc_menu";
+pub const TRIALS: &str = "trials";
 
 /// Các mục sửa được, theo thứ tự áp dụng lúc khởi động: mục được nhắc tới đi trước mục nhắc tới nó (bảng EXP, tức cấp
 /// tối đa, trước mọi mục có cấp; NPC trước nhiệm vụ và cửa hàng, chỗ quái đứng trước boss bản đồ), để bản sửa nâng cấp
@@ -130,7 +131,8 @@ pub const NPC_MENU: &str = "npc_menu";
 /// mục nào. `site` (cài đặt trang web, thêm 24/12) và `login_notice` (thông báo ở màn Đăng nhập của game, thêm 26/12) không
 /// nhắc tới mục nào. `package_guard` (app nguy hiểm trong máy, thêm 27/12) không nhắc tới mục nào.
 /// `npc_menu` (nút hộp thoại NPC đang tắt, thêm 29/12) nhắc tới NPC theo mã và chữ, mã hay chữ không có thì bỏ qua.
-pub const KEYS: [&str; 55] = [
+/// `trials` (Thập Nhị Ải, thêm 30/12) nhắc tới NPC, kỹ năng và vật phẩm.
+pub const KEYS: [&str; 56] = [
     LEVEL_EXP,
     MAPS,
     NPCS,
@@ -186,6 +188,7 @@ pub const KEYS: [&str; 55] = [
     LOGIN_NOTICE,
     PACKAGE_GUARD,
     NPC_MENU,
+    TRIALS,
 ];
 
 /// Chỉ số sửa được của một quái (`[[mob]]` trừ `drops`, sửa ở `mob_drops`). Không thêm, bớt quái: client vẽ quái theo mã.
@@ -404,6 +407,8 @@ pub enum Patch {
     PackageGuard(crate::package_guard::PackageGuardRules),
     /// Nút hộp thoại NPC đang tắt (`[npc_menu]`).
     NpcMenu(crate::npc_menu::NpcMenuRules),
+    /// Thập Nhị Ải (`[trials]`); NPC và chữ dòng NPC theo world.toml.
+    Trials(Box<crate::trials::TrialRules>),
     /// Độ khôn quái: bậc cấp (`[[ai_tier]]`) và boss (`[ai_boss]`).
     MobAi(MobAiRules),
     /// Hệ số theo hệ (`[[element]]`): chỉ sửa hệ đã có (không thêm, bớt, đổi `id`); `name` theo world.toml (`pinned.rs`).
@@ -495,6 +500,7 @@ impl Patch {
             LOGIN_NOTICE => Self::LoginNotice(read(value)?),
             PACKAGE_GUARD => Self::PackageGuard(read(value)?),
             NPC_MENU => Self::NpcMenu(read(value)?),
+            TRIALS => Self::Trials(Box::new(read(value)?)),
             MOB_AI => Self::MobAi(read(value)?),
             ELEMENTS => Self::Elements(read(value)?),
             ITEM_GROUPS => Self::ItemGroups(read(value)?),
@@ -556,6 +562,7 @@ impl Patch {
             Self::LoginNotice(_) => LOGIN_NOTICE,
             Self::PackageGuard(_) => PACKAGE_GUARD,
             Self::NpcMenu(_) => NPC_MENU,
+            Self::Trials(_) => TRIALS,
             Self::MobAi(_) => MOB_AI,
             Self::Elements(_) => ELEMENTS,
             Self::ItemGroups(_) => ITEM_GROUPS,
@@ -616,6 +623,7 @@ impl Patch {
             Self::LoginNotice(x) => serde_json::to_value(x),
             Self::PackageGuard(x) => serde_json::to_value(x),
             Self::NpcMenu(x) => serde_json::to_value(x),
+            Self::Trials(x) => serde_json::to_value(x),
             Self::MobAi(x) => serde_json::to_value(x),
             Self::Elements(x) => serde_json::to_value(x),
             Self::ItemGroups(x) => serde_json::to_value(x),
@@ -767,6 +775,7 @@ impl Patch {
             Self::LoginNotice(x) => cat.login_notice = x.clone(),
             Self::PackageGuard(x) => cat.package_guard = x.clone(),
             Self::NpcMenu(x) => cat.npc_menu = x.clone(),
+            Self::Trials(x) => cat.trials = pinned::trials(x, &default.trials),
             Self::MobAi(x) => {
                 cat.ai_tiers = x.tiers.clone();
                 cat.ai_boss = x.boss.clone();
@@ -863,6 +872,7 @@ impl Patch {
             LOGIN_NOTICE => Self::LoginNotice(cat.login_notice.clone()),
             PACKAGE_GUARD => Self::PackageGuard(cat.package_guard.clone()),
             NPC_MENU => Self::NpcMenu(cat.npc_menu.clone()),
+            TRIALS => Self::Trials(Box::new(cat.trials.clone())),
             MOB_AI => Self::MobAi(MobAiRules {
                 tiers: cat.ai_tiers.clone(),
                 boss: cat.ai_boss.clone(),
@@ -989,6 +999,7 @@ pub fn warnings(key: &str, next: &Catalog, default: &Catalog) -> Vec<String> {
         LUCKY_FLIP => crate::lucky::warnings(&next.lucky_flip),
         CLAN_WAR => crate::clan::war::warnings(next),
         CLAN_SIEGE => crate::clan::war::siege_warnings(next),
+        TRIALS => crate::trials::warnings(&next.trials, next.max_level()),
         _ => Vec::new(),
     }
     .into_iter()
@@ -997,7 +1008,7 @@ pub fn warnings(key: &str, next: &Catalog, default: &Catalog) -> Vec<String> {
 }
 
 /// Quà ai cũng nhận được, nhận lại được bằng nick phụ (Phúc lợi, thư mốc cấp, quà tham gia Boss thế giới, thưởng ngày Đấu
-/// Trường) mà có món không khoá ([`crate::items::RewardItem`]): người chơi lập nick phụ nhận rồi bán ở Chợ trời hay gửi thư
+/// Trường, quà Thập Nhị Ải) mà có món không khoá ([`crate::items::RewardItem`]): người chơi lập nick phụ nhận rồi bán ở Chợ trời hay gửi thư
 /// sang nick chính. Quà top, kết liễu, Sứ quân thì cần thắng thật, không cảnh báo.
 fn unlocked_gift_warnings(key: &str, next: &Catalog) -> Vec<String> {
     use crate::items::RewardItem;
@@ -1067,6 +1078,25 @@ fn unlocked_gift_warnings(key: &str, next: &Catalog) -> Vec<String> {
         ARENA => {
             for (i, g) in next.arena.ranked.daily_rewards.iter().enumerate() {
                 check(format!("Đấu Trường thưởng ngày bậc {}", i + 1), &g.items);
+            }
+        }
+        TRIALS => {
+            for b in &next.trials.gifts {
+                for g in &b.rows {
+                    let items: Vec<RewardItem> = g
+                        .picks
+                        .iter()
+                        .map(|k| RewardItem {
+                            item: k.item,
+                            qty: 1,
+                            locked: k.lock() >= crate::items::LOCK_SCALE,
+                        })
+                        .collect();
+                    check(
+                        format!("Vượt Tháp cấp {}–{} tầng {}", b.from, b.to, g.gate),
+                        &items,
+                    );
+                }
             }
         }
         _ => {}

@@ -283,15 +283,13 @@ namespace Games.UI.Screens
             Host.PathDriver.BattleStarted();
             // Trận bị kéo vào tới ngay sau trận trước (tự động còn đang nhặt đồ) cũng là trận tự chơi: không ai đánh thì thua vì lỡ lượt.
             _trial = start.Trial != null;
-            if (_trial) start.AutoFight = Host.TrialClimbing();
-            else if (!_watching && AutoFarm.EnteredBattle(forced)) start.AutoFight = true;
+            if (!_trial && !_watching && AutoFarm.EnteredBattle(forced)) start.AutoFight = true;
             start.Map = Host._view?.Map?.id ?? 0; // docs/app/battle-screen.md#nền-theo-bản-đồ-remake
             BattleScreen battle = App.Get<BattleScreen>();
             battle.Finished -= LeaveBattle;
             battle.Finished += LeaveBattle;
-            battle.AutoAssist = _watching ? null : _trial ? Host.TrialClimb : (System.Func<(bool, string)>)Host.AutoAssistBattle;
+            battle.AutoAssist = _watching ? null : (System.Func<(bool, string)>)Host.AutoAssistBattle;
             battle.AutoJoin = _watching || _trial ? null : (System.Func<(bool, string)>)Host.AutoJoinBattle;
-            battle.ClimbStopped = _trial ? Host.TrialClimbOff : (System.Action)null;
             battle.Begin(start, Host.BattleSource);
             App.Show<BattleScreen>();
         }

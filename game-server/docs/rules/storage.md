@@ -71,6 +71,7 @@ Thay mục "Database" của README cũ, cùng đoạn "mỗi thao tác chạy tr
 - **0002_topup.sql** (24/12, sau khi gộp; [Mốc nạp](topup.md#lưu)): `character_welfare.topup_events` (`BIGINT[]`, mã đợt) và `topup_ids` (`INTEGER[]`, id mốc), mỗi chỗ của hai mảng là một mốc đã nhận; ràng buộc `character_welfare_topup_pairs` giữ hai mảng dài bằng nhau. Mặc định rỗng, nên nhân vật có trước không phải bù gì.
 - **0003_account_clone.sql** (25/12; [Tài khoản clone](admin.md#tài-khoản-clone)): `accounts.clone` (`BOOLEAN`, mặc định `false`) và chỉ mục một phần `accounts_clone` (chỉ các dòng clone) cho bộ lọc Clone của danh sách người chơi. Tài khoản có trước là không clone.
 - **0004_gems.sql** (25/12; [Bảo thạch](smith.md#bảo-thạch)): `holes`, `stars` (`SMALLINT`, 0–6 / 0–10, có CHECK) và `gems` (`BIGINT`, 6 lỗ × 8 bit `loại << 4 | cấp`, `Gems::sockets_i64`), mặc định 0, NOT NULL, ở `bag_items`, `stash_items`, `equipment`, `mail_items`, `sent_mail_items`, `market_listings`; `item_gems` (`BIGINT`, `Gems::to_i64`: lỗ ở bit 0–47, holes << 48, stars << 56) ở `action_log`, `item_log` để nhật ký và Khôi phục giữ được đá. Dòng có trước là món không lỗ, không sao.
+- **0007_trials.sql** (30/12; [Thập Nhị Ải](trials.md#lưu)): `character_welfare.trial` (JSONB, NULL khi chưa leo): lượt leo gần nhất, `game_core::trials::Run`.
 
 Số ghi vào cột INTEGER, SMALLINT, BIGINT lớn quá thì bị chặn ở mức tối đa thay vì quấn thành số âm (`int`, `small`, `big`).
 

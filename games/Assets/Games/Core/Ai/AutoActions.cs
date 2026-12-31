@@ -403,6 +403,7 @@ namespace Games.Core.Ai
                     continue;
                 }
                 Outcome o = removed.Count == 0 ? new Outcome() : Rules.Settle(t, null, removed);
+                TrialPlan.Drown(o, s.Trial);
                 double damage = 0, kill = 0;
                 if (e.Kind == SkillKind.Damage)
                 {
@@ -441,6 +442,7 @@ namespace Games.Core.Ai
             foreach (int i in cells) t[i] = Piece.FireSword;
             AiStrategy flat = s.Flat();
             Outcome o = Rules.Settle(t, null);
+            TrialPlan.Drown(o, s.Trial);
             double v = AutoAi.MoveValue(o, me, mob, flat);
             if (v >= AutoAiSpec.Kill) return v;
             double keep = o.ExtraTurn || s.Keeps ? 1 : e.KeepTurn;

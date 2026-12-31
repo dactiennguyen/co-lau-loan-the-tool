@@ -17,9 +17,9 @@ using NUnit.Framework;
 namespace Games.Tests
 {
     /// <summary>
-    /// Thập Nhị Ải trên server thật (<c>GAME_SERVER_URI</c>, cổng quản trị, <c>[trials] enabled = true</c>): mở từ NPC 111, "Tự leo" đi hết
-    /// lượt bằng đúng <see cref="BattleFlow"/>, <see cref="AutoAi"/> và <see cref="TrialClimber"/> của client. Kiểm bàn hai bên trùng nhau,
-    /// server không từ chối việc nào của máy, và lượt leo kết thúc ở thua hay qua hết ải.
+    /// Thập Nhị Ải trên server thật (<c>GAME_SERVER_URI</c>, cổng quản trị, <c>[trials] enabled = true</c>): mở từ NPC 111, máy đánh hộ hết
+    /// lượt bằng đúng <see cref="BattleFlow"/> và <see cref="AutoAi"/> của client. Kiểm bàn hai bên trùng nhau,
+    /// server không từ chối việc nào của máy; thua thì kết thúc rồi nhận quà.
     /// </summary>
     public class NetTrialsTests
     {
@@ -29,7 +29,7 @@ namespace Games.Tests
         static readonly int[] Gear = { 93, 192, 303, 390, 695, 715 };
 
         [Test]
-        public void Climber_plays_a_whole_run_on_a_real_server()
+        public void A_whole_run_on_a_real_server()
         {
             string user = NetAutoTests.Prepare(Level, (1, 1167, 672));
             GiveGear(user);
@@ -68,17 +68,16 @@ namespace Games.Tests
                 battle.Offered += s => battle.Challenge(s.Spawn);
                 battle.Started += (s, _) => start = s;
                 var memory = new AiMemory();
-                trials.Climb(true);
                 int fights = 0;
-                while (trials.Climber.On)
+                while (!trials.Info.Done && trials.Info.State != TrialState.Fallen)
                 {
                     TrialInfo at = trials.Info;
                     start = null;
-                    Assert.IsTrue(trials.Send(TrialClimber.Next(at)), at.State.ToString());
+                    Assert.IsTrue(trials.Send(Next(at)), at.State.ToString());
                     NetKit.Until(net, () =>
                     {
                         battle.Tick();
-                        return start != null || !ReferenceEquals(trials.Info, at) || !trials.Climber.On;
+                        return start != null || !ReferenceEquals(trials.Info, at);
                     }, "trả lời ở " + at.State);
                     if (start == null) continue;
                     fights++;
@@ -87,10 +86,31 @@ namespace Games.Tests
                     Assert.IsTrue(trials.TakeOpen(), "xong trận thì mở lại cửa sổ");
                 }
                 TestContext.Out.WriteLine($"Xong: {trials.Info.State}, qua {trials.Info.Cleared}/{trials.Info.Gates.Count} ải");
-                Assert.IsTrue(trials.Info.State == TrialState.Lost || trials.Info.State == TrialState.Won, trials.Info.State + "; " + string.Join("; ", notices));
-                Assert.AreEqual(trials.Info.State == TrialState.Won ? fights : fights - 1, trials.Info.Cleared);
+                bool won = trials.Info.State == TrialState.Won;
+                Assert.IsTrue(won || trials.Info.State == TrialState.Fallen, trials.Info.State + "; " + string.Join("; ", notices));
+                Assert.AreEqual(won ? fights : fights - 1, trials.Info.Cleared);
+                Assert.AreEqual(trials.Info.Cleared, trials.Info.Got.Count, "mỗi ải đã qua một món");
+                if (!won)
+                {
+                    int kept = Math.Max(trials.Info.Cleared - 1, Math.Min(trials.Info.Cleared, 1));
+                    Assert.IsTrue(trials.Send(TrialMessages.GiveUp()));
+                    NetKit.Until(net, () => trials.Info.Done, "kết thúc");
+                    Assert.AreEqual(kept, trials.Info.Got.Count, "mất quà của ải vừa qua, trừ ải 1");
+                }
+                if (!trials.Info.Claimable) return;
+                Assert.IsTrue(trials.Send(TrialMessages.Claim()));
+                NetKit.Until(net, () => trials.Info.Claimed, "nhận quà");
+                foreach (TrialGot g in trials.Info.Got) Assert.IsTrue(ch.Bag.Any(r => r.ItemId == g.Item.ItemId), g.Item.Name);
             }
         }
+
+        /// <summary>Việc kế của người chơi: vào ải, lấy thẻ đầu tiên lấy được, nghỉ quân.</summary>
+        static byte[] Next(TrialInfo i) => i.State switch
+        {
+            TrialState.Ready => TrialMessages.Enter(),
+            TrialState.Camp => TrialMessages.Camp(false),
+            _ => TrialMessages.Pick(i.Offer.ToList().FindIndex(c => !i.HandFull || i.Holds(c.Id)), -1),
+        };
 
         static void GiveGear(string user)
         {
@@ -161,7 +181,7 @@ namespace Games.Tests
                 $"quái {start.Opponent.Hp}/{start.Opponent.HpMax}, {mine} nước; {string.Join(", ", events.Select(e => $"{e.Key} {e.Value}"))}; " +
                 $"thẻ {string.Join(" ", info.Hand.Select(c => $"{c.Id}·{c.Level}"))}; kỹ năng {stage.Skills}; so bàn {checks}");
             Assert.IsEmpty(mismatches, "bàn client lệch server");
-            Assert.IsEmpty(rejected, "server từ chối việc của Tự leo");
+            Assert.IsEmpty(rejected, "server từ chối việc của máy");
             Assert.Greater(checks, 0);
         }
 

@@ -377,6 +377,7 @@ pub fn config_group(key: &str) -> Option<PermGroup> {
         | tuning::CLAN_RAID
         | tuning::CLAN_SIEGE
         | tuning::CLAN_WAR
+        | tuning::TRIALS
         | tuning::CLAN_RULES
         | tuning::CLAN_CORE => Events,
         tuning::ALERTS | tuning::PACKAGE_GUARD => Watch,

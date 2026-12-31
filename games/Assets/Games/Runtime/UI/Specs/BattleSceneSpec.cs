@@ -18,16 +18,19 @@ namespace Games.UI.Specs
             Volcano = Prefix + "Volcano", Hell = Prefix + "Hell", HellFire = Prefix + "HellFire", HellJade = Prefix + "HellJade",
             TigerLair = Prefix + "TigerLair", Arena = Prefix + "Arena", NinePeaks = Prefix + "NinePeaks", DarkLake = Prefix + "DarkLake";
 
-        public static readonly string[] Addresses =
+        public static readonly string[] Addresses = new[]
         {
             Village, Coast, River, Lagoon, MoonLake, CloudPeaks, Waterfall, Camp, Stronghold, HeavenGate, Highlands, Snow, Volcano, Hell, HellFire,
             HellJade, TigerLair, Arena, NinePeaks, DarkLake,
-        };
+        }.Concat(Enumerable.Range(1, HudTrialsSpec.Tower.Floors).Select(ForTower)).ToArray();
 
-        /// <summary>Cảnh trong hang: không nhuộm theo giờ (nhuộm đêm 0x4D619E lên ảnh vốn tối thì không còn thấy gì).</summary>
+        /// <summary>Căn phòng của một tầng tháp (trận Thập Nhị Ải), tầng từ 1.</summary>
+        public static string ForTower(int floor) => Prefix + "Tower" + Mathf.Clamp(floor, 1, HudTrialsSpec.Tower.Floors);
+
+        /// <summary>Cảnh trong hang, trong tháp: không nhuộm theo giờ (nhuộm đêm 0x4D619E lên ảnh vốn tối thì không còn thấy gì).</summary>
         static readonly string[] Untinted = { Hell, HellFire, HellJade, TigerLair };
 
-        public static bool FollowsDayNight(string scene) => !Untinted.Contains(scene);
+        public static bool FollowsDayNight(string scene) => !Untinted.Contains(scene) && !scene.StartsWith(Prefix + "Tower", System.StringComparison.Ordinal);
 
         /// <summary>Màu thay nền khi cảnh nạp lỗi (màu đất tối, chữ và nhân vật vẫn rõ).</summary>
         public static readonly Color32 Missing = new Color32(0x3A, 0x4A, 0x3F, 0xFF);

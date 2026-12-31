@@ -4855,7 +4855,7 @@
           {
             "name": "key",
             "in": "path",
-            "description": "Một trong `tuning::KEYS`: level_exp, maps, npcs, portals, mobs, spawns, quests, drop_bands, mob_drops, drop_quality, shops, kim_exchange, map_bosses, gift_codes, lucky_flip, smith, crafts, open, gear, welfare, daily, level_mail, world_bosses, market, alerts, donate, battle, character, auto, activity, arena, clan_camp, clan_raid, clan_siege, ground, luyen_nguc, clan_rules, gold_bar, mob_ai, elements, item_groups, clan_core, pets, spend_event, topup_event, snow_event, pin_lock, referral, clan_war, profile, site, login_notice, package_guard, npc_menu",
+            "description": "Một trong `tuning::KEYS`: level_exp, maps, npcs, portals, mobs, spawns, quests, drop_bands, mob_drops, drop_quality, shops, kim_exchange, map_bosses, gift_codes, lucky_flip, smith, crafts, open, gear, welfare, daily, level_mail, world_bosses, market, alerts, donate, battle, character, auto, activity, arena, clan_camp, clan_raid, clan_siege, ground, luyen_nguc, clan_rules, gold_bar, mob_ai, elements, item_groups, clan_core, pets, spend_event, topup_event, snow_event, pin_lock, referral, clan_war, profile, site, login_notice, package_guard, npc_menu, trials",
             "required": true,
             "schema": {
               "type": "string"
@@ -12353,6 +12353,99 @@
         }
       }
     },
+    "/players/{id}/trial": {
+      "delete": {
+        "tags": [
+          "Người chơi"
+        ],
+        "summary": "Cho nhân vật leo lại trong ngày: bỏ lượt của hôm nay. Quà chưa nhận của lượt đó thì mất, lượt mới có quà riêng. Làm được cả khi đang online, không đẩy ra.",
+        "operationId": "reset",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Mã nhân vật",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_TrialReset"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu gửi lên sai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Tài khoản không có quyền (`code` forbidden, `details.need`: mã quyền còn thiếu)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không có nhân vật, hay hôm nay chưa leo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/quests/stuck": {
       "get": {
         "tags": [
@@ -14415,6 +14508,90 @@
           },
           "400": {
             "description": "Tham số sai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Tài khoản không có quyền (`code` forbidden, `details.need`: mã quyền còn thiếu)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/trials/stats": {
+      "get": {
+        "tags": [
+          "Sự kiện & Boss"
+        ],
+        "summary": "Các lượt leo đã hết trong `days` ngày qua (lượt đang leo dở chưa tính).",
+        "operationId": "stats",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "description": "Số ngày gần nhất, 1–`GAME_LOG_DAYS`; mặc định 7.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_TrialStatsOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Sai số ngày",
             "content": {
               "application/json": {
                 "schema": {
@@ -21918,6 +22095,17 @@
               "stats": {
                 "$ref": "#/components/schemas/StatsOut"
               },
+              "trial": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/TrialOut",
+                    "description": "Lượt leo Thập Nhị Ải của hôm nay (docs/rules/trials.md); null khi hôm nay chưa leo."
+                  }
+                ]
+              },
               "unreadMail": {
                 "type": "integer",
                 "minimum": 0
@@ -23630,6 +23818,126 @@
               },
               "username": {
                 "type": "string"
+              }
+            }
+          },
+          "path": {
+            "type": "string",
+            "example": "/api/v1/admin/players"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "example": 200,
+            "minimum": 0
+          },
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "timestamp": {
+            "type": "string",
+            "example": "2026-11-30T10:00:00Z"
+          },
+          "traceId": {
+            "type": "string",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          }
+        }
+      },
+      "ApiResponse_TrialReset": {
+        "type": "object",
+        "description": "Response thành công (tài liệu; `envelope` dựng response thật).",
+        "required": [
+          "success",
+          "status",
+          "traceId",
+          "timestamp",
+          "path",
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "cleared"
+            ],
+            "properties": {
+              "cleared": {
+                "type": "integer",
+                "description": "Số ải lượt vừa bỏ đã qua.",
+                "minimum": 0
+              }
+            }
+          },
+          "path": {
+            "type": "string",
+            "example": "/api/v1/admin/players"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "example": 200,
+            "minimum": 0
+          },
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "timestamp": {
+            "type": "string",
+            "example": "2026-11-30T10:00:00Z"
+          },
+          "traceId": {
+            "type": "string",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          }
+        }
+      },
+      "ApiResponse_TrialStatsOut": {
+        "type": "object",
+        "description": "Response thành công (tài liệu; `envelope` dựng response thật).",
+        "required": [
+          "success",
+          "status",
+          "traceId",
+          "timestamp",
+          "path",
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "days",
+              "players",
+              "groups",
+              "cards"
+            ],
+            "properties": {
+              "cards": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/TrialCardOut"
+                }
+              },
+              "days": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0
+              },
+              "groups": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/TrialGroupOut"
+                },
+                "description": "Theo cấp, số ải, lý do."
+              },
+              "players": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Số nhân vật đã hết ít nhất một lượt.",
+                "minimum": 0
               }
             }
           },
@@ -32297,6 +32605,17 @@
           "stats": {
             "$ref": "#/components/schemas/StatsOut"
           },
+          "trial": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TrialOut",
+                "description": "Lượt leo Thập Nhị Ải của hôm nay (docs/rules/trials.md); null khi hôm nay chưa leo."
+              }
+            ]
+          },
           "unreadMail": {
             "type": "integer",
             "minimum": 0
@@ -35905,6 +36224,178 @@
           "trades": {
             "type": "integer",
             "format": "int64",
+            "minimum": 0
+          }
+        }
+      },
+      "TrialCardOut": {
+        "type": "object",
+        "required": [
+          "card",
+          "runs"
+        ],
+        "properties": {
+          "card": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Mã thẻ Quân Lệnh, 1–6.",
+            "minimum": 0
+          },
+          "runs": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Số lượt còn mang thẻ này lúc hết.",
+            "minimum": 0
+          }
+        }
+      },
+      "TrialGroupOut": {
+        "type": "object",
+        "description": "Các lượt leo cùng cấp, cùng số ải đã qua, cùng lý do hết lượt.",
+        "required": [
+          "level",
+          "cleared",
+          "end",
+          "runs",
+          "guarded",
+          "partial",
+          "countered",
+          "hit",
+          "kim"
+        ],
+        "properties": {
+          "cleared": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "countered": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "end": {
+            "type": "string",
+            "description": "`won`, `lost`, `quit`, `day`, `dropped`."
+          },
+          "guarded": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Tổng số lần chiêu của sứ quân được Đỡ đủ, Đỡ một phần, Phản, trúng trọn.",
+            "minimum": 0
+          },
+          "hit": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "kim": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Kim đã trả để đánh tiếp.",
+            "minimum": 0
+          },
+          "level": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Cấp lúc xuất trận.",
+            "minimum": 0
+          },
+          "partial": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "runs": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        }
+      },
+      "TrialOut": {
+        "type": "object",
+        "description": "Lượt leo Thập Nhị Ải của hôm nay.",
+        "required": [
+          "started",
+          "level",
+          "cleared",
+          "gates"
+        ],
+        "properties": {
+          "cleared": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "end": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Vì sao hết lượt: `won`, `lost`, `quit`, `day`, `dropped`; null khi còn đang leo."
+          },
+          "gates": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "level": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Cấp lúc xuất trận.",
+            "minimum": 0
+          },
+          "started": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Lúc xuất trận, ms Unix.",
+            "minimum": 0
+          }
+        }
+      },
+      "TrialReset": {
+        "type": "object",
+        "required": [
+          "cleared"
+        ],
+        "properties": {
+          "cleared": {
+            "type": "integer",
+            "description": "Số ải lượt vừa bỏ đã qua.",
+            "minimum": 0
+          }
+        }
+      },
+      "TrialStatsOut": {
+        "type": "object",
+        "required": [
+          "days",
+          "players",
+          "groups",
+          "cards"
+        ],
+        "properties": {
+          "cards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrialCardOut"
+            }
+          },
+          "days": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrialGroupOut"
+            },
+            "description": "Theo cấp, số ải, lý do."
+          },
+          "players": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Số nhân vật đã hết ít nhất một lượt.",
             "minimum": 0
           }
         }

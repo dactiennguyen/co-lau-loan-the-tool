@@ -9024,9 +9024,9 @@ label = "Vào Đấu Trường"
 # Do `[clan_war]` làm (docs/rules/clan.md#tranh-bá-sứ-quân); tắt thì báo "Tranh Bá Sứ Quân chưa mở".
 [[npc.menu]]
 label = "Vào Tranh Bá"
-# Do `[trials]` làm; tắt thì báo "Thập Nhị Ải chưa mở".
+# Do `[trials]` làm; tắt thì báo "Vượt Tháp chưa mở".
 [[npc.menu]]
-label = "Thập Nhị Ải"
+label = "Vượt Tháp"
 [[npc.menu]]
 label = "Đóng"
 
@@ -29998,26 +29998,25 @@ allow = true
 message = "Máy của bạn đã jailbreak.\nTài khoản có thể bị kiểm tra."
 packages = ["cydia", "sileo", "zbra", "filza", "undecimus", "activator"]
 
-# Thập Nhị Ải, bước 0: bản chơi thử 6 ải (docs/remake/thap-nhi-ai-plan.md). Tắt thì dòng của NPC báo "chưa mở".
-# Chỉ số khai ở cấp `base_level`, nhân (cấp / base_level) ^ pow; sức từng ải đo bằng crates/core/src/trials/balance.rs.
+# Thập Nhị Ải, tên hiện trong game là Vượt Tháp: 12 tầng (docs/rules/trials.md). Tắt thì dòng của NPC báo "chưa mở". Mỗi ngày một lượt leo.
+# Sức sứ quân cố định, không theo cấp người leo: ai yếu hơn `level` và `plus` (cấp và đồ cộng vừa sức) của tầng thì khó qua. Đo bằng
+# trận thật: docs/remake/thap-nhi-ai-plan.md mục 3.
 [trials]
 enabled = false
 npc = 111
-label = "Thập Nhị Ải"
-min_level = 30
-base_level = 124
-hp_pow = 1.0398
-attack_pow = 1.3964
-defense_pow = 0.5256
+label = "Vượt Tháp"
+min_level = 51
 charge_turns = 4
 rest_turns = 2
 guard_need = 7
 counter_need = 6
 open_percent = 100
 hand_max = 3
-camps = [3]
+camps = [3, 6, 9]
 camp_heal = 30
 risk_percent = 25
+# Số lần được đánh lại ải khi rớt mạng giữa trận, cho cả lượt leo.
+replays = 1
 
 [trials.cards]
 fire_attack = 25
@@ -30031,65 +30030,237 @@ level2_percent = 150
 damage_cap = 100
 
 [[trials.gates]]
-name = "Kiều Công Hãn"
-sprite = 101060
-hp = 5000
-attack = 400
-defense = 60
-accuracy = 1629
-evasion = 690
-enraged = true
-peach = 9.0
-blow = { name = "Loạn Tiễn", skill = 1004, percent = 55, guard = "peach", counter = "star" }
+name = "Ngô Nhật Khánh"
+sprite = 103000
+level = 51
+plus = 4
+hp = 1800
+attack = 110
+defense = 30
+accuracy = 670
+evasion = 280
+blow = { name = "Lăng Vân Kiếm", skill = 4007, percent = 50, guard = "yin_yang", counter = "star", trick = "opening", trick_value = 2 }
+continues = 2
+continue_kim = 10
 
 [[trials.gates]]
-name = "Lữ Đường"
-sprite = 101070
-hp = 6500
-attack = 460
-defense = 60
-accuracy = 1629
-evasion = 690
-blow = { name = "Biến Trận", skill = 4003, percent = 55, guard = "yin_yang", counter = "star", swap = { left = 2, guard = "heart", counter = "drop" } }
-
-[[trials.gates]]
-name = "Đỗ Cảnh Thạc"
-sprite = 101050
-hp = 8500
-attack = 520
-defense = 180
-accuracy = 1629
-evasion = 690
-blow = { name = "Phá Thành Trảm", skill = 1005, percent = 65, guard = "yin_yang", counter = "gold" }
+name = "Kiều Thuận"
+sprite = 103010
+level = 60
+plus = 5
+hp = 5900
+attack = 280
+defense = 40
+accuracy = 790
+evasion = 330
+blow = { name = "Hồi Xuân", skill = 4001, percent = 35, guard = "heart", counter = "drop", trick = "heal", trick_value = 30 }
+continues = 2
+continue_kim = 10
 
 [[trials.gates]]
 name = "Kiều Công Hãn"
-sprite = 101060
-hp = 12000
-attack = 630
-defense = 80
-accuracy = 1629
-evasion = 690
+sprite = 103020
+level = 70
+plus = 6
+hp = 8000
+attack = 265
+defense = 45
+accuracy = 920
+evasion = 390
 enraged = true
 peach = 9.0
-blow = { name = "Loạn Tiễn", skill = 1004, percent = 60, guard = "peach", counter = "star" }
+blow = { name = "Loạn Tiễn", skill = 1004, percent = 55, guard = "peach", counter = "star", trick = "volley", trick_value = 6 }
+continues = 2
+continue_kim = 10
+
+[[trials.gates]]
+name = "Nguyễn Thủ Tiệp"
+sprite = 103030
+level = 85
+plus = 7
+hp = 14100
+attack = 430
+defense = 100
+accuracy = 1120
+evasion = 470
+blow = { name = "Thiết Thuẫn", skill = 1006, percent = 55, guard = "yin_yang", counter = "gold", trick = "ward", trick_value = 50 }
+continues = 2
+continue_kim = 20
+
+[[trials.gates]]
+name = "Nguyễn Khoan"
+sprite = 103040
+level = 100
+plus = 8
+hp = 23200
+attack = 620
+defense = 70
+accuracy = 1310
+evasion = 560
+blow = { name = "Hiệu Triệu", skill = 2004, percent = 55, guard = "heart", counter = "star", trick = "rally", trick_value = 25 }
+continues = 2
+continue_kim = 20
+
+[[trials.gates]]
+name = "Lý Khuê"
+sprite = 103050
+level = 115
+plus = 9
+hp = 35000
+attack = 960
+defense = 80
+accuracy = 1510
+evasion = 640
+blow = { name = "Hấp Tinh", skill = 4002, percent = 55, guard = "peach", counter = "drop", trick = "sap", trick_value = 100 }
+continues = 2
+continue_kim = 20
+
+[[trials.gates]]
+name = "Phạm Bạch Hổ"
+sprite = 103060
+level = 130
+plus = 10
+hp = 66000
+attack = 1730
+defense = 120
+accuracy = 1710
+evasion = 720
+blow = { name = "Bạch Hổ Đoạt Phách", skill = 2006, percent = 40, guard = "heart", counter = "gold", trick = "steal", trick_value = 10 }
+continues = 2
+continue_kim = 30
+
+[[trials.gates]]
+name = "Nguyễn Siêu"
+sprite = 103070
+level = 145
+plus = 12
+hp = 112000
+attack = 2700
+defense = 90
+accuracy = 1900
+evasion = 810
+blow = { name = "Hỏa Lôi Đạn", skill = 1008, percent = 75, guard = "peach", counter = "gold", trick = "cannon", trick_value = 2 }
+continues = 2
+continue_kim = 30
+
+[[trials.gates]]
+name = "Trần Lãm"
+sprite = 103080
+level = 155
+plus = 13
+hp = 184000
+attack = 4800
+defense = 110
+accuracy = 2040
+evasion = 860
+blow = { name = "Thủy Triều", skill = 4005, percent = 55, guard = "heart", counter = "drop", trick = "tide", trick_value = 1 }
+continues = 2
+continue_kim = 30
 
 [[trials.gates]]
 name = "Lữ Đường"
-sprite = 101070
-hp = 17000
-attack = 770
-defense = 80
-accuracy = 1629
-evasion = 690
-blow = { name = "Biến Trận", skill = 4003, percent = 60, guard = "yin_yang", counter = "star", swap = { left = 2, guard = "heart", counter = "drop" } }
+sprite = 103090
+level = 170
+plus = 14
+hp = 232000
+attack = 6700
+defense = 120
+accuracy = 2230
+evasion = 950
+blow = { name = "Biến Trận", skill = 4003, percent = 95, guard = "yin_yang", counter = "star", trick = "shift", trick_value = 8 }
+continues = 2
+continue_kim = 50
 
 [[trials.gates]]
 name = "Đỗ Cảnh Thạc"
-sprite = 101050
-hp = 24000
-attack = 920
-defense = 220
-accuracy = 1629
-evasion = 690
-blow = { name = "Phá Thành Trảm", skill = 1005, percent = 70, guard = "yin_yang", counter = "gold" }
+sprite = 103100
+level = 185
+plus = 15
+hp = 248000
+attack = 6900
+defense = 200
+accuracy = 2430
+evasion = 1030
+blow = { name = "Phá Thành Trảm", skill = 1005, percent = 75, guard = "yin_yang", counter = "gold", trick = "wall", trick_value = 60 }
+continues = 2
+continue_kim = 50
+
+[[trials.gates]]
+name = "Ngô Xương Xí"
+sprite = 103110
+level = 200
+plus = 16
+fury = 35
+hp = 608000
+attack = 13900
+defense = 230
+accuracy = 2630
+evasion = 1110
+blow = { name = "Vương Kiếm", skill = 2008, percent = 45, guard = "yin_yang", counter = "star", trick = "decree", trick_value = 8 }
+more = [
+    { name = "Thiên Uy", skill = 1007, percent = 45, guard = "peach", counter = "gold", trick = "cannon", trick_value = 2 },
+    { name = "Định Quốc", skill = 4008, percent = 45, guard = "heart", counter = "drop", trick = "tide", trick_value = 1 },
+]
+continues = 2
+continue_kim = 80
+
+# Quà từng ải, chia theo cấp lúc xuất trận: qua ải nào thì bốc một món của ải đó (`weight` phần vạn); hết lượt
+# thì bấm nhận trong cửa sổ, sang ngày là mất. Món khoá giao dịch (`locked` mặc định).
+# Mỗi ngày leo một lượt nên chỉ phát vật phẩm dùng thường, không rương, trang bị hay Bình Kinh Nghiệm Lớn (10 triệu EXP,
+# hơn hai cấp ở cấp 200).
+# 9 Kim Thạch, 10 Huyết Thạch, 35 Bùa bảo vệ sơ cấp, 36 Bùa bảo vệ trung cấp, 37 Bùa bảo vệ cao cấp, 414 Đá cấp 4,
+# 415 Đá cấp 5, 416 Đá cấp 6, 417 Đá cấp 7, 418 Đá cấp 8, 717 Khai Linh Đan, 910 Búa Đục Lỗ, 912 Đá Tăng Sao,
+# 919 Bình Kinh Nghiệm Nhỏ.
+[[trials.gifts]]
+from = 51
+to = 100
+rows = [
+    { gate = 1, picks = [{ item = 414, min = 2, max = 2, weight = 7000 }, { item = 717, weight = 3000 }] },
+    { gate = 2, picks = [{ item = 414, min = 3, max = 3, weight = 6500 }, { item = 910, weight = 3500 }] },
+    { gate = 3, picks = [{ item = 415, weight = 6500 }, { item = 717, weight = 3500 }] },
+    { gate = 4, picks = [{ item = 415, weight = 6000 }, { item = 910, weight = 2500 }, { item = 35, weight = 1500 }] },
+    { gate = 5, picks = [{ item = 415, min = 2, max = 2, weight = 6000 }, { item = 717, weight = 2500 }, { item = 35, weight = 1500 }] },
+    { gate = 6, picks = [{ item = 415, min = 3, max = 3, weight = 5500 }, { item = 717, min = 2, max = 2, weight = 2500 }, { item = 35, weight = 2000 }] },
+    { gate = 7, picks = [{ item = 416, weight = 5000 }, { item = 9, min = 2, max = 2, weight = 2500 }, { item = 10, min = 2, max = 2, weight = 2500 }] },
+    { gate = 8, picks = [{ item = 416, weight = 5000 }, { item = 717, min = 2, max = 2, weight = 3000 }, { item = 912, weight = 2000 }] },
+    { gate = 9, picks = [{ item = 416, min = 2, max = 2, weight = 5000 }, { item = 910, min = 2, max = 2, weight = 3500 }, { item = 35, weight = 1500 }] },
+    { gate = 10, picks = [{ item = 416, min = 2, max = 2, weight = 5000 }, { item = 912, min = 2, max = 2, weight = 3000 }, { item = 36, weight = 2000 }] },
+    { gate = 11, picks = [{ item = 416, min = 3, max = 3, weight = 5000 }, { item = 717, min = 3, max = 3, weight = 3500 }, { item = 36, weight = 1500 }] },
+    { gate = 12, picks = [{ item = 417, weight = 5000 }, { item = 912, min = 2, max = 2, weight = 3500 }, { item = 36, weight = 1500 }] },
+]
+
+[[trials.gifts]]
+from = 101
+to = 150
+rows = [
+    { gate = 1, picks = [{ item = 415, weight = 6000 }, { item = 9, weight = 2000 }, { item = 10, weight = 2000 }] },
+    { gate = 2, picks = [{ item = 415, min = 2, max = 2, weight = 6000 }, { item = 717, weight = 4000 }] },
+    { gate = 3, picks = [{ item = 415, min = 2, max = 2, weight = 6000 }, { item = 910, weight = 4000 }] },
+    { gate = 4, picks = [{ item = 415, min = 3, max = 3, weight = 5000 }, { item = 9, min = 2, max = 2, weight = 2500 }, { item = 10, min = 2, max = 2, weight = 2500 }] },
+    { gate = 5, picks = [{ item = 415, min = 3, max = 3, weight = 5000 }, { item = 717, weight = 3000 }, { item = 35, weight = 2000 }] },
+    { gate = 6, picks = [{ item = 416, weight = 5000 }, { item = 910, weight = 3000 }, { item = 912, weight = 2000 }] },
+    { gate = 7, picks = [{ item = 416, weight = 5000 }, { item = 9, min = 3, max = 3, weight = 2500 }, { item = 10, min = 3, max = 3, weight = 2500 }] },
+    { gate = 8, picks = [{ item = 416, min = 2, max = 2, weight = 5000 }, { item = 717, min = 2, max = 2, weight = 3000 }, { item = 912, weight = 2000 }] },
+    { gate = 9, picks = [{ item = 416, min = 2, max = 2, weight = 5000 }, { item = 910, min = 2, max = 2, weight = 3500 }, { item = 36, weight = 1500 }] },
+    { gate = 10, picks = [{ item = 416, min = 3, max = 3, weight = 5000 }, { item = 912, min = 2, max = 2, weight = 3500 }, { item = 36, weight = 1500 }] },
+    { gate = 11, picks = [{ item = 417, weight = 5000 }, { item = 717, min = 3, max = 3, weight = 3500 }, { item = 36, weight = 1500 }] },
+    { gate = 12, picks = [{ item = 417, min = 2, max = 2, weight = 5000 }, { item = 912, min = 3, max = 3, weight = 3500 }, { item = 37, weight = 1500 }] },
+]
+
+[[trials.gifts]]
+from = 151
+to = 65535
+rows = [
+    { gate = 1, picks = [{ item = 415, min = 2, max = 2, weight = 5000 }, { item = 9, weight = 2500 }, { item = 10, weight = 2500 }] },
+    { gate = 2, picks = [{ item = 415, min = 3, max = 3, weight = 5000 }, { item = 717, weight = 3000 }, { item = 910, weight = 2000 }] },
+    { gate = 3, picks = [{ item = 416, weight = 5000 }, { item = 9, min = 2, max = 2, weight = 2500 }, { item = 10, min = 2, max = 2, weight = 2500 }] },
+    { gate = 4, picks = [{ item = 416, weight = 5000 }, { item = 717, weight = 2500 }, { item = 912, weight = 2500 }] },
+    { gate = 5, picks = [{ item = 416, min = 2, max = 2, weight = 5000 }, { item = 910, weight = 3000 }, { item = 35, weight = 2000 }] },
+    { gate = 6, picks = [{ item = 416, min = 2, max = 2, weight = 4500 }, { item = 9, min = 3, max = 3, weight = 1500 }, { item = 10, min = 3, max = 3, weight = 1500 }, { item = 919, weight = 2500 }] },
+    { gate = 7, picks = [{ item = 417, weight = 4500 }, { item = 717, min = 2, max = 2, weight = 3000 }, { item = 912, weight = 2500 }] },
+    { gate = 8, picks = [{ item = 417, weight = 4500 }, { item = 910, min = 2, max = 2, weight = 3000 }, { item = 919, weight = 2500 }] },
+    { gate = 9, picks = [{ item = 417, min = 2, max = 2, weight = 4500 }, { item = 9, min = 4, max = 4, weight = 2000 }, { item = 10, min = 4, max = 4, weight = 2000 }, { item = 36, weight = 1500 }] },
+    { gate = 10, picks = [{ item = 417, min = 2, max = 2, weight = 4500 }, { item = 912, min = 2, max = 2, weight = 3000 }, { item = 919, weight = 2500 }] },
+    { gate = 11, picks = [{ item = 418, weight = 4500 }, { item = 717, min = 3, max = 3, weight = 3500 }, { item = 36, weight = 2000 }] },
+    { gate = 12, picks = [{ item = 418, weight = 4500 }, { item = 912, min = 3, max = 3, weight = 2500 }, { item = 919, min = 2, max = 2, weight = 2000 }, { item = 37, weight = 1000 }] },
+]

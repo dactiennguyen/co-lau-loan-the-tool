@@ -128,6 +128,7 @@ const ClanRulesPage = lazyPage(() => import('@/pages/rules/ClanRulesPage'), 'Cla
 const ClanCorePage = lazyPage(() => import('@/pages/rules/ClanCorePage'), 'ClanCorePage')
 const ClanSiegePage = lazyPage(() => import('@/pages/rules/ClanSiegePage'), 'ClanSiegePage')
 const ClanWarPage = lazyPage(() => import('@/pages/rules/ClanWarPage'), 'ClanWarPage')
+const TrialsPage = lazyPage(() => import('@/pages/trials/TrialsPage'), 'TrialsPage')
 const ClanWarLivePage = lazyPage(() => import('@/pages/rules/ClanWarLivePage'), 'ClanWarLivePage')
 const AdminAccountsPage = lazyPage(() => import('@/pages/admin-accounts/AdminAccountsPage'), 'AdminAccountsPage')
 const EmailVerifyPage = lazyPage(() => import('@/pages/email/EmailVerifyPage'), 'EmailVerifyPage')
@@ -452,6 +453,7 @@ export const MENU: MenuGroup[] = [
         ],
       },
       { path: '/arena', perm: 'events.view', label: 'Đấu Trường', title: 'Đấu Trường: lịch, điểm, thưởng', icon: TrophyOutlined, page: ArenaRulesPage, keys: ['arena'] },
+      { path: '/trials', perm: 'events.view', label: 'Vượt Tháp', title: 'Vượt Tháp: các tầng, thẻ, quà, thống kê', icon: ThunderboltOutlined, page: TrialsPage, keys: ['trials'] },
       {
         path: '/clan-rules',
         perm: 'events.view',

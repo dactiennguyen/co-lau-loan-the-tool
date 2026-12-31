@@ -137,6 +137,7 @@ fn all_messages() -> Vec<Box<dyn Msg>> {
     each::<LuckyText>(&mut v);
     each::<game_core::stash::StashError>(&mut v);
     each::<game_core::trials::TrialError>(&mut v);
+    each::<game_core::trials::TrialNotice>(&mut v);
     each::<game_core::pin_lock::PinLockError>(&mut v);
     each::<game_core::pin_lock::PinLockNotice>(&mut v);
     each::<game_core::pin_lock::PinLockMail>(&mut v);
@@ -2712,6 +2713,7 @@ fn texts_unchanged_admin() {
         (Box::new(E::NoCharacter { id: 3 }), "Không có nhân vật 3"),
         (Box::new(E::NoAccount { username: s("tiheo") }), "Không có tài khoản tiheo"),
         (Box::new(E::NoPinLock), "Nhân vật chưa đặt mã khoá đồ"),
+        (Box::new(E::NoTrialToday), "Hôm nay nhân vật chưa leo Vượt Tháp"),
         (Box::new(E::NoReferral), "Nhân vật chưa nhập mã giới thiệu"),
         (Box::new(E::PlayerOnline), "Người chơi đang online"),
         (Box::new(E::PlayerOffline), "Người chơi không online"),
@@ -2861,6 +2863,7 @@ fn texts_unchanged_admin() {
         (Box::new(T::ConfigReferral), "Mã giới thiệu"),
         (Box::new(T::ConfigProfile), "Đổi tên, ngoại hình"),
         (Box::new(T::ConfigNpcMenu), "Menu NPC"),
+        (Box::new(T::ConfigTrials), "Vượt Tháp"),
         (Box::new(T::ConfigElements), "Hệ số theo hệ"),
         (Box::new(T::ConfigItemGroups), "Nhóm vật phẩm"),
         (Box::new(T::ConfigPets), "Thú cưng"),

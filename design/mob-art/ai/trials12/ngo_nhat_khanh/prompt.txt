@@ -1,0 +1,17 @@
+Use the image generation tool in EDIT mode on in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it). Keep the exact canvas: 3 columns by 2 rows of equal cells on flat pure green #00FF00.
+
+in.png is a sprite sheet for a 2D chibi mobile game. The TOP-LEFT cell is the FINISHED character. Keep it exactly as it is: same drawing, size and place.
+
+Every OTHER cell has a flat grey mannequin. It only marks WHERE the character stands, HOW BIG they are (head and body height), the ground line and the general lean of the body. Replace each mannequin with THE SAME character from the top-left cell in the pose described below. Remove the grey completely. Ignore the grey sword and grey slash shapes of the mannequin: the character uses only their own weapon, held in the way described below.
+
+SAME CHARACTER in every cell, as frames of one animation by one artist: the same face, hair shape and colour, clothes, colours, body proportions (head with hair is HALF of the height), the same weapon (long slim sabre) with the same shape, size and colours. Same line thickness, same shading as the top-left cell. The character always faces the viewer's LEFT. Exactly two arms and two legs; the hands really hold the weapon. The feet stand on the mannequin's ground line.
+
+THE CELLS:
+1 (top left): finished character, do not change.
+2 (top middle): WIND-UP: the sabre swung back high behind his head with both hands, ponytail flying. Fierce eyes wide open. No trail.
+3 (top right): THE STRIKE: a wide elegant downward slash with the sabre to the lower left. Draw a clean crescent sky-blue and white slash trail, solid clean shapes with a soft end, no glow, no particles. All of it stays inside this cell.
+4 (bottom left): FOLLOW-THROUGH right after the strike: the weapon has passed its target and is low at the left, body still bent forward, no trail.
+5 (bottom middle): DASH: running forward to the left, body leaning forward, both feet just off the ground, weapon trailing back, eyes open. The shadow stays on the ground line below.
+6 (bottom right): HURT: thrown back to the right, eyes squeezed shut, mouth open in pain, weapon held loosely but not dropped.
+
+Under the feet in every cell: one flat solid very dark ellipse shadow like in the top-left cell. Nothing touches the edge of its cell or enters the next cell; keep clear green around every figure, make the trail smaller if needed. NO text, NO grid lines, NO glow, NO smoke haze, NO extra characters, nothing bright green in the characters.

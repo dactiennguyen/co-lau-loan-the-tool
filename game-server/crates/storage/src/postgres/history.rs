@@ -1111,4 +1111,64 @@ impl HistoryStore for PgStore {
             })
         })
     }
+
+    fn trial_stats(&self, since: u64) -> BoxFuture<'_, Result<TrialStats, StoreError>> {
+        Box::pin(async move {
+            const FROM: &str = "journal_log WHERE kind = $1 AND at >= $2";
+            let kind = JournalKind::Trial.code();
+            let players: i64 =
+                sqlx::query_scalar(&format!("SELECT count(DISTINCT character_id) FROM {FROM}"))
+                    .bind(kind)
+                    .bind(big(since))
+                    .fetch_one(self.pool())
+                    .await
+                    .map_err(backend)?;
+            let sums: Vec<String> = TRIAL_COUNTS
+                .iter()
+                .map(|k| format!("coalesce(sum((detail->>'{k}')::bigint), 0)::bigint"))
+                .collect();
+            let groups = sqlx::query(&format!(
+                "SELECT coalesce((detail->>'level')::int, 0) AS level, coalesce((detail->>'cleared')::int, 0) AS cleared,
+                        coalesce(detail->>'end', '') AS ended, count(*) AS runs, ARRAY[{}] AS counts
+                 FROM {FROM} GROUP BY 1, 2, 3 ORDER BY 1, 2, 3",
+                sums.join(", ")
+            ))
+            .bind(kind)
+            .bind(big(since))
+            .fetch_all(self.pool())
+            .await
+            .map_err(backend)?;
+            let cards: Vec<(i32, i64)> = sqlx::query_as(
+                "SELECT (c->>0)::int, count(*) FROM journal_log, jsonb_array_elements(detail->'cards') AS c
+                 WHERE kind = $1 AND at >= $2 GROUP BY 1 ORDER BY 1",
+            )
+            .bind(kind)
+            .bind(big(since))
+            .fetch_all(self.pool())
+            .await
+            .map_err(backend)?;
+            Ok(TrialStats {
+                players: players.max(0) as u64,
+                groups: groups
+                    .iter()
+                    .map(|r| {
+                        let counts: Vec<i64> = r.get("counts");
+                        TrialGroup {
+                            level: r.get::<i32, _>("level").clamp(0, u16::MAX as i32) as u16,
+                            cleared: r.get::<i32, _>("cleared").max(0) as u32,
+                            end: r.get("ended"),
+                            runs: u(r, "runs"),
+                            counts: std::array::from_fn(|i| {
+                                counts.get(i).map_or(0, |&n| n.max(0) as u64)
+                            }),
+                        }
+                    })
+                    .collect(),
+                cards: cards
+                    .into_iter()
+                    .map(|(c, n)| (c.clamp(0, u8::MAX as i32) as u8, n.max(0) as u64))
+                    .collect(),
+            })
+        })
+    }
 }

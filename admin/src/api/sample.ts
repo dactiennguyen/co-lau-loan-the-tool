@@ -93,6 +93,7 @@ import { sampleEmailFetch } from "./sampleEmail";
 import { sampleEmailVerifyFetch } from "./sampleEmailVerify";
 import { sampleRegisterGuardFetch } from "./sampleRegisterGuard";
 import { snowSample, snowStatsSample } from "./sampleSnow";
+import { TRIALS_DEFAULT, trialStatsSample } from "./sampleTrials";
 import {
   ACTIVITY_DEFAULT,
   ARENA_DEFAULT,
@@ -366,6 +367,7 @@ const detail = (id: number): PlayerDetail => {
       item(5, 90, "Bùa +5", { qty: 3, kind: "Bùa" }),
       item(6, 904, "Bảo Thạch Tấn Công", { qty: 2, plus: 2, kind: "Khác" }),
     ],
+    trial: trialReset.has(id) ? null : { started: now - 2 * H, level: 60, cleared: 2, gates: 3, end: "lost" },
     pinLock: pinUnlocked.has(id) ? null : { autoMinutes: 30, openUntil: 0, fails: 2, blockedUntil: 0 },
     stash: [item(0, 90, "Bùa +5", { qty: 12, kind: "Bùa", locked: true })],
     equipment: [
@@ -523,6 +525,9 @@ function sampleDevice(id: number): PlayerDetail["device"] {
 
 /** Nhân vật đã gỡ khoá đồ trong lần chạy này. */
 const pinUnlocked = new Set<number>();
+
+/** Nhân vật đã được cho leo lại Thập Nhị Ải trong lần chạy này. */
+const trialReset = new Set<number>();
 
 const stuck: StuckRow[] = [
   { questId: 19, name: "Đến Cửu Phong", step: 2, stepText: "Tiêu diệt 20 Sói Xám", players: 41 },
@@ -1604,6 +1609,7 @@ const defaults: Record<ConfigKey, unknown> = {
   pin_lock: PIN_LOCK_DEFAULT,
   referral: REFERRAL_DEFAULT,
   clan_war: CLAN_WAR_DEFAULT,
+  trials: TRIALS_DEFAULT,
   profile: PROFILE_DEFAULT,
   site: SITE_DEFAULT,
   login_notice: LOGIN_NOTICE_DEFAULT,
@@ -1698,6 +1704,7 @@ const LABELS: Record<ConfigKey, string> = {
   pin_lock: "Khoá đồ",
   referral: "Mã giới thiệu",
   clan_war: "Tranh Bá Sứ Quân",
+  trials: "Vượt Tháp",
   profile: "Đổi tên, ngoại hình",
   site: "Trang web",
   login_notice: "Thông báo lúc vào game",
@@ -2177,6 +2184,7 @@ const LABELS_HISTORY: HistoryLabels = {
     ["clan_war_prize", "Tranh Bá: thư quà"],
     ["rename", "Đổi tên"],
     ["look", "Đổi ngoại hình"],
+    ["trial", "Vượt Tháp: hết lượt leo"],
   ].map(([code, name]) => ({ code, name })),
 };
 const label = (list: { code: string; name: string }[], code: string) => list.find((l) => l.code === code)?.name ?? code;
@@ -2429,6 +2437,7 @@ const journalLog: JournalLog[] = [
   { kind: "clan_war_prize", detail: { week: 2919, board: 1, rank: 2, clan: 3, clanName: "Long Môn" }, source: "clan_war" },
   { kind: "rename", detail: { from: "TieuLong", to: "LongVuong", price: 100, currency: 2 }, source: "profile" },
   { kind: "look", detail: { from: [0, 1, 0, 0, 0, 1], to: [0, 3, 0, 0, 5, 1], price: 50, currency: 2 }, source: "profile" },
+  { kind: "trial", detail: { day: "2026-12-30", level: 60, cleared: 2, gates: 3, end: "lost", cards: [[3, 2], [5, 1]], guarded: 6, partial: 2, countered: 4, hit: 1, replays: 0, kim: 20 }, source: "battle" },
   { kind: "move_reject", detail: { map: 3, mapName: "Rừng Trúc", count: 20, outside: 0, jump: 1, physics: 4, speed: 15, lag: 12, clock: 1, clockPercent: 198 }, source: "other" },
   { kind: "level", detail: { from: 42, to: 50 }, source: "admin" },
   { kind: "quest_remove", detail: { quest: 56, questName: "Tìm Lão Trượng" }, source: "admin" },
@@ -2896,6 +2905,11 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
     pinUnlocked.add(Number(m[1]));
     return { removed: true };
   }
+  m = method === "DELETE" ? p.match(/^\/players\/(\d+)\/trial$/) : null;
+  if (m) {
+    trialReset.add(Number(m[1]));
+    return { cleared: 2 };
+  }
   if (/^\/accounts\/[^/]+\/unlock$/.test(p)) return { unlocked: true };
   m = method === "PUT" ? p.match(/^\/accounts\/([^/]+)\/clone$/) : null;
   if (m) {
@@ -3022,6 +3036,7 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
     const m = /^\/bosses\/(\d+)\/board$/.exec(p);
     if (m) return bossBoard(Number(m[1]));
   }
+  if (p === "/trials/stats") return trialStatsSample(Number(q.get("days") ?? 7) || 7);
   if (p === "/clan-war/live") return sampleClanWarLive();
   if (p === "/clan-war/weeks") return sampleClanWarWeeks();
   {

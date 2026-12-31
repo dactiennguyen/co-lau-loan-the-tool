@@ -157,7 +157,7 @@ pub struct Catalog {
     /// Ủng hộ trên trang web: ngân hàng, mẫu nội dung, tỉ lệ Kim (docs/rules/donate.md#cấu-hình).
     #[serde(default)]
     pub donate: crate::donate::DonateRules,
-    /// Thập Nhị Ải: ải, tuyệt chiêu, thẻ Quân Lệnh (docs/remake/thap-nhi-ai-plan.md).
+    /// Thập Nhị Ải: ải, tuyệt chiêu, thẻ Quân Lệnh (docs/rules/trials.md).
     #[serde(default)]
     pub trials: crate::trials::TrialRules,
 }

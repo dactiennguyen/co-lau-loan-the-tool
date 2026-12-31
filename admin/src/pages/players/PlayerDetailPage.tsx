@@ -18,8 +18,8 @@ import {
   Typography,
   type TableColumnsType,
 } from 'antd'
-import { ArrowLeftOutlined, CopyOutlined, CrownFilled, DeleteOutlined, EditOutlined, HeartFilled, KeyOutlined, LockOutlined, LogoutOutlined, MailFilled, MoneyCollectFilled, PlusOutlined, StarFilled, UnlockOutlined } from '@ant-design/icons'
-import { useKickPlayer, usePlayerDetail, useRemovePinLock, useSetClone, useUnlockAccount } from '@/hooks/usePlayerQueries'
+import { ArrowLeftOutlined, CopyOutlined, CrownFilled, DeleteOutlined, EditOutlined, HeartFilled, KeyOutlined, LockOutlined, LogoutOutlined, MailFilled, MoneyCollectFilled, PlusOutlined, StarFilled, ThunderboltOutlined, UnlockOutlined } from '@ant-design/icons'
+import { useKickPlayer, usePlayerDetail, useRemovePinLock, useResetTrial, useSetClone, useUnlockAccount } from '@/hooks/usePlayerQueries'
 import { useCan } from '@/hooks/usePerms'
 import { Guarded } from '@/components/Guarded'
 import { errorMessage } from '@/lib/apiError'
@@ -29,12 +29,13 @@ import { ElementTag, ItemElementCell, ItemKindCell, ItemLinesCell, ItemNameCell,
 import { StatCard } from '@/components/StatCard'
 import { timeLeft } from '@/lib/titleBook'
 import { autoLockText, pinLockState } from '@/lib/pinLock'
+import { TRIAL_ENDS } from '@/lib/trials'
 import { termKeepsLock } from '@/lib/term'
 import { cleanFlags, deviceLine, foundFlags } from '@/lib/device'
 import { DeviceFlags } from '@/components/DeviceFlags'
 import { AccountVerifyCell } from '@/components/AccountVerifyCell'
 import { useAccountVerify } from '@/hooks/useEmailVerifyQueries'
-import type { Account, AccountDevice, Item, OwnedTitle, PlayerDetail, PlayerPinLock, Quest } from '@/types'
+import type { Account, AccountDevice, Item, OwnedTitle, PlayerDetail, PlayerPinLock, PlayerTrial, Quest } from '@/types'
 import { LockAccountModal } from './LockAccountModal'
 import { ResetPasswordModal } from './ResetPasswordModal'
 import { EditPlayerModal } from './EditPlayerModal'
@@ -681,6 +682,47 @@ function PinLockLine({ d, lock }: { d: PlayerDetail; lock: PlayerPinLock }) {
   )
 }
 
+/** Lượt leo Thập Nhị Ải của hôm nay và nút cho leo lại. */
+function TrialLine({ d, trial }: { d: PlayerDetail; trial: PlayerTrial }) {
+  const { message, modal } = App.useApp()
+  const reset = useResetTrial()
+  const running = trial.end === null
+
+  function confirm() {
+    modal.confirm({
+      title: 'Cho leo lại Vượt Tháp?',
+      content: running
+        ? `${d.character.name} đang leo dở (qua ${trial.cleared} tầng). Lượt này và quà của nó sẽ mất, ${d.character.name} leo lại từ tầng 1.`
+        : `${d.character.name} được leo thêm một lượt trong hôm nay. Quà lượt trước mà chưa bấm nhận thì mất, lượt mới có quà riêng.`,
+      okText: 'Cho leo lại',
+      okButtonProps: { danger: true },
+      cancelText: 'Huỷ',
+      onOk: async () => {
+        try {
+          await reset.mutateAsync(d.character.id)
+          message.success(`${d.character.name} leo lại được rồi`)
+        } catch (err) {
+          message.error(errorMessage(err, 'Chưa cho leo lại được'))
+        }
+      },
+    })
+  }
+
+  return (
+    <Space wrap>
+      <ThunderboltOutlined />
+      <Typography.Text>
+        Vượt Tháp hôm nay: qua {trial.cleared}/{trial.gates} tầng, {trial.end === null ? 'đang leo dở' : TRIAL_ENDS[trial.end].toLowerCase()} (xuất trận {formatTime(trial.started)}, cấp {trial.level}).
+      </Typography.Text>
+      <Guarded need="commands.edit">
+        <Button size="small" loading={reset.isPending} onClick={confirm}>
+          Cho leo lại
+        </Button>
+      </Guarded>
+    </Space>
+  )
+}
+
 function QuestsTab({ quests }: { quests: Quest[] }) {
   return (
     <Table
@@ -707,6 +749,11 @@ function DailyTab({ d }: { d: PlayerDetail }) {
   const q = d.daily.quest
   return (
     <Row gutter={[24, 16]}>
+      {d.trial && (
+        <Col span={24}>
+          <TrialLine d={d} trial={d.trial} />
+        </Col>
+      )}
       <Col xs={24} lg={12}>
         <Descriptions bordered column={1} size="small" title="Nhiệm vụ hằng ngày">
           <Descriptions.Item label="Ngày">{formatDay(d.daily.day)}</Descriptions.Item>

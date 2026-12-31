@@ -127,6 +127,7 @@ pub(crate) const ROUTES: &[(Method, &str, Need)] = &[
         "/players/{id}/pin-lock",
         All(&[CommandsEdit]),
     ),
+    (Method::DELETE, "/players/{id}/trial", All(&[CommandsEdit])),
     // Hoàn đồ thật (không phải `dryRun`) thêm Tặng đồ/tiền trong handler.
     (Method::POST, "/players/{id}/restore", All(&[CommandsEdit])),
     (
@@ -301,6 +302,7 @@ pub(crate) const ROUTES: &[(Method, &str, Need)] = &[
     (Method::POST, "/events/schedule", All(&[EventsEdit])),
     (Method::PUT, "/events/schedule/{id}", All(&[EventsEdit])),
     (Method::DELETE, "/events/schedule/{id}", All(&[EventsEdit])),
+    (Method::GET, "/trials/stats", All(&[EventsView])),
     (Method::GET, "/bosses", All(&[EventsView])),
     (Method::POST, "/bosses/{spawn}/start", All(&[EventsEdit])),
     (Method::GET, "/bosses/{spawn}/board", All(&[EventsView])),

@@ -166,9 +166,23 @@ pub struct Outcome {
     pub cleared: [u32; 7],
     pub waves: usize,
     pub extra_turns: u8,
+    /// Viên phá theo hàng (từ trên xuống) rồi theo `piece::KINDS`, và theo cột: ô lúc viên bị phá.
+    pub rows: [[u32; 7]; SIZE],
+    pub cols: [u32; SIZE],
+    /// Các ô có viên bị phá ở bất kỳ đợt nào, bit thấp là ô đầu.
+    pub cells: u64,
 }
 
 impl Outcome {
+    fn clear(&mut self, cell: usize, value: i16) {
+        if let Some(k) = piece::kind_index(value) {
+            self.cleared[k] += 1;
+            self.rows[cell / SIZE][k] += 1;
+            self.cols[cell % SIZE] += 1;
+            self.cells |= 1 << cell;
+        }
+    }
+
     pub fn extra_turn(&self) -> bool {
         self.extra_turns > 0
     }
@@ -349,9 +363,7 @@ pub fn settle(b: &mut Board, mut refill: Option<&mut dyn Refill>) -> Outcome {
             if !h {
                 continue;
             }
-            if let Some(k) = piece::kind_index(b.cells[i]) {
-                o.cleared[k] += 1;
-            }
+            o.clear(i, b.cells[i]);
             b.cells[i] = piece::EMPTY;
         }
         gravity(b);
@@ -372,12 +384,10 @@ pub fn destroy(b: &mut Board, cells: &[usize], mut refill: Option<&mut dyn Refil
         }
     }
     blast(b, &mut hit);
-    let mut broken = [0u32; 7];
+    let mut broken = Outcome::default();
     for (i, h) in hit.iter().enumerate() {
         if *h {
-            if let Some(k) = piece::kind_index(b.cells[i]) {
-                broken[k] += 1;
-            }
+            broken.clear(i, b.cells[i]);
             b.cells[i] = piece::EMPTY;
         }
     }
@@ -385,11 +395,24 @@ pub fn destroy(b: &mut Board, cells: &[usize], mut refill: Option<&mut dyn Refil
     if let Some(r) = refill.as_deref_mut() {
         fill(b, r);
     }
-    let mut o = settle(b, refill);
-    for (sum, n) in o.cleared.iter_mut().zip(broken) {
+    let o = settle(b, refill);
+    for (sum, n) in broken.cleared.iter_mut().zip(o.cleared) {
         *sum += n;
     }
-    o
+    for (sum, n) in broken
+        .rows
+        .iter_mut()
+        .flatten()
+        .zip(o.rows.iter().flatten())
+    {
+        *sum += n;
+    }
+    for (sum, n) in broken.cols.iter_mut().zip(o.cols) {
+        *sum += n;
+    }
+    broken.cells |= o.cells;
+    (broken.waves, broken.extra_turns) = (o.waves, o.extra_turns);
+    broken
 }
 
 /// Hàng trên xuống, trong hàng trái sang, thử ô dưới trước ô bên phải.

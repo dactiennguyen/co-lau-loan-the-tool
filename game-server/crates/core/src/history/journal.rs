@@ -9,6 +9,7 @@ use crate::action::{Msg, Outcome};
 use crate::daily::News;
 use crate::data::Catalog;
 use crate::model::{Appearance, Player};
+use crate::trials::Run;
 use crate::wallet::Currency;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, EnumIter)]
@@ -48,6 +49,9 @@ pub enum JournalKind {
     /// Đổi ngoại hình: `{from: [6], to: [6], price, currency}` (khối lựa chọn: giới tính, khuôn mặt, kiểu tóc, màu da, màu
     /// tóc, hệ).
     Look,
+    /// Hết một lượt leo Thập Nhị Ải (docs/rules/trials.md): `{day, level, cleared, gates, end, cards: [[thẻ, bậc]], guarded,
+    /// partial, countered, hit, replays, kim}`; `end` là `trials::End::code`.
+    Trial,
 }
 
 impl JournalKind {
@@ -74,6 +78,7 @@ impl JournalKind {
             Self::ClanWarPrize => "clan_war_prize",
             Self::Rename => "rename",
             Self::Look => "look",
+            Self::Trial => "trial",
         }
     }
 
@@ -102,6 +107,7 @@ impl Msg for JournalKind {
             Self::ClanWarPrize => "admin.text.journal_kind.clan_war_prize",
             Self::Rename => "admin.text.journal_kind.rename",
             Self::Look => "admin.text.journal_kind.look",
+            Self::Trial => "admin.text.journal_kind.trial",
         }
     }
 }
@@ -171,6 +177,19 @@ pub fn look_changed(
     entry(
         JournalKind::Look,
         json!({ "from": from, "to": to, "price": price, "currency": currency as u8 }),
+    )
+}
+
+/// Dòng Nhật ký của một lượt leo Thập Nhị Ải vừa hết.
+fn trial(cat: &Catalog, r: &Run) -> JournalEntry {
+    let cards: Vec<[u8; 2]> = r.hand.iter().map(|h| [h.card.id(), h.level]).collect();
+    let (c, d) = (r.count, r.day);
+    entry(
+        JournalKind::Trial,
+        json!({ "day": format!("{:04}-{:02}-{:02}", d.year, d.month, d.day), "level": r.level,
+                "cleared": r.cleared, "gates": cat.trials.gates.len(), "end": r.end.map(|e| e.code()),
+                "cards": cards, "guarded": c.guarded, "partial": c.partial, "countered": c.countered,
+                "hit": c.hit, "replays": r.replays, "kim": r.kim }),
     )
 }
 
@@ -269,6 +288,12 @@ pub fn journal(
             ));
         }
         _ => {}
+    }
+    if let Some(r) = after.welfare.trial.as_ref().filter(|r| r.over()) {
+        let known = before.welfare.trial.as_ref();
+        if known.is_none_or(|o| !o.over() || o.started != r.started) {
+            v.push(trial(cat, r));
+        }
     }
     if a.alloc != b.alloc {
         if a.alloc.iter().zip(&b.alloc).any(|(x, y)| x < y) {

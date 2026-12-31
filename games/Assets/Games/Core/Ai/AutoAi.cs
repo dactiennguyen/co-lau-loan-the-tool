@@ -635,6 +635,7 @@ namespace Games.Core.Ai
                 int r = MoveRank(t, rank);
                 bool four = HasFour(t, Piece.Sword), mana = wantsMana && s.YinYang != YinYangFirst.None && HasFour(t, Piece.YinYang);
                 Outcome o = Rules.Settle(t, null);
+                TrialPlan.Drown(o, s.Trial);
                 bool any = wantsMana && s.YinYang == YinYangFirst.Any && o.Count(Piece.YinYang) >= Match3Spec.MinRun;
                 eatFirst |= mana || any || o.ExtraTurn && !s.Timed || o.Count(Piece.Sword) > 0;
                 double score = MoveValue(o, me, mob, own);

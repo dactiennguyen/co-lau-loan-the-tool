@@ -1937,7 +1937,7 @@ fn remember_vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             s2c::LOGIN_NOTICE,
             login_notice_body("", "Bảo trì"),
         ),
-        // Thập Nhị Ải (docs/remake/thap-nhi-ai-plan.md).
+        // Thập Nhị Ải (docs/rules/trials.md).
         (
             "c2s",
             "Trials(pick)",
@@ -1948,13 +1948,19 @@ fn remember_vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             "s2c",
             "TrialInfo(none)",
             s2c::TRIAL_INFO,
-            super::trials::info_body(&trial_rules(), None, true),
+            super::trials::info_body(&trial_cat(), None, 100, true, TRIAL_NOW),
         ),
         (
             "s2c",
             "TrialInfo(cards)",
             s2c::TRIAL_INFO,
-            super::trials::info_body(&trial_rules(), Some(&trial_run()), false),
+            super::trials::info_body(&trial_cat(), Some(&trial_run()), 100, false, TRIAL_NOW),
+        ),
+        (
+            "s2c",
+            "TrialInfo(fallen)",
+            s2c::TRIAL_INFO,
+            super::trials::info_body(&trial_cat(), Some(&trial_fallen()), 100, true, TRIAL_NOW),
         ),
         (
             "s2c",
@@ -1992,10 +1998,22 @@ fn remember_vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
 
 /// Hai ải mẫu, ải sau đổi loại viên giữa chừng; số cố định để byte không theo cân bằng trong world.toml.
 fn trial_rules() -> game_core::trials::TrialRules {
-    use game_core::trials::{BlowDef, GateDef, Gem, Swap, TrialRules};
-    let gate = |name: &str, sprite, swap| GateDef {
+    use game_core::boss::PrizePick;
+    use game_core::trials::{BlowDef, GateDef, Gem, GiftBand, GiftRow, Swap, TrialRules, Trick};
+    let gift = |gate, picks| GiftRow { gate, picks };
+    let pick = |item, max, weight, locked| PrizePick {
+        item,
+        min: 1,
+        max,
+        weight,
+        locked,
+        lock_rate: None,
+    };
+    let gate = |name: &str, sprite, level, turns, swap, more| GateDef {
         name: name.into(),
         sprite,
+        level,
+        plus: 16,
         element: 1,
         hp: 9000,
         attack: 500,
@@ -2012,22 +2030,60 @@ fn trial_rules() -> game_core::trials::TrialRules {
             guard: Gem::Peach,
             counter: Gem::Star,
             swap,
+            trick: Trick::Ward,
+            trick_value: 40,
         },
+        more,
+        fury: 30,
+        continues: 2,
+        continue_kim: 300,
+        charge_turns: turns,
+        rest_turns: None,
+        guard_need: None,
+        counter_need: None,
     };
     let swap = Swap {
         left: 2,
         guard: Gem::Heart,
         counter: Gem::Drop,
     };
+    let second = BlowDef {
+        name: "Biến Trận".into(),
+        skill: 4003,
+        percent: 60,
+        guard: Gem::YinYang,
+        counter: Gem::Gold,
+        swap: None,
+        trick: Trick::Crush,
+        trick_value: 0,
+    };
     TrialRules {
         enabled: true,
         npc: 111,
         camps: vec![1],
         gates: vec![
-            gate("Kiều Công Hãn", 101_060, None),
-            gate("Lữ Đường", 101_070, Some(swap)),
+            gate("Kiều Công Hãn", 101_060, 51, None, None, Vec::new()),
+            gate("Lữ Đường", 101_070, 90, Some(3), Some(swap), vec![second]),
         ],
+        gifts: vec![GiftBand {
+            from: 30,
+            to: 150,
+            rows: vec![
+                gift(1, vec![pick(414, 1, 1, true)]),
+                gift(2, vec![pick(415, 1, 3, true), pick(5, 3, 1, false)]),
+            ],
+        }],
         ..Default::default()
+    }
+}
+
+/// 23:00 giờ Việt Nam: còn 3600 giây tới 0:00.
+const TRIAL_NOW: u64 = (24 + 16) * 3_600_000;
+
+fn trial_cat() -> Catalog {
+    Catalog {
+        trials: trial_rules(),
+        ..Catalog::builtin()
     }
 }
 
@@ -2044,14 +2100,35 @@ fn trial_run() -> game_core::trials::Run {
             held(Card::LastStand, 1),
         ],
         phase: Phase::Cards,
-        ..Run::new(100)
+        gifts: vec![game_core::trials::Got {
+            gate: 1,
+            item: game_core::items::RewardItem::locked(414, 1),
+        }],
+        ..Run::new(100, game_core::common::Date::from_days(0), 0)
+    }
+}
+
+/// Vừa thua ải 2, đã đánh tiếp một lần, sứ quân còn một nửa máu.
+fn trial_fallen() -> game_core::trials::Run {
+    let rules = trial_rules();
+    let full = rules.mob(1, false).unwrap().hp;
+    game_core::trials::Run {
+        hp: 0,
+        offer: Vec::new(),
+        phase: game_core::trials::Phase::Fallen,
+        mob_hp: Some(full / 2),
+        continues: 1,
+        ..trial_run()
     }
 }
 
 fn trial_charge(countered: bool) -> Vec<u8> {
     let r = trial_rules();
-    let mut t = game_core::trials::Trial::new(&r, &r.gates[1].blow, &trial_run().hand);
-    t.tally(&[0, 0, 0, 4, 0, if countered { 9 } else { 2 }, 0]);
+    let mut t = game_core::trials::Trial::new(&r, 1, &trial_run().hand);
+    t.tally(&game_core::match3::Outcome {
+        cleared: [0, 0, 0, 4, 0, if countered { 9 } else { 2 }, 0],
+        ..Default::default()
+    });
     super::trials::charge_body(&mut t)
 }
 

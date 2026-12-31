@@ -10,7 +10,7 @@ test('ô hợp lệ không có lỗi; lỗi cùng luật với server', () => {
   assert.deepEqual(drawProblems({ picks: [pick(), pick({ item: 40, min: 10_000, max: 30_000, weight: 0 })] }), [])
   assert.deepEqual(drawProblems({ picks: [] }), ['cần từ 1 tới 20 món'])
   assert.deepEqual(drawProblems({ picks: [pick({ weight: 0 })] }), ['tỉ lệ các món đều bằng 0'])
-  assert.deepEqual(drawProblems({ picks: [pick({ item: 42 })] }), ['quà boss thế giới không nhận Kim'])
+  assert.deepEqual(drawProblems({ picks: [pick({ item: 42 })] }), ['ô ngẫu nhiên không nhận Kim'])
   assert.deepEqual(drawProblems({ picks: [pick({ min: 5, max: 4 })] }), ['số lượng cần 1 ≤ ít nhất ≤ nhiều nhất ≤ 65.535'])
   assert.deepEqual(drawProblems({ picks: [pick({ max: 65_536 })] }), ['số lượng cần 1 ≤ ít nhất ≤ nhiều nhất ≤ 65.535'])
   assert.deepEqual(drawProblems({ picks: [pick({ item: 40, max: 65_536 })] }), [], 'tiền được quá 65.535')

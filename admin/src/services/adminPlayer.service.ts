@@ -67,6 +67,11 @@ export const AdminPlayerService = {
     const { data } = await http.delete(`/players/${id}/pin-lock`)
     return data
   },
+  /** Bỏ lượt leo Thập Nhị Ải của hôm nay để leo lại; hôm nay chưa leo thì 404. */
+  async resetTrial(id: number): Promise<{ cleared: number }> {
+    const { data } = await http.delete(`/players/${id}/trial`)
+    return data
+  },
   async edit(id: number, body: EditReq): Promise<EditResult> {
     const { data } = await http.patch<EditResult>(`/players/${id}`, body)
     return data

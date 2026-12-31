@@ -62,6 +62,7 @@ pub fn section(key: &str) -> &'static str {
             "[package_guard] và [[package_guard.android]], [[package_guard.ios]]"
         }
         super::NPC_MENU => "[npc_menu]",
+        super::TRIALS => "[trials] (cả [trials.cards], [[trials.gates]], [[trials.gifts]])",
         super::MOB_AI => "[[ai_tier]] và [ai_boss]",
         super::ELEMENTS => "[[element]]",
         super::ITEM_GROUPS => "[[item_group]]",
@@ -143,6 +144,7 @@ pub fn toml_of(key: &str, cat: &Catalog, default: &Catalog) -> Result<String, St
         Patch::ClanWar(x) => table("clan_war", x),
         Patch::Profile(x) => table("profile", x),
         Patch::NpcMenu(x) => table("npc_menu", x),
+        Patch::Trials(x) => table("trials", x),
         Patch::Site(x) => table("site", x),
         Patch::LoginNotice(x) => table("login_notice", x),
         Patch::PackageGuard(x) => table("package_guard", x),

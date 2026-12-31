@@ -34,6 +34,11 @@ namespace Games.Core.Match3
         public readonly List<Wave> Waves = new List<Wave>();
         // docs/app/events/07-auto-battle.md#thêm-lượt
         public int ExtraTurns;
+        /// <summary>Viên phá theo hàng (từ trên xuống, mỗi hàng đủ <see cref="Piece.Kinds"/>) và theo cột: ô lúc viên bị phá.</summary>
+        public readonly int[] Rows = new int[Match3Spec.BoardSize * Piece.Kinds.Count];
+        public readonly int[] Cols = new int[Match3Spec.BoardSize];
+        /// <summary>Các ô có viên bị phá ở bất kỳ đợt nào, bit thấp là ô đầu; chỉ có ở bàn đủ cỡ, như <see cref="Cols"/>.</summary>
+        public ulong Cells;
         public bool ExtraTurn => ExtraTurns > 0;
 
         public int Count(short kind) => Of(Cleared, kind);
@@ -213,6 +218,12 @@ namespace Games.Core.Match3
                     if (k >= 0)
                     {
                         o.Cleared[k]++;
+                        if (n == Match3Spec.BoardSize)
+                        {
+                            o.Rows[i / n * Piece.Kinds.Count + k]++;
+                            o.Cols[i % n]++;
+                            o.Cells |= 1UL << i;
+                        }
                         if (inRun[i]) o.InRuns[k]++;
                         if (bySkill[i]) o.BySkill[k]++;
                     }

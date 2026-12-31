@@ -71,6 +71,12 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: c83ae197dd6bde19a9281f9bfb6d2c75, type: 3}
   - key: ui/sq_stage_gate
     sprite: {fileID: 21300000, guid: a6c9695ac134c4c27bd52b02ff0d53e2, type: 3}
+  - key: ui/tower/brick
+    sprite: {fileID: 21300000, guid: d4e6a40b805f0b076ab3e72ef58fae6d, type: 3}
+  - key: ui/tower/claw
+    sprite: {fileID: 21300000, guid: ee21fe87120b919a29c223231deb485a, type: 3}
+  - key: ui/npc_tower
+    sprite: {fileID: 21300000, guid: 2a3f8875a36a6712b15ac1c870a29ce8, type: 3}
   - key: ui/sq_stage_lair
     sprite: {fileID: 21300000, guid: 48f6cf9b805424abda60d75d69557d2d, type: 3}
   - key: ui/x1/icon_menu_guide
@@ -805,6 +811,36 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: a078f9fd32ef546a6b703578f2b0c097, type: 3}
   - key: ui/ic_action_info
     sprite: {fileID: 21300000, guid: c1e6140e7049d48c286cbdf9ec8293f0, type: 3}
+  - key: ui/tower/sky
+    sprite: {fileID: 21300000, guid: 81571ea26840a250966f70ae1744002d, type: 3}
+  - key: ui/tower/base
+    sprite: {fileID: 21300000, guid: 0e49e26f0c1f9ff624066f63451bbbd5, type: 3}
+  - key: ui/tower/floor_1
+    sprite: {fileID: 21300000, guid: c22d9f6c809be48bc97ab94d809409e9, type: 3}
+  - key: ui/tower/floor_2
+    sprite: {fileID: 21300000, guid: 2e264ce1e4cb1ec295e02d62fcd39700, type: 3}
+  - key: ui/tower/floor_3
+    sprite: {fileID: 21300000, guid: 869c043f596537d447fa2816d38d8972, type: 3}
+  - key: ui/tower/floor_4
+    sprite: {fileID: 21300000, guid: 3dc61f0ad8180538785f862aae26bc3b, type: 3}
+  - key: ui/tower/floor_5
+    sprite: {fileID: 21300000, guid: 0b9a82e9b77f4570273adacf57fc9acd, type: 3}
+  - key: ui/tower/floor_6
+    sprite: {fileID: 21300000, guid: ebd8a77e7a7a7c68931e31aec616d06a, type: 3}
+  - key: ui/tower/floor_7
+    sprite: {fileID: 21300000, guid: 4f751cba8333b6a9faf2e8f4eedc59ce, type: 3}
+  - key: ui/tower/floor_8
+    sprite: {fileID: 21300000, guid: e926404fa14f5c9c70c317fa1153cc84, type: 3}
+  - key: ui/tower/floor_9
+    sprite: {fileID: 21300000, guid: 101618405bb5795cd6fb0a0dd14b6b66, type: 3}
+  - key: ui/tower/floor_10
+    sprite: {fileID: 21300000, guid: 127499bd4772288e66aa5c47169e3049, type: 3}
+  - key: ui/tower/floor_11
+    sprite: {fileID: 21300000, guid: d967260fac44fcee81169793491aa1ec, type: 3}
+  - key: ui/tower/floor_12
+    sprite: {fileID: 21300000, guid: b57751f09725d0eefde7348a38e48883, type: 3}
+  - key: ui/tower/edge
+    sprite: {fileID: 21300000, guid: 223b1aa12de80d4a1de913b1a209389d, type: 3}
   heading: {fileID: 12800000, guid: 12c54c3e32fad4db68d8d21da4a0ec10, type: 3}
   body: {fileID: 12800000, guid: 577861f5672114af7a7db7fddb2c1f23, type: 3}
   title: {fileID: 12800000, guid: 5219800f6a64948f0b8317c816c9e8ec, type: 3}

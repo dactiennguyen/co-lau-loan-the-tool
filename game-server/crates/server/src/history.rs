@@ -312,6 +312,7 @@ pub fn source(op: u16) -> &'static str {
         c2s::ENTER_GAME | c2s::CREATE_CHARACTER => "login",
         c2s::CLAN => "clan",
         c2s::PROFILE => PROFILE,
+        c2s::TRIALS => "trials",
         _ => "other",
     }
 }
@@ -353,6 +354,7 @@ pub const SOURCES: &[&str] = &[
     "duel",
     "clan_war",
     "profile",
+    "trials",
     "admin",
     "other",
 ];

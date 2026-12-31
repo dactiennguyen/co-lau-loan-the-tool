@@ -41,6 +41,7 @@ mod shops;
 mod snow_stats;
 mod social;
 mod spend_stats;
+mod trials;
 mod verify;
 mod view;
 
@@ -362,6 +363,8 @@ fn api_parts(admin: &Admin) -> (Router<Admin>, utoipa::openapi::OpenApi) {
         .routes(routes!(gold_bar::history))
         .routes(routes!(spend_stats::stats))
         .routes(routes!(snow_stats::stats))
+        .routes(routes!(trials::stats))
+        .routes(routes!(trials::reset))
         .routes(routes!(social::skills))
         .routes(routes!(social::reports))
         .routes(routes!(actions::kick))

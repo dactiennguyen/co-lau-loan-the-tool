@@ -181,6 +181,7 @@ export const CONFIG_KEY_GROUP: Record<ConfigKey, PermGroup> = {
   login_notice: 'commands',
   package_guard: 'watch',
   npc_menu: 'world',
+  trials: 'events',
 }
 
 /** Khoá cần thêm Tặng đồ/tiền cả khi xem (mã quà tặng đổi được ra đồ). */

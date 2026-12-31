@@ -3,6 +3,7 @@ using Games.Core.AutoFarm;
 using Games.Core.Text;
 using Games.Core.Trials;
 using Games.UI.Screens;
+using Games.UI.Specs;
 
 namespace Games
 {
@@ -23,9 +24,21 @@ namespace Games
 
         string Sent(byte[] payload) => _trials.Send(payload) ? "" : RemoteWorldSource.Lost;
 
+        public void Refresh() => _trials.Send(TrialMessages.Status());
+
         public string Start() => Sent(TrialMessages.Start());
 
-        public string Enter() => _autoFarm != null && _autoFarm.Active && !_autoFarm.Paused ? L.T("trials.notice.stop_auto") : Sent(TrialMessages.Enter());
+        public string Enter() => Fight(TrialMessages.Enter());
+
+        public string Continue() => Fight(TrialMessages.Continue());
+
+        string Fight(byte[] payload)
+        {
+            if (_autoFarm != null && _autoFarm.Active && !_autoFarm.Paused) return L.T("trials.notice.stop_auto");
+            // Căn phòng nạp trong lúc chờ gói vào trận.
+            if (_trials.Info != null) BattleSceneArt.Prepare(BattleSceneSpec.ForTower(_trials.Info.Cleared + 1));
+            return Sent(payload);
+        }
 
         public string Pick(int offer, int drop) => Sent(TrialMessages.Pick(offer, drop));
 
@@ -33,22 +46,8 @@ namespace Games
 
         public string GiveUp() => Sent(TrialMessages.GiveUp());
 
-        public void Climb(bool on) => _trials.Climb(on);
+        public string Claim() => Sent(TrialMessages.Claim());
 
-        /// <summary>"Tự leo": gửi việc kế. Trả câu lỗi (và tắt Tự leo) khi không vào ải được.</summary>
-        public string ClimbOn()
-        {
-            byte[] next = _trials.Info != null ? TrialClimber.Next(_trials.Info) : null;
-            if (next == null) return "";
-            string error = _trials.Info.State == TrialState.Ready ? Enter() : Sent(next);
-            if (error.Length > 0) _trials.Climb(false);
-            return error;
-        }
-
-        public void Apply(HudState s)
-        {
-            s.Trials.Info = _trials.Info;
-            s.Trials.Climbing = _trials.Climber.On;
-        }
+        public void Apply(HudState s) => s.Trials.Info = _trials.Info;
     }
 }

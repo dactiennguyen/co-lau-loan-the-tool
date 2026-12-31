@@ -171,23 +171,21 @@ namespace Games.Tests
             finally { s.OnHide(); }
         }
 
-        // docs/remake/thap-nhi-ai-plan.md mục 6
+        // game-server/docs/rules/trials.md
         [Test]
-        public void A_trial_battle_has_its_own_climb_button_and_no_bag()
+        public void A_trial_battle_can_be_assisted_and_has_no_bag()
         {
-            int climbs = 0, stops = 0;
             var charge = new Games.Core.Trials.TrialCharge { Charging = true, Blow = "Chiêu", Left = 4, Total = 4, GuardNeed = 7, CounterNeed = 600, GuardKind = 2, CounterKind = 5 };
-            BattleScreen s = Manual(out AutoFarmController farm, out FakeAutoTransport io, () => { climbs++; return (true, null); }, trial: charge);
-            s.ClimbStopped = () => stops++;
+            BattleScreen s = Manual(out AutoFarmController farm, out FakeAutoTransport io, () => (true, null), trial: charge);
             try
             {
                 Assert.IsNull(Button(s, BattleViewSpec.Buttons.Main[BattleViewSpec.Buttons.Bag]), "không dùng bình");
                 Button(s, BattleViewSpec.Buttons.Assist).OnPointerDown(null);
-                Assert.AreEqual((1, true), (climbs, s.Controller.Flow.AutoActive));
+                Assert.IsTrue(s.Controller.Flow.AutoActive);
                 s.AutoBar.Refresh();
-                Assert.AreEqual("Đang tự leo", BarText(s), "không phải Đang đánh hộ, hết trận sẽ dừng");
+                Assert.AreEqual(AutoFarmSpec.Bar.Assist, BarText(s));
                 Button(s, BattleViewSpec.Buttons.Main[0]).OnPointerDown(null);
-                Assert.AreEqual((1, false), (stops, s.Controller.Flow.AutoActive));
+                Assert.IsFalse(s.Controller.Flow.AutoActive);
                 Assert.AreEqual(0, io.Payloads.Count, "không gửi gói Auto nào");
                 Assert.IsFalse(farm.Active);
             }

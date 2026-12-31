@@ -1,0 +1,16 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bfa38aa588534d46d69411b88167654c, type: 3}
+  m_Name: BattleSceneTower11
+  m_EditorClassIdentifier: 
+  wide: {fileID: 21300000, guid: fcd3ac289d53c0d390c6a4aac25f4bbe, type: 3}
+  tall: {fileID: 21300000, guid: ea9d27941159b2b65b0c1e2c7cc36d2b, type: 3}
