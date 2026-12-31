@@ -1714,9 +1714,9 @@ def cut(codex_png, lay, shadows=None, greens=True, line=True, tone=(1.0, 1.0), g
                 drop_crumbs(part, ell, crumbs * fx * fy, 0) if ell and crumbs else None
                 found = None
             elif drawn:                                          # shadow_key.py đã đo và xoá bóng: khỏi đoán (quần chàm Sa Ngư bị nhầm)
-                e, k_ = drawn['ells'][len(res)], W / drawn['size'][0]
+                e, k_, ky = drawn['ells'][len(res)], W / drawn['size'][0], H / drawn['size'][1]    # lưới Codex lệch tỉ lệ vài % (cáo M31)
                 if e:
-                    ell = (e[0] * k_ - x0, e[1] * k_ - y0, e[2] * k_, min(max(e[3] * k_, 4), 10))     # con to: bóng cao hơn 14
+                    ell = (e[0] * k_ - x0, e[1] * ky - y0, e[2] * k_, min(max(e[3] * ky, 4), 10))     # con to: bóng cao hơn 14
                 found = None
             elif ells and ells[len(res)]:
                 e = ells[len(res)]

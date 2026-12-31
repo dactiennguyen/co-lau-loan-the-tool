@@ -47,6 +47,20 @@ namespace Games.EditorTools
         static readonly Dictionary<string, MobInfo[]> MoreMobs = new Dictionary<string, MobInfo[]>
         {
             {
+                "M31", new[]
+                {
+                    Mob(731, 323, "Hỏa Hồ", 212, 1, 102270, 864, 704), Mob(732, 323, "Hỏa Hồ", 212, 1, 102270, 1056, 704),
+                    Mob(733, 324, "Nham Thạch Quái", 214, 2, 102280, 1344, 800), Mob(734, 324, "Nham Thạch Quái", 214, 2, 102280, 1632, 800),
+                    Mob(735, 325, "Hỏa Nha", 216, 1, 102290, 2144, 672), Mob(736, 325, "Hỏa Nha", 216, 1, 102290, 2336, 672),
+                    Mob(737, 326, "Xích Diệm Xà", 219, 1, 102300, 2624, 768), Mob(738, 326, "Xích Diệm Xà", 219, 1, 102300, 2912, 768),
+                    Mob(739, 327, "Hắc Diệm Binh", 221, 2, 102310, 3232, 640), Mob(740, 327, "Hắc Diệm Binh", 221, 2, 102310, 3424, 640),
+                    Mob(741, 328, "Dung Nham Tê", 224, 1, 102320, 3872, 736), Mob(742, 328, "Dung Nham Tê", 224, 1, 102320, 4128, 736),
+                    Mob(743, 329, "Hỏa Môn Vệ", 227, 1, 102330, 1728, 160), Mob(744, 329, "Hỏa Môn Vệ", 227, 1, 102330, 1984, 160),
+                    Mob(745, 329, "Hỏa Môn Vệ", 227, 1, 102330, 2240, 160),
+                    new MobInfo { Spawn = 760, MobId = 330, Name = "Hắc Viêm Ma", Level = 228, Element = 1, Sprite = 102340, Boss = true, X = 2016, Y = 160 },
+                }
+            },
+            {
                 "M33", new[]
                 {
                     Mob(793, 339, "Độc Thiềm", 232, 4, 102440, 896, 672), Mob(794, 339, "Độc Thiềm", 232, 4, 102440, 480, 224),

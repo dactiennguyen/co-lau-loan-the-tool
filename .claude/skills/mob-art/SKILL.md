@@ -85,7 +85,7 @@ Codex painted (no `SOFT_S`, no `fit_sheet`, no `lift_darks`; only a small match 
 5. A figure in the grid smaller than its size in the game comes out blurred (big mobs, strips of several figures): split the grid into 2×2 sheets
    (cell 1 = stand, 3 poses), draw them large, paste them back into the grid.
 6. After `build`, look at every frame ×2 on grass green: leftovers of the shadow, pink pockets under the arms, a blade cut off where it crosses the shadow
-   (`shadow_span.json`; four numbers `[cx, cy, rx, ry]` give the ellipse itself), marks whose colour differs from the stand, heads that change size between steps (`walk_scale`), heads cut flat by the top of the frame.
+   (`shadow_span.json`; four numbers `[cx, cy, rx, ry]` give the ellipse itself, a fifth the x where the shadow colour is read when a blade or foot covers the left end), a shadow thicker than the drawn one, marks whose colour differs from the stand, heads that change size between steps (`walk_scale`), heads cut flat by the top of the frame.
 
 Pilot one mob, show the owner, then do the rest.
 

@@ -214,3 +214,11 @@ DETAIL = {
 }
 for _k, _d in DETAIL.items():
     SPECS[_k]['detail'] = _d
+
+# Tô lại 31/12 theo cách của M33 (giữ hình; mảng bóng có đổi sắc, không quá đậm; mỗi con một màu chính và một loại hoa văn; bỏ bóng
+# nhựa và đinh tán): màu đã nằm trong ảnh Codex nên bản dựng giữ nguyên màu, bỏ các đường chỉnh màu của lượt trước.
+for _s in SPECS.values():
+    for _o in ('clean', 'sharpen', 'sharpen_passes', 'hue', 'soft_s', 'matte', 'fill_v', 'shadow_band', 'no_green'):
+        _s.pop(_o, None)
+    _s.update(flat=(2, 22, 2), soft_ink=True, raw_tone=True, shadow_out='rim', own_shadow='fit')
+SPECS['xich_diem_xa'].update(more_pad=40, bleed=24)    # mũi tên lửa thò sang khe giữa hai ô, bị xén đuôi

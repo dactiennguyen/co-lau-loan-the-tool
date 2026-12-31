@@ -399,6 +399,18 @@ game nên nét bệt; tách lưới thành tấm 2×2 (ô 1 = dáng đứng, 3 d
 đất của bùn trên tay). `nam_doc_yeu/fix_trail.py`, `co_doc_su/walk_bottle.py`, `xa_vuong/fix_tail.py`, `ne_thuy_quai/fix_walk_shadow.py` thuộc bản cũ,
 không chạy trên bản này. Hoa văn M34, M33 gần như con nào cũng xoắn ốc; chủ game dặn lần sau vẽ kiểu khác (bảng gợi ý trong skill mob-art). `shadow_out='rim'` chừa viền chân, đuôi nằm trên bóng; `shadow_span.json` nhận cả elip bốn số.
 
+**Bản đang dùng của M31 là lượt tô lại 31/12**, cùng cách với M33 (`prompts/to_mau_goc_nhe.txt`): giữ dáng và mặt cũ, thêm mảng bóng đổi sắc, mỗi
+con một kiểu hoa văn (lưỡi lửa, vân đá, vảy lông, quả trám, tia sét, yên lưng, nửa mặt trời trống đồng, vết cào). Hắc Diệm Binh về đúng thép đen, Hắc
+Viêm Ma tím chàm, bỏ hàng đinh tán trên vàng. Các đường chỉnh màu cũ bị gỡ ở cuối `ai/m31.py`. Bước riêng từng con:
+- Trước `build`: `hac_diem_binh/chinh_mau.py` (lưới trận, đi về màu dáng đứng; chạy một lần trên lưới Codex vừa trả).
+- Sau mỗi lần `build`: `hoa_ho/fix_pink.py`, `dung_nham_te/fix_pink.py` (vệt gió ngả hồng ở khung lao tới); `hac_viem_ma/fix_vien.py` (chấm đinh còn sót trên viền mũ, mũi vệt kiếm ngả hồng).
+- `shadow_span.json`: `shadow_key.py` tự đo hay ra bóng dày gần gấp đôi khi viền chân dính vào bóng; đo lại ở cột không dính thân rồi ghi elip bốn số.
+  Số thứ năm là x chỗ lấy màu bóng, dùng khi mép trái elip bị lưỡi đao hay chân che (không có thì bóng cũ xoá sót, viền nâu quanh bóng mới).
+- `cut` đổi elip theo hai tỉ lệ ngang và dọc riêng: lưới Codex trả về hay lệch tỉ lệ vài % so với lưới gửi đi, dùng chung một tỉ lệ thì bóng tụt xuống.
+- Hắc Viêm Ma vẽ theo tấm 2×2: Codex trả hai tấm đi có tỉ lệ khác tấm gửi đi, kéo thẳng về cỡ cũ thì người bè ngang. Dán từng hình về đúng khung hình của
+  tấm gửi đi rồi mới ghép.
+- Xích Diệm Xà `more_pad=40, bleed=24`: đuôi mũi tên lửa thò sang khe giữa hai ô, bản trước bị xén cụt.
+
 **`wire.py --write` còn làm mất dữ liệu** (30/12): nó ghi lại ảnh của mọi quái 102000–102430 từ thư mục `out/` cũ trong
 `design/` và viết lại khối `world.toml` của map khác, bỏ các dòng `accuracy`/`evasion` thêm tay; `npm run export:entities`
 không có `captures/` thì xoá số đo của `MapEntities.json`. Chạy xong phải `git checkout` ảnh quái cũ, so khối `world.toml`

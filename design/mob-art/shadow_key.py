@@ -6,7 +6,7 @@
 Bóng -> magenta, elip từng ô ghi ở <ra.png>.shadow.json; SPECS đặt `shadow_out=True` thì mob_build.cut đọc elip đó thay cho phép đoán;
 `shadow_out='rim'` còn chừa viền chân, đuôi nằm trên bóng (nên dùng cho con mới); viền mảnh thì ghi số thay 'rim' (bề dày viền, 2.2).
 Lưỡi đao đè lên bóng thì đo nhầm: ghi khoảng ngang của bóng ở `shadow_span.json` cạnh ảnh ra, {"battle": {"0": [x0, x1]}}, điểm ảnh của ảnh vào; ô là dải nhiều hình thì ghi một danh sách khoảng.
-Thân đè gần kín bóng thì ghi thẳng elip bốn số [cx, cy, rx, ry].
+Thân đè gần kín bóng thì ghi thẳng elip bốn số [cx, cy, rx, ry]; màu bóng lấy ở mép trái elip, mép đó bị lưỡi đao che thì thêm số thứ năm: x chỗ lấy màu.
 Bóng = mảng ngang phẳng, tối, thấp nhất ở 15 % đáy của từng ô; chỉ đổi điểm cùng màu trong đúng elip của nó."""
 import json
 import sys
@@ -169,7 +169,7 @@ def shadow_key(src, dst, lay=None, sheet='stand', rim=0):
         for q in ([None] if sp is None else sp if isinstance(sp[0], list) else [sp]):
             todo.append((i, box if q is None else (q[0], box[1], q[1], box[3]) if len(q) == 2 else box + tuple(q)))
     for i, box in todo:
-        found = cell_shadow(px, box) if len(box) == 4 else (px[round(box[4] - 0.9 * box[6]), round(box[5])], box[4:])
+        found = cell_shadow(px, box) if len(box) == 4 else (px[round(box[8] if len(box) > 8 else box[4] - 0.9 * box[6]), round(box[5])], box[4:8])
         if found and isinstance(spans.get(str(i), [0])[0], list):
             strips.setdefault(i, []).append(list(found[1]))
         if i < len(ells):
