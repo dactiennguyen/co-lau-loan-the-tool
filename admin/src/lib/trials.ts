@@ -94,13 +94,13 @@ export function gateProblems(r: TrialRules, g: TrialGate): string[] {
   ]
 }
 
-/** Thẻ mà số ở bậc II hay bậc III quá 100% thì server không nhận (`CardRules::value`). */
+/** Thẻ mà số ở bậc II hay bậc III quá mức thì server không nhận (`CardRules::value`). */
 export function cardsTooHigh(c: TrialRules['cards']): string[] {
   const at = (v: number, percent: number) => Math.ceil((v * percent) / 100)
-  return (['fire_attack', 'thrift'] as const).flatMap((key) =>
+  return ([['fire_attack', 'Hỏa Công', 100], ['thrift', 'Tiết Khí', 100], ['riposte', 'Phản Kích', 50]] as const).flatMap(([key, name, max]) =>
     ([['II', c.level2_percent], ['III', c.level3_percent]] as const)
-      .filter(([, percent]) => at(c[key], percent) > 100)
-      .map(([level]) => `${key === 'thrift' ? 'Tiết Khí' : 'Hỏa Công'} ở bậc ${level} đang quá 100%`))
+      .filter(([, percent]) => at(c[key], percent) > max)
+      .map(([level]) => `${name} ở bậc ${level} đang quá ${max}%`))
 }
 
 /** Lên bậc thì thẻ phải mạnh lên, server cũng kiểm. */

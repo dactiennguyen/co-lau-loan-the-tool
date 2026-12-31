@@ -72,6 +72,7 @@ test('chỗ server sẽ không nhận thì báo ngay trên trang', () => {
   assert.deepEqual(cardsTooHigh(r.cards), [])
   assert.deepEqual([[150, 200], [100, 100], [90, 200], [150, 120]].map(([a, b]) => levelsRise({ level2_percent: a, level3_percent: b })), [true, true, false, false])
   assert.deepEqual(cardsTooHigh({ ...r.cards, fire_attack: 60, thrift: 70 }), ['Hỏa Công ở bậc III đang quá 100%', 'Tiết Khí ở bậc II đang quá 100%', 'Tiết Khí ở bậc III đang quá 100%'])
+  assert.deepEqual(cardsTooHigh({ ...r.cards, riposte: 30 }), ['Phản Kích ở bậc III đang quá 50%'])
   assert.deepEqual(cardFloors(r), [1, 3, 5, 7, 9, 11])
   assert.deepEqual(cardFloors({ ...r, card_every: 1 }).length, 11)
   const band = (from: number, to: number) => ({ from, to })

@@ -2723,7 +2723,7 @@
       },
       "chain": {
         "name": "Liên Hoàn",
-        "about": "Nước đi được thêm lượt gây thêm {value}% sát thương."
+        "about": "Ghép được thêm lượt thì nước đó gây thêm {value}% sát thương."
       },
       "nourish": {
         "name": "Dưỡng Quân",
@@ -2743,11 +2743,11 @@
       },
       "blaze": {
         "name": "Liệt Hỏa",
-        "about": "Bạn làm nổ một kiếm lửa thì được thêm {value} nộ."
+        "about": "Mỗi kiếm lửa bạn làm nổ thêm {value} nộ, trừ đòn đang đầy nộ."
       },
       "fire_board": {
         "name": "Hỏa Trận",
-        "about": "Vào trận, bàn có sẵn {value} kiếm lửa."
+        "about": "Vào trận, tối đa {value} kiếm trên bàn thành kiếm lửa."
       },
       "blood_shield": {
         "name": "Huyết Thuẫn",

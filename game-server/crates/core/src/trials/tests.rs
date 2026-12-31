@@ -131,10 +131,11 @@ fn bad_numbers_are_reported() {
     let r = &mut cat.trials;
     (r.card_every, r.spin_percent) = (0, 101);
     (r.cards.thrift, r.cards.fire_board) = (60, 10);
+    r.cards.riposte = 30;
     let mut out = Vec::new();
     problems(&cat, &mut out);
-    // Tiết Khí 60%: bậc II 90%, bậc III 120%.
-    assert_eq!(out.len(), 4, "{out:?}");
+    // Tiết Khí 60%: bậc II 90%, bậc III 120%. Phản Kích 30%: bậc II 45%, bậc III 60%.
+    assert_eq!(out.len(), 5, "{out:?}");
 
     // Lên bậc không được làm thẻ yếu đi.
     for (two, three, bad) in [(100, 100, 0), (90, 200, 1), (150, 120, 1)] {

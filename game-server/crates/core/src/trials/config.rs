@@ -23,6 +23,8 @@ const REPLAYS_MAX: u8 = 10;
 const HAND_MAX: u8 = 3;
 /// Bàn mới có chừng 9 viên kiếm để thành kiếm lửa.
 const FIRE_BOARD_MAX: u32 = 9;
+/// Phản Kích lấy nhiều nhất bấy nhiêu % máu sứ quân, tính ở bậc cao nhất.
+const RIPOSTE_MAX: u32 = 50;
 /// Số chiêu thêm nhiều nhất của một sứ quân.
 const MORE_MAX: usize = 3;
 /// Bề ngang của nửa bàn để Đỡ ([`Trick::Shift`]).
@@ -641,7 +643,7 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
         ("Hỏa Trận", c.fire_board, FIRE_BOARD_MAX),
         ("Huyết Thuẫn", c.blood_shield, PERCENT_MAX),
         ("Huyết Thuẫn: khiên nhiều nhất", c.blood_shield_cap, 100),
-        ("Phản Kích", c.riposte, 50),
+        ("Phản Kích", c.riposte, RIPOSTE_MAX),
         ("Phản Kích: khiên có sẵn", c.riposte_shield, 100),
         ("Tiết Khí", c.thrift, 100),
         ("Thừa Thế", c.seize, PERCENT_MAX),
@@ -661,11 +663,15 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
     if c.level2_percent < 100 || c.level3_percent < c.level2_percent {
         bad("Bậc II cần từ 100% bậc I, Bậc III không được thấp hơn Bậc II".into());
     }
-    for (name, card) in [("Hỏa Công", Card::FireAttack), ("Tiết Khí", Card::Thrift)] {
+    for (name, card, max) in [
+        ("Hỏa Công", Card::FireAttack, 100),
+        ("Tiết Khí", Card::Thrift, 100),
+        ("Phản Kích", Card::Riposte, RIPOSTE_MAX),
+    ] {
         for level in 2..=LEVEL_MAX {
-            if c.value(card, level) > 100 {
+            if c.value(card, level) > max {
                 bad(format!(
-                    "{name} nhân với Bậc {} không được quá 100%",
+                    "{name} nhân với Bậc {} không được quá {max}%",
                     "I".repeat(level as usize)
                 ));
             }

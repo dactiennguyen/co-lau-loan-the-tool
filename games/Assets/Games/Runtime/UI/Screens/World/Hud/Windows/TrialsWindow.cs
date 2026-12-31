@@ -59,6 +59,10 @@ namespace Games.UI.Screens
         /// <summary>Lúc bắt đầu bước quay này; âm: chưa vẽ lần nào.</summary>
         float _spinAt = -1;
 
+        /// <summary>Việc đang hiện ở phần bên phải, và lúc bắt đầu nhận chạm (<see cref="TouchLater"/>).</summary>
+        (TrialState, int, SpinStep, bool, bool, bool) _shown;
+        float _touchAt;
+
         /// <summary>Lịch hỏi lại server lúc 0:00, giữ trên cửa sổ: mỗi lần vẽ lại dựng <see cref="DayClock"/> mới.</summary>
         readonly DayAsk _ask = new DayAsk();
 
@@ -86,7 +90,9 @@ namespace Games.UI.Screens
             Asks(i, wasOpen);
             _step = (i.State, i.Cleared);
             TrialsTower.Draw(f, lay.Gates, i, (parent, item, x, y, size) => GiftItem(parent, "Won", item, x, y, size, item.Quantity > 1 ? null : "", true), Show, () => Show(Rules));
-            Run(UiKit.Node(f, "Run", lay.Run), lay.Run.width, i);
+            RectTransform run = UiKit.Node(f, "Run", lay.Run);
+            Run(run, lay.Run.width, i);
+            Guard(run, i, wasOpen);
             Show(_page);
         }
 
@@ -101,6 +107,20 @@ namespace Games.UI.Screens
                 _asking = !i.BrokenOff && i.MobHp >= FullHealth;
                 if (more) (_spin, _spinAt) = (_asking && i.Spin != null ? SpinStep.Running : SpinStep.Closed, -1);
             }
+        }
+
+        /// <summary>Nút của việc mới nằm đúng chỗ ngón tay vừa bấm (Tiếp tục rồi Không lấy, thẻ mới rồi thẻ sẽ bỏ, lá đã chọn rồi Liều): đổi việc thì
+        /// chờ một nhịp mới nhận chạm, đang chia bài thì chờ chia xong.</summary>
+        void Guard(RectTransform run, TrialInfo i, bool wasOpen)
+        {
+            var now = (i.State, i.Cleared, _spin, _asking, _taking >= 0, _picking != null);
+            if (!wasOpen || !now.Equals(_shown))
+            {
+                bool dealing = i.State == TrialState.Cards && _spin == SpinStep.Closed && !_asking && _taking < 0 && _picking == null;
+                _touchAt = GameClock.UnscaledTime + (dealing ? Spec.CardMove.DealLength(i.Offer.Count) : Spec.TouchWait);
+            }
+            _shown = now;
+            TouchLater.Set(run, _touchAt);
         }
 
         const int FullHealth = HudInfoSpec.PerMille;
@@ -145,6 +165,8 @@ namespace Games.UI.Screens
                 {
                     // Bấm đúng khung vòng quay tự dừng thì bản vẽ cũ còn gọi thêm lần nữa.
                     if (!IsOpen || _spin != step) return;
+                    // Đang xem món quà hay bảng chỉ dẫn: vẽ lại là đóng mất, chờ xem xong.
+                    if (_page != 0 || Host.PopupOpen(ItemInfoWindow.PopupName)) return;
                     (_spin, _spinAt) = (_spin == SpinStep.Running ? SpinStep.Shown : SpinStep.Closed, -1);
                     Open();
                 });
@@ -293,6 +315,8 @@ namespace Games.UI.Screens
 
         static string NoCards(TrialInfo i)
         {
+            // Thắng ải đã Liều thì tầng nào cũng ra thẻ.
+            if (i.Risky && i.Cleared + 1 < i.Gates.Count) return L.F("trials.window.no_cards", ("n", i.Cleared + 1));
             foreach (int n in i.CardFloors())
                 if (n > i.Cleared) return L.F("trials.window.no_cards", ("n", n));
             return L.T("trials.window.none_ahead");
@@ -457,8 +481,9 @@ namespace Games.UI.Screens
             for (int c = 0; c < i.Offer.Count; c++)
             {
                 int offer = c, held = i.Held(i.Offer[c].Id);
-                TrialsCard card = TrialsCard.Draw(row, w, c, i.Offer.Count, i, i.Offer[c], held, dealing ? () => Take(offer) : offer == _picking.Offer ? (Action)SendPick : null);
-                cards.Add(dealing ? card.Tagged(held > 0).Backed() : held > 0 ? card.Rising(i, new TrialCard(i.Offer[c].Id, held)) : card);
+                bool taken = !dealing && offer == _picking.Offer;
+                TrialsCard card = TrialsCard.Draw(row, w, c, i.Offer.Count, i, i.Offer[c], held, dealing ? () => Take(offer) : taken ? (Action)SendPick : null);
+                cards.Add(dealing ? card.Tagged(held > 0).Backed() : taken && held > 0 ? card.Rising(i, new TrialCard(i.Offer[c].Id, held)) : card);
             }
             return cards;
         }
@@ -519,6 +544,28 @@ namespace Games.UI.Screens
                     HudToast(TimedWaitSpec.TimeoutText);
                     failed?.Invoke();
                 });
+        }
+    }
+
+    /// <summary>Phần này chưa nhận chạm cho tới giây đã định.</summary>
+    sealed class TouchLater : MonoBehaviour
+    {
+        CanvasGroup _group;
+        float _at;
+
+        public static void Set(RectTransform root, float at)
+        {
+            if (GameClock.UnscaledTime >= at) return;
+            TouchLater t = root.gameObject.AddComponent<TouchLater>();
+            (t._group, t._at) = (root.gameObject.AddComponent<CanvasGroup>(), at);
+            t._group.blocksRaycasts = false;
+        }
+
+        void Update()
+        {
+            if (GameClock.UnscaledTime < _at) return;
+            _group.blocksRaycasts = true;
+            enabled = false;
         }
     }
 }

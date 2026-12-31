@@ -231,8 +231,9 @@ namespace Games.UI.Screens
         void Pose(float age)
         {
             float gone = UiSlide.EaseOut(age / MoveSpec.Gather), flip = (age - MoveSpec.Gather) / MoveSpec.Flip;
-            foreach (TrialsCard c in _cards)
+            for (int k = 0; k < _cards.Count; k++)
             {
+                TrialsCard c = _cards[k];
                 c.Fade.blocksRaycasts = c == _taken;
                 if (c == _taken) continue;
                 c.Fade.alpha = 1 - gone;

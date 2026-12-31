@@ -268,7 +268,7 @@ function Rules({ r, set }: { r: TrialRules; set: SetRules }) {
           </Form.Item>
           {card('Huyết Thuẫn: máu hồi dư thành khiên', 'blood_shield')}
           {card('Huyết Thuẫn: khiên nhiều nhất', 'blood_shield_cap', 100, '% máu tối đa của người chơi; bậc nào cũng vậy')}
-          {card('Phản Kích: khiên vỡ thì sứ quân mất máu', 'riposte', 50, '% máu tối đa của sứ quân; không đánh gục được sứ quân')}
+          {card('Phản Kích: khiên vỡ thì sứ quân mất máu', 'riposte', 50, '% máu tối đa của sứ quân; không đánh gục được sứ quân. Bậc II, III cũng không được quá 50%')}
           {card('Phản Kích: khiên có sẵn', 'riposte_shield', 100, '% máu tối đa của người chơi; bậc nào cũng vậy')}
           {card('Tiết Khí: kỹ năng bớt nội lực', 'thrift', 100, 'Bậc II, III cũng không được quá 100%')}
           {card('Thừa Thế: kỹ năng thêm sát thương lúc sứ quân choáng', 'seize')}

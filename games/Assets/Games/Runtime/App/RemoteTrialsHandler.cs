@@ -24,11 +24,22 @@ namespace Games
             _trials = trials ?? throw new ArgumentNullException(nameof(trials));
             _autoFarm = autoFarm;
             _map = map;
-            _trials.Entered += () => _towerPrepared = false;
-            _trials.Changed += () =>
-            {
-                if (_towerPrepared && !_trials.Waiting) PrepareMap();
-            };
+            _trials.Entered += Entered;
+            _trials.Changed += Changed;
+        }
+
+        /// <summary>Thôi nghe: màn bản đồ đang ẩn, lúc hiện lại dựng handler mới.</summary>
+        public void Detach()
+        {
+            _trials.Entered -= Entered;
+            _trials.Changed -= Changed;
+        }
+
+        void Entered() => _towerPrepared = false;
+
+        void Changed()
+        {
+            if (_towerPrepared && !_trials.Waiting) PrepareMap();
         }
 
         public bool Waiting => _trials.Waiting;

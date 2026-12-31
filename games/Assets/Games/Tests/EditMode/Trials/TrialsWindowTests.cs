@@ -239,6 +239,45 @@ namespace Games.Tests
             Assert.IsNotNull(Find("Không lấy"), "server không nhận thì chọn lại được");
         }
 
+        /// <summary>Bấm đúp ở việc trước không được trúng nút của việc sau, vì các nút nằm cùng chỗ.</summary>
+        [Test]
+        public void A_new_step_takes_no_touch_at_once()
+        {
+            bool Live() => !Find("Run").TryGetComponent(out CanvasGroup g) || g.blocksRaycasts;
+            void Wait(double s)
+            {
+                GameClock.Freeze(GameClock.UnscaledTimeAsDouble + s);
+                _hud.TrialsUpdated();
+            }
+            var full = new[] { Card(TrialCards.Vigor), Card(TrialCards.Nourish), Card(TrialCards.Thrift) };
+            GameClock.Freeze(100);
+            Open(TrialState.Cards, 1, full, Card(TrialCards.Chain), Card(TrialCards.Seize), Card(TrialCards.Vigor, 2));
+            Assert.IsFalse(Live());
+            Wait(HudTrialsSpec.TouchWait + 0.1);
+            Assert.IsTrue(Live());
+            Click("Tiếp tục");
+            Wait(HudTrialsSpec.TouchWait + 0.1);
+            Assert.IsFalse(Live(), "đang chia bài thì chưa bấm được Không lấy");
+            Wait(HudTrialsSpec.CardMove.DealLength(3));
+            Assert.IsTrue(Live());
+            Click("Tile 0");
+            Assert.IsNotNull(Find("Quay lại"));
+            Assert.IsFalse(Live(), "bấm đúp vào thẻ mới không được bỏ nhầm thẻ");
+            _hud.TrialsUpdated();
+            Assert.IsFalse(Live(), "vẽ lại giữa chừng không mở khoá sớm");
+            Wait(HudTrialsSpec.TouchWait + 0.1);
+            Assert.IsTrue(Live());
+        }
+
+        [Test]
+        public void After_a_risk_the_next_floor_gives_cards()
+        {
+            _info = i => i.Risky = true;
+            Open(TrialState.Ready, 1, new TrialCard[0]);
+            Click("Tiếp tục");
+            Assert.AreEqual("Qua tầng 2 được chọn 1 trong 3 thẻ.", Find("No Cards").GetComponent<Text>().text);
+        }
+
         [Test]
         public void The_light_ends_on_the_card_of_the_server()
         {

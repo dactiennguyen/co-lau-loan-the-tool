@@ -97,6 +97,8 @@ namespace Games.UI.Specs
         /// <summary>Thanh máu: trái tim, chỗ bắt đầu của rãnh, phần đầy cách mép rãnh.</summary>
         public static readonly Rect HeartBox = new Rect(0, 24, 24, 22);
         public const float BarX = 28, BarInset = 3;
+        /// <summary>Việc mới hiện ra bấy nhiêu giây mới nhận chạm, để cú bấm đúp của việc trước không trúng.</summary>
+        public const float TouchWait = 0.4f;
         public const float ButtonY = 314, ButtonH = 40, ButtonW = 150, TileName = 20;
 
         /// <summary>Lá bài Quân Lệnh (design/ui-art/trial-cards): tranh nằm dưới khung, khung khoét ô cửa; tên trên bảng, tác dụng ở phần giấy. Toạ độ từ góc lá.</summary>

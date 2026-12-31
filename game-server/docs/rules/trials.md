@@ -93,15 +93,15 @@ thẻ đó lên một bậc; thẻ bậc III không ra nữa. Tay đầy mà l�
 | Mã | Thẻ | Bậc I |
 |---|---|---|
 | 1 | Hỏa Công | 20% kiếm mới là kiếm lửa (thường 10%); bàn chung nên sứ quân cũng ăn được |
-| 2 | Liên Hoàn | nước được thêm lượt gây thêm 12% sát thương |
+| 2 | Liên Hoàn | nước ghép được thêm lượt gây thêm 12% sát thương (lượt thêm do kỹ năng "đi tiếp" thì không tính) |
 | 3 | Dưỡng Quân | qua ải hồi 15% máu |
 | 4 | Tử Chiến | máu dưới 30% thì gây thêm 30% sát thương |
 | 5 | Khí Thịnh | vào trận có sẵn 30 nội lực |
 | 6 | Phá Trận | mỗi viên của thanh Phản tính 1,3 viên; với `wall` thì thành thiếu sẵn 1 viên gạch |
-| 7 | Liệt Hỏa | mỗi kiếm lửa người chơi làm nổ thêm 20 nộ |
-| 8 | Hỏa Trận | vào trận bàn có sẵn 3 kiếm lửa (bậc II 5, bậc III 6) |
+| 7 | Liệt Hỏa | mỗi kiếm lửa người chơi làm nổ thêm 20 nộ; nước vừa tốn nộ đầy thì không cộng, như viên đào |
+| 8 | Hỏa Trận | vào trận 3 viên kiếm trên bàn thành kiếm lửa (bậc II 5, bậc III 6); bàn ít kiếm hơn thì được bấy nhiêu |
 | 9 | Huyết Thuẫn | 40% phần máu hồi dư (viên, kỹ năng hồi, kỹ năng hút máu) thành khiên; khiên từ thẻ này nhiều nhất 15% máu tối đa, bậc nào cũng vậy |
-| 10 | Phản Kích | vào trận có khiên 10% máu tối đa (bậc nào cũng vậy); lần đầu khiên vỡ thì sứ quân mất 3% máu tối đa, để lại ít nhất 1 máu; mỗi trận một lần |
+| 10 | Phản Kích | vào trận có khiên 10% máu tối đa (bậc nào cũng vậy); lần đầu khiên vỡ thì sứ quân mất 3% máu tối đa (bậc nào cũng không quá 50%), để lại ít nhất 1 máu; mỗi trận một lần |
 | 11 | Tiết Khí | kỹ năng tốn ít hơn 15% nội lực |
 | 12 | Thừa Thế | lúc sứ quân choáng, nước dùng kỹ năng gây thêm 30% sát thương, cả khi kỹ năng chỉ làm nổ kiếm |
 
