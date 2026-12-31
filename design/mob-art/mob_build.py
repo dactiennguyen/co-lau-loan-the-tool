@@ -1822,6 +1822,10 @@ def cut(codex_png, lay, shadows=None, greens=True, line=True, tone=(1.0, 1.0), g
             if lb:
                 pb = part.getchannel('A').point(lambda v: 255 if v > 160 else 0).getbbox()
                 oy += (lb[3] - 1 + PAD) - (pb[3] - 1 + oy)
+        elif fit and drawn and drawn.get('strips', {}).get(str(len(res))):       # dải nhiều hình: mỗi hình một elip Codex vẽ
+            k_ = W / drawn['size'][0]
+            for e in drawn['strips'][str(len(res))]:
+                full.alpha_composite(shadow_layer(full.size, (e[0] * k_ - x0 + ox, e[1] * k_ - y0 + oy, e[2] * k_, max(e[3] * k_, 4))))
         elif shadows and shadows[len(res)] is not None:
             layer, ground, gap = base_shadow(shadows[len(res)], shadow_runs)
             if shadow_out and drawn and drawn['ells'][len(res)]:

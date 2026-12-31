@@ -42,6 +42,13 @@ Sấu: drops along the tail. Hổ Tướng, Ngưu Ma: curls and frets on the arm
 - one brush stroke that swells and tapers, not geometric, readable at 100 px. Theme it to the map (M34: sea-wave and cloud spirals, shark stripes,
   thunder curl);
 - the same mark sits in the same place in every pose of the battle and walk grids.
+- **a different kind of mark for every monster (owner 31/12, after approving M33: "lần sau vẽ kiểu khác").** M34 and M33 put a spiral or curl on
+  nearly every mob; do not repeat that. Before writing the prompts, list the whole set in a table (mob, main mark, echo) and check: no two mobs of a
+  map share a kind, at most ONE spiral per map, and nothing already used on the previous map. Take the mark from what the animal or its story is:
+  stripes (tiger, bee, fish), diamond or chevron rows (snake), rosettes or ring spots (leopard, frog), a saddle patch or mask (badger, boar), scale or
+  plate rows with one lit edge, cracks and lichen patches (stone), feather bars or an eye spot (bird, moth), bark lines and leaf veins (plant), flame
+  tongues, lightning zigzag, ripple lines, frost branches, a paw or bone print, bronze-drum birds or sun rays (guards, bosses), woven bands and patches
+  (cloth), war paint (humans).
 Prompt block: [hoa_van_goc.txt](../../../design/mob-art/prompts/hoa_van_goc.txt) (`{n}`, `{marks}`), picture reference
 [ref_goc_hoa_van.png](../../../design/mob-art/prompts/ref_goc_hoa_van.png).
 
@@ -64,17 +71,21 @@ Codex painted (no `SOFT_S`, no `fit_sheet`, no `lift_darks`; only a small match 
 **Repainting a mob whose drawing is already approved** (M34, 31/12, the way the owner approved): keep the drawing, change the paint.
 1. `to_mau_goc.txt` on `stand_out.png` (`{name}`, `{dark}` = which parts are dark masses, `{light}`, `{palette}` = light / middle / deep per area with the
    hue shift), with the `hoa_van_goc.txt` block added; or `them_dau_goc.txt` to add only the marks.
+   **Default since M33 (31/12, owner: "đừng đậm quá"): `to_mau_goc_nhe.txt`**, same fields: about a fifth of the body in clear shadow, almost nothing very
+   dark. Give the shadow colours of `{palette}` a V of about 0.6–0.75; the first M33 run with V 0.3–0.5 was stopped as too dark.
 2. Grids: paste the new standing pose over cell 1 of the old `codex_battle.png` / `codex_walk.png` and let Codex repaint the other cells like it
    (`luoi_goc.txt`: dark masses, palette, marks, list of mistakes to fix). Two Codex runs at a time; four gave 429.
 3. Look at every result next to its input. Adding marks tends to wash out the dark masses again (otter tail, octopus head): name those masses with their hex
    in the prompt ("not to be lightened, softened or shrunk"). No round spots on a face, they read as pimples.
 4. `match_stand.py <grid> <lay.json> <stand> <out>` on every grid: Codex shifts the colours a little on each run; this pulls the whole grid to the approved
    stand and pastes the stand back into cell 1. SPECS: `raw_tone=True` (keep the painted colours), `shadow_out=True` (`shadow_key.py` measures and removes
-   the drawn shadow, so dark tails, trousers and feet are not mistaken for it).
+   the drawn shadow, so dark tails, trousers and feet are not mistaken for it). New mobs: `shadow_out='rim'`, which also keeps the dark outline of feet and tails lying on the
+   shadow (without it a slit of ground shows between foot and shadow); a number such as 1.0 for thin outlines. `own_shadow='fit'` when the base's shadow is
+   split, off-centre or thicker than the drawn one.
 5. A figure in the grid smaller than its size in the game comes out blurred (big mobs, strips of several figures): split the grid into 2×2 sheets
    (cell 1 = stand, 3 poses), draw them large, paste them back into the grid.
 6. After `build`, look at every frame ×2 on grass green: leftovers of the shadow, pink pockets under the arms, a blade cut off where it crosses the shadow
-   (`shadow_span.json`), heads that change size between steps (`walk_scale`), heads cut flat by the top of the frame.
+   (`shadow_span.json`; four numbers `[cx, cy, rx, ry]` give the ellipse itself), marks whose colour differs from the stand, heads that change size between steps (`walk_scale`), heads cut flat by the top of the frame.
 
 Pilot one mob, show the owner, then do the rest.
 

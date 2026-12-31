@@ -535,7 +535,8 @@ def key_shadow(s, which, p, lay):
     if not s.get('shadow_out'):
         return p
     q = s['dir'] / f'codex_{which}_key.png'
-    shadow_key.shadow_key(p, q, lay, which)
+    rim = s['shadow_out']
+    shadow_key.shadow_key(p, q, lay, which, rim=2.2 if rim == 'rim' else 0 if rim is True else rim)
     return q
 
 

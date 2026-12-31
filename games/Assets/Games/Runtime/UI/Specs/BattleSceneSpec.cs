@@ -16,12 +16,13 @@ namespace Games.UI.Specs
             MoonLake = Prefix + "MoonLake", CloudPeaks = Prefix + "CloudPeaks", Waterfall = Prefix + "Waterfall", Camp = Prefix + "Camp",
             Stronghold = Prefix + "Stronghold", HeavenGate = Prefix + "HeavenGate", Highlands = Prefix + "Highlands", Snow = Prefix + "Snow",
             Volcano = Prefix + "Volcano", Hell = Prefix + "Hell", HellFire = Prefix + "HellFire", HellJade = Prefix + "HellJade",
-            TigerLair = Prefix + "TigerLair", Arena = Prefix + "Arena", NinePeaks = Prefix + "NinePeaks", DarkLake = Prefix + "DarkLake";
+            TigerLair = Prefix + "TigerLair", Arena = Prefix + "Arena", NinePeaks = Prefix + "NinePeaks", DarkLake = Prefix + "DarkLake",
+            Swamp = Prefix + "Swamp";
 
         public static readonly string[] Addresses =
         {
             Village, Coast, River, Lagoon, MoonLake, CloudPeaks, Waterfall, Camp, Stronghold, HeavenGate, Highlands, Snow, Volcano, Hell, HellFire,
-            HellJade, TigerLair, Arena, NinePeaks, DarkLake,
+            HellJade, TigerLair, Arena, NinePeaks, DarkLake, Swamp,
         };
 
         /// <summary>Cảnh trong hang: không nhuộm theo giờ (nhuộm đêm 0x4D619E lên ảnh vốn tối thì không còn thấy gì).</summary>
@@ -37,7 +38,7 @@ namespace Games.UI.Specs
         {
             3 or 34 => Coast, // Cổ Phong, Bích Hải Đảo
             4 or 25 => River, // Hồng Giang, Rìa Hồng Giang
-            5 or 6 or 11 or 33 => Lagoon, // Lạc Cốc, Tân Trạch, Tiên Cốc, Vạn Độc Trạch
+            5 or 6 or 11 => Lagoon, // Lạc Cốc, Tân Trạch, Tiên Cốc
             7 => MoonLake, // Nguyệt Đàm
             8 or 13 => CloudPeaks, // Bạch Nham, Phong Nguyên
             9 or 12 => Waterfall, // Lam Lĩnh, Tam Khê
@@ -54,6 +55,7 @@ namespace Games.UI.Specs
             29 or 32 => Arena, // Đấu Trường, Chiến Trường Tranh Bá
             30 => Snow, // Tuyết Lĩnh
             31 => Volcano, // Hỏa Diệm Sơn
+            33 => Swamp, // Vạn Độc Trạch
             _ => Village, // M1 Làng Thanh Khê, M2 Trại Vân Sơn
         };
     }
