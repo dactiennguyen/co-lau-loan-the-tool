@@ -21,6 +21,7 @@ namespace Games.Tests
             string[] used = Enumerable.Range(1, 31).Select(BattleSceneSpec.ForMap).Distinct().ToArray();
             CollectionAssert.AreEquivalent(BattleSceneSpec.Addresses, used);
             Assert.AreEqual(BattleSceneSpec.ForMap(3), BattleSceneSpec.ForMap(34), "M34 Bích Hải Đảo dùng cảnh bờ biển của Cổ Phong");
+            Assert.AreEqual(BattleSceneSpec.ForMap(5), BattleSceneSpec.ForMap(33), "M33 Vạn Độc Trạch dùng cảnh đầm nước của Lạc Cốc");
             foreach (int map in Enumerable.Range(1, 31))
             {
                 BattleSceneArt art = BattleSceneArt.ForMap(map);

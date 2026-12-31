@@ -37,7 +37,7 @@ namespace Games.UI.Specs
         {
             3 or 34 => Coast, // Cổ Phong, Bích Hải Đảo
             4 or 25 => River, // Hồng Giang, Rìa Hồng Giang
-            5 or 6 or 11 => Lagoon, // Lạc Cốc, Tân Trạch, Tiên Cốc
+            5 or 6 or 11 or 33 => Lagoon, // Lạc Cốc, Tân Trạch, Tiên Cốc, Vạn Độc Trạch
             7 => MoonLake, // Nguyệt Đàm
             8 or 13 => CloudPeaks, // Bạch Nham, Phong Nguyên
             9 or 12 => Waterfall, // Lam Lĩnh, Tam Khê
