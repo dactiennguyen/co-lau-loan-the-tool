@@ -3,6 +3,7 @@
 
 use game_core::battle::rewards::Rewards;
 use game_core::battle::BattleResult;
+use game_core::npc_menu;
 use game_core::rng::Rng;
 use game_core::trials::{self, Cut, Fought, TrialError};
 
@@ -75,14 +76,15 @@ async fn info<W: AsyncWrite + Unpin>(
 /// Chỗ nhân vật đang đứng.
 #[derive(Clone, Copy)]
 struct Place {
-    map: Option<u16>,
+    /// Bản đồ và chân nhân vật lúc gói tới; `None` khi chưa vào game (đọc chỗ đã lưu).
+    pos: Option<(u16, u16, u16)>,
     zone: u8,
 }
 
 impl Place {
     fn of(conn: &Conn) -> Place {
         Place {
-            map: conn.pos.map(|s| s.map),
+            pos: conn.pos.map(|s| (s.map, s.x, s.y)),
             zone: presence::zone(conn),
         }
     }
@@ -96,7 +98,7 @@ impl Place {
         if p.character.level < r.min_level {
             return Err(TrialError::LevelTooLow { need: r.min_level });
         }
-        let map = self.map.unwrap_or(p.character.map);
+        let (map, _, _) = self.at(p);
         let special = cat.arena.enabled() && cat.arena.map == map
             || cat.clan_raid.is_raid(map)
             || cat.clan_war.is_map(map)
@@ -105,6 +107,17 @@ impl Place {
             return Err(TrialError::NotHere);
         }
         Ok(())
+    }
+
+    fn at(self, p: &Player) -> (u16, u16, u16) {
+        let c = &p.character;
+        self.pos.unwrap_or((c.map, c.x, c.y))
+    }
+
+    /// Xuất trận và vào ải chỉ từ cạnh NPC của chế độ (cửa sổ mở từ dòng "Vượt Tháp"): gói gửi từ bản đồ khác không leo được.
+    fn by_npc(self, cat: &Catalog, p: &Player) -> Result<(), CommonError> {
+        let (map, x, y) = self.at(p);
+        npc_menu::reach(cat, map, x, y, cat.trials.npc).map(|_| ())
     }
 }
 
@@ -148,6 +161,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     let got = act(w, shared, conn, peer, |cat, p, out| match what {
         2 => {
             place.allows(cat, p)?;
+            place.by_npc(cat, p)?;
             trials::start(p, now)
         }
         4 => trials::active(p)?.pick(&cat.trials, index(a), index(b)),
@@ -188,6 +202,7 @@ async fn enter<W: AsyncWrite + Unpin>(
     let mut made = None;
     let got = act(w, shared, conn, peer, |cat, p, out| {
         place.allows(cat, p)?;
+        place.by_npc(cat, p)?;
         let now = (shared.clock)();
         if let Some(agreed) = pay {
             trials::resume(cat, p, agreed, now)?;

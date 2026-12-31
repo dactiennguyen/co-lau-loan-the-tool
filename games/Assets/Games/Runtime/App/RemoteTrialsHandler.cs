@@ -12,17 +12,44 @@ namespace Games
     {
         readonly RemoteTrials _trials;
         readonly AutoFarmController _autoFarm;
+        readonly Func<int> _map;
+
+        /// <summary>Đã nạp cảnh tháp thay cảnh của bản đồ, chờ biết có vào trận không.</summary>
+        bool _towerPrepared;
 
         /// <param name="autoFarm">tự động ngoài bản đồ: đang chạy thì nhân vật đi chém quái, không vào ải được.</param>
-        public RemoteTrialsHandler(RemoteTrials trials, AutoFarmController autoFarm)
+        /// <param name="map">bản đồ đang đứng (0: chưa có): không vào được ải thì nạp lại cảnh trận của nó.</param>
+        public RemoteTrialsHandler(RemoteTrials trials, AutoFarmController autoFarm, Func<int> map = null)
         {
             _trials = trials ?? throw new ArgumentNullException(nameof(trials));
             _autoFarm = autoFarm;
+            _map = map;
+            _trials.Entered += () => _towerPrepared = false;
+            _trials.Changed += () =>
+            {
+                if (_towerPrepared && !_trials.Waiting) PrepareMap();
+            };
         }
 
         public bool Waiting => _trials.Waiting;
 
-        string Sent(byte[] payload) => _trials.Send(payload) ? "" : RemoteWorldSource.Lost;
+        /// <summary>Đang chờ lệnh trước thì báo chờ, không báo mất kết nối (vd. đồng hồ vừa hỏi lại lúc 0:00).</summary>
+        string Sent(byte[] payload)
+        {
+            if (_trials.Waiting) return L.T("common.text.please_wait");
+            return _trials.Send(payload) ? "" : RemoteWorldSource.Lost;
+        }
+
+        /// <summary>
+        /// Cảnh tháp nạp sẵn đã đẩy cảnh trận của bản đồ ra (GameContent.Prepare giữ một cảnh): bị từ chối, hết hạn chờ, không gửi
+        /// được thì nạp lại, để trận quái thường kế tiếp không khựng vì phải nạp ngay lúc vào trận.
+        /// </summary>
+        void PrepareMap()
+        {
+            _towerPrepared = false;
+            int map = _map?.Invoke() ?? 0;
+            if (map > 0) BattleSceneArt.Prepare(map);
+        }
 
         public void Refresh() => _trials.Send(TrialMessages.Status());
 
@@ -35,9 +62,16 @@ namespace Games
         string Fight(byte[] payload)
         {
             if (_autoFarm != null && _autoFarm.Active && !_autoFarm.Paused) return L.T("trials.notice.stop_auto");
+            if (_trials.Waiting) return L.T("common.text.please_wait");
             // Căn phòng nạp trong lúc chờ gói vào trận.
-            if (_trials.Info != null) BattleSceneArt.Prepare(BattleSceneSpec.ForTower(_trials.Info.Cleared + 1));
-            return Sent(payload);
+            if (_trials.Info != null)
+            {
+                BattleSceneArt.Prepare(BattleSceneSpec.ForTower(_trials.Info.Cleared + 1));
+                _towerPrepared = true;
+            }
+            string error = Sent(payload);
+            if (error != "") PrepareMap();
+            return error;
         }
 
         public string Pick(int offer, int drop) => Sent(TrialMessages.Pick(offer, drop));

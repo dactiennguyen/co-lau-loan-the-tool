@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use strum::{EnumIter, IntoEnumIterator};
 
 use crate::boss::{draw_problems, PrizeDraw, PrizePick};
-use crate::data::{element_ok, long, Catalog, MobDef, NAME_MAX};
+use crate::data::{element_ok, long, Catalog, MenuRow, MobDef, NAME_MAX};
 use crate::match3::{piece, SIZE};
 use crate::smith::PLUS_MAX;
 use crate::wallet::Currency;
@@ -500,6 +500,17 @@ impl TrialRules {
     }
 }
 
+/// Menu (cả menu con) có dòng lá đúng chữ `label` không, như `npc_menu::action` so.
+fn has_row(rows: &[MenuRow], label: &str) -> bool {
+    rows.iter().any(|r| {
+        if r.menu.is_empty() {
+            r.label == label
+        } else {
+            has_row(&r.menu, label)
+        }
+    })
+}
+
 pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
     let r = &cat.trials;
     // Chưa khai gì (dữ liệu test nhỏ). Khai rồi thì kiểm cả lúc tắt, để bật lên là chạy được.
@@ -507,8 +518,15 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
         return;
     }
     let mut bad = |s: String| out.push(format!("trials: {s}"));
-    if cat.npc(r.npc).is_none() {
-        bad(format!("không có NPC {}", r.npc));
+    match cat.npc(r.npc) {
+        None => bad(format!("không có NPC {}", r.npc)),
+        // Chỉ vào được bằng dòng của NPC: bản sửa `npcs` thiếu dòng thì bật lên cũng không ai vào được. Kiểm lúc bật để bản sửa cũ
+        // không chặn máy chủ khởi động khi chế độ còn tắt.
+        Some(n) if r.enabled && !has_row(&n.menu, &r.label) => bad(format!(
+            "NPC {} không có dòng \"{}\" (xem mục npcs)",
+            r.npc, r.label
+        )),
+        Some(_) => {}
     }
     if r.gates.is_empty() || r.gates.len() > GATES_MAX {
         bad(format!("cần 1–{GATES_MAX} tầng"));

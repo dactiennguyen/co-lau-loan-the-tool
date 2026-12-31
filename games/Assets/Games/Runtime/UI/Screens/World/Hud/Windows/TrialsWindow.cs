@@ -37,6 +37,9 @@ namespace Games.UI.Screens
         /// <summary>Đã bấm Tiếp tục sau khi qua bấy nhiêu ải: thôi hỏi dừng hay leo.</summary>
         int _onward;
 
+        /// <summary>Lịch hỏi lại server lúc 0:00, giữ trên cửa sổ: mỗi lần vẽ lại dựng <see cref="DayClock"/> mới.</summary>
+        readonly DayAsk _ask = new DayAsk();
+
         TrialInfo Info => Hud.State.Trials.Info;
 
         public bool IsOpen => Current == Name;
@@ -91,7 +94,7 @@ namespace Games.UI.Screens
             Line(root, "Status", Status(i), Spec.HeadSize, fallen ? Spec.BadInk : i.State == TrialState.Won ? Spec.DoneInk : Ink,
                 new Rect(0, 0, w - Spec.TimeW - 4, Spec.StatusH));
             Text time = Line(root, "Time", "", Spec.BodySize, i.Claimable ? Spec.BadInk : Muted, new Rect(w - Spec.TimeW, 0, Spec.TimeW, Spec.StatusH), TextAnchor.MiddleRight);
-            time.gameObject.AddComponent<DayClock>().Set(time, i, () => Hud.TrialsHandler?.Refresh());
+            time.gameObject.AddComponent<DayClock>().Set(time, i, _ask, () => Hud.TrialsHandler?.Refresh());
             if (fallen) Bar(root, w, i.MobHp, Spec.MobHealth);
             else if (running) Bar(root, w, i.Hp, Spec.Health);
             float by = Spec.ButtonY;
@@ -175,29 +178,38 @@ namespace Games.UI.Screens
         {
             Text _label;
             TrialInfo _info;
+            DayAsk _ask;
             Action _ended;
             long _shown = -1;
-            /// <summary>Lúc hỏi lại server lần nữa: lần trước có thể trúng lúc đang chờ việc khác, hay không có trả lời.</summary>
-            float _askAt = float.MaxValue;
 
-            public void Set(Text label, TrialInfo info, Action ended)
+            public void Set(Text label, TrialInfo info, DayAsk ask, Action ended)
             {
-                (_label, _info, _ended) = (label, info, ended);
+                (_label, _info, _ask, _ended) = (label, info, ask, ended);
                 Update();
             }
 
             void Update()
             {
                 long left = _info.SecondsLeft(GameClock.UtcNowMs);
-                if (left == 0 && (_shown > 0 || Time.unscaledTime >= _askAt))
+                if (left > 0) _ask.At = float.MaxValue;
+                // Vừa chạm 0:00, hay tới lịch hỏi lại: hỏi server. Gửi xong cửa sổ vẽ lại ngay (đồng hồ này bị thay) nên lịch nằm trên cửa sổ,
+                // đồng hồ mới vẫn hỏi lại khi tới giờ. Mở cửa sổ với gói đã hết giờ sẵn (chưa có lịch) thì không hỏi.
+                else if (_shown > 0 || Time.unscaledTime >= _ask.At)
                 {
-                    _askAt = Time.unscaledTime + Spec.AskAgain;
+                    _ask.At = Time.unscaledTime + Spec.AskAgain;
                     _ended();
                 }
                 if (left == _shown) return;
                 _shown = left;
                 _label.text = L.F(_info.Done && !_info.Claimable ? "trials.window.time_next" : "trials.window.time_left", ("time", ArenaTab.Clock(left)));
             }
+        }
+
+        /// <summary>Lúc hỏi lại server lần nữa (giây <see cref="Time.unscaledTime"/>): lần trước có thể trúng lúc đang chờ việc khác, hay không
+        /// có trả lời. <see cref="float.MaxValue"/>: chưa tới 0:00.</summary>
+        sealed class DayAsk
+        {
+            public float At = float.MaxValue;
         }
 
         static void Bar(Transform root, float w, int permille, Func<int, string> text)

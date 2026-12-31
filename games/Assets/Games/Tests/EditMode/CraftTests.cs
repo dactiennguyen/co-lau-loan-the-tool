@@ -206,6 +206,21 @@ namespace Games.Tests
             CollectionAssert.AreEqual(new[] { 4, 3 }, Slots(b), "chế xong thì tự điền lại từ các chồng còn");
         }
 
+        /// <summary>Tự xếp sau "Bỏ ra": số trên ô theo thứ tự server lấy cả túi, không theo thứ tự đặt.</summary>
+        [Test]
+        public void Used_follows_the_server_order_after_manual_placing()
+        {
+            var bag = new Bag();
+            bag.Items.AddRange(new[] { It(Ore, 60), It(Hammer, 1), Lock(It(Ore, 10)), It(Jade, 80), It(Ore, 99) });
+            var b = new CraftBench(CraftKind.Gear, new[] { Table().First(r => r.Id == 10) });
+            b.Open(bag.Have);
+            b.Fill(bag.Items.Count, bag.At, bag.Have, 5000);
+            b.TakeOut(b.Grid[0], bag.At, bag.Have, 5000);
+            CraftPlaced loose = b.Grid.First(p => p.Slot == 4);
+            Assert.AreEqual(14, b.Used(loose, bag.At, bag.Items.Count), "chồng khoá ô 2 còn trong túi vẫn bị lấy trước");
+            Assert.AreEqual(24, b.Used(loose, bag.At), "chỉ xét chồng đã đặt");
+        }
+
         /// <summary>Bốn bậc trang bị (cấp 21, 51, 101, 151) với mọi cặp nguyên liệu của world.toml: túi lẫn đủ bậc thì chỉ lấy đúng bậc của công thức.</summary>
         [Test]
         public void Fill_takes_the_tier_of_the_recipe([Values(1, 2, 3, 4)] int tier, [Values(592, 598)] int first, [Values(604, 610)] int second)

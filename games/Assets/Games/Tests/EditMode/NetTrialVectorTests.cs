@@ -95,10 +95,19 @@ namespace Games.Tests
             router.Dispatch(new Frame(Opcodes.S2C.Refused, SessionMessages.Refused(Opcodes.C2S.Trials)));
             Assert.IsFalse(trials.Waiting, "bị từ chối");
 
+            int entered = 0;
+            trials.Entered += () => entered++;
+            Assert.IsTrue(trials.Send(TrialMessages.Enter()));
+            router.Dispatch(TrialFrame("s2c BattleStart", Opcodes.S2C.BattleStart));
+            Assert.AreEqual((false, 1), (trials.Waiting, entered), "vào ải: BattleStart trả lệnh đang chờ");
+            router.Dispatch(TrialFrame("s2c BattleStart", Opcodes.S2C.BattleStart));
+            Assert.AreEqual(1, entered, "trận khác (không có lệnh chờ) không tính");
+
             Assert.IsTrue(trials.Send(TrialMessages.Enter()));
             now = 60;
             trials.Tick();
             Assert.IsFalse(trials.Waiting, "quá hạn");
+            Assert.AreEqual(1, entered);
             trials.Reset();
             Assert.IsNull(trials.Info);
         }

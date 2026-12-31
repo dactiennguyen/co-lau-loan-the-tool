@@ -207,7 +207,8 @@ Project đặt, khác game gốc (game gốc mở cửa sổ trống). Mở cử
 
 - Mỗi nguyên liệu đặt các chồng tới khi đủ số cho **một lần chế**. Thứ tự như server lấy
   (`items::remove_taken`): chồng khoá trước, cùng khoá hay không khoá thì ô túi sau cùng trước, món có đá hay sao để cuối.
-- Số ở góc ô là số dùng cho một lần chế, không phải cả chồng.
+- Số ở góc ô là số server sẽ lấy của chồng đó cho một lần chế, không phải cả chồng. Server không đọc lưới mà lấy cả túi theo thứ tự trên, nên
+  sau khi người chơi tự xếp, chồng đặt vào có thể ghi 0 (chồng khoá còn trong túi bị lấy trước) (`CraftBench.Used`).
 - Một chồng không đủ thì đặt thêm chồng nữa, lưới thêm ô khi quá số ô của cửa sổ (trước đây cửa sổ trang bị chỉ nhận 2 chồng, nên nguyên liệu
   nằm ở hai chồng lẻ thì không chế được).
 - Thiếu thì đặt phần đang có (riêng Băng Tâm thiếu thì không đặt, như khi đặt tay); dòng chữ ghi phần thiếu màu đỏ, nút Chế tạo tắt.

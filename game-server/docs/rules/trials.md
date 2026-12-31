@@ -12,7 +12,7 @@ trận, `balance` đo cân bằng), `crates/server/src/handlers/trials.rs`, `pac
 
 | Việc | Luật (số là mặc định của `[trials]`) |
 |---|---|
-| Vào | dòng "Vượt Tháp" của Đội Trưởng Lê Dũng (NPC 111), từ cấp 51 (`min_level`). Không ải nào chặn theo cấp: yếu quá thì thua vì sứ quân mạnh ([Sức sứ quân](#sức-sứ-quân)). Không vào ở Đấu Trường, Tiễu phỉ, chiến trường Tranh Bá, khu Công thành |
+| Vào | dòng "Vượt Tháp" của Đội Trưởng Lê Dũng (NPC 111), từ cấp 51 (`min_level`). Không ải nào chặn theo cấp: yếu quá thì thua vì sứ quân mạnh ([Sức sứ quân](#sức-sứ-quân)). Xuất trận và vào ải (cả trả Kim đánh tiếp) phải đứng cạnh NPC đó (`npc_menu::reach`), gói gửi từ chỗ khác bị từ chối. Không vào ở Đấu Trường, Tiễu phỉ, chiến trường Tranh Bá, khu Công thành |
 | Số lượt | một lượt mỗi ngày Việt Nam. Hết lượt rồi thì đợi 0:00, hoặc quản trị viên cho leo lại |
 | Máu | riêng của lượt, bắt đầu đầy, lưu theo phần nghìn (đổi đồ giữa chừng không lợi máu). Máu, EXP, độ bền ngoài bản đồ không đổi |
 | Sức sứ quân | cố định theo từng ải, ai leo cũng gặp như nhau |
@@ -119,7 +119,8 @@ hay tiến độ nhiệm vụ, và không vào lịch sử trận.
 ## Lưu
 
 `character_welfare.trial` (JSONB, migration `0007_trials.sql`): `trials::Run` của lượt gần nhất, NULL khi chưa leo hay vừa được đặt lại. Đọc ghi cùng
-transaction với nhân vật. Thêm trường vào `Run` thì đặt `#[serde(default)]`; JSON hỏng thì coi như chưa leo. Hết một lượt ghi một dòng `trial` vào
+transaction với nhân vật. Thêm trường vào `Run` thì đặt `#[serde(default)]`; JSON hỏng thì coi như chưa leo và ghi log cảnh báo kèm JSON cũ (để quản trị đền quà, Kim). Lượt bỏ dở (rớt mạng, qua 0:00 mà không
+mở lại cửa sổ) được đưa về (`trials::sync`) cả lúc vào game, không chỉ lúc mở cửa sổ. Hết một lượt ghi một dòng `trial` vào
 Nhật ký nhân vật ([admin.md](admin.md#nhật-ký-nhân-vật)), thống kê đọc từ đó.
 
 ## Gói
@@ -135,6 +136,7 @@ trận thì máy dừng. **Không có tự leo** [chủ game chọn 31/12]: vào
 
 ## Kiểm lúc khởi động và lúc lưu
 
-`trials::problems`: 1–12 ải; NPC, kỹ năng diễn chiêu có thật; `min_level` 1–cấp tối đa; `level` của ải 1–cấp tối đa, `plus` ≤ 20; lượt tụ, nghỉ 1–20; viên cần 1–60 (số chung và số riêng của ải); `open_percent`,
+`trials::problems`: 1–12 ải; NPC, kỹ năng diễn chiêu có thật; lúc bật thì menu của NPC (cả menu con) phải có dòng đúng chữ `label` (bản sửa
+`npcs` thiếu dòng thì không ai vào được); `min_level` 1–cấp tối đa; `level` của ải 1–cấp tối đa, `plus` ≤ 20; lượt tụ, nghỉ 1–20; viên cần 1–60 (số chung và số riêng của ải); `open_percent`,
 `risk_percent` ≤ 200; `replays` ≤ 10; `hand_max` 1–3 (để luôn đủ 3 thẻ đưa ra); `camps` nhỏ hơn số ải; Đỡ và Phản khác loại viên; giá đánh
 tiếp 1–1.000.000 Kim, `continues` ≤ 100; hệ của sứ quân có thật; tên sứ quân và chiêu tối đa 100 ký tự; `swap.left` nhỏ hơn số lượt tụ lúc nhanh nhất (tính cả `hurry` và `fury`); các bậc quà tăng dần không chồng nhau, mỗi ải một dòng, ô ngẫu nhiên theo luật chung của quà boss và không có tiền.

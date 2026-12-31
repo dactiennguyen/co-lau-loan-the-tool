@@ -32,7 +32,7 @@ jobs:
     steps:
       - name: Free disk space
         # Image Unity và Library của game chiếm gần hết đĩa của runner.
-        uses: jlumbroso/free-disk-space@v1.3.1
+        uses: jlumbroso/free-disk-space@54081f138730dfa15788a46383842cd2f914a1be  # v1.3.1
         with:
           android: true
           large-packages: false
@@ -62,7 +62,7 @@ jobs:
 
       - name: Test EditMode
         id: tests
-        uses: game-ci/unity-test-runner@v4
+        uses: game-ci/unity-test-runner@bc6f9fd0366fedf9f18b938c5e7a8e9d9714269a  # v4.4.1
         env:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}

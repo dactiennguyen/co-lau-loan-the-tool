@@ -77,6 +77,26 @@ fn the_built_in_config_has_no_problems_when_opened() {
     );
 }
 
+/// Bản sửa `npcs` bỏ mất dòng vào: bật lên thì báo (không ai vào được), còn tắt thì không chặn máy chủ khởi động.
+#[test]
+fn opening_needs_the_npc_row() {
+    let mut cat = world();
+    assert!(cat.trials.enabled);
+    let npc = cat.trials.npc;
+    let label = cat.trials.label.clone();
+    let n = cat.npcs.iter_mut().find(|n| n.id == npc).unwrap();
+    n.menu.retain(|r| r.label != label);
+    let mut out = Vec::new();
+    problems(&cat, &mut out);
+    assert_eq!(out.len(), 1, "{out:?}");
+    assert!(out[0].contains("không có dòng"), "{out:?}");
+
+    cat.trials.enabled = false;
+    let mut out = Vec::new();
+    problems(&cat, &mut out);
+    assert!(out.is_empty(), "{out:?}");
+}
+
 #[test]
 fn bad_numbers_are_reported() {
     let mut cat = world();

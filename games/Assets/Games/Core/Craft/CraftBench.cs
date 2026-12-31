@@ -271,15 +271,30 @@ namespace Games.Core.Craft
             return can.Count == 1 ? can[0] : null;
         }
 
-        /// <summary>Số của chồng <paramref name="p"/> dùng cho một lần chế (các chồng cùng mã đặt trước nó đã góp); chồng góp thiếu thì là cả chồng.</summary>
-        public int Used(CraftPlaced p, Func<int, ItemStack?> bagAt)
+        /// <summary>
+        /// Số của chồng <paramref name="p"/> server sẽ lấy cho một lần chế: server không đọc lưới mà lấy cả túi theo <see cref="TakenBefore"/>, nên
+        /// sau khi người chơi tự xếp, chồng đặt vào vẫn có thể góp 0 (chồng khoá còn trong túi bị lấy trước). Chồng góp thiếu thì là cả chồng.
+        /// </summary>
+        /// <param name="slots">số ô túi được dùng; âm: chỉ xét các chồng đã đặt (vẫn theo thứ tự server).</param>
+        public int Used(CraftPlaced p, Func<int, ItemStack?> bagAt, int slots = -1)
         {
-            long left = NeedOf(p.ItemId);
-            foreach (CraftPlaced q in Grid)
+            var stacks = new List<(int slot, ItemStack it)>();
+            if (slots >= 0)
             {
-                if (q.ItemId != p.ItemId) continue;
-                int here = (int)Math.Min(Math.Max(left, 0), bagAt(q.Slot)?.Quantity ?? 0);
-                if (ReferenceEquals(q, p)) return here;
+                for (int slot = 0; slot < slots; slot++)
+                    if (bagAt(slot) is ItemStack it && it.ItemId == p.ItemId) stacks.Add((slot, it));
+            }
+            else
+            {
+                foreach (CraftPlaced q in Grid)
+                    if (q.ItemId == p.ItemId && bagAt(q.Slot) is ItemStack it) stacks.Add((q.Slot, it));
+            }
+            stacks.Sort((a, b) => TakenBefore(a.slot, a.it, b.slot, b.it));
+            long left = NeedOf(p.ItemId);
+            foreach ((int slot, ItemStack it) in stacks)
+            {
+                int here = (int)Math.Min(Math.Max(left, 0), it.Quantity);
+                if (slot == p.Slot) return here;
                 left -= here;
             }
             return 0;

@@ -14,7 +14,7 @@ namespace Games.UI.Screens
             if (_trials == trials) return;
             if (_trials != null) _trials.Changed -= MarkTrials;
             _trials = trials;
-            _trialsHandler = trials != null ? new RemoteTrialsHandler(trials, AutoFarm) : null;
+            _trialsHandler = trials != null ? new RemoteTrialsHandler(trials, AutoFarm, () => _view?.Map?.id ?? 0) : null;
             _hud.TrialsHandler = _trialsHandler;
             if (_trials == null) return;
             _trials.Changed += MarkTrials;

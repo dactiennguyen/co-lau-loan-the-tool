@@ -413,6 +413,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             let mut out = Outcome::default();
             let mut snap = None;
             let mut journal = Vec::new();
+            let at = (shared.clock)();
             let r = shared
                 .store
                 .update_player(
@@ -446,6 +447,9 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                         }
                         stats::clamp(cat, p);
                         quests::refresh(cat, p, &mut out);
+                        // Lượt Thập Nhị Ải bỏ dở (rớt mạng giữa trận, qua 0:00 mà không mở lại cửa sổ): kết thúc ngay lúc vào game
+                        // để Nhật ký và thống kê có dòng `trial`, không đợi lần mở cửa sổ sau.
+                        game_core::trials::sync(cat, p, at, false, &mut out);
                         // Bảng EXP, nhiệm vụ đổi từ lần trước: lên cấp, nhận nhiệm vụ lúc vào game (nguồn `login`).
                         journal = game_core::history::journal(cat, &before, p, true, Some(&out));
                         snap = Some(p.clone());

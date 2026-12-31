@@ -156,10 +156,19 @@ pub(crate) async fn load(db_: &mut PgConnection, character_id: i64) -> Result<We
                 .and_then(|d| Date::parse(&d)),
             bought: from_bought(r.get("shop_bought")),
         },
-        // Không đọc được (khuôn đã đổi) thì coi như chưa leo, không chặn người chơi vào game.
+        // Không đọc được (khuôn đã đổi) thì coi như chưa leo, không chặn người chơi vào game. Ghi log kèm JSON cũ: lần lưu sau
+        // ghi đè, quà đang giữ và Kim đã trả của lượt đó chỉ còn trong log để quản trị đền.
         trial: r
             .get::<Option<String>, _>("trial")
-            .and_then(|t| serde_json::from_str(&t).ok()),
+            .and_then(|t| match serde_json::from_str(&t) {
+                Ok(run) => Some(run),
+                Err(e) => {
+                    tracing::warn!(
+                        "nhân vật {character_id}: lượt Thập Nhị Ải lưu trong database không đọc được ({e}), coi như chưa leo: {t}"
+                    );
+                    None
+                }
+            }),
     })
 }
 

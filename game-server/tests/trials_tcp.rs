@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use common::*;
 use game_core::data::{Catalog, Start};
-use game_core::trials::Gem;
+use game_core::trials::{End, Gem};
 use game_protocol::{c2s, s2c, Frame};
 use game_server::client::{self, trials as t};
 use game_storage::{MemoryStore, Store};
@@ -280,6 +280,53 @@ async fn a_reset_run_redraws_the_window() {
     assert_eq!(info(&p.op(8, 0, 0).await).state, 0);
 }
 
+/// Xuất trận và vào ải chỉ từ cạnh Lê Dũng: gói gửi từ chỗ khác bị từ chối, không tạo lượt leo.
+#[tokio::test]
+async fn starting_needs_the_npc_nearby() {
+    let mut cat = world();
+    let name = cat.npc(NPC).unwrap().name.clone();
+    // Chỗ xuất phát mặc định: cùng làng, đầu kia bản đồ.
+    cat.start = Catalog::builtin().start;
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    let addr = start(store.clone(), cat, fixed_day, |s| s.with_seed(11)).await;
+    let (r, w) = new_player(addr, "ai_xanpc", "AiXaNpc").await;
+    let mut p = Player { r, w };
+    assert_eq!(
+        notice(&p.op(2, 0, 0).await),
+        format!("Hãy lại gần {name} để nói chuyện")
+    );
+    let id = store.character("ai_xanpc").await.unwrap().unwrap().id;
+    let saved = store.player(id).await.unwrap().unwrap().1;
+    assert!(saved.welfare.trial.is_none());
+}
+
+/// Lượt leo bỏ dở từ hôm trước được kết thúc ngay lúc vào game (Nhật ký, thống kê có dòng), không đợi mở lại cửa sổ.
+#[tokio::test]
+async fn an_old_run_ends_when_entering_the_game() {
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    let addr = start(store.clone(), world(), fixed_day, |s| s.with_seed(11)).await;
+    let (r, w) = new_player(addr, "ai_cucu", "AiCuCu").await;
+    let mut p = Player { r, w };
+    p.op(2, 0, 0).await;
+    drop(p);
+    let id = store.character("ai_cucu").await.unwrap().unwrap().id;
+    store
+        .update_player(
+            id,
+            Box::new(|p| {
+                let run = p.welfare.trial.as_mut().unwrap();
+                run.day.day -= 1;
+            }),
+        )
+        .await
+        .unwrap();
+    let (r, w) = login(addr, "ai_cucu").await;
+    let mut p = Player { r, w };
+    enter(&mut p.r, &mut p.w).await;
+    let saved = store.player(id).await.unwrap().unwrap().1;
+    assert_eq!(saved.welfare.trial.unwrap().end, Some(End::Day));
+}
+
 /// Thua thì trả Kim đánh tiếp: người chơi đầy máu, sứ quân giữ máu; không đủ Kim thì không đổi gì.
 #[tokio::test]
 async fn losing_can_be_continued_with_kim() {
@@ -351,6 +398,7 @@ async fn a_lost_connection_replays_the_gate_once() {
     let (r, w) = login(addr, "ai_rot").await;
     let mut p = Player { r, w };
     enter(&mut p.r, &mut p.w).await;
+    // Lời báo đi ngay lúc vào game (lượt leo được đưa về lúc đó); `enter` không đọc nó nên nó nằm trong lần hỏi sau.
     let got = p.op(1, 0, 0).await;
     assert_eq!(
         notice(&got),

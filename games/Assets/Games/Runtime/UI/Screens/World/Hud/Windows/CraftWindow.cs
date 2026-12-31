@@ -261,7 +261,7 @@ namespace Games.UI.Screens
                 CraftPlaced p = i < grid.Count ? grid[i] : null;
                 ItemStack it = p != null ? CraftBagItem(p.Slot) : null;
                 bool plus = i == grid.Count;
-                Image cell = SmithSlot(panel.transform, "Cell " + i, it != null ? InUse(it, _craft.Used(p, CraftBagItem)) : null, x, y, HudCraftSpec.Cells.Size,
+                Image cell = SmithSlot(panel.transform, "Cell " + i, it != null ? InUse(it, _craft.Used(p, CraftBagItem, BagSlots)) : null, x, y, HudCraftSpec.Cells.Size,
                     it != null ? () => CraftPlacedInfo(p) : plus ? OpenPicker : (Action)null);
                 if (plus) PickerPlus(cell.transform, HudCraftSpec.Cells.Size);
                 if (i == 0) first = cell;

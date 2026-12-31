@@ -35,7 +35,12 @@ namespace Games.Core.Trials
                 _open |= Info.Open;
                 Changed?.Invoke();
             });
-            r.On(Opcodes.S2C.BattleStart, f => _requests.Answered());
+            r.On(Opcodes.S2C.BattleStart, f =>
+            {
+                bool asked = Waiting;
+                _requests.Answered();
+                if (asked) Entered?.Invoke();
+            });
         }
 
         /// <summary>Lượt leo gần nhất; null khi phiên này chưa nhận (chưa mở ở NPC, server cũ).</summary>
@@ -46,6 +51,9 @@ namespace Games.Core.Trials
 
         /// <summary>Lượt leo hay việc đang chờ vừa đổi.</summary>
         public event Action? Changed;
+
+        /// <summary>Lệnh đang chờ được trả bằng BattleStart: đã vào trận ải.</summary>
+        public event Action? Entered;
 
         /// <summary>Server bảo mở cửa sổ từ lần hỏi trước: true một lần. Hỏi mỗi khung thay vì nghe event vì gói tới cả lúc màn bản đồ đang ẩn
         /// (vừa xong trận).</summary>
