@@ -1,0 +1,14 @@
+Use the image generation tool in EDIT mode on in.png (the FIRST attached picture, also in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it). Keep the exact canvas proportions, the flat magenta #FF00FF background and the grid layout.
+
+in.png is a sprite sheet of ONE monster, "{name}", in several poses (cells numbered left to right, top to bottom, counting only the drawn cells). CELL 1 IS THE FINISHED, APPROVED PAINTING: keep it exactly. The other cells show the right poses but still have the OLD flat colouring and no body marks. ref_stand.png is cell 1 enlarged, so that you can see how it is painted. ref_marks.png shows monsters of the original game, only as an example of body marks.
+
+REPAINT ALL OTHER CELLS SO THAT THEY LOOK LIKE THE SAME PAINTING AS CELL 1:
+1. Same colours, same dark masses in the same places on the body ({dark}), same deep hue-shifted shadow colours, same bright light mass ({light}), same highlight shapes, same coloured tapering outline. About one third of every figure is clearly dark. {palette}
+2. The same body marks, in the same place, size and colour on the body in every cell, turned and foreshortened with the body part they sit on; hidden only where the pose really hides them:
+{marks}
+3. Every figure keeps its position, size, pose, foot line and its flat dark ellipse shadow, facing LEFT, with the same face and the same proportions as cell 1. Nothing crosses from one cell into another; empty cells stay plain magenta.
+
+FIX THESE MISTAKES OF THE OLD CELLS:
+{fix}
+
+NOT ALLOWED: flat two-tone colouring, gloss on every part, glow, bloom, rim light, grain, pencil or paper texture, tiny clutter, new ornaments, thin scratchy wind lines. Effects (slash, wind, water, ink, flame) are a few big clean brush shapes with tapered ends and two or three tones of one colour. Nothing in the character or an effect is purple, pink or magenta. No seashells, no coral. No text.

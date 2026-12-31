@@ -36,7 +36,7 @@ FX = {
         '2–3 sharp little wave crests on the inner side, dark teal outline, same size and direction as the placeholder.',
         'Cell 4: the same water crescent one moment later (same size and direction), with the foam and highlights moved slightly '
         'so it reads as moving.']),
-    # M33 Vạn Độc Trạch (30/12): hai khuôn có đòn ném. Cá sấu hệ Thủy thay cầu lửa 100100 bằng cầu nước độc; quái bùn thay
+    # M33 Vạn Độc Trạch: hai khuôn có đòn ném. Cá sấu hệ Thủy thay cầu lửa 100100 bằng cầu nước độc; quái bùn thay
     # vệt vàng + sét 100470 bằng cục bùn bay + bùn bắn tung.
     'ngac_dam': dict(base=100100, frames=[5, 6, 7, 8], text=[
         'Cell 2: a flying ball of POISON SWAMP WATER flying to the LEFT: a round head of murky teal-green water with a white foam '
@@ -51,6 +51,13 @@ FX = {
         'with a tapered tail of 3–4 mud streaks and two small mud drops trailing to the right, dark brown outline.',
         'Cell 3: the mud SPLASH when it hits, filling the placeholder area: a burst of 8–12 separate brown mud splats and drops '
         'flying outward and downward, a few thick mud drips, one or two small green reed bits, dark brown outline; no lightning.']),
+    # M34 Bích Hải Đảo: Bạch Tuộc Mực cùng khuôn ném 100470, phun cục mực xanh than.
+    'bach_tuoc': dict(base=100470, frames=[6, 7], text=[
+        'Cell 2: a flying INK BLOB flying to the LEFT: a round head of thick dark NAVY ink (navy #2F3E66 body, darker #1F2944 '
+        'shade, one small slate-blue patch on top, matte, no shine) with a tapered tail of 3–4 ink streaks and two small ink '
+        'drops trailing to the right, dark navy outline.',
+        'Cell 3: the ink SPLASH when it hits, filling the placeholder area: a burst of 8–12 separate navy ink splats and drops '
+        'flying outward and downward, a few thick ink drips, dark navy outline; no lightning, nothing purple.']),
 }
 
 

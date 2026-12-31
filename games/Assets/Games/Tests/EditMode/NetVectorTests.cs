@@ -241,8 +241,8 @@ namespace Games.Tests
             Same(V("c2s EnterRegion", Opcodes.C2S.EnterRegion).Bytes, WorldMessages.EnterRegion(14), "EnterRegion");
         }
 
-        // docs/app/map-travel.md: nhân vật mẫu cấp 12 ở bản đồ 1, thế giới thật: 33 dòng (25 + M26–M29 đóng, M30, M31 thêm 10/12,
-        // M32 đóng, M33 Vạn Độc Trạch),
+        // docs/app/map-travel.md: nhân vật mẫu cấp 12 ở bản đồ 1, thế giới thật: 34 dòng (25 + M26–M29 đóng, M30, M31 thêm 10/12,
+        // M32 đóng, M33 Vạn Độc Trạch, M34 Bích Hải Đảo),
         // M3 (130) khoá, M4 (20) khoá vì cấp.
         [Test]
         public void World_map_packet()
@@ -251,7 +251,7 @@ namespace Games.Tests
             WorldMapInfo info = WorldMessages.WorldMap(bytes);
             Assert.IsTrue(info.Open);
             Assert.AreEqual(0, info.Current);
-            Assert.AreEqual(33, info.Rows.Count);
+            Assert.AreEqual(34, info.Rows.Count);
             Assert.AreEqual((0, false), (info.Rows[0].Level, info.Rows[0].Locked));
             Assert.AreEqual((10, false), (info.Rows[1].Level, info.Rows[1].Locked));
             Assert.AreEqual((130, true), (info.Rows[2].Level, info.Rows[2].Locked));
@@ -263,6 +263,7 @@ namespace Games.Tests
             Assert.AreEqual((210, true), (info.Rows[30].Level, info.Rows[30].Locked)); // M31 Hỏa Diệm Sơn: cấp 210
             Assert.AreEqual((0, true), (info.Rows[31].Level, info.Rows[31].Locked)); // M32 Chiến Trường Tranh Bá: đóng
             Assert.AreEqual((230, true), (info.Rows[32].Level, info.Rows[32].Locked)); // M33 Vạn Độc Trạch: cấp 230
+            Assert.AreEqual((250, true), (info.Rows[33].Level, info.Rows[33].Locked)); // M34 Bích Hải Đảo: cấp 250
             Same(bytes, WorldMessages.WorldMap(info), "WorldMap mã hoá lại");
         }
 

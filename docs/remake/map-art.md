@@ -375,7 +375,7 @@ giữa các khối nhạt bớt (`SOFT_LINES=0.5`). Lấy thêm "các ô giống
 M33 (cấp 230, tên tạm): đầm lầy độc + rừng tre, sau M31. Bố cục `design/map-art/layout_m33.py` (seed 463), dựng bằng
 `design/map-art/m33_ai.py`; nhà, cây, nền Codex vẽ, cách làm ở `design/map-art/ai/m33/README.md`. Tileset 24, nền 10067 / 10068 trong
 `MapArt.asset`, `game-server/data/maps/M33.bin`, `[[map]] id = 33` trong `world.toml`. Vòng xoáy 102931 ở M31 x 4448, mặt hàng 21, ngay sau
-đảo nổi cột 135–137 (đặt dưới đảo thì đá treo đè lên cổng; hai NPC trại dời sang x 4512, 4560), cần cấp 230; về bằng 102833 ở M33 ô (3, 23) trước Nhà Sàn; biển "Bản đồ" 3333. Chưa có quái, NPC, nhiệm vụ, ô trên Bản đồ thế giới.
+đảo nổi cột 135–137 (đặt dưới đảo thì đá treo đè lên cổng; hai NPC trại dời sang x 4512, 4560), cần cấp 230; về bằng 102833 ở M33 ô (3, 23) trước Nhà Sàn; biển "Bản đồ" 3333.
 
 Đất: chủ game chọn bản phiến đá xanh xám kiểu tàn tích chìm, rêu rủ (trong 3 bản Codex vẽ lên ảnh cảnh). Vách vẽ lại lần hai: đá ướt tối, rêu dày, rễ, dây leo; đá nhỏ hơn (vách lặp theo dải 288 px, đá to quá thì phẳng và lộ hàng). Rồi chủ game chê "màu AI": `ground/33/tone.py` kéo đá về độ rực 0,12–0,17, sáng 0,36–0,58 như đá M8, M13 (đo trên ảnh), sắc 70°. `ground/33/` có `concept.png`,
 `edge.png`, `wall.png`, `base.png` (tileset 768 px do `m33_ai.py` dựng; dựng lại map thì chép lại `out/24.png` vào đây rồi chạy
@@ -384,6 +384,22 @@ M33 (cấp 230, tên tạm): đầm lầy độc + rừng tre, sau M31. Bố c�
 Bài học: Codex tô đá tối, rực (xanh ngọc rực 0,55, nửa ảnh tối dưới 0,25), chủ game nhìn ra ngay là AI; đo đá map gốc rồi kéo về trước khi đưa xem.
 Bài học: seed đầu (311) bị `MapFloorTests.Walking_every_floor_never_leaves_the_map` bắt: người rơi chéo từ đảo cao xuyên ô dốc mép gò
 (cột 15–17, 93–95) rồi lọt xuống đáy map. Chọn seed thì chạy cả test này, không chỉ `check_reach.py`.
+
+### M34 Bích Hải Đảo
+
+M34 (cấp 250, tên tạm): bờ biển, đảo đá, sau M33. Bố cục `design/map-art/layout_m34.py` (seed 425), dựng bằng
+`design/map-art/m34_ai.py`; nhà, cây, nền Codex vẽ, cách làm ở `design/map-art/ai/m34/README.md`. Tileset 25, nền 10069 / 10070 trong
+`MapArt.asset`, `game-server/data/maps/M34.bin`, `[[map]] id = 34` trong `world.toml`. Vòng xoáy 103033 ở M33 x 4288 (mặt hàng 24, cột 134
+ngay chân dốc, trước Kiếm Khách Rừng Tre), cần cấp 250; về bằng 102934 ở M34 ô (3, 23) trước Làng Chài; biển "Bản đồ" 3434. Quái, NPC, nhiệm vụ:
+[quests.md](../../game-server/docs/rules/quests.md).
+
+Đất: chủ game chọn bản đá san hô hoá thạch xám kem (trong 3 bản: sa thạch vàng, đá xám lam có hà, san hô hoá thạch), rồi chê "cho ốc các
+thứ vào nhìn sida": mép (`ground/34/prompt_edge.txt`) và vách (`prompt_wall.txt`) vẽ lại không ốc, vỏ sò, sao biển, san hô; các vật (dừa, cỏ,
+xác thuyền, cổng, Lăng Ông) cho Codex xoá những thứ đó (`ai/m34/prompts/clean.txt`), cụm đá vẽ lại cùng tông đá đất. Phần đất trải mảng bắt
+đầu ở ô 222 (`MapGround.First(25)`); số này đổi khi số ô vật thay đổi, `ground.py` in ra `BASE`.
+
+Bài học: seed 727 (1 thang) bị `MapFloorTests` bắt (rơi chéo xuyên ô dốc cột 101–102). Lọc seed nhanh: dựng `.bin` từ `layout_ts3.build`
++ `save` vào thư mục có đủ `.bin` khác, chạy `dotnet test --filter Walking_every_floor` với `CLLT_MAPS_DIR`.
 
 ### Sửa hình map mới (21/12)
 

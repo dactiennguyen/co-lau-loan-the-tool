@@ -628,12 +628,13 @@ impl Msg for StatList {
     }
 }
 
-/// `(số lượng, tên)` thành "3 Đá cấp 1, 1 Đá cấp 4, " như câu "Nhận được" của game gốc (dấu phẩy cả sau món cuối).
+/// `(số lượng, tên)` thành "3 Đá cấp 1, 1 Đá cấp 4" (game gốc có dấu phẩy cả sau món cuối, project bỏ).
 fn list_text(items: &[(u16, String)]) -> String {
     items
         .iter()
-        .map(|(n, name)| format!("{n} {name}, "))
-        .collect()
+        .map(|(n, name)| format!("{n} {name}"))
+        .collect::<Vec<_>>()
+        .join(", ")
 }
 
 /// Một dòng của báo giá (gói SmithQuote).

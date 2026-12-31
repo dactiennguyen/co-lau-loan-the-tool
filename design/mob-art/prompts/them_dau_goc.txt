@@ -1,0 +1,6 @@
+Use the image generation tool in EDIT mode on in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+in.png is the APPROVED sprite of the monster "{name}" on a flat magenta #FF00FF background. Drawing and colours stay EXACTLY as they are: same silhouette, pose, size, position, face, eyes, every line, every shadow mass, the dark ellipse shadow. Add only the marks described below.
+
+{hoa_van}
+Flat magenta #FF00FF everywhere outside the monster, also in the gaps. No text.

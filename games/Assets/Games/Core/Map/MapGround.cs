@@ -13,7 +13,7 @@ namespace Games.Core.Map
         public static int Count => Codes.Length * Cols * Rows;
 
         /// <summary>Ô đầu tiên của phần đất trải mảng trên tileset; 0: tileset không có phần này.</summary>
-        public static int First(int tileset) => tileset switch { 20 => 224, 21 => 221, 24 => 218, _ => 0 };
+        public static int First(int tileset) => tileset switch { 20 => 224, 21 => 221, 24 => 218, 25 => 222, _ => 0 };
 
         /// <param name="cells">số ô của ảnh tileset; ảnh bản cũ không có phần đất trải mảng thì giữ mã gốc.</param>
         public static int Cell(int tileset, int code, int row, int col, int cells)

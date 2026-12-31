@@ -437,6 +437,7 @@ namespace Games.Core.Smith
             if (_rules.RequotesOnChange) Ready = false;
             // Món đã đổi: bản xem trước của báo giá cũ không còn đúng, chờ báo giá mới.
             _stepRow = null;
+            _coming.Clear();
         }
 
         /// <summary>
@@ -510,6 +511,7 @@ namespace Games.Core.Smith
             Grid.Clear();
             Preview = null;
             _stepRow = null;
+            _coming.Clear();
             Ready = false;
             Text = text;
             ForgetRefill();
@@ -639,6 +641,8 @@ namespace Games.Core.Smith
         {
             // Đục lỗ / Nâng sao: bản ghi món sau một lần của server (chỉ số đã nhân sao, khoá) cho ô phải.
             _stepRow = IsGearStep && q.Preview != null && q.Preview.Count > 0 ? q.Preview[0] : null;
+            _coming.Clear();
+            if (q.Preview != null) _coming.AddRange(q.Preview);
             // Việc bảo thạch: giá của báo giá đang hiện, gửi kèm khi bấm làm để server so (nút chỉ sáng sau báo giá này).
             _seen = GemSeenPrice.Of(q);
             _choices.Clear();
@@ -708,6 +712,17 @@ namespace Games.Core.Smith
                 return c;
             }
         }
+
+        readonly List<ItemRow> _coming = new List<ItemRow>();
+
+        /// <summary>
+        /// Món sẽ ra theo báo giá đang hiện, để vẽ trước trong khung lưới: đá của Tách đá, món của cửa sổ chỉ có lưới (Ghép Nhẫn, Đổi hệ, Linh
+        /// thú). Rỗng khi chưa có báo giá, server từ chối, hay lưới đang hiện món vừa nhận.
+        /// </summary>
+        public IReadOnlyList<ItemRow> Coming =>
+            (IsGrid || Mode == SmithMode.Split && Main != null) && !Grid.Exists(p => p.Role == SmithRole.Received) ? _coming : NoRows;
+
+        static readonly ItemRow[] NoRows = Array.Empty<ItemRow>();
 
         /// <summary>Bản ghi món xem trước của báo giá Đục lỗ / Nâng sao gần nhất (null: chưa có hay báo giá bị từ chối).</summary>
         ItemRow? _stepRow;
@@ -792,6 +807,7 @@ namespace Games.Core.Smith
             if (_upgradeRefill != null) _upgradeRefill.Armed = true;
             Grid.Clear();
             Preview = null;
+            _coming.Clear();
             ResetKeep();
             int next = _rules.TakeResult(this, r, stack);
             _resultText = Text;

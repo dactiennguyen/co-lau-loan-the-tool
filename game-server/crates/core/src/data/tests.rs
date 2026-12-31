@@ -4,7 +4,7 @@ use crate::match3::AiWeights;
 #[test]
 fn the_bundled_data_is_valid() {
     let cat = Catalog::parse(BUILTIN).unwrap();
-    assert_eq!(cat.maps.len(), 32); // 26 bản đồ của game gốc (kể cả M26 Doanh Trại, M27 Sơn Trại) + M16 Thiên Môn, M17 Mẫu Sơn, M30 Tuyết Lĩnh, M31 Hỏa Diệm Sơn, M33 Vạn Độc Trạch vẽ mới, M32 chiến trường Tranh Bá
+    assert_eq!(cat.maps.len(), 33); // 26 bản đồ của game gốc (kể cả M26 Doanh Trại, M27 Sơn Trại) + M16 Thiên Môn, M17 Mẫu Sơn, M30 Tuyết Lĩnh, M31 Hỏa Diệm Sơn, M33 Vạn Độc Trạch, M34 Bích Hải Đảo vẽ mới, M32 chiến trường Tranh Bá
     assert_eq!(
         cat.maps[..2]
             .iter()
@@ -17,8 +17,8 @@ fn the_bundled_data_is_valid() {
     );
     assert_eq!(
         cat.quests.iter().map(|q| q.id).collect::<Vec<_>>(),
-        (1..=104).collect::<Vec<_>>(),
-        "1 là Nhiệm vụ tân thủ; 63–80 chuỗi Thiên Môn – Mẫu Sơn, 81–88 chuỗi Tuyết Lĩnh, 89–96 chuỗi Hỏa Diệm Sơn, 97–104 chuỗi Vạn Độc Trạch của project"
+        (1..=112).collect::<Vec<_>>(),
+        "1 là Nhiệm vụ tân thủ; 63–80 chuỗi Thiên Môn – Mẫu Sơn, 81–88 chuỗi Tuyết Lĩnh, 89–96 chuỗi Hỏa Diệm Sơn, 97–104 chuỗi Vạn Độc Trạch, 105–112 chuỗi Bích Hải Đảo của project"
     );
     assert!(cat.inside(cat.start.map, cat.start.x, cat.start.y));
     assert!(cat.spawns.iter().all(|s| cat.inside(s.map, s.x, s.y)));
@@ -563,22 +563,27 @@ fn items_are_the_original_games() {
 #[test]
 fn world_map_and_portal_kinds_are_checked() {
     let mut cat = Catalog::measured();
-    // 33 dòng (M1–M25 của game gốc, M26–M29 và M32 Chiến Trường Tranh Bá đóng giữ chỗ, M30 Tuyết Lĩnh, M31 Hỏa Diệm Sơn có ô
-    // từ 10/12, M33 Vạn Độc Trạch từ 30/12), 13 biển mở Bản đồ thế giới (+ biển của M16 Thiên Môn, M17 Mẫu Sơn, M30, M31, M33 vẽ
-    // mới); 2 cổng ra bị chặn của Luyện Ngục 5, 6 bản làm lại mở về M15 (docs/app/map-travel.md).
-    assert_eq!(cat.world_map.rows(), 33);
+    // 34 dòng (M1–M25 của game gốc, M26–M29 và M32 Chiến Trường Tranh Bá đóng giữ chỗ, M30 Tuyết Lĩnh, M31 Hỏa Diệm Sơn có ô
+    // từ 10/12, M33 Vạn Độc Trạch, M34 Bích Hải Đảo từ 30/12), 13 biển mở Bản đồ thế giới (+ biển của M16 Thiên Môn, M17 Mẫu
+    // Sơn, M30, M31, M33, M34 vẽ mới); 2 cổng ra bị chặn của Luyện Ngục 5, 6 bản làm lại mở về M15 (docs/app/map-travel.md).
+    assert_eq!(cat.world_map.rows(), 34);
     assert_eq!(
         [26, 27, 28, 29, 32].map(|m| cat.world_map.region(m).map(|r| r.closed)),
         [Some(true); 5]
     );
     assert_eq!(
-        [30, 31, 33].map(|m| cat.world_map.region(m).map(|r| (r.level, r.closed))),
-        [Some((190, false)), Some((210, false)), Some((230, false))]
+        [30, 31, 33, 34].map(|m| cat.world_map.region(m).map(|r| (r.level, r.closed))),
+        [
+            Some((190, false)),
+            Some((210, false)),
+            Some((230, false)),
+            Some((250, false))
+        ]
     );
     let kinds = |k: PortalKind| cat.portals.iter().filter(|p| p.kind == k).count();
     assert_eq!(
         (kinds(PortalKind::WorldMap), kinds(PortalKind::Closed)),
-        (18, 0)
+        (19, 0)
     );
     assert_eq!(
         cat.world_map
@@ -599,8 +604,9 @@ fn world_map_and_portal_kinds_are_checked() {
             (14, 42),
             (16, 67), // M16 Thiên Môn, M17 Mẫu Sơn: mốc của chuỗi 63–80 (project đặt)
             (17, 74),
-            (30, 81), // M30 Tuyết Lĩnh: mốc của chuỗi 81–88 (project đặt)
-            (33, 97)  // M33 Vạn Độc Trạch: mốc của chuỗi 97–104 (project đặt)
+            (30, 81),  // M30 Tuyết Lĩnh: mốc của chuỗi 81–88 (project đặt)
+            (33, 97),  // M33 Vạn Độc Trạch: mốc của chuỗi 97–104 (project đặt)
+            (34, 105)  // M34 Bích Hải Đảo: mốc của chuỗi 105–112 (project đặt)
         ]
     );
 

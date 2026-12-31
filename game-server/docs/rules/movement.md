@@ -53,7 +53,7 @@ Bản đồ thế giới đều kiểm như nhau, theo thứ tự này, gặp kh
 Thứ tự cấp trước nhiệm vụ: game gốc trả lời cấp khi thiếu cả hai (S3 cấp 79 ở cổng Tam Khê, MP1 cấp 98 ở cổng Nguyệt Đàm).
 Mốc nhiệm vụ của từng bản đồ là nhiệm vụ có bước "Đến …" đầu tiên tới bản đồ đó: khớp mọi lần đo, chưa chứng minh
 ([map-travel](../../../docs/app/map-travel.md#map-nào-khoá-khoá-thế-nào)); chỉ đặt cho bản đồ đã thấy lời nhiệm vụ, và M16 (67),
-M17 (74), M30 (81), M33 (97) theo cùng luật với chuỗi 63–80 của project ([quests.md](quests.md#chuỗi-thiên-môn--mẫu-sơn-6380)); cổng thật vào
+M17 (74), M30 (81), M33 (97), M34 (105) theo cùng luật với chuỗi 63–80 của project ([quests.md](quests.md#chuỗi-thiên-môn--mẫu-sơn-6380)); cổng thật vào
 M16, M17 (102503, 102616, 102517) bị khoá đúng như vậy vì khoá đi theo bản đồ đến, không theo cổng. Test
 `quest_locks_never_block_the_main_story` bắt khoá không chặn được bước nào của nhiệm vụ chính.
 
@@ -79,6 +79,8 @@ M16, M17 (102503, 102616, 102517) bị khoá đúng như vậy vì khoá đi the
   Qua Núi" như M30) và dòng 31 M32 Chiến Trường Tranh Bá `closed = true` (vào bằng sự kiện Tranh Bá). Gói WorldMap 33 dòng;
   client thêm ô dòng 32 (`HudWorldMapSpec.Regions`), điểm vẽ lên mm.png dưới Hỏa Diệm Sơn (`design/map-art/ai/worldmap_m33`).
   Server trước 30/12 (31 dòng) thì ô M33 cấp 0, không khoá, bấm Vào bị từ chối.
+- 31/12: thêm ô **M34 Bích Hải Đảo** (dòng 33, cấp 250 như cổng xoáy M33 → M34, khoá thêm theo nhiệm vụ 105). Gói WorldMap
+  34 dòng; điểm vẽ lên mm.png ở `design/map-art/ai/worldmap_m34`.
 
 ## Kiểm tra di chuyển
 

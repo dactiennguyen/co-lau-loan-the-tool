@@ -4,6 +4,7 @@ using Games.Core.Auth;
 using Games.Core.Common;
 using Games.Core.Craft;
 using Games.Core.Items;
+using Games.Core.Smith;
 using Games.UI;
 using Games.UI.Screens;
 using NUnit.Framework;
@@ -65,9 +66,6 @@ namespace Games.Tests
             _server = new Server();
             _hud.CraftServer = _server;
             _hud.OpenCraft(CraftKind.Gear, new[] { recipe });
-            foreach (int slot in new[] { 1, 2 })
-                Assert.AreEqual(CraftError.None, _hud.CraftBench.Put(slot, _bag[slot], i => _bag[i], _ => 50, 100000).Error);
-            _hud.ServerUpdated();
         }
 
         [TearDown]
@@ -120,6 +118,54 @@ namespace Games.Tests
         }
 
         [Test]
+        public void Opening_fills_the_grid_with_the_amounts_of_one_craft()
+        {
+            Assert.AreEqual(2, _hud.CraftBench.Grid.Count);
+            Assert.IsTrue(_hud.CraftBench.StartLit, "mở ra bấm Chế tạo được ngay");
+            foreach (string name in new[] { "Cell 0", "Cell 1" })
+                Assert.AreEqual("24", Find(Find(_canvas.transform, name), "Qty").GetComponent<Text>().text);
+            string text = Find(Find(Find(_canvas.transform, "Stack"), "Text"), "Body").GetComponent<Text>().text;
+            StringAssert.Contains("chế 2 lần", text.Split('\n')[^1]);
+        }
+
+        [Test]
+        public void A_stack_can_go_back_after_the_grid_was_wider_than_the_window()
+        {
+            LogAssert.ignoreFailingMessages = true; // vẽ lại cửa sổ bằng Destroy, EditMode báo lỗi
+            _bag[1] = Stack(Ore, 10);
+            _bag[3] = Stack(Ore, 12);
+            _bag[2] = Stack(Jade, 24);
+            _bag[4] = Stack(Ore, 5);
+            _hud.ServerUpdated();
+            Assert.AreEqual(4, _hud.CraftBench.Grid.Count);
+            Assert.IsNull(Find(_canvas.transform, "Cell 4"), "đủ rồi: không có ô thừa");
+
+            Press(Find(_canvas.transform, "Cell 0"));
+            Assert.IsNotNull(Popup);
+            _hud.ServerUpdated(); // gói của server tới lúc bảng của chồng đang mở
+            Press(Find(Popup, SmithSpec.TakeOut));
+            Assert.AreEqual(3, _hud.CraftBench.Grid.Count, "Bỏ ra vẫn bỏ được");
+            Assert.IsNotNull(Find(_canvas.transform, "Cell 3"), "còn ô \"+\" để đặt lại");
+        }
+
+        [TestCase(Quality.Rare, false)]
+        [TestCase(Quality.Precious, true)]
+        [TestCase(Quality.Epic, true)]
+        public void Only_a_good_quality_item_gets_the_banner(Quality quality, bool banner)
+        {
+            LogAssert.ignoreFailingMessages = true; // hộp chờ đóng bằng Destroy, EditMode báo lỗi
+            Press(Find(_canvas.transform, "Start"));
+            _server.Answer(1);
+            _bag[3] = new ItemStack { ItemId = Ring, Quantity = 1, Quality = quality, Element = 1 };
+            _hud.ServerUpdated();
+            Transform shown = Find(_canvas.transform, "SmithBanner");
+            Assert.AreEqual(banner, shown != null);
+            if (!banner) return;
+            Assert.AreEqual(CraftSpec.QualityCheer(quality), Find(shown, "Word").GetComponent<Text>().text);
+            Assert.Greater(shown.GetSiblingIndex(), Popup.GetSiblingIndex(), "nằm trên bảng món vừa chế");
+        }
+
+        [Test]
         public void A_failed_craft_shows_no_item()
         {
             LogAssert.ignoreFailingMessages = true; // hộp chờ đóng bằng Destroy, EditMode báo lỗi
@@ -128,7 +174,7 @@ namespace Games.Tests
             _bag[3] = Stack(Ring, 1);
             _hud.ServerUpdated();
             Assert.IsNull(Popup);
-            Assert.AreEqual(CraftSpec.Fail, _hud.CraftBench.Text);
+            StringAssert.StartsWith(CraftSpec.Fail + "\nNhẫn Bậc I\n", _hud.CraftBench.Text);
             Assert.IsNotNull(_canvas.GetComponentInChildren<SmithFxView>(true), "hiệu ứng thất bại ở lưới nguyên liệu");
         }
 

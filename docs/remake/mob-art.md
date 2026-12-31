@@ -67,6 +67,17 @@ bước có 1 mảnh): game không ghép bộ phận, mỗi tư thế là một 
 | Vùng tối | 5–15 % thân có V < 0,25 (trung vị 9 %) | Đồng tử, khe miệng, nếp sâu |
 | Hiệu ứng đòn | Vệt cung trong suốt dần, sao lấp lánh nhỏ, vệt tốc độ | Cùng gam với vũ khí hay thân |
 
+**Cách tô của nhân vật cũ** (soi ×9, 31/12): bóng đổi sắc chứ không chỉ tối đi (vàng → cam, đỏ → đỏ thẫm, lục → lục rừng, da → cam gạch); mỗi mảng bốn
+bậc: màu chính, bóng chuyển mềm, phía sáng, 1–2 vệt sáng có hình theo chất liệu; mắt hình nêm bị mí xếch cắt ngang; một bộ phận phóng to quá cỡ.
+So bằng `colour_check.py`: phần mảng phẳng quái gốc 0,14–0,36, bộ M34 lượt tô phẳng 0,62–0,94. Chi tiết và prompt: skill
+[mob-art](../../.claude/skills/mob-art/SKILL.md).
+
+**Mảng đậm.** Khoảng một phần ba thân là mảng đậm, liền khối (chân tay phía xa, bụng dưới, sau tóc, nửa dưới đuôi), màu đậm nhưng vẫn rực, nằm sát mảng
+sáng. Cột `mảng đậm` / `rất đậm` của `colour_check.py` đo phần này theo từng họ màu, không tính nét.
+
+**Hoa văn trên thân.** Chỗ thân trống có một dấu lớn cùng màu thân nhưng đậm hoặc nhạt hơn một nấc (Heo Mọi: vòng âm dương ở lưng), lặp lại 1–2 dấu nhỏ ở
+chân, đuôi, trán. Khối prompt: `design/mob-art/prompts/hoa_van_goc.txt`, ảnh mẫu `ref_goc_hoa_van.png`.
+
 **So với map** ([map-art.md](map-art.md)): map là Flash vector phẳng, viền mảnh, không gradient. Quái láng hơn: gradient mềm, đốm
 sáng bóng, viền dày có màu. Đừng dùng prompt "flat, no gradient" của map cho quái.
 
@@ -229,6 +240,18 @@ chọn mới trong SPECS (đều tắt mặc định, con cũ dựng lại khớ
   (đoạn ngắn 12,5/1000);
 - `stripcut` lấy tâm bóng Codex = tâm dải tối dài nhất ở 8 hàng đáy (min/max điểm tối bị chùy Hắc Sơn kéo lệch).
 
+### Nét như người vẽ (`soft_ink`, `flat`; M34, 31/12)
+
+Quái cấp thấp (Gà Điên, Heo Mọi, Sơn Tặc, Sói Xám) nhìn như tay người vẽ vì: mỗi mảng mang màu nét của chính nó (thân vàng viền nâu cam, bờm
+hồng viền tím, ngà viền xám), nét chỗ dày chỗ mảnh và vuốt nhọn, nhiều nét trong bỏ lửng, mép viền chuyển mềm. Ba bước dựng cũ làm mất điều đó:
+
+- `postfix.defringe` trộn màu thân vào từng điểm mép: viền liền của Codex thành đường chấm chấm;
+- `outline_lit` tô đậm theo ngưỡng cứng sau khi thu nhỏ: mép viền thành bậc thang, màu gần đen (V ~0,25, gốc ~0,40);
+- `clean_lines` + `sharpen`: viền một độ dày, mất nét trong mảnh.
+
+`soft_ink: True` bỏ hai bước đầu, thay bằng `mob_build.colour_ink` chạy trên ảnh Codex trước khi thu nhỏ; `flat: (2, 22, 2)` thay `clean` và
+`sharpen`. Quái mới dùng cặp này. Nét của bản vẽ sai (hình, vũ khí, vệt chém) thì vẫn phải vẽ lại bằng Codex.
+
 ### 3.1 Kiểm (màu, bóng, chỗ đứng, chân, chuyển động, trong game)
 
 | Kiểm | Cách | Đạt |
@@ -310,6 +333,7 @@ Người dùng chọn 05/12: cấp nội suy theo quái gốc, ~35 con mỗi map
 | M30 Tuyết Lĩnh (mở cấp 190, 08/12) | Tuyết Hồ 192 Thủy nhanh, Băng Tước 194 Lôi nhanh, Sói Tuyết 196 Thủy, Tuyết Nhân 199 Lôi trâu, Băng Tinh 201 Thủy, Gấu Băng 204 Hỏa trâu: 4 con mỗi loại (ít đất phẳng); Hàn Binh Băng Giáp 207 Thủy to: 3 con trên đỉnh trước Băng Môn | 27 |
 | M31 Hỏa Diệm Sơn (mở cấp 210, 08/12) | Hỏa Hồ 212 Hỏa nhanh, Nham Thạch Quái 214 Lôi trâu, Hỏa Nha 216 Hỏa nhanh, Xích Diệm Xà 219 Hỏa, Hắc Diệm Binh 221 Lôi, Dung Nham Tê 224 Hỏa trâu: 2 con mỗi loại, mỗi loại một mặt đất 12–17 cột; Hỏa Môn Vệ 227 Hỏa to: 3 con trên đỉnh trước Hỏa Môn | 15 |
 | M33 Vạn Độc Trạch (mở cấp 230, 30/12) | Độc Thiềm 232 Thủy, Xích Hoàn Xà 234 Hỏa, Ngạc Đầm Lầy 236 Thủy trâu, Nấm Độc Yêu 239 Lôi, Độc Phong 241 Lôi nhanh, Cổ Độc Sư 244 Hỏa: 2 con mỗi loại; Nê Thủy Quái 247 Thủy to: 3 con trên đỉnh trước Độc Môn; boss Vạn Độc Xà Vương 248 Lôi (quái 346, ô sinh 820) | 16 |
+| M34 Bích Hải Đảo (mở cấp 250, 30/12) | Hải Âu Tặc 252 Lôi nhanh, Rái Cá Xiên Cá 254 Thủy, Bạch Tuộc Mực 256 Thủy trâu, Sứa Điện 259 Lôi nhanh, Cá Nóc Gai 261 Hỏa, Sa Ngư Đao Khách 264 Hỏa trâu: 2 con mỗi loại; Dạ Xoa Long Cung 267 Lôi to: 3 con trên đỉnh trước cổng Long Cung; boss Ngư Long Vương 268 Thủy (quái 356, ô sinh 840) | 16 |
 | M22 Luyện Ngục 5 Huyết Ngục (12/12) | Huyết Liên Yêu 160 Hỏa, Quỷ Mặt Tuồng 170 Lôi: 5 con mỗi loại; tướng Huyết Xích Ma Tướng 180 Hỏa: 6 con ở đáy | 16 |
 | M23 Luyện Ngục 6 U Minh (12/12) | Ma Trơi 190 Thủy, Cốt Binh U Minh 200 Lôi: 5 con mỗi loại; tướng U Minh Phán Quan 210 Thủy: 6 con ở đáy | 16 |
 
@@ -335,13 +359,39 @@ con là do kiểu tô, không phải lỗi. Hai con ném có thêm động tác 
 `ne_thuy_quai` cục bùn + bắn bùn); khuôn nấm 100130 có động tác 5 nhịp `[-1]` nên không cần. Sửa tay sau Codex, chạy lại được:
 `nam_doc_yeu/fix_trail.py` (bóng thừa dưới vệt chém), `co_doc_su/walk_bottle.py` (bình thuốc bản đi bộ về đúng màu, chạy
 trước build), `xa_vuong/fix_tail.py` (viền đỏ cam ở đuôi, đốm tím hồng ở mũi chĩa), `ngac_dam/fx_shadow.py` (bóng xám của
-hiệu ứng thành elip đặc), `ne_thuy_quai/fix_walk_shadow.py` (vẽ lại bóng đặc cho 8 bước đi) và `ne_thuy_quai/fix_pink.py`
+hiệu ứng thành elip đặc, chạy trước `roam_fx.py apply`), `ngac_dam/fix_pink.py` (điểm hồng mờ quanh quả nước độc, sau
+`apply`), `ne_thuy_quai/fix_walk_shadow.py` (vẽ lại bóng đặc cho 8 bước đi) và `ne_thuy_quai/fix_pink.py`
 (mép hồng của tia bùn, chạy sau `roam_fx.py apply`), `truc_diep_thanh/fix_bits.py` (mẩu đuôi rời ở bước đi cuối). Ô vung đòn
 của Độc Phong lấy từ lượt Codex 2 (`run_battle2`), các ô khác từ lượt 1: `codex_battle.png` là ảnh đã ghép.
 Tuỳ chọn mới của `mob_job.py`: `grid_tone` (bỏ đo tông theo lưới, dùng số cho sẵn: thân xám than của Xà Vương bị S × 1,33
 đẩy sang chàm tím); `shadow_floor` (với `own_shadow='fit'`: màu bóng Codex phải tối hơn 40, ô khuôn không có bóng thì elip phải
 nằm ở đáy hình; thiếu nó `fit_shadow` lấy mặt dưới thân than làm bóng và `lift_shadow` khoét thủng tay, đuôi Xà Vương). `wire.py` có `HIT_BANDS` (chính xác / né theo mốc 10 cấp của production: 231–240 là 3113 / 1318, 241–250
-là 3248 / 1375); thiếu hai dòng này quái lấy mặc định 250 / −250.
+là 3248 / 1375); thiếu hai dòng này quái lấy mặc định 250 / −250. Chép khối quái sang `tests/measured-world.toml`
+(test chuỗi nhiệm vụ đọc bản đó) thì né × 10/7 như mọi quái cũ trong bản đo (1204 → 1720).
+
+M34 Bích Hải Đảo (30/12, `ai/m34.py`): tấm 102520–102580, boss Ngư Long Vương 102590 (trận 102590, đi 102598; chép tay
+như Xà Vương). Khuôn: hải âu 100190, rái cá 100380, bạch tuộc 100470 (8 động tác, có ném), sứa 100230, cá nóc 100110, cá mập
+búa 100290 (`scale=0.8`: khuôn gấu to hơn con canh), Dạ Xoa 100480, boss `191050`. Không con nào mang ốc, sò, sao biển, san hô
+(chủ game chê trên map). Chủ game duyệt dáng đứng rồi bảo nhận xét màu và tô "như vẽ tay": nhận xét ở `ai/m34_review_mau.md`,
+tô lại cả dáng đứng bằng `prompts/stand_tay.txt` (cách tô tay của skill icon-art: nét mực, hai tông phẳng, vàng đất, bảng màu
+từng con ở `TAY`), rồi một lượt sửa có đích `prompts/stand_fix.txt` (`FIX`: viền đôi Sa Ngư, vệt bóng Sứa/Bạch Tuộc/Rái Cá,
+sét giống nhau, cán giáo Dạ Xoa đâm trước váy, găng trắng của Long Vương thành tay rồng). Lưới trận / đi có câu `_HAND` để
+mọi ô tô cùng kiểu. Tuỳ chọn mới: `white` (`mob_build.cap_white`: trắng tinh S < 0,08 nén về V cho trước, ngực Hải Âu, râu
+Long Vương); `hue` dùng để kéo vàng chanh V 0,96–0,98 về vàng đất, đổi tay ném xanh ngọc của Bạch Tuộc (Codex lấy câu
+"poison TEAL-GREEN" của `_NOVIOLET`) thành mực xanh than, vệt chém tím nhạt của Long Vương thành xanh nước; `ink_hue` cho Sa
+Ngư (viền tô tay V 0,13). Số "màu" dưới 800 là do tô hai tông phẳng. Bạch Tuộc có động tác 5–7 bằng `ai/roam_fx.py`
+(`bach_tuoc`: cục mực bay + mực bắn; chạy `apply` sau mỗi lần `build`). Cá Nóc: một đầu gai ám hồng ở khung bị đánh, kéo về kem bằng `hue`. Khăn Rái Cá hồng ở ô đứng, cam ở ô đánh, san hô ở lưới đi: tô
+lại cả hai lưới Codex về đỏ gạch #C2473A. `shadow_fill` (`mob_build.close_shadow`): lấp đốm nền 1–2 điểm lọt ở mép bóng (Cá Nóc). `wire.py`: `ZONES[34]`, `GUARD` Dạ Xoa, `AVOID[34]` (NPC 195–199), `HIT_BANDS` 251–260
+3383 / 1432, 261–270 3518 / 1489, khối quái 349–355, ô sinh 821–835. Chạy `--write` chỉ cho M34 (thu `WIRE`, `BLOCKS` về
+M34 rồi gọi `main`) để không đụng ảnh và khối của map khác.
+
+**Bản đang dùng của M34 là lượt tô lại 31/12** (đoạn trên là các lượt trước; `white`, `hue`, `soft_s` nay bị gỡ ở cuối `ai/m34.py`): chủ game
+thấy hai tông phẳng "ko cách điệu như game cũ", chọn lối tô có mảng đậm và hoa văn trên thân (`prompts/to_mau_goc.txt`, `hoa_van_goc.txt`,
+`luoi_goc.txt`). `raw_tone`: bản dựng giữ nguyên màu Codex; mọi lưới được kéo về cùng màu dáng đứng bằng `match_stand.py`. `shadow_out`:
+`shadow_key.py` đo và xoá bóng Codex vẽ trước khi cắt, ghi số đo elip cho `cut`; lưỡi đao đè lên bóng (Ngư Long Vương, Sa Ngư chém) hay ô là dải nhiều hình
+(Sứa Điện) thì ghi khoảng ngang ở `ai/<khoá>/shadow_span.json`. `walk_scale`: một hệ số cho cả lưới đi (Bạch Tuộc 0,95, Ngư Long 0,97), vì co từng
+ô theo cao dáng làm đầu to nhỏ theo bước. Con to (Sa Ngư, Ngư Long) và lưới có dải nhiều hình (Sứa Điện trận): hình trong lưới nhỏ hơn cỡ trong
+game nên nét bệt; tách lưới thành tấm 2×2 (ô 1 = dáng đứng, 3 dáng), Codex vẽ to rồi ghép về lưới gấp đôi.
 
 **`wire.py --write` còn làm mất dữ liệu** (30/12): nó ghi lại ảnh của mọi quái 102000–102430 từ thư mục `out/` cũ trong
 `design/` và viết lại khối `world.toml` của map khác, bỏ các dòng `accuracy`/`evasion` thêm tay; `npm run export:entities`

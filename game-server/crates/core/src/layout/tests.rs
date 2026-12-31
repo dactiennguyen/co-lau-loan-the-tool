@@ -101,9 +101,9 @@ fn npcs_of_the_new_maps_stand_on_ground() {
     let npcs: Vec<_> = cat
         .npcs
         .iter()
-        .filter(|n| matches!(n.map, 16 | 17 | 30 | 31 | 33))
+        .filter(|n| matches!(n.map, 16 | 17 | 30 | 31 | 33 | 34))
         .collect();
-    assert_eq!(npcs.len(), 23);
+    assert_eq!(npcs.len(), 28);
     for n in npcs {
         let l = all.get(n.map).unwrap();
         let (fx, fy) = (n.x + 16, n.y + 32);
@@ -133,7 +133,7 @@ fn new_portals_stand_on_ground() {
     let cat = crate::data::Catalog::builtin();
     let all = Layouts::builtin();
     for id in [
-        102503, 101016, 102616, 102517, 102830, 102731, 102931, 102833,
+        102503, 101016, 102616, 102517, 102830, 102731, 102931, 102833, 103033, 102934,
     ] {
         let p = cat.portal(id).unwrap();
         let l = all.get(p.map).unwrap();
@@ -288,6 +288,62 @@ fn m33_mobs_walk_their_own_ground_and_leave_the_npc_spots_free() {
         for c in col - 2..=col + 2 {
             assert_eq!(
                 m33.mob_lane(c * 32, foot),
+                (c * 32, c * 32),
+                "NPC {} {}: cột {c} (mặt y {foot}) có làn quái",
+                n.id,
+                n.name
+            );
+        }
+    }
+}
+
+/// Quái M34 Bích Hải Đảo (design/mob-art/wire.py `ZONES`, `GUARD`, `AVOID`): mỗi loại đi trên mặt đất riêng (Cá Nóc Gai, Sa
+/// Ngư Đao Khách mỗi làn một mặt), Dạ Xoa Long Cung và boss Ngư Long Vương trên đỉnh trước cổng Long Cung; NPC 195–199 và 2
+/// cột mỗi bên không có làn quái.
+#[test]
+fn m34_mobs_walk_their_own_ground_and_leave_the_npc_spots_free() {
+    let cat = crate::data::Catalog::builtin();
+    let all = Layouts::builtin();
+    let m34 = all.get(34).unwrap();
+    // (quái, hàng mặt đất, cột đầu, cột cuối); một quái có thể có nhiều mặt
+    let zones: [(u32, u16, u16, u16); 10] = [
+        (349, 22, 19, 35),
+        (350, 21, 60, 70),
+        (351, 25, 80, 95),
+        (352, 24, 120, 131),
+        (353, 12, 79, 86),
+        (353, 16, 83, 88),
+        (354, 13, 111, 116),
+        (354, 19, 127, 135),
+        (355, 5, 60, 87),
+        (356, 5, 69, 75),
+    ];
+    let spawns: Vec<_> = cat.spawns.iter().filter(|s| s.map == 34).collect();
+    assert_eq!(
+        spawns.len(),
+        6 * 2 + 3 + 1,
+        "6 loại × 2 làn, 3 Dạ Xoa Long Cung, 1 boss"
+    );
+    for s in spawns {
+        let (left, right) = m34.mob_lane(s.x, s.y);
+        assert!(
+            zones.iter().any(|&(mob, ground, c0, c1)| mob == s.mob
+                && s.y == ground * 32
+                && c0 * 32 <= left
+                && right <= (c1 + 1) * 32),
+            "spawn {} (quái {}): chân y {}, làn {left}–{right} ngoài mặt đất của nó",
+            s.id,
+            s.mob,
+            s.y
+        );
+    }
+    let npcs: Vec<_> = cat.npcs.iter().filter(|n| n.map == 34).collect();
+    assert_eq!(npcs.len(), 5, "NPC 195–199");
+    for n in npcs {
+        let (col, foot) = ((n.x + 16) / 32, n.y + 32);
+        for c in col - 2..=col + 2 {
+            assert_eq!(
+                m34.mob_lane(c * 32, foot),
                 (c * 32, c * 32),
                 "NPC {} {}: cột {c} (mặt y {foot}) có làn quái",
                 n.id,

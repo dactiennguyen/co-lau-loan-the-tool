@@ -30,6 +30,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import mob_build as B  # noqa: E402
 import mob_sheets as M  # noqa: E402
+import shadow_key  # noqa: E402
 
 WALK_KEYS = 8
 
@@ -381,7 +382,10 @@ def cmd_stripcut(s, codex_png):
 def cut_kw(s):
     """Tuỳ chọn cắt riêng của con (xem mob_build.cut): key_edges, shadow_runs, dark_body, no_green, ink_edges, full_key,
     shadow_near, ell_grow, keep_ink, sink."""
-    return {k: s[k] for k in ('key_edges', 'shadow_runs', 'dark_body', 'no_green', 'ink_edges', 'full_key', 'shadow_near', 'ell_grow', 'keep_ink', 'sink', 'own_shadow', 'ink_hue', 'crumbs', 'shadow_h', 'matte', 'hue', 'bleed', 'shadow_band', 'navy', 'shadow_floor') if k in s}
+    kw = {k: s[k] for k in ('key_edges', 'shadow_runs', 'dark_body', 'no_green', 'ink_edges', 'full_key', 'shadow_near', 'ell_grow', 'keep_ink', 'sink', 'own_shadow', 'ink_hue', 'crumbs', 'shadow_h', 'matte', 'hue', 'bleed', 'shadow_band', 'navy', 'shadow_floor', 'white', 'soft_ink', 'shadow_out') if k in s}
+    if s.get('raw_tone'):                             # màu đã duyệt: không ngả xanh lá sang rêu (da Dạ Xoa bị xỉn)
+        kw['greens'] = False
+    return kw
 
 
 def clean_of(s, which):
@@ -408,11 +412,11 @@ def cmd_standcut(s):
     im, fx = M.load(s['base'])
     lay = json.load(open(s['dir'] / 'stand_lay.json'))
     pad = lay.get('pad', B.PAD)
-    args = (s['dir'] / 'stand_out.png', lay, [box(pose_pad(im, fx, 0, 0, pad), pad)])
+    args = (key_shadow(s, 'stand', s['dir'] / 'stand_out.png', lay), lay, [box(pose_pad(im, fx, 0, 0, pad), pad)])
     kw = cut_kw(s)
     st = B.cut(*args, **kw)[0]
     m0 = B.measure_img(st.crop(st.getbbox()))
-    tone = B.adjust_for(m0)
+    tone = B.adjust_for(m0) if not s.get('raw_tone') else (1.0, 1.0)
     if s.get('fill_v') and m0['fill_v'] < 0.56:
         # con mặc giáp đen (Phó Tướng Hắc Sơn: NPC thân V 0,22): kéo V thân về 0,58 làm giáp đen thành xám nhạt; quái gốc tối
         # có thân V 0,25 (báo đen 100600), 0,42 (100780), 0,45 (ma cà rồng 100750) -> đích riêng
@@ -475,6 +479,9 @@ def tone_to_stand(s, png, lay, base0, walk_bases=None):
     """Đường cong màu cho một lưới: đo ô 0 (dáng đứng Codex vẽ lại) chưa chỉnh, kéo về số đo của stand.png đã duyệt. Mỗi
     lượt Codex sáng tối khác nhau một chút; so với cùng một dáng đứng thì tấm trận và tấm đi bộ cùng màu."""
     import math
+    if s.get('raw_tone'):
+        # màu Codex tô đã duyệt (quái M34, 31/12): giữ y nguyên. Kéo về số đo dáng đứng thì khung đi Cá Nóc đỏ hơn khung đánh
+        return (1.0, 1.0)
     if s.get('grid_tone'):
         # đường cong đặt tay: thân tối ít màu + bụng vàng làm số đo S lệch (Vạn Độc Xà Vương: S ×1,33 biến xám than thành chàm tím)
         return tuple(s['grid_tone'])
@@ -517,10 +524,19 @@ def codex_img(s, which, lay):
             B.fix_aspect(p, s['dir'] / f'{which}_in.png', lay, paint=ns).save(s['dir'] / f'codex_{which}_ns_nan.png')
         p = s['dir'] / f'codex_{which}_nan.png'
         fixed.save(p)
-    fit = s.get(f'{which}_fit')
+    fit = s.get(f'{which}_fit') or s.get(f'{which}_scale')
     if fit:
         p = fit_cells(s, which, lay, p, fit)
-    return p
+    return key_shadow(s, which, p, lay)
+
+
+def key_shadow(s, which, p, lay):
+    """`shadow_out` trong SPECS: xoá bóng Codex vẽ, ghi số đo elip cạnh ảnh ra cho `cut` (shadow_key.py)."""
+    if not s.get('shadow_out'):
+        return p
+    q = s['dir'] / f'codex_{which}_key.png'
+    shadow_key.shadow_key(p, q, lay, which)
+    return q
 
 
 def _cell_height(im, cell, f):
@@ -536,7 +552,8 @@ def _cell_height(im, cell, f):
 def fit_cells(s, which, lay, p, target):
     """`<which>_fit` = tỉ lệ cao đích của hình mới so với khuôn trong ô. Codex vẽ lưới đi bộ to hơn khuôn 5–13 % và mỗi ô
     một khác (Vệ Xích Hóa Ma: 1,05–1,13, lưới trận 1,00–1,05): từ ô 2 trở đi thu/phóng từng ô quanh điểm giữa đáy hình cho cao
-    = target × cao khuôn (ô đó ở <which>_in.png), để đi bộ không to hơn đứng trận và không phập phồng."""
+    = target × cao khuôn (ô đó ở <which>_in.png), để đi bộ không to hơn đứng trận và không phập phồng.
+    `<which>_scale`: một hệ số chung cho mọi ô, khi Codex vẽ đều cỡ sẵn (co từng ô theo cao dáng thì đầu to nhỏ theo bước)."""
     out = Image.open(p).convert('RGB')
     src = Image.open(s['dir'] / f'{which}_in.png').convert('RGB')
     fo, fi = out.width / lay['size'][0], src.width / lay['size'][0]
@@ -546,7 +563,7 @@ def fit_cells(s, which, lay, p, target):
         if not ho or not hi:
             ks.append(None)
             continue
-        k = target * hi / ho
+        k = s.get(f'{which}_scale') or target * hi / ho
         ks.append(round(k, 3))
         x, y, w, h = [round(v * fo) for v in c['cell']]
         part = out.crop((x, y, x + w, y + h))
@@ -773,8 +790,9 @@ def cmd_build(s, n, out):
     # own_shadow: bóng là điểm màu SHADOW trong khung (không phải lớp riêng); fit_sheet / lift_darks / làm nét đổi màu nó thành
     # mận nhạt (Hỏa Lang Vương 18/12). Ghi chỗ bóng trước, tô lại SHADOW sau các bước màu.
     shadow_px = [_shadow_points(f[0], fit=s['own_shadow'] == 'fit') for f in frames + wt] if s.get('own_shadow') else None
-    B.fit_sheet([f[0] for f in frames], 'trận', **fkw)        # lệch nhẹ khoảng quái gốc -> một hệ số cho cả tấm
-    B.fit_sheet([t[0] for t in wt], 'đi', **fkw)
+    if not s.get('raw_tone'):
+        B.fit_sheet([f[0] for f in frames], 'trận', **fkw)    # lệch nhẹ khoảng quái gốc -> một hệ số cho cả tấm
+        B.fit_sheet([t[0] for t in wt], 'đi', **fkw)
     if s.get('sat_coloured'):
         for f in [f[0] for f in frames] + [t[0] for t in wt]:
             boost_coloured(f, *s['sat_coloured'])
@@ -823,6 +841,11 @@ def cmd_build(s, n, out):
                             q = kp[xx, yy]
                             if q[3] and sum(abs(q[i] - shade[i]) for i in range(3)) <= 12:
                                 fp[xx, yy] = q
+    if s.get('flat'):
+        # nét vẽ tay (M34): chỉ làm phẳng vết loang trong mảng màu, KHÔNG clean_lines (`reink` tô lại viền một độ dày, `surface_blur`
+        # mạnh ăn mất nét trong mảnh và làm mép bóng thành bậc thang -> nét nhìn như máy vẽ)
+        for f in [f[0] for f in frames] + [t[0] for t in wt]:
+            B.surface_blur(f, *s['flat'])
     if s.get('clean'):
         # dọn nét giữ nguyên hình (mob_build.clean_lines, người dùng 06/12: Hàn Quang tóc / kiếm răng cưa, Hắc Sơn sạn, cờ Lính
         # không viền). SAU bước làm nét: làm nét sau khi dọn kéo sạn lên lại (Hắc Sơn 2 lượt (1, 60, 4): đoạn ngắn 12,5/1000,
@@ -834,10 +857,12 @@ def cmd_build(s, n, out):
     gone = [B.despeck(f[0]) for f in frames + wt]
     if any(gone):
         print('xóa chấm tối lẻ:', gone)
+    if s.get('shadow_fill'):
+        print('lấp lỗ bóng:', [B.close_shadow(f[0]) for f in frames + wt])
     worst = max(B.measure_img(f[0])['dark'] for f in frames + wt)
     k = 0.0
     ks = s.get('keep_shadow', False)                    # lift_darks không nâng bóng (màu SHADOW)
-    while worst > 0.17 and k < 0.8:
+    while worst > 0.17 and k < 0.8 and not s.get('raw_tone'):
         k += 0.2
         worst = max(B.measure_img(B.lift_darks(f[0].copy(), k, keep_shadow=ks))['dark'] for f in frames + wt)
     if k:

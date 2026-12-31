@@ -134,7 +134,7 @@ server**, chỉ cần **Game publish**. `MapEntityArt.asset` thuộc nhóm Addre
 | 185 Thợ Rèn Mạc Thiết | 110540 | 110060 (h 170) | 110050, 110230, 110300 | thợ rèn già lùn, đầu hói khăn lam, ria trắng, tạp dề da nâu, búa rèn vác vai, kìm |
 | 186 Đạo Sĩ Xích Tùng | 110550 | 110120 (h 180) | 110160, 110290, 110010 | đạo sĩ trung niên, búi tóc mão sen vàng, râu dê đen, áo trắng viền đỏ son, phất trần, bùa vàng, hồ lô |
 | 187 Võ Sư Liệt Hỏa | 110560 | 110340 | 110060, 110290, 110120 | võ sư trẻ cơ bắp, búi tóc khăn cam bay, áo võ đen cổ cam, côn đỏ đai vàng |
-| 188 Hỏa Vệ Thống Lĩnh | 110570 | 110330 | 110370, 110300, 110050 | lính trưởng, mũ sắt đen chóp lửa vàng, giáp hắc diện thạch đen tím, váy cam, rìu chiến |
+| 188 Hỏa Vệ Binh | 110570 | 110330 | 110370, 110300, 110050 | lính trại luyện võ, mũ sắt đen chóp lửa vàng, giáp hắc diện thạch đen tím, váy cam, rìu chiến |
 
 Mỗi NPC một bản Codex (stand1, portrait1), đều dùng được ngay. Gắn bằng `wire.py m31 --write` (`wire.py` thêm nhóm `m31`:
 NPC chưa có dòng `REMAKE_NPCS` thì thêm dòng, tên và lời lấy ở `world.toml`); `MapEntityArt.asset` thêm 10 tấm. Chỗ đứng:
@@ -143,6 +143,22 @@ NPC chưa có dòng `REMAKE_NPCS` thì thêm dòng, tên và lời lấy ở `wo
 đứng 0/1 và chân dung). Chưa chạy bản sao Unity (`mirror_npc.py` chỉ biết M16/M17).
 Số đo (`m30.py npc_art report`): viền V 0,19–0,23, sạn đứng 2,9–6,9 (gốc ≤ 7,7); đoạn ngắn đứng 2,6–6,9, riêng Xích Tùng
 **8,4** (trên max gốc 7,6: chữ trên bùa vàng và hoa văn viền áo), chân dung 1,5–4,4.
+
+### M34 Bích Hải Đảo (đã gắn)
+
+5 NPC 195–199 (`npcs_m34.py`, chạy qua `m30.py`; gắn bằng `wire.py m34 --write`). Chủ game muốn kiểu **vẽ tay**: sau bản Codex
+đầu, cả dáng đứng và chân dung qua một lượt tô lại (nét mực nâu đen đậm nhạt, mỗi phần hai tông phẳng, vàng đất, không bóng,
+không gradient; câu `pnote` trong `npcs_m34.py`). Không vẽ ốc, sao biển, san hô (chủ game chọn cho cả map).
+
+| NPC | Tấm | Khuôn (cỡ) | Mẫu nét | Nhân vật |
+|---|---|---|---|---|
+| 195 Lão Ngư Ông Hải | 110710 | 110020 (h 175) | 110320, 110380, 110120 | ông lão trưởng làng chài, nón lá, áo bà ba lam, cần câu, giỏ đeo vai |
+| 196 Chị Lái Đò Sương | 110720 | 110040 | 110070, 110310, 110160 | cô lái đò trẻ, bím tóc dây đỏ, áo bà ba xanh ngọc, khăn đỏ, mái chèo |
+| 197 Bà Từ Lăng Ông | 110730 | 110030 (h 165) | 110020, 110400, 110130 | bà cụ giữ Lăng Ông, hiền, biết chuyện biển xưa |
+| 198 Nữ Hiệp Sóng Bạc | 110740 | 110310 | 110300, 110350, 110070 | nữ kiếm khách trẻ, tỷ thí ở trại bờ biển (×3 lượt) |
+| 199 Hải Khấu Râu Đỏ | 110750 | 110330 | 110090, 110370, 110060 | thủ lĩnh hải khấu vạm vỡ, râu đỏ, canh trại tỷ thí |
+
+Giỏ của Lão Ngư: Codex tô lỗ đan màu đỏ rượu, đã đổi sang nâu sẫm (bản gốc giữ ở `stand_hi_fix_raw.png`, `portrait_hi_raw.png`).
 
 ### Làng Thanh Khê M1 vẽ lại (24/12, đã gắn)
 

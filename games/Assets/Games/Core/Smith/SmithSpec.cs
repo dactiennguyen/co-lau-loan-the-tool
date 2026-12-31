@@ -90,6 +90,9 @@ namespace Games.Core.Smith
         /// </summary>
         public const int UpgradeSlots = 18, FuseSlots = 24;
 
+        /// <summary>Chuyển hoá chỉ dùng một vật phẩm mỗi lần (project đặt; game gốc vẽ cả lưới 18 ô).</summary>
+        public const int TransmuteSlots = 1;
+
         /// <summary>Nút dưới phải: <c>sqjf.b5</c> "Bắt đầu", <c>sqad.b3</c> "Kết hợp".</summary>
         public static string StartUpgrade => L.T("common.button.start");
         public static string StartFuse => L.T("smith.button.fuse");
@@ -152,6 +155,7 @@ namespace Games.Core.Smith
                 SmithMode.GearWash => "smith.picker.grid_gear_wash",
                 SmithMode.Socket => "smith.picker.grid_socket",
                 SmithMode.StarUp => "smith.picker.grid_star_up",
+                SmithMode.Split => "smith.picker.grid_split",
                 SmithMode.CharmMerge => "smith.picker.grid_charm",
                 _ => "smith.picker.label_item",
             });
@@ -217,8 +221,8 @@ namespace Games.Core.Smith
         public static string GemFuseOk => L.T("smith.result.gem_fuse_ok");
         public static string GemFuseFail => L.T("smith.result.gem_fuse_fail");
 
-        /// <summary>Ô lưới của Đục lỗ, Nâng sao (2 hàng 6 ô dưới hàng lỗ / sao).</summary>
-        public const int GearStepSlots = 12;
+        /// <summary>Đục lỗ, Nâng sao: đặt nhiều nhất <see cref="GearStepSlots"/>; chỉ vẽ một hàng <see cref="GearStepRow"/> ô tới khi đặt đầy hàng đó.</summary>
+        public const int GearStepSlots = 12, GearStepRow = 6;
 
         /// <summary>Chữ riêng của các cửa sổ bảo thạch: nhãn, nút, hộp hỏi Gỡ.</summary>
         public static class Gem
@@ -228,6 +232,11 @@ namespace Games.Core.Smith
             /// <summary>Chỗ hàng lỗ / sao khi chưa đặt trang bị.</summary>
             public static string PickGearHoles => L.T("smith.gem.pick_gear_holes");
             public static string PickGearStars => L.T("smith.gem.pick_gear_stars");
+            /// <summary>Dòng dưới hàng lỗ / sao: đang có bao nhiêu, lần này lên bao nhiêu (sao: % chỉ số món).</summary>
+            public static string HolesNext(int now, int next) => L.F("smith.gem.holes_next", ("now", now), ("next", next));
+            public static string HolesFull(int max) => L.F("smith.gem.holes_full", ("max", max));
+            public static string StarsNext(long now, long next) => L.F("smith.gem.stars_next", ("now", now), ("next", next));
+            public static string StarsFull(int max, long pct) => L.F("smith.gem.stars_full", ("max", max), ("pct", pct));
             public static string Level(int level) => L.F("smith.gem.level", ("level", level));
             public static string Inlay => L.T("smith.gem.inlay");
             public static string Remove => L.T("smith.gem.remove");
@@ -282,6 +291,8 @@ namespace Games.Core.Smith
             public static string SplitPrompt => L.T("smith.window.split_prompt");
             /// <summary>Tách đá không có lưới: chỗ lưới ghi món sẽ ra sao sau khi tách.</summary>
             public static string SplitNote => L.T("smith.window.split_note");
+            /// <summary>Chuyển hoá: lời dưới ô vật phẩm.</summary>
+            public static string TransmuteNote => L.T("smith.window.transmute_note");
             public static string FusePrompt => L.T("smith.window.fuse_prompt");
 
             /// <summary>Ghép bùa (project đặt; game gốc không có). Lời chỉ hiện tạm lúc chờ server.</summary>

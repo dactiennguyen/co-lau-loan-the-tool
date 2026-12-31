@@ -1,0 +1,17 @@
+Use the image generation tool in EDIT mode on in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+in.png is the APPROVED sprite of the monster "{name}" on a flat magenta #FF00FF background. The drawing stays EXACTLY as it is: same silhouette, pose, size, position, face, eyes, every line, every part and the dark ellipse shadow. Do not exaggerate, do not add or remove anything. Change ONLY the colouring inside the lines.
+
+ref.png and ref_near.png show monsters of the original game by a human artist. Learn from them how the DARK AREAS are painted; do not copy their characters.
+
+WHAT IS WRONG NOW: every part is one flat middle tone with a small slightly darker patch, so in black and white the whole figure is one even grey.
+
+PAINT IT LIKE THE ORIGINAL ARTIST:
+1. BIG DARK MASSES. About one third of the figure is clearly dark, and about one tenth very dark. Dark masses are large connected shapes, not a thin rim: {dark}.
+2. A DARK AREA IS A DEEP PURE COLOUR, never grey, never black, never the base colour with a little black. {palette}
+3. LIGHT MASS AGAINST DARK MASS. The light part ({light}) stays bright and calm, directly next to a dark mass, so the figure reads at once in black and white: light, middle, dark.
+4. THE EDGE OF THE SHADOW: on round bodies the base slides softly into the shadow; on hair, cloth folds and where one part covers another the dark shape has a clean edge with a pointed end. The very darkest colour sits deep in the shadow and in the gaps, and melts into the outline there.
+5. A few folds and muscles get a dark wedge that tapers to a point. Big areas stay simple.
+6. ONE or two highlight shapes on the whole figure, on the biggest light part, in a lighter tone of the same colour.
+
+NOT ALLOWED: gloss on every part, metal shine, many small strokes, hair strands, feather texture, glow, bloom, grain, grey or muddy shadows, a changed face or changed eyes. Flat magenta #FF00FF everywhere outside the monster, also in the gaps. No text.

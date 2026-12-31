@@ -108,13 +108,14 @@ namespace Games.Core.Smith
         }
 
         /// <summary>
-        /// <c>sqjf</c>: Nâng cấp [thường] / [cẩn thận], Chuyển hoá, Tách đá. Ô trái là trang bị, lưới 18 ô (Tách đá 0) cho đá và một
-        /// bùa (Chuyển hoá: một vật phẩm Chuyển hoá), Chuyển hoá có thêm đích +0 ở ô phải.
+        /// <c>sqjf</c>: Nâng cấp [thường] / [cẩn thận], Chuyển hoá, Tách đá. Ô trái là trang bị, lưới 18 ô cho đá và một
+        /// bùa (Tách đá không có lưới, Chuyển hoá 1 ô cho vật phẩm Chuyển hoá), Chuyển hoá có thêm đích +0 ở ô phải.
         /// </summary>
         sealed class UpgradeRules : WindowRules
         {
             public UpgradeRules(SmithMode mode, SmithJob job, string title, string prompt)
-                : base(mode, job, title, prompt, mode == SmithMode.Split ? 0 : SmithSpec.UpgradeSlots)
+                : base(mode, job, title, prompt,
+                    mode == SmithMode.Split ? 0 : mode == SmithMode.Transmute ? SmithSpec.TransmuteSlots : SmithSpec.UpgradeSlots)
             {
             }
 

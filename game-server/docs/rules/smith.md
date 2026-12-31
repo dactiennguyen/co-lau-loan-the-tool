@@ -120,8 +120,8 @@ của lần trước, rồi hỏi giá mới. Dòng báo giá hiện dưới dò
 | Luôn thành công | Tách đá, Chuyển hoá, Đổi hệ, Khai Linh, Tẩy Linh, Phóng sinh, Tẩy cánh / cải trang, Đục lỗ, Nâng sao, Khảm, Tháo, Chế Tạo đá | hộp chờ như trước | loé sáng ngắn |
 | Không hiệu ứng | Luyện đá (việc đơn giản, làm liên tục) | hộp chờ như trước | chữ và đá vừa nhận |
 
-Chế tạo trang bị (`CraftWindow`): chế được thì loé sáng ở ảnh món trong bảng vừa chế; hỏng (khi công thức có tỉ lệ dưới 100%)
-thì hiệu ứng thất bại ở ô nguyên liệu đầu. Ghép nhiều và Ghép nhanh không có hiệu ứng, vì ghép liên tục nhiều lần. Việc nào
+Chế tạo trang bị (`CraftWindow`): chế được thì loé sáng ở ảnh món trong bảng vừa chế, phẩm chất Quý trở lên có thêm
+[băng phẩm chất](craft.md#băng-phẩm-chất-client); hỏng (khi công thức có tỉ lệ dưới 100%) thì hiệu ứng thất bại ở ô nguyên liệu đầu. Ghép nhiều và Ghép nhanh không có hiệu ứng, vì ghép liên tục nhiều lần. Việc nào
 thuộc kiểu nào nằm ở `SmithFxTimeline.Strikes`; thêm việc có tỉ lệ thất bại thì thêm vào đó.
 
 Từng hiệu ứng (số dưới đây là của Nâng cấp, việc khác dùng lại):
@@ -221,7 +221,16 @@ hiện ở đầu bảng chọn của lưới.
   - Lưới (kiểu fieldset như lưới đá): chữ trên viền nói đúng món cần đặt, cũng là tiêu đề bảng chọn (`SmithSpec.Picker.Grid`): Luyện đá
     "Chọn đá", Chuyển hoá "Chọn vật phẩm Chuyển hoá", Đổi hệ "Chọn trang bị, Linh Châu", Ghép nhẫn "Chọn nhẫn Luyện Ngục", Khai Linh
     "Chọn thú cưng, Khai Linh Đan", Đục lỗ "Chọn Búa Đục Lỗ", Nâng sao "Chọn Đá Tăng Sao"… Ô trống đầu tiên có "+".
-  - Tách đá không có lưới: chỗ đó ghi "trang bị về +0, đá đã đập được trả về túi và bị khoá giao dịch. Không tốn tiền."
+  - Tách đá không đặt gì vào lưới: có báo giá thì chỗ đó vẽ sẵn từng loại đá sẽ nhận kèm số lượng ("Đá nhận được", lấy từ `preview` của
+    SmithQuote), dưới là lời "trang bị về +0, đá đã đập được trả về túi và bị khoá giao dịch. Không tốn tiền."; chưa có thì chỉ có lời đó.
+  - Chuyển hoá chỉ có 1 ô vật phẩm giữa khung. Cửa sổ từ 3 ô trở xuống (Đổi hệ, Ghép nhẫn, Linh thú, Tẩy) cũng xếp ô giữa khung; báo giá
+    có đúng một món sẽ ra thì vẽ thêm mũi tên và món đó. Dọc: số cột chia đều các hàng (12 ô 6 + 6, 18 ô 3 hàng 6; `Cells.EvenColumns`).
+  - Đục lỗ, Nâng sao: lưới một hàng 6 ô, đặt đầy mới mở hàng thứ hai (tối đa 12). Bảng lỗ: lỗ chưa đục là mặt đá nứt, lỗ đục lần này có mũi
+    đục, dưới ghi "Đang có 3 lỗ, đục thêm thành 4 lỗ"; hai ô món có số lỗ trước và sau ở góc dưới trái. Bảng sao: hai hàng sao vàng,
+    sao chưa có là khuôn trống, sao kế tiếp nhấp nháy trong khuôn, dưới ghi % chỉ số bây giờ và của sao kế tiếp (`HudGemSpec.Step`).
+  - Dấu sao trên ô trang bị (mọi nơi): ngôi sao ở góc trên phải, số sao trong lòng, cứ 2 sao đổi màu: lục, lam, tím, cam, đỏ
+    (`HudGemSpec.Badge`; bảng Nâng sao và dòng sao ở chi tiết món thì luôn vàng); đồ hỏng thì
+    sao nhỏ lại nằm dưới dấu hỏng.
   - Bảo thạch (Đục lỗ, Nâng sao, Khảm, Gỡ) chưa đặt trang bị: chỗ hàng lỗ / sao ghi "Chọn trang bị để xem các lỗ" ("…các sao"), không vẽ
     6 lỗ "Chưa đục". Cửa sổ có ô trang bị
     riêng (Chuyển hoá, Đục lỗ, Nâng sao) chỉ hiện vật phẩm không phải trang bị; Luyện đá, Đổi hệ, Ghép nhẫn, Linh thú, Tẩy cánh / cải trang
@@ -231,6 +240,7 @@ hiện ở đầu bảng chọn của lưới.
   - Chạm món ở ô trang bị, ô đích, ô bảo thạch có thêm nút "Đổi" (mở lại bảng của ô đó). Túi đổi lúc bảng đang mở thì bảng vẽ lại
     với số mới, giữ chỗ đang cuộn.
   - Chế tạo trang bị / cánh / Băng Kiếm (`CraftWindow`) cũng vậy: lưới "Chọn nguyên liệu", "+" mở bảng nguyên liệu, chạm thì đặt cả chồng.
+    Mở cửa sổ thì nguyên liệu [tự vào lưới](craft.md#tự-điền-nguyên-liệu-client).
 
 <a id="vũ-khí-17-20"></a>
 
@@ -349,7 +359,7 @@ Số đá theo **loại món và cấp**, không ngẫu nhiên, không tính l�
 | Nón, áo, giày | 2 | 6 | 23 | 89 | 177 | 305 | 633 | như trên |
 | Vũ khí | 9 | 30 | 96 | 409 | 841 | 1.521 | 2.929 | như trên |
 
-Tới +7 là số đo trên món bậc 51 (nhẫn, dây chuyền, nón, vũ khí) [Đo SP1]; áo, giày theo nón và món bậc khác theo cùng bảng [Đoán]. Từ +8 [Suy luận]: bước +6→+7 của cả ba loại tăng đúng ⌈R/2⌉ (512, 328, 1.408). Giá trị đổi ra ít viên nhất, cấp cao trước, và liệt kê từ cấp thấp lên như câu của game ("Nhận được: 3 Đá cấp 1, 1 Đá cấp 4, 1 Đá cấp 6, ") [Đo SP1]. Đá vào túi cũng theo thứ tự đó, mỗi loại vào ô trống thấp nhất [Đoán: game gốc chỉ mới tách thật món +1, một loại đá].
+Tới +7 là số đo trên món bậc 51 (nhẫn, dây chuyền, nón, vũ khí) [Đo SP1]; áo, giày theo nón và món bậc khác theo cùng bảng [Đoán]. Từ +8 [Suy luận]: bước +6→+7 của cả ba loại tăng đúng ⌈R/2⌉ (512, 328, 1.408). Giá trị đổi ra ít viên nhất, cấp cao trước, và liệt kê từ cấp thấp lên như câu của game ("Nhận được: 3 Đá cấp 1, 1 Đá cấp 4, 1 Đá cấp 6, "; project bỏ dấu phẩy cuối) [Đo SP1]. Đá vào túi cũng theo thứ tự đó, mỗi loại vào ô trống thấp nhất [Đoán: game gốc chỉ mới tách thật món +1, một loại đá].
 
 ## Chuyển hoá
 
@@ -574,7 +584,7 @@ Project đặt (chủ game duyệt 25/12), game gốc không có. Luật đã ch
 
 - **Dữ liệu trên món**: `Gems { holes 0–6, stars 0–10, sockets [u8; 6] }`, mỗi lỗ `loại << 4 | cấp` (0 trống). Có ở túi, đồ đang mặc, kho, thư, chợ, nhật ký. Đá rời là vật phẩm 900–909 (loại 1..10: Cường Lực, Thân Pháp, Nội Lực, Thể Lực, Tấn Công, Phòng Thủ, Sinh Lực, Chí Mạng, Né Tránh, Chính Xác), cấp nằm ở `plus`; chồng theo loại + cấp + khoá. Nguồn ngoài (shop, mốc nạp, quái, quà) trao đá cấp 0 thì thành cấp 1 (`items::add_grants`). 910 Búa Đục Lỗ, 911 Búa Đục Lỗ Đặc Biệt, 912 Đá Tăng Sao; cả 13 món chồng 999, không bán NPC như Kim Thạch.
 - **Món nhận**: 6 ô trang bị và cánh, mọi cấp (kể cả cấp 1). Thú cưng, cải trang: "Vật phẩm không phù hợp".
-- **Đục lỗ** (việc 11): lỗ kế tiếp = holes + 1. Lỗ 1–5 tốn 1–5 Búa Đục Lỗ, lỗ 6 tốn 1 Búa Đặc Biệt, kèm Xu (`holes`). Búa chỉ lấy từ các ô người chơi đặt, như game gốc: chưa đặt ô nào thì báo giá chưa sẵn sàng, ghi "Đặt N … vào ô rồi bấm Bắt đầu" (không tự lấy trong túi; trước 27/12 có lấy, bản game đã ra vẫn bấm được nên phải chặn ở server); đặt thiếu thì "Cần N … (đang có …)".
+- **Đục lỗ** (việc 11): lỗ kế tiếp = holes + 1. Lỗ 1–5 tốn 1–5 Búa Đục Lỗ, lỗ 6 tốn 1 Búa Đặc Biệt, kèm Xu (`holes`). Búa chỉ lấy từ các ô người chơi đặt, như game gốc: chưa đặt ô nào thì báo giá chưa sẵn sàng, ghi "Đặt N … vào ô để bắt đầu" (không tự lấy trong túi; trước 27/12 có lấy, bản game đã ra vẫn bấm được nên phải chặn ở server); đặt thiếu thì "Cần N … (đang có …)".
 - **Nâng sao** (việc 12): Đá Tăng Sao (chỉ lấy từ các ô đặt, như Đục lỗ) và Xu theo sao (`stars`), mỗi sao +`pct` % (mặc định 1, 10 sao = +10%, không thêm 10% ở sao 10).
 - **Khảm** (việc 13): viên đá vào **lỗ trống đầu tiên**, tốn Xu theo cấp đá (`inlay_fee`). Cho khảm trùng loại (`allow_same_kind`, tắt được ở admin).
 - **Tháo** (việc 14): tốn Kim theo cấp đá (`unsocket_kim`; đá cao hơn `max_level` sau khi admin hạ cấp: giá dòng cuối). Viên tháo ra **luôn khoá**. App gọi là **Gỡ bảo thạch**, cửa sổ riêng từ 27/12 (chủ game: tách khỏi Khảm): đặt trang bị đã khảm (chọn sẵn viên đầu), chạm viên muốn gỡ, server báo giá như các việc khác, bấm Gỡ thì hỏi lại số Kim rồi gửi; gỡ xong không tự chọn viên kế tiếp. Tab Khảm chỉ còn khảm, chạm viên đã khảm chỉ xem. Menu thêm dòng "Gỡ bảo thạch" sau "Khảm bảo thạch" (world.toml); bản game cũ bấm dòng này thì server trả "chưa mở", Tháo vẫn ở tab Khảm như cũ.

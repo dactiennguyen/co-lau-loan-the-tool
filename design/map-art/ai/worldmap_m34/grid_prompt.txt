@@ -1,0 +1,9 @@
+Use the image generation tool in EDIT mode on grid_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+The top row of grid_in.png shows five tiles cut from a hand-drawn world map of a casual mobile RPG (beige parchment desert): a snowy grey mountain, an orange-roof pagoda town beside small snowy rocks, a green-roof pagoda town with a tree, a big grey rock mountain, a red-roof pagoda town with a bare tree. These are the style reference: bold, even dark-brown outlines, flat cel colours with one shadow tone and one light tone per shape, simple chunky shapes, a soft flat sand-coloured shadow under each object, no texture, no gradients, no tiny details.
+
+In the empty magenta space below, draw ONE NEW map landmark in EXACTLY this style and at the same scale as the reference tiles (about 320 x 260 pixels), centred:
+
+"Bich Hai Dao" (a rocky island on the east sea): a small oval patch of flat clear SEA-BLUE water with one lighter wave shape and a thin white foam rim, and standing in it a small island of pale cream-grey rocks with a sandy beach, two leaning green COCONUT PALMS, a small fishing village hut with a red tiled roof and a little wooden pier, and one small wooden fishing boat with a brown sail on the water beside the island. NO seashells, NO starfish, NO coral, NO purple, NO pink.
+
+Keep it simple, chunky and readable when shown small (about 120 pixels wide), like the references. Do not change the top row. Flat magenta #FF00FF everywhere else; no text, no labels, no frame, no sparkles.

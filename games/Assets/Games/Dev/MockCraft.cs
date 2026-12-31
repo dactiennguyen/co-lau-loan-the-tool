@@ -35,6 +35,9 @@ namespace Games.Dev
         /// <summary>Trang bị <c>fixed = true</c> của world.toml ở ô, cấp chế được (Luyện Ngục Tầng …): server không bốc các món này.</summary>
         static readonly HashSet<int> Fixed = new HashSet<int> { 375, 402, 405, 408 };
 
+        /// <summary>Tên món game gốc đã bỏ trong bảng vật phẩm của app; server không khai các món này nên không bốc ra.</summary>
+        const string Retired = "Ngừng dùng";
+
         /// <summary>Hệ của trang bị chế ra (server <c>ground::ELEMENTS</c>).</summary>
         static readonly int[] Elements = { 1, 2, 4 };
 
@@ -198,7 +201,7 @@ namespace Games.Dev
             int gender = _who()?.appearance?.gender ?? 0;
             var pool = new List<ItemDef>();
             foreach (ItemDef d in Cat.All)
-                if (d.type == type && d.level == c.OutLevel && !Fixed.Contains(d.id) && (d.gender == ItemSpec.AnyGender || d.gender == gender)) pool.Add(d);
+                if (d.type == type && d.level == c.OutLevel && !Fixed.Contains(d.id) && d.name != Retired && (d.gender == ItemSpec.AnyGender || d.gender == gender)) pool.Add(d);
             return pool.Count == 0 ? null : pool[_rng.Next(pool.Count)];
         }
 
@@ -250,7 +253,7 @@ namespace Games.Dev
                 if (d == null) return NoRecipe;
                 it = new ItemStack
                 {
-                    ItemId = d.id, Quantity = 1, Locked = locked, Element = Elements[_rng.Next(Elements.Length)], Quality = Quality.Precious,
+                    ItemId = d.id, Quantity = 1, Locked = locked, Element = Elements[_rng.Next(Elements.Length)], Quality = RollQuality(),
                     Durability = d.durability > 0 ? d.durability : -1,
                 };
             }
@@ -258,6 +261,13 @@ namespace Games.Dev
             done.Items.Add((uint)it.ItemId);
             said.Add(it.Quantity == 1 ? $"Bạn vừa nhận được {Name(it.ItemId)}" : $"Bạn vừa nhận được {it.Quantity} {Name(it.ItemId)}");
             return null;
+        }
+
+        /// <summary>Phẩm chất như <c>quality_weights = [0, 4000, 4000, 2000]</c> của world.toml: xét từ Sử Thi xuống.</summary>
+        Quality RollQuality()
+        {
+            int r = _rng.Next(100);
+            return r < 20 ? Quality.Epic : r < 60 ? Quality.Precious : Quality.Rare;
         }
 
         static string ListPairs((int item, int qty)[] items, long times)

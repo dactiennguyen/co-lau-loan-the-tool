@@ -8,7 +8,9 @@ name: Game tests (Unity)
 #   - Net*Tests cần server thật nên tự bỏ qua (Ignore), như khi chạy bằng unity-tests.sh trên máy.
 #   - Test đọc game-server/tests/vectors/*.txt và game-server/data/maps/*.bin theo đường dẫn tương đối từ games/, nên phải
 #     checkout cả repo.
-# Secret: UNITY_LICENSE, UNITY_EMAIL, UNITY_PASSWORD (dùng chung với game-build.yml).
+# Secret: UNITY_LICENSE, UNITY_EMAIL, UNITY_PASSWORD (dùng chung với game-build.yml). Kích hoạt bằng số serial rút từ file
+# bản quyền (bước "Số serial Unity"), như unity-builder tự làm: đưa thẳng UNITY_LICENSE thì unity-test-runner nạp cả file
+# .ulf, file đó gắn với máy đã xin nó nên trên runner luôn bị từ chối.
 
 on:
   schedule:
@@ -28,6 +30,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
+      - name: Free disk space
+        # Image Unity và Library của game chiếm gần hết đĩa của runner.
+        uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          android: true
+          large-packages: false
+
       - name: Checkout
         uses: actions/checkout@v4
 
@@ -38,11 +47,23 @@ jobs:
           key: Library-EditMode-${{ hashFiles('games/Assets/**', 'games/Packages/**', 'games/ProjectSettings/**') }}
           restore-keys: Library-EditMode-
 
+      - name: Số serial Unity
+        # Trong .ulf, DeveloperData là base64 của 4 byte đầu bỏ đi rồi tới serial. Che cả dạng Unity in ra log (4 ký tự cuối
+        # thành XXXX).
+        env:
+          LICENSE: ${{ secrets.UNITY_LICENSE }}
+        run: |
+          set -euo pipefail
+          serial=$(printf '%s' "$LICENSE" | tr -d '\r\n' | sed -n 's/.*<DeveloperData Value="\([^"]*\)".*/\1/p' | base64 -d | tail -c +5)
+          [ -n "$serial" ] || { echo "::error::Không đọc được số serial trong secret UNITY_LICENSE"; exit 1; }
+          echo "::add-mask::$serial"
+          echo "::add-mask::${serial%????}XXXX"
+          echo "UNITY_SERIAL=$serial" >> "$GITHUB_ENV"
+
       - name: Test EditMode
         id: tests
         uses: game-ci/unity-test-runner@v4
         env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:

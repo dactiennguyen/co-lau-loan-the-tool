@@ -167,12 +167,152 @@ namespace Games.Tests
             Assert.AreEqual(CraftError.None, b.Put(0, bag.At(0), bag.At, bag.Have, 5000).Error);
             Assert.AreEqual(CraftError.None, b.Put(1, bag.At(1), bag.At, bag.Have, 5000).Error);
             Assert.IsFalse(b.Ready, "Quặng 10/24");
-            Assert.AreEqual(CraftError.NotSuitable, b.Put(2, bag.At(2), bag.At, bag.Have, 5000).Error, "trang bị 2 ô: lưới đầy");
-            b.TakeOut(b.Grid[1], bag.At, bag.Have, 5000);
             Assert.AreEqual(CraftError.None, b.Put(2, bag.At(2), bag.At, bag.Have, 5000).Error, "chồng đầu thiếu: đặt thêm (project đặt)");
             Assert.AreEqual("Nhẫn Bậc I\nQuặng Bậc 1: 30/24\nLinh Thạch Bậc 1: 24/24\nXu: 2.140", b.Text, "hai chồng Quặng cộng lại");
-            Assert.AreEqual(CraftError.NotSuitable, b.Put(1, bag.At(1), bag.At, bag.Have, 5000).Error, "2 ô đã dùng cho hai chồng Quặng");
-            Assert.IsFalse(b.Ready);
+            Assert.IsTrue(b.Ready, "ba chồng cho hai nguyên liệu: lưới thêm ô");
+        }
+
+        static ItemStack Lock(ItemStack it)
+        {
+            it.Locked = true;
+            return it;
+        }
+
+        static int[] Slots(CraftBench b) => b.Grid.Select(p => p.Slot).ToArray();
+
+        [Test]
+        public void Fill_puts_just_enough_stacks_locked_first()
+        {
+            var bag = new Bag();
+            bag.Items.AddRange(new[] { It(Ore, 60), It(Hammer, 1), Lock(It(Ore, 10)), It(Jade, 80), It(Ore, 99) });
+            var b = new CraftBench(CraftKind.Gear, new[] { Table().First(r => r.Id == 10) });
+            b.Open(bag.Have);
+            string text = b.Text;
+            b.Fill(bag.Items.Count, bag.At, bag.Have, 5000);
+            CollectionAssert.AreEqual(new[] { 2, 4, 3 }, Slots(b), "chồng khoá trước, rồi ô túi sau cùng như server");
+            CollectionAssert.AreEqual(new[] { 10, 14, 24 }, b.Grid.Select(p => b.Used(p, bag.At)));
+            Assert.IsTrue(b.StartLit);
+            Assert.AreEqual(text, b.Text, "số có vẫn là cả túi");
+            Assert.AreEqual(2, b.Times(bag.Have, 5000), "Xu chỉ đủ hai lần 2.140");
+            Assert.AreEqual(3, b.Times(bag.Have, 1000000), "Linh Thạch 80/24");
+
+            b.TakeOut(b.Grid[2], bag.At, bag.Have, 5000);
+            b.Fill(bag.Items.Count, bag.At, bag.Have, 5000);
+            CollectionAssert.AreEqual(new[] { 2, 4 }, Slots(b), "người chơi bỏ ra thì không tự đặt lại");
+            Assert.AreEqual(CraftError.None, b.Put(3, bag.At(3), bag.At, bag.Have, 5000).Error);
+            b.Begin(bag.Items);
+            bag.Items[2] = null;
+            b.Fill(bag.Items.Count, bag.At, bag.Have, 5000);
+            CollectionAssert.AreEqual(new[] { 4, 3 }, Slots(b), "chế xong thì tự điền lại từ các chồng còn");
+        }
+
+        /// <summary>Bốn bậc trang bị (cấp 21, 51, 101, 151) với mọi cặp nguyên liệu của world.toml: túi lẫn đủ bậc thì chỉ lấy đúng bậc của công thức.</summary>
+        [Test]
+        public void Fill_takes_the_tier_of_the_recipe([Values(1, 2, 3, 4)] int tier, [Values(592, 598)] int first, [Values(604, 610)] int second)
+        {
+            int need = tier == 4 ? 48 : 24, a = first + tier - 1, c = second + tier - 1;
+            var bag = new Bag();
+            foreach (int family in new[] { 592, 598, 604, 610 })
+                for (int k = 0; k < 4; k++) bag.Items.Add(It(family + k, 100));
+            var b = new CraftBench(CraftKind.Gear, new[] { R(1, 0, "Món", 1, 300000, 100, (a, "A", need), (c, "B", need)) });
+            b.Open(bag.Have);
+            b.Fill(bag.Items.Count, bag.At, bag.Have, 1000000);
+            CollectionAssert.AreEqual(new[] { a, c }, b.Grid.Select(p => bag.At(p.Slot).ItemId));
+            CollectionAssert.AreEqual(new[] { need, need }, b.Grid.Select(p => b.Used(p, bag.At)));
+            Assert.IsTrue(b.StartLit);
+        }
+
+        [Test]
+        public void Fill_keeps_the_amounts_current_under_the_result()
+        {
+            var bag = new Bag();
+            bag.Items.AddRange(new[] { It(Ore, 10), It(Jade, 60) });
+            var b = new CraftBench(CraftKind.Gear, new[] { Table().First(r => r.Id == 10) });
+            b.Open(bag.Have);
+            b.Fill(2, bag.At, bag.Have, 9000);
+            StringAssert.Contains("Quặng Bậc 1: 10/24", b.Text);
+            bag.Items[0].Quantity = 30;
+            b.Fill(2, bag.At, bag.Have, 9000);
+            StringAssert.Contains("Quặng Bậc 1: 30/24", b.Text, "nhặt thêm lúc cửa sổ đang mở");
+            Assert.IsTrue(b.StartLit);
+
+            b.Begin(bag.Items);
+            b.Result(new CraftResultRow { Id = 10, Times = 1, Successes = 1, Items = new List<uint>() });
+            bag.Items[0].Quantity = 6;
+            bag.Items[1].Quantity = 36;
+            b.Fill(2, bag.At, bag.Have, 9000);
+            Assert.AreEqual(CraftSpec.Ok + "\nNhẫn Bậc I\nQuặng Bậc 1: 6/24\nLinh Thạch Bậc 1: 36/24\nXu: 2.140", b.Text);
+            b.TakeOut(b.Grid[0], bag.At, bag.Have, 9000);
+            StringAssert.DoesNotContain(CraftSpec.Ok, b.Text);
+        }
+
+        [Test]
+        public void Cells_adds_one_only_when_a_stack_can_still_go_in()
+        {
+            var bag = new Bag();
+            bag.Items.AddRange(new[] { It(Ore, 10), It(Ore, 50), It(Jade, 80) });
+            var b = new CraftBench(CraftKind.Gear, new[] { Table().First(r => r.Id == 10) });
+            b.Open(bag.Have);
+            Assert.AreEqual(2, b.Cells(3, bag.At));
+            b.Put(0, bag.At(0), bag.At, bag.Have, 9000);
+            b.Put(2, bag.At(2), bag.At, bag.Have, 9000);
+            Assert.AreEqual(3, b.Cells(3, bag.At), "Quặng 10/24, túi còn chồng 50");
+            Assert.AreEqual(2, b.Cells(1, bag.At), "chồng kia ở ô túi chưa mở");
+            b.Put(1, bag.At(1), bag.At, bag.Have, 9000);
+            Assert.AreEqual(3, b.Cells(3, bag.At));
+        }
+
+        [Test]
+        public void Fill_leaves_out_ice_hearts_when_short_like_put()
+        {
+            var bag = new Bag();
+            bag.Items.AddRange(new[] { It(Ice, 2), It(Gold, 50), It(Blood, 50) });
+            var b = new CraftBench(CraftKind.IceSword, Table().Where(r => r.Group == CraftRecipe.IceSword));
+            b.Open(bag.Have);
+            b.Fill(3, bag.At, bag.Have, 0);
+            CollectionAssert.AreEquivalent(new[] { 1, 2 }, Slots(b));
+            Assert.IsFalse(b.StartLit);
+        }
+
+        [Test]
+        public void Fill_puts_what_there_is_when_short()
+        {
+            var bag = new Bag();
+            bag.Items.Add(It(Ore, 10));
+            var b = new CraftBench(CraftKind.Gear, new[] { Table().First(r => r.Id == 10) });
+            b.Open(bag.Have);
+            b.Fill(1, bag.At, bag.Have, 5000);
+            CollectionAssert.AreEqual(new[] { 0 }, Slots(b));
+            Assert.AreEqual(10, b.Used(b.Grid[0], bag.At));
+            Assert.IsFalse(b.StartLit);
+            Assert.AreEqual(0, b.Times(bag.Have, 5000));
+        }
+
+        [Test]
+        public void Fill_never_chooses_between_two_wings_for_the_player()
+        {
+            CraftBench Wings() => new CraftBench(CraftKind.Wings, Table().Where(r => r.Group == CraftRecipe.Wings));
+            var bag = new Bag();
+            bag.Items.AddRange(new[] { It(Gold, 300), It(Blood, 300), It(Feather, 1), It(Claw, 2) });
+            CraftBench both = Wings();
+            both.Fill(4, bag.At, bag.Have, 0);
+            CollectionAssert.AreEqual(new[] { 0, 1 }, Slots(both), "có cả hai mảnh: chỉ đặt Kim Thạch, Huyết Thạch");
+            Assert.IsNull(both.Recipe);
+            Assert.IsFalse(both.StartLit);
+
+            both.Put(2, bag.At(2), bag.At, bag.Have, 0);
+            Assert.IsTrue(both.StartLit);
+            both.Begin(bag.Items);
+            bag.Items[2] = null;
+            both.Sync(bag.At, 0);
+            both.Fill(4, bag.At, bag.Have, 0);
+            Assert.IsFalse(both.StartLit, "hết Lông Vũ: không tự đổi sang Cánh Quỷ");
+            CollectionAssert.DoesNotContain(Slots(both), 3);
+
+            CraftBench one = Wings();
+            one.Fill(4, bag.At, bag.Have, 0);
+            Assert.AreEqual(14, one.Recipe.Id, "chỉ có Vuốt Quỷ");
+            Assert.IsTrue(one.StartLit);
         }
 
         [Test]

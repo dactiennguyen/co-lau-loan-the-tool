@@ -10,7 +10,7 @@ namespace Games.UI.Specs
         public readonly struct Region
         {
             /// <summary>Dòng của vùng trong gói WorldMap (dòng = mã bản đồ − 1, như "M99" của game gốc): 17 vùng gốc là dòng
-            /// 0–16, M30, M31, M33 của bản làm lại là dòng 29, 30, 32 (dòng 17–28 là Luyện Ngục, Hang Bạch Hổ, Rìa Hồng Giang và
+            /// 0–16, M30, M31, M33, M34 của bản làm lại là dòng 29, 30, 32, 33 (dòng 17–28 là Luyện Ngục, Hang Bạch Hổ, Rìa Hồng Giang và
             /// M26–M29, dòng 31 là M32 Chiến Trường Tranh Bá, đều không có ô).</summary>
             public readonly int Row;
             /// <summary>Khoá bảng chữ của tên vùng; tên hiện là <see cref="Name"/>.</summary>
@@ -56,6 +56,9 @@ namespace Games.UI.Specs
             // Vạn Độc Trạch (M33) vẽ thêm dưới Hỏa Diệm Sơn, thấp hơn chữ cấp của ô đó (design/map-art/ai/worldmap_m33, chân hình
             // ở (955, 422)).
             new Region(32, "worldmap.region.van_doc_trach", 897, 364, 77, 60, 935, 418, 935, 443, 921, 377),
+            // Bích Hải Đảo (M34) vẽ thay đảo cây xanh ở góc dưới phải, cách đặt như Vạn Độc Trạch (design/map-art/ai/worldmap_m34,
+            // chân hình ở (972, 606)).
+            new Region(33, "worldmap.region.bich_hai_dao", 914, 548, 77, 60, 952, 602, 952, 627, 938, 561),
         };
 
         public const int DefaultRegion = 0;

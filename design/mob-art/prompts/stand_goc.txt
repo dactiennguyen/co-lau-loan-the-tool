@@ -1,0 +1,20 @@
+Use the image generation tool in EDIT mode on in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+in.png is one sprite of the monster "{name}" on a flat magenta #FF00FF background. ref.png shows eight monsters by the human artist of the original game, ref_near.png shows close-ups of them. Redraw the monster of in.png so that it looks like the SAME artist drew it. Learn the way of drawing from the references; never copy their characters, clothes or poses.
+
+1. EXAGGERATE THE SHAPE. Pick ONE part of this animal or person and make it far too big, make the rest small: {exaggerate}. The silhouette mixes long curves with a few sharp corners. Left and right are not mirror copies. The body leans or hunches; it does not stand straight like a plush toy.
+
+2. MEAN EYES. The eye is a wedge, cut flat on top by a heavy slanted lid drawn with one thick black stroke; the iris is half hidden under the lid; the white of the eye has a grey shadow under the lid; one small white dot. Never big round shiny baby eyes.
+
+3. PAINT EVERY PART WITH FOUR STEPS, light from the top-left:
+- base colour, clean and strong;
+- the shadow slides smoothly out of the base AND CHANGES HUE while it gets darker and richer: yellow goes to golden orange, orange to brick red, red to deep maroon, peach skin to brick orange, green to deep forest green, blue to navy, white and steel to blue-grey. Never the same colour simply made darker or greyer;
+- the light side slides to a lighter, warmer neighbour colour (red to orange, green to yellow-green, cream to white, orange to peach);
+- one or two highlight shapes with a clean edge that follow the material: slanted tapered strokes on hair, drop shapes on a comb or flame, a long thin strip along the upper left edge of cloth, a round spot on a smooth ball-like body.
+Every fold, cheek, muscle and wrinkle is its own small rounded form: light on top, dark under it. No large area of one flat colour.
+
+4. INK. Every line has the dark, coloured shade of the part it surrounds (brown-orange around yellow, maroon around red, violet around mauve, slate around white and steel, navy around blue); only the eyelids, brows and mouth are black. Lines swell and taper, thick on the back and belly, thin on the lit side; inner lines are short and stop before they close the shape.
+
+COLOURS OF THIS MONSTER: {palette}
+
+NOT ALLOWED: flat two-tone cel shading, dull ochre or grey-brown as a main colour, an even outline, glow, bloom, blur over the lines, grain, a white shine spot on every part, tiny ornaments. No magenta or pink-violet close to the background colour. Same size, same foot line and the same dark ellipse shadow as in.png. Flat magenta #FF00FF everywhere outside the monster, also in the gaps. No text.

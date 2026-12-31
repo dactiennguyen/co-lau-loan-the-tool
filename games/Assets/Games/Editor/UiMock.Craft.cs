@@ -13,7 +13,13 @@ namespace Games.EditorTools
     /// </summary>
     public static partial class UiMock
     {
-        public static readonly string[] CraftScreens = { "craft-gear", "craft-ready", "craft-result", "craft-again", "craft-bag", "craft-wings", "craft-ice", "craft-tier4" };
+        public static readonly string[] CraftScreens = { "craft-short", "craft-ready", "craft-split", "craft-result", "craft-fine", "craft-again", "craft-bag", "craft-wings", "craft-wings-pick", "craft-ice", "craft-tier3", "craft-tier4" };
+
+        /// <summary>Số bốc cho ra món Quý (<c>MockCraft.RollQuality</c>).</summary>
+        sealed class FineRoll : System.Random
+        {
+            public override int Next(int max) => System.Math.Min(30, max - 1);
+        }
 
         static async Task<bool> CraftAt(GameApp app, LocalAuthService auth, string name)
         {
@@ -39,36 +45,55 @@ namespace Games.EditorTools
                 s.Items.Bag[slot] = new ItemStack { ItemId = id, Quantity = qty, Locked = true };
                 return slot;
             }
-            void Put(int slot) => Call(craftWindow, "CraftPut", slot, s.Items.Bag[slot]);
-            int ore = Add(598, 86), jade = Add(610, name == "craft-again" ? 67 : 43), gold = Add(9, 120), blood = Add(10, 1), ice = Add(21, 1);
+            if (name == "craft-split") // Quặng ở hai chồng: lưới thêm ô, mỗi ô ghi số nó góp
+            {
+                Add(598, 10);
+                s.Items.Bag[Add(598, 50)].Locked = false;
+            }
+            else Add(598, name == "craft-short" ? 15 : 86);
+            Add(610, name == "craft-again" ? 67 : 43);
+            Add(9, 320);
+            Add(10, name.StartsWith("craft-wings") ? 210 : 1);
+            Add(21, 1);
+            if (name.StartsWith("craft-wings")) Add(13, 2);
+            if (name == "craft-wings-pick") Add(14, 1); // có cả hai mảnh: người chơi chọn
             ICraftService craft = hud.Craft;
             CraftRecipe Recipe(int id) => craft.Recipes.First(r => r.Id == id);
             switch (name)
             {
                 case "craft-wings":
+                case "craft-wings-pick":
                     hud.OpenCraft(CraftKind.Wings, craft.Recipes.Where(r => r.Group == CraftRecipe.Wings));
-                    Put(gold);
                     break;
                 case "craft-ice":
                     hud.OpenCraft(CraftKind.IceSword, craft.Recipes.Where(r => r.Group == CraftRecipe.IceSword));
                     break;
+                case "craft-tier3": // Vũ khí Bậc III (cấp 101); túi có cả nguyên liệu Bậc 2
+                    if (app.Character != null) app.Character.level = 101;
+                    Add(599, 200);
+                    Add(605, 200);
+                    Add(600, 90);
+                    Add(606, 75);
+                    hud.OpenCraft(CraftKind.Gear, new[] { Recipe(9) });
+                    fxAt.Prepare(craftWindow, "_craftService");
+                    break;
                 case "craft-tier4": // Vũ khí Bậc IV (world.toml [[craft]] 23): 48 Quặng Bậc 4 + 48 Gỗ Bậc 4, cấp 151
                     if (app.Character != null) app.Character.level = 151;
-                    int ore4 = Add(601, 30), wood4 = Add(607, 48);
+                    Add(601, 30);
+                    Add(607, 48);
                     hud.OpenCraft(CraftKind.Gear, new[] { Recipe(23) });
-                    Put(ore4);
-                    Put(wood4);
                     break;
                 default:
                     hud.OpenCraft(CraftKind.Gear, new[] { Recipe(10) }); // Nhẫn Bậc I
                     fxAt.Prepare(craftWindow, "_craftService");
-                    if (name != "craft-gear")
+                    if (name == "craft-fine") craft.GetType().GetField("_rng", AnyMember).SetValue(craft, new FineRoll());
+                    if (name is "craft-result" or "craft-fine" or "craft-again") Call(craftWindow, "CraftBegin");
+                    if (name == "craft-bag")
                     {
-                        Put(ore);
-                        if (name != "craft-bag") Put(jade);
+                        CraftBench b = hud.CraftBench;
+                        Call(craftWindow, "CraftTakeOut", b.Grid[1]);
+                        Call(craftWindow, "OpenPicker");
                     }
-                    if (name is "craft-result" or "craft-again") Call(craftWindow, "CraftBegin");
-                    if (name == "craft-bag") Call(craftWindow, "OpenPicker");
                     break;
             }
             fxAt.Finish(craftWindow, "CraftBegin");

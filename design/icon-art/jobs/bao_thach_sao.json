@@ -1,0 +1,23 @@
+{
+ "family": "nho",
+ "size": 64,
+ "box": [
+  60,
+  60
+ ],
+ "key": "green",
+ "cells": [
+  {
+   "name": "Sao vàng",
+   "desc": "one plump five-point star like a cut golden gem: each of the five points is split down its middle into one light yellow half and one deeper orange-gold half, dark brown outline, exactly as tall as it is wide"
+  },
+  {
+   "name": "Sao đỏ",
+   "desc": "one plump five-point star like a cut ruby: each of the five points is split down its middle into one light rose-red half and one deep red half, thin gold rim along the edge, dark brown outline, exactly as tall as it is wide"
+  },
+  {
+   "name": "Khuôn sao trống",
+   "desc": "one empty five-point star-shaped recess pressed into pale blue-grey metal: a plump five-point star shape with a raised light steel rim and a darker slate-blue sunken inside, nothing in it, exactly as tall as it is wide"
+  }
+ ]
+}

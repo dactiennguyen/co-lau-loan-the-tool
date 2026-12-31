@@ -36,8 +36,8 @@ namespace Games.Tests
             // sqjf.draw: sqdn.a(Batch, 20, 74, 460); game gốc ba ô 146 ở 20 / 176 / 332, bản làm lại hai ô Xu, Kim 225 ở 20 / 255; đỉnh 590 − 74 − 32 + 6.
             Assert.AreEqual(225, SmithP.MoneyW(cw));
             Assert.AreEqual(490, SmithP.MoneyY);
-            // sqbm(18, 460, 400, true): hàng ô 48 + 5, lưới 460 × 209, chữ 460 × 130 padTop 8.
-            Assert.AreEqual(new Rect(0, 53, 460, 209), SmithP.UpgradeGrid(cw));
+            // sqbm(18, 460, 400, true): hàng ô 48, lưới tới đáy 262, chữ 460 × 130 padTop 8. Khoảng cách 14 (game gốc 5) cho chữ trên viền lưới.
+            Assert.AreEqual(new Rect(0, 62, 460, 200), SmithP.UpgradeGrid(cw));
             Assert.AreEqual(new Rect(0, 270, 460, 130), SmithP.UpgradeText(cw));
             Assert.AreEqual(144, SmithP.SlotLeft(cw, false));
             Assert.AreEqual(206, SmithP.SlotLeft(cw, true));

@@ -474,16 +474,18 @@ namespace Games.UI.Screens
         }
 
         /// <summary>
-        /// Số sao của trang bị: số rồi ngôi sao vàng ở góc trên phải ("6★"). Góc dưới phải là +N, đặt sao ở dưới thì "6" dính "+6" đọc
-        /// thành "6+6"; góc trên trái là khoá. Đồ hỏng / hết hạn: sao lùi xuống <paramref name="dy"/> dưới dấu hỏng.
+        /// Số sao của trang bị trong lòng ngôi sao ở góc trên phải, màu sao theo bậc (<see cref="HudGemSpec.Badge"/>). Góc dưới phải là +N, góc
+        /// trên trái là khoá. Đồ hỏng / hết hạn: sao nhỏ lại, lùi xuống <paramref name="dy"/> dưới dấu hỏng.
         /// </summary>
         static void StarCorner(Transform cell, int stars, float size, float k, float dy)
         {
-            float star = HudGemSpec.Slot.StarSize * k, inset = HudGemSpec.Slot.StarInset * k, top = inset + dy;
-            UiKit.Img(cell, "Star", HudGemSpec.StarOn, size - star - inset, top, star, star).raycastTarget = false;
-            const float box = InfoSpec.Slot.CornerBoxH;
-            UiKit.Txt(cell, "Stars", stars.ToString(), TextStyle.Heading(HudGemSpec.Slot.StarText * k, Color.white, TextAnchor.UpperRight).Outlined(HudFontSpec.Outline),
-                0, top - HudGemSpec.Slot.StarTextLift * k, size - star - inset + HudGemSpec.Slot.StarTextTuck * k, box * k).raycastTarget = false;
+            const float inset = HudGemSpec.Slot.StarInset;
+            if (dy > 0) k *= HudGemSpec.Slot.BrokenScale;
+            float star = HudGemSpec.Slot.StarSize * k, x = size - star - inset * k, y = dy > 0 ? dy : inset * k;
+            UiKit.Img(cell, "Star", HudGemSpec.Badge(stars), x, y, star, star).raycastTarget = false;
+            Text t = UiKit.Txt(cell, "Stars", stars.ToString(), TextStyle.Heading((stars > 9 ? HudGemSpec.Slot.StarText10 : HudGemSpec.Slot.StarText) * k, Color.white,
+                TextAnchor.MiddleCenter).Outlined(HudGemSpec.Slot.StarOutline, HudGemSpec.BadgeInk(stars)), x, y + HudGemSpec.Slot.StarTextDrop * k, star, star);
+            t.raycastTarget = false;
         }
 
         internal static Text Corner(Transform cell, string name, string text, Color color, float size, float k) =>
