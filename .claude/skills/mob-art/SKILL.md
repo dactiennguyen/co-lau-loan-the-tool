@@ -69,6 +69,11 @@ light / base / shadow with the hue shift, e.g. "yellow #F5EE6A / #F0D84A / #D994
 Codex painted (no `SOFT_S`, no `fit_sheet`, no `lift_darks`; only a small match between the grids). Without it half of the paint job is lost in the build.
 
 **Repainting a mob whose drawing is already approved** (M34, 31/12, the way the owner approved): keep the drawing, change the paint.
+**First decide how much may change.** A mob with little on it (fox, wolf) takes the full repaint below, new marks included. A mob that is already rich in detail
+(armour, engraved gold, crystal facets, patterned cloth) only gets a light retouch: the owner turned down M30 repaints that had lost their ornaments ("nhìn đơn giản
+thế", "chỉ sửa lại cho chuẩn đúng skill thôi vì nó nhiều chi tiết mà"). Use [giu_chi_tiet.txt](../../../design/mob-art/prompts/giu_chi_tiet.txt) on the old
+`stand_out.png` for it: `{keep}` lists every ornament by name, `{dark}`, `{light}`, `{palette}` as below. It adds the shadow masses with their hue shift, removes star
+sparkles, gloss dots and violet, and changes nothing else. Show old and new side by side before drawing the grids.
 1. `to_mau_goc.txt` on `stand_out.png` (`{name}`, `{dark}` = which parts are dark masses, `{light}`, `{palette}` = light / middle / deep per area with the
    hue shift), with the `hoa_van_goc.txt` block added; or `them_dau_goc.txt` to add only the marks.
    **Default since M33 (31/12, owner: "đừng đậm quá"): `to_mau_goc_nhe.txt`**, same fields: about a fifth of the body in clear shadow, almost nothing very

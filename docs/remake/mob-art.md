@@ -411,6 +411,16 @@ Viêm Ma tím chàm, bỏ hàng đinh tán trên vàng. Các đường chỉnh m
   tấm gửi đi rồi mới ghép.
 - Xích Diệm Xà `more_pad=40, bleed=24`: đuôi mũi tên lửa thò sang khe giữa hai ô, bản trước bị xén cụt.
 
+**Bản đang dùng của M30 cũng là lượt tô lại 31/12.** Tuyết Hồ, Sói Tuyết đổi màu và hoa văn như M31. Sáu con nhiều chi tiết (Băng Tinh, Hàn Binh, Tuyết Nhân,
+Băng Tước, Gấu Băng, Hàn Băng Long) giữ nguyên hình, màu và mọi hoa văn của bản đầu, chỉ chỉnh cách tô (`prompts/giu_chi_tiet.txt`): thử đầu bỏ bớt hoa
+văn thì chủ game chê đơn giản. Các đường chỉnh màu cũ bị gỡ ở cuối `ai/m30.py`. Bước riêng từng con:
+- Trước `build`, một lần trên lưới Codex vừa trả: `tuyet_ho/chinh_mau.py` (lòng tai), `soi_tuyet/chinh_mau.py` (khăn đỏ ngả hồng bị tách nền ăn mất),
+  `han_bang_long/chinh_mau.py` (ngọc tím ở chuôi đao).
+- Sau mỗi lần `build`: `tuyet_ho/fix_rim.py`, `bang_tinh/fix_bong.py`, `gau_bang/fix_bong.py`, `tuyet_nhan/fix_bong.py` (bóng dưới chân), cuối cùng
+  `ai/m30_hong.py` cho cả tám con (điểm mép còn ám hồng của nền).
+- `shadow_span.json`: đáy elip nâng 3 px (Băng Tước, Gấu Băng: cả tấm trận; Hàn Băng Long: chỉ ô đứng, nâng ở ô chém thì mép dưới răng cưa) để chân chạm đáy bóng như khuôn (`feet_gap.py` ≤ 2).
+- Hàn Binh, Tuyết Nhân (lưới trận) và Hàn Băng Long (cả hai lưới) vẽ theo tấm 2×2; Codex đổi tỉ lệ lưới của Tuyết Hồ nên phải kéo về tỉ lệ lưới gửi đi trước khi đo bóng.
+
 **`wire.py --write` còn làm mất dữ liệu** (30/12): nó ghi lại ảnh của mọi quái 102000–102430 từ thư mục `out/` cũ trong
 `design/` và viết lại khối `world.toml` của map khác, bỏ các dòng `accuracy`/`evasion` thêm tay; `npm run export:entities`
 không có `captures/` thì xoá số đo của `MapEntities.json`. Chạy xong phải `git checkout` ảnh quái cũ, so khối `world.toml`

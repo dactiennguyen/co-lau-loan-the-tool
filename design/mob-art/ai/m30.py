@@ -115,3 +115,12 @@ SPECS = {
                   'never pink, and NOTHING in the character may be the magenta background colour. No glow and no haze '
                   'around the smoke or the blade.'),
 }
+
+# Tô lại 31/12 (giữ hình; mảng bóng có đổi sắc, không quá đậm; bỏ đốm sao, bóng nhựa và sắc tím). Tuyết Hồ và Sói Tuyết đổi màu và
+# hoa văn; sáu con còn lại giữ màu và mọi chi tiết của bản đầu, chỉ chỉnh cách tô. Màu đã nằm trong ảnh Codex nên bản dựng giữ
+# nguyên màu, bỏ các đường chỉnh màu của lượt trước.
+for _s in SPECS.values():
+    for _o in ('clean', 'sharpen', 'sharpen_passes', 'hue', 'soft_s', 'matte', 'fill_v', 'shadow_band', 'no_green', 'navy', 'crumbs'):
+        _s.pop(_o, None)
+    _s.update(flat=(2, 22, 2), soft_ink=True, raw_tone=True, shadow_out='rim', own_shadow='fit')
+SPECS['tuyet_ho']['shadow_out'] = 1.2    # viền chân mảnh

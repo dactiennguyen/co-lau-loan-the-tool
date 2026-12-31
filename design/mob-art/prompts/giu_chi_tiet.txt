@@ -1,0 +1,16 @@
+Use the image generation tool in EDIT mode on in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+in.png is the sprite of the monster "{name}" on a flat magenta #FF00FF background. The game owner LIKES this drawing because it is RICH IN DETAIL. This is a light retouch of the painting, not a redesign: same silhouette, pose, size, position, face, eyes, the same main colours, and ALL its details stay: {keep}. The result must look at first glance like the same picture, only better painted.
+
+ref.png and ref_near.png show monsters of the original game by a human artist. Learn only how light and dark areas are painted; do not copy their characters.
+
+RETOUCH ONLY THIS:
+1. CLEAR SHADOW MASSES. Now light and gloss are spread evenly over every part. Put about one fifth of the figure into large connected shadow shapes: {dark}. The details inside a shadow mass stay visible but become darker and calmer with it. Not too dark: the monster stays bright and fresh.
+2. SHADOWS CHANGE HUE: a shadow is a deep pure colour, never grey, never black. {palette}
+3. THE LIGHT PART ({light}) stays bright and calm right next to the shadow mass.
+4. Remove the white four-point star sparkles, glitter dots and the small white gloss spots that sit on every part. Keep only two or three highlight shapes on the whole figure, following the material (a slanted facet on ice, a thin strip on metal).
+5. GOLD ornaments stay where they are, but look painted by hand: light #FFE07A / base #F2B733 / shadow orange-brown #B9702A, no mirror shine; hair-thin engraving lines become a few slightly thicker brush lines so they read when the picture is 100 pixels high.
+6. The outline is a dark shade of the colour next to it, swelling and tapering, not one even computer line. No purple or violet anywhere.
+7. The ellipse shadow on the ground is one flat solid colour #23121C, same place and size.
+
+NOT ALLOWED: removing ornaments, empty flat areas, plastic look, new parts, new ornaments, glow, bloom, grain, grey or muddy colours, a changed face or changed eyes, purple, violet, pink. Flat magenta #FF00FF everywhere outside the monster, also in the gaps. No text.
