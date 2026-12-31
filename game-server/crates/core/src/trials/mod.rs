@@ -16,7 +16,7 @@ pub use day::{
     active, claim, cut, enter, fought, give_up, leave, resume, start, sync, today, Fought,
 };
 pub use messages::{TrialError, TrialNotice};
-pub use run::{Cut, End, Got, Held, Phase, Run, FULL, LEVEL_MAX, OFFER};
+pub use run::{Cut, End, Got, Held, Phase, Run, Spin, FULL, LEVEL_MAX, OFFER};
 
 use crate::battle::{Battle, Fighter};
 use crate::data::{Catalog, MobDef};
@@ -47,7 +47,10 @@ pub fn battle(
     if gate.enraged {
         b.mob.rage = cat.battle.rage_full;
     }
-    let mut trial = Trial::new(rules, run.gate(), &run.hand);
+    let mut trial = Trial::new(rules, run.gate(), &run.hand, player.max_hp);
+    let fires = run.hand.iter().find(|h| h.card == Card::FireBoard);
+    let fires = fires.map_or(0, |h| rules.cards.value(h.card, h.level));
+    b.light_swords(fires as usize);
     trial.meet(b.mob.hp, b.mob.max_hp);
     b.trial = Some(Box::new(trial));
     Ok((b, mob))

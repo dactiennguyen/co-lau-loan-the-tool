@@ -1,0 +1,18 @@
+Use your image generation tool (edit mode) and save the result as out.png (1536x1024) in the current folder. Do not draw it with code.
+
+Image 1 (ref.png): 27 ORIGINAL skill pictures of a 2010-era 2D mobile wuxia game.
+Image 2 (grid.png): exact layout. Six grey squares, 3 columns x 2 rows, on white. Replace every grey square by one square painting that fills its square right to the edges. Keep the white gaps pure white and the squares exactly where they are. No frame or border around the paintings.
+
+THE ONLY GOAL: the six new paintings must look as if the SAME PAINTER who made image 1 made them in the same week. Study image 1 and copy its way of painting:
+- cropped CLOSE-UPS at dramatic angles, the subject runs out of the picture on one or two sides; never a whole object floating in the centre;
+- form is built from sharp tapering BRUSH STROKES of light over a dark ground, thick and thin, fast and uneven; there is NO outline of even thickness round things, a dark contour appears only here and there and fades out;
+- two related hues plus near-black per picture, very bright core, deep dark corners, the background is loose dark brushwork, a little smoke or streaks of motion, different in every picture;
+- energy and motion first, objects second.
+The six subjects:
+1 (top left) BLAZING RAGE: a clenched fist seen from the front, very near, knuckles glowing like hot iron, fire breaking out between the fingers; deep red and yellow on black maroon.
+2 (top middle) FIRE FORMATION: a night battlefield seen low over the ground, a curved row of old sabres stuck in the earth, burning, the nearest one large and cut off by the left edge, the others smaller into the distance; orange fire against dark indigo.
+3 (top right) BLOOD SHIELD: the edge of a big round bronze war shield from the side, blood-red energy flowing over it like thick water and hardening into a second shield; crimson and rose on black red.
+4 (bottom left) COUNTER BLOW: a wooden shield splitting apart at the right edge and out of the crack a violent stroke of yellow-green light striking back towards the upper left; olive, yellow-green on very dark green.
+5 (bottom middle) SAVED BREATH: a gourd flask lying at an angle, cut off by the lower edge, one thin luminous thread of pale violet water running out slowly and curling into a drop; violet on dark plum.
+6 (bottom right) SEIZE THE MOMENT: a spear thrust straight at the viewer from the upper right, white-gold point huge in front, behind it the blurred dark shape of a staggering armoured giant; gold on dark olive brown.
+FORBIDDEN, because it looks machine-made: sunburst or radial rays behind the subject, sticker or clip-art look, even black outline, emoji hearts, five-pointed stars, toy-like glossy swords with gold guard and red grip, one object centred and tilted at 45 degrees, symmetrical composition, lens flare, sparkle dust, bokeh, text, letters, frames.

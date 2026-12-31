@@ -77,15 +77,17 @@ namespace Games.EditorTools
             {
                 Open = true, State = state, Hp = state == TrialState.Fallen ? 0 : cleared == 0 ? 1000 : 640, Cleared = cleared,
                 MobHp = state == TrialState.Fallen ? 430 : 1000, Continues = 2, Got = got[..(state == TrialState.Lost ? cleared - 1 : cleared)],
-                Hand = cleared == 0 ? new TrialCard[0] : new[] { C(TrialCards.Nourish, 2), C(TrialCards.Vigor), C(TrialCards.Breaker) },
-                Offer = state == TrialState.Cards ? new[] { C(TrialCards.FireAttack), C(TrialCards.LastStand), C(TrialCards.Vigor, 2) } : new TrialCard[0],
+                Hand = cleared == 0 ? new TrialCard[0] : new[] { C(TrialCards.Riposte, 2), C(TrialCards.Vigor), C(TrialCards.Nourish, 3) },
+                Offer = state == TrialState.Cards ? new[] { C(TrialCards.Blaze), C(TrialCards.Vigor, 2), C(TrialCards.Seize) } : new TrialCard[0],
                 HandMax = 3, CampHeal = 30, RiskPercent = 25, OpenPercent = 100, Camps = new[] { 3, 6, 9 },
                 Gates = Enumerable.Range(1, Bosses.Length).Select(Gate).ToArray(),
                 Cards = new[]
                 {
-                    new TrialCardRule(1, 25, 37, 0), new TrialCardRule(2, 20, 30, 0), new TrialCardRule(3, 25, 37, 0), new TrialCardRule(4, 50, 75, 30),
-                    new TrialCardRule(5, 50, 75, 0), new TrialCardRule(6, 50, 75, 0),
+                    new TrialCardRule(1, 20, 30, 40, 0), new TrialCardRule(2, 12, 18, 24, 0), new TrialCardRule(3, 15, 23, 30, 0), new TrialCardRule(4, 30, 45, 60, 30),
+                    new TrialCardRule(5, 30, 45, 60, 0), new TrialCardRule(6, 30, 45, 60, 0), new TrialCardRule(7, 20, 30, 40, 0), new TrialCardRule(8, 3, 5, 6, 0),
+                    new TrialCardRule(9, 40, 60, 80, 15), new TrialCardRule(10, 3, 5, 6, 10), new TrialCardRule(11, 15, 23, 30, 0), new TrialCardRule(12, 30, 45, 60, 0),
                 },
+                CardEvery = 2, SpinPercent = 30,
                 Replays = 1, DayLeft = 39572, ReceivedMs = GameClock.UtcNowMs,
                 Gifts = new[]
                 {
@@ -108,9 +110,23 @@ namespace Games.EditorTools
         /// <summary>Tầng 12 là tầng nhiều món nhất.</summary>
         static TrialGift TopGift => Gift(12, (Stone(8, 1), 1, 4500), (new LuckyCard(912, "Đá Tăng Sao", 3, true), 3, 2500), (new LuckyCard(919, "Bình Kinh Nghiệm Nhỏ", 2, true), 2, 2000), (Potion(37, "Bùa bảo vệ cao cấp"), 1, 1000));
 
-        /// <summary>Trả null: cửa sổ đã mở ở đây.</summary>
+        /// <summary>Lùi đồng hồ đứng yên của lần chụp: hiệu ứng vừa bắt đầu được vẽ như ở giây đó.</summary>
+        static void Later(WorldHud hud, float seconds)
+        {
+            GameClock.Freeze(GameClock.UnscaledTimeAsDouble + seconds);
+            hud.TrialsUpdated();
+        }
+
+        /// <summary>Trả null: cửa sổ đã mở ở đây. "hud-trials-move-deal=300", "…-take=300", "…-up=300", "…-hit=300": động tác của thẻ ở mili giây đó.</summary>
         static string MockTrialsWindow(WorldHud hud, string part)
         {
+            float at = 10;
+            if (part.StartsWith("trials-move-"))
+            {
+                string[] move = part.Substring("trials-move-".Length).Split('=');
+                at = int.Parse(move[1]) / 1000f;
+                part = move[0] switch { "take" => "trials-take", "up" => "trials-take-up", "hit" => "trials-spin-hit", _ => "trials-cards" };
+            }
             ITrialsHandler before = hud.TrialsHandler;
             hud.TrialsHandler = new MockTrials();
             AfterShot.Add(() =>
@@ -118,6 +134,12 @@ namespace Games.EditorTools
                 hud.TrialsHandler = before;
                 hud.State.Trials.Info = null;
             });
+            if (part.StartsWith("trials-spin"))
+            {
+                // Cửa sổ dùng chung giữa các màn: về lúc chưa leo thì lần mở kế mới là vừa qua tầng và diễn lần quay.
+                hud.State.Trials.Info = MockRun(TrialState.None);
+                hud.Open("trials");
+            }
             hud.State.Trials.Info = MockRun(part switch
             {
                 "trials-ready" => TrialState.Ready,
@@ -126,7 +148,13 @@ namespace Games.EditorTools
                 "trials-floor-1" or "trials-floor-7" or "trials-floor-8" or "trials-floor-9" or "trials-floor-10" or "trials-floor-11" => TrialState.Ready,
                 "trials-onward" => TrialState.Cards,
                 "trials-cards" => TrialState.Cards,
+                "trials-cards2" => TrialState.Cards,
                 "trials-drop" => TrialState.Cards,
+                "trials-take" => TrialState.Cards,
+                "trials-take-up" => TrialState.Cards,
+                "trials-spin" => TrialState.Cards,
+                "trials-spin-hit" => TrialState.Cards,
+                "trials-spin-miss" => TrialState.Cards,
                 "trials-camp" => TrialState.Camp,
                 "trials-lost" => TrialState.Lost,
                 "trials-won" => TrialState.Won,
@@ -134,10 +162,23 @@ namespace Games.EditorTools
                 "trials-fallen" => TrialState.Fallen,
                 _ => TrialState.None,
             });
-            hud.State.Trials.Info.Claimed = part == "trials-claimed";
+            TrialInfo info = hud.State.Trials.Info;
+            info.Claimed = part == "trials-claimed";
+            if (part == "trials-cards2") info.Offer = new[] { new TrialCard(TrialCards.BloodShield, 1), new TrialCard(TrialCards.FireBoard, 1), new TrialCard(TrialCards.Thrift, 1) };
+            if (part.StartsWith("trials-spin")) info.Spin = new TrialSpin(info.Hand[part == "trials-spin-miss" ? 1 : 0], part != "trials-spin-miss");
             hud.Open("trials");
-            if (part == "trials-cards" || part == "trials-drop") ClickDeep(hud.Windows.CurrentRoot, "Tiếp tục");
+            if (part == "trials-spin-hit" || part == "trials-spin-miss") ClickDeep(hud.Windows.CurrentRoot, "Bỏ qua");
+            if (part.StartsWith("trials-cards") || part == "trials-drop" || part.StartsWith("trials-take")) ClickDeep(hud.Windows.CurrentRoot, "Tiếp tục");
+            if (part == "trials-drop" || part.StartsWith("trials-take")) Later(hud, 10); // chia xong ba lá mới chọn được
             if (part == "trials-drop") ClickDeep(hud.Windows.CurrentRoot, "Tile 0");
+            if (part == "trials-take")
+            {
+                info.Hand = info.Hand.Take(2).ToArray();
+                ClickDeep(hud.Windows.CurrentRoot, "Tile 0");
+            }
+            if (part == "trials-take-up") ClickDeep(hud.Windows.CurrentRoot, "Tile 1");
+            if (part == "trials-spin") at = 0.5f;
+            if (part.StartsWith("trials-cards") || part.StartsWith("trials-take") || part.StartsWith("trials-spin")) Later(hud, at);
             if (part == "trials-floor") ClickFloor(hud, 4);
             if (part == "trials-high") ClickFloor(hud, 12);
             if (int.TryParse(part.Substring(part.LastIndexOf('-') + 1), out int floor)) ClickFloor(hud, floor);
@@ -152,9 +193,9 @@ namespace Games.EditorTools
         static TrialCharge MockCharge(int at) => new TrialCharge
         {
             Charging = at < 2, Stunned = at == 2, Double = at == 2, OpenPercent = 100,
-            Event = at == 2 ? TrialEvent.Countered : at == 4 ? TrialEvent.Hit : TrialEvent.None,
+            Event = at == 2 ? TrialEvent.Countered : at == 3 ? TrialEvent.Riposte : at == 4 ? TrialEvent.Hit : TrialEvent.None,
             Floor = 11, Blow = "Phá Thành Trảm", Percent = 75, Trick = TrialTrick.Wall, Value = 60, Zone = at == 0 ? 0x3c00000000UL : 0x2400000000UL, Left = at == 0 ? 4 : 1, Total = 4, Rest = at >= 3 ? 2 : 0,
-            GuardKind = 2, GuardHave = at == 0 ? 0 : 5, GuardNeed = 7, CounterKind = TrialGem.Bricks, CounterHave = at == 0 ? 0 : 200, CounterNeed = 400,
+            Shield = at == 0 ? 12345 : 0, GuardKind = 2, GuardHave = at == 0 ? 0 : 5, GuardNeed = 7, CounterKind = TrialGem.Bricks, CounterHave = at == 0 ? 0 : 200, CounterNeed = 400,
             Hand = MockRun(TrialState.Camp).Hand,
         };
 

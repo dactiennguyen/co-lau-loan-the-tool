@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Games.Core.Battle.Presentation;
 using Games.Core.Battle.Rules;
 using Games.Core.Common;
@@ -21,7 +22,7 @@ namespace Games.Tests
         sealed class Handler : ITrialsHandler
         {
             public readonly List<string> Sent = new List<string>();
-            public bool Waiting => false;
+            public bool Waiting { get; set; }
 
             string Add(string what)
             {
@@ -46,7 +47,7 @@ namespace Games.Tests
         [SetUp]
         public void SetUp()
         {
-            (_claimed, _dayLeft) = (false, 7322);
+            (_claimed, _dayLeft, _info) = (false, 7322, null);
             LogAssert.ignoreFailingMessages = true; // thiếu hình HudArt, Destroy trong EditMode
             _canvas = new GameObject("Canvas", typeof(Canvas), typeof(RectTransform));
             var root = new GameObject("Hud", typeof(RectTransform));
@@ -61,6 +62,7 @@ namespace Games.Tests
         {
             Object.DestroyImmediate(_canvas);
             LogAssert.ignoreFailingMessages = false;
+            GameClock.Unfreeze();
         }
 
         static TrialCard Card(int id, int level = 1) => new TrialCard(id, level);
@@ -75,13 +77,14 @@ namespace Games.Tests
             var stone = new TrialPick(new LuckyCard(415, "Đá cấp 5", 2, true), 1, 5000);
             var got = new List<TrialGot>();
             for (int g = 1; g <= (state == TrialState.Lost && cleared > 1 ? cleared - 1 : cleared); g++) got.Add(new TrialGot(g, stone.Item));
-            for (int id = 1; id <= 6; id++) rules.Add(new TrialCardRule(id, 25, 37, 30));
+            for (int id = 1; id <= 12; id++) rules.Add(new TrialCardRule(id, 25, 38, 50, 30));
             _hud.State.Trials.Info = new TrialInfo
             {
                 State = state, Hp = 640, Cleared = cleared, Hand = hand, Offer = offer, HandMax = 3, CampHeal = 30, RiskPercent = 25,
-                OpenPercent = 100, Gates = new[] { gate, gate, high }, Cards = rules, Replays = 1, Got = got, Claimed = _claimed, DayLeft = _dayLeft, ReceivedMs = GameClock.UtcNowMs, MobHp = 430, Continues = 2,
+                OpenPercent = 100, Gates = new[] { gate, gate, high }, Cards = rules, Replays = 1, Got = got, Claimed = _claimed, DayLeft = _dayLeft, ReceivedMs = GameClock.UtcNowMs, MobHp = state == TrialState.Fallen ? 430 : 1000, Continues = 2, CardEvery = 2, SpinPercent = 30,
                 Gifts = new[] { new TrialGift(1, new[] { stone }), new TrialGift(2, new[] { stone, stone }) },
             };
+            _info?.Invoke(_hud.State.Trials.Info);
             if (_hud.TrialsOpen) _hud.TrialsUpdated();
             else _hud.Open("trials");
         }
@@ -89,6 +92,8 @@ namespace Games.Tests
         /// <summary>Đã nhận quà, cho lần <see cref="Open"/> kế.</summary>
         bool _claimed;
         int _dayLeft = 7322;
+        /// <summary>Sửa thêm gói của lần <see cref="Open"/> kế.</summary>
+        System.Action<TrialInfo> _info;
 
         Transform Find(string name)
         {
@@ -120,6 +125,7 @@ namespace Games.Tests
             Open(TrialState.Ready, 0, new TrialCard[0]);
             Click("Vào tầng 1");
             Open(TrialState.Camp, 1, new[] { Card(TrialCards.Vigor) });
+            Click("Tiếp tục");
             Click("Tile 0");
             Click("Tile 1");
             CollectionAssert.AreEqual(new[] { "start", "enter", "rest", "risk" }, _sent.Sent);
@@ -144,6 +150,147 @@ namespace Games.Tests
             Open(TrialState.Cards, 2, new TrialCard[0], Card(TrialCards.Vigor));
             Assert.IsNotNull(Find("Tiếp tục"), "lượt sau qua đúng bấy nhiêu ải cũng hỏi");
             Assert.IsEmpty(_sent.Sent);
+        }
+
+        [Test]
+        public void A_floor_without_cards_still_asks_to_stop_or_climb()
+        {
+            Open(TrialState.Ready, 2, new[] { Card(TrialCards.Vigor) });
+            Assert.IsNull(Find("Vào tầng 3"));
+            Click("Tiếp tục");
+            Click("Vào tầng 3");
+            Open(TrialState.Ready, 2, new[] { Card(TrialCards.Vigor) });
+            Assert.IsNull(Find("Tiếp tục"), "đã trả lời ở tầng này");
+            CollectionAssert.AreEqual(new[] { "enter" }, _sent.Sent);
+        }
+
+        [Test]
+        public void The_spin_runs_once_before_the_question_and_can_be_skipped()
+        {
+            _info = i => i.Spin = new TrialSpin(Card(TrialCards.Vigor, 2), true);
+            string Name(int c) => Find("Card " + c).Find("Face/Name").GetComponent<Text>().text + " " + Level(Find("Card " + c));
+            Open(TrialState.Ready, 2, new[] { Card(TrialCards.Chain), Card(TrialCards.Vigor, 2) });
+            Assert.IsNull(Find("Tiếp tục"));
+            Assert.AreEqual(("Liên Hoàn 1", "Khí Thịnh 1"), (Name(0), Name(1)), "chưa dừng thì chưa lộ kết quả");
+            Click("Bỏ qua");
+            Assert.AreEqual("Khí Thịnh 2", Name(1));
+            Assert.AreEqual("Trúng! Khí Thịnh II", Find("Spin Result").GetComponent<Text>().text);
+            Click("Tiếp");
+            Assert.IsNotNull(Find("Tiếp tục"));
+            Open(TrialState.Ready, 2, new[] { Card(TrialCards.Chain), Card(TrialCards.Vigor, 2) });
+            Assert.IsNull(Find("Bỏ qua"), "xem rồi thì thôi");
+            _info = i => i.Spin = new TrialSpin(Card(TrialCards.Chain), false);
+            Open(TrialState.Cards, 1, new[] { Card(TrialCards.Chain), Card(TrialCards.Vigor, 2) }, Card(TrialCards.Seize));
+            // Bấm đúng khung vòng quay tự dừng: bản vẽ cũ gọi thêm một lần, kết quả vẫn phải hiện.
+            Button.ButtonClickedEvent skip = _hud.Windows.CurrentRoot.GetComponentsInChildren<Button>().Single(b => b.GetComponentsInChildren<Text>().Any(t => t.text == "Bỏ qua")).onClick;
+            skip.Invoke();
+            skip.Invoke();
+            Assert.AreEqual("Trượt rồi, thẻ giữ nguyên bậc.", Find("Spin Result").GetComponent<Text>().text);
+            Assert.AreEqual("Liên Hoàn 1", Name(0));
+            Assert.IsEmpty(_sent.Sent);
+        }
+
+        /// <summary>Bấm Tiếp tục rồi chờ chia xong ba lá.</summary>
+        void Deal()
+        {
+            Click("Tiếp tục");
+            GameClock.Freeze(GameClock.UnscaledTimeAsDouble + HudTrialsSpec.CardMove.DealLength(3) + 0.1);
+            _hud.TrialsUpdated();
+        }
+
+        /// <summary>Số sao sáng trên mặt lá.</summary>
+        static int Level(Transform card)
+        {
+            int lit = 0;
+            Sprite on = HudArt.Load().Get(HudGemSpec.StarOn);
+            for (int s = 1; s <= TrialCards.LevelMax; s++) lit += card.Find("Face/Star " + s).GetComponent<Image>().sprite == on ? 1 : 0;
+            return lit;
+        }
+
+        [Test]
+        public void An_upgrade_is_told_from_a_new_card()
+        {
+            Open(TrialState.Cards, 1, new[] { Card(TrialCards.Vigor) }, Card(TrialCards.Vigor, 2), Card(TrialCards.Chain));
+            Deal();
+            string Text(int c, string at) => Find("Card " + c).Find(at).GetComponent<Text>().text;
+            Assert.AreEqual(("Nâng cấp", "Thẻ mới"), (Text(0, "Tag/Text"), Text(1, "Tag/Text")));
+            Assert.AreEqual((2, 1), (Level(Find("Card 0")), Level(Find("Card 1"))));
+            StringAssert.Contains("25 > <color=#2F8F3A>38</color>", Text(0, "Face/About"), "ghi số cũ và số mới");
+            StringAssert.DoesNotContain(">", Text(1, "Face/About"));
+        }
+
+        [Test]
+        public void The_choice_is_sent_once_after_its_move()
+        {
+            Open(TrialState.Cards, 1, new[] { Card(TrialCards.Vigor) }, Card(TrialCards.Vigor, 2), Card(TrialCards.Chain));
+            Deal();
+            Click("Tile 0");
+            Assert.IsEmpty(_sent.Sent, "còn đang diễn");
+            Assert.AreEqual("Lên bậc: Khí Thịnh II", Find("Taken").GetComponent<Text>().text);
+            Assert.IsNull(Find("Không lấy"), "đã chọn thì không đổi ý được");
+            Click("Tile 0");
+            Click("Tile 0");
+            CollectionAssert.AreEqual(new[] { "pick 0 -1" }, _sent.Sent);
+            _sent.Waiting = true;
+            _hud.TrialsUpdated();
+            Assert.IsNotNull(Find("Taken"), "đang chờ server thì giữ lá đã chọn");
+            _sent.Waiting = false;
+            _hud.TrialsUpdated();
+            Assert.IsNotNull(Find("Không lấy"), "server không nhận thì chọn lại được");
+        }
+
+        /// <summary>Bấm đúp ở việc trước không được trúng nút của việc sau, vì các nút nằm cùng chỗ.</summary>
+        [Test]
+        public void A_new_step_takes_no_touch_at_once()
+        {
+            bool Live() => !Find("Run").TryGetComponent(out CanvasGroup g) || g.blocksRaycasts;
+            void Wait(double s)
+            {
+                GameClock.Freeze(GameClock.UnscaledTimeAsDouble + s);
+                _hud.TrialsUpdated();
+            }
+            var full = new[] { Card(TrialCards.Vigor), Card(TrialCards.Nourish), Card(TrialCards.Thrift) };
+            GameClock.Freeze(100);
+            Open(TrialState.Cards, 1, full, Card(TrialCards.Chain), Card(TrialCards.Seize), Card(TrialCards.Vigor, 2));
+            Assert.IsFalse(Live());
+            Wait(HudTrialsSpec.TouchWait + 0.1);
+            Assert.IsTrue(Live());
+            Click("Tiếp tục");
+            Wait(HudTrialsSpec.TouchWait + 0.1);
+            Assert.IsFalse(Live(), "đang chia bài thì chưa bấm được Không lấy");
+            Wait(HudTrialsSpec.CardMove.DealLength(3));
+            Assert.IsTrue(Live());
+            Click("Tile 0");
+            Assert.IsNotNull(Find("Quay lại"));
+            Assert.IsFalse(Live(), "bấm đúp vào thẻ mới không được bỏ nhầm thẻ");
+            _hud.TrialsUpdated();
+            Assert.IsFalse(Live(), "vẽ lại giữa chừng không mở khoá sớm");
+            Wait(HudTrialsSpec.TouchWait + 0.1);
+            Assert.IsTrue(Live());
+        }
+
+        [Test]
+        public void After_a_risk_the_next_floor_gives_cards()
+        {
+            _info = i => i.Risky = true;
+            Open(TrialState.Ready, 1, new TrialCard[0]);
+            Click("Tiếp tục");
+            Assert.AreEqual("Qua tầng 2 được chọn 1 trong 3 thẻ.", Find("No Cards").GetComponent<Text>().text);
+        }
+
+        [Test]
+        public void The_light_ends_on_the_card_of_the_server()
+        {
+            for (int count = 1; count <= 3; count++)
+                for (int target = 0; target < count; target++)
+                {
+                    Assert.AreEqual(target, HudTrialsSpec.Spin.Lit(HudTrialsSpec.Spin.Steps - 1, count, target));
+                    for (int step = 0; step < HudTrialsSpec.Spin.Steps; step++) Assert.That(HudTrialsSpec.Spin.Lit(step, count, target), Is.InRange(count == 1 ? -1 : 0, count - 1));
+                }
+            float all = 0;
+            for (int step = 0; step < HudTrialsSpec.Spin.Steps; step++) all += HudTrialsSpec.Spin.Hold(step);
+            Assert.That(all, Is.InRange(1.5f, 3f), "đủ hồi hộp mà không phải chờ lâu");
+            Assert.AreEqual((0, HudTrialsSpec.Spin.Steps), (HudTrialsSpec.Spin.StepAt(0), HudTrialsSpec.Spin.StepAt(all + 0.01f)));
         }
 
         [Test]
@@ -267,12 +414,16 @@ namespace Games.Tests
         {
             TrialCard[] full = { Card(TrialCards.Vigor), Card(TrialCards.Breaker), Card(TrialCards.Nourish) };
             Open(TrialState.Cards, 1, full, Card(TrialCards.Chain), Card(TrialCards.Vigor, 2), Card(TrialCards.FireAttack));
-            Click("Tiếp tục");
+            Deal();
+            Click("Tile 1");
             Click("Tile 1");
             CollectionAssert.AreEqual(new[] { "pick 1 -1" }, _sent.Sent, "lên bậc thì lấy luôn");
+            _hud.TrialsUpdated();
             Click("Tile 0");
             Assert.AreEqual(1, _sent.Sent.Count, "thẻ mới, tay đầy: hỏi bỏ thẻ nào");
             Click("Tile 2");
+            Assert.AreEqual("Bỏ Dưỡng Quân, lấy Liên Hoàn", Find("Taken").GetComponent<Text>().text);
+            Click("Tile 0");
             CollectionAssert.AreEqual(new[] { "pick 1 -1", "pick 0 2" }, _sent.Sent);
         }
 
@@ -315,6 +466,7 @@ namespace Games.Tests
             Open(TrialState.Ready, 1, new TrialCard[0]);
             foreach (Button b in Find("Gates").GetComponentsInChildren<Button>())
                 Assert.IsTrue(b.name == "Floor Help" || b.name == "Hướng dẫn" || b.name == "Won Hit", b.name);
+            Click("Tiếp tục");
             Assert.IsNotNull(Find("Vào tầng 2"));
             Assert.IsNull(Find("Vào tầng 1"));
         }
@@ -326,7 +478,7 @@ namespace Games.Tests
             Click("Hướng dẫn");
             string all = "";
             foreach (Text t in Find("Tower Guide").GetComponentsInChildren<Text>()) all += t.text + "\n";
-            foreach (string word in new[] { "lần lượt từ tầng 1", "Đỡ: ", "Phản: ", "Khí Thịnh: ", "Nhận hết quà", "trả Kim", "Đánh hộ" }) StringAssert.Contains(word, all);
+            foreach (string word in new[] { "lần lượt từ tầng 1", "Đỡ: ", "Phản: ", "Khí Thịnh: ", "Thừa Thế: ", "Bậc II: 38, bậc III: 50", "Qua tầng 1 thì", "30% trúng", "Nhận hết quà", "trả Kim", "Đánh hộ" }) StringAssert.Contains(word, all);
             Assert.IsEmpty(_sent.Sent);
         }
 
@@ -367,23 +519,27 @@ namespace Games.Tests
         public void Every_card_has_its_pictures_and_its_words_fit()
         {
             HudArt art = HudArt.Load();
-            for (int id = 1; id <= 6; id++)
+            Assert.IsNotNull(art.Get(HudTrialsSpec.CardArt.Back), "mặt sau");
+            for (int id = 1; id <= 12; id++)
             {
                 Assert.IsNotNull(art.Get(HudTrialsSpec.CardArt.Picture(id)), "tranh thẻ " + id);
                 Assert.IsNotNull(art.Get(HudTrialsSpec.CardArt.Icon(id)), "hình nhỏ thẻ " + id);
             }
             var over = new List<string>();
-            foreach (int level in new[] { 1, 2 })
+            foreach (int level in new[] { 1, 2, 3 })
             {
                 Assert.IsNotNull(art.Get(HudTrialsSpec.CardArt.Frame(level)), "khung bậc " + level);
-                foreach (int first in new[] { 1, 4 })
+                foreach (int first in new[] { 1, 4, 7, 10 })
                 {
                     Open(TrialState.Ready, 0, new[] { Card(first, level), Card(first + 1, level), Card(first + 2, level) });
                     for (int c = 0; c < 3; c++)
                     {
-                        Text name = Find("Card " + c).Find("Name").GetComponent<Text>(), about = Find("Card " + c).Find("About").GetComponent<Text>();
+                        Text name = Find("Card " + c).Find("Face/Name").GetComponent<Text>(), about = Find("Card " + c).Find("Face/About").GetComponent<Text>();
                         if (name.preferredWidth / HudStageSpec.Scale > HudTrialsSpec.CardArt.Plate.width) over.Add(name.text);
                         if (UiKit.TextHeight(about) > HudTrialsSpec.CardArt.About.height) over.Add(about.text);
+                        if (level > 1) about.text = TrialCardText.About(Card(first + c, level), new TrialCardRule(first + c, 25, 38, 50, 30), level - 1);
+                        if (UiKit.TextHeight(about) > HudTrialsSpec.CardArt.About.height) over.Add("nâng cấp: " + about.text);
+                        name.text = TrialCardText.Name(Card(first + c, level));
                         if (name.preferredWidth / HudStageSpec.Scale > BattleTrialSpec.CardW - HudTrialsSpec.CardArt.IconSize - 6) over.Add("trong trận: " + name.text);
                     }
                 }

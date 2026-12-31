@@ -36238,7 +36238,7 @@
           "card": {
             "type": "integer",
             "format": "int32",
-            "description": "Mã thẻ Quân Lệnh, 1–6.",
+            "description": "Mã thẻ Quân Lệnh, 1–12.",
             "minimum": 0
           },
           "runs": {

@@ -9,6 +9,8 @@ use crate::match3::{piece, SIZE};
 use crate::smith::PLUS_MAX;
 use crate::wallet::Currency;
 
+use super::run::LEVEL_MAX;
+
 /// Số ải nhiều nhất (gói TrialInfo ghi số ải bằng `u8`; chế độ có 12 sứ quân).
 pub const GATES_MAX: usize = 12;
 const PERCENT_MAX: u32 = 1000;
@@ -17,6 +19,12 @@ const SHORT_PERCENT_MAX: u32 = 200;
 const TURNS_MAX: u8 = 20;
 const NEED_MAX: u8 = 60;
 const REPLAYS_MAX: u8 = 10;
+/// Cửa sổ xếp vừa một hàng ba lá.
+const HAND_MAX: u8 = 3;
+/// Bàn mới có chừng 9 viên kiếm để thành kiếm lửa.
+const FIRE_BOARD_MAX: u32 = 9;
+/// Phản Kích lấy nhiều nhất bấy nhiêu % máu sứ quân, tính ở bậc cao nhất.
+const RIPOSTE_MAX: u32 = 50;
 /// Số chiêu thêm nhiều nhất của một sứ quân.
 const MORE_MAX: usize = 3;
 /// Bề ngang của nửa bàn để Đỡ ([`Trick::Shift`]).
@@ -87,6 +95,18 @@ pub enum Card {
     Vigor = 5,
     /// Viên đúng loại tính nhiều hơn ở thanh Phản.
     Breaker = 6,
+    /// Mỗi kiếm lửa người chơi làm nổ cho thêm nộ.
+    Blaze = 7,
+    /// Vào trận bàn có sẵn kiếm lửa.
+    FireBoard = 8,
+    /// Máu hồi quá mức đầy thành khiên.
+    BloodShield = 9,
+    /// Vào trận có sẵn khiên; khiên vỡ thì sứ quân mất % máu tối đa.
+    Riposte = 10,
+    /// Kỹ năng tốn ít nội lực hơn.
+    Thrift = 11,
+    /// Kỹ năng đánh lúc sứ quân choáng gây thêm % sát thương.
+    Seize = 12,
 }
 
 impl Card {
@@ -99,7 +119,7 @@ impl Card {
     }
 }
 
-/// Số của từng thẻ ở bậc 1; bậc 2 nhân `level2_percent`.
+/// Số của từng thẻ ở bậc 1; bậc 2, 3 nhân `level2_percent`, `level3_percent`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct CardRules {
@@ -113,7 +133,20 @@ pub struct CardRules {
     pub vigor: u32,
     /// % thêm cho mỗi viên của thanh Phản.
     pub breaker: u32,
+    /// Nộ thêm cho mỗi kiếm lửa nổ.
+    pub blaze: u32,
+    /// Số kiếm lửa có sẵn.
+    pub fire_board: u32,
+    /// % máu hồi dư thành khiên, và khiên đó nhiều nhất bấy nhiêu % máu tối đa.
+    pub blood_shield: u32,
+    pub blood_shield_cap: u32,
+    /// Khiên vỡ thì sứ quân mất bấy nhiêu % máu tối đa; khiên có sẵn bằng bấy nhiêu % máu tối đa của người chơi.
+    pub riposte: u32,
+    pub riposte_shield: u32,
+    pub thrift: u32,
+    pub seize: u32,
     pub level2_percent: u32,
+    pub level3_percent: u32,
     /// Trần tổng % sát thương thêm của các thẻ (cộng với nhau).
     pub damage_cap: u32,
 }
@@ -121,21 +154,30 @@ pub struct CardRules {
 impl Default for CardRules {
     fn default() -> Self {
         CardRules {
-            fire_attack: 25,
-            chain: 20,
-            nourish: 25,
-            last_stand: 50,
+            fire_attack: 20,
+            chain: 12,
+            nourish: 15,
+            last_stand: 30,
             last_stand_below: 30,
-            vigor: 50,
-            breaker: 50,
+            vigor: 30,
+            breaker: 30,
+            blaze: 20,
+            fire_board: 3,
+            blood_shield: 40,
+            blood_shield_cap: 15,
+            riposte: 3,
+            riposte_shield: 10,
+            thrift: 15,
+            seize: 30,
             level2_percent: 150,
+            level3_percent: 200,
             damage_cap: 100,
         }
     }
 }
 
 impl CardRules {
-    /// Số của `card` ở bậc `level` (1, 2).
+    /// Số của `card` ở bậc `level` (1–[`LEVEL_MAX`]).
     pub fn value(&self, card: Card, level: u8) -> u32 {
         let v = match card {
             Card::FireAttack => self.fire_attack,
@@ -144,11 +186,28 @@ impl CardRules {
             Card::LastStand => self.last_stand,
             Card::Vigor => self.vigor,
             Card::Breaker => self.breaker,
+            Card::Blaze => self.blaze,
+            Card::FireBoard => self.fire_board,
+            Card::BloodShield => self.blood_shield,
+            Card::Riposte => self.riposte,
+            Card::Thrift => self.thrift,
+            Card::Seize => self.seize,
         };
-        if level >= 2 {
-            v.saturating_mul(self.level2_percent).div_ceil(100)
-        } else {
-            v
+        let percent = match level {
+            0 | 1 => 100,
+            2 => self.level2_percent,
+            _ => self.level3_percent,
+        };
+        v.saturating_mul(percent).div_ceil(100)
+    }
+
+    /// Số phụ của `card`, không đổi theo bậc; 0: thẻ không có.
+    pub fn extra(&self, card: Card) -> u32 {
+        match card {
+            Card::LastStand => self.last_stand_below,
+            Card::BloodShield => self.blood_shield_cap,
+            Card::Riposte => self.riposte_shield,
+            _ => 0,
         }
     }
 }
@@ -404,6 +463,10 @@ pub struct TrialRules {
     pub open_percent: u32,
     /// Số thẻ mang tối đa.
     pub hand_max: u8,
+    /// Ra thẻ sau tầng 1, rồi cứ bấy nhiêu tầng một lần (1: tầng nào cũng ra).
+    pub card_every: u8,
+    /// Qua một tầng thì quay một lần: % trúng, trúng thì một thẻ đang mang lên một bậc (0: không quay).
+    pub spin_percent: u32,
     /// Sau các ải này (đếm từ 1) thì chọn Nghỉ quân hay Liều.
     pub camps: Vec<u8>,
     pub camp_heal: u32,
@@ -429,6 +492,8 @@ impl Default for TrialRules {
             counter_need: 6,
             open_percent: 100,
             hand_max: 3,
+            card_every: 2,
+            spin_percent: 30,
             camps: vec![3],
             camp_heal: 30,
             risk_percent: 25,
@@ -452,6 +517,11 @@ impl TrialRules {
             guard_need: g.guard_need.unwrap_or(self.guard_need),
             counter_need: g.counter_need.unwrap_or(self.counter_need),
         }
+    }
+
+    /// Qua ải `cleared` (đếm từ 1) thì được chọn thẻ.
+    pub fn gives_cards(&self, cleared: usize) -> bool {
+        cleared % self.card_every.max(1) as usize == 1 % self.card_every.max(1) as usize
     }
 
     /// Bảng quà của cấp `level`.
@@ -569,7 +639,17 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
         ("Tử Chiến: sát thương thêm", c.last_stand, PERCENT_MAX),
         ("Khí Thịnh", c.vigor, PERCENT_MAX),
         ("Phá Trận", c.breaker, PERCENT_MAX),
+        ("Liệt Hỏa", c.blaze, 100),
+        ("Hỏa Trận", c.fire_board, FIRE_BOARD_MAX),
+        ("Huyết Thuẫn", c.blood_shield, PERCENT_MAX),
+        ("Huyết Thuẫn: khiên nhiều nhất", c.blood_shield_cap, 100),
+        ("Phản Kích", c.riposte, RIPOSTE_MAX),
+        ("Phản Kích: khiên có sẵn", c.riposte_shield, 100),
+        ("Tiết Khí", c.thrift, 100),
+        ("Thừa Thế", c.seize, PERCENT_MAX),
         ("Bậc II so với bậc I", c.level2_percent, PERCENT_MAX),
+        ("Bậc III so với bậc I", c.level3_percent, PERCENT_MAX),
+        ("Tỉ lệ quay trúng", r.spin_percent, 100),
         (
             "Trần sát thương thêm của các thẻ",
             c.damage_cap,
@@ -580,13 +660,28 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
             bad(format!("{what} tối đa {max}"));
         }
     }
-    if c.value(Card::FireAttack, 2) > 100 {
-        bad("Hỏa Công nhân với Bậc II không được quá 100%".into());
+    if c.level2_percent < 100 || c.level3_percent < c.level2_percent {
+        bad("Bậc II cần từ 100% bậc I, Bậc III không được thấp hơn Bậc II".into());
     }
-    // Luôn còn đủ thẻ chưa lên bậc 2 để đưa ra.
-    let most = Card::all().count() - super::OFFER;
-    if r.hand_max == 0 || r.hand_max as usize > most {
-        bad(format!("Số thẻ mang tối đa cần 1–{most}"));
+    for (name, card, max) in [
+        ("Hỏa Công", Card::FireAttack, 100),
+        ("Tiết Khí", Card::Thrift, 100),
+        ("Phản Kích", Card::Riposte, RIPOSTE_MAX),
+    ] {
+        for level in 2..=LEVEL_MAX {
+            if c.value(card, level) > max {
+                bad(format!(
+                    "{name} nhân với Bậc {} không được quá {max}%",
+                    "I".repeat(level as usize)
+                ));
+            }
+        }
+    }
+    if r.hand_max == 0 || r.hand_max > HAND_MAX {
+        bad(format!("Số thẻ mang tối đa cần 1–{HAND_MAX}"));
+    }
+    if r.card_every == 0 || r.card_every as usize > GATES_MAX {
+        bad(format!("Cứ mấy tầng thì ra thẻ cần 1–{GATES_MAX}"));
     }
     // Qua ải cuối là xong, không còn ải kế để Nghỉ quân hay Liều.
     let camp_ok = |&c: &u8| c > 0 && (c as usize) < r.gates.len();

@@ -169,12 +169,12 @@ namespace Games.UI.Screens
             float y = pad;
             Line(card.transform, "Part Name", L.T("trials.guide.cards"), Spec.NameSize, GroupInk, new Rect(pad, y, p.W - 2 * pad, GuideSpec.HeadH));
             y += GuideSpec.HeadH;
-            y += Body(card.transform, "Part Text", L.F("trials.guide.cards_about", ("max", i.HandMax)), TextInk, pad, y, p.W - 2 * pad) + GuideSpec.TextGap;
+            y += Body(card.transform, "Part Text", L.F("trials.guide.cards_about", ("max", i.HandMax), ("floors", string.Join(", ", i.CardFloors()))) + (i.SpinPercent > 0 ? "\n" + L.F("trials.guide.spin", ("percent", i.SpinPercent)) : ""), TextInk, pad, y, p.W - 2 * pad) + GuideSpec.TextGap;
             foreach (TrialCardRule rule in i.Cards)
             {
                 var c = new TrialCard(rule.Id, 1);
                 UiKit.Img(card.transform, "Icon " + c.Id, Spec.CardArt.Icon(c.Id), pad, y, size, size);
-                float h = Body(card.transform, "Part Text", Spec.Named(TrialCardText.Name(c), TrialCardText.About(c, rule)), TextInk, left, y, p.W - left - pad, size);
+                float h = Body(card.transform, "Part Text", Spec.Named(TrialCardText.Name(c), TrialCardText.About(c, rule) + " " + L.F("trials.guide.levels", ("two", rule.Value2), ("three", rule.Value3))), TextInk, left, y, p.W - left - pad, size);
                 y += Mathf.Max(h, size) + GuideSpec.TextGap;
             }
             UiKit.Put(card.rectTransform, 0, p.Y, p.W, y + pad);

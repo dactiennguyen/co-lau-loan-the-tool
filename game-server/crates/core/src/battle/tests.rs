@@ -168,7 +168,7 @@ fn a_strike_at_full_rage_always_spends_it() {
         let mut o = match3::Outcome::default();
         o.cleared[piece::SWORD as usize] = swords;
         o.cleared[piece::PEACH as usize] = peaches;
-        let g = b.gain(side, &o, Strike::Swords, 0, &rules);
+        let g = b.gain(side, &o, Strike::Swords, false, 0, &rules);
         assert_eq!(g.missed, swords > 0 && !hit);
         assert_eq!(g.doubled, swords > 0 && hit && rage >= rules.rage_full);
         match side {
@@ -199,7 +199,7 @@ fn a_blocked_strike_keeps_full_rage() {
     b.player.rage = rules.rage_full;
     let mut o = match3::Outcome::default();
     o.cleared[piece::SWORD as usize] = 3;
-    let g = b.gain(Side::Player, &o, Strike::Swords, 0, &rules);
+    let g = b.gain(Side::Player, &o, Strike::Swords, false, 0, &rules);
     assert!(g.blocked && !g.missed && !g.doubled);
     assert_eq!(b.player.rage, rules.rage_full);
 }

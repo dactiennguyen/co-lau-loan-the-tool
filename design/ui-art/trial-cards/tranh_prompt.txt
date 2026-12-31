@@ -1,14 +1,18 @@
 Use your image generation tool (edit mode) and save the result as out.png (1536x1024) in the current folder. Do not draw it with code.
 
-Image 1 (ref.png): original pictures of the game, only for HOW things are drawn.
-Image 2 (grid.png): exact layout. Six grey squares, 3 columns x 2 rows, on white. Replace every grey square by one square picture that fills its square right to the edges. Keep the white gaps pure white and the squares exactly where they are. No frame around the pictures.
+Image 1 (ref.png): 27 ORIGINAL skill pictures of a 2010-era 2D mobile wuxia game.
+Image 2 (grid.png): exact layout. Six grey squares, 3 columns x 2 rows, on white. Replace every grey square by one square painting that fills its square right to the edges. Keep the white gaps pure white and the squares exactly where they are. No frame or border around the paintings.
 
-These are the pictures of six battle-order cards. In every picture: ONE big bold object in the middle, 80% of the height of the square, tilted dynamically, readable when shown only 24 pixels wide. Behind it a quiet background of ONE colour in two or three flat tones: broad soft-edged rays from the centre, darker towards the corners. Each picture has its own background colour so that the six are told apart by colour alone.
-1 (top left) FIRE ATTACK, background deep red-orange: a broad steel sword, blade up to the right, gold guard, red grip, wrapped in three or four big bold flame tongues.
-2 (top middle) CHAIN, background steel blue: three identical steel swords fanned out one behind the other like a repeated slash, each with gold guard, joined by one bold golden curved arrow sweeping round them.
-3 (top right) NOURISH, background leaf green: a round wooden soup bowl full of red medicine with one plump red heart rising out of it and two big green leaves at the side.
-4 (bottom left) LAST STAND, background dark violet: a round red war shield with a gold rim, cracked through the middle with one piece broken off the edge, two arrows stuck in it, still standing upright.
-5 (bottom middle) VIGOR, background turquoise: one big plump light-blue water drop with a white highlight, and two bold spiral streams of blue-white wind curling round it.
-6 (bottom right) BREAKER, background warm amber: a heavy iron war hammer with wooden handle smashing down into a wall of three or four big red-brown bricks, bricks cracking and two chunks flying.
-STYLE (very important, match image 1 = original pictures of the game): hand-drawn cartoon of a cute mobile RPG. Thick smooth dark-brown outline (#2a1510) of slightly varying weight around the object, thinner lines inside. Each part has two or three FLAT tones with clear edges between light and shade, one small soft highlight. Clean fresh colours: red D5413A, gold F7C243, steel blue 67A9DC and 3F75C2, leaf green 4DA443, cold white F2F6FA, iron grey 8F9AA7, wood AF6E45, paper F5E4C3.
-NOT glossy 3D, NOT airbrushed, NOT realistic, NOT painterly, NO neon, NO glowing halo, NO lens flare, NO sparkle dust, NO texture, NO tiny ornament, NO dragons, NO clouds, NO people, NO text, NO letters.
+THE ONLY GOAL: the six new paintings must look as if the SAME PAINTER who made image 1 made them in the same week. Study image 1 and copy its way of painting:
+- cropped CLOSE-UPS at dramatic angles, the subject runs out of the picture on one or two sides; never a whole object floating in the centre;
+- form is built from sharp tapering BRUSH STROKES of light over a dark ground, thick and thin, fast and uneven; there is NO outline of even thickness round things, a dark contour appears only here and there and fades out;
+- two related hues plus near-black per picture, very bright core, deep dark corners, the background is loose dark brushwork, a little smoke or streaks of motion, different in every picture;
+- energy and motion first, objects second.
+The six subjects:
+1 (top left) FIRE ATTACK: seen from very near, a curved old Vietnamese sabre blade crossing the picture from the lower left corner, its cutting edge alight, long torn flames streaming back from it; orange on near-black brown.
+2 (top middle) CHAIN: three slashes in a row, three long crescent cuts of steel-white light following each other from right to left, each larger than the one before, the last one cut off by the picture edge; steel blue on dark navy.
+3 (top right) NOURISH: a hand tipping a small dark clay bowl, warm green healing herb broth streaming down with a soft glow, two bamboo leaves in the stream; jade green on very dark green.
+4 (bottom left) LAST STAND: extreme close-up of a wounded warrior's face half in shadow, one burning eye under a torn headband, gritted teeth, a broken arrow shaft crossing the foreground; crimson and dark violet.
+5 (bottom middle) VIGOR: a dark silhouette of a seated fighter seen from behind and below, streams of turquoise inner energy spiralling up round the body into the upper corner; turquoise on black blue.
+6 (bottom right) BREAKER: an iron ram head bursting through a fortress wall towards the viewer, bricks flying past the picture edge, dust lit from behind; amber on dark brown.
+FORBIDDEN, because it looks machine-made: sunburst or radial rays behind the subject, sticker or clip-art look, even black outline, emoji hearts, five-pointed stars, toy-like glossy swords with gold guard and red grip, one object centred and tilted at 45 degrees, symmetrical composition, lens flare, sparkle dust, bokeh, text, letters, frames.

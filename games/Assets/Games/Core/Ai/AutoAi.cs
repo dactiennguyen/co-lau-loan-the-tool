@@ -239,12 +239,15 @@ namespace Games.Core.Ai
             if (o == null) return;
             int swords = o.Count(Piece.Sword), hearts = o.Count(Piece.Heart), yins = o.Count(Piece.YinYang), peaches = o.Count(Piece.Peach);
             if (swords > 0 && u.Damage >= 0 && !before.PowerFull && !r.Unusual) Learn(side, KSword, u.Damage, swords);
-            // Mưa tên trừ máu ngay trong gói của nước này: phần hồi của tim bị che mất.
-            if (hearts > 0 && r.Trial?.Trick != TrialTrick.Volley && u.Hp != UnitChange.Same && before.Hp > 0 && u.Hp >= before.Hp && (before.HpMax <= 0 || u.Hp < before.HpMax))
+            // Mưa tên, hay Phản Kích của người chơi, trừ máu ngay trong gói của nước này: phần hồi của tim bị che mất.
+            bool riposte = side == 1 && r.Trial != null && r.Trial.Shield == 0 && r.Trial.HandLevel(TrialCards.Riposte) > 0;
+            if (hearts > 0 && !riposte && r.Trial?.Trick != TrialTrick.Volley && u.Hp != UnitChange.Same && before.Hp > 0 && u.Hp >= before.Hp && (before.HpMax <= 0 || u.Hp < before.HpMax))
                 Learn(side, KHeart, u.Hp - before.Hp, hearts);
             if (yins > 0 && u.Mana != UnitChange.Same && u.Mana >= before.Mana && (before.ManaMax <= 0 || u.Mana < before.ManaMax))
                 Learn(side, KYin, u.Mana - before.Mana, yins);
-            if (peaches > 0 && u.Power != UnitChange.Same && !before.PowerFull && u.Power >= before.Power && (before.PowerMax <= 0 || u.Power < before.PowerMax))
+            // Thẻ Liệt Hỏa thêm nộ cho kiếm lửa nổ: không tách được phần của đào.
+            bool blaze = side == 0 && r.Trial != null && r.Trial.HandLevel(TrialCards.Blaze) > 0;
+            if (peaches > 0 && !blaze && u.Power != UnitChange.Same && !before.PowerFull && u.Power >= before.Power && (before.PowerMax <= 0 || u.Power < before.PowerMax))
                 Learn(side, KPeach, u.Power - before.Power, peaches);
         }
 
@@ -301,6 +304,7 @@ namespace Games.Core.Ai
                 for (int i = 0; i < _buffs.Length; i++) _buffs[i] = Math.Max(0, _buffs[i] - (s.Timed ? 1 : AutoAiSpec.SidesMoving));
             // Giá trị âm dương theo các kỹ năng đã học (trừ kỹ năng bị từ chối) cả lượt vừa bị từ chối; lượt đó chỉ không dùng kỹ năng, bình.
             List<SkillEffect> learnt = Usable(AutoActions.Learnt(Tree, me, _refused), cfg.Skills, me, Tree);
+            if (trial != null && trial.Thrift > 0) learnt = learnt.ConvertAll(e => e.Priced(TrialCharge.Cost(e.Cost, trial)));
             AiSide mine = Side(me, 0, -1), theirs = Side(mob, 1, MobSkill(mob));
             if (s.Timed) theirs.Blow = Value(1, KBlow);
             mine.Sword *= TrialPlan.Factor(trial);

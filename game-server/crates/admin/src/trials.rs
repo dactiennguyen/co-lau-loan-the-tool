@@ -45,7 +45,7 @@ pub(crate) struct TrialGroupOut {
 #[derive(Debug, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct TrialCardOut {
-    /// Mã thẻ Quân Lệnh, 1–6.
+    /// Mã thẻ Quân Lệnh, 1–12.
     card: u8,
     /// Số lượt còn mang thẻ này lúc hết.
     runs: u64,

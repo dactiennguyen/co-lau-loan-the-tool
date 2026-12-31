@@ -1,0 +1,8 @@
+Use your image generation tool (edit mode) and save the result as out.png (1536x1024) in the current folder. Do not draw it with code.
+
+Image 1 (sheet.png) is the image to EDIT: six square paintings, 3 columns x 2 rows, on white. Image 2 (ref.png): original skill pictures of the game, the way of painting to keep.
+Change ONLY two of the six squares, keep the other four, all square edges and the white gaps exactly as they are.
+Square 1 (top left), BLAZING RAGE: the fist is wrong, it has three fingers. Repaint it as a correct human right fist seen from the front, very near: exactly FOUR fingers side by side, index, middle, ring and little finger, each with its knuckle, the little finger smaller, and the THUMB folded across the front of the index and middle fingers. Knuckles glow like hot iron, fire breaks out between the fingers and streams away to the upper right, the wrist runs out of the picture at the lower left. Deep red and yellow on black maroon.
+Square 5 (bottom middle), SAVED BREATH: the bottle looks like a bomb with a fuse; remove it completely. Paint instead one broad calm stream of violet inner energy that enters from the lower right corner and winds inwards in a loose off-centre spiral, its strokes getting thinner, closing round one small bright still pearl of light; quiet and controlled, no object, no hand. Violet and pale lilac on dark plum.
+Way of painting for both: like the four other squares and image 2: sharp tapering brush strokes of light over a dark ground, no even outline, loose dark background, deep dark corners.
+FORBIDDEN: sunburst rays, sticker look, even black outline, stars, sparkle dust, bokeh, lens flare, symmetrical composition, text, letters, frames.

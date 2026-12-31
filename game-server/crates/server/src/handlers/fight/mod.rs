@@ -789,7 +789,7 @@ pub(crate) async fn cast<W: AsyncWrite + Unpin>(
     if let Some(end) = boss_sync(shared, f) {
         return boss_end(w, shared, conn, peer, end).await;
     }
-    let skill = SkillUse::of(k, learned);
+    let skill = f.battle.priced(SkillUse::of(k, learned));
     let before = f.battle.dealt;
     match f.battle.cast(Side::Player, &skill, &cat.battle) {
         Err(e) => refuse_with(w, conn, &e).await,

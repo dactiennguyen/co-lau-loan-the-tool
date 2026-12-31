@@ -17,7 +17,7 @@ trận, `balance` đo cân bằng), `crates/server/src/handlers/trials.rs`, `pac
 | Máu | riêng của lượt, bắt đầu đầy, lưu theo phần nghìn (đổi đồ giữa chừng không lợi máu). Máu, EXP, độ bền ngoài bản đồ không đổi |
 | Sức sứ quân | cố định theo từng ải, ai leo cũng gặp như nhau |
 | Hồi sinh của cánh | nhiều nhất một lần cả lượt |
-| Qua một ải | chọn 1 trong 3 thẻ (hoặc không lấy); sau các ải trong `camps` (3, 6, 9) chọn thêm Nghỉ quân (hồi 30% máu) hay Liều (ải kế thêm 25% máu và tấn công, thắng thì cả ba thẻ đều bậc II) |
+| Qua một ải | đang mang thẻ thì [quay lên bậc](#quay-lên-bậc); sau ải 1, 3, 5, 7, 9, 11 (`card_every`) chọn 1 trong 3 thẻ (hoặc không lấy); sau các ải trong `camps` (3, 6, 9) chọn thêm Nghỉ quân (hồi 30% máu) hay Liều (ải kế thêm 25% máu và tấn công; thắng thì ải nào cũng ra thẻ, cả ba thẻ từ bậc II) |
 | Nghỉ giữa hai ải | được, lượt giữ tới 0:00 |
 | Trận kéo qua 0:00 | đánh xong và tính cho ngày cũ, rồi lượt đó hết |
 | Quà | qua ải nào bốc ngay một món của ải đó, thấy liền trong cửa sổ và cộng dồn; nhận hết một lần, lúc dừng hay hết lượt ([Quà](#quà)) |
@@ -79,24 +79,41 @@ Loại viên của thanh trong gói là số thứ tự viên (0–6); số khá
 | `cannon` | vùng n cột (1–3), chỗ khác nhau mỗi lần tụ; thanh Đỡ đếm **mọi** viên vỡ trong vùng | 8, 12 |
 | `tide` | ngập n hàng dưới cùng ngay lượt đầu, mỗi lượt thêm n hàng (tối đa 5); viên người chơi phá dưới nước không có tác dụng gì: không vào thanh nào, không gây sát thương, không hồi máu, nội lực (hàng 4 viên vẫn được thêm lượt); bàn hẹp dần nên hai thanh cần ít hơn số chung 2 viên | 9, 12 |
 | `shift` | bàn chia đôi theo cột: **mọi** viên vỡ ở nửa này thêm cho Đỡ và bớt của Phản, ở nửa kia thì ngược lại (không xuống dưới 0), mỗi lượt hai nửa đổi chỗ; Đỡ cần n viên, Phản cần gấp rưỡi (thay cho số chung); lần tụ sau bắt đầu ở nửa kia | 10 |
-| `wall` | giảm n% sát thương lúc tụ; 4 viên gạch nằm trên ô bàn, người chơi phá viên ở ô nào thì gạch ô đó vỡ, vỡ hết là Phản; gạch đã vỡ giữ cho lần tụ sau, Phản xong thì dựng bức thành kế (4 kiểu, xoay vòng, bức khó nhất ở cuối); gạch đếm nguyên viên, thẻ Phá Trận bậc I, II làm mỗi bức thiếu sẵn 1, 2 viên | 11 |
+| `wall` | giảm n% sát thương lúc tụ; 4 viên gạch nằm trên ô bàn, người chơi phá viên ở ô nào thì gạch ô đó vỡ, vỡ hết là Phản; gạch đã vỡ giữ cho lần tụ sau, Phản xong thì dựng bức thành kế (4 kiểu, xoay vòng, bức khó nhất ở cuối); gạch đếm nguyên viên, thẻ Phá Trận bậc I làm mỗi bức thiếu sẵn 1 viên, bậc II và III thiếu 2 viên | 11 |
 | `decree` | mỗi viên kiếm người chơi ăn lúc sứ quân tụ thì đòn mạnh thêm n% máu tối đa | 12 |
 | `hurry`, `backfire`, `ebb`, `crush` | mỗi lần tụ nhanh hơn 1 lượt, nhanh nhất còn n; Phản thì sứ quân mất n% máu; hết mỗi lượt hai thanh tụt n viên; Đỡ thiếu là trúng trọn đòn | chưa tầng nào dùng |
 
 ## Thẻ Quân Lệnh
 
-Mang tối đa 3 thẻ. Lấy lại thẻ đang có thì lên bậc II (gấp rưỡi), thẻ bậc II không ra nữa. Tay đầy mà lấy thẻ mới thì bỏ một thẻ.
+Mang tối đa 3 thẻ, mỗi thẻ ba bậc: bậc II bằng 150% số ở bậc I (`level2_percent`), bậc III 200% (`level3_percent`), làm tròn lên. Lấy lại thẻ đang có thì
+thẻ đó lên một bậc; thẻ bậc III không ra nữa. Tay đầy mà lấy thẻ mới thì bỏ một thẻ.
+
+**Khi nào ra thẻ** [chủ game chọn 31/12]: sau ải 1 rồi cứ `card_every` ải một lần (mặc định 2: ải 1, 3, 5, 7, 9, 11). Thắng ải đã chọn Liều thì luôn ra thẻ, từ bậc II.
 
 | Mã | Thẻ | Bậc I |
 |---|---|---|
-| 1 | Hỏa Công | 25% kiếm mới là kiếm lửa (thường 10%); bàn chung nên sứ quân cũng ăn được |
-| 2 | Liên Hoàn | nước được thêm lượt gây thêm 20% sát thương |
-| 3 | Dưỡng Quân | qua ải hồi 25% máu |
-| 4 | Tử Chiến | máu dưới 30% thì gây thêm 50% sát thương |
-| 5 | Khí Thịnh | vào trận có sẵn 50 nội lực |
-| 6 | Phá Trận | mỗi viên của thanh Phản tính 1,5 viên; với `wall` thì thành thiếu sẵn 1 viên gạch |
+| 1 | Hỏa Công | 20% kiếm mới là kiếm lửa (thường 10%); bàn chung nên sứ quân cũng ăn được |
+| 2 | Liên Hoàn | nước ghép được thêm lượt gây thêm 12% sát thương (lượt thêm do kỹ năng "đi tiếp" thì không tính) |
+| 3 | Dưỡng Quân | qua ải hồi 15% máu |
+| 4 | Tử Chiến | máu dưới 30% thì gây thêm 30% sát thương |
+| 5 | Khí Thịnh | vào trận có sẵn 30 nội lực |
+| 6 | Phá Trận | mỗi viên của thanh Phản tính 1,3 viên; với `wall` thì thành thiếu sẵn 1 viên gạch |
+| 7 | Liệt Hỏa | mỗi kiếm lửa người chơi làm nổ thêm 20 nộ; nước vừa tốn nộ đầy thì không cộng, như viên đào |
+| 8 | Hỏa Trận | vào trận 3 viên kiếm trên bàn thành kiếm lửa (bậc II 5, bậc III 6); bàn ít kiếm hơn thì được bấy nhiêu |
+| 9 | Huyết Thuẫn | 40% phần máu hồi dư (viên, kỹ năng hồi, kỹ năng hút máu) thành khiên; khiên từ thẻ này nhiều nhất 15% máu tối đa, bậc nào cũng vậy |
+| 10 | Phản Kích | vào trận có khiên 10% máu tối đa (bậc nào cũng vậy); lần đầu khiên vỡ thì sứ quân mất 3% máu tối đa (bậc nào cũng không quá 50%), để lại ít nhất 1 máu; mỗi trận một lần |
+| 11 | Tiết Khí | kỹ năng tốn ít hơn 15% nội lực |
+| 12 | Thừa Thế | lúc sứ quân choáng, nước dùng kỹ năng gây thêm 30% sát thương, cả khi kỹ năng chỉ làm nổ kiếm |
 
 % sát thương của các thẻ cộng với nhau, tối đa 100% (`damage_cap`), rồi mới nhân phần lúc choáng.
+
+Khiên chịu sát thương trước máu (đánh thường và tuyệt chiêu), hết trận thì mất.
+
+### Quay lên bậc
+
+Qua một ải (trừ ải cuối) mà đang mang thẻ chưa tới bậc III thì server quay một lần: `spin_percent` (30%) trúng, trúng thì một thẻ ngẫu nhiên trong các thẻ đó lên một
+bậc; trượt thì không mất gì. Quay **trước** khi đưa 3 thẻ mới. Kết quả lưu ngay vào lượt (`Run::spin`), nên thoát ra vào lại không quay lại được; cửa sổ chỉ
+diễn lại kết quả. Đặt 0 thì không quay.
 
 ## Sức sứ quân
 
@@ -138,5 +155,5 @@ trận thì máy dừng. **Không có tự leo** [chủ game chọn 31/12]: vào
 
 `trials::problems`: 1–12 ải; NPC, kỹ năng diễn chiêu có thật; lúc bật thì menu của NPC (cả menu con) phải có dòng đúng chữ `label` (bản sửa
 `npcs` thiếu dòng thì không ai vào được); `min_level` 1–cấp tối đa; `level` của ải 1–cấp tối đa, `plus` ≤ 20; lượt tụ, nghỉ 1–20; viên cần 1–60 (số chung và số riêng của ải); `open_percent`,
-`risk_percent` ≤ 200; `replays` ≤ 10; `hand_max` 1–3 (để luôn đủ 3 thẻ đưa ra); `camps` nhỏ hơn số ải; Đỡ và Phản khác loại viên; giá đánh
+`risk_percent` ≤ 200; `replays` ≤ 10; `hand_max` 1–3 (để luôn đủ 3 thẻ đưa ra); `card_every` 1–12; `spin_percent` ≤ 100; `fire_board` ≤ 9; Hỏa Công và Tiết Khí ở bậc nào cũng ≤ 100%; `camps` nhỏ hơn số ải; Đỡ và Phản khác loại viên; giá đánh
 tiếp 1–1.000.000 Kim, `continues` ≤ 100; hệ của sứ quân có thật; tên sứ quân và chiêu tối đa 100 ký tự; `swap.left` nhỏ hơn số lượt tụ lúc nhanh nhất (tính cả `hurry` và `fury`); các bậc quà tăng dần không chồng nhau, mỗi ải một dòng, ô ngẫu nhiên theo luật chung của quà boss và không có tiền.

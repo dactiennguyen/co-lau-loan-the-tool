@@ -34,6 +34,9 @@ MonoBehaviour:
     clips:
     - {fileID: 8300000, guid: 0a651d623f07940f4a85800d9d674be9, type: 3}
     - {fileID: 8300000, guid: d4922b7249e404258b2a6630deac6851, type: 3}
+  - key: card_turn
+    clips:
+    - {fileID: 8300000, guid: 07e2dc6132b71493eb1b3d043367d832, type: 3}
   - key: smith_strike
     clips:
     - {fileID: 8300000, guid: 56cb52e8e10c74e2c9f2f29eb8679c7b, type: 3}

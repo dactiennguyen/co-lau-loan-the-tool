@@ -45,7 +45,7 @@ namespace Games.UI.Screens
         public event Action<Move> Swiped;
         public Func<bool> CanTouch;
 
-        public BoardView(Transform parent, int x, int y, int u, int pad, bool portrait = false)
+        public BoardView(Transform parent, int x, int y, int u, int pad, bool portrait = false, bool tower = false)
         {
             _checker = UiKit.Node(parent, "Checker", 0, 0, N * Cell, N * Cell);
             for (int r = 0; r < N; r++)
@@ -53,7 +53,7 @@ namespace Games.UI.Screens
                 {
                     Image sq = UiKit.SpriteImg(_checker, $"Square {r},{c}", null, c * Cell, r * Cell, Cell, Cell);
                     _squares[r * N + c] = sq;
-                    sq.color = portrait ? UiColor.Of(BattleViewSpec.Portrait.Checker[(r + c) % 2]) : new Color(0, 0, 0, BattleGeometry.CheckerAlpha(r, c));
+                    sq.color = portrait ? UiColor.Of(BattleViewSpec.Portrait.Checker[(r + c) % 2]) : new Color(0, 0, 0, BattleGeometry.CheckerAlpha(r, c, tower));
                 }
             _frame = UiKit.Nine(parent, "Frame", UiArt.Battle, BattleViewSpec.BoardFrame, BattleLayoutSpec.Frame.Slice, 0, 0, 0, 0);
             _frameRed = UiKit.Nine(parent, "Frame Red", UiArt.Battle, BattleViewSpec.BoardFrameRed, BattleLayoutSpec.Frame.Slice, 0, 0, 0, 0);

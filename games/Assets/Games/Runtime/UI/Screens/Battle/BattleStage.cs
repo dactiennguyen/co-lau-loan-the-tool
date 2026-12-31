@@ -5,6 +5,7 @@ using Games.Core.Battle.Presentation;
 using Games.Core.Battle.Rules;
 using Games.Core.Common;
 using Games.Core.Map;
+using Games.Core.Trials;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -97,7 +98,7 @@ namespace Games.UI.Screens
             }
             Cell = CellFor(width, height, scalePercent, safeInset);
             (int bx, int by) = OriginFor(width, height, Cell);
-            Board = new BoardView(root, bx, by, Cell, PadFor(width, height, Cell), _portrait);
+            Board = new BoardView(root, bx, by, Cell, PadFor(width, height, Cell), _portrait, start?.Trial != null);
             _panels[0] = new SidePanelView(root, 0, 0, false, start.Player, _portrait);
             _panels[1] = new SidePanelView(root, 0, 0, true, start.Opponent, _portrait, start.Trial == null);
             if (start.Kind == BattleFlowSpec.TimedKind) _panels[1].UseTimeBar();
@@ -125,7 +126,7 @@ namespace Games.UI.Screens
             End = new EndBannerView(root, 0, 0);
             Buttons = new ButtonBar(leftEdge, _rightEdge, width, height, start.AutoFight, safeInset, _portrait);
             _watching = start.Kind == BattleFlowSpec.WatchKind;
-            ManaCue = new ManaCue(ManaPlan.Cheapest(AutoActions.Learnt(SkillTreeData.Tree, start.Player), start.Player.ManaMax));
+            ManaCue = new ManaCue(TrialCharge.Cost(ManaPlan.Cheapest(AutoActions.Learnt(SkillTreeData.Tree, start.Player), start.Player.ManaMax), start.Trial));
             Buttons.SetKind(start.Kind);
             Layout(width, height, scalePercent, safeInset);
         }

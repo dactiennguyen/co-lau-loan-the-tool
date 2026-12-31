@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { TRIALS_DEFAULT } from '../api/sampleTrials.ts'
 import type { TrialGroup, TrialRules } from '../types/trials.ts'
-import { PACE, TRIAL_BOSSES, TRIAL_EFFECTS, addGate, addGift, bandOverlaps, fastestTurns, fireTooHigh, gateIsDefault, gateProblems, gateStats, newGift, ownNeeds, removeGate, resetGate, runTotals, setTrick } from './trials.ts'
+import { PACE, TRIAL_BOSSES, TRIAL_EFFECTS, addGate, addGift, bandOverlaps, cardFloors, cardsTooHigh, fastestTurns, gateIsDefault, gateProblems, gateStats, levelsRise, newGift, ownNeeds, removeGate, resetGate, runTotals, setTrick } from './trials.ts'
 
 const group = (cleared: number, end: TrialGroup['end'], runs: number): TrialGroup => ({ level: 60, cleared, end, runs, guarded: runs, partial: 0, countered: 2 * runs, hit: 1, kim: 10 * runs })
 
@@ -69,8 +69,12 @@ test('chỗ server sẽ không nhận thì báo ngay trên trang', () => {
   assert.equal(gateProblems(r, g).length, 1)
   r.gates[0].counter_need = r.gates[0].blow.trick_value
   assert.equal(gateProblems(r, r.gates[0]).length, 1)
-  assert.equal(fireTooHigh(r.cards), false)
-  assert.equal(fireTooHigh({ ...r.cards, fire_attack: 80 }), true)
+  assert.deepEqual(cardsTooHigh(r.cards), [])
+  assert.deepEqual([[150, 200], [100, 100], [90, 200], [150, 120]].map(([a, b]) => levelsRise({ level2_percent: a, level3_percent: b })), [true, true, false, false])
+  assert.deepEqual(cardsTooHigh({ ...r.cards, fire_attack: 60, thrift: 70 }), ['Hỏa Công ở bậc III đang quá 100%', 'Tiết Khí ở bậc II đang quá 100%', 'Tiết Khí ở bậc III đang quá 100%'])
+  assert.deepEqual(cardsTooHigh({ ...r.cards, riposte: 30 }), ['Phản Kích ở bậc III đang quá 50%'])
+  assert.deepEqual(cardFloors(r), [1, 3, 5, 7, 9, 11])
+  assert.deepEqual(cardFloors({ ...r, card_every: 1 }).length, 11)
   const band = (from: number, to: number) => ({ from, to })
   assert.deepEqual([[band(1, 9), band(10, 20)], [band(1, 9), band(9, 20)], [band(1, 9), band(20, 10)]].map((b) => bandOverlaps(b, 1)), [false, true, true])
 })

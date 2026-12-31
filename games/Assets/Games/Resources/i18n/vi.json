@@ -2525,16 +2525,20 @@
       "time_left": "Còn {time}",
       "time_next": "Lượt mới: {time}",
       "choose": "Chọn 1 thẻ Quân Lệnh",
+      "taken": "Đã lấy {name}",
+      "taken_up": "Lên bậc: {name}",
+      "taken_swap": "Bỏ {old}, lấy {name}",
       "skip": "Không lấy",
       "drop": "Đã đủ thẻ. Bỏ thẻ nào để lấy {name}?",
       "back": "Quay lại",
       "cards": "Thẻ Quân Lệnh ({n}/{max})",
-      "no_cards": "Qua mỗi tầng được chọn 1 trong 3 thẻ.",
+      "no_cards": "Qua tầng {n} được chọn 1 trong 3 thẻ.",
+      "none_ahead": "Lượt này không còn lần chọn thẻ nào.",
       "camp": "Đóng quân: chọn một",
       "rest": "Nghỉ quân",
       "rest_about": "Hồi {percent}% máu.",
       "risk": "Liều",
-      "risk_about": "Không hồi máu. Sứ quân tầng sau mạnh hơn {percent}%, thắng thì cả 3 thẻ đều là bậc II.",
+      "risk_about": "Không hồi máu. Sứ quân tầng sau mạnh hơn {percent}%, thắng thì được chọn thẻ từ bậc II trở lên.",
       "gifts_title": "Qua mỗi tầng được một món của tầng đó",
       "gift": "Quà tầng {n}: được 1 trong các món",
       "gift_got": "Quà tầng {n}",
@@ -2603,7 +2607,10 @@
       "stolen": "Đang bị cướp {percent}% sức đánh",
       "clawed": "Mất {percent}% sức, phá vuốt lấy lại!",
       "robbed": "Bị cướp sức đánh!",
-      "reclaimed": "Phá được vuốt hổ!"
+      "reclaimed": "Phá được vuốt hổ!",
+      "riposte": "Phản Kích!",
+      "two": "{first} {second}",
+      "shield": "Khiên {n}"
     },
     "trick": {
       "heal": {
@@ -2697,15 +2704,26 @@
         "tip": "Còn ít máu thì ăn viên Đỡ cho chắc, còn khỏe thì ăn viên Phản để phá chiêu."
       }
     },
+    "spin": {
+      "head": "Quay nâng thẻ: {percent}% trúng",
+      "hit": "Trúng! {name}",
+      "miss": "Trượt rồi, thẻ giữ nguyên bậc.",
+      "next": "Tiếp",
+      "skip": "Bỏ qua"
+    },
     "card": {
+      "upgrade": "Nâng cấp",
+      "fresh": "Thẻ mới",
+      "rise": "{from} > {to}",
       "level2": "{name} II",
+      "level3": "{name} III",
       "fire_attack": {
         "name": "Hỏa Công",
         "about": "{value}% kiếm mới rơi là kiếm lửa (sứ quân cũng ăn được)."
       },
       "chain": {
         "name": "Liên Hoàn",
-        "about": "Nước đi được thêm lượt gây thêm {value}% sát thương."
+        "about": "Ghép được thêm lượt thì nước đó gây thêm {value}% sát thương."
       },
       "nourish": {
         "name": "Dưỡng Quân",
@@ -2721,7 +2739,31 @@
       },
       "breaker": {
         "name": "Phá Trận",
-        "about": "Mỗi viên Phản tính thêm {value}%. Gạch thành: vỡ sẵn {bricks} viên."
+        "about": "Viên Phản tính thêm {value}%, gạch thành vỡ sẵn {bricks} viên."
+      },
+      "blaze": {
+        "name": "Liệt Hỏa",
+        "about": "Mỗi kiếm lửa bạn làm nổ thêm {value} nộ, trừ đòn đang đầy nộ."
+      },
+      "fire_board": {
+        "name": "Hỏa Trận",
+        "about": "Vào trận, tối đa {value} kiếm trên bàn thành kiếm lửa."
+      },
+      "blood_shield": {
+        "name": "Huyết Thuẫn",
+        "about": "{value}% máu hồi dư thành khiên, nhiều nhất {most}% máu."
+      },
+      "riposte": {
+        "name": "Phản Kích",
+        "about": "Khiên {shield}% máu, vỡ lần đầu thì sứ quân mất {value}% máu."
+      },
+      "thrift": {
+        "name": "Tiết Khí",
+        "about": "Kỹ năng tốn ít hơn {value}% nội lực."
+      },
+      "seize": {
+        "name": "Thừa Thế",
+        "about": "Sứ quân choáng thì kỹ năng gây thêm {value}% sát thương."
       }
     },
     "notice": {
@@ -2746,7 +2788,9 @@
       "blow_about": "Sứ quân tụ chiêu {n} lượt rồi đánh ra, mất rất nhiều máu. Trong lúc đó bạn chọn Đỡ hoặc Phản:",
       "blow_more": "Mỗi tầng có lối đánh riêng. Bấm nút ? ở tầng đó để xem chiêu, mẹo và quà.",
       "cards": "Thẻ Quân Lệnh",
-      "cards_about": "Qua mỗi tầng được chọn 1 trong 3 thẻ, mang tối đa {max} thẻ. Lấy lại thẻ đang có thì thẻ lên bậc II, mạnh hơn.",
+      "spin": "Qua tầng nào cũng được quay một lần: {percent}% trúng thì một thẻ đang mang lên một bậc, trượt thì không mất gì.",
+      "levels": "Bậc II: {two}, bậc III: {three}.",
+      "cards_about": "Qua tầng {floors} thì được chọn 1 trong 3 thẻ, mang tối đa {max} thẻ. Thẻ có 3 bậc, đếm sao trên thẻ là biết bậc. Thẻ ghi Nâng cấp là thẻ bạn đang mang: lấy thì thẻ đó lên bậc, không tốn thêm chỗ.",
       "camp": "Đóng quân",
       "camp_about": "Qua tầng {floors} thì được chọn một trong hai:",
       "gifts": "Quà",

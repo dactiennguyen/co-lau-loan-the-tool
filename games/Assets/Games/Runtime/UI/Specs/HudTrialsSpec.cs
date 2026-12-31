@@ -97,24 +97,85 @@ namespace Games.UI.Specs
         /// <summary>Thanh máu: trái tim, chỗ bắt đầu của rãnh, phần đầy cách mép rãnh.</summary>
         public static readonly Rect HeartBox = new Rect(0, 24, 24, 22);
         public const float BarX = 28, BarInset = 3;
+        /// <summary>Việc mới hiện ra bấy nhiêu giây mới nhận chạm, để cú bấm đúp của việc trước không trúng.</summary>
+        public const float TouchWait = 0.4f;
         public const float ButtonY = 314, ButtonH = 40, ButtonW = 150, TileName = 20;
 
         /// <summary>Lá bài Quân Lệnh (design/ui-art/trial-cards): tranh nằm dưới khung, khung khoét ô cửa; tên trên bảng, tác dụng ở phần giấy. Toạ độ từ góc lá.</summary>
         public static class CardArt
         {
             public const float W = 114, H = 206, MaxGap = 14, NameSize = 13, IconSize = 19;
-            public static readonly Rect Window = new Rect(9.5f, 15.5f, 95, 95), Plate = new Rect(9, 111, 96, 18), About = new Rect(14, 132, 86, 62);
+            public static readonly Rect Window = new Rect(7, 7, 100, 100), Plate = new Rect(9, 106.5f, 96, 21), About = new Rect(11, 130, 92, 66);
 
             public static string Picture(int id) => "ui/trials/card_" + id;
             /// <summary>Tranh thu nhỏ, cho thẻ đang mang trong trận và bảng Hướng dẫn.</summary>
             public static string Icon(int id) => "ui/trials/icon_" + id;
-            public static string Frame(int level) => level >= 2 ? "ui/trials/frame_2" : "ui/trials/frame_1";
+            public static string Frame(int level) => "ui/trials/frame_" + Mathf.Clamp(level, 1, TrialCards.LevelMax);
+            public const string Back = "ui/trials/back";
+
+            /// <summary>Ba sao ghi bậc, giữa mép dưới ô tranh.</summary>
+            const float StarSize = 18, StarStep = 19, StarY = 87;
+            public static Rect Star(int at) => new Rect((W - 2 * StarStep - StarSize) / 2 + at * StarStep, StarY, StarSize, StarSize);
+
+            /// <summary>Nhãn "Nâng cấp" (xanh lá) hay "Thẻ mới" (xanh lam): tâm ở mép trên lá, cỡ, viền.</summary>
+            public const float TagY = 5, TagW = 74, TagH = 20, TagEdge = 1.5f, TagSize = 13;
+            public static readonly Color TagEdgeInk = Tower.TagEdgeInk, UpInk = Tower.Passed, NewInk = Tower.HelpInk;
 
             /// <summary>Ô của lá thứ <paramref name="at"/>: cả hàng nằm giữa bề ngang <paramref name="w"/>.</summary>
             public static Rect Place(int at, int count, float w)
             {
                 float gap = Mathf.Min(MaxGap, (w - 3 * W) / 2);
                 return new Rect((w - count * W - (count - 1) * gap) / 2 + at * (W + gap), TilesY, W, H);
+            }
+        }
+
+        /// <summary>Động tác của lá bài, tính bằng giây: các lá được đưa ra bay lên cách nhau một nhịp, lật mặt rồi bật nhãn; lá được chọn vào giữa, thẻ nâng cấp
+        /// lật sang bậc mới, sao mới đóng xuống.</summary>
+        public static class CardMove
+        {
+            public const float DealStep = 0.13f, Rise = 0.24f, RiseFrom = 46, Flip = 0.3f, TagTime = 0.18f;
+            public const float Gather = 0.28f, TakenZoom = 1.08f, StampTime = 0.22f, StampZoom = 2.4f, StarBeat = 0.22f, StarSpeed = 3.2f;
+            public const string TurnSound = "card_turn";
+            /// <summary>Dòng chữ dưới lá đã chọn.</summary>
+            public const float WordsY = 298;
+
+            public static float DealAt(int card) => card * DealStep;
+            public static float DealLength(int cards) => DealAt(cards - 1) + Rise + Flip + TagTime;
+            public static float TakeLength(bool upgrade) => upgrade ? 1.7f : 1.15f;
+
+            /// <summary>Từ 0 lên 1, quá đà một chút rồi về.</summary>
+            public static float Spring(float t)
+            {
+                t = Mathf.Clamp01(t);
+                return t * (1 + 0.6f * Mathf.Sin(t * Mathf.PI));
+            }
+        }
+
+        /// <summary>Quay nâng thẻ: vệt sáng nhảy bấy nhiêu bước qua các lá, bước đầu và bước cuối dài bấy nhiêu giây; lá không sáng mờ đi; trúng thì lá
+        /// lật sang bậc mới, trượt thì lá lắc nhẹ. Dòng kết quả nằm dưới hàng lá.</summary>
+        public static class Spin
+        {
+            public const int Steps = 13;
+            public const float First = 0.08f, Last = 0.34f, Dim = 0.45f, LitZoom = 1.05f, ShakeTime = 0.35f, ShakeBy = 4;
+            public const float ResultSize = 17, ResultH = 26;
+
+            /// <summary>Bước <paramref name="step"/> (từ 0) kéo dài bấy nhiêu giây.</summary>
+            public static float Hold(int step) => Mathf.Lerp(First, Last, step / (float)(Steps - 1) * step / (Steps - 1));
+
+            /// <summary>Bước đang chạy ở giây <paramref name="age"/>; <see cref="Steps"/>: đã dừng.</summary>
+            public static int StepAt(float age)
+            {
+                int step = 0;
+                while (step < Steps && (age -= Hold(step)) >= 0) step++;
+                return step;
+            }
+
+            /// <summary>Lá sáng ở bước <paramref name="step"/>, để bước cuối dừng đúng lá <paramref name="target"/>; −1: tắt (chỉ có một lá thì nhấp nháy).</summary>
+            public static int Lit(int step, int count, int target)
+            {
+                int left = Steps - 1 - Mathf.Min(step, Steps - 1);
+                if (count == 1) return left % 2 == 0 ? 0 : -1;
+                return ((target - left) % count + count) % count;
             }
         }
 

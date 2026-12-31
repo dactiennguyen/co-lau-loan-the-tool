@@ -4,7 +4,7 @@ import type { Gem, TrialBlow, TrialGate, TrialGiftBand, TrialGroup, TrialRules, 
 import { sameValue } from './sameValue.ts'
 
 /** Giới hạn kiểm của server (`core::trials::config`). */
-export const TRIAL_LIMITS = { gates: 12, turns: 20, need: 60, replays: 10, short: 200, percent: 1000, handMax: 3, continues: 100, continueKim: 1_000_000, more: 3, plus: 20, level: 300 }
+export const TRIAL_LIMITS = { gates: 12, turns: 20, need: 60, replays: 10, short: 200, percent: 1000, handMax: 3, fireBoard: 9, continues: 100, continueKim: 1_000_000, more: 3, plus: 20, level: 300 }
 
 export const GEMS: { value: Gem; label: string }[] = [
   { value: 'sword', label: 'Kiếm' },
@@ -94,8 +94,22 @@ export function gateProblems(r: TrialRules, g: TrialGate): string[] {
   ]
 }
 
-/** Hỏa Công ở bậc II quá 100% thì server không nhận. */
-export const fireTooHigh = (c: TrialRules['cards']) => Math.ceil((c.fire_attack * c.level2_percent) / 100) > 100
+/** Thẻ mà số ở bậc II hay bậc III quá mức thì server không nhận (`CardRules::value`). */
+export function cardsTooHigh(c: TrialRules['cards']): string[] {
+  const at = (v: number, percent: number) => Math.ceil((v * percent) / 100)
+  return ([['fire_attack', 'Hỏa Công', 100], ['thrift', 'Tiết Khí', 100], ['riposte', 'Phản Kích', 50]] as const).flatMap(([key, name, max]) =>
+    ([['II', c.level2_percent], ['III', c.level3_percent]] as const)
+      .filter(([, percent]) => at(c[key], percent) > max)
+      .map(([level]) => `${name} ở bậc ${level} đang quá ${max}%`))
+}
+
+/** Lên bậc thì thẻ phải mạnh lên, server cũng kiểm. */
+export const levelsRise = (c: Pick<TrialRules['cards'], 'level2_percent' | 'level3_percent'>) =>
+  c.level2_percent >= 100 && c.level3_percent >= c.level2_percent
+
+/** Các tầng mà qua xong thì được chọn thẻ (`TrialRules::gives_cards`); tầng cuối thì hết lượt. */
+export const cardFloors = (r: Pick<TrialRules, 'card_every' | 'gates'>) =>
+  r.gates.map((_, i) => i + 1).filter((n) => n < r.gates.length && (n - 1) % Math.max(1, r.card_every) === 0)
 
 /** Bậc cấp thứ `i` của bảng quà ngược hay chồng lên bậc trước. */
 export const bandOverlaps = (gifts: Pick<TrialGiftBand, 'from' | 'to'>[], i: number) =>
@@ -107,8 +121,9 @@ export function setTrick(b: TrialBlow, trick: Trick) {
   b.trick_value = TRICKS.find((t) => t.value === trick)?.fresh ?? 0
 }
 
-/** Mã thẻ (1–6) → tên. */
-export const TRIAL_CARDS = ['Hỏa Công', 'Liên Hoàn', 'Dưỡng Quân', 'Tử Chiến', 'Khí Thịnh', 'Phá Trận']
+/** Mã thẻ (1–12) → tên. */
+export const TRIAL_CARDS = ['Hỏa Công', 'Liên Hoàn', 'Dưỡng Quân', 'Tử Chiến', 'Khí Thịnh', 'Phá Trận',
+  'Liệt Hỏa', 'Hỏa Trận', 'Huyết Thuẫn', 'Phản Kích', 'Tiết Khí', 'Thừa Thế']
 
 export const TRIAL_ENDS: Record<TrialEnd, string> = {
   won: 'Qua hết tầng',

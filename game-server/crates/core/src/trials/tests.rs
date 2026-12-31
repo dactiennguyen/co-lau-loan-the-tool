@@ -124,8 +124,28 @@ fn bad_numbers_are_reported() {
     });
     let mut out = Vec::new();
     problems(&cat, &mut out);
-    // `fire_attack` báo hai lần: quá trần, và bậc 2 quá 100%.
-    assert_eq!(out.len(), 8, "{out:?}");
+    // `fire_attack` báo ba lần: quá trần, bậc II và bậc III quá 100%.
+    assert_eq!(out.len(), 9, "{out:?}");
+
+    let mut cat = world();
+    let r = &mut cat.trials;
+    (r.card_every, r.spin_percent) = (0, 101);
+    (r.cards.thrift, r.cards.fire_board) = (60, 10);
+    r.cards.riposte = 30;
+    let mut out = Vec::new();
+    problems(&cat, &mut out);
+    // Tiết Khí 60%: bậc II 90%, bậc III 120%. Phản Kích 30%: bậc II 45%, bậc III 60%.
+    assert_eq!(out.len(), 5, "{out:?}");
+
+    // Lên bậc không được làm thẻ yếu đi.
+    for (two, three, bad) in [(100, 100, 0), (90, 200, 1), (150, 120, 1)] {
+        let mut cat = world();
+        let c = &mut cat.trials.cards;
+        (c.level2_percent, c.level3_percent) = (two, three);
+        let mut out = Vec::new();
+        problems(&cat, &mut out);
+        assert_eq!(out.len(), bad, "{two} {three} {out:?}");
+    }
 }
 
 #[test]
@@ -171,7 +191,7 @@ fn guarding_part_of_the_bar_takes_off_the_same_part_of_the_blow() {
     let r = &cat.trials;
     let blow = &r.gates[0].blow;
     for have in 0..=r.guard_need as u32 {
-        let mut t = Trial::new(r, 0, &[]);
+        let mut t = Trial::new(r, 0, &[], 1000);
         t.tally(&cleared(blow.guard, have));
         t.charge.as_mut().unwrap().left = 0;
         let s = t.strike().unwrap();
@@ -207,7 +227,7 @@ fn a_counter_costs_the_mob_its_turn_and_doubles_until_the_end_of_the_next_player
     let t = trial(&mut b);
     assert!(t.stunned && t.open && t.charge.is_none());
     assert_eq!(t.take_event(), Event::Countered);
-    assert_eq!(t.damage_percent(1, 1, false), 200);
+    assert_eq!(t.damage_percent(1, 1, false, false), 200);
 
     let effects = b.effects[0].left;
     let m = plain_move(&b);
@@ -261,7 +281,7 @@ fn a_swap_changes_both_kinds_midway_and_keeps_the_counts() {
     );
     cat.trials.gates[gate].blow.swap = Some(s);
     let blow = &cat.trials.gates[gate].blow;
-    let mut t = Trial::new(&cat.trials, gate, &[]);
+    let mut t = Trial::new(&cat.trials, gate, &[], 1000);
     t.tally(&cleared(blow.guard, 2));
     t.tally(&cleared(blow.counter, 1));
     while t.charge.unwrap().left > s.left {
@@ -278,7 +298,7 @@ fn a_swap_changes_both_kinds_midway_and_keeps_the_counts() {
 #[test]
 fn a_new_charge_starts_after_the_rest() {
     let cat = world();
-    let mut t = Trial::new(&cat.trials, 0, &[]);
+    let mut t = Trial::new(&cat.trials, 0, &[], 1000);
     t.charge.as_mut().unwrap().left = 0;
     t.strike().unwrap();
     for _ in 0..cat.trials.rest_turns {
@@ -290,7 +310,8 @@ fn a_new_charge_starts_after_the_rest() {
 
 #[test]
 fn cards_add_up_before_the_stun_doubles() {
-    let cat = world();
+    let mut cat = world();
+    cat.trials.cards.damage_cap = 50;
     let held = |card, level| Held { card, level };
     let blow = &cat.trials.gates[0].blow;
     let mut t = Trial::new(
@@ -301,19 +322,28 @@ fn cards_add_up_before_the_stun_doubles() {
             held(Card::LastStand, 2),
             held(Card::Breaker, 1),
         ],
+        1000,
     );
-    assert_eq!(t.damage_percent(100, 100, false), 100);
-    assert_eq!(t.damage_percent(100, 100, true), 130);
-    assert_eq!(t.damage_percent(29, 100, true), 200, "30 + 75 chặn ở 100");
-    assert_eq!(t.damage_percent(30, 100, false), 100, "đúng 30% thì chưa");
+    assert_eq!(t.damage_percent(100, 100, false, false), 100);
+    assert_eq!(t.damage_percent(100, 100, true, false), 118);
+    assert_eq!(
+        t.damage_percent(29, 100, true, false),
+        150,
+        "18 + 45 chặn ở 50"
+    );
+    assert_eq!(
+        t.damage_percent(30, 100, false, false),
+        100,
+        "đúng 30% thì chưa"
+    );
     t.open = true;
-    assert_eq!(t.damage_percent(29, 100, true), 400);
+    assert_eq!(t.damage_percent(29, 100, true, false), 300);
     t.open = false;
     t.tally(&cleared(blow.counter, 2));
     assert_eq!(
         t.charge.unwrap().counter_have,
-        3 * PIECE,
-        "Phá Trận: 2 viên tính 3"
+        260,
+        "Phá Trận: 2 viên tính 2,6"
     );
 }
 
@@ -432,7 +462,7 @@ fn a_full_level_card_is_never_offered_again() {
         let mut run = new_run();
         run.hand = vec![Held {
             card: Card::Chain,
-            level: 2,
+            level: LEVEL_MAX,
         }];
         won(&mut run, &cat, seed);
         assert!(run.offer.iter().all(|h| h.card != Card::Chain));
@@ -467,7 +497,7 @@ fn nourish_heals_after_a_gate_and_the_last_gate_ends_the_run() {
         level: 1,
     });
     won(&mut run, &cat, 1);
-    assert_eq!(run.hp, 750);
+    assert_eq!(run.hp, 650);
     run.cleared = cat.trials.gates.len() - 1;
     won(&mut run, &cat, 1);
     assert_eq!(run.phase, Phase::Won);
@@ -480,7 +510,7 @@ fn nourish_heals_after_a_gate_and_the_last_gate_ends_the_run() {
 #[test]
 fn card_ids_are_fixed() {
     let ids: Vec<u8> = Card::all().map(Card::id).collect();
-    assert_eq!(ids, [1, 2, 3, 4, 5, 6]);
+    assert_eq!(ids, (1..=12).collect::<Vec<u8>>());
 }
 
 const DAY: u64 = 86_400_000;
@@ -650,7 +680,7 @@ fn tricky(trick: Trick, trick_value: u32) -> (Catalog, Trial) {
     let mut cat = world();
     let b = &mut cat.trials.gates[0].blow;
     (b.trick, b.trick_value) = (trick, trick_value);
-    let t = Trial::new(&cat.trials, 0, &[]);
+    let t = Trial::new(&cat.trials, 0, &[], 1000);
     (cat, t)
 }
 
@@ -704,12 +734,12 @@ fn healing_and_draining_reach_the_fight() {
 #[test]
 fn a_ward_only_holds_while_charging_and_an_open_mob_ignores_it() {
     let (_, mut t) = tricky(Trick::Ward, 60);
-    assert_eq!(t.damage_percent(1, 1, false), 40);
+    assert_eq!(t.damage_percent(1, 1, false, false), 40);
     t.open = true;
-    assert_eq!(t.damage_percent(1, 1, false), 200);
+    assert_eq!(t.damage_percent(1, 1, false, false), 200);
     t.open = false;
     t.charge = None;
-    assert_eq!(t.damage_percent(1, 1, false), 100);
+    assert_eq!(t.damage_percent(1, 1, false, false), 100);
 }
 
 #[test]
@@ -860,7 +890,10 @@ fn a_claw_steals_when_missed_and_gives_back_when_hit() {
         t.pass_turn();
         assert_eq!((t.stolen, t.take_event()), (stolen, Event::Stolen));
     }
-    assert_eq!((t.damage_percent(1, 1, false), t.mob_percent()), (40, 160));
+    assert_eq!(
+        (t.damage_percent(1, 1, false, false), t.mob_percent()),
+        (40, 160)
+    );
     t.tally(&hit(t.zone()));
     assert_eq!((t.stolen, t.zone()), (STOLEN_MAX - 25, 0));
     assert_eq!(t.take_event(), Event::Reclaimed);
@@ -963,7 +996,7 @@ fn a_shift_is_a_tug_of_war_and_trades_the_halves_every_turn() {
 #[test]
 fn a_wall_falls_brick_by_brick_and_only_blocks_while_it_stands() {
     let (cat, mut t) = tricky(Trick::Wall, 70);
-    assert_eq!(t.damage_percent(1, 1, false), 30);
+    assert_eq!(t.damage_percent(1, 1, false, false), 30);
     let bricks = t.zone();
     assert_eq!(bricks, WALLS[0]);
     t.tally(&cleared(cat.trials.gates[0].blow.counter, 20));
@@ -991,7 +1024,7 @@ fn a_wall_falls_brick_by_brick_and_only_blocks_while_it_stands() {
     assert_eq!(t.charge.unwrap().counter_have, PIECE);
     t.tally(&hit(bricks));
     assert!(t.stunned && t.open);
-    assert_eq!(t.damage_percent(1, 1, false), 200);
+    assert_eq!(t.damage_percent(1, 1, false, false), 200);
     while t.charge.is_none() {
         t.pass_turn();
     }
@@ -1003,19 +1036,19 @@ fn the_breaker_card_leaves_gaps_in_every_wall() {
     let mut cat = world();
     let b = &mut cat.trials.gates[0].blow;
     (b.trick, b.trick_value) = (Trick::Wall, 60);
-    for level in [1, 2] {
+    for (level, gaps) in [(1, 1), (2, 2), (3, 2)] {
         let card = Held {
             card: Card::Breaker,
             level,
         };
-        let mut t = Trial::new(&cat.trials, 0, &[card]);
+        let mut t = Trial::new(&cat.trials, 0, &[card], 1000);
         for wall in &WALLS[..2] {
             while t.charge.is_none() {
                 t.pass_turn();
             }
             assert_eq!(t.zone() & !wall, 0);
-            assert_eq!(t.zone().count_ones(), WALL_BRICKS - level as u32);
-            assert_eq!(t.charge.unwrap().counter_have, level as u32 * PIECE);
+            assert_eq!(t.zone().count_ones(), WALL_BRICKS - gaps);
+            assert_eq!(t.charge.unwrap().counter_have, gaps * PIECE);
             t.tally(&match3::Outcome {
                 cells: t.zone(),
                 ..Default::default()
@@ -1034,7 +1067,7 @@ fn every_wall_has_the_same_number_of_bricks() {
 fn a_furious_mob_charges_one_turn_faster_and_says_so_once() {
     let mut cat = world();
     cat.trials.gates[0].fury = 30;
-    let mut t = Trial::new(&cat.trials, 0, &[]);
+    let mut t = Trial::new(&cat.trials, 0, &[], 1000);
     t.watch(30, 100);
     assert!(!t.fury);
     t.watch(29, 100);
@@ -1064,7 +1097,7 @@ fn every_floor_has_its_own_trick() {
 fn the_last_mob_uses_its_blows_in_turn() {
     let cat = world();
     let gate = cat.trials.gates.len() - 1;
-    let mut t = Trial::new(&cat.trials, gate, &[]);
+    let mut t = Trial::new(&cat.trials, gate, &[], 1000);
     let names: Vec<String> = (0..4)
         .map(|_| {
             t.charge.as_mut().unwrap().left = 0;
@@ -1088,12 +1121,12 @@ fn a_gate_can_have_its_own_pace() {
     g.blow.trick_value = 0;
     (g.charge_turns, g.rest_turns) = (Some(3), Some(1));
     (g.guard_need, g.counter_need) = (Some(9), Some(5));
-    let own = Trial::new(&cat.trials, 1, &[]);
+    let own = Trial::new(&cat.trials, 1, &[], 1000);
     assert_eq!(own.charge.unwrap().total, 3);
     assert_eq!((own.guard_need, own.counter_need), (9, 5 * PIECE));
     // Ải không khai thì theo số chung.
     let r = &cat.trials;
-    let common = Trial::new(r, 5, &[]);
+    let common = Trial::new(r, 5, &[], 1000);
     assert_eq!(common.charge.unwrap().total, r.charge_turns);
     assert_eq!(common.guard_need, r.guard_need as u32);
     assert_eq!(r.pace(&r.gates[1]).rest_turns, 1);
@@ -1399,7 +1432,7 @@ fn a_mob_met_below_its_fury_mark_is_angry_from_the_first_charge() {
     let gate = cat.trials.gates.iter().position(|g| g.fury > 0).unwrap();
     let turns = cat.trials.pace(&cat.trials.gates[gate]).charge_turns;
     let left = |hp: u32| {
-        let mut t = Trial::new(&cat.trials, gate, &[]);
+        let mut t = Trial::new(&cat.trials, gate, &[], 1000);
         t.meet(hp, 100);
         (t.fury, t.charge.unwrap().left)
     };
@@ -1417,7 +1450,9 @@ fn stopping_after_a_dropped_fight_counts_as_a_loss_until_it_is_fought_again() {
         for _ in 0..2 {
             let run = p.welfare.trial.as_mut().unwrap();
             run.won(&cat.trials, 1, 1, false, &mut rng);
-            run.pick(&cat.trials, None, None).unwrap();
+            if run.phase == Phase::Cards {
+                run.pick(&cat.trials, None, None).unwrap();
+            }
         }
         enter(&mut p, NOW).unwrap();
         lose_connection(&mut p, 40);
@@ -1540,4 +1575,191 @@ fn bad_gifts_are_reported() {
     );
     r.gifts.clear();
     assert_eq!(warnings(&r, 300).len(), 1);
+}
+
+#[test]
+fn cards_come_after_every_other_gate() {
+    let cat = world();
+    let r = &cat.trials;
+    let gives: Vec<usize> = (1..=11).filter(|&n| r.gives_cards(n)).collect();
+    assert_eq!(gives, [1, 3, 5, 7, 9, 11]);
+    let mut run = new_run();
+    run.cleared = 1;
+    won(&mut run, &cat, 1);
+    assert_eq!((run.phase, run.offer.len()), (Phase::Ready, 0));
+    // Tầng 6 không ra thẻ mà có Nghỉ quân.
+    run.cleared = 5;
+    won(&mut run, &cat, 1);
+    assert_eq!(run.phase, Phase::Camp);
+    // Thắng tầng đã Liều thì tầng nào cũng ra thẻ.
+    run.camp(r, true).unwrap();
+    run.cleared = 7;
+    won(&mut run, &cat, 1);
+    assert_eq!((run.phase, run.offer.len()), (Phase::Cards, OFFER));
+}
+
+#[test]
+fn the_spin_lifts_one_held_card_or_costs_nothing() {
+    let mut cat = world();
+    let held = |card, level| Held { card, level };
+    let mut hits = 0;
+    for seed in 0..1000 {
+        let mut run = new_run();
+        run.cleared = 1;
+        run.hand = vec![held(Card::Chain, LEVEL_MAX), held(Card::Vigor, 1)];
+        won(&mut run, &cat, seed);
+        let s = run.spin.unwrap();
+        assert_eq!(s.card, Card::Vigor, "thẻ bậc III không quay nữa");
+        assert_eq!(s.level, 1 + s.hit as u8);
+        assert_eq!(run.hand[1], held(Card::Vigor, s.level));
+        assert_eq!(run.hand[0].level, LEVEL_MAX);
+        hits += s.hit as u32;
+    }
+    assert!((250..350).contains(&hits), "{hits}");
+
+    // Chưa có thẻ, mọi thẻ đều bậc III, hay qua tầng cuối: không quay.
+    let mut run = new_run();
+    won(&mut run, &cat, 1);
+    assert_eq!(run.spin, None);
+    run.hand = vec![held(Card::Chain, LEVEL_MAX)];
+    won(&mut run, &cat, 1);
+    assert_eq!(run.spin, None);
+    run.hand = vec![held(Card::Chain, 1)];
+    run.cleared = cat.trials.gates.len() - 1;
+    won(&mut run, &cat, 1);
+    assert_eq!((run.spin, run.hand[0].level), (None, 1));
+
+    cat.trials.spin_percent = 100;
+    let mut run = new_run();
+    run.hand = vec![held(Card::Chain, 1)];
+    won(&mut run, &cat, 1);
+    assert!(run.spin.unwrap().hit);
+    let twin = run.offer.iter().find(|h| h.card == Card::Chain);
+    assert!(
+        twin.is_none_or(|h| h.level == 3),
+        "quay trước, chọn thẻ sau"
+    );
+    run.pick(&cat.trials, None, None).unwrap();
+    assert_eq!(run.spin, None);
+}
+
+/// Trận ải 1 với một thẻ.
+fn with_card(card: Card, level: u8) -> (Catalog, Battle) {
+    let cat = world();
+    let mut run = new_run();
+    run.hand.push(Held { card, level });
+    let b = start_battle(&cat, &run);
+    (cat, b)
+}
+
+#[test]
+fn fire_board_lights_swords_before_the_first_move() {
+    let fires = |level| {
+        let (_, b) = with_card(Card::FireBoard, level);
+        let lit = |c: &&i16| **c == match3::piece::FIRE_SWORD;
+        b.board.cells.iter().filter(lit).count()
+    };
+    let plain = start_battle(&world(), &new_run());
+    let before = plain.board.cells.iter();
+    let before = before.filter(|c| **c == match3::piece::FIRE_SWORD).count();
+    assert_eq!([1, 2, 3].map(fires), [3, 5, 6].map(|n| before + n));
+}
+
+#[test]
+fn blaze_gives_rage_for_each_exploded_fire_sword_above_water() {
+    let (_, b) = with_card(Card::Blaze, 1);
+    assert_eq!(b.trial.as_ref().unwrap().blaze, 20);
+    let mut board = b.board.clone();
+    let at = (0..SIZE).find(|&i| match3::piece::kind_index(board.cells[i]).is_some());
+    let at = at.unwrap();
+    board.cells[at] = match3::piece::FIRE_SWORD;
+    let mut o = match3::destroy(&mut board, &[at], None);
+    assert!(o.fires[0] >= 1, "{:?}", o.fires);
+    let (_, mut t) = tricky(Trick::Tide, 1);
+    o.fires[SIZE - 1] = 2;
+    assert_eq!(t.seen(&o).fires[SIZE - 1], 0, "dưới nước không tính");
+    t.charge = None;
+    assert_eq!(t.seen(&o).fires[SIZE - 1], 2);
+}
+
+#[test]
+fn blood_shield_keeps_part_of_the_overheal_and_takes_hits_first() {
+    let (_, mut b) = with_card(Card::BloodShield, 1);
+    let t = trial(&mut b);
+    assert_eq!(t.shield, 0);
+    t.overheal(1000);
+    assert_eq!(t.shield, 400);
+    t.overheal(u32::MAX);
+    assert_eq!(t.shield, 150_000, "tối đa 15% máu");
+    assert_eq!(t.absorb(100_000), (0, 0));
+    assert_eq!(t.absorb(60_000), (10_000, 0), "không có Phản Kích");
+    assert_eq!(t.take_event(), Event::None);
+    let (_, mut b) = with_card(Card::Chain, 1);
+    trial(&mut b).overheal(1000);
+    assert_eq!(trial(&mut b).shield, 0, "không có thẻ thì hồi dư là mất");
+}
+
+#[test]
+fn the_shield_stands_before_the_blow_and_the_riposte_never_kills() {
+    let (cat, mut b) = with_card(Card::Riposte, 1);
+    assert_eq!(trial(&mut b).shield, 100_000);
+    b.turn = Side::Mob;
+    trial(&mut b).charge.as_mut().unwrap().left = 0;
+    let (hp, mob) = (b.player.hp, b.mob.hp);
+    let Some(MobAction::Cast(_, c)) = b.mob_turn(&AiWeights::default(), &[], &cat.battle) else {
+        panic!("phải ra tuyệt chiêu");
+    };
+    let blow = 10_000 * cat.trials.gates[0].blow.percent;
+    assert_eq!((c.damage, b.player.hp), (blow - 100_000, hp - c.damage));
+    let back = (b.mob.max_hp * 3).div_ceil(100);
+    assert_eq!((mob - b.mob.hp, b.dealt), (back, back as u64));
+    assert_eq!(trial(&mut b).shield, 0);
+    trial(&mut b).shield = 5;
+    assert_eq!(trial(&mut b).absorb(9), (4, 0), "mỗi trận một lần");
+
+    let (cat, mut b) = with_card(Card::Riposte, 1);
+    b.turn = Side::Mob;
+    b.mob.hp = 5;
+    trial(&mut b).charge.as_mut().unwrap().left = 0;
+    b.mob_turn(&AiWeights::default(), &[], &cat.battle);
+    assert_eq!((b.mob.hp, b.result), (1, None));
+}
+
+#[test]
+fn a_normal_hit_goes_into_the_shield() {
+    let cat = world();
+    let hit = |shield: u32| {
+        let mut b = start_battle(&cat, &new_run());
+        let t = trial(&mut b);
+        t.shield = shield;
+        t.charge = None;
+        t.rest = 9;
+        b.turn = Side::Mob;
+        b.mob.accuracy = 1_000_000;
+        b.mob_turn(&AiWeights::default(), &[], &cat.battle);
+        (1_000_000 - b.player.hp, trial(&mut b).shield)
+    };
+    let (plain, _) = hit(0);
+    assert!(plain > 2);
+    assert_eq!(hit(1_000_000), (0, 1_000_000 - plain));
+    assert_eq!(hit(1), (plain - 1, 0));
+}
+
+#[test]
+fn thrift_cuts_the_mana_and_seize_only_lifts_skills_while_stunned() {
+    let cat = Catalog::builtin();
+    let k = crate::battle::SkillUse {
+        mp: 45,
+        ..crate::battle::SkillUse::of(&cat.skills[0], 1)
+    };
+    let mp = |level| with_card(Card::Thrift, level).1.priced(k).mp;
+    assert_eq!([1, 2, 3].map(mp), [39, 35, 32]);
+    assert_eq!(start_battle(&world(), &new_run()).priced(k).mp, 45);
+
+    let (_, mut b) = with_card(Card::Seize, 1);
+    let t = trial(&mut b);
+    assert_eq!(t.damage_percent(1, 1, false, true), 100);
+    t.open = true;
+    assert_eq!(t.damage_percent(1, 1, false, false), 200);
+    assert_eq!(t.damage_percent(1, 1, false, true), 260);
 }
