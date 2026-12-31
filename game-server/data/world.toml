@@ -10969,7 +10969,7 @@ element = 4
 sprite = 100100
 hp = 2357
 attack = 717
-defense = 1480
+defense = 96
 accuracy = 1494
 evasion = 633
 
@@ -10981,7 +10981,7 @@ element = 1
 sprite = 100610
 hp = 3710
 attack = 626
-defense = 680
+defense = 134
 
 # Bản riêng của M7 Nguyệt Đàm (06/12, theo yêu cầu chủ game: map cấp 100 không để quái cấp 70). Game gốc dùng Dơi Tím 71
 # và Quái Điểu 80 ở M7; bản làm lại nâng cấp như M9: chỉ số = công thức theo cấp của tools/world-from-data.py nhân tỉ lệ đo
@@ -10996,7 +10996,7 @@ element = 2
 sprite = 100230
 hp = 2329
 attack = 365
-defense = 410
+defense = 148
 accuracy = 1225
 evasion = 519
 
@@ -11008,7 +11008,7 @@ element = 2
 sprite = 100310
 hp = 2201
 attack = 310
-defense = 420
+defense = 132
 
 # đo 3849 trận; mã của project; hình đo 4312 trận
 accuracy = 1225
@@ -11274,7 +11274,7 @@ element = 2
 sprite = 100630
 hp = 2022
 attack = 276
-defense = 210
+defense = 124
 
 # đo 16 trận; mã của project; hình đo 23 trận
 accuracy = 1090
@@ -11327,7 +11327,7 @@ element = 4
 sprite = 100320
 hp = 1959
 attack = 565
-defense = 380
+defense = 96
 
 # đo 1170 trận; mã của project; hình đo 1255 trận
 accuracy = 1225
@@ -11340,7 +11340,7 @@ element = 4
 sprite = 100420
 hp = 1989
 attack = 570
-defense = 440
+defense = 94
 
 # đo 1 trận; P.Thủ ước lượng theo cấp; mã của project; hình đo 8 trận
 accuracy = 1225
@@ -11380,7 +11380,7 @@ element = 2
 sprite = 100330
 hp = 2106
 attack = 291
-defense = 360
+defense = 120
 
 # đo 2 trận; P.Thủ ước lượng theo cấp; mã của project; hình đo 12 trận
 accuracy = 1225
@@ -11433,7 +11433,7 @@ element = 2
 sprite = 100570
 hp = 2301
 attack = 337
-defense = 460
+defense = 130
 
 # đo 608 trận; mã của project; hình đo 3284 trận
 accuracy = 1360
@@ -11446,7 +11446,7 @@ element = 1
 sprite = 100340
 hp = 3061
 attack = 439
-defense = 210
+defense = 106
 
 # đo 3 trận; P.Thủ ước lượng theo cấp; mã của project; hình đo 16 trận
 accuracy = 1360
@@ -11512,7 +11512,7 @@ element = 4
 sprite = 100530
 hp = 2284
 attack = 844
-defense = 730
+defense = 106
 
 # [project đặt] Máu, Tấn công, P.Thủ: trung bình quái thường ngoài Luyện Ngục trong ±5 cấp, nhân theo tỉ lệ cấp (docs/rules/luyen-nguc.md#chỉ-số-quái); mã của project; hình đo 2 trận
 accuracy = 1360
@@ -11587,7 +11587,7 @@ element = 4
 sprite = 100540
 hp = 2374
 attack = 726
-defense = 1030
+defense = 106
 
 # chưa có trận nào: chỉ số ước lượng theo cấp; mã của project; suy ra: mọi "Lính …" tỷ thí đã đo là 100660
 accuracy = 1494
@@ -11626,7 +11626,7 @@ element = 0
 sprite = 100130
 hp = 2872
 attack = 584
-defense = 1040
+defense = 132
 
 # chưa có trận nào: chỉ số ước lượng theo cấp; mã của project; hình đo 69 trận
 accuracy = 1494
@@ -11667,7 +11667,7 @@ element = 4
 sprite = 100550
 hp = 3647
 attack = 1128
-defense = 870
+defense = 136
 
 # đo 41 trận; mã của project; hình đo 41 trận
 accuracy = 1629
@@ -11680,7 +11680,7 @@ element = 1
 sprite = 100430
 hp = 4630
 attack = 765
-defense = 470
+defense = 116
 
 # đo 3 trận; P.Thủ ước lượng theo cấp; hình đo 3 trận
 accuracy = 1629
@@ -11734,7 +11734,7 @@ element = 0
 sprite = 100620
 hp = 3171
 attack = 667
-defense = 1620
+defense = 140
 
 # đo 1 trận; P.Thủ ước lượng theo cấp; hình đo 1 trận
 accuracy = 1764
@@ -11774,7 +11774,7 @@ element = 1
 sprite = 100150
 hp = 4900
 attack = 768
-defense = 970
+defense = 142
 
 # [project đặt] Máu, Tấn công, P.Thủ: trung bình quái thường ngoài Luyện Ngục trong ±5 cấp, nhân theo tỉ lệ cấp (docs/rules/luyen-nguc.md#chỉ-số-quái); mã của project; hình đo 2 trận
 accuracy = 1764
@@ -11801,7 +11801,7 @@ element = 4
 sprite = 100450
 hp = 3917
 attack = 1225
-defense = 1600
+defense = 146
 
 # [project đặt] Máu, Tấn công, P.Thủ: trung bình quái thường ngoài Luyện Ngục trong ±5 cấp, nhân theo tỉ lệ cấp (docs/rules/luyen-nguc.md#chỉ-số-quái); mã của project; hình đo 2 trận
 accuracy = 1898
@@ -11842,7 +11842,7 @@ element = 4
 sprite = 100470
 hp = 4377
 attack = 1393
-defense = 960
+defense = 128
 
 # đo 81 trận; mã của project; hình đo 273 trận. Tấn công, P.Thủ ở đây không dùng trong trận Bạch Hổ: từ 08/12 theo bậc
 # (attack, defense của [[world_boss.tier]], chủ game: "như bao cát"); trước là 1962 / 2315, 05/12 là 200 / 100. Trận Bạch Hổ
@@ -11871,7 +11871,7 @@ element = 2
 sprite = 100500
 hp = 4785
 attack = 734
-defense = 900
+defense = 160
 
 # đo 26 trận; P.Thủ ước lượng theo cấp; mã của project; cấp 185 của game gốc hạ còn 137 (chủ game 08/12); hình đo 26 trận
 accuracy = 1764
@@ -11884,7 +11884,7 @@ element = 4
 sprite = 100510
 hp = 4842
 attack = 1302
-defense = 990
+defense = 166
 
 # đo 23 trận; P.Thủ ước lượng theo cấp; mã của project; cấp 190 của game gốc hạ còn 139 (chủ game 08/12); hình đo 23 trận
 accuracy = 1764
@@ -11897,7 +11897,7 @@ element = 2
 sprite = 100270
 hp = 5169
 attack = 559
-defense = 970
+defense = 168
 
 # đo 1 trận; P.Thủ ước lượng theo cấp; mã của project; cấp 202 của game gốc hạ còn 141 (chủ game 08/12); hình đo 1 trận
 accuracy = 1764
@@ -11910,7 +11910,7 @@ element = 4
 sprite = 100510
 hp = 5097
 attack = 1058
-defense = 1030
+defense = 174
 
 # đo 1 trận; P.Thủ ước lượng theo cấp; mã của project; cấp 205 của game gốc hạ còn 143 (chủ game 08/12); hình đo 1 trận
 accuracy = 1898
@@ -11923,7 +11923,7 @@ element = 1
 sprite = 100650
 hp = 6733
 attack = 669
-defense = 510
+defense = 176
 
 # đo 1 trận; P.Thủ ước lượng theo cấp; mã của project; cấp 209 của game gốc hạ còn 146 (chủ game 08/12); hình đo 1 trận
 accuracy = 1898
@@ -11936,7 +11936,7 @@ element = 2
 sprite = 100520
 hp = 5485
 attack = 484
-defense = 810
+defense = 178
 
 # Quái đứng trên bản đồ: ô sinh (cột, hàng) server gốc gửi trong s2c/43 0.0.7, theo thứ tự gói (MapEntities.json,
 # npm run export:entities; docs/app/mob-paths.md). x = cột·32, y = (hàng + 1)·32: client Online đọc lại cột = x/32,
@@ -17596,7 +17596,7 @@ element = 4
 sprite = 102070
 hp = 3740
 attack = 1062
-defense = 1560
+defense = 150
 
 # M16, design/mob-art/ai/dao_tien; chỉ số nội suy theo cấp, kiểu "vua"
 accuracy = 1898
@@ -17609,7 +17609,7 @@ element = 2
 sprite = 102100
 hp = 4428
 attack = 862
-defense = 1190
+defense = 152
 
 # M16, design/mob-art/ai/thien_dang; chỉ số nội suy theo cấp, kiểu "nhanh"
 accuracy = 2033
@@ -17622,7 +17622,7 @@ element = 1
 sprite = 102130
 hp = 3800
 attack = 1100
-defense = 1600
+defense = 152
 
 # M16, design/mob-art/ai/ngoc_tho; chỉ số nội suy theo cấp, kiểu "vua"
 accuracy = 2033
@@ -17635,7 +17635,7 @@ element = 2
 sprite = 102090
 hp = 4512
 attack = 898
-defense = 1230
+defense = 154
 
 # M16, design/mob-art/ai/ho_tien; chỉ số nội suy theo cấp, kiểu "nhanh"
 accuracy = 2033
@@ -17648,7 +17648,7 @@ element = 4
 sprite = 102080
 hp = 3871
 attack = 1145
-defense = 1670
+defense = 156
 
 # M16, design/mob-art/ai/ky_lan; chỉ số nội suy theo cấp, kiểu "trau"
 accuracy = 2168
@@ -17661,7 +17661,7 @@ element = 1
 sprite = 102110
 hp = 5515
 attack = 747
-defense = 960
+defense = 156
 
 # M16, design/mob-art/ai/thach_su; chỉ số nội suy theo cấp, kiểu "to"
 accuracy = 2168
@@ -17674,7 +17674,7 @@ element = 2
 sprite = 102120
 hp = 6978
 attack = 1437
-defense = 640
+defense = 180
 
 # M17, design/mob-art/ai/hoa_mi; chỉ số nội suy theo cấp, kiểu "nhanh"
 accuracy = 2168
@@ -17687,7 +17687,7 @@ element = 2
 sprite = 102030
 hp = 3978
 attack = 1212
-defense = 1960
+defense = 160
 
 # M17, design/mob-art/ai/khi_da; chỉ số nội suy theo cấp, kiểu "vua"
 accuracy = 2168
@@ -17700,7 +17700,7 @@ element = 1
 sprite = 102000
 hp = 4708
 attack = 982
-defense = 1500
+defense = 160
 
 # M17, design/mob-art/ai/ran_luc; chỉ số nội suy theo cấp, kiểu "nhanh"
 accuracy = 2302
@@ -17713,7 +17713,7 @@ element = 4
 sprite = 102040
 hp = 4038
 attack = 1250
-defense = 1910
+defense = 162
 
 # M17, design/mob-art/ai/son_duong; chỉ số nội suy theo cấp, kiểu "vua"
 accuracy = 2302
@@ -17726,7 +17726,7 @@ element = 2
 sprite = 102010
 hp = 4792
 attack = 1018
-defense = 1450
+defense = 164
 
 # M17, design/mob-art/ai/heo_hoi; chỉ số nội suy theo cấp, kiểu "trau"
 accuracy = 2303
@@ -17739,7 +17739,7 @@ element = 1
 sprite = 102050
 hp = 5801
 attack = 829
-defense = 1030
+defense = 166
 
 # M17, design/mob-art/ai/bao_gam; chỉ số nội suy theo cấp, kiểu "nhanh"
 accuracy = 2437
@@ -17752,7 +17752,7 @@ element = 2
 sprite = 102020
 hp = 4156
 attack = 1325
-defense = 1870
+defense = 168
 
 # M17, design/mob-art/ai/gau_ngua; chỉ số nội suy theo cấp, kiểu "trau"
 accuracy = 2437
@@ -17765,7 +17765,7 @@ element = 4
 sprite = 102060
 hp = 5952
 attack = 872
-defense = 1030
+defense = 170
 
 # Tiên Hạc, ô (11, 25), làn cột 8–15
 accuracy = 2347
@@ -20763,7 +20763,7 @@ element = 4
 sprite = 102190
 hp = 4240
 attack = 1378
-defense = 1990
+defense = 172
 
 # M30, design/mob-art/ai/bang_tuoc; chỉ số nội suy theo cấp, kiểu "nhanh"
 accuracy = 2571
@@ -20776,7 +20776,7 @@ element = 2
 sprite = 102200
 hp = 4264
 attack = 1392
-defense = 2120
+defense = 172
 
 # M30, design/mob-art/ai/soi_tuyet; chỉ số nội suy theo cấp, kiểu "vua"
 accuracy = 2571
@@ -20789,7 +20789,7 @@ element = 4
 sprite = 102210
 hp = 5044
 attack = 1126
-defense = 1760
+defense = 172
 
 # M30, design/mob-art/ai/tuyet_nhan; chỉ số nội suy theo cấp, kiểu "trau"
 accuracy = 2571
@@ -20802,7 +20802,7 @@ element = 2
 sprite = 102220
 hp = 6103
 attack = 915
-defense = 1430
+defense = 174
 
 # M30, design/mob-art/ai/bang_tinh; chỉ số nội suy theo cấp, kiểu "vua"
 accuracy = 2571
@@ -20815,7 +20815,7 @@ element = 4
 sprite = 102230
 hp = 5114
 attack = 1156
-defense = 2000
+defense = 176
 
 # M30, design/mob-art/ai/gau_bang; chỉ số nội suy theo cấp, kiểu "trau"
 accuracy = 2706
@@ -20828,7 +20828,7 @@ element = 1
 sprite = 102240
 hp = 6187
 attack = 939
-defense = 1590
+defense = 176
 
 # M30, design/mob-art/ai/han_binh; chỉ số nội suy theo cấp, kiểu "to"
 accuracy = 2706
@@ -20841,7 +20841,7 @@ element = 4
 sprite = 102250
 hp = 7797
 attack = 1788
-defense = 1140
+defense = 198
 
 # Tuyết Hồ, ô (11, 25), làn cột 8–16
 accuracy = 2706
@@ -21256,7 +21256,7 @@ element = 1
 sprite = 102270
 hp = 4478
 attack = 1528
-defense = 2970
+defense = 180
 
 # M31, design/mob-art/ai/nham_thach; chỉ số nội suy theo cấp, kiểu "trau"
 accuracy = 2843
@@ -21269,7 +21269,7 @@ element = 2
 sprite = 102280
 hp = 6355
 attack = 987
-defense = 1870
+defense = 182
 
 # M31, design/mob-art/ai/hoa_nha; chỉ số nội suy theo cấp, kiểu "nhanh"
 accuracy = 2843
@@ -21282,7 +21282,7 @@ element = 1
 sprite = 102290
 hp = 4525
 attack = 1558
-defense = 3120
+defense = 184
 
 # M31, design/mob-art/ai/xich_diem_xa; chỉ số nội suy theo cấp, kiểu "vua"
 accuracy = 2843
@@ -21295,7 +21295,7 @@ element = 1
 sprite = 102300
 hp = 5366
 attack = 1264
-defense = 2600
+defense = 184
 
 # M31, design/mob-art/ai/hac_diem_binh; chỉ số nội suy theo cấp, kiểu "vua"
 accuracy = 2843
@@ -21308,7 +21308,7 @@ element = 2
 sprite = 102310
 hp = 5394
 attack = 1276
-defense = 2660
+defense = 186
 
 # M31, design/mob-art/ai/dung_nham_te; chỉ số nội suy theo cấp, kiểu "trau"
 accuracy = 2978
@@ -21321,7 +21321,7 @@ element = 1
 sprite = 102320
 hp = 6523
 attack = 1035
-defense = 2130
+defense = 188
 
 # M31, design/mob-art/ai/hoa_mon_ve; chỉ số nội suy theo cấp, kiểu "to"
 accuracy = 2978
@@ -21334,7 +21334,7 @@ element = 1
 sprite = 102330
 hp = 8217
 attack = 1968
-defense = 1570
+defense = 208
 
 # Hỏa Hồ, ô (27, 21), làn cột 25–29
 accuracy = 2978
@@ -21950,7 +21950,7 @@ element = 4
 sprite = 102440
 hp = 4716
 attack = 1678
-defense = 3700
+defense = 192
 accuracy = 3113
 evasion = 1318
 
@@ -21963,7 +21963,7 @@ element = 1
 sprite = 102450
 hp = 5576
 attack = 1354
-defense = 3060
+defense = 192
 accuracy = 3113
 evasion = 1318
 
@@ -21976,7 +21976,7 @@ element = 4
 sprite = 102460
 hp = 6725
 attack = 1093
-defense = 2430
+defense = 192
 accuracy = 3113
 evasion = 1318
 
@@ -21989,7 +21989,7 @@ element = 2
 sprite = 102470
 hp = 6775
 attack = 1107
-defense = 2500
+defense = 194
 accuracy = 3113
 evasion = 1318
 
@@ -22002,7 +22002,7 @@ element = 2
 sprite = 102480
 hp = 4823
 attack = 1745
-defense = 4010
+defense = 196
 accuracy = 3248
 evasion = 1375
 
@@ -22015,7 +22015,7 @@ element = 1
 sprite = 102490
 hp = 5716
 attack = 1414
-defense = 3340
+defense = 196
 accuracy = 3248
 evasion = 1375
 
@@ -22028,7 +22028,7 @@ element = 4
 sprite = 102500
 hp = 8637
 attack = 2148
-defense = 1950
+defense = 218
 accuracy = 3248
 evasion = 1375
 
@@ -22219,7 +22219,7 @@ element = 2
 sprite = 102520
 hp = 4954
 attack = 1828
-defense = 4370
+defense = 200
 accuracy = 3383
 evasion = 1432
 
@@ -22232,7 +22232,7 @@ element = 4
 sprite = 102530
 hp = 5856
 attack = 1474
-defense = 3620
+defense = 202
 accuracy = 3383
 evasion = 1432
 
@@ -22245,7 +22245,7 @@ element = 4
 sprite = 102540
 hp = 7061
 attack = 1189
-defense = 2890
+defense = 204
 accuracy = 3383
 evasion = 1432
 
@@ -22258,7 +22258,7 @@ element = 2
 sprite = 102550
 hp = 5037
 attack = 1880
-defense = 4580
+defense = 204
 accuracy = 3383
 evasion = 1432
 
@@ -22271,7 +22271,7 @@ element = 1
 sprite = 102560
 hp = 5954
 attack = 1516
-defense = 3800
+defense = 206
 accuracy = 3518
 evasion = 1489
 
@@ -22284,7 +22284,7 @@ element = 1
 sprite = 102570
 hp = 7195
 attack = 1227
-defense = 3060
+defense = 208
 accuracy = 3518
 evasion = 1489
 
@@ -22297,7 +22297,7 @@ element = 2
 sprite = 102580
 hp = 9057
 attack = 2328
-defense = 2300
+defense = 228
 accuracy = 3518
 evasion = 1489
 
