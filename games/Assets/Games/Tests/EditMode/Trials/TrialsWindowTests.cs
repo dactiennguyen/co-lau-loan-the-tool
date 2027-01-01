@@ -153,6 +153,42 @@ namespace Games.Tests
         }
 
         [Test]
+        public void The_next_floor_shows_its_boss_and_its_gift_and_the_hand_opens_big()
+        {
+            Open(TrialState.Ready, 1, new[] { Card(TrialCards.Vigor, 2) });
+            Assert.AreEqual("Tiếp tục: gặp Sứ quân", Find("Tile 2").Find("Name").GetComponent<Text>().text);
+            Click("Tiếp tục");
+            string Text(string name) => Find(name).GetComponent<Text>().text;
+            Assert.AreEqual(("Sứ quân", "Chiêu", "Tụ 4 lượt, trúng là mất 55% máu"), (Text("Next Name"), Text("Next Blow"), Text("Next Harm")));
+            StringAssert.Contains("30%", Text("Next About"));
+            Assert.IsNotNull(Find("Run").Find("Gift 1"), "quà có thể ra của tầng 2");
+            Assert.AreEqual("Khí Thịnh", Text("Held Name 0"));
+            Assert.IsNull(Find("Card 0"));
+            Click("Hand Row");
+            Assert.AreEqual(2, Level(Find("Card 0")));
+            Assert.IsNull(Find("Vào tầng 2"), "đang xem thẻ thì nút Quay lại nằm ở chỗ đó");
+            Click("Quay lại");
+            Assert.IsNotNull(Find("Vào tầng 2"));
+            Assert.IsEmpty(_sent.Sent);
+            Open(TrialState.Ready, 2, new TrialCard[0]);
+            Click("Tiếp tục");
+            Assert.AreEqual(("Chiêu một, Chiêu hai", "Dưới 35% máu: nổi giận, tụ chiêu nhanh hơn"), (Text("Next Blow"), Text("Next About")));
+            Assert.IsNotNull(Find("Next No Gift"));
+        }
+
+        [Test]
+        public void Many_gifts_stay_in_one_row_above_the_hand()
+        {
+            var pick = new TrialPick(new LuckyCard(415, "Đá cấp 5", 2, true), 1, 500);
+            _info = i => i.Gifts = new[] { new TrialGift(1, Enumerable.Repeat(pick, 20).ToArray()) };
+            Open(TrialState.Ready, 0, new[] { Card(TrialCards.Vigor) });
+            var row = (RectTransform)Find("Run").Find("Gift 0");
+            Assert.LessOrEqual(HudTrialsSpec.NextFloor.GiftY + row.rect.height / HudStageSpec.Scale, HudTrialsSpec.NextFloor.HandY);
+            int shown = row.Cast<Transform>().Count(t => t.name.StartsWith("Share "));
+            Assert.AreEqual("+" + (20 - shown), row.Find("More").GetComponent<Text>().text);
+        }
+
+        [Test]
         public void A_floor_without_cards_still_asks_to_stop_or_climb()
         {
             Open(TrialState.Ready, 2, new[] { Card(TrialCards.Vigor) });
@@ -532,6 +568,7 @@ namespace Games.Tests
                 foreach (int first in new[] { 1, 4, 7, 10 })
                 {
                     Open(TrialState.Ready, 0, new[] { Card(first, level), Card(first + 1, level), Card(first + 2, level) });
+                    if (Find("Card 0") == null) Click("Hand Row");
                     for (int c = 0; c < 3; c++)
                     {
                         Text name = Find("Card " + c).Find("Face/Name").GetComponent<Text>(), about = Find("Card " + c).Find("Face/About").GetComponent<Text>();

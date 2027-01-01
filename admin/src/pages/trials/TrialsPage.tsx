@@ -259,7 +259,9 @@ function Rules({ r, set }: { r: TrialRules; set: SetRules }) {
           <Form.Item label="Khí Thịnh: nội lực sẵn có">
             <IntInput max={LIM.percent} width={120} value={c.vigor} onChange={(v) => set((d) => void (d.cards.vigor = v))} />
           </Form.Item>
-          {card('Phá Trận: mỗi viên Phản tính thêm', 'breaker')}
+          <Form.Item label="Phá Trận: Phản cần ít hơn" tooltip="Bậc II gấp đôi, bậc III gấp ba, nhiều nhất là nửa số viên cần. Gạch thành cũng bớt bấy nhiêu">
+            <IntInput max={LIM.breaker} width={120} suffix="viên" value={c.breaker} onChange={(v) => set((d) => void (d.cards.breaker = v))} />
+          </Form.Item>
           <Form.Item label="Liệt Hỏa: nộ thêm mỗi kiếm lửa nổ">
             <IntInput max={100} width={120} value={c.blaze} onChange={(v) => set((d) => void (d.cards.blaze = v))} />
           </Form.Item>

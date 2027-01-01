@@ -83,13 +83,13 @@ namespace Games.UI.Specs
             public const float Gift = 25, SideGap = 5, LockW = 13, LockH = 16, SoonW = 56;
 
             /// <summary>Nút "?" sát mép phải: đường kính, cách mép, bề ngang vùng chạm; nút Hướng dẫn ở góc trên trái.</summary>
-            public const float HelpSize = 21, HelpRight = 3, HelpHitW = 38, HelpFont = 14;
-            public const string HelpMark = "?";
+            public const float HelpSize = 23, HelpRight = 4, HelpHitW = 38;
+            public const string HelpPic = "ui/btn_help";
             public static readonly Rect Guide = new Rect(4, 4, 93, 27);
 
-            /// <summary>Tầng chưa mở ám xanh tối; dải sáng sau tầng đang tới; màu bảng số theo trạng thái; màu nút "?".</summary>
+            /// <summary>Tầng chưa mở ám xanh tối; dải sáng sau tầng đang tới; màu bảng số theo trạng thái.</summary>
             public static readonly Color Closed = UiColor.Of(0x8194bd), Glow = new Color(1, 0.86f, 0.3f, 0.75f);
-            public static readonly Color TagEdgeInk = UiColor.Of(0xf4f8ff), Passed = UiColor.Of(0x3a9a44), Next = UiColor.Of(0xe8901a), Ahead = UiColor.Of(0x34508c), Shut = UiColor.Of(0x5b6784), HelpInk = UiColor.Of(0x2f7fd6);
+            public static readonly Color TagEdgeInk = UiColor.Of(0xf4f8ff), Passed = UiColor.Of(0x3a9a44), Next = UiColor.Of(0xe8901a), Ahead = UiColor.Of(0x34508c), Shut = UiColor.Of(0x5b6784);
         }
 
         /// <summary>Phần lượt leo: tiêu đề, thanh máu, tiêu đề các ô, ba ô, dòng thẻ trên tay, hàng nút.</summary>
@@ -100,6 +100,24 @@ namespace Games.UI.Specs
         /// <summary>Việc mới hiện ra bấy nhiêu giây mới nhận chạm, để cú bấm đúp của việc trước không trúng.</summary>
         public const float TouchWait = 0.4f;
         public const float ButtonY = 314, ButtonH = 40, ButtonW = 150, TileName = 20;
+
+        /// <summary>Sắp vào tầng kế: ô sứ quân của tầng (hình, chiêu, chiêu làm gì), quà có thể ra, hàng thẻ đang mang.</summary>
+        public static class NextFloor
+        {
+            public const float BossY = 52, BossH = 104, GiftHeadY = 160, GiftHeadH = 18, GiftY = 179, HandY = 257;
+            public static readonly Rect Pic = new Rect(6, 6, 88, 92);
+            public const float TextX = 102, TextTop = 6, NameH = 21, BlowH = 18, HarmH = 16;
+        }
+
+        /// <summary>Hàng thẻ đang mang: ba ô bằng nhau, hình, tên, sao ghi bậc.</summary>
+        public static class HandRow
+        {
+            public const float H = 46, Icon = 32, Pad = 7, NameH = 17, StarSize = 13, StarStep = 14;
+        }
+
+        /// <summary>Hình đầu ô việc: cách mép, cỡ; hai ô Nghỉ quân và Liều cao hơn các ô khác.</summary>
+        public const float TilePic = 48, TilePicPad = 6, CampH = 80, CampStep = 86, CampPic = 64, CampHandY = 254;
+        public const string ChestPic = "unclassified/i-chest-1";
 
         /// <summary>Lá bài Quân Lệnh (design/ui-art/trial-cards): tranh nằm dưới khung, khung khoét ô cửa; tên trên bảng, tác dụng ở phần giấy. Toạ độ từ góc lá.</summary>
         public static class CardArt
@@ -119,7 +137,7 @@ namespace Games.UI.Specs
 
             /// <summary>Nhãn "Nâng cấp" (xanh lá) hay "Thẻ mới" (xanh lam): tâm ở mép trên lá, cỡ, viền.</summary>
             public const float TagY = 5, TagW = 74, TagH = 20, TagEdge = 1.5f, TagSize = 13;
-            public static readonly Color TagEdgeInk = Tower.TagEdgeInk, UpInk = Tower.Passed, NewInk = Tower.HelpInk;
+            public static readonly Color TagEdgeInk = Tower.TagEdgeInk, UpInk = Tower.Passed, NewInk = UiColor.Of(0x2f7fd6);
 
             /// <summary>Ô của lá thứ <paramref name="at"/>: cả hàng nằm giữa bề ngang <paramref name="w"/>.</summary>
             public static Rect Place(int at, int count, float w)
@@ -237,6 +255,12 @@ namespace Games.UI.Specs
         public static string Range(int min, uint max) => L.F("trials.window.range", ("min", min), ("max", max));
         public static string Share(int permyriad) => L.F("trials.window.share", ("percent", (permyriad / 100m).ToString("0.##", CultureInfo.InvariantCulture).Replace('.', ',')));
         public static string Hand(string cards) => L.F("trials.window.hand", ("cards", cards));
+        public static string NextHarm(TrialGate g)
+        {
+            int min = 100, max = 0;
+            foreach (TrialBlow b in g.Blows) (min, max) = (Mathf.Min(min, b.Percent), Mathf.Max(max, b.Percent));
+            return L.F("trials.window.next_harm", ("n", g.Turns), ("percent", min >= max ? max.ToString() : Range(min, (uint)max)));
+        }
         public static string Enter(int gate) => L.F("trials.window.enter", ("n", gate));
     }
 }

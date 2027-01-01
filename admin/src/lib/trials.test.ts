@@ -40,7 +40,7 @@ test('thêm, bỏ ải thì quà đi theo ải', () => {
 test('đổi phần riêng của chiêu thì số về mức thường dùng', () => {
   const b = structuredClone(TRIALS_DEFAULT.gates[0].blow)
   setTrick(b, 'heal')
-  assert.deepEqual([b.trick, b.trick_value], ['heal', 25])
+  assert.deepEqual([b.trick, b.trick_value], ['heal', 8])
   setTrick(b, 'crush')
   assert.deepEqual([b.trick, b.trick_value], ['crush', 0])
 })
@@ -50,7 +50,8 @@ test('hình và hiệu ứng đang dùng đều có trong ô chọn; số riêng
   assert.deepEqual(gates.map((g) => TRIAL_BOSSES.find((b) => b.value === g.sprite)?.label), gates.map((g) => g.name))
   const skills = TRIAL_EFFECTS.flatMap((g) => g.options.map((o) => o.value))
   assert.ok(gates.flatMap((g) => [g.blow, ...g.more]).every((b) => skills.includes(b.skill)))
-  assert.ok(gates.every((g) => PACE.every(({ key }) => g[key] === null)))
+  const own = gates.flatMap((g, i) => PACE.filter(({ key }) => g[key] !== null).map(({ key }) => [i + 1, key, g[key]]))
+  assert.deepEqual(own, [[12, 'counter_need', 10]])
   assert.deepEqual([ownNeeds([gates[2].blow]).length, ownNeeds([gates[9].blow]).length, ownNeeds([gates[11].blow, ...gates[11].more]).length], [0, 1, 1])
 })
 

@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use common::*;
 use game_core::data::{Catalog, Start};
-use game_core::trials::{End, Gem};
+use game_core::trials::{End, Gem, Trick};
 use game_protocol::{c2s, s2c, Frame};
 use game_server::client::{self, trials as t};
 use game_storage::{MemoryStore, Store};
@@ -167,10 +167,12 @@ async fn a_whole_run_over_tcp() {
     }
 }
 
-/// Ải 1 yếu, ải 2 không đánh nổi; ải 1 luôn ra một Đá cấp 4.
+/// Ải 1 yếu, ải 2 không đánh nổi và không tự hồi máu; ải 1 luôn ra một Đá cấp 4.
 fn hard_second_gate() -> Catalog {
     let mut cat = world();
-    cat.trials.gates[1].hp = 1_000_000;
+    let gate = &mut cat.trials.gates[1];
+    gate.hp = 1_000_000;
+    (gate.blow.trick, gate.blow.trick_value) = (Trick::None, 0);
     let band = &mut cat.trials.gifts[0];
     band.from = 1;
     let picks = &mut band.rows[0].picks;

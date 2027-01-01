@@ -2558,6 +2558,8 @@
       "claimed": "Đã nhận hết quà của lượt này",
       "onward_head": "Qua tầng {n}! Nhận quà hay tiếp tục?",
       "onward": "Tiếp tục",
+      "onward_to": "Tiếp tục: gặp {name}",
+      "next_harm": "Tụ {n} lượt, trúng là mất {percent}% máu",
       "onward_about": "Thua tầng {next} mà không đánh tiếp thì mất quà tầng {n}.",
       "onward_safe": "Thua tầng 2 vẫn giữ quà tầng 1.",
       "stop_empty": "Dừng leo",
@@ -2610,13 +2612,16 @@
       "reclaimed": "Phá được vuốt hổ!",
       "riposte": "Phản Kích!",
       "two": "{first} {second}",
-      "shield": "Khiên {n}"
+      "shield": "Khiên {n}",
+      "mended": "Sứ quân hồi máu!",
+      "drained": "Bị hút nội lực!",
+      "fury_about": "Tụ chiêu nhanh hơn, cẩn thận!"
     },
     "trick": {
       "heal": {
-        "short": "Sứ quân hồi thêm {n}% máu",
-        "about": "Trúng đòn thì sứ quân còn hồi {n}% máu.",
-        "tip": "Đỡ đủ hoặc Phản được thì sứ quân không hồi máu."
+        "short": "Không ăn Phản: hồi {n}% máu",
+        "about": "Lúc tụ chiêu, lượt nào bạn không ăn viên Phản thì sứ quân hồi {n}% máu.",
+        "tip": "Mỗi lượt ăn ít nhất một viên Phản là sứ quân không hồi được máu."
       },
       "ward": {
         "short": "Đang tụ: giảm {n}% sát thương",
@@ -2629,9 +2634,9 @@
         "tip": "Phản càng sớm càng đỡ đau, đừng để sứ quân tụ hết lượt."
       },
       "sap": {
-        "short": "Hút thêm {n}% nội lực",
-        "about": "Trúng đòn thì bạn mất thêm {n}% nội lực.",
-        "tip": "Dùng kỹ năng trước khi chiêu đánh ra, kẻo mất nội lực."
+        "short": "Mỗi lượt hút {n}% nội lực",
+        "about": "Lúc tụ chiêu, mỗi lượt sứ quân hút {n}% nội lực của bạn. Phản được thì lấy lại hết.",
+        "tip": "Có đủ nội lực thì dùng kỹ năng ngay, hoặc Phản cho được để lấy lại phần đã mất."
       },
       "hurry": {
         "short": "Mỗi lần tụ nhanh hơn 1 lượt",
@@ -2739,7 +2744,7 @@
       },
       "breaker": {
         "name": "Phá Trận",
-        "about": "Viên Phản tính thêm {value}%, gạch thành vỡ sẵn {bricks} viên."
+        "about": "Phản và gạch thành cần ít hơn {value} viên."
       },
       "blaze": {
         "name": "Liệt Hỏa",
@@ -2801,6 +2806,29 @@
       "no_replay": "Rớt mạng giữa trận thì tính là thua.",
       "auto": "Đánh hộ",
       "auto_about": "Đang đánh có thể bấm Đánh hộ để máy đánh nốt trận đó. Hết trận thì máy dừng: bạn tự chọn thẻ và tự bấm vào tầng sau."
+    },
+    "say": {
+      "none": "Xem chiêu này của ta!",
+      "heal": "Không phá được chiêu thì ta lại lành như cũ!",
+      "ward": "Khiên ta còn vững, ngươi đánh sao nổi?",
+      "rally": "Ba quân đâu, theo ta!",
+      "sap": "Nội lực của ngươi, ta xin nhận!",
+      "hurry": "Mỗi lúc một nhanh, ngươi theo kịp không?",
+      "backfire": "Chiêu này mạnh lắm, đừng dại mà phá!",
+      "ebb": "Sóng rút rồi, công sức ngươi cũng trôi theo.",
+      "crush": "Đỡ cho trọn, thiếu một chút là gãy tay!",
+      "opening": "Xem kiếm của ta nhanh tới đâu!",
+      "volley": "Cung thủ, bắn!",
+      "decree": "Ngươi càng vung kiếm, kiếm ta càng nặng!",
+      "steal": "Hổ đã nhắm thì không con mồi nào thoát!",
+      "cannon": "Pháo đã ngắm, chạy đi đâu?",
+      "tide": "Nước lên rồi, ngươi bơi được không?",
+      "shift": "Trận đã đổi, ngươi đứng bên nào?",
+      "wall": "Thành này chưa ai phá nổi!",
+      "fury": "Giờ ta mới đánh thật đây!",
+      "broken1": "Khá lắm!",
+      "broken2": "Phá được chiêu của ta sao?",
+      "broken3": "Hay! Đánh tiếp nào!"
     }
   }
 }

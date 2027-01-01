@@ -1,7 +1,9 @@
 # Vượt Tháp (Thập Nhị Ải): kế hoạch 12 tầng
 
-Cập nhật 31/12/2026. Trạng thái: đã gộp main, chưa phát hành, công tắc mặc định **tắt**. Đã có 12 thẻ, quay lên bậc và mốc đồ +18.
+Cập nhật 01/01/2027. Trạng thái: đã gộp main, chưa phát hành, công tắc mặc định **tắt**. Đã có 12 thẻ, quay lên bậc và mốc đồ +18.
 App 1.0.14 (mã 51c3c6dd4) đọc gói TrialInfo, TrialCharge kiểu cũ nên không mở được cửa sổ với server có 12 thẻ: phát app mới trước, rồi mới bật chế độ.
+App dev 1.0.15 đọc gói TrialCharge kiểu cũ: vào được tầng nhưng không hiện khung chiêu. Cũng phải phát app mới trước khi bật.
+Server đã lưu bản sửa `trials` từ trước 01/01/2027 thì bấm Về mặc định rồi bật lại: số cũ của Phá Trận và Hấp Tinh không còn hợp lệ, còn Hồi Xuân 30% nay tính theo từng lượt.
 Luật đang chạy và cách tính: [trials.md](../../game-server/docs/rules/trials.md). Mọi con số sửa được ở trang quản trị.
 
 ## 1. Tóm tắt
@@ -23,17 +25,22 @@ Tầng 1–6 để làm quen, mỗi tầng thêm một điều nhỏ. Từ tần
 | Tầng | Vừa sức | Sứ quân | Chiêu | Chuyện xảy ra | Người chơi phải làm |
 |---|---|---|---|---|---|
 | 1 | cấp 51, +4 | Ngô Nhật Khánh | Lăng Vân Kiếm | chiêu còn sơ hở: Phản cần ít hơn 2 viên | học Đỡ và Phản |
-| 2 | cấp 60, +5 | Kiều Thuận | Hồi Xuân | trúng đòn thì sứ quân còn hồi 30% máu | đừng để trúng khi sứ quân sắp hết máu |
+| 2 | cấp 60, +5 | Kiều Thuận | Hồi Xuân | lúc tụ, lượt nào không ăn viên Phản thì sứ quân hồi 8% máu | lượt nào cũng ăn ít nhất một viên Phản |
 | 3 | cấp 70, +6 | Kiều Công Hãn | Loạn Tiễn | lượt nào không ăn viên Đỡ (đào) thì trúng tên, mất 6% máu | lượt nào cũng phải có đào |
 | 4 | cấp 85, +7 | Nguyễn Thủ Tiệp | Thiết Thuẫn | lúc tụ chiêu giảm 50% sát thương | Phản để vỡ khiên và đánh gấp đôi |
 | 5 | cấp 100, +8 | Nguyễn Khoan | Hiệu Triệu | tụ càng lâu đánh thường càng mạnh, mỗi lượt thêm 25% | Phản sớm |
-| 6 | cấp 115, +9 | Lý Khuê | Hấp Tinh | trúng đòn mất sạch nội lực | dùng kỹ năng trước khi đòn ra |
+| 6 | cấp 115, +9 | Lý Khuê | Hấp Tinh | lúc tụ, mỗi lượt hút 20% nội lực; Phản được thì lấy lại hết | dùng kỹ năng ngay khi đủ, hoặc Phản cho được |
 | **7** | cấp 130, +10 | Phạm Bạch Hổ | **Bạch Hổ Đoạt Phách** | **cướp chỉ số**: mỗi lượt vuốt hổ chụp 4 ô ở một chỗ khác. Phá trúng thì lấy lại 10% sức đánh, để sót thì mất thêm 10% và sứ quân mạnh lên bấy nhiêu, cộng dồn tới 60% | đuổi theo vuốt hổ, vừa đuổi vừa lo Đỡ hay Phản |
 | **8** | cấp 145, +12 | Nguyễn Siêu | **Hỏa Lôi Đạn** | **pháo ngắm**: khung đỏ trùm 2 cột, mỗi lần một chỗ khác | Đỡ bằng cách phá bất cứ viên nào trong khung |
 | **9** | cấp 155, +13 | Trần Lãm | **Thủy Triều** | **nước dâng**: mỗi lượt ngập thêm 1 hàng từ dưới lên, viên phá dưới nước không có tác dụng gì; hai thanh cần ít hơn 2 viên | ăn viên ở phía trên, càng sớm càng dễ |
 | **10** | cấp 170, +15 | Lữ Đường | **Biến Trận** | **giằng co**: bàn chia đôi, phá nửa xanh thì Đỡ tăng và Phản tụt, phá nửa cam thì ngược lại; mỗi lượt hai nửa đổi chỗ | không nhìn loại viên nữa mà nhìn **chỗ**: chọn một bên và theo tới cùng: Đỡ cần 8 viên cho chắc, Phản cần 12 viên để ăn lớn |
 | **11** | cấp 185, +17 | Đỗ Cảnh Thạc | **Phá Thành Trảm** | **gạch thành** nằm trên 4 ô của bàn, chặn 60% sát thương lúc tụ chiêu | phá viên đúng ô có gạch; vỡ hết là thành sập, gạch đã vỡ không mọc lại |
-| **12** | cấp 200, +18 | Ngô Xương Xí | **Vương Kiếm → Thiên Uy → Định Quốc** | **ba chiêu xoay vòng**: ăn kiếm làm đòn mạnh thêm, pháo ngắm 2 cột, nước dâng; dưới 35% máu thì **nổi giận**, tụ nhanh hơn 1 lượt | nhớ hết bài của các tầng trước, để dành sức cho đoạn cuối |
+| **12** | cấp 200, +18 | Ngô Xương Xí | **Vương Kiếm → Thiên Uy → Định Quốc** | **ba chiêu xoay vòng**: ăn kiếm làm đòn mạnh thêm, pháo ngắm 2 cột, nước dâng; Phản cần 10 viên (tầng khác 6), riêng Định Quốc 8; dưới 35% máu thì **nổi giận**, tụ nhanh hơn 1 lượt | nhớ hết bài của các tầng trước, để dành sức cho đoạn cuối |
+
+Từ tầng 7, sứ quân còn dưới 30% máu cũng nổi giận (tầng 12: 35%).
+
+**Trong trận** (`BattleBossView`): lúc tụ chiêu có quầng sáng và đốm sáng theo màu của từng chiêu, đậm dần theo lượt, lượt cuối thì đỏ; chiêu đánh ra, bị Phản
+hay nổi giận thì có băng chữ ngang màn; choáng thì sao quay trên đầu; mỗi chiêu có một câu nói, nói một lần mỗi trận. Số lượt còn lại là các chấm ở góc khung chiêu.
 
 **Không khoá theo cấp** [chủ game chọn 31/12]: tháp mở từ cấp 51 và ai cũng leo tiếp được, chỉ là sứ quân tầng cao quá mạnh. Cột "Vừa sức" chỉ để cân chỉ số
 sứ quân [chủ game chốt 31/12]: game không hiện cho người chơi, admin có ghi.
@@ -50,26 +57,26 @@ Hoàng +8; không bảo thạch. % lượt qua được từng tầng (24 lượ
 
 | Nhân vật | T1 | T2 | T3 | T4 | T5 | T6 | T7 | T8 | T9 | T10 | T11 | T12 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| cấp 51 +4 | **100** | 87 | 29 | – | – | – | – | – | – | – | – | – |
-| cấp 60 +5 | 100 | **100** | 70 | – | – | – | – | – | – | – | – | – |
-| cấp 70 +6 | 100 | 100 | **75** | 41 | 8 | – | – | – | – | – | – | – |
-| cấp 85 +7 | 100 | 100 | 95 | **75** | 25 | 8 | – | – | – | – | – | – |
-| cấp 100 +8 | 100 | 100 | 100 | 95 | **83** | 33 | – | – | – | – | – | – |
-| cấp 115 +9 | 100 | 100 | 100 | 100 | 100 | **91** | 62 | 8 | – | – | – | – |
-| cấp 130 +10 | 100 | 100 | 100 | 100 | 100 | 100 | **91** | 70 | 8 | – | – | – |
-| cấp 145 +12 | 100 | 100 | 100 | 100 | 100 | 100 | 95 | **87** | 25 | – | – | – |
-| cấp 155 +13 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | **87** | 58 | 4 | – |
-| cấp 170 +15 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | **91** | 20 | – |
-| cấp 185 +17 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 95 | 83 | **62** | 12 |
-| cấp 200 +12 | 100 | 100 | 100 | 95 | 95 | 95 | 95 | 95 | 95 | 91 | 62 | 0 |
-| cấp 200 +14 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 75 | 4 |
-| cấp 200 +16 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 95 | 79 | 29 |
-| cấp 200 +18 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 95 | 87 | **58** |
-| cấp 200 +20 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 95 | 75 |
+| cấp 51 +4 | **100** | 91 | 62 | – | – | – | – | – | – | – | – | – |
+| cấp 60 +5 | 100 | **95** | 54 | 8 | – | – | – | – | – | – | – | – |
+| cấp 70 +6 | 100 | 100 | **79** | 50 | 4 | – | – | – | – | – | – | – |
+| cấp 85 +7 | 100 | 100 | 95 | **83** | 29 | 4 | – | – | – | – | – | – |
+| cấp 100 +8 | 100 | 100 | 100 | 95 | **87** | 33 | – | – | – | – | – | – |
+| cấp 115 +9 | 100 | 100 | 100 | 95 | 95 | **91** | 70 | 4 | – | – | – | – |
+| cấp 130 +10 | 100 | 100 | 100 | 100 | 100 | 100 | **83** | 50 | 4 | – | – | – |
+| cấp 145 +12 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | **100** | 41 | 4 | – | – |
+| cấp 155 +13 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | **91** | 37 | 4 | – |
+| cấp 170 +15 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | **87** | 37 | 4 |
+| cấp 185 +17 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 91 | **83** | 20 |
+| cấp 200 +12 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 91 | 91 | 75 | 37 | 0 |
+| cấp 200 +14 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 62 | 8 |
+| cấp 200 +16 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 91 | 83 | 20 |
+| cấp 200 +18 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 95 | 87 | **54** |
+| cấp 200 +20 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 95 | 87 | 62 |
 
-Số đậm là tầng vừa sức của nhân vật đó: qua khoảng 62–100% (tầng 12: 58%, đồ +16 còn 29%, +14 còn 4%). Kém một bậc thì qua 4–70% (tầng 2: 87%), kém hai bậc 0–29%.
+Số đậm là tầng vừa sức của nhân vật đó: qua khoảng 79–100% (tầng 12: 54%, đồ +16 còn 20%, +14 còn 8%). Kém một bậc thì qua 20–70% (tầng 2: 91%), kém hai bậc 0–8% (cấp 51 ở tầng 3: 62%).
 
-**Lưới cấp × mức đồ** (31/12, cùng cách đo, đo riêng nên lệch bảng trên vài %):
+**Lưới cấp × mức đồ** (31/12, **đo trước khi chỉnh thẻ và chiêu ngày 01/01**, chỉ còn để tham khảo):
 
 | Nhân vật | T1 | T2 | T3 | T4 | T5 | T6 | T7 | T8 | T9 | T10 | T11 | T12 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -122,11 +129,11 @@ Số đậm là tầng vừa sức của nhân vật đó: qua khoảng 62–100
 | cấp 200 +8 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 95 | 58 | – | – |
 
 - **Trâu hơn, đánh nhẹ hơn.** Đánh hộ hầu như lúc nào cũng Phản kịp tuyệt chiêu (4–8 lần mỗi trận) và hồi máu bằng viên tim, nên người thắng thường còn trên 80% máu, còn người
-  thua thì chết vì vài nước liền bị sứ quân dồn đánh thường. Trận ngắn thì chuyện đó là xui, yếu cũng qua, đủ sức cũng chết. Vì thế máu sứ quân để cao cho trận dài: tầng 10–11 khoảng 40–60 nước,
-  tầng 12 khoảng 70–95 nước, ai yếu thì không trụ nổi. Muốn chặt hơn nữa thì tăng máu trước, đừng tăng % của chiêu.
+  thua thì chết vì vài nước liền bị sứ quân dồn đánh thường. Trận ngắn thì chuyện đó là xui, yếu cũng qua, đủ sức cũng chết. Vì thế máu sứ quân để cao cho trận dài: tầng 10–11 khoảng 40–50 nước,
+  tầng 12 khoảng 55–65 nước, ai yếu thì không trụ nổi. Muốn chặt hơn nữa thì tăng máu trước, đừng tăng % của chiêu.
 - **Cùng đời đồ thì khó tách.** Đồ chỉ đổi đời ở cấp 51, 101, 151: cấp 115 và 130, cấp 155, 170 và 185 có chỉ số gần bằng nhau, nên hai tầng kề nhau trong một đời đồ không thể
   chặn sạch người kém một bậc.
-- **Trả Kim làm yếu mốc +18.** Trả tối đa 2 lần mỗi tầng thì lên tới đỉnh: cấp 200 +12 8%, +14 75%, +16 83%, +18 100% (12 lượt mỗi dòng), mỗi lượt trả trung bình 75–189 Kim, nhiều
+- **Trả Kim làm yếu mốc +18** (số đo 31/12, trước khi chỉnh). Trả tối đa 2 lần mỗi tầng thì lên tới đỉnh: cấp 200 +12 8%, +14 75%, +16 83%, +18 100% (12 lượt mỗi dòng), mỗi lượt trả trung bình 75–189 Kim, nhiều
   nhất 260. Muốn giữ chặt thì đặt số lần đánh tiếp của tầng 12 bằng 0 trong admin.
 - Số lượt mỗi dòng còn ít nên lệch 10–20% là thường.
 
@@ -148,7 +155,7 @@ dùng để so tầng này với tầng kia, số chốt phải đo trận thậ
 | Tự đánh | chỉ có **Đánh hộ** từng trận; không tự leo: tự vào từng tầng, tự chọn thẻ, tự trả Kim |
 | Quà | mỗi tầng một món ngẫu nhiên, thấy ngay; bấm nhận trong cửa sổ, qua 0:00 là mất, không gửi thư |
 | Dừng hay leo tiếp | sau mỗi tầng: "Nhận hết quà" (dừng, quà vào túi ngay) hoặc "Tiếp tục" |
-| Màn Vượt Tháp | không có nhân vật trên tháp; góc phải đếm ngược tới 0:00; ghi hôm nay đang ở tầng mấy; quà, chiêu, cách phá tuyệt chiêu nằm trong nút "?" của từng tầng |
+| Màn Vượt Tháp | không có nhân vật trên tháp (hình sứ quân của tầng kế nằm ở khung bên phải); góc phải đếm ngược tới 0:00; ghi hôm nay đang ở tầng mấy; quà, chiêu, cách phá tuyệt chiêu nằm trong nút "?" của từng tầng |
 | Thua | trả Kim đánh tiếp: sứ quân giữ máu, người chơi đầy máu; giá và số lần riêng từng tầng (mặc định 2 lần). Không trả thì mất quà của tầng vừa qua |
 | Cấp | không khoá tầng theo cấp; sức sứ quân cố định, tầng 1 vừa sức cấp 51, tầng 12 cần khoảng cấp 200 đồ +18 |
 | Thẻ | 12 thẻ, 3 bậc, mang tối đa 3; cách một tầng mới ra thẻ; qua tầng nào cũng quay một lần, 30% trúng thì một thẻ đang mang lên bậc, trượt không mất gì; chỉ số thẻ hạ xuống |

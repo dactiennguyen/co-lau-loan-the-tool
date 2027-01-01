@@ -73,12 +73,10 @@ namespace Games.UI.Screens
         /// <summary>Nút "?" tròn sát mép phải; vùng chạm rộng hơn hình, cao bằng cả hàng.</summary>
         static void Help(RectTransform floor, float w, float h, Action click)
         {
-            const float size = TowerSpec.HelpSize, edge = TowerSpec.TagEdge;
+            const float size = TowerSpec.HelpSize;
             Image hit = UiKit.Image("Floor Help", floor, new Color(0, 0, 0, 0));
             UiKit.Put(hit.rectTransform, w - TowerSpec.HelpHitW, 0, TowerSpec.HelpHitW, h);
-            RectTransform ring = Plate(hit.transform, "Ring", TowerSpec.TagEdgeInk, new Rect(TowerSpec.HelpHitW - size - TowerSpec.HelpRight, (h - size) / 2, size, size)).rectTransform;
-            Plate(ring, "Fill", TowerSpec.HelpInk, new Rect(edge, edge, size - 2 * edge, size - 2 * edge));
-            White(ring, "Mark", TowerSpec.HelpMark, TowerSpec.HelpFont, new Rect(0, 0, size, size), TextAnchor.MiddleCenter);
+            UiKit.Img(hit.transform, "Mark", TowerSpec.HelpPic, TowerSpec.HelpHitW - size - TowerSpec.HelpRight, (h - size) / 2, size, size).raycastTarget = false;
             UiKit.Click(hit, click).transition = Selectable.Transition.None;
         }
 
