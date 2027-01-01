@@ -330,6 +330,22 @@ namespace Games.Tests
             Assert.IsTrue(one.StartLit);
         }
 
+        /// <summary>Người chơi tự đặt một chồng lúc lưới đang tự điền: túi mới tới không điền lại, chồng vừa đặt vẫn nằm đó.</summary>
+        [Test]
+        public void Fill_keeps_a_stack_the_player_put_by_hand()
+        {
+            var bag = new Bag();
+            bag.Items.AddRange(new[] { It(Gold, 300), It(Blood, 300), It(Feather, 1), It(Claw, 2), Lock(It(Feather, 1)) });
+            var b = new CraftBench(CraftKind.Wings, Table().Where(r => r.Group == CraftRecipe.Wings));
+            b.Open(bag.Have);
+            b.Fill(5, bag.At, bag.Have, 0);
+            CollectionAssert.AreEqual(new[] { 0, 1 }, Slots(b));
+            Assert.AreEqual(CraftError.None, b.Put(2, bag.At(2), bag.At, bag.Have, 0).Error);
+            b.Fill(5, bag.At, bag.Have, 0);
+            CollectionAssert.AreEqual(new[] { 0, 1, 2 }, Slots(b), "không đổi sang Lông Vũ khoá ở ô 4");
+            Assert.IsTrue(b.StartLit);
+        }
+
         [Test]
         public void Ice_hearts_short_in_the_whole_bag_are_refused_like_cr1()
         {

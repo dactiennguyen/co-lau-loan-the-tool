@@ -50,8 +50,9 @@ namespace Games.UI.Screens
         /// <summary>Đang xem to các thẻ đang mang, mở từ hàng thẻ (<see cref="HandRow"/>).</summary>
         bool _seeing;
 
-        /// <summary>Bước của lượt leo ở lần vẽ trước: đổi bước thì đóng bảng đang đè, để việc phải làm không bị che.</summary>
-        (TrialState, int) _step;
+        /// <summary>Bước của lượt leo ở lần vẽ trước: đổi bước thì đóng bảng đang đè, để việc phải làm không bị che. null: cửa sổ chưa vẽ lần nào
+        /// (mới mở app), không biết ải nào vừa qua.</summary>
+        (TrialState, int)? _step;
 
         /// <summary>Vừa qua một ải, chưa bấm Tiếp tục: còn phải hỏi dừng hay leo.</summary>
         bool _asking;
@@ -102,11 +103,12 @@ namespace Games.UI.Screens
             Show(_page);
         }
 
-        /// <summary>Vừa qua thêm một ải thì diễn lần quay, rồi hỏi dừng hay leo. Đang đánh dở ải kế (trả Kim, rớt mạng) thì đã trả lời rồi.</summary>
+        /// <summary>Vừa qua thêm một ải thì diễn lần quay, rồi hỏi dừng hay leo. Đang đánh dở ải kế (trả Kim, rớt mạng) thì đã trả lời rồi.
+        /// Cửa sổ chưa thấy bước trước (mới mở app) thì không coi là vừa qua ải: mở lại ở Chờ vào ải không diễn lại lần quay, không hỏi lại.</summary>
         void Asks(TrialInfo i, bool wasOpen)
         {
             bool passed = i.Cleared > 0 && (i.State == TrialState.Cards || i.State == TrialState.Camp || i.State == TrialState.Ready);
-            bool more = i.Cleared != _step.Item2;
+            bool more = _step is (_, int last) && i.Cleared != last;
             if (!passed) (_asking, _spin) = (false, SpinStep.Closed);
             else if (more || !wasOpen && i.State == TrialState.Cards)
             {

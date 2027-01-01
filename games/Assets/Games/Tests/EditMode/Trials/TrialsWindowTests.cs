@@ -89,6 +89,13 @@ namespace Games.Tests
             else _hud.Open("trials");
         }
 
+        /// <summary>Vừa qua ải <paramref name="cleared"/>: cửa sổ đã thấy bước trước (như lúc vào ải từ NPC, đánh xong mở lại) rồi gói mới tới.</summary>
+        void Passed(TrialState state, int cleared, TrialCard[] hand, params TrialCard[] offer)
+        {
+            Open(TrialState.Ready, cleared - 1, hand);
+            Open(state, cleared, hand, offer);
+        }
+
         /// <summary>Đã nhận quà, cho lần <see cref="Open"/> kế.</summary>
         bool _claimed;
         int _dayLeft = 7322;
@@ -155,7 +162,7 @@ namespace Games.Tests
         [Test]
         public void The_next_floor_shows_its_boss_and_its_gift_and_the_hand_opens_big()
         {
-            Open(TrialState.Ready, 1, new[] { Card(TrialCards.Vigor, 2) });
+            Passed(TrialState.Ready, 1, new[] { Card(TrialCards.Vigor, 2) });
             Assert.AreEqual("Tiếp tục: gặp Sứ quân", Find("Tile 2").Find("Name").GetComponent<Text>().text);
             Click("Tiếp tục");
             string Text(string name) => Find(name).GetComponent<Text>().text;
@@ -193,7 +200,7 @@ namespace Games.Tests
         [Test]
         public void A_floor_without_cards_still_asks_to_stop_or_climb()
         {
-            Open(TrialState.Ready, 2, new[] { Card(TrialCards.Vigor) });
+            Passed(TrialState.Ready, 2, new[] { Card(TrialCards.Vigor) });
             Assert.IsNull(Find("Vào tầng 3"));
             Click("Tiếp tục");
             Click("Vào tầng 3");
@@ -207,7 +214,7 @@ namespace Games.Tests
         {
             _info = i => i.Spin = new TrialSpin(Card(TrialCards.Vigor, 2), true);
             string Name(int c) => Find("Card " + c).Find("Face/Name").GetComponent<Text>().text + " " + Level(Find("Card " + c));
-            Open(TrialState.Ready, 2, new[] { Card(TrialCards.Chain), Card(TrialCards.Vigor, 2) });
+            Passed(TrialState.Ready, 2, new[] { Card(TrialCards.Chain), Card(TrialCards.Vigor, 2) });
             Assert.IsNull(Find("Tiếp tục"));
             Assert.AreEqual(("Liên Hoàn 1", "Khí Thịnh 1"), (Name(0), Name(1)), "chưa dừng thì chưa lộ kết quả");
             Click("Bỏ qua");
@@ -225,6 +232,20 @@ namespace Games.Tests
             skip.Invoke();
             Assert.AreEqual("Trượt rồi, thẻ giữ nguyên bậc.", Find("Spin Result").GetComponent<Text>().text);
             Assert.AreEqual("Liên Hoàn 1", Name(0));
+            Assert.IsEmpty(_sent.Sent);
+        }
+
+        /// <summary>Mới mở app, mở cửa sổ ở Chờ vào ải: không biết vừa qua ải nào nên không diễn lại lần quay, không hỏi lại dừng hay leo.</summary>
+        [Test]
+        public void A_fresh_window_at_ready_does_not_replay_the_spin_or_the_question()
+        {
+            _info = i => i.Spin = new TrialSpin(Card(TrialCards.Vigor, 2), true);
+            Open(TrialState.Ready, 1, new[] { Card(TrialCards.Chain), Card(TrialCards.Vigor, 2) });
+            Assert.IsNull(Find("Bỏ qua"), "không quay lại");
+            Assert.IsNull(Find("Tiếp tục"), "không hỏi lại");
+            Assert.IsNotNull(Find("Vào tầng 2"));
+            Open(TrialState.Cards, 2, new[] { Card(TrialCards.Chain), Card(TrialCards.Vigor, 2) }, Card(TrialCards.Seize));
+            Assert.IsNotNull(Find("Bỏ qua"), "qua ải kế lúc cửa sổ đã thấy bước trước: quay như thường");
             Assert.IsEmpty(_sent.Sent);
         }
 
@@ -311,7 +332,7 @@ namespace Games.Tests
         public void After_a_risk_the_next_floor_gives_cards()
         {
             _info = i => i.Risky = true;
-            Open(TrialState.Ready, 1, new TrialCard[0]);
+            Passed(TrialState.Ready, 1, new TrialCard[0]);
             Click("Tiếp tục");
             Assert.AreEqual("Qua tầng 2 được chọn 1 trong 3 thẻ.", Find("No Cards").GetComponent<Text>().text);
         }
@@ -501,7 +522,7 @@ namespace Games.Tests
         [Test]
         public void No_floor_can_be_chosen()
         {
-            Open(TrialState.Ready, 1, new TrialCard[0]);
+            Passed(TrialState.Ready, 1, new TrialCard[0]);
             foreach (Button b in Find("Gates").GetComponentsInChildren<Button>())
                 Assert.IsTrue(b.name == "Floor Help" || b.name == "Hướng dẫn" || b.name == "Won Hit", b.name);
             Click("Tiếp tục");

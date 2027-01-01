@@ -184,7 +184,7 @@ namespace Games.Core.Craft
             Changed();
         }
 
-        /// <summary>Lưới do cửa sổ tự điền: bật lúc mở và mỗi lần chế, tắt khi người chơi bỏ một chồng ra.</summary>
+        /// <summary>Lưới do cửa sổ tự điền: bật lúc mở và mỗi lần chế, tắt khi người chơi tự đặt hay bỏ một chồng ra.</summary>
         bool _auto = true;
 
         /// <summary>Công thức của lần chế gần nhất: tự điền lại đúng nó, không nhảy sang cánh kia khi hết mảnh.</summary>
@@ -343,6 +343,7 @@ namespace Games.Core.Craft
                 if (all < need) return new CraftRefusal(CraftError.IceLack, need, _recipes[0].Inputs[role].Name, all);
             }
             Grid.Add(new CraftPlaced { Slot = slot, ItemId = bag.ItemId });
+            _auto = false; // người chơi tự đặt: túi mới tới không điền lại lưới, không mất chồng vừa đặt
             Recompute(bagAt, have, xu);
             return CraftError.None;
         }

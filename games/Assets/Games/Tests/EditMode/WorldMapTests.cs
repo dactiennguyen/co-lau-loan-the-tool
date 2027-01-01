@@ -58,13 +58,19 @@ namespace Games.Tests
             Assert.AreEqual(250, WorldMapRules.LevelOf(s, 20));
             Assert.IsTrue(WorldMapRules.LockedOf(s, 20));
             Assert.AreEqual(2, WorldMapRules.LevelOf(s, CoPhong));
-            s.WorldMap.Regions.RemoveAt(33); // server chưa có M34: 33 dòng, ô M34 không có số
+            s.WorldMap.Regions.RemoveAt(33); // server chưa có M34: 33 dòng, ô M34 không có số, bị khoá
             Assert.AreEqual(0, WorldMapRules.LevelOf(s, 20));
-            s.WorldMap.Regions.RemoveRange(31, 2); // server cũ chưa có M32, M33: 31 dòng, ô M33 không có số
+            Assert.IsTrue(WorldMapRules.LockedOf(s, 20));
+            Assert.IsFalse(WorldMapRules.EnterEnabled(20, WorldMapRules.LockedOf(s, 20)));
+            Assert.AreEqual(WorldMapTap.None, WorldMapRules.Tap(20, 20, WorldMapRules.LockedOf(s, 20), false));
+            s.WorldMap.Regions.RemoveRange(31, 2); // server cũ chưa có M32, M33: 31 dòng, ô M33 không có số, bị khoá
             Assert.AreEqual(0, WorldMapRules.LevelOf(s, 19));
+            Assert.IsTrue(WorldMapRules.LockedOf(s, 19));
+            Assert.IsFalse(WorldMapRules.LockedOf(s, 17));
             s.WorldMap.Regions.RemoveRange(25, 6); // server cũ: 25 dòng
             Assert.AreEqual(0, WorldMapRules.LevelOf(s, 17));
-            Assert.IsFalse(WorldMapRules.LockedOf(s, 17));
+            Assert.IsTrue(WorldMapRules.LockedOf(s, 17));
+            Assert.IsFalse(WorldMapRules.LockedOf(s, CoPhong));
         }
 
         [Test]

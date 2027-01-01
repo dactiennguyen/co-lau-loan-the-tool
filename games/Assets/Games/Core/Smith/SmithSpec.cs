@@ -281,6 +281,8 @@ namespace Games.Core.Smith
             public static string Careful => L.T("smith.window.careful");
             /// <summary>Công tắc kiểu nâng cấp ở cạnh hai tab: Thường, Cẩn thận.</summary>
             public static string Mode(bool careful) => careful ? L.T("smith.window.mode_careful") : L.T("smith.window.mode_normal");
+            /// <summary>Bấm công tắc lúc báo giá của kiểu đang dùng chưa về (project đặt).</summary>
+            public static string ModeWait => L.T("smith.window.mode_wait");
             public static string Transmute => L.T("smith.window.transmute");
             public static string Split => L.T("smith.window.split");
             public static string Fuse => L.T("smith.window.fuse");

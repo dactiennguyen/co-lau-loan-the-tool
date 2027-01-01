@@ -285,21 +285,21 @@ namespace Games.UI.Screens
             ClosePicker();
             if (_craft == null) return;
             Host.ClosePopupNamed(ItemInfoWindow.PopupName);
-            HudState s = Hud.State;
-            var slots = new List<int>();
+            // giữ món lúc dựng bảng (như bảng chọn của Pháp sư): túi đổi trước khi chạm thì CraftPut báo "món đã đổi"
+            var choices = new List<(int slot, ItemStack item)>();
             var cells = new List<(string, ItemStack, bool)>();
             for (int i = 0; i < BagSlots; i++)
             {
-                ItemStack raw = s.Items.Bag[i];
+                ItemStack raw = CraftBagItem(i);
                 ItemStack shown = raw != null && _craft.Accepts(raw) ? _craft.Shown(i, raw) : null;
                 if (shown == null) continue;
-                slots.Add(i);
+                choices.Add((i, raw));
                 cells.Add(("Pick bag " + i, shown, false));
             }
             _picker = PickerBoard(CurrentRoot, SmithSpec.Picker.Title(SmithPick.Any), SmithSpec.Picker.Empty(SmithPick.Any), cells, at =>
             {
                 ClosePicker();
-                CraftPut(slots[at], CraftBagItem(slots[at]));
+                CraftPut(choices[at].slot, choices[at].item);
             }, ClosePicker);
         }
 

@@ -125,6 +125,8 @@ namespace Games.Tests
             _smith.Pending = 1;
             Window.SetCareful(true);
             Assert.AreEqual(SmithMode.Upgrade, _hud.SmithBench.Mode, "báo giá của Thường còn trên đường: chưa đổi");
+            Assert.IsTrue(Array.Exists(_canvas.GetComponentsInChildren<Games.UI.UiToast>(true), x => x.Text == SmithSpec.Window.ModeWait),
+                "báo đang chờ báo giá, không im lặng");
             _smith.Pending = 0;
             Window.SetCareful(true);
             Assert.AreEqual(SmithMode.Careful, _hud.SmithBench.Mode);

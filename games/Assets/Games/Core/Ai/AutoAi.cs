@@ -307,7 +307,7 @@ namespace Games.Core.Ai
             if (!rejected)
                 for (int i = 0; i < _buffs.Length; i++) _buffs[i] = Math.Max(0, _buffs[i] - (s.Timed ? 1 : AutoAiSpec.SidesMoving));
             // Giá trị âm dương theo các kỹ năng đã học (trừ kỹ năng bị từ chối) cả lượt vừa bị từ chối; lượt đó chỉ không dùng kỹ năng, bình.
-            List<SkillEffect> learnt = Usable(AutoActions.Learnt(Tree, me, _refused), cfg.Skills, me, Tree);
+            List<SkillEffect> learnt = Usable(AutoActions.Learnt(Tree, me, _refused), cfg.Skills, me, Tree, trial);
             if (trial != null && trial.Thrift > 0) learnt = learnt.ConvertAll(e => e.Priced(TrialCharge.Cost(e.Cost, trial)));
             AiSide mine = Side(me, 0, -1), theirs = Side(mob, 1, MobSkill(mob));
             if (s.Timed) theirs.Blow = Value(1, KBlow);
@@ -396,11 +396,13 @@ namespace Games.Core.Ai
         /// không chưởng tích nào còn học và vừa thanh nội lực (cài đặt cũ sau khi tẩy điểm kỹ năng, chưởng đắt hơn cả thanh) thì mọi
         /// chưởng đã học, như trước khi có ô tích. Chưởng tích bị máy chủ từ chối hết thì không dùng chưởng nào (không thay bằng chưởng
         /// không tích).</summary>
-        public static List<SkillEffect> Usable(List<SkillEffect> learnt, IReadOnlyList<int>? picked, Fighter me, SkillTree? tree)
+        /// <param name="trial">Trận Vượt Tháp: giá so với thanh là giá sau thẻ Tiết Khí (<see cref="TrialCharge.Cost"/>, làm tròn như server);
+        /// null: giá gốc.</param>
+        public static List<SkillEffect> Usable(List<SkillEffect> learnt, IReadOnlyList<int>? picked, Fighter me, SkillTree? tree, TrialCharge? trial = null)
         {
             if (picked == null || picked.Count == 0) return learnt;
             // ManaMax 0 là chưa biết thanh (như Side dùng DefaultBar): không loại chưởng nào vì giá.
-            bool Fits(SkillEffect? e) => e != null && (me.ManaMax <= 0 || e.Cost <= me.ManaMax);
+            bool Fits(SkillEffect? e) => e != null && (me.ManaMax <= 0 || TrialCharge.Cost(e.Cost, trial) <= me.ManaMax);
             bool any = false;
             foreach (int id in picked)
             {

@@ -287,13 +287,18 @@ namespace Games.UI.Screens
         }
 
         /// <summary>
-        /// Đổi kiểu nâng cấp: giữ món, đá, bùa đang đặt và hỏi giá lại. Đang chờ kết quả hay chờ báo giá thì không đổi: hai kiểu cùng
-        /// <see cref="SmithJob.Upgrade"/> nên báo giá của Thường về trễ sẽ bật nút Bắt đầu của Cẩn thận (tốn thêm Kim) với giá sai.
+        /// Đổi kiểu nâng cấp: giữ món, đá, bùa đang đặt và hỏi giá lại. Đang chờ kết quả hay chờ báo giá thì không đổi (chờ báo giá: báo
+        /// "Đang chờ báo giá…"): hai kiểu cùng <see cref="SmithJob.Upgrade"/> nên báo giá của Thường về trễ sẽ bật nút Bắt đầu của Cẩn thận
+        /// (tốn thêm Kim) với giá sai.
         /// </summary>
         internal void SetCareful(bool careful)
         {
             if (!_bothUpgrades || _smith == null || _smithBusy != null || _heldResult != null || careful == (_smith.Mode == SmithMode.Careful)) return;
-            if (_smithService != null && _smithService.Pending > 0) return;
+            if (_smithService != null && _smithService.Pending > 0)
+            {
+                HudToast(SmithSpec.Window.ModeWait);
+                return;
+            }
             Host.ClosePopupNamed(ItemInfoWindow.PopupName);
             _smith = _smith.OtherUpgrade();
             _autoAsked = null;

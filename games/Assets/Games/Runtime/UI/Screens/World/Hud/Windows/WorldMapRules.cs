@@ -29,7 +29,14 @@ namespace Games.UI.Screens
 
         public static int LevelOf(HudState s, int region) => RowState(s, region)?.Level ?? 0;
 
-        public static bool LockedOf(HudState s, int region) => RowState(s, region)?.Locked ?? false;
+        /// <summary>Khoá của vùng. Gói đã tới mà thiếu dòng của vùng (server cũ chưa có dòng 32/33 = M33/M34): khoá, không cho Vào;
+        /// chưa có gói (danh sách rỗng, chưa nối): mở như trước.</summary>
+        public static bool LockedOf(HudState s, int region)
+        {
+            WorldMapState.WorldRegion r = RowState(s, region);
+            if (r != null) return r.Locked;
+            return s != null && s.WorldMap.Regions.Count > 0 && InRange(region);
+        }
 
         public static int CurrentOf(HudState s) => s != null && InRange(s.WorldMap.CurrentRegion) ? s.WorldMap.CurrentRegion : -1;
 

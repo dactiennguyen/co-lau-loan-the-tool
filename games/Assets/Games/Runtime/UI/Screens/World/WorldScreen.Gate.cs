@@ -68,7 +68,7 @@ namespace Games.UI.Screens
         }
 
         /// <summary>
-        /// Cấp, khoá từng dòng của gói WorldMap vào <see cref="WorldMapState.Regions"/>; null (server chưa gửi) thì bỏ dữ liệu mẫu,
+        /// Cấp, khoá từng dòng của gói WorldMap vào <see cref="WorldMapState.Regions"/> (vùng thiếu dòng: khoá); null (server chưa gửi) thì bỏ dữ liệu mẫu,
         /// mọi dòng mở, cấp 0 cho tới khi gói tới. Vùng đang đứng theo mã bản đồ đang hiện (dòng = mã − 1, như
         /// <c>sqbx.a(sqjn[], String)</c> tìm mapId trong 17 mục đầu; vùng = ô có dòng đó, <see cref="WorldMapRules.RegionOfRow"/>);
         /// chưa có bản đồ thì của gói.

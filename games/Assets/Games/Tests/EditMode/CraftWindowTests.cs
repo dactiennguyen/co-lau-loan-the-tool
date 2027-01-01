@@ -200,6 +200,21 @@ namespace Games.Tests
             Assert.AreEqual(2, b.Grid.Count, "đặt cả chồng");
         }
 
+        /// <summary>Bảng chọn giữ món lúc dựng: chồng trong túi đổi trước khi chạm thì không đặt (món đã đổi).</summary>
+        [Test]
+        public void The_material_board_refuses_a_stack_that_changed_after_it_opened()
+        {
+            LogAssert.ignoreFailingMessages = true; // bảng chọn đóng bằng Destroy, EditMode báo lỗi
+            CraftBench b = _hud.CraftBench;
+            b.TakeOut(b.Grid[1], i => _bag[i], _ => 50, 100000);
+            _hud.ServerUpdated();
+            Press(Find(Find(Find(_canvas.transform, "Stack"), "Grid"), "Cell 1"));
+            Assert.IsNotNull(Find(_canvas.transform, "Pick bag 2"));
+            _bag[2] = Stack(Jade, 50); // túi mới của server tới, bảng chưa vẽ lại
+            Press(Find(_canvas.transform, "Pick bag 2"));
+            Assert.AreEqual(1, b.Grid.Count, "món đã đổi: không đặt");
+        }
+
         static void Press(Transform t) => t.GetComponent<Button>().onClick.Invoke();
 
         static Transform Find(Transform t, string name)

@@ -378,6 +378,14 @@ namespace Games.Tests
                 "chưởng tích không vừa thanh nội lực: mọi chưởng đã học");
             CollectionAssert.AreEqual(new[] { cheap }, Ids(AutoAi.Usable(Learnt(), new List<int> { 1000, 1005 }, me, Tree)),
                 "tích cả hai: bỏ chưởng không vừa thanh");
+            // Vượt Tháp: thẻ Tiết Khí bớt giá, chưởng chỉ vừa thanh nhờ được bớt vẫn là chưởng tích.
+            var thrift = new Games.Core.Trials.TrialCharge { Thrift = 50 };
+            Assert.LessOrEqual(Games.Core.Trials.TrialCharge.Cost(Math.Max(c0, c5), thrift), me.ManaMax, "đầu bài: bớt 50% thì vừa thanh");
+            CollectionAssert.AreEqual(new[] { dear }, Ids(AutoAi.Usable(Learnt(), new List<int> { dear }, me, Tree, thrift)),
+                "Tiết Khí: giá sau khi bớt vừa thanh, giữ chưởng tích");
+            CollectionAssert.AreEqual(new[] { 1000, 1005 }, Ids(AutoAi.Usable(Learnt(), new List<int> { 1000, 1005 }, me, Tree, thrift)));
+            CollectionAssert.AreEqual(new[] { 1000, 1005 }, Ids(AutoAi.Usable(Learnt(), new List<int> { dear }, me, Tree, new Games.Core.Trials.TrialCharge())),
+                "trận ải không có Tiết Khí: như trận thường");
         }
 
         [Test]
