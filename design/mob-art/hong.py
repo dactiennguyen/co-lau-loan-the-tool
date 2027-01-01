@@ -1,21 +1,22 @@
-"""Tám quái M30, chạy sau cùng: vài điểm mép còn ám hồng của nền magenta -> lấy màu điểm bên cạnh. Chạy lại không đổi gì thêm.
-python3 ai/m30_hong.py [khoá...]"""
+"""Chạy sau cùng, sau mob_job.py build: vài điểm mép còn ám hồng của nền magenta -> lấy màu điểm bên cạnh. Chạy lại không đổi gì thêm.
+python3 hong.py <map> [khoá...]     ví dụ: python3 hong.py m30 tuyet_ho"""
+import importlib
 import sys
 from pathlib import Path
 
 from PIL import Image
 
-D = Path(__file__).resolve().parent
+D = Path(__file__).resolve().parent / 'ai'
 sys.path.insert(0, str(D.parent))
 sys.path.insert(0, str(D))
-from m30 import SPECS  # noqa: E402
+SPECS = importlib.import_module(sys.argv[1]).SPECS
 
 
 def pink(p):
     return p[3] and min(p[0], p[2]) - p[1] > 40
 
 
-for k in sys.argv[1:] or SPECS:
+for k in sys.argv[2:] or SPECS:
     for n in (SPECS[k]['n'], SPECS[k]['n'] + 8):
         f = D / k / 'out' / f'{n}.png'
         im = Image.open(f).convert('RGBA')

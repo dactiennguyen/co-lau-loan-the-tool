@@ -417,9 +417,20 @@ văn thì chủ game chê đơn giản. Các đường chỉnh màu cũ bị g�
 - Trước `build`, một lần trên lưới Codex vừa trả: `tuyet_ho/chinh_mau.py` (lòng tai), `soi_tuyet/chinh_mau.py` (khăn đỏ ngả hồng bị tách nền ăn mất),
   `han_bang_long/chinh_mau.py` (ngọc tím ở chuôi đao).
 - Sau mỗi lần `build`: `tuyet_ho/fix_rim.py`, `bang_tinh/fix_bong.py`, `gau_bang/fix_bong.py`, `tuyet_nhan/fix_bong.py` (bóng dưới chân), cuối cùng
-  `ai/m30_hong.py` cho cả tám con (điểm mép còn ám hồng của nền).
+  `hong.py m30` cho cả tám con (điểm mép còn ám hồng của nền).
 - `shadow_span.json`: đáy elip nâng 3 px (Băng Tước, Gấu Băng: cả tấm trận; Hàn Băng Long: chỉ ô đứng, nâng ở ô chém thì mép dưới răng cưa) để chân chạm đáy bóng như khuôn (`feet_gap.py` ≤ 2).
 - Hàn Binh, Tuyết Nhân (lưới trận) và Hàn Băng Long (cả hai lưới) vẽ theo tấm 2×2; Codex đổi tỉ lệ lưới của Tuyết Hồ nên phải kéo về tỉ lệ lưới gửi đi trước khi đo bóng.
+
+**Bản đang dùng của M16 là lượt tô lại 01/01**, theo cách của M30. Tiên Hạc, Hồ Tiên Kiếm, Ngọc Thố, Kỳ Lân Lửa, Ngọc Sư Gác Cổng giữ nguyên hình và mọi hoa
+văn, chỉ chỉnh cách tô; Đào Tiên Tinh thêm hoa đào với cánh rơi, Thiên Đăng Yêu thêm dải răng cưa trống đồng. Các đường chỉnh màu cũ bị gỡ ở cuối `ai/m16.py`.
+- Trước `build`, một lần trên lưới Codex vừa trả: `ngoc_tho/chinh_mau.py` (lông ngả tím bị coi là nền, tai thành sọc), `dao_tien/chinh_mau.py` (thân ngả san
+  hô), `thach_su/chinh_mau.py` (khăn lưng ngả hồng ở vài bước đi).
+- Sau mỗi lần `build`: `ho_tien/fix_pink.py`, `ngoc_tho/fix_pink.py` (đuôi vệt chém ám hồng), `thien_dang/fix_rim.py` (viền má), `ky_lan/fix_vun.py` (gạch đỏ dưới
+  vệt lửa), rồi `hong.py m16` và `vun.py m16` cho cả bảy con (điểm mép ám hồng; điểm đen sót và vụn rời quanh bóng).
+- `shadow_ells.json` cũ của Tiên Hạc, Ngọc Thố bị xoá: file đó đè lên bóng đo mới và bôi đen khe giữa hai chân.
+- `shadow_span.json`: ô là dải nhiều hình (Thiên Đăng bay đánh, 4 hình) ghi danh sách elip, mỗi hình một elip; chỉ đo một elip thì các hình sau giữ bóng đen của Codex.
+- Kỳ Lân bản đầu có hai bước đi chóp đuôi xanh thò ra sau ngọn lửa: lưới gửi đi sai thì Codex chép cả lỗi, phải nói rõ ô nào sai và sai gì trong prompt.
+- Ngọc Sư vẽ theo tấm 2×2, `shadow_h=20`.
 
 **`wire.py --write` còn làm mất dữ liệu** (30/12): nó ghi lại ảnh của mọi quái 102000–102430 từ thư mục `out/` cũ trong
 `design/` và viết lại khối `world.toml` của map khác, bỏ các dòng `accuracy`/`evasion` thêm tay; `npm run export:entities`

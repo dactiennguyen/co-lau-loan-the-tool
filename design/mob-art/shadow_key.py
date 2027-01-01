@@ -119,7 +119,8 @@ def rim_clear(px, op, box, col, ell, T):
     cx, cy, rx, ry = ell
     x0, x1 = max(box[0], int(cx - 1.2 * rx)), min(box[2], int(cx + 1.2 * rx) + 2)
     y0, y1 = max(box[1], int(cy - 2 * ry)), min(box[3], int(cy + 2 * ry) + 2)
-    pink = lambda p: min(p[0], p[2]) - p[1] > 22
+    # mép lẫn nền; đỏ mâm xôi của thân (Đào Tiên: lam chưa bằng nửa đỏ) không phải nền
+    pink = lambda p: min(p[0], p[2]) - p[1] > (22 if p[2] > .6 * p[0] else 60)
     body = Image.new('L', (x1 - x0 + 2 * T, y1 - y0 + 2 * T), 0)
     bp = body.load()
     for y in range(max(box[1], y0 - T), min(box[3], y1 + T)):

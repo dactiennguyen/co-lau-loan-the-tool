@@ -96,6 +96,12 @@ Pilot one mob, show the owner, then do the rest.
 
 `stand_tay.txt`, `stand_matte.txt` and the "MATTE … flat tones" STYLE of `ai/m31.py`–`m33.py` give the flat look; do not use them for new mobs.
 
+- Learned on M16 (01/01): (a) pink or raspberry bodies (rabbit, peach) get eaten by the magenta key and by `hong.py`: first pull the grid's pinks to the red side
+   (`ngoc_tho/chinh_mau.py`, `dao_tien/chinh_mau.py`), then build. `match_stand.py` skips pink pixels, so on an all-pink mob its colour fit is wrong: paste without it.
+   (b) Codex copies mistakes of the old grid (a tail tip sticking out behind its flame): name the cell and the mistake in the prompt. (c) A cell that is a strip of several
+   figures needs one ellipse per figure in `shadow_span.json`. (d) A walk grid that comes back paler than cell 1: redo it with the exact hex colours of cell 1.
+   (e) After the per-mob fixes always run `hong.py <map>` then `vun.py <map>`; delete an old `shadow_ells.json` first.
+
 ## Tools (`design/mob-art/`)
 
 | Tool | Use |

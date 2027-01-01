@@ -60,3 +60,11 @@ SPECS = {
              'small flame flickering on top. No clouds, no halo.',
         trail='warm orange and gold sparks'),
 }
+
+# Tô lại 01/01 (giữ hình; mảng bóng có đổi sắc, không quá đậm; bỏ đốm sao và bóng nhựa). Đào Tiên, Thiên Đăng thêm hoa văn; năm con
+# còn lại giữ màu và mọi chi tiết của bản đầu, chỉ chỉnh cách tô. Màu đã nằm trong ảnh Codex nên bản dựng giữ nguyên màu.
+for _s in SPECS.values():
+    for _o in ('matte', 'hue', 'dark_body'):
+        _s.pop(_o, None)
+    _s.update(flat=(2, 22, 2), soft_ink=True, raw_tone=True, shadow_out='rim', own_shadow='fit')
+SPECS['thach_su']['shadow_h'] = 20   # bóng lúc đi dày như elip Codex vẽ, bàn chân nằm gọn trong bóng
