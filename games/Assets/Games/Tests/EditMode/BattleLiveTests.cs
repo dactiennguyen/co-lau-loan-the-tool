@@ -506,6 +506,26 @@ namespace Games.Tests
             Assert.IsTrue(Shown(), "máu bên bị đánh giảm (0x14ae3a4 tbnz) và dam ≥ 1 → \"-40\"");
         }
 
+        // game-server/docs/rules/trials.md: chiêu hồi máu của sứ quân nằm ngay trong gói nước đi của người chơi.
+        [Test]
+        public void A_mending_boss_still_shows_the_damage_it_took()
+        {
+            Fighter me = _ctl.Start.Player, mob = _ctl.Start.Opponent;
+            bool Shown() => _stage.Effects.Numbers.GetComponentsInChildren<Image>().Any(i => i.enabled && i.transform.parent.name.StartsWith("Damage"));
+            void Hit(int damage)
+            {
+                var r = new MoveResult { Side = 0, Trial = new Games.Core.Trials.TrialCharge { Charging = true, Trick = Games.Core.Trials.TrialTrick.Heal } };
+                r.Units.Add(new UnitChange(me.Id, damage, UnitChange.Same, UnitChange.Same, UnitChange.Same));
+                r.Units.Add(new UnitChange(mob.Id, 0, mob.Hp, UnitChange.Same, UnitChange.Same));
+                _ctl.ApplyUnits(r);
+                Tick();
+            }
+            Hit(0);
+            Assert.IsFalse(Shown(), "không gây sát thương thì không có số");
+            Hit(40);
+            Assert.IsTrue(Shown());
+        }
+
         [Test]
         public void Breaking_a_fire_sword_piece_draws_no_board_explosion()
         {

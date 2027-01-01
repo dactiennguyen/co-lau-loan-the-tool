@@ -241,9 +241,13 @@ namespace Games.Core.Ai
             if (swords > 0 && u.Damage >= 0 && !before.PowerFull && !r.Unusual) Learn(side, KSword, u.Damage, swords);
             // Mưa tên, hay Phản Kích của người chơi, trừ máu ngay trong gói của nước này: phần hồi của tim bị che mất.
             bool riposte = side == 1 && r.Trial != null && r.Trial.Shield == 0 && r.Trial.HandLevel(TrialCards.Riposte) > 0;
-            if (hearts > 0 && !riposte && r.Trial?.Trick != TrialTrick.Volley && u.Hp != UnitChange.Same && before.Hp > 0 && u.Hp >= before.Hp && (before.HpMax <= 0 || u.Hp < before.HpMax))
+            // Hết giờ thì sứ quân hồi máu mà gói bỏ lượt không ghi: phần đó lẫn vào nước kế của nó.
+            bool mends = side == 1 && r.Trial?.Trick == TrialTrick.Heal;
+            if (hearts > 0 && !riposte && !mends && r.Trial?.Trick != TrialTrick.Volley && u.Hp != UnitChange.Same && before.Hp > 0 && u.Hp >= before.Hp && (before.HpMax <= 0 || u.Hp < before.HpMax))
                 Learn(side, KHeart, u.Hp - before.Hp, hearts);
-            if (yins > 0 && u.Mana != UnitChange.Same && u.Mana >= before.Mana && (before.ManaMax <= 0 || u.Mana < before.ManaMax))
+            // Chiêu hút nội lực lấy đi, hay trả lại, ngay trong gói của nước này.
+            bool sapped = side == 0 && r.Trial?.Trick == TrialTrick.Sap;
+            if (yins > 0 && !sapped && u.Mana != UnitChange.Same && u.Mana >= before.Mana && (before.ManaMax <= 0 || u.Mana < before.ManaMax))
                 Learn(side, KYin, u.Mana - before.Mana, yins);
             // Thẻ Liệt Hỏa thêm nộ cho kiếm lửa nổ: không tách được phần của đào.
             bool blaze = side == 0 && r.Trial != null && r.Trial.HandLevel(TrialCards.Blaze) > 0;

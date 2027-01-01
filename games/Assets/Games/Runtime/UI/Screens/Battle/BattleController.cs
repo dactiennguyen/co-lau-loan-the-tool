@@ -5,6 +5,7 @@ using Games.Core.Ai;
 using Games.Core.Battle.Presentation;
 using Games.Core.Battle.Rules;
 using Games.Core.Match3;
+using Games.Core.Trials;
 using Games.UI.Specs;
 
 namespace Games.UI.Screens
@@ -298,7 +299,9 @@ namespace Games.UI.Screens
             for (int side = 0; side < 2; side++)
             {
                 int dam = dealt[1 - side];
-                if (!BattleNumbers.Shows(_start.Side(side).Hp - before[side], dam)) continue;
+                // Chiêu hồi máu của sứ quân bù vào ngay trong gói này: máu không tụt mà đòn vẫn trúng.
+                bool mends = side == 1 && r.Trial?.Trick == TrialTrick.Heal;
+                if (!BattleNumbers.Shows(mends ? -dam : _start.Side(side).Hp - before[side], dam)) continue;
                 FighterMotion hit = _view.Fighter(side).Motion;
                 _view.Effects.Damage(side, BattleNumbers.Damage(dam), BattleNumbers.ColorRow(r.ColorFlag, full, -dam), () => (hit.X, hit.Y - hit.H, hit.W));
             }
@@ -419,6 +422,7 @@ namespace Games.UI.Screens
             Finished = true;
             _view.Effects.ClearEnd();
             _view.Skills.ClearEnd();
+            _view.Boss?.End();
             _view.Board.Deselect();
             Ended?.Invoke();
         }
@@ -469,6 +473,7 @@ namespace Games.UI.Screens
             string second = SkillScript.SkillSound(result.Skill);
             if (second != null) BattleSound.Play(second);
             _view.Fighter(result.Side).Cast();
+            if (result.Trial != null && result.Trial.Struck && _start.Trial != null) _view.Boss?.Strike(_start.Trial);
             SkillPlan plan = _view.Skills.Cast(result, _start.Side(result.Side).Element);
             if (result.Fire) _view.Board.Morph(result.Cells, Piece.FireSword);
             return plan.Wait;

@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Games.Core.AutoFarm;
 using Games.Core.Battle.Rules;
 using Games.Core.Net;
@@ -8,6 +9,7 @@ using Games.UI.Screens;
 using Games.UI.Specs;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Games.Tests
 {
@@ -175,7 +177,7 @@ namespace Games.Tests
         [Test]
         public void A_trial_battle_can_be_assisted_and_has_no_bag()
         {
-            var charge = new Games.Core.Trials.TrialCharge { Charging = true, Blow = "Chiêu", Left = 4, Total = 4, GuardNeed = 7, CounterNeed = 600, GuardKind = 2, CounterKind = 5 };
+            var charge = new Games.Core.Trials.TrialCharge { Charging = true, Blow = "Chiêu", Left = 4, Total = 4, GuardNeed = 7, CounterNeed = 6, GuardKind = 2, CounterKind = 5 };
             BattleScreen s = Manual(out AutoFarmController farm, out FakeAutoTransport io, () => (true, null), trial: charge);
             try
             {
@@ -188,6 +190,47 @@ namespace Games.Tests
                 Assert.IsFalse(s.Controller.Flow.AutoActive);
                 Assert.AreEqual(0, io.Payloads.Count, "không gửi gói Auto nào");
                 Assert.IsFalse(farm.Active);
+            }
+            finally { s.OnHide(); }
+        }
+
+        // game-server/docs/rules/trials.md
+        [Test]
+        public void The_boss_of_the_tower_speaks_once_per_trick_and_big_moments_get_a_banner()
+        {
+            Games.Core.Trials.TrialCharge Charge(Games.Core.Trials.TrialEvent e, bool charging = true) => new Games.Core.Trials.TrialCharge
+            {
+                Charging = charging, Stunned = !charging, Double = !charging, OpenPercent = 100, Event = e, Blow = "Chiêu", Trick = Games.Core.Trials.TrialTrick.Wall,
+                Left = 1, Total = 4, GuardNeed = 7, CounterNeed = 4, GuardKind = 2, CounterKind = Games.Core.Trials.TrialGem.Bricks,
+            };
+            BattleScreen s = Manual(out _, out _, () => (true, null), trial: Charge(Games.Core.Trials.TrialEvent.None));
+            try
+            {
+                string Said() => _host.GetComponentsInChildren<Transform>(true).First(t => t.name == "Chat Bubble") is Transform b && b.gameObject.activeSelf ? b.GetComponentInChildren<Text>().text : "";
+                bool Stars() => _host.GetComponentsInChildren<Transform>(true).First(t => t.name == "Boss Stars").gameObject.activeSelf;
+                void Next(Games.Core.Trials.TrialCharge c, int steps)
+                {
+                    s.Controller.Start.Trial = c;
+                    s.Controller.Present(0);
+                    for (int i = 0; i < steps; i++) s.StepOnce();
+                    s.Controller.Present(0);
+                }
+                Next(Charge(Games.Core.Trials.TrialEvent.None), 1);
+                Assert.AreEqual(BattleBossSpec.Charging(Games.Core.Trials.TrialTrick.Wall), Said());
+                Assert.AreEqual("", s.Stage.Boss.BannerText);
+                Next(Charge(Games.Core.Trials.TrialEvent.Countered, false), 1);
+                Assert.AreEqual("Phản đòn!", s.Stage.Boss.BannerText);
+                Assert.IsTrue(Stars());
+                Assert.AreNotEqual(BattleBossSpec.Broken(0), Said(), "đang choáng thì chưa nói, kẻo che mất sao");
+                Next(Charge(Games.Core.Trials.TrialEvent.None), BattleBossSpec.CutShort + 1);
+                Assert.AreEqual("", s.Stage.Boss.BannerText, "băng chữ tự tắt");
+                Assert.AreEqual(BattleBossSpec.Broken(0), Said(), "tụ lại thì nói; câu mở đầu chỉ nói một lần");
+                s.Stage.Boss.Strike(Charge(Games.Core.Trials.TrialEvent.None));
+                Assert.AreEqual("Chiêu", s.Stage.Boss.BannerText);
+                Next(Charge(Games.Core.Trials.TrialEvent.None, false), 1);
+                s.Controller.TakeEnd(true);
+                Next(Charge(Games.Core.Trials.TrialEvent.Countered, false), 1);
+                Assert.AreEqual(("", false), (s.Stage.Boss.BannerText, Stars()), "trận đã xong thì tắt hết");
             }
             finally { s.OnHide(); }
         }

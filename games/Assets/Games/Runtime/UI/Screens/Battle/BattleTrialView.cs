@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using Games.Core.Battle.Presentation;
 using Games.Core.Battle.Rules;
 using Games.Core.Match3;
@@ -171,10 +170,10 @@ namespace Games.UI.Screens
         /// <param name="broke">khiên vừa vỡ: lần đầu trong trận thì thẻ Phản Kích đánh trả, dù gói đang báo chuyện khác.</param>
         void Pop(TrialCharge c, bool broke)
         {
-            string text = Spec.Pop(c.Event);
+            string text = Spec.Banner(c.Event) ? "" : Spec.Pop(c.Event);
             bool riposte = broke && !_riposted && c.HandLevel(TrialCards.Riposte) > 0;
             _riposted |= riposte;
-            if (riposte && text.Length > 0 && c.Event != TrialEvent.Riposte) text = Spec.PopTwo(text, Spec.Pop(TrialEvent.Riposte));
+            if (riposte && c.Event != TrialEvent.Riposte) text = text.Length > 0 ? Spec.PopTwo(text, Spec.Pop(TrialEvent.Riposte)) : Spec.Pop(TrialEvent.Riposte);
             if (text.Length == 0) return;
             _pop.text = text;
             _pop.color = Spec.PopInk(c.Event);
@@ -214,13 +213,32 @@ namespace Games.UI.Screens
             else
             {
                 Txt(_body, "Blow", c.Blow, Spec.NameSize, Color.white, TextAnchor.MiddleLeft, Spec.Name);
-                Txt(_body, "Turns", Spec.Turns(c.Left), Spec.NameSize, c.Left <= Spec.LateTurns ? Spec.Danger : Color.white, TextAnchor.MiddleRight, Spec.Left);
+                Turns(c);
                 Txt(_body, "Harm", Spec.HarmText(c.Left, c.Percent), Spec.SmallSize, Spec.Quiet, TextAnchor.MiddleLeft, Spec.Harm);
             }
             if (down > 0) Txt(_body, "Trick", trick, Spec.SmallSize, robbed ? Spec.Danger : Spec.TrickInk, TextAnchor.MiddleLeft, new Rect(Spec.Harm.x, Spec.Harm.yMax, Spec.Harm.width, Spec.TrickH));
             if (!c.Charging) return;
-            Row("Guard", Spec.Guard, down, c.GuardKind, c.GuardHave * TrialCharge.Piece, c.GuardNeed * TrialCharge.Piece, Spec.GuardInk);
+            Row("Guard", Spec.Guard, down, c.GuardKind, c.GuardHave, c.GuardNeed, Spec.GuardInk);
             Row("Counter", Spec.Counter, down + Spec.RowStep, c.CounterKind, c.CounterHave, c.CounterNeed, Spec.CounterInk);
+        }
+
+        /// <summary>Các chấm lượt: còn mấy lượt thì sáng bấy nhiêu chấm.</summary>
+        void Turns(TrialCharge c)
+        {
+            Color ink = c.Left <= Spec.LateTurns ? Spec.Danger : Spec.PipOn;
+            if (c.Total > Spec.PipMax)
+            {
+                Txt(_body, "Turns", Spec.Turns(c.Left), Spec.NameSize, ink, TextAnchor.MiddleRight, Spec.Left);
+                return;
+            }
+            RectTransform row = UiKit.Node(_body, "Turns", Spec.Left.xMax - c.Total * Spec.PipStep, Spec.Left.y + (Spec.Left.height - Spec.PipSize) / 2, 0, 0);
+            for (int i = 0; i < c.Total; i++)
+            {
+                Image edge = UiKit.SpriteImg(row, "Pip " + i, UiKit.Circle, i * Spec.PipStep + Spec.PipStep - Spec.PipSize, 0, Spec.PipSize, Spec.PipSize);
+                edge.color = Spec.PipLine;
+                float inner = Spec.PipSize - 2 * Spec.PipEdge;
+                UiKit.SpriteImg(edge.transform, "On", UiKit.Circle, Spec.PipEdge, Spec.PipEdge, inner, inner).color = i < c.Left ? ink : Spec.PipOff;
+            }
         }
 
         void Row(string name, string label, float down, int kind, int have, int need, Color ink)
@@ -232,7 +250,7 @@ namespace Games.UI.Screens
             GemIcon(r, "Gem", kind, Spec.IconX, 0, Spec.IconSize);
             float full = Spec.BarW - 2 * Spec.BarInset, part = need > 0 ? Mathf.Clamp01(have / (float)need) : 0;
             if (part > 0) Flat(r, "Fill", new Rect(Spec.BarX + Spec.BarInset, top + Spec.BarInset, Mathf.Max(full * part, Spec.BarH), Spec.BarH - 2 * Spec.BarInset), ink);
-            Txt(r, "Count", Pieces(have) + "/" + Pieces(need), Spec.RowSize, Color.white, TextAnchor.MiddleCenter, new Rect(Spec.BarX, top, Spec.BarW, Spec.BarH));
+            Txt(r, "Count", have + "/" + need, Spec.RowSize, Color.white, TextAnchor.MiddleCenter, new Rect(Spec.BarX, top, Spec.BarW, Spec.BarH));
         }
 
         /// <summary>Loại viên của gói (<see cref="Piece.KindIndex"/>) thành tấm hình của <see cref="PieceIcon"/>.</summary>
@@ -257,11 +275,6 @@ namespace Games.UI.Screens
             Flat(edge.transform, "Fill", new Rect(Spec.BadgeLine, Spec.BadgeLine, inner, inner), kind == TrialGem.Zone ? Spec.Trough : kind == TrialGem.Half ? Spec.GuardInk : Spec.CounterInk);
             if (kind == TrialGem.Zone) Flat(edge.transform, "Aim", new Rect(Spec.BadgeLine + (inner - Spec.BadgeAim) / 2, 0, Spec.BadgeAim, size - 2 * pad), Spec.AimEdge);
         }
-
-        static readonly NumberFormatInfo Comma = new NumberFormatInfo { NumberDecimalSeparator = "," };
-
-        /// <summary>Số viên từ phần trăm viên: "4", "4,5".</summary>
-        internal static string Pieces(int hundredths) => (hundredths / (double)TrialCharge.Piece).ToString("0.##", Comma);
 
         /// <summary>Số tầng, thẻ đang mang, rồi khiên đang còn.</summary>
         void Cards(TrialCharge c)

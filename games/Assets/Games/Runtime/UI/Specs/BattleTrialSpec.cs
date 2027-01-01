@@ -46,8 +46,12 @@ namespace Games.UI.Specs
         public static readonly Color TrickInk = UiColor.Of(0xffd45a);
         /// <summary>Hai hàng Đỡ, Phản.</summary>
         public const float RowY = 42, RowStep = 26, IconX = 50, IconSize = 24, BarX = 78, BarW = 119, BarH = 16, BarInset = 2;
-        /// <summary>Còn bấy nhiêu lượt thì số lượt đỏ.</summary>
-        public const int LateTurns = 2;
+        /// <summary>Còn bấy nhiêu lượt thì các chấm lượt đỏ.</summary>
+        public const int LateTurns = 1;
+        /// <summary>Mỗi lượt tụ chiêu một chấm ở góc trên phải khung, lượt đã qua thì mờ; nhiều hơn <see cref="PipMax"/> lượt thì ghi số.</summary>
+        public const float PipSize = 11, PipStep = 14, PipEdge = 1.5f;
+        public const int PipMax = 5;
+        public static readonly Color PipOn = UiColor.Of(0xffd45a), PipOff = UiColor.Of(0x46557a), PipLine = UiColor.Of(0x0a1020);
 
         /// <summary>Chữ lớn khi đỡ, phản, trúng đòn: ngay dưới khung.</summary>
         public const float PopSize = 22, PopH = 30, PopGap = 4;
@@ -85,8 +89,13 @@ namespace Games.UI.Specs
             TrialEvent.Stolen => L.T("trials.battle.robbed"),
             TrialEvent.Reclaimed => L.T("trials.battle.reclaimed"),
             TrialEvent.Riposte => L.T("trials.battle.riposte"),
+            TrialEvent.Mended => L.T("trials.battle.mended"),
+            TrialEvent.Drained => L.T("trials.battle.drained"),
             _ => "",
         };
+
+        /// <summary>Chuyện có băng chữ ngang màn (<see cref="BattleBossSpec"/>) thì khung nhỏ khỏi ghi lại.</summary>
+        public static bool Banner(TrialEvent e) => e == TrialEvent.Countered || e == TrialEvent.Fury;
 
         /// <summary>Hai chuyện trong một gói: trúng đòn rồi Phản Kích.</summary>
         public static string PopTwo(string first, string second) => L.F("trials.battle.two", ("first", first), ("second", second));
@@ -99,6 +108,88 @@ namespace Games.UI.Specs
             TrialEvent.Reclaimed => Good,
             TrialEvent.Riposte => Good,
             _ => Danger,
+        };
+    }
+
+    /// <summary>
+    /// Sứ quân lúc tụ chiêu [project đặt]: quầng sáng sau lưng và vòng dưới chân sáng dần theo lượt, đốm sáng bay về; băng chữ ngang màn khi đòn
+    /// ra, khi bị Phản, khi nổi giận; sao quay trên đầu khi choáng; câu nói của sứ quân. Cỡ theo đơn vị sân khấu, nhịp theo bước hình.
+    /// </summary>
+    public static class BattleBossSpec
+    {
+        /// <summary>Quầng: đường kính, độ đậm ở lượt tụ đầu và lúc sắp ra đòn; phần phập phồng và nhịp, lúc sắp ra đòn nhanh hơn.</summary>
+        public const float GlowSize = 210, GlowMin = 0.45f, GlowMax = 0.95f, GlowGrow = 0.3f, Beat = 0.12f, BeatSpeed = 0.09f, LateSpeed = 0.24f;
+        /// <summary>Hết tụ thì quầng tắt dần, mỗi bước bấy nhiêu phần.</summary>
+        public const float Ease = 0.06f;
+        public const float RingW = 128, RingH = 34, RingInk = 0.5f;
+        /// <summary>Đốm sáng: số đốm, cỡ, bay từ xa bấy nhiêu, mỗi đốm đi hết đường trong bấy nhiêu bước (sắp ra đòn thì nhanh hơn).</summary>
+        public const int Motes = 14, MoteSteps = 70, MoteLate = 38;
+        public const float MoteSize = 9, MoteFar = 120, MoteNear = 12, MoteLift = 0.6f;
+
+        /// <summary>Sao choáng trên đầu: số sao, cỡ, nửa bề ngang và nửa bề cao của vòng, góc mỗi bước.</summary>
+        public const int Stars = 3;
+        public const float StarSize = 20, StarX = 36, StarY = 9, StarSpeed = 0.09f;
+
+        /// <summary>Băng chữ: cao, tâm cao hơn giữa bàn bấy nhiêu ô, bề dày vạch màu, hình sứ quân, chữ.</summary>
+        public const float CutH = 92, CutUp = 1.7f, CutLine = 3, CutPic = 132, CutTitle = 40, CutSmall = 18, CutSlide = 90, TitleH = 48, SmallH = 24;
+        /// <summary>Tâm hình theo bề ngang: ra ngoài khung chiêu và thanh máu của sứ quân.</summary>
+        public const float CutPicAt = 0.93f;
+        /// <summary>Tên chiêu dài nhất rộng cỡ này; chữ cách mép.</summary>
+        public const float CutWords = 400, CutSide = 8;
+        /// <summary>Băng chữ ở lại bấy nhiêu bước; bị Phản thì ngắn hơn vì người chơi được đi tiếp ngay.</summary>
+        public const int CutSteps = 48, CutShort = 34, CutOpen = 7, CutFade = 12;
+        public static readonly Color CutBack = UiColor.Of(0x0d1428, 0.86f);
+
+        static readonly Color Rage = UiColor.Of(0xff3b2a);
+
+        /// <summary>Màu sức mạnh của chiêu; đã nổi giận hay lượt cuối thì đỏ.</summary>
+        public static Color Ink(TrialTrick t, bool red) => red ? Rage : t switch
+        {
+            TrialTrick.Heal => UiColor.Of(0x5fe06a),
+            TrialTrick.Ward => UiColor.Of(0x8fc4ff),
+            TrialTrick.Sap => UiColor.Of(0xb26bff),
+            TrialTrick.Opening => UiColor.Of(0xc9f0ff),
+            TrialTrick.Volley => UiColor.Of(0xb7dd4a),
+            TrialTrick.Steal => UiColor.Of(0xe8ecff),
+            TrialTrick.Cannon => UiColor.Of(0xff8a2e),
+            TrialTrick.Tide => UiColor.Of(0x38d0e8),
+            TrialTrick.Shift => UiColor.Of(0xd68bff),
+            TrialTrick.Wall => UiColor.Of(0xe0a860),
+            _ => UiColor.Of(0xffc83a),
+        };
+
+        public static string FuryAbout => L.T("trials.battle.fury_about");
+
+        /// <summary>Câu sứ quân nói khi bắt đầu tụ chiêu.</summary>
+        public static string Charging(TrialTrick t) => t switch
+        {
+            TrialTrick.Heal => L.T("trials.say.heal"),
+            TrialTrick.Ward => L.T("trials.say.ward"),
+            TrialTrick.Rally => L.T("trials.say.rally"),
+            TrialTrick.Sap => L.T("trials.say.sap"),
+            TrialTrick.Hurry => L.T("trials.say.hurry"),
+            TrialTrick.Backfire => L.T("trials.say.backfire"),
+            TrialTrick.Ebb => L.T("trials.say.ebb"),
+            TrialTrick.Crush => L.T("trials.say.crush"),
+            TrialTrick.Opening => L.T("trials.say.opening"),
+            TrialTrick.Volley => L.T("trials.say.volley"),
+            TrialTrick.Decree => L.T("trials.say.decree"),
+            TrialTrick.Steal => L.T("trials.say.steal"),
+            TrialTrick.Cannon => L.T("trials.say.cannon"),
+            TrialTrick.Tide => L.T("trials.say.tide"),
+            TrialTrick.Shift => L.T("trials.say.shift"),
+            TrialTrick.Wall => L.T("trials.say.wall"),
+            _ => L.T("trials.say.none"),
+        };
+
+        public static string Raging => L.T("trials.say.fury");
+
+        /// <summary>Câu khi bị Phản lần thứ <paramref name="n"/> (từ 0).</summary>
+        public static string Broken(int n) => (n % 3) switch
+        {
+            0 => L.T("trials.say.broken1"),
+            1 => L.T("trials.say.broken2"),
+            _ => L.T("trials.say.broken3"),
         };
     }
 
@@ -211,7 +302,7 @@ namespace Games.UI.Specs
                 TrialCards.Nourish => L.F("trials.card.nourish.about", ("value", value)),
                 TrialCards.LastStand => L.F("trials.card.last_stand.about", ("value", value), ("below", rule.Extra)),
                 TrialCards.Vigor => L.F("trials.card.vigor.about", ("value", value)),
-                TrialCards.Breaker => L.F("trials.card.breaker.about", ("value", value), ("bricks", Rise(System.Math.Min(from, TrialCards.BricksOff), System.Math.Min(c.Level, TrialCards.BricksOff)))),
+                TrialCards.Breaker => L.F("trials.card.breaker.about", ("value", value)),
                 TrialCards.Blaze => L.F("trials.card.blaze.about", ("value", value)),
                 TrialCards.FireBoard => L.F("trials.card.fire_board.about", ("value", value)),
                 TrialCards.BloodShield => L.F("trials.card.blood_shield.about", ("value", value), ("most", rule.Extra)),

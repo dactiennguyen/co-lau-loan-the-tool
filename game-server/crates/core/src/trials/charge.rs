@@ -7,13 +7,9 @@ use super::config::{BlowDef, Card, Gem, TrialRules, Trick, CLAWS, HALF, STOLEN_M
 use super::run::Held;
 use crate::match3::{Outcome, FIRE_SHARE_OF_SWORDS, SIZE};
 
-/// Một viên ở thanh Phản tính bằng phần trăm, để thẻ Phá Trận cho 1,3 viên.
-pub const PIECE: u32 = 100;
 const TURNS: u8 = u8::MAX;
 /// Nước dâng tới đây là hết, để bàn luôn còn chỗ ăn.
 const WATER_MAX: usize = 5;
-/// Thẻ Phá Trận làm mỗi bức thành ([`Trick::Wall`]) thiếu sẵn nhiều nhất bấy nhiêu viên gạch.
-const BRICKS_OFF: u32 = 2;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Charge {
@@ -24,9 +20,8 @@ pub struct Charge {
     pub guard: Gem,
     pub counter: Gem,
     pub guard_have: u32,
-    /// Đơn vị [`PIECE`].
     pub counter_have: u32,
-    /// Lượt này đã ăn viên Đỡ ([`Trick::Volley`]), hay đã phá trúng vuốt ([`Trick::Steal`]).
+    /// Lượt này đã ăn viên Đỡ ([`Trick::Volley`]), viên Phản ([`Trick::Heal`]), hay đã phá trúng vuốt ([`Trick::Steal`]).
     pub fed: bool,
     /// % đòn đã mạnh thêm ([`Trick::Decree`]).
     pub grown: u32,
@@ -58,6 +53,18 @@ pub enum Event {
     Reclaimed = 8,
     /// Khiên của người chơi vỡ, thẻ Phản Kích đánh trả.
     Riposte = 9,
+    /// Lượt vừa rồi không ăn viên Phản: sứ quân vừa hồi máu.
+    Mended = 10,
+    /// Vừa bị hút nội lực.
+    Drained = 11,
+}
+
+/// Phải trả sau một lượt để sứ quân tụ chiêu, % của số tối đa: máu người chơi mất vì tên, máu sứ quân hồi, nội lực bị hút.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Toll {
+    pub arrow: u32,
+    pub mend: u32,
+    pub drain: u32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -72,9 +79,6 @@ pub enum Pass {
 pub struct Strike {
     pub skill: u32,
     pub per_10k: u32,
-    /// Phần vạn máu tối đa sứ quân được hồi, phần vạn nội lực tối đa người chơi bị hút ([`Trick`]).
-    pub heal_10k: u32,
-    pub sap_10k: u32,
 }
 
 /// Đếm cả trận (lượt leo cộng dồn), để đo cân bằng.
@@ -108,7 +112,6 @@ pub struct Trial {
     rest_turns: u8,
     /// Của chiêu đang tụ; `guard_base`, `counter_base` là số viên chung.
     pub guard_need: u32,
-    /// Đơn vị [`PIECE`].
     pub counter_need: u32,
     guard_base: u32,
     counter_base: u32,
@@ -119,8 +122,8 @@ pub struct Trial {
     last_stand: u32,
     last_stand_below: u32,
     damage_cap: u32,
-    /// Một viên đúng loại tính bấy nhiêu ở thanh Phản, đơn vị [`PIECE`].
-    pub piece: u32,
+    /// Thanh Phản cần ít đi bấy nhiêu viên (thẻ Phá Trận).
+    breaker: u32,
     /// Nộ thêm cho mỗi kiếm lửa nổ.
     pub blaze: u32,
     /// % nội lực kỹ năng được bớt.
@@ -144,16 +147,19 @@ pub struct Trial {
     bricks: u64,
     broken: u32,
     fallen: usize,
-    /// Vuốt hổ đã nhảy mấy lần ([`Trick::Steal`]), và bậc của thẻ Phá Trận.
+    /// Vuốt hổ đã nhảy mấy lần ([`Trick::Steal`]).
     leaps: usize,
-    breaker: u32,
     /// % máu mà dưới đó sứ quân nổi giận, và đã nổi giận chưa.
     fury_below: u32,
     pub fury: bool,
     /// % sức đánh của người chơi đang bị sứ quân giữ ([`Trick::Steal`]).
     pub stolen: u32,
-    /// % máu tối đa người chơi mất vì tên, chờ `take_arrow`.
-    arrow: u32,
+    /// Chờ `take_toll`.
+    toll: Toll,
+    /// Nội lực đã bị hút trong lần tụ này; Phản thì chuyển sang `refund`, đòn ra thì mất ([`Trick::Sap`]).
+    drained: u32,
+    /// Chờ `take_refund`.
+    refund: u32,
     pub count: Count,
 }
 
@@ -196,7 +202,7 @@ impl Trial {
             last_stand: of(Card::LastStand),
             last_stand_below: c.last_stand_below,
             damage_cap: c.damage_cap,
-            piece: PIECE + of(Card::Breaker),
+            breaker: of(Card::Breaker),
             blaze: of(Card::Blaze),
             thrift: of(Card::Thrift).min(100),
             seize: of(Card::Seize),
@@ -217,14 +223,12 @@ impl Trial {
             broken: 0,
             fallen: 0,
             leaps: 0,
-            breaker: hand
-                .iter()
-                .find(|h| h.card == Card::Breaker)
-                .map_or(0, |h| (h.level as u32).min(BRICKS_OFF)),
             fury_below: def.fury,
             fury: false,
             stolen: 0,
-            arrow: 0,
+            toll: Toll::default(),
+            drained: 0,
+            refund: 0,
             count: Count::default(),
         };
         t.start_charge();
@@ -304,16 +308,16 @@ impl Trial {
         let water = self.trick(Trick::Tide) as usize;
         self.charges += 1;
         let wall = self.blow().trick == Trick::Wall;
+        self.guard_need = self.blow().guard_need(self.guard_base);
+        let need = self.blow().counter_need(self.counter_base);
+        // Phá Trận không bớt quá nửa số viên.
+        self.counter_need = need.saturating_sub(self.breaker).max(need.div_ceil(2));
         if wall && self.bricks == 0 {
             self.bricks = WALLS[self.fallen % WALLS.len()];
-            // Phá Trận: gạch chỉ đếm nguyên viên, nên thẻ làm thành thiếu sẵn gạch theo bậc.
-            for _ in 0..self.breaker {
+            for _ in self.counter_need..need {
                 self.bricks &= self.bricks - 1;
             }
-            self.broken = self.breaker * PIECE;
         }
-        self.guard_need = self.blow().guard_need(self.guard_base);
-        self.counter_need = self.blow().counter_need(self.counter_base) * PIECE;
         self.charge = Some(Charge {
             total,
             left: total,
@@ -413,7 +417,7 @@ impl Trial {
         o
     }
 
-    /// Hai thanh thêm (hay bớt) bao nhiêu từ `o` (đã qua `seen`): viên Đỡ, và Phản theo [`PIECE`].
+    /// Hai thanh Đỡ, Phản thêm (hay bớt) bao nhiêu viên từ `o` (đã qua `seen`).
     pub fn fills(&self, o: &Outcome) -> (i32, i32) {
         let Some(c) = &self.charge else { return (0, 0) };
         let zone = |width: usize| o.cols[c.aim..c.aim + width].iter().sum();
@@ -425,19 +429,12 @@ impl Trial {
             Trick::Wall => (o.cells & self.bricks).count_ones() as i32,
             Trick::Shift => {
                 let other = o.cols.iter().sum::<u32>() - guard;
-                let (guard, other) = (guard as i32, other as i32);
-                let piece = self.piece as i32;
-                return (guard - other, other * piece - guard * PIECE as i32);
+                let more = guard as i32 - other as i32;
+                return (more, -more);
             }
             _ => o.cleared[c.counter.index()] as i32,
         };
-        // Gạch đếm nguyên viên.
-        let piece = if self.blow().trick == Trick::Wall {
-            PIECE
-        } else {
-            self.piece
-        };
-        (guard as i32, counter * piece as i32)
+        (guard as i32, counter)
     }
 
     /// Nước người chơi vừa đi (đã qua `seen`). Trả % máu tối đa sứ quân mất vì chính chiêu của mình.
@@ -452,11 +449,16 @@ impl Trial {
             self.event = Event::Reclaimed;
         }
         let wall = self.blow().trick == Trick::Wall;
+        let fed = match self.blow().trick {
+            Trick::Steal => clawed,
+            Trick::Heal => counter > 0,
+            _ => guard > 0,
+        };
         let Some(c) = &mut self.charge else { return 0 };
         c.grown = c
             .grown
             .saturating_add(o.cleared[Gem::Sword.index()] * decree);
-        c.fed |= if steal > 0 { clawed } else { guard > 0 };
+        c.fed |= fed;
         c.guard_have = c
             .guard_have
             .saturating_add_signed(guard)
@@ -474,6 +476,7 @@ impl Trial {
             self.rest = self.rest_turns;
             self.stunned = true;
             self.open = true;
+            self.refund = std::mem::take(&mut self.drained);
             if wall {
                 (self.bricks, self.broken) = (0, 0);
                 self.fallen += 1;
@@ -515,17 +518,22 @@ impl Trial {
 
     fn count_down(&mut self) {
         let (swap, ebb) = (self.blow().swap, self.trick(Trick::Ebb));
-        let arrow = self.trick(Trick::Volley);
+        let (arrow, mend) = (self.trick(Trick::Volley), self.trick(Trick::Heal));
+        let drain = self.trick(Trick::Sap);
         let tide = self.trick(Trick::Tide) as usize;
         let shift = self.blow().trick == Trick::Shift;
         let steal = self.trick(Trick::Steal);
         if let Some(c) = &mut self.charge {
             if arrow > 0 && !c.fed && c.guard_have < self.guard_need {
-                self.arrow = arrow;
+                self.toll.arrow = arrow;
                 if self.event == Event::None {
                     self.event = Event::Arrow;
                 }
             }
+            if !c.fed {
+                self.toll.mend = mend;
+            }
+            self.toll.drain = drain;
             if steal > 0 {
                 if !c.fed && self.stolen < STOLEN_MAX {
                     self.stolen = (self.stolen + steal).min(STOLEN_MAX);
@@ -540,7 +548,7 @@ impl Trial {
             // Lượt cuối không tụt nữa: đòn ra ngay sau đó.
             if c.left > 0 {
                 c.guard_have = c.guard_have.saturating_sub(ebb);
-                c.counter_have = c.counter_have.saturating_sub(ebb * PIECE);
+                c.counter_have = c.counter_have.saturating_sub(ebb);
             }
             if c.left > 0 {
                 c.water = (c.water + tide).min(WATER_MAX);
@@ -563,22 +571,18 @@ impl Trial {
     pub fn strike(&mut self) -> Option<Strike> {
         let c = self.charge.filter(|c| c.left == 0)?;
         self.charge = None;
+        self.drained = 0;
         self.rest = self.rest_turns;
         let percent = self.blow().percent.saturating_add(c.grown).min(100);
         let missing = self.guard_need.saturating_sub(c.guard_have);
         let crushed = missing > 0 && self.blow().trick == Trick::Crush;
-        let part = |percent: u32| {
-            if crushed {
+        let strike = Strike {
+            skill: self.blow().skill,
+            per_10k: if crushed {
                 percent * 100
             } else {
                 (percent * 100 * missing).div_ceil(self.guard_need.max(1))
-            }
-        };
-        let strike = Strike {
-            skill: self.blow().skill,
-            per_10k: part(percent),
-            heal_10k: part(self.trick(Trick::Heal)),
-            sap_10k: part(self.trick(Trick::Sap)),
+            },
         };
         self.event = if missing == 0 {
             self.count.guarded += 1;
@@ -593,9 +597,25 @@ impl Trial {
         Some(strike)
     }
 
-    /// Mũi tên vừa bắn: % máu tối đa người chơi mất, 0 khi không có.
-    pub fn take_arrow(&mut self) -> u32 {
-        std::mem::take(&mut self.arrow)
+    pub fn take_toll(&mut self) -> Toll {
+        std::mem::take(&mut self.toll)
+    }
+
+    /// Lượt vừa rồi sứ quân hồi `mended` máu, hút `drained` nội lực; bằng 0 (đang đầy máu, đã cạn nội lực) thì không có gì để báo.
+    pub fn paid(&mut self, mended: u32, drained: u32) {
+        self.drained += drained;
+        if self.event == Event::None {
+            self.event = match (mended, drained) {
+                (0, 0) => Event::None,
+                (0, _) => Event::Drained,
+                _ => Event::Mended,
+            };
+        }
+    }
+
+    /// Nội lực bị hút được trả lại khi vừa Phản.
+    pub fn take_refund(&mut self) -> u32 {
+        std::mem::take(&mut self.refund)
     }
 
     pub fn take_event(&mut self) -> Event {

@@ -25,6 +25,8 @@ const HAND_MAX: u8 = 3;
 const FIRE_BOARD_MAX: u32 = 9;
 /// Phản Kích lấy nhiều nhất bấy nhiêu % máu sứ quân, tính ở bậc cao nhất.
 const RIPOSTE_MAX: u32 = 50;
+/// Phá Trận ở bậc I bớt nhiều nhất bấy nhiêu viên.
+const BREAKER_MAX: u32 = 5;
 /// Số chiêu thêm nhiều nhất của một sứ quân.
 const MORE_MAX: usize = 3;
 /// Bề ngang của nửa bàn để Đỡ ([`Trick::Shift`]).
@@ -93,7 +95,7 @@ pub enum Card {
     LastStand = 4,
     /// Vào trận có sẵn nội lực.
     Vigor = 5,
-    /// Viên đúng loại tính nhiều hơn ở thanh Phản.
+    /// Thanh Phản cần ít viên hơn.
     Breaker = 6,
     /// Mỗi kiếm lửa người chơi làm nổ cho thêm nộ.
     Blaze = 7,
@@ -119,7 +121,7 @@ impl Card {
     }
 }
 
-/// Số của từng thẻ ở bậc 1; bậc 2, 3 nhân `level2_percent`, `level3_percent`.
+/// Số của từng thẻ ở bậc 1; bậc 2, 3 nhân `level2_percent`, `level3_percent` (riêng Phá Trận nhân thẳng số bậc).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct CardRules {
@@ -131,7 +133,7 @@ pub struct CardRules {
     /// Tử Chiến có tác dụng khi máu dưới % này.
     pub last_stand_below: u32,
     pub vigor: u32,
-    /// % thêm cho mỗi viên của thanh Phản.
+    /// Thanh Phản cần ít đi bấy nhiêu viên, không quá nửa số viên.
     pub breaker: u32,
     /// Nộ thêm cho mỗi kiếm lửa nổ.
     pub blaze: u32,
@@ -155,19 +157,19 @@ impl Default for CardRules {
     fn default() -> Self {
         CardRules {
             fire_attack: 20,
-            chain: 12,
+            chain: 20,
             nourish: 15,
-            last_stand: 30,
-            last_stand_below: 30,
+            last_stand: 40,
+            last_stand_below: 40,
             vigor: 30,
-            breaker: 30,
-            blaze: 20,
+            breaker: 1,
+            blaze: 30,
             fire_board: 3,
             blood_shield: 40,
             blood_shield_cap: 15,
             riposte: 3,
             riposte_shield: 10,
-            thrift: 15,
+            thrift: 12,
             seize: 30,
             level2_percent: 150,
             level3_percent: 200,
@@ -179,6 +181,9 @@ impl Default for CardRules {
 impl CardRules {
     /// Số của `card` ở bậc `level` (1–[`LEVEL_MAX`]).
     pub fn value(&self, card: Card, level: u8) -> u32 {
+        if card == Card::Breaker {
+            return self.breaker.saturating_mul(level.max(1) as u32);
+        }
         let v = match card {
             Card::FireAttack => self.fire_attack,
             Card::Chain => self.chain,
@@ -228,13 +233,13 @@ pub struct Swap {
 pub enum Trick {
     #[default]
     None = 0,
-    /// Đòn ra thì sứ quân hồi bấy nhiêu % máu tối đa (Đỡ được bao nhiêu thì bớt bấy nhiêu).
+    /// Đang tụ chiêu, lượt nào người chơi không ăn viên Phản thì sứ quân hồi bấy nhiêu % máu tối đa.
     Heal = 1,
     /// Đang tụ chiêu thì chịu ít sát thương đi bấy nhiêu %.
     Ward = 2,
     /// Đang tụ chiêu, mỗi lượt qua đi thì đánh thường mạnh thêm bấy nhiêu %.
     Rally = 3,
-    /// Đòn ra thì hút bấy nhiêu % nội lực tối đa (Đỡ được bao nhiêu thì bớt bấy nhiêu).
+    /// Đang tụ chiêu, mỗi lượt hút bấy nhiêu % nội lực tối đa: Phản thì lấy lại hết, để đòn ra thì mất.
     Sap = 4,
     /// Chiêu sau tụ nhanh hơn chiêu trước một lượt, nhanh nhất bấy nhiêu lượt.
     Hurry = 5,
@@ -275,14 +280,14 @@ impl Trick {
     fn range(self) -> std::ops::RangeInclusive<u32> {
         match self {
             Trick::None | Trick::Crush => 0..=0,
-            Trick::Heal | Trick::Sap | Trick::Rally => 1..=100,
+            Trick::Rally => 1..=100,
             Trick::Ward | Trick::Backfire | Trick::Wall => 1..=90,
             // 4 cột thì lần tụ nào cũng ngắm một chỗ (`Trial::start_charge`).
             Trick::Cannon => 1..=3,
             Trick::Tide => 1..=2,
             Trick::Hurry => 1..=TURNS_MAX as u32,
             Trick::Ebb | Trick::Opening => 1..=5,
-            Trick::Volley | Trick::Steal => 1..=50,
+            Trick::Heal | Trick::Sap | Trick::Volley | Trick::Steal => 1..=50,
             Trick::Shift => 1..=NEED_MAX as u32,
             Trick::Decree => 1..=20,
         }
@@ -638,7 +643,7 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
         ("Dưỡng Quân", c.nourish, PERCENT_MAX),
         ("Tử Chiến: sát thương thêm", c.last_stand, PERCENT_MAX),
         ("Khí Thịnh", c.vigor, PERCENT_MAX),
-        ("Phá Trận", c.breaker, PERCENT_MAX),
+        ("Phá Trận", c.breaker, BREAKER_MAX),
         ("Liệt Hỏa", c.blaze, 100),
         ("Hỏa Trận", c.fire_board, FIRE_BOARD_MAX),
         ("Huyết Thuẫn", c.blood_shield, PERCENT_MAX),

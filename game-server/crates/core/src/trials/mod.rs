@@ -7,7 +7,7 @@ mod day;
 mod messages;
 mod run;
 
-pub use charge::{Charge, Count, Event, Pass, Strike, Trial, PIECE};
+pub use charge::{Charge, Count, Event, Pass, Strike, Toll, Trial};
 pub use config::{
     problems, warnings, BlowDef, Card, CardRules, GateDef, Gem, GiftBand, GiftRow, Swap,
     TrialRules, Trick, ANY_IN_ZONE, BRICKS, GATES_MAX, HALF_BOARD, OUT_OF_ZONE,

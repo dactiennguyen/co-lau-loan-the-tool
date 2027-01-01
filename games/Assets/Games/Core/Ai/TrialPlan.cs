@@ -19,8 +19,8 @@ namespace Games.Core.Ai
         const double PieceTurn = 3.5, HalfTurn = 4, BrickTurn = 0.8;
         /// <summary>Giá trị tính bằng kiếm: một viên Đỡ, một viên Phản, làm xong Phản; một viên tim khi cạn máu (máu còn dùng cho ải sau).</summary>
         const double GuardSwords = 1, CounterSwords = 0.87, BreakSwords = 4, HeartSwords = 1;
-        /// <summary>Vỡ một viên gạch; phá trúng vuốt hổ; một viên Đỡ khỏi trúng tên; mỗi viên kiếm làm đòn mạnh thêm.</summary>
-        const double BrickSwords = 0.7, ClawSwords = 3, ArrowSwords = 1.7, DecreeSwords = 0.5;
+        /// <summary>Vỡ một viên gạch; phá trúng vuốt hổ; một viên Đỡ khỏi trúng tên; một viên Phản khỏi cho sứ quân hồi máu; mỗi viên kiếm làm đòn mạnh thêm.</summary>
+        const double BrickSwords = 0.7, ClawSwords = 3, ArrowSwords = 1.7, MendSwords = 3, DecreeSwords = 0.5;
 
         /// <summary>Số nhân sát thương của mình lúc này: sứ quân choáng, đang có khiên hay thành, đang bị cướp sức đánh.</summary>
         public static double Factor(TrialCharge? t)
@@ -38,7 +38,7 @@ namespace Games.Core.Ai
         /// <summary>Phản chỉ còn thiếu cỡ một lượt.</summary>
         static bool Near(TrialCharge t) => Missing(t) <= LateMissing * Pace(t);
 
-        static double Missing(TrialCharge t) => (t.CounterNeed - t.CounterHave) / (double)TrialCharge.Piece;
+        static int Missing(TrialCharge t) => t.CounterNeed - t.CounterHave;
 
         /// <summary>Bỏ khỏi <paramref name="o"/> các viên phá dưới nước: server không tính chúng.</summary>
         public static void Drown(Outcome o, TrialCharge? t)
@@ -75,14 +75,8 @@ namespace Games.Core.Ai
         static int GuardPieces(Outcome o, TrialCharge t) =>
             Pieces(o, t, t.GuardKind) - (t.Trick == TrialTrick.Shift ? Pieces(o, t, t.CounterKind) : 0);
 
-        static double CounterPieces(Outcome o, TrialCharge t)
-        {
-            int n = Pieces(o, t, t.CounterKind);
-            // Gạch đếm nguyên viên: thẻ Phá Trận đã làm thành thiếu sẵn gạch.
-            if (t.CounterKind == TrialGem.Bricks) return n;
-            double all = n * t.PieceWorth / (double)TrialCharge.Piece;
-            return t.Trick == TrialTrick.Shift ? all - Pieces(o, t, t.GuardKind) : all;
-        }
+        static int CounterPieces(Outcome o, TrialCharge t) =>
+            Pieces(o, t, t.CounterKind) - (t.Trick == TrialTrick.Shift ? Pieces(o, t, t.GuardKind) : 0);
 
         /// <summary>Đang nhắm Đỡ (true) hay Phản (false). Giằng co thì theo một bên tới cùng: sắp ra đòn thì theo bên gần đầy hơn, Đỡ đầy rồi thì giữ.</summary>
         public static bool Guards(in AiSide me, TrialCharge t)
@@ -117,6 +111,7 @@ namespace Games.Core.Ai
                 if (t.CounterKind == TrialGem.Bricks) swords += BrickSwords * pieces;
                 if (t.Trick == TrialTrick.Steal && (o.Cells & t.Zone) != 0) swords += ClawSwords;
                 if (t.Trick == TrialTrick.Volley && t.GuardHave < t.GuardNeed && guard > 0) swords += ArrowSwords;
+                if (t.Trick == TrialTrick.Heal && pieces > 0) swords += MendSwords;
                 if (t.Trick == TrialTrick.Decree && t.GuardHave < t.GuardNeed) swords -= DecreeSwords * o.Count(Piece.Sword);
             }
             return swords * sword;
