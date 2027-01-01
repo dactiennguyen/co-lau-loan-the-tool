@@ -184,8 +184,10 @@ namespace Games.Tests
             Open(TrialState.Ready, 0, new[] { Card(TrialCards.Vigor) });
             var row = (RectTransform)Find("Run").Find("Gift 0");
             Assert.LessOrEqual(HudTrialsSpec.NextFloor.GiftY + row.rect.height / HudStageSpec.Scale, HudTrialsSpec.NextFloor.HandY);
-            int shown = row.Cast<Transform>().Count(t => t.name.StartsWith("Share "));
+            int shown = row.Cast<Transform>().Count(t => t.name.StartsWith("Item ") && t.name.EndsWith(" Hit"));
+            Assert.Greater(shown, 0);
             Assert.AreEqual("+" + (20 - shown), row.Find("More").GetComponent<Text>().text);
+            foreach (Text t in row.GetComponentsInChildren<Text>(true)) StringAssert.DoesNotContain("%", t.text, "không cho người chơi biết tỉ lệ quà");
         }
 
         [Test]

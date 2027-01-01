@@ -127,7 +127,7 @@ công thức chênh cấp của đòn đánh thường như mọi quái. Liều 
 
 `[[trials.gifts]]`: mỗi bậc cấp (theo cấp lúc xuất trận), mỗi ải một danh sách ô ngẫu nhiên (`boss::PrizePick`, như quà boss thế giới: món, số lượng từ–đến,
 trọng số, khoá). Qua ải thì bốc **một** ô theo trọng số và lưu ngay vào lượt (`Run::gifts`), nên thoát ra vào lại không đổi được món. Cửa sổ hiện món
-có thể ra của từng ải kèm tỉ lệ, món hiếm đứng trước. Ải chưa khai quà thì qua ải đó không có món nào (trang quản trị cảnh báo).
+có thể ra của từng ải, món hiếm đứng trước, không ghi tỉ lệ [chủ game chọn 01/01]. Ải chưa khai quà thì qua ải đó không có món nào (trang quản trị cảnh báo).
 
 **Không gửi thư.** Thua hay lên tới đỉnh thì quà nằm trong cửa sổ, bấm "Nhận hết quà" là vào túi, cả hoặc không gì (túi đầy thì báo, chưa mất gì). Qua 0:00 mà chưa nhận
 thì **mất**; lượt đang dở lúc 0:00 cũng vậy. Quà chỉ là vật phẩm, không Xu, Kim (`problems` chặn). Trận ải không cho EXP, Xu, đồ rơi, điểm năng động

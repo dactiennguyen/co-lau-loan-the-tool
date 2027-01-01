@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Globalization;
 using Games.Core.Text;
 using Games.Core.Trials;
 using UnityEngine;
@@ -104,8 +103,8 @@ namespace Games.UI.Specs
         /// <summary>Sắp vào tầng kế: ô sứ quân của tầng (hình, chiêu, chiêu làm gì), quà có thể ra, hàng thẻ đang mang.</summary>
         public static class NextFloor
         {
-            public const float BossY = 52, BossH = 104, GiftHeadY = 160, GiftHeadH = 18, GiftY = 179, HandY = 257;
-            public static readonly Rect Pic = new Rect(6, 6, 88, 92);
+            public const float BossY = 52, BossH = 118, GiftHeadY = 174, GiftHeadH = 18, GiftY = 193, HandY = 257;
+            public static readonly Rect Pic = new Rect(6, 6, 88, 106);
             public const float TextX = 102, TextTop = 6, NameH = 21, BlowH = 18, HarmH = 16;
         }
 
@@ -200,7 +199,7 @@ namespace Games.UI.Specs
         /// <summary>Còn dưới bấy nhiêu giây tới 0:00 thì nhắc trước khi trả Kim; ở 0:00 thì cách bấy nhiêu giây hỏi lại server một lần.</summary>
         public const int LateSeconds = 900, AskAgain = 5;
         /// <summary>Đồng hồ ở góc trên phải; danh sách quà: cao (lúc hết lượt, lúc chưa leo), ô món, bước, lề hàng, khe giữa hai hàng, cột chữ, dòng tỉ lệ dưới ô.</summary>
-        public const float TimeW = 130, GiftsH = 230, GiftsStartH = 206, GiftCell = 44, GiftStep = 48, GiftPad = 7, GiftGap = 5, GiftX = 70, GiftBarW = 16, ShareH = 14;
+        public const float TimeW = 130, GiftsH = 230, GiftsStartH = 206, GiftCell = 44, GiftStep = 48, GiftPad = 7, GiftGap = 5, GiftX = 70, GiftBarW = 16;
 
         /// <summary>Phải ăn gì để Đỡ chiêu này.</summary>
         public static string NeedGuard(TrialBlow b) => b.Guard switch
@@ -253,7 +252,6 @@ namespace Games.UI.Specs
         public static string MobHealth(int percent) => L.F("trials.window.mob_health", ("percent", percent));
         public static string Item(string name, uint n) => L.F("trials.window.item", ("name", name), ("n", n));
         public static string Range(int min, uint max) => L.F("trials.window.range", ("min", min), ("max", max));
-        public static string Share(int permyriad) => L.F("trials.window.share", ("percent", (permyriad / 100m).ToString("0.##", CultureInfo.InvariantCulture).Replace('.', ',')));
         public static string Hand(string cards) => L.F("trials.window.hand", ("cards", cards));
         public static string NextHarm(TrialGate g)
         {

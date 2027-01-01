@@ -412,7 +412,7 @@ namespace Games.UI.Screens
 
         static void Chest(RectTransform tile, Rect r) => UiKit.Img(tile, "Picture", Spec.ChestPic, r);
 
-        /// <summary>Quà từng ải: ải đã qua thì món đã được, ải chưa qua thì các món có thể ra kèm tỉ lệ.</summary>
+        /// <summary>Quà từng ải: ải đã qua thì món đã được, ải chưa qua thì các món có thể ra, không ghi tỉ lệ.</summary>
         void Gifts(Transform root, float w, TrialInfo i)
         {
             Head(root, w, i.Gifts.Count == 0 ? L.T("trials.window.no_gifts") : !i.Done ? L.T("trials.window.gifts_title")
@@ -438,7 +438,7 @@ namespace Games.UI.Screens
             int g = i.Gifts.ToList().FindIndex(x => x.Gate == gate);
             if (g < 0) return 0;
             TrialGift gift = i.Gifts[g];
-            float x0 = named ? Spec.GiftX : Spec.GiftPad + 3, line = Spec.GiftStep + Spec.ShareH;
+            float x0 = named ? Spec.GiftX : Spec.GiftPad + 3, line = Spec.GiftStep;
             int perRow = Mathf.Max(1, Mathf.FloorToInt((w - x0 - Spec.GiftBarW) / Spec.GiftStep));
             LuckyCard? won = i.GotAt(gate);
             bool passed = i.State != TrialState.None && i.Cleared >= gate, lost = i.GiftLost(gate);
@@ -469,7 +469,6 @@ namespace Games.UI.Screens
                 TrialPick pick = picks[k];
                 float x = x0 + k % perRow * Spec.GiftStep, top = Spec.GiftPad + k / perRow * line;
                 GiftItem(row, "Item " + k, pick.Item, x, top, Spec.GiftCell, pick.Min < pick.Item.Quantity ? Spec.Range(pick.Min, pick.Item.Quantity) : null);
-                Line(row, "Share " + k, Spec.Share(pick.Share), Spec.SmallSize, Muted, new Rect(x - 2, top + Spec.GiftCell, Spec.GiftStep, Spec.ShareH), TextAnchor.MiddleCenter);
             }
             return h;
         }

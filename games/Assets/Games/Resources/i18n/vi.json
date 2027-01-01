@@ -2552,7 +2552,6 @@
       "gift_none": "Tầng này không có quà.",
       "item": "{name} ×{n}",
       "range": "{min}–{max}",
-      "share": "{percent}%",
       "claim": "Nhận hết quà",
       "claim_hint": "Nhận trước 0:00, sang ngày mới là mất quà.",
       "claimed": "Đã nhận hết quà của lượt này",
