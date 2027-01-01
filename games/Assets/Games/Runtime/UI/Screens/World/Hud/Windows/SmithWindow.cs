@@ -142,7 +142,7 @@ namespace Games.UI.Screens
             if (_smith != null && _smith.SyncPlaced(SmithBagItem)) SmithAsk();
             _smith?.SyncMainStats(SmithBagItem);
             RefillAfterResult();
-            if (_batch != null && _batch.BagCaughtUp(Hud.State.Items.Bag, Hud.State.Items.BagOpen)) BatchNext();
+            _batch?.BagCaughtUp(Hud.State.Items.Bag, Hud.State.Items.BagOpen); // lần kế gửi ở BatchAdvance
             DrawSmith();
         }
 
@@ -991,7 +991,7 @@ namespace Games.UI.Screens
             {
                 _batch.Finished(r.Success);
                 Hud.Refresh(); // Offline: tiền trên HUD
-                if (_batch != null && _batch.BagCaughtUp(Hud.State.Items.Bag, Hud.State.Items.BagOpen)) BatchNext();
+                _batch?.BagCaughtUp(Hud.State.Items.Bag, Hud.State.Items.BagOpen); // nguồn giả Offline sửa túi trước kết quả
                 Refresh();
                 return;
             }
@@ -1328,11 +1328,19 @@ namespace Games.UI.Screens
             }
         }
 
-        /// <summary>Mỗi khung: chờ server quá hạn (rớt mạng) thì dừng đợt, báo mất kết nối.</summary>
+        /// <summary>
+        /// Mỗi khung: tới lúc (<see cref="FuseBatch.Due"/>) thì gửi lần kế; chờ server quá hạn (rớt mạng) thì dừng đợt, báo mất kết nối.
+        /// </summary>
         internal void BatchAdvance(float dt)
         {
             if (_batch == null) return;
             _batch.Advance(dt);
+            if (_batch.Due)
+            {
+                BatchNext();
+                Refresh();
+                return;
+            }
             if (!_batch.TimedOut) return;
             _batchOrphanUntil = _batch.Pending != null ? GameClock.UnscaledTime + BatchOrphanSeconds : -1;
             _batch.Abort();

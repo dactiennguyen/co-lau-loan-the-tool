@@ -169,11 +169,18 @@ namespace Games.EditorTools
                     // Ghép nhiều: 70 Đá 1 + 3 Đá 2 khoá (thêm vào túi giả), lên tới cấp cao nhất ghép được.
                     Add(new ItemStack { ItemId = 411, Quantity = 70, Locked = true });
                     Add(new ItemStack { ItemId = 412, Quantity = 3, Locked = true });
+                    s.Items.BagOpen = System.Math.Max(s.Items.BagOpen, s.Items.Bag.Count);
                     s.Money.Xu = 5000;
                     // Đợt của mock dùng đá khoá (hộp chọn mở sẵn ở nút "Đá khóa").
                     smith.GetType().GetField("_batchUnlocked", AnyMember).SetValue(smith, false);
                     if (name == "smith-batch-ask") Call(smith, "BatchPressed");
-                    else Call(smith, "BatchBegin", 5);
+                    else
+                    {
+                        Call(smith, "BatchBegin", 5);
+                        // Mock không có khung hình nào chạy giữa các lần: tự đẩy thời gian tới khi xong đợt.
+                        for (int i = 0; i < 100 && smith.GetType().GetField("_batch", AnyMember).GetValue(smith) != null; i++)
+                            Call(smith, "BatchAdvance", SmithSpec.Batch.StepSeconds);
+                    }
                     break;
                 }
                 case "smith-reelement":

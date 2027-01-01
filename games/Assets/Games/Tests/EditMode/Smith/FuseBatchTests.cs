@@ -173,6 +173,30 @@ namespace Games.Tests
         }
 
         [Test]
+        public void The_next_fuse_is_due_only_after_the_bag_and_the_gap_from_the_last_send()
+        {
+            var bag = new List<ItemStack> { Stone(1, 12) };
+            var batch = new FuseBatch(false, 2, FuseBatch.Count(bag, 1, false));
+            float gap = SmithSpec.Batch.StepSeconds;
+            batch.NextRequest(bag, 1);
+            batch.Finished(true);
+            bag[0] = Stone(1, 8);
+            batch.BagCaughtUp(bag, 1);
+            Assert.IsFalse(batch.Due, "trả lời tức thì: vẫn phải nghỉ");
+            batch.Advance(gap);
+            Assert.IsTrue(batch.Due);
+
+            batch.NextRequest(bag, 1);
+            batch.Advance(gap * 3);
+            Assert.IsFalse(batch.Due, "chưa có kết quả");
+            batch.Finished(true);
+            Assert.IsFalse(batch.Due, "chưa có gói túi");
+            bag[0] = Stone(1, 4);
+            batch.BagCaughtUp(bag, 1);
+            Assert.IsTrue(batch.Due, "mạng chậm hơn khoảng nghỉ: không chờ thêm");
+        }
+
+        [Test]
         public void Stop_lets_the_pending_fuse_finish_then_sends_nothing()
         {
             var bag = new List<ItemStack> { Stone(1, 12) };

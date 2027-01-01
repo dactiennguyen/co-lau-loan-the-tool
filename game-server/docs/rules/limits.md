@@ -19,7 +19,7 @@ Server in các mức đang dùng lúc khởi động (`Giới hạn: …`). `Sha
 
 ## Tần suất gói
 
-Thùng token mỗi kết nối: thùng đầy `GAME_PACKET_BURST` gói, mỗi gói (kể cả Hello, Ping) tốn một, hồi `GAME_PACKETS_PER_SEC` mỗi giây. Client đi bộ gửi Move vài lần mỗi giây và Ping mỗi ~20 giây nên xa mức này.
+Thùng token mỗi kết nối: thùng đầy `GAME_PACKET_BURST` gói, mỗi gói (kể cả Hello, Ping) tốn một, hồi `GAME_PACKETS_PER_SEC` mỗi giây. Client đi bộ gửi Move vài lần mỗi giây và Ping mỗi ~20 giây nên xa mức này. Chỗ nào client tự gửi liên tiếp (Ghép nhiều, Ghép nhanh nhẫn) phải tự nghỉ giữa hai gói, không dựa vào độ trễ mạng.
 
 ## Theo IP
 

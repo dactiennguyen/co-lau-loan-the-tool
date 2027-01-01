@@ -44,6 +44,8 @@ namespace Games.Core.Smith
         bool _waitingBag;
         /// <summary>Giây đã chờ server (kết quả hay gói túi) của lần đang gửi.</summary>
         float _waited;
+        /// <summary>Giây còn phải đợi trước khi được gửi lần kế (<see cref="SmithSpec.Batch.StepSeconds"/> tính từ lần gửi trước).</summary>
+        float _rest;
 
         public FuseBatch(bool unlocked, int target, int[] startCounts)
         {
@@ -164,6 +166,7 @@ namespace Games.Core.Smith
             _waited = 0;
             if (step == null) return null;
             _sent = Count(bag, open, Unlocked);
+            _rest = SmithSpec.Batch.StepSeconds;
             var q = new SmithRequest { Job = SmithJob.Fuse, Start = true };
             q.Stones.AddRange(step.Stones);
             return q;
@@ -188,7 +191,7 @@ namespace Games.Core.Smith
             Fee += step.Fee;
         }
 
-        /// <summary>Đang chờ túi và số đá trong túi đã khác lúc gửi (gói túi sau kết quả đã tới): tính được lần sau.</summary>
+        /// <summary>Đang chờ túi và số đá trong túi đã khác lúc gửi (gói túi sau kết quả đã tới): tính được lần sau khi <see cref="Due"/>.</summary>
         public bool BagCaughtUp(IReadOnlyList<ItemStack?> bag, int open)
         {
             if (!_waitingBag || _sent == null) return false;
@@ -217,10 +220,15 @@ namespace Games.Core.Smith
         /// <summary>Không có lần nào đang chờ kết quả hay chờ gói túi.</summary>
         public bool Idle => Pending == null && !_waitingBag;
 
-        /// <summary>Mỗi khung (giây): đếm thời gian chờ server của lần đang gửi.</summary>
+        /// <summary>Tới lúc tính lần kế: không chờ server, không chờ túi, đã cách lần gửi trước đủ lâu.</summary>
+        public bool Due => Idle && _rest <= 0;
+
+        /// <summary>Mỗi khung (giây): đếm thời gian chờ server của lần đang gửi và khoảng cách tới lần gửi kế.</summary>
         public void Advance(float dt)
         {
-            if (!Idle) _waited += Math.Max(0, dt);
+            dt = Math.Max(0, dt);
+            _rest = Math.Max(0, _rest - dt);
+            if (!Idle) _waited += dt;
         }
 
         /// <summary>

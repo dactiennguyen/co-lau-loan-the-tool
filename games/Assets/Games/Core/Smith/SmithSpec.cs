@@ -355,6 +355,11 @@ namespace Games.Core.Smith
         {
             /// <summary>Chờ kết quả hay gói túi lâu hơn chừng này thì coi như mất kết nối, dừng đợt (như <see cref="RingQuick.ReplyTimeoutSeconds"/>).</summary>
             public const float ReplyTimeoutSeconds = RingQuick.ReplyTimeoutSeconds;
+            /// <summary>
+            /// Hai lần gửi cách nhau ít nhất chừng này (giây), tối đa khoảng 14 gói mỗi giây: server đóng kết nối khi vượt 30 gói mỗi giây
+            /// (game-server/docs/rules/limits.md#tần-suất-gói), mà mạng nhanh thì kết quả về chỉ sau một, hai khung hình.
+            /// </summary>
+            public const float StepSeconds = 0.07f;
             public static string Button => L.T("smith.batch.button");
             public static string Stop => L.T("common.button.stop");
             public static string Go => L.T("smith.batch.go");

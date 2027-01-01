@@ -291,7 +291,9 @@ trang không bao giờ quá +16 (`GEAR_PLUS_MAX`, `slot_plus_max`), nhẫn Luy�
 Project đặt (chủ game chọn 10/12; game gốc không có), **chỉ ở client** Unity (`Core/Smith/FuseBatch.cs`); server không đổi gì,
 không có gói mới. Cửa sổ Luyện đá có nút **Ghép nhiều** ở góc dưới phải bảng chữ: hộp chọn "Ghép đá … lên tới" một Đá cấp (2–12,
 mặc định cấp cao nhất ghép tới được), tính trước số lần, phí, đá nhận và đá dùng; bấm **Ghép** thì client tự gửi lần lượt các gói
-Luyện đá thường (`việc` 1), mỗi lần chờ gói túi sau kết quả rồi mới tính lần sau. Không có giới hạn số lần.
+Luyện đá thường (`việc` 1), mỗi lần chờ gói túi sau kết quả rồi mới tính lần sau, và hai lần gửi cách nhau ít nhất **0,07 giây**
+(`SmithSpec.Batch.StepSeconds`): mạng nhanh thì trả lời về sau chưa tới 20 ms, gửi liền tay sẽ vượt
+[30 gói mỗi giây](limits.md#tần-suất-gói) và bị server đóng kết nối. Không có giới hạn số lần.
 
 - Chỉ ghép phần **chắc chắn thành công**: các viên dưới cấp T có tổng giá trị đúng 4^(T−1) (tỉ lệ 100%), tối đa 24 viên một lần.
   Mỗi lần chọn T cao nhất không quá cấp đã chọn, lấy viên cấp cao trước (ít viên nhất); hết phần nào như vậy thì xong. Ví dụ 64 Đá 1
