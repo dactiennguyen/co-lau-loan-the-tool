@@ -196,7 +196,7 @@ fn pace(t: &Trial) -> f64 {
 /// Đang nhắm Đỡ, theo `plan`.
 fn guards(b: &Battle, t: &Trial, plan: Plan) -> bool {
     let hurt = 1.0 - b.player.hp as f64 / b.player.max_hp as f64;
-    let missing = |c: Charge| (t.counter_need - c.counter_have) as f64 / PIECE as f64;
+    let missing = |c: Charge| (t.counter_need - c.counter_have) as f64;
     let full = t.charge.is_some_and(|c| c.guard_have >= t.guard_need);
     // Giằng co thì theo một bên tới cùng: sắp ra đòn thì theo bên gần đầy hơn, đầy rồi thì giữ.
     if plan == Plan::Smart && t.blow().trick == Trick::Shift {
@@ -234,8 +234,8 @@ fn worth(b: &Battle, o: &match3::Outcome, plan: Plan) -> f64 {
     if let Some(c) = t.charge {
         let (guards_by, counters_by) = t.fills(&seen);
         let g = (guards_by as f64).min((t.guard_need - c.guard_have) as f64);
-        let missing = (t.counter_need - c.counter_have) as f64 / PIECE as f64;
-        let k = (counters_by as f64 / PIECE as f64).min(missing);
+        let missing = (t.counter_need - c.counter_have) as f64;
+        let k = (counters_by as f64).min(missing);
         // Lượt cuối: Phản dở dang không được gì, viên Đỡ nào cũng bớt đòn.
         let last = plan == Plan::Smart && c.left == 1;
         let guarding = guards(b, t, plan);
@@ -255,6 +255,9 @@ fn worth(b: &Battle, o: &match3::Outcome, plan: Plan) -> f64 {
         }
         let trick = t.blow().trick;
         if plan == Plan::Smart && trick == Trick::Volley && !c.fed && g > 0.0 {
+            v += 5.0;
+        }
+        if plan == Plan::Smart && trick == Trick::Heal && !c.fed && k > 0.0 {
             v += 5.0;
         }
         if plan == Plan::Smart && trick == Trick::Wall {
@@ -314,7 +317,7 @@ fn fight(cat: &Catalog, mut b: Battle, mob: &MobDef, skills: &[SkillUse], plan: 
             && !guards(&b, t, plan)
             && !t.open
             && t.charge.is_some_and(|c| {
-                (t.counter_need - c.counter_have) as f64 <= (0.86 * pace(t)).max(1.0) * PIECE as f64
+                (t.counter_need - c.counter_have) as f64 <= (0.86 * pace(t)).max(1.0)
             })
             && b.player.mp < b.player.max_mp;
         let k = skills
@@ -384,6 +387,7 @@ fn world() -> Catalog {
                         .chain(&mut g.more)
                         .for_each(|b| b.percent = v),
                     "fury" => g.fury = v,
+                    "counter" => g.counter_need = Some(v as u8),
                     "defense" => g.defense = v,
                     "hp" => g.hp = v,
                     "attack" => g.attack = v,

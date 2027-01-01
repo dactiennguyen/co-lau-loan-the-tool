@@ -32,7 +32,7 @@ namespace Games.UI
     public static partial class UiKit
     {
         public static readonly Theme Theme = new Theme();
-        static Sprite _rounded, _circle;
+        static Sprite _rounded, _circle, _glow;
         static Font _font;
 
         public static Font Font
@@ -94,6 +94,29 @@ namespace Games.UI
                 _circle = Sprite.Create(tex, new UnityEngine.Rect(0, 0, n, n), new Vector2(0.5f, 0.5f));
                 _circle.name = "Circle";
                 return _circle;
+            }
+        }
+
+        /// <summary>Quầng sáng: trắng ở giữa, tắt dần ra mép; tô màu bằng <c>Image.color</c>.</summary>
+        public static Sprite Glow
+        {
+            get
+            {
+                if (_glow != null) return _glow;
+                const int n = UiKitSpec.Shapes.CircleSize;
+                var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+                var px = new Color32[n * n];
+                for (int y = 0; y < n; y++)
+                    for (int x = 0; x < n; x++)
+                    {
+                        float left = Mathf.Clamp01(1 - Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(n / 2f, n / 2f)) / (n / 2f));
+                        px[y * n + x] = new Color32(255, 255, 255, (byte)(left * left * (3 - 2 * left) * 255));
+                    }
+                tex.SetPixels32(px);
+                tex.Apply();
+                _glow = Sprite.Create(tex, new UnityEngine.Rect(0, 0, n, n), new Vector2(0.5f, 0.5f));
+                _glow.name = "Glow";
+                return _glow;
             }
         }
 

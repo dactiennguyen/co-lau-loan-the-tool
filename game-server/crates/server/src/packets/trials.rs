@@ -137,7 +137,10 @@ fn mob_hp(r: &TrialRules, u: &Run) -> u16 {
 /// Bố cục: `game_protocol::s2c::TRIAL_CHARGE`. Lấy luôn chuyện vừa xảy ra, để mỗi chuyện chỉ báo một lần.
 pub(crate) fn charge_body(t: &mut Trial) -> Vec<u8> {
     let event = t.take_event();
-    let flags = t.charge.is_some() as u8 | (t.stunned as u8) << 1 | (t.open as u8) << 2;
+    let flags = t.charge.is_some() as u8
+        | (t.stunned as u8) << 1
+        | (t.open as u8) << 2
+        | (t.fury as u8) << 3;
     let (b, percent, swap_left) = (t.blow().clone(), t.percent(), t.swap_left());
     let c = t.charge.unwrap_or(game_core::trials::Charge {
         total: 0,
@@ -172,9 +175,8 @@ pub(crate) fn charge_body(t: &mut Trial) -> Vec<u8> {
         .u8(u8_of(c.guard_have))
         .u8(u8_of(t.guard_need))
         .u8(b.counter_kind(c.counter))
-        .u16(u16_of(c.counter_have))
-        .u16(u16_of(t.counter_need))
-        .u16(u16_of(t.piece))
+        .u8(u8_of(c.counter_have))
+        .u8(u8_of(t.counter_need))
         .u8(u8_of(t.thrift))
         .u32(t.shield);
     held(w, &t.hand).into_bytes()
@@ -286,11 +288,9 @@ pub mod client {
         pub stolen: u8,
         /// Ô bàn của vùng pháo ngắm hay vùng ngập, bit thấp là ô đầu.
         pub zone: u64,
-        /// `(loại viên, đã ăn, cần)`; Phản tính theo phần trăm viên.
+        /// `(loại viên, đã ăn, cần)`.
         pub guard: (u8, u8, u8),
-        pub counter: (u8, u16, u16),
-        /// Một viên đúng loại tính bấy nhiêu phần trăm viên ở thanh Phản.
-        pub piece: u16,
+        pub counter: (u8, u8, u8),
         /// % nội lực kỹ năng được bớt.
         pub thrift: u8,
         /// Khiên của người chơi.
@@ -390,8 +390,7 @@ pub mod client {
             stolen: rd.u8()?,
             zone: rd.u32()? as u64 | (rd.u32()? as u64) << 32,
             guard: (rd.u8()?, rd.u8()?, rd.u8()?),
-            counter: (rd.u8()?, rd.u16()?, rd.u16()?),
-            piece: rd.u16()?,
+            counter: (rd.u8()?, rd.u8()?, rd.u8()?),
             thrift: rd.u8()?,
             shield: rd.u32()?,
             hand: cards(&mut rd)?,

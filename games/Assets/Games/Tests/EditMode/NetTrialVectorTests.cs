@@ -49,7 +49,7 @@ namespace Games.Tests
             i.Cleared = 2;
             Assert.IsNull(i.Next, "đã qua hết");
             TrialCardRule last = i.Rule(TrialCards.LastStand);
-            Assert.AreEqual((30, 45, 60, 30), (last.Value(1), last.Value(2), last.Value(3), last.Extra));
+            Assert.AreEqual((40, 60, 80, 40), (last.Value(1), last.Value(2), last.Value(3), last.Extra));
 
             Assert.AreEqual(1, i.Replays);
             CollectionAssert.AreEqual(new[] { 1, 2 }, i.Gifts.Select(g => g.Gate));
@@ -71,9 +71,9 @@ namespace Games.Tests
 
             TrialCharge c = TrialMessages.Charge(V("s2c TrialCharge(charging)", Opcodes.S2C.TrialCharge).Bytes);
             Assert.AreEqual((true, false, false, TrialEvent.None, 3, 3), (c.Charging, c.Stunned, c.Double, c.Event, c.Left, c.Total));
-            Assert.AreEqual((3, 4, 7, 5, 200, 600), (c.GuardKind, c.GuardHave, c.GuardNeed, c.CounterKind, c.CounterHave, c.CounterNeed));
+            Assert.AreEqual((3, 4, 7, 5, 2, 6), (c.GuardKind, c.GuardHave, c.GuardNeed, c.CounterKind, c.CounterHave, c.CounterNeed));
             Assert.AreEqual((100, 2, TrialTrick.Ward, 40, 2), (c.OpenPercent, c.Floor, c.Trick, c.Value, c.SwapLeft));
-            Assert.AreEqual((0, 0ul, 100, 0, 10000), (c.Stolen, c.Zone, c.PieceWorth, c.Thrift, c.Shield), "thẻ Phản Kích có sẵn khiên 10% máu");
+            Assert.AreEqual((0, 0ul, 0, 10000, false), (c.Stolen, c.Zone, c.Thrift, c.Shield, c.Raging), "thẻ Phản Kích có sẵn khiên 10% máu");
             TrialCharge done = TrialMessages.Charge(V("s2c TrialCharge(countered)", Opcodes.S2C.TrialCharge).Bytes);
             Assert.AreEqual((false, true, true, TrialEvent.Countered, 2), (done.Charging, done.Stunned, done.Double, done.Event, done.Rest));
         }

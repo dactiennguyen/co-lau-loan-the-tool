@@ -4,7 +4,7 @@ import type { Gem, TrialBlow, TrialGate, TrialGiftBand, TrialGroup, TrialRules, 
 import { sameValue } from './sameValue.ts'
 
 /** Giới hạn kiểm của server (`core::trials::config`). */
-export const TRIAL_LIMITS = { gates: 12, turns: 20, need: 60, replays: 10, short: 200, percent: 1000, handMax: 3, fireBoard: 9, continues: 100, continueKim: 1_000_000, more: 3, plus: 20, level: 300 }
+export const TRIAL_LIMITS = { gates: 12, turns: 20, need: 60, replays: 10, short: 200, percent: 1000, handMax: 3, fireBoard: 9, breaker: 5, continues: 100, continueKim: 1_000_000, more: 3, plus: 20, level: 300 }
 
 export const GEMS: { value: Gem; label: string }[] = [
   { value: 'sword', label: 'Kiếm' },
@@ -19,10 +19,10 @@ export const GEMS: { value: Gem; label: string }[] = [
 /** Phần riêng của chiêu: câu cho người đặt số, khoảng của số (`Trick::range` của server); không có `range`: không dùng số. */
 export const TRICKS: { value: Trick; label: string; range?: [number, number]; suffix?: string; fresh?: number }[] = [
   { value: 'none', label: 'Không có' },
-  { value: 'heal', label: 'Trúng đòn thì sứ quân hồi máu', range: [1, 100], suffix: '% máu', fresh: 25 },
+  { value: 'heal', label: 'Lúc tụ, lượt không ăn viên Phản thì sứ quân hồi', range: [1, 50], suffix: '% máu', fresh: 8 },
   { value: 'ward', label: 'Lúc tụ chiêu giảm sát thương phải chịu', range: [1, 90], suffix: '%', fresh: 50 },
   { value: 'rally', label: 'Mỗi lượt tụ, đánh thường mạnh thêm', range: [1, 100], suffix: '%', fresh: 25 },
-  { value: 'sap', label: 'Trúng đòn thì mất nội lực', range: [1, 100], suffix: '%', fresh: 100 },
+  { value: 'sap', label: 'Lúc tụ, mỗi lượt hút nội lực (Phản thì lấy lại)', range: [1, 50], suffix: '%', fresh: 20 },
   { value: 'hurry', label: 'Lần tụ sau nhanh hơn 1 lượt, nhanh nhất còn', range: [1, 20], suffix: 'lượt', fresh: 2 },
   { value: 'backfire', label: 'Bị Phản thì sứ quân mất máu', range: [1, 90], suffix: '% máu', fresh: 12 },
   { value: 'ebb', label: 'Mỗi lượt thanh Đỡ, Phản tụt', range: [1, 5], suffix: 'viên', fresh: 1 },

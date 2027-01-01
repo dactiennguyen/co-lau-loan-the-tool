@@ -39,6 +39,8 @@ namespace Games.UI.Screens
         public readonly BattleBubbleView Chat;
         /// <summary>Tuyệt chiêu của sứ quân; null khi không phải trận Thập Nhị Ải.</summary>
         public readonly BattleTrialView Trial;
+        /// <summary>Hiệu ứng của sứ quân trong trận tháp; null: trận khác.</summary>
+        public readonly BattleBossView Boss;
         readonly BattleStart _start;
         public readonly RectTransform Root;
         public readonly BarHold Hold = new BarHold();
@@ -98,13 +100,14 @@ namespace Games.UI.Screens
             }
             Cell = CellFor(width, height, scalePercent, safeInset);
             (int bx, int by) = OriginFor(width, height, Cell);
+            RectTransform aura = start?.Trial != null ? UiKit.Node(root, "Aura") : null;
             Board = new BoardView(root, bx, by, Cell, PadFor(width, height, Cell), _portrait, start?.Trial != null);
             _panels[0] = new SidePanelView(root, 0, 0, false, start.Player, _portrait);
             _panels[1] = new SidePanelView(root, 0, 0, true, start.Opponent, _portrait, start.Trial == null);
             if (start.Kind == BattleFlowSpec.TimedKind) _panels[1].UseTimeBar();
             if (start.Trial != null) Trial = new BattleTrialView(root, Board);
             _start = start;
-            RectTransform fighters = UiKit.Node(root, "Fighters");
+            RectTransform motes = start.Trial != null ? UiKit.Node(root, "Motes") : null, fighters = UiKit.Node(root, "Fighters");
             (int px, int py) = SpotFor(BattleViewSpec.FighterSlotPlayer, width, height, Cell, by);
             (int ox, int oy) = SpotFor(BattleViewSpec.FighterSlotOpponent, width, height, Cell, by);
             // docs/app/battle-fighters.md#quái-ném-hiệu-ứng-động-tác-5-và-6: trên cả hai nhân vật, dưới số sát thương (Effects.Numbers).
@@ -121,7 +124,9 @@ namespace Games.UI.Screens
             Effects = new EffectsLayer(root, rng);
             Skills = new SkillCaster(root, this, rng, icons);
             Clock = new ClockView(root, 0, 0);
+            RectTransform overhead = start.Trial != null ? UiKit.Node(root, "Overhead") : null;
             Chat = new BattleBubbleView(root);
+            if (start.Trial != null) Boss = new BattleBossView(aura, motes, overhead, root, start.Opponent, _fighters[1].Motion, _fighters[0].Motion, Chat);
             Effects.Numbers.SetAsLastSibling();
             End = new EndBannerView(root, 0, 0);
             Buttons = new ButtonBar(leftEdge, _rightEdge, width, height, start.AutoFight, safeInset, _portrait);
@@ -214,6 +219,7 @@ namespace Games.UI.Screens
             (int ccx, int ccy) = BattleGeometry.BoardCenter(bx, by, Cell);
             _notice = HudPrefs.NoticeScale;
             float notice = BattleGeometry.NoticeScale(_notice);
+            Boss?.Move(width, ccy, Cell);
             Notice.Move(ccx, ccy, Cell, notice, BattleBoardSpec.Grid * Cell);
             TurnBanner.Move(ccx, ccy, Cell, notice, BattleBoardSpec.Grid * Cell);
             (int kx, int ky) = _portrait ? BattlePortrait.Clock(width, by) : BattleGeometry.Clock(height, bx, by, Cell);
@@ -283,6 +289,7 @@ namespace Games.UI.Screens
             Effects.StepTick();
             Skills.Icons.Step();
             Trial?.Step();
+            Boss?.Step();
             for (int i = 0; i < LastSteps; i++) Advance();
             if (_fighters[1].Leading) _fighters[1].ToFront();
             else _fighters[0].ToFront();
@@ -331,6 +338,7 @@ namespace Games.UI.Screens
         {
             TintBackground(DayNight.BackdropTint(GameClock.UtcNowMs, HudPrefs.TimeOfDay, _tinted));
             Trial?.Present(_start.Trial);
+            Boss?.Present(_start.Trial);
             Board.Present(alpha);
             foreach (SidePanelView p in _panels) p.Present();
             _panels[0].FlashMana(_watching ? 0 : ManaCue.BarAlpha);

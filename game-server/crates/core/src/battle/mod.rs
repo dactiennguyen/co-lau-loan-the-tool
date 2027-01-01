@@ -875,7 +875,11 @@ impl Battle {
         if side != Side::Player || self.result.is_some() {
             return;
         }
-        let percent = self.trial.as_deref_mut().map_or(0, |t| t.tally(o));
+        let (percent, refund) = self
+            .trial
+            .as_deref_mut()
+            .map_or((0, 0), |t| (t.tally(o), t.take_refund()));
+        self.player.mp = (self.player.mp + refund).min(self.player.max_mp);
         if percent == 0 {
             return;
         }
@@ -897,17 +901,28 @@ impl Battle {
             t.watch(hp, max_hp);
             t.pass_turn()
         });
-        self.trial_arrow();
+        self.trial_toll();
         pass
     }
 
-    /// Tên bắn lúc sứ quân tụ chiêu: không bao giờ hạ gục, để thua hay hồi sinh chỉ xảy ra ở lượt của sứ quân.
-    fn trial_arrow(&mut self) {
-        let percent = self.trial.as_deref_mut().map_or(0, Trial::take_arrow);
-        let damage = (self.player.max_hp as u64 * percent as u64).div_ceil(100) as u32;
-        let (damage, riposte) = self.shielded(damage);
+    /// Một lượt tụ chiêu vừa qua: sứ quân bắn tên, hồi máu, hút nội lực. Tên không bao giờ hạ gục, để thua hay hồi sinh chỉ xảy ra
+    /// ở lượt của sứ quân.
+    fn trial_toll(&mut self) {
+        let Some(toll) = self.trial.as_deref_mut().map(Trial::take_toll) else {
+            return;
+        };
+        let part = |max: u32, percent: u32| (max as u64 * percent as u64).div_ceil(100) as u32;
+        let (damage, riposte) = self.shielded(part(self.player.max_hp, toll.arrow));
         self.player.hp -= damage.min(self.player.hp.saturating_sub(1));
         self.riposte(riposte);
+        let mended =
+            part(self.mob.max_hp, toll.mend).min(self.mob.max_hp.saturating_sub(self.mob.hp));
+        self.mob.hp += mended;
+        let drained = part(self.player.max_mp, toll.drain).min(self.player.mp);
+        self.player.mp -= drained;
+        if let Some(t) = self.trial.as_deref_mut() {
+            t.paid(mended, drained);
+        }
     }
 
     /// [`Trial::absorb`]; trận thường thì sát thương giữ nguyên.
@@ -930,11 +945,6 @@ impl Battle {
         if self.player.hp == 0 {
             self.result = Some(BattleResult::Lost);
         }
-        let part = |max: u32, per_10k: u32| (max as u64 * per_10k as u64).div_ceil(10_000) as u32;
-        let heal = part(self.mob.max_hp, b.heal_10k).min(self.mob.max_hp - self.mob.hp);
-        self.mob.hp += heal;
-        let sapped = part(self.player.max_mp, b.sap_10k).min(self.player.mp);
-        self.player.mp -= sapped;
         let reshuffled = self.end_turn(Side::Mob, 0);
         let k = SkillUse {
             id: b.skill,
@@ -959,11 +969,11 @@ impl Battle {
             missed: false,
             crit: false,
             doubled: false,
-            heal,
+            heal: 0,
             mana: 0,
             extra_turns: 0,
             drained: 0,
-            sapped,
+            sapped: 0,
             weakened: false,
             revived,
             reshuffled,
@@ -1322,7 +1332,7 @@ impl Battle {
                     if let Some(t) = self.trial.as_deref_mut() {
                         t.skipped();
                     }
-                    self.trial_arrow();
+                    self.trial_toll();
                 }
             }
             self.tick();

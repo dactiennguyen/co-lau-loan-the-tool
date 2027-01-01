@@ -10,6 +10,8 @@ using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
 using Spec = Games.UI.Specs.HudTrialsSpec;
+using NextSpec = Games.UI.Specs.HudTrialsSpec.NextFloor;
+using HandSpec = Games.UI.Specs.HudTrialsSpec.HandRow;
 using static Games.UI.Screens.HudChrome;
 
 namespace Games.UI.Screens
@@ -45,6 +47,9 @@ namespace Games.UI.Screens
         /// <summary>Bảng đang mở đè lên cửa sổ: chỉ dẫn của tầng thứ mấy, <see cref="Rules"/>: Hướng dẫn, 0: không.</summary>
         int _page;
 
+        /// <summary>Đang xem to các thẻ đang mang, mở từ hàng thẻ (<see cref="HandRow"/>).</summary>
+        bool _seeing;
+
         /// <summary>Bước của lượt leo ở lần vẽ trước: đổi bước thì đóng bảng đang đè, để việc phải làm không bị che.</summary>
         (TrialState, int) _step;
 
@@ -60,7 +65,7 @@ namespace Games.UI.Screens
         float _spinAt = -1;
 
         /// <summary>Việc đang hiện ở phần bên phải, và lúc bắt đầu nhận chạm (<see cref="TouchLater"/>).</summary>
-        (TrialState, int, SpinStep, bool, bool, bool) _shown;
+        (TrialState, int, SpinStep, bool, bool, bool, bool) _shown;
         float _touchAt;
 
         /// <summary>Lịch hỏi lại server lúc 0:00, giữ trên cửa sổ: mỗi lần vẽ lại dựng <see cref="DayClock"/> mới.</summary>
@@ -86,6 +91,7 @@ namespace Games.UI.Screens
             if (i.State != TrialState.Cards || _taking >= i.Offer.Count) _taking = -1;
             if (_step != (i.State, i.Cleared) || !wasOpen) (_picking, _dealt) = (null, -1);
             if (_step != (i.State, i.Cleared)) _page = 0;
+            if (_step != (i.State, i.Cleared) || !wasOpen) _seeing = false;
             if (!wasOpen || _page > i.Gates.Count) _page = 0;
             Asks(i, wasOpen);
             _step = (i.State, i.Cleared);
@@ -113,7 +119,7 @@ namespace Games.UI.Screens
         /// chờ một nhịp mới nhận chạm, đang chia bài thì chờ chia xong.</summary>
         void Guard(RectTransform run, TrialInfo i, bool wasOpen)
         {
-            var now = (i.State, i.Cleared, _spin, _asking, _taking >= 0, _picking != null);
+            var now = (i.State, i.Cleared, _spin, _asking, _taking >= 0, _picking != null, _seeing);
             if (!wasOpen || !now.Equals(_shown))
             {
                 bool dealing = i.State == TrialState.Cards && _spin == SpinStep.Closed && !_asking && _taking < 0 && _picking == null;
@@ -182,9 +188,13 @@ namespace Games.UI.Screens
                 case TrialState.Cards when _picking != null:
                     Taken(root, w, i, _picking);
                     break;
-                case TrialState.Ready:
+                case TrialState.Ready when _seeing:
+                case TrialState.Camp when _seeing:
                     Hand(root, w, i);
-                    Line(root, "Tap", L.T("trials.window.tap"), Spec.SmallSize, Muted, new Rect(0, Spec.HandY, w, Spec.HandH));
+                    Btn(root, L.T("trials.window.back"), false, 0, by, Spec.ButtonW, Spec.ButtonH, () => See(false));
+                    break;
+                case TrialState.Ready:
+                    Next(root, w, i);
                     Btn(root, Spec.Enter(i.Cleared + 1), true, 0, by, Spec.ButtonW, Spec.ButtonH, () => Send(h => h.Enter()));
                     Stop(root, w, by, i);
                     break;
@@ -215,9 +225,9 @@ namespace Games.UI.Screens
                     break;
                 case TrialState.Camp:
                     Head(root, w, L.T("trials.window.camp"));
-                    Tile(root, w, 0, L.T("trials.window.rest"), L.F("trials.window.rest_about", ("percent", i.CampHeal)), () => Send(h => h.Camp(false)));
-                    Tile(root, w, 1, L.T("trials.window.risk"), L.F("trials.window.risk_about", ("percent", i.RiskPercent)), () => Send(h => h.Camp(true)));
-                    HandLine(root, w, i);
+                    Camp(root, w, 0, TrialCards.Nourish, L.T("trials.window.rest"), L.F("trials.window.rest_about", ("percent", i.CampHeal)), () => Send(h => h.Camp(false)));
+                    Camp(root, w, 1, TrialCards.LastStand, L.T("trials.window.risk"), L.F("trials.window.risk_about", ("percent", i.RiskPercent)), () => Send(h => h.Camp(true)));
+                    HandRow(root, w, Spec.CampHandY, i);
                     Stop(root, w, by, i);
                     break;
                 default:
@@ -313,6 +323,58 @@ namespace Games.UI.Screens
             if (i.Hand.Count == 0) Line(root, "No Cards", NoCards(i), Spec.BodySize, Muted, new Rect(0, Spec.TilesY, w, Spec.TileH));
         }
 
+        void See(bool cards)
+        {
+            _seeing = cards;
+            Open();
+        }
+
+        /// <summary>Sắp vào tầng kế: sứ quân nào, chiêu gì, được gì, đang mang thẻ gì.</summary>
+        void Next(RectTransform root, float w, TrialInfo i)
+        {
+            if (i.Next is not TrialGate gate) return;
+            int floor = i.Cleared + 1;
+            RectTransform card = Card(root, "Next Boss", HudCommonSpec.RowCardSelected, 0, NextSpec.BossY, w, NextSpec.BossH).rectTransform;
+            Rect pic = NextSpec.Pic;
+            MobImage(card, gate.Sprite, gate.Element, pic.x, pic.y, pic.width, pic.height, true);
+            float x = NextSpec.TextX, tw = w - x - 8, y = NextSpec.TextTop;
+            Line(card, "Next Name", gate.Name, Spec.HeadSize, Ink, new Rect(x, y, tw, NextSpec.NameH));
+            y += NextSpec.NameH;
+            Line(card, "Next Blow", string.Join(", ", gate.Blows.Select(b => b.Name)), Spec.BodySize, Spec.CounterInk, new Rect(x, y, tw, NextSpec.BlowH));
+            y += NextSpec.BlowH;
+            UiKit.Txt(card, "Next Harm", Spec.NextHarm(gate), TextStyle.Body(Spec.SmallSize, TextInk), x, y, tw, NextSpec.HarmH);
+            y += NextSpec.HarmH;
+            string about = gate.Blows.Count == 1 ? TrialTrickText.About(gate.Blows[0]) : gate.Fury > 0 ? L.F("trials.window.fury", ("percent", gate.Fury)) : "";
+            UiKit.Txt(card, "Next About", about, TextStyle.Body(Spec.SmallSize, Spec.DoneInk, TextAnchor.UpperLeft).Wrapped(), x, y + 1, tw, NextSpec.BossH - y - 4);
+
+            Line(root, "Next Gift", L.F("trials.window.gift", ("n", floor)), Spec.BodySize, GroupInk, new Rect(0, NextSpec.GiftHeadY, w, NextSpec.GiftHeadH));
+            if (GiftRow(root, w, i, floor, NextSpec.GiftY, false, 1) <= 0)
+                Line(root, "Next No Gift", L.T("trials.window.gift_none"), Spec.BodySize, Muted, new Rect(0, NextSpec.GiftY, w, Spec.GiftCell));
+            HandRow(root, w, NextSpec.HandY, i);
+        }
+
+        /// <summary>Thẻ đang mang trong một hàng, chạm thì xem to; chưa có thẻ thì nói lúc nào có.</summary>
+        void HandRow(Transform root, float w, float y, TrialInfo i)
+        {
+            Image row = Card(root, "Hand Row", HudCommonSpec.RowCard, 0, y, w, HandSpec.H);
+            if (i.Hand.Count == 0)
+            {
+                Line(row.transform, "No Cards", NoCards(i), Spec.BodySize, Muted, new Rect(10, 0, w - 20, HandSpec.H));
+                return;
+            }
+            float cell = (w - 2 * HandSpec.Pad) / i.HandMax;
+            for (int c = 0; c < i.Hand.Count; c++)
+            {
+                TrialCard held = i.Hand[c];
+                float x = HandSpec.Pad + c * cell, tx = x + HandSpec.Icon + 5, top = (HandSpec.H - HandSpec.NameH - HandSpec.StarSize) / 2;
+                UiKit.Img(row.transform, "Held " + c, Spec.CardArt.Icon(held.Id), x, (HandSpec.H - HandSpec.Icon) / 2, HandSpec.Icon, HandSpec.Icon);
+                Line(row.transform, "Held Name " + c, TrialCardText.Plain(held.Id), Spec.BodySize, Ink, new Rect(tx, top, cell - HandSpec.Icon - 6, HandSpec.NameH));
+                for (int s = 0; s < TrialCards.LevelMax; s++)
+                    UiKit.Img(row.transform, "Held Star", s < held.Level ? HudGemSpec.StarOn : HudGemSpec.StarOff, tx + s * HandSpec.StarStep, top + HandSpec.NameH, HandSpec.StarSize, HandSpec.StarSize);
+            }
+            UiKit.Click(row, () => See(true));
+        }
+
         static string NoCards(TrialInfo i)
         {
             // Thắng ải đã Liều thì tầng nào cũng ra thẻ.
@@ -326,14 +388,29 @@ namespace Games.UI.Screens
             Line(root, "Hand", Spec.Hand(i.Hand.Count > 0 ? string.Join(", ", i.Hand.Select(TrialCardText.Name)) : L.T("trials.window.none")), Spec.SmallSize, Muted,
                 new Rect(0, Spec.HandY, w, Spec.HandH));
 
-        static Image Tile(Transform root, float w, int row, string name, string about, Action click)
+        /// <summary>Ô một việc: hình bên trái (<paramref name="picture"/>: gốc và ô của hình), tên, lời.</summary>
+        static Image Tile(Transform root, float w, int row, string name, string about, Action<RectTransform, Rect> picture) =>
+            Tile(root, w, row, Spec.TilesY + row * Spec.TileStep, Spec.TileH, Spec.TilePic, name, about, picture);
+
+        static Image Tile(Transform root, float w, int row, float y, float h, float size, string name, string about, Action<RectTransform, Rect> picture)
         {
-            Image tile = Card(root, "Tile " + row, HudCommonSpec.RowCard, 0, Spec.TilesY + row * Spec.TileStep, w, Spec.TileH);
-            Line(tile.transform, "Name", name, Spec.NameSize, Ink, new Rect(10, 4, w - 20, Spec.TileName));
-            UiKit.Txt(tile.transform, "About", about, TextStyle.Body(Spec.SmallSize, TextInk, TextAnchor.UpperLeft).Wrapped(), 10, 4 + Spec.TileName, w - 20, Spec.TileH - Spec.TileName - 6);
-            if (click != null) UiKit.Click(tile, click);
+            Image tile = Card(root, "Tile " + row, HudCommonSpec.RowCard, 0, y, w, h);
+            picture(tile.rectTransform, new Rect(Spec.TilePicPad, (h - size) / 2, size, size));
+            float x = Spec.TilePicPad + size + 8, tw = w - x - 8;
+            Line(tile.transform, "Name", name, Spec.NameSize, Ink, new Rect(x, 5, tw, Spec.TileName));
+            UiKit.Txt(tile.transform, "About", about, TextStyle.Body(Spec.SmallSize, TextInk, TextAnchor.UpperLeft).Wrapped(), x, 5 + Spec.TileName, tw, h - Spec.TileName - 7);
             return tile;
         }
+
+        static void Camp(Transform root, float w, int row, int art, string name, string about, Action click) =>
+            UiKit.Click(Tile(root, w, row, Spec.TilesY + row * Spec.CampStep, Spec.CampH, Spec.CampPic, name, about, (tile, r) => UiKit.Img(tile, "Picture", Spec.CardArt.Icon(art), r)), click);
+
+        static Action<RectTransform, Rect> Boss(TrialGate gate) => (tile, r) =>
+        {
+            if (gate != null) MobImage(tile, gate.Sprite, gate.Element, r.x, r.y, r.width, r.height, true);
+        };
+
+        static void Chest(RectTransform tile, Rect r) => UiKit.Img(tile, "Picture", Spec.ChestPic, r);
 
         /// <summary>Quà từng ải: ải đã qua thì món đã được, ải chưa qua thì các món có thể ra kèm tỉ lệ.</summary>
         void Gifts(Transform root, float w, TrialInfo i)
@@ -356,7 +433,7 @@ namespace Games.UI.Screens
 
         /// <summary>Hàng quà của một ải; trả bề cao, 0 khi cấp này chưa có quà ở đó.</summary>
         /// <param name="named">ghi số tầng ở đầu hàng.</param>
-        float GiftRow(Transform list, float w, TrialInfo i, int gate, float y, bool named)
+        float GiftRow(Transform list, float w, TrialInfo i, int gate, float y, bool named, int most = int.MaxValue)
         {
             int g = i.Gifts.ToList().FindIndex(x => x.Gate == gate);
             if (g < 0) return 0;
@@ -365,7 +442,7 @@ namespace Games.UI.Screens
             int perRow = Mathf.Max(1, Mathf.FloorToInt((w - x0 - Spec.GiftBarW) / Spec.GiftStep));
             LuckyCard? won = i.GotAt(gate);
             bool passed = i.State != TrialState.None && i.Cleared >= gate, lost = i.GiftLost(gate);
-            int rows = passed ? 1 : Mathf.Max(1, (gift.Picks.Count + perRow - 1) / perRow);
+            int rows = passed ? 1 : Mathf.Clamp((gift.Picks.Count + perRow - 1) / perRow, 1, most);
             float h = 2 * Spec.GiftPad + (passed ? Spec.GiftCell : rows * line - (Spec.GiftStep - Spec.GiftCell));
             RectTransform row = Card(list, "Gift " + g, won != null ? HudCommonSpec.RowCardSelected : passed ? HudCommonSpec.RowCardDim : HudCommonSpec.RowCard, 0, y, w, h).rectTransform;
             if (named) Line(row, "Gate", Spec.Gate(gate), Spec.NameSize, Ink, new Rect(10, 0, Spec.GiftX - 14, h));
@@ -383,7 +460,11 @@ namespace Games.UI.Screens
             }
             // Món hiếm đứng trước: quà ngon của tầng thấy ngay, không phải cuộn.
             TrialPick[] picks = gift.Picks.OrderBy(p => p.Share).ToArray();
-            for (int k = 0; k < picks.Length; k++)
+            // Không đủ hàng thì ô cuối ghi còn mấy món; bảng "?" của tầng có đủ.
+            int shown = picks.Length <= rows * perRow ? picks.Length : rows * perRow - 1;
+            if (shown < picks.Length)
+                Line(row, "More", "+" + (picks.Length - shown), Spec.NameSize, Muted, new Rect(x0 + shown % perRow * Spec.GiftStep, Spec.GiftPad + shown / perRow * line, Spec.GiftCell, Spec.GiftCell), TextAnchor.MiddleCenter);
+            for (int k = 0; k < shown; k++)
             {
                 TrialPick pick = picks[k];
                 float x = x0 + k % perRow * Spec.GiftStep, top = Spec.GiftPad + k / perRow * line;
@@ -413,15 +494,10 @@ namespace Games.UI.Screens
             int n = i.Cleared;
             Head(root, w, L.F("trials.window.onward_head", ("n", n)));
             if (i.GotAt(n) is LuckyCard won)
-            {
-                Image tile = Tile(root, w, 0, L.F("trials.window.gift_got", ("n", n)), "", null);
-                float x = w - Spec.GiftStep - 8;
-                UiKit.Txt(tile.transform, "Item", Spec.Item(won.Name, won.Quantity), TextStyle.Body(Spec.BodySize, TextInk, TextAnchor.UpperLeft), 10, 4 + Spec.TileName, x - 14, Spec.TileH - Spec.TileName - 6);
-                GiftItem(tile.rectTransform, "Won", won, x, (Spec.TileH - Spec.GiftCell) / 2, Spec.GiftCell);
-            }
-            else Tile(root, w, 0, L.F("trials.window.gift_got", ("n", n)), L.T("trials.window.gift_none"), null);
-            Tile(root, w, 1, L.T("trials.window.claim"), n > 1 ? L.F("trials.window.stop_about", ("n", n)) : L.T("trials.window.stop_about_one"), null);
-            Tile(root, w, 2, L.T("trials.window.onward"), n > 1 ? L.F("trials.window.onward_about", ("next", n + 1), ("n", n)) : L.T("trials.window.onward_safe"), null);
+                Tile(root, w, 0, L.F("trials.window.gift_got", ("n", n)), Spec.Item(won.Name, won.Quantity), (tile, r) => GiftItem(tile, "Won", won, r.x, r.y, r.width));
+            else Tile(root, w, 0, L.F("trials.window.gift_got", ("n", n)), L.T("trials.window.gift_none"), Chest);
+            Tile(root, w, 1, L.T("trials.window.claim"), n > 1 ? L.F("trials.window.stop_about", ("n", n)) : L.T("trials.window.stop_about_one"), Chest);
+            Tile(root, w, 2, i.Next != null ? L.F("trials.window.onward_to", ("name", i.Next.Name)) : L.T("trials.window.onward"), n > 1 ? L.F("trials.window.onward_about", ("next", n + 1), ("n", n)) : L.T("trials.window.onward_safe"), Boss(i.Next));
             Btn(root, L.T("trials.window.onward"), true, 0, Spec.ButtonY, Spec.ButtonW, Spec.ButtonH, () =>
             {
                 _asking = false;
@@ -440,9 +516,9 @@ namespace Games.UI.Screens
             int price = i.Next?.Kim ?? 0;
             string kim = Dots(price);
             Head(root, w, L.F("trials.window.pay_head", ("n", i.Continues)));
-            Tile(root, w, 0, L.T("trials.window.pay_title"), L.F("trials.window.pay_about", ("kim", kim)), null);
+            Tile(root, w, 0, L.T("trials.window.pay_title"), L.F("trials.window.pay_about", ("kim", kim)), Boss(i.Next));
             string end = LoseText(n);
-            Tile(root, w, 1, L.T("trials.window.end_title"), end, null);
+            Tile(root, w, 1, L.T("trials.window.end_title"), end, Chest);
             Line(root, "Money", L.F("trials.window.money", ("kim", Dots(Hud.State.Money.Kim))), Spec.BodySize, Ink, new Rect(0, Spec.TilesY + 2 * Spec.TileStep, w, Spec.HeadH));
             Line(root, "Later", L.T("trials.window.later"), Spec.SmallSize, Muted, new Rect(0, Spec.TilesY + 2 * Spec.TileStep + Spec.HeadH, w, Spec.HandH));
             Btn(root, L.F("trials.window.pay", ("kim", kim)), true, 0, Spec.ButtonY, Spec.PayW, Spec.ButtonH,

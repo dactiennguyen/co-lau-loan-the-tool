@@ -635,9 +635,9 @@ pub mod s2c {
     /// này đang giữ, `u32 giây còn tới 0:00`. Loại viên: 0 kiếm, 1 tim, 2 âm dương,
     /// 3 đào, 4 giọt, 5 sao, 6 vàng; viên Đỡ 255: mọi viên trong vùng ngắm, 252: mọi viên trong nửa bàn của vùng; viên Phản 254: mọi viên ở nửa kia, 253: ô có gạch. Trả Trials, và sau BattleEnd của trận ải.
     pub const TRIAL_INFO: u16 = 370;
-    /// Tuyệt chiêu trong trận ải [project đặt 30/12]: `u8 tầng, u8 cờ (1 đang tụ, 2 mất lượt kế, 4 sứ quân đang choáng), u8 chuyện vừa xảy ra` (0 không,
-    /// 1 Đỡ đủ, 2 Đỡ một phần, 3 Phản, 4 trúng trọn, 5 trúng tên, 6 sứ quân nổi giận, 7 để sót vuốt hổ nên bị cướp sức đánh, 8 phá trúng vuốt hổ, 9 khiên vỡ và Phản Kích đánh trả), `str chiêu, u8 % chiêu (đang tụ thì kể cả phần mạnh thêm), u8 phần riêng, u8 số của nó, u8 còn mấy lượt thì đổi viên (0: không đổi), u8 lượt còn, u8 lượt tụ, u8 lượt nghỉ còn, u8 % gây thêm lúc
-    /// choáng, u8 % sức đánh đang bị cướp, u32 u32 ô bàn của vùng pháo ngắm, vùng ngập, nửa bàn để Đỡ, gạch thành hay vuốt hổ (bit thấp là ô đầu, 32 ô trên trước), u8 viên Đỡ, u8 đã ăn, u8 cần, u8 viên Phản, u16 đã ăn, u16 cần` (phần trăm viên), `u16 một viên Phản tính bấy nhiêu phần trăm viên, u8 % nội lực kỹ năng được bớt, u32 khiên
+    /// Tuyệt chiêu trong trận ải [project đặt 30/12]: `u8 tầng, u8 cờ (1 đang tụ, 2 mất lượt kế, 4 sứ quân đang choáng, 8 sứ quân đã nổi giận), u8 chuyện vừa xảy ra` (0 không,
+    /// 1 Đỡ đủ, 2 Đỡ một phần, 3 Phản, 4 trúng trọn, 5 trúng tên, 6 sứ quân nổi giận, 7 để sót vuốt hổ nên bị cướp sức đánh, 8 phá trúng vuốt hổ, 9 khiên vỡ và Phản Kích đánh trả, 10 sứ quân vừa hồi máu, 11 vừa bị hút nội lực), `str chiêu, u8 % chiêu (đang tụ thì kể cả phần mạnh thêm), u8 phần riêng, u8 số của nó, u8 còn mấy lượt thì đổi viên (0: không đổi), u8 lượt còn, u8 lượt tụ, u8 lượt nghỉ còn, u8 % gây thêm lúc
+    /// choáng, u8 % sức đánh đang bị cướp, u32 u32 ô bàn của vùng pháo ngắm, vùng ngập, nửa bàn để Đỡ, gạch thành hay vuốt hổ (bit thấp là ô đầu, 32 ô trên trước), u8 viên Đỡ, u8 đã ăn, u8 cần, u8 viên Phản, u8 đã ăn, u8 cần, u8 % nội lực kỹ năng được bớt, u32 khiên
     /// của người chơi, u8 n, n × (u8 thẻ, u8 bậc)`. Gửi ngay TRƯỚC gói
     /// BattleStart, BattleTurn, BattleCast, BattleSkip nó đi kèm: là trạng thái sau gói đó. Chỉ có ở trận ải.
     pub const TRIAL_CHARGE: u16 = 371;

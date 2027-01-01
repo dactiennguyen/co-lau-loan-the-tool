@@ -55,13 +55,13 @@ namespace Games.Core.Trials
     public enum TrialTrick
     {
         None = 0,
-        /// <summary>Trúng đòn thì sứ quân hồi % máu.</summary>
+        /// <summary>Lượt nào không ăn viên Phản thì sứ quân hồi % máu.</summary>
         Heal = 1,
         /// <summary>Lúc tụ chiêu chịu ít hơn % sát thương.</summary>
         Ward = 2,
         /// <summary>Mỗi lượt tụ, đánh thường mạnh thêm %.</summary>
         Rally = 3,
-        /// <summary>Trúng đòn thì mất % nội lực.</summary>
+        /// <summary>Mỗi lượt tụ hút % nội lực: Phản thì lấy lại hết, đòn ra thì mất.</summary>
         Sap = 4,
         /// <summary>Lần tụ sau ngắn hơn một lượt, ngắn nhất còn bấy nhiêu lượt.</summary>
         Hurry = 5,
@@ -186,8 +186,6 @@ namespace Games.Core.Trials
     {
         public const int FireAttack = 1, Chain = 2, Nourish = 3, LastStand = 4, Vigor = 5, Breaker = 6, Blaze = 7, FireBoard = 8, BloodShield = 9, Riposte = 10, Thrift = 11, Seize = 12;
         public const int LevelMax = 3;
-        /// <summary>Phá Trận làm mỗi bức thành thiếu sẵn nhiều nhất bấy nhiêu viên gạch.</summary>
-        public const int BricksOff = 2;
     }
 
     /// <summary>Gói TrialInfo đã đọc: lượt leo và luật đang dùng.</summary>
@@ -304,14 +302,15 @@ namespace Games.Core.Trials
         Reclaimed = 8,
         /// <summary>Khiên của người chơi vỡ, thẻ Phản Kích đánh trả.</summary>
         Riposte = 9,
+        /// <summary>Lượt vừa rồi không ăn viên Phản: sứ quân vừa hồi máu.</summary>
+        Mended = 10,
+        /// <summary>Vừa bị hút nội lực.</summary>
+        Drained = 11,
     }
 
     /// <summary>Gói TrialCharge đã đọc: tuyệt chiêu của sứ quân sau gói trận đi ngay sau nó.</summary>
     public sealed class TrialCharge
     {
-        /// <summary>Một viên trong <see cref="CounterHave"/>, <see cref="CounterNeed"/> (thẻ Phá Trận cho <see cref="PieceWorth"/>).</summary>
-        public const int Piece = 100;
-
         /// <summary>Ải đang đánh, từ 1.</summary>
         public int Floor;
         /// <summary>Đang tụ chiêu.</summary>
@@ -320,6 +319,8 @@ namespace Games.Core.Trials
         public bool Stunned;
         /// <summary>Sứ quân đang choáng: người chơi gây thêm <see cref="OpenPercent"/>%.</summary>
         public bool Double;
+        /// <summary>Sứ quân đã nổi giận: tụ chiêu nhanh hơn một lượt tới hết trận.</summary>
+        public bool Raging;
         public int OpenPercent;
         public TrialEvent Event;
         public string Blow = "";
@@ -343,8 +344,6 @@ namespace Games.Core.Trials
         public int Rest;
         public int GuardKind, GuardHave, GuardNeed;
         public int CounterKind, CounterHave, CounterNeed;
-        /// <summary>Một viên đúng loại thêm cho thanh Phản bấy nhiêu phần trăm viên.</summary>
-        public int PieceWorth = Piece;
         /// <summary>% nội lực kỹ năng được bớt (thẻ Tiết Khí).</summary>
         public int Thrift;
         /// <summary>Khiên của người chơi: đỡ thay máu.</summary>
@@ -369,7 +368,7 @@ namespace Games.Core.Trials
     public static class TrialMessages
     {
         const int DoStatus = 1, DoStart = 2, DoEnter = 3, DoPick = 4, DoCamp = 5, DoGiveUp = 6, DoContinue = 7, DoClaim = 8;
-        const int Nothing = 255, FlagCharging = 1, FlagStunned = 2, FlagDouble = 4, FlagRisky = 1, FlagBrokenOff = 2;
+        const int Nothing = 255, FlagCharging = 1, FlagStunned = 2, FlagDouble = 4, FlagRaging = 8, FlagRisky = 1, FlagBrokenOff = 2;
 
         static byte[] Ask(int what, int a = 0, int b = 0) => new PacketWriter().U8(what).U8(a).U8(b).ToArray();
 
@@ -462,8 +461,8 @@ namespace Games.Core.Trials
         }
 
         /// <summary>
-        /// TrialCharge (S2C 371): <c>u8 ải, u8 cờ (1 đang tụ, 2 sứ quân mất lượt kế, 4 đang gấp đôi), u8 chuyện vừa xảy ra, str tên chiêu, u8 %, u8 phần riêng, u8 số của nó, u8 còn mấy lượt thì đổi viên, u8 lượt còn,
-        /// u8 tổng lượt, u8 lượt nghỉ, u8 % gây thêm lúc choáng, u8 % sức đánh bị cướp, u32 u32 ô của vùng ngắm hay vùng ngập, u8 loại viên Đỡ, u8 đã ăn, u8 cần, u8 loại viên Phản, u16 đã ăn, u16 cần (phần trăm viên), u16 một viên Phản tính bấy nhiêu, u8 % nội lực được bớt, u32 khiên, u8 n × thẻ</c>.
+        /// TrialCharge (S2C 371): <c>u8 ải, u8 cờ (1 đang tụ, 2 sứ quân mất lượt kế, 4 đang gấp đôi, 8 đã nổi giận), u8 chuyện vừa xảy ra, str tên chiêu, u8 %, u8 phần riêng, u8 số của nó, u8 còn mấy lượt thì đổi viên, u8 lượt còn,
+        /// u8 tổng lượt, u8 lượt nghỉ, u8 % gây thêm lúc choáng, u8 % sức đánh bị cướp, u32 u32 ô của vùng ngắm hay vùng ngập, u8 loại viên Đỡ, u8 đã ăn, u8 cần, u8 loại viên Phản, u8 đã ăn, u8 cần, u8 % nội lực được bớt, u32 khiên, u8 n × thẻ</c>.
         /// Tới ngay trước BattleStart, BattleTurn, BattleCast, BattleSkip mà nó mô tả.
         /// </summary>
         public static TrialCharge Charge(byte[] payload)
@@ -476,6 +475,7 @@ namespace Games.Core.Trials
                 Charging = (flags & FlagCharging) != 0,
                 Stunned = (flags & FlagStunned) != 0,
                 Double = (flags & FlagDouble) != 0,
+                Raging = (flags & FlagRaging) != 0,
                 Event = (TrialEvent)r.U8(),
                 Blow = r.Str(),
                 Percent = r.U8(),
@@ -492,9 +492,8 @@ namespace Games.Core.Trials
                 GuardHave = r.U8(),
                 GuardNeed = r.U8(),
                 CounterKind = r.U8(),
-                CounterHave = r.U16(),
-                CounterNeed = r.U16(),
-                PieceWorth = r.U16(),
+                CounterHave = r.U8(),
+                CounterNeed = r.U8(),
                 Thrift = r.U8(),
                 Shield = (int)r.U32(),
                 Hand = List(r, Card),
