@@ -514,7 +514,7 @@ namespace Games.UI.Screens
         {
             // docs/app/quest-pathfind.md#mũi-tên-nhiệm-vụ: mũi tên chỉ vẽ khi HUD chơi (sqlf.p) hiện.
             if (_view != null) _view.QuestArrowHud = _hud == null || _hud.PlayVisible;
-            if (_view == null || _free) return;
+            if (_view == null || _free || Rejoining) return;
             if (AutoFrame()) return;
             // docs/app/quest-pathfind.md#huỷ-khi-người-chơi-chạm
             if (PathDriver.Frame()) return;
@@ -540,9 +540,15 @@ namespace Games.UI.Screens
             return false;
         }
 
+        /// <summary>
+        /// Online mà chưa có bản đồ của server: đang tự nối lại, màn cũ đứng yên dưới hộp chờ. Gửi gói trong game lúc này (chỗ đứng, qua
+        /// cổng, nhặt đồ) là tới trước gói đăng nhập, server đóng kết nối và người chơi về màn Đăng nhập (games/README.md#kết-nối-lại).
+        /// </summary>
+        bool Rejoining => _remote != null && _remote.MapPayload == null;
+
         void StepHero()
         {
-            if (_view == null || _free || _swap.State.Blanking) return;
+            if (_view == null || _free || _swap.State.Blanking || Rejoining) return;
             // Tìm đường hay tự động có thể qua cổng ngay trong tick này: Offline EnterGate → TravelTo → SwapTo đặt _view = null (hay
             // đã thay màn khác), thì thôi bước tiếp trên màn cũ.
             MapView view = _view;

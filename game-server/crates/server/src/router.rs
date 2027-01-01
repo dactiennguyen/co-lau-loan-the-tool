@@ -1,7 +1,7 @@
 //! Vòng chính của một kết nối: kiểm thứ tự gói rồi chuyển tới `handlers` (README.md, mục "Giao thức").
 
 use crate::handlers;
-use crate::limits::Bucket;
+use crate::limits::{Gate, Packets};
 use crate::net::Incoming;
 use game_core::action::ProtocolError;
 
@@ -18,7 +18,7 @@ where
     W: AsyncWrite + Unpin,
 {
     let mut idle_at = Instant::now() + IDLE;
-    let mut bucket = Bucket::new(&shared.limits.limits, Instant::now());
+    let mut packets = Packets::new(&shared.limits.limits, Instant::now());
     loop {
         // Từ đây tới gói kế của client là việc server tự làm (đồng hồ, gói của người khác): lời từ chối không kèm Refused.
         conn.request = None;
@@ -108,8 +108,10 @@ where
             Some(Ok(f)) => f,
         };
         idle_at = Instant::now() + IDLE;
-        if !bucket.take(Instant::now()) {
-            return fail_with(w, &ProtocolError::TooFast).await;
+        match packets.check(frame.opcode, Instant::now()) {
+            Gate::Take => {}
+            Gate::Skip => continue,
+            Gate::Close => return fail_with(w, &ProtocolError::TooFast).await,
         }
         if !conn.hello && frame.opcode != c2s::HELLO {
             return fail_with(w, &ProtocolError::HelloFirst).await;
@@ -188,6 +190,15 @@ where
                 frame.opcode,
                 c2s::ENTER_GAME | c2s::CHARACTER_OPTIONS | c2s::CREATE_CHARACTER
             );
+        let early = needs_login && conn.user.is_none() || in_game && conn.pos.is_none();
+        // Client tự nối lại trên bản đồ báo ngay chỗ đứng, trước cả gói đăng nhập: đóng kết nối là đẩy người chơi về màn Đăng
+        // nhập giữa lúc nối lại. Move không cần trả lời và chỗ đứng lúc vào game do server quyết định, nên bỏ qua.
+        if early && frame.opcode == c2s::MOVE {
+            continue;
+        }
+        if early {
+            tracing::info!("[{peer}] gói {} tới trước khi vào game", frame.opcode);
+        }
         if needs_login && conn.user.is_none() {
             return fail_with(w, &ProtocolError::NotLoggedIn).await;
         }

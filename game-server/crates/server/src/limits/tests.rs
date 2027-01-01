@@ -127,3 +127,32 @@ fn env_overrides_the_defaults() {
     let e = Limits::from_vars(|k| (k == "GAME_PACKET_BURST").then(|| "nhiều".into()));
     assert!(e.unwrap_err().contains("GAME_PACKET_BURST"));
 }
+
+#[test]
+fn late_moves_are_skipped_without_spending_the_other_packets() {
+    let t = Instant::now();
+    let mut p = Packets::new(
+        &Limits {
+            packets_per_sec: 10,
+            packet_burst: 3,
+            ..Limits::none()
+        },
+        t,
+    );
+    let moves: Vec<Gate> = (0..3 + MOVE_BACKLOG + 1)
+        .map(|_| p.check(c2s::MOVE, t))
+        .collect();
+    assert_eq!(moves[..3], [Gate::Take; 3]);
+    assert!(moves[3..moves.len() - 1].iter().all(|&g| g == Gate::Skip));
+    assert_eq!(moves.last(), Some(&Gate::Close));
+    assert_eq!([(); 3].map(|()| p.check(c2s::PING, t)), [Gate::Take; 3]);
+    assert_eq!(p.check(c2s::PING, t), Gate::Close);
+    assert_eq!(
+        p.check(c2s::MOVE, t + Duration::from_millis(150)),
+        Gate::Take,
+        "hết dồn thì nhận lại"
+    );
+
+    let mut free = Packets::new(&Limits::none(), t);
+    assert!((0..5000).all(|_| free.check(c2s::MOVE, t) == Gate::Take));
+}

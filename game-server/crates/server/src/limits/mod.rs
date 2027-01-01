@@ -5,6 +5,8 @@ use std::net::IpAddr;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use game_protocol::c2s;
+
 /// Các mức giới hạn. 0 là không giới hạn mục đó.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Limits {
@@ -259,7 +261,12 @@ pub struct Bucket {
 
 impl Bucket {
     pub fn new(l: &Limits, now: Instant) -> Self {
-        let cap = l.packet_burst.max(1) as f64;
+        Self::holding(l, l.packet_burst, now)
+    }
+
+    /// Như [`Bucket::new`] nhưng thùng chứa `cap` gói.
+    fn holding(l: &Limits, cap: u32, now: Instant) -> Self {
+        let cap = cap.max(1) as f64;
         Self {
             rate: l.packets_per_sec as f64,
             cap,
@@ -280,6 +287,51 @@ impl Bucket {
         }
         self.tokens -= 1.0;
         true
+    }
+}
+
+/// Số gói Move thừa được bỏ qua trước khi coi là gửi phá: client gửi tối đa 10 Move mỗi giây và chỉ biết mạng chết im sau
+/// 90 tới 120 giây, nên mạng thông lại thì dồn về nhiều nhất chừng này.
+const MOVE_BACKLOG: u32 = 1200;
+
+/// Làm gì với một gói vừa tới, xét theo tần suất.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Gate {
+    Take,
+    /// Bỏ gói này, giữ kết nối.
+    Skip,
+    Close,
+}
+
+/// Tần suất gói của một kết nối. Move đếm riêng vì client gửi theo đồng hồ chứ không chờ trả lời: mạng đứng vài giây rồi
+/// thông thì mọi Move trong lúc đó tới cùng lúc, không phải lỗi của người chơi (`docs/rules/limits.md#tần-suất-gói`).
+pub struct Packets {
+    other: Bucket,
+    moves: Bucket,
+    late_moves: Bucket,
+}
+
+impl Packets {
+    pub fn new(l: &Limits, now: Instant) -> Self {
+        Self {
+            other: Bucket::new(l, now),
+            moves: Bucket::new(l, now),
+            late_moves: Bucket::holding(l, MOVE_BACKLOG, now),
+        }
+    }
+
+    pub fn check(&mut self, opcode: u16, now: Instant) -> Gate {
+        let (bucket, late) = match opcode {
+            c2s::MOVE => (&mut self.moves, Some(&mut self.late_moves)),
+            _ => (&mut self.other, None),
+        };
+        if bucket.take(now) {
+            Gate::Take
+        } else if late.is_some_and(|b| b.take(now)) {
+            Gate::Skip
+        } else {
+            Gate::Close
+        }
     }
 }
 

@@ -2,6 +2,7 @@ using Games.Controls;
 using Games.Core.AutoFarm;
 using Games.Core.Character;
 using Games.Core.Common;
+using Games.Core.Map;
 using Games.Core.Net;
 using Games.Core.Players;
 using Games.Core.Profile;
@@ -189,6 +190,55 @@ namespace Games.Tests
                 world.TickAuto();
                 Assert.AreEqual((AutoFarmPhase.Waiting, 3), (farm.Phase, farm.Zone), "gửi gói bắt đầu với khu đang đứng");
                 Assert.IsFalse(app.AutoReturning);
+            }
+            finally
+            {
+                Object.DestroyImmediate(host);
+            }
+        }
+
+        // games/README.md#kết-nối-lại: màn bản đồ còn hiện lúc nối lại; gói trong game tới trước gói đăng nhập thì server đóng kết nối.
+        [Test]
+        public void The_old_map_sends_nothing_until_the_server_sends_the_map_again()
+        {
+            TextAsset offline = Resources.Load<TextAsset>(WorldScreenSpec.OfflineMap);
+            Assume.That(offline, Is.Not.Null);
+            LogAssert.ignoreFailingMessages = true;
+            var host = new GameObject("Host", typeof(RectTransform));
+            try
+            {
+                GameApp app = host.AddComponent<GameApp>();
+                typeof(GameApp).GetProperty(nameof(GameApp.Services)).SetValue(app, new Services(null));
+                typeof(GameApp).GetProperty(nameof(GameApp.AutoFarm)).SetValue(app, new AutoFarmController(new NoTransport()));
+                app.Services.Character = new CharacterRecord { name = "NoiLai01", level = 10, element = 1 };
+                var world = new WorldScreen();
+                world.Create(app, host.transform);
+                world.Root.gameObject.SetActive(true);
+                const System.Reflection.BindingFlags Hidden = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+                var router = new PacketRouter();
+                var sent = new System.Collections.Generic.List<int>();
+                var remote = new RemoteWorld(router, (op, data) => { sent.Add(op); return true; });
+                typeof(WorldScreen).GetField("_remote", Hidden).SetValue(world, remote);
+                System.Reflection.MethodInfo step = typeof(WorldScreen).GetMethod("StepHero", Hidden);
+                void Ticks()
+                {
+                    for (int i = 0; i < 10; i++) step.Invoke(world, null);
+                }
+
+                router.Dispatch(new Frame(Opcodes.S2C.Map, offline.bytes));
+                world.Enter(offline.bytes);
+                Assert.IsNotNull(world.View?.Body);
+                Ticks();
+                CollectionAssert.Contains(sent, Opcodes.C2S.Move, "trên bản đồ: báo chỗ đứng");
+
+                sent.Clear();
+                remote.Reset(); // GameApp.Reconnect
+                Ticks();
+                CollectionAssert.IsEmpty(sent, "đang nối lại");
+
+                router.Dispatch(new Frame(Opcodes.S2C.Map, offline.bytes));
+                Ticks();
+                CollectionAssert.Contains(sent, Opcodes.C2S.Move, "vào lại rồi");
             }
             finally
             {

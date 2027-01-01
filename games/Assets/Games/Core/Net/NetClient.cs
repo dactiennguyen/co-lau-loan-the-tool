@@ -1,5 +1,6 @@
 using System;
 using System.Threading.Tasks;
+using Games.Core.Auth;
 using Games.Core.Text;
 
 namespace Games.Core.Net
@@ -20,6 +21,7 @@ namespace Games.Core.Net
         GameConnection? _conn;
         Task<bool>? _connecting;
         volatile bool _inWorld;
+        volatile bool _entered;
         volatile string? _closedReason;
         bool _closedReported;
         int _openedAt;
@@ -29,6 +31,8 @@ namespace Games.Core.Net
             Uri = uri ?? throw new ArgumentNullException(nameof(uri));
             _factory = factory ?? (() => new GameConnection());
             Requests = new NetRequests(Send, Router);
+            // Đăng ký đầu tiên: handler khác của EnterResult gửi gói trong game ngay thì đã được nhận.
+            Router.On(Opcodes.S2C.EnterResult, f => _entered = AuthMessages.EnterResult(f.Payload));
         }
 
         public ServerUri Uri { get; }
@@ -98,6 +102,7 @@ namespace Games.Core.Net
             ByServer = Kicked = false;
             LastCause = CloseCause.None;
             var conn = _factory();
+            _entered = false;
             Generation++;
             conn.InWorld = _inWorld;
             _conn = conn;
@@ -125,7 +130,20 @@ namespace Games.Core.Net
             }
         }
 
-        public bool Send(int opcode, byte[] payload) => _conn != null && _conn.Send(opcode, payload);
+        /// <summary>
+        /// Gửi một gói; false khi chưa nối, hay gói trong game mà kết nối này chưa vào game (<see cref="Opcodes.BeforeGame"/>). Lúc tự
+        /// nối lại, màn cũ vẫn hiện trên kết nối mới chưa đăng nhập: hết giờ lời mời khiêu chiến, Enter ở ô chat… mà gửi đi thì server
+        /// đóng kết nối và người chơi về màn Đăng nhập (games/README.md#kết-nối-lại). Chặn thì như lúc mất mạng.
+        /// </summary>
+        public bool Send(int opcode, byte[] payload)
+        {
+            GameConnection? conn = _conn;
+            if (conn == null || !_entered && !Opcodes.BeforeGame(opcode)) return false;
+            // Server cho rời game rồi mới làm các việc này.
+            if (opcode == Opcodes.C2S.EnterGame || opcode == Opcodes.C2S.Login || opcode == Opcodes.C2S.LoginToken || opcode == Opcodes.C2S.Register)
+                _entered = false;
+            return conn.Send(opcode, payload);
+        }
 
         public int Pump(int max = 256)
         {

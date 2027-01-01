@@ -514,6 +514,68 @@ namespace Games.Tests
             }
         }
 
+        // games/README.md#kết-nối-lại: server đóng kết nối khi gói trong game tới trước lúc vào game.
+        [Test]
+        public void A_new_connection_sends_no_game_packet_until_it_enters_the_game()
+        {
+            var got = new List<int>[] { new List<int>(), new List<int>(), new List<int>() };
+            int turn = 0;
+            using (var server = new FakeServer(async s =>
+            {
+                int i = turn++;
+                var d = new FrameDecoder();
+                var q = new Queue<Frame>();
+                await ReadFrame(s, d, q);
+                await Write(s, Opcodes.S2C.Welcome, Welcome("Thử"));
+                while (true)
+                {
+                    int op = (await ReadFrame(s, d, q)).Opcode;
+                    got[i].Add(op);
+                    // Kết nối thứ ba: tài khoản chưa có nhân vật.
+                    if (op == Opcodes.C2S.EnterGame) await Write(s, Opcodes.S2C.EnterResult, new[] { (byte)(i < 2 ? 1 : 0) });
+                    if (op == Opcodes.C2S.Chat || op == Opcodes.C2S.Captcha) return;
+                }
+            }, 3))
+            using (var net = new NetClient(server.Uri))
+            {
+                bool closed = false;
+                net.Closed += _ => closed = true;
+                var duel = new Games.Core.Arena.RemoteDuel(net);
+                void Connect()
+                {
+                    closed = false;
+                    Assert.IsTrue(NetKit.Run(net, () => net.EnsureConnectedAsync()));
+                }
+                byte[] Enter() => NetKit.Run(net, () => net.Requests.Request(Opcodes.C2S.EnterGame, new byte[0], Opcodes.S2C.EnterResult)).Payload;
+
+                Connect();
+                Enter();
+                Assert.IsTrue(net.Send(Opcodes.C2S.Chat, new byte[0]), "đã vào game");
+                NetKit.Until(net, () => closed, "đứt mạng");
+
+                Connect();
+                Assert.IsFalse(net.Send(Opcodes.C2S.Chat, new byte[0]), "Enter ở ô chat");
+                duel.Answer(7, false); // hết giờ lời mời khiêu chiến
+                Assert.Catch<IOException>(() => NetKit.Run(net, () => net.Requests.Request(Opcodes.C2S.MailList, new byte[0], Opcodes.S2C.MailList)));
+                Enter();
+                Assert.IsTrue(net.Send(Opcodes.C2S.Login, new byte[0]));
+                Assert.IsFalse(net.Send(Opcodes.C2S.Chat, new byte[0]), "đăng nhập lại: server đã cho rời game");
+                Enter();
+                duel.Answer(8, false);
+                Assert.IsTrue(net.Send(Opcodes.C2S.Chat, new byte[0]), "vào lại rồi");
+                NetKit.Until(net, () => closed, "đứt mạng lần hai");
+
+                Connect();
+                CollectionAssert.AreEqual(new byte[] { 0 }, Enter());
+                Assert.IsFalse(net.Send(Opcodes.C2S.Chat, new byte[0]), "chưa có nhân vật");
+                Assert.IsTrue(net.Send(Opcodes.C2S.Captcha, new byte[0]), "gói dùng được trước khi vào game");
+                NetKit.Until(net, () => closed, "xong");
+            }
+            CollectionAssert.AreEqual(new[] { Opcodes.C2S.EnterGame, Opcodes.C2S.Chat }, got[0]);
+            CollectionAssert.AreEqual(new[] { Opcodes.C2S.EnterGame, Opcodes.C2S.Login, Opcodes.C2S.EnterGame, Opcodes.C2S.DuelAnswer, Opcodes.C2S.Chat }, got[1]);
+            CollectionAssert.AreEqual(new[] { Opcodes.C2S.EnterGame, Opcodes.C2S.Captcha }, got[2]);
+        }
+
         /// <summary>Chưa xác minh Gmail: đăng nhập lỗi kèm EmailVerify; mở app Gmail làm rớt mạng thì gửi mã tự đăng nhập lại trước.</summary>
         [Test]
         public void VerifyingLogsInAgainAfterADrop()

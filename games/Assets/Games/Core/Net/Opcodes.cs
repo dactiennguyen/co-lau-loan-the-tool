@@ -26,6 +26,35 @@ namespace Games.Core.Net
         /// thì không gửi các gói đó (server coi là gói lạ, đóng kết nối).</summary>
         public const int LoginTokenProtocol = 1;
 
+        /// <summary>
+        /// Gói server nhận khi kết nối chưa vào game (mọi gói ngoài <c>in_game</c> trong game-server/crates/server/src/router.rs). Gói
+        /// khác tới lúc đó thì server đóng kết nối, nên <see cref="NetClient.Send"/> không gửi. Thêm gói dùng ở màn Đăng nhập hay Tạo
+        /// nhân vật thì thêm cả ở đây.
+        /// </summary>
+        public static bool BeforeGame(int opcode)
+        {
+            switch (opcode)
+            {
+                case C2S.Hello:
+                case C2S.Register:
+                case C2S.Login:
+                case C2S.Ping:
+                case C2S.EnterGame:
+                case C2S.CharacterOptions:
+                case C2S.CreateCharacter:
+                case C2S.EmailVerifySend:
+                case C2S.EmailVerifyCode:
+                case C2S.Captcha:
+                case C2S.LoginToken:
+                case C2S.RememberDevice:
+                case C2S.ForgetDevice:
+                case C2S.PackageReport:
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
         /// <summary>Client gửi lên server.</summary>
         public static class C2S
         {

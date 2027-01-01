@@ -156,3 +156,80 @@ async fn packets_sent_too_fast_close_the_connection() {
     );
     assert_eq!(error_text(&got[ops.len() - 1].payload), "Gửi gói quá nhanh");
 }
+
+/// Mức mặc định của server thật; loopback vẫn bị giới hạn tần suất gói.
+async fn start_default() -> std::net::SocketAddr {
+    start_limited(Limits::default()).await
+}
+
+#[tokio::test]
+async fn moves_bunched_by_a_stalled_network_keep_the_connection() {
+    let addr = start_default().await;
+    let (mut r, mut w) = new_player(addr, "mangdung_01", "MangDung").await;
+    // Một phút đi bộ tới cùng lúc, rồi vài gói khác ngay sau đó.
+    for i in 0..600u16 {
+        write_frame(&mut w, c2s::MOVE, &client::move_to(300 + i % 2, 400))
+            .await
+            .unwrap();
+    }
+    for i in 0..5u32 {
+        let got = exchange(&mut r, &mut w, c2s::PING, &i.to_be_bytes()).await;
+        assert!(!opcodes(&got).contains(&s2c::ERROR), "{:?}", opcodes(&got));
+    }
+}
+
+#[tokio::test]
+async fn a_flood_of_moves_still_closes_the_connection() {
+    let addr = start_default().await;
+    let (mut r, mut w) = new_player(addr, "guipha_01", "GuiPha").await;
+    let flood = tokio::spawn(async move {
+        for i in 0..5000u16 {
+            let sent = write_frame(&mut w, c2s::MOVE, &client::move_to(300 + i % 2, 400)).await;
+            if sent.is_err() {
+                break;
+            }
+        }
+        w
+    });
+    let mut last = None;
+    while let Ok(f) = read_frame(&mut r).await {
+        last = Some(f);
+    }
+    let last = last.unwrap();
+    assert_eq!(
+        (last.opcode, error_text(&last.payload).as_str()),
+        (s2c::ERROR, "Gửi gói quá nhanh")
+    );
+    drop(flood.await);
+}
+
+#[tokio::test]
+async fn a_move_sent_before_login_or_entering_is_ignored() {
+    let addr = start_default().await;
+    drop(new_player(addr, "noilai_01", "NoiLai").await);
+    let step = client::move_to(300, 400);
+
+    let (mut r, mut w) = hello(addr).await;
+    write_frame(&mut w, c2s::MOVE, &step).await.unwrap();
+    let f = call(
+        &mut r,
+        &mut w,
+        c2s::LOGIN,
+        &client::login("noilai_01", "secret1"),
+    )
+    .await;
+    assert_eq!(f.opcode, s2c::LOGIN_RESULT);
+    assert!(matches!(client::result(&f.payload), Some(Ok(_))));
+    write_frame(&mut w, c2s::MOVE, &step).await.unwrap();
+    enter(&mut r, &mut w).await;
+    let got = exchange(&mut r, &mut w, c2s::PING, &[0; 4]).await;
+    assert!(!opcodes(&got).contains(&s2c::ERROR));
+
+    // Gói khác tới sai lúc thì vẫn đóng như cũ.
+    let (mut r, mut w) = hello(addr).await;
+    let f = call(&mut r, &mut w, c2s::TALK_NPC, &client::talk(1)).await;
+    assert_eq!(
+        (f.opcode, error_text(&f.payload).as_str()),
+        (s2c::ERROR, "Chưa đăng nhập")
+    );
+}

@@ -107,6 +107,10 @@ Không nối lại sau "vào game ở nơi khác" là cố ý: nối lại sẽ 
 
 1. Dừng tự động không gửi gói (`AutoFarmController.Suspend`, giữ cài đặt trong trận, giờ, số trận), đóng hộp kết quả trận, xoá
    dữ liệu server của phiên (`RemoteWorld`, túi, người chơi…, `RemoteBattleSession.Clear`: trận đang đánh mất cùng kết nối cũ).
+   Kết nối mới chưa vào game (chưa có EnterResult thành công) thì `NetClient.Send` chỉ gửi các gói của `Opcodes.BeforeGame`, gói
+   trong game trả false như lúc mất mạng: hết giờ lời mời khiêu chiến, Enter ở ô chat… mà gửi đi thì server đóng kết nối kèm câu
+   "Chưa đăng nhập" hay "Chưa vào game" và người chơi về màn Đăng nhập. Nhân vật trên màn bản đồ cũ cũng không bước tới khi server gửi bản đồ
+   (`WorldScreen.Rejoining`).
    Màn đang hiện (bản đồ hay trận) đứng yên dưới hộp chờ riêng (`UiWait.Own`, modal) "Mất kết nối, đang kết nối lại..." có vòng quay và
    nút "Hủy" ngay từ lần thử đầu (về màn Đăng nhập như đăng xuất; chủ game 29/12, trước là từ lần thứ hai) cho ai không muốn chờ. Tự động đang chạy thì trong lúc nối lại vẫn giữ màn hình sáng,
    cửa sổ nổi Android và chặn ngủ trên máy tính (`GameApp.AutoReturning`): để máy tắt màn là game dừng, không nối lại được.

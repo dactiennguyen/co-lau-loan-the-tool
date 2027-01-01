@@ -11,7 +11,7 @@ Thay mục "Giới hạn kết nối, đăng ký, tần suất gói" của READM
 | `GAME_CONNS_PER_IP` | 8 kết nối cùng lúc mỗi IP (vài máy sau cùng một NAT) | kết nối mới nhận Error "Quá nhiều kết nối từ địa chỉ này" và bị đóng ngay; đóng một kết nối thì có chỗ lại |
 | `GAME_REGISTERS_PER_IP` | 3 lần đăng ký thành công mỗi IP | RegisterResult lỗi "Địa chỉ này đã đăng ký quá nhiều tài khoản, hãy thử lại sau", **không đóng** kết nối, không băm mật khẩu |
 | `GAME_REGISTER_WINDOW_SECS` | 3600 giây (khoảng trượt) | |
-| `GAME_PACKETS_PER_SEC` | 30 gói mỗi giây mỗi kết nối | Error "Gửi gói quá nhanh" rồi đóng |
+| `GAME_PACKETS_PER_SEC` | 30 gói mỗi giây mỗi kết nối | Error "Gửi gói quá nhanh" rồi đóng; Move thì [bỏ gói thừa](#tần-suất-gói) |
 | `GAME_PACKET_BURST` | 60 gói gửi dồn một lúc; đặt 0 khi `GAME_PACKETS_PER_SEC` > 0 thì bằng `GAME_PACKETS_PER_SEC` | |
 | `GAME_LIMIT_LOOPBACK` | 0: kết nối từ 127.0.0.0/8, ::1 không tính vào hai giới hạn theo IP | 1 thì tính cả loopback |
 
@@ -19,7 +19,9 @@ Server in các mức đang dùng lúc khởi động (`Giới hạn: …`). `Sha
 
 ## Tần suất gói
 
-Thùng token mỗi kết nối: thùng đầy `GAME_PACKET_BURST` gói, mỗi gói (kể cả Hello, Ping) tốn một, hồi `GAME_PACKETS_PER_SEC` mỗi giây. Client đi bộ gửi Move vài lần mỗi giây và Ping mỗi ~20 giây nên xa mức này. Chỗ nào client tự gửi liên tiếp (Ghép nhiều, Ghép nhanh nhẫn) phải tự nghỉ giữa hai gói, không dựa vào độ trễ mạng.
+Thùng token mỗi kết nối: thùng đầy `GAME_PACKET_BURST` gói, mỗi gói trừ Move (kể cả Hello, Ping) tốn một, hồi `GAME_PACKETS_PER_SEC` mỗi giây. Client đi bộ gửi Move vài lần mỗi giây và Ping mỗi ~20 giây nên xa mức này. Chỗ nào client tự gửi liên tiếp (Ghép nhiều, Ghép nhanh nhẫn) phải tự nghỉ giữa hai gói, không dựa vào độ trễ mạng.
+
+Move có thùng riêng cùng hai mức đó (`Packets`), vì client gửi Move theo đồng hồ (tối đa 10 gói mỗi giây), không chờ trả lời: mạng đứng vài giây rồi thông thì mọi Move trong lúc đó tới cùng lúc. Move vượt thùng chỉ bị **bỏ qua**, kết nối vẫn giữ và các gói khác không bị tính lây; bỏ quá 1200 gói (`MOVE_BACKLOG`, 120 giây đi bộ, client biết mạng chết sau 90 tới 120 giây; hồi cũng theo `GAME_PACKETS_PER_SEC`) thì mới đóng như gửi phá. Người chơi vừa đứng mạng lâu như vậy thì đằng nào cũng bị đưa về chỗ server giữ ([Tốc độ](movement.md#tốc-độ)).
 
 ## Theo IP
 

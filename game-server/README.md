@@ -667,14 +667,14 @@ Cũng như game, không có gói để client hỏi túi đồ hay nhiệm vụ:
 ### Server đóng kết nối khi
 
 - gói đầu không phải Hello, hoặc sai phiên bản;
-- gửi gói 5–22, 40–42, 50, 60–61, 70, 80–99, 100, 110–115, 120–123, 130–131, 140–141, 150, 160–161, 170–173, 180–181, 200–201, 210, 220–224, 230–232, 240–244, 250 khi chưa đăng nhập, hoặc gói 8–22, 40–42, 50, 60–61, 70, 80–99, 100, 110–115, 120–123, 130–131, 140–141, 150, 160–161, 170–173, 180–181, 200–201, 210, 220–224, 230–232, 240–244, 250 khi chưa vào game;
+- gửi gói 5–22, 40–42, 50, 60–61, 70, 80–99, 100, 110–115, 120–123, 130–131, 140–141, 150, 160–161, 170–173, 180–181, 200–201, 210, 220–224, 230–232, 240–244, 250 khi chưa đăng nhập, hoặc gói 8–22, 40–42, 50, 60–61, 70, 80–99, 100, 110–115, 120–123, 130–131, 140–141, 150, 160–161, 170–173, 180–181, 200–201, 210, 220–224, 230–232, 240–244, 250 khi chưa vào game; riêng Move thì bỏ qua, không đóng ([Di chuyển](docs/rules/movement.md#move-tới-sai-lúc));
 - độ dài N ngoài khoảng cho phép, opcode lạ, gói sai bố cục, kênh chat lạ;
 - 120 giây không nhận gói nào (client Unity gửi Ping mỗi 2 giây ngoài bản đồ, mỗi 30 giây trên bản đồ, như game gốc; tắt màn hình lâu hơn thì client tự nối lại khi mở lại);
 - sai mật khẩu (hay gửi mã ghi nhớ máy không dùng được) 5 lần trong một kết nối (tính cả lần Login bị từ chối vì IP hay tài khoản đang bị [chặn dò mật khẩu](docs/rules/register-guard.md#chặn-dò-mật-khẩu));
 - nhân vật vào game ở kết nối khác (gói Kicked trước);
 - server đang dừng để bảo trì: mọi kết nối bị đóng không kèm gói nào, client tự nối lại ([Dừng server](#dừng-server));
 - client không đọc kịp: 256 gói của người khác đang chờ ghi (Kicked), hoặc ghi một gói quá 10 giây;
-- gửi gói quá nhanh ("Gửi gói quá nhanh", [Giới hạn](docs/rules/limits.md));
+- gửi gói quá nhanh ("Gửi gói quá nhanh"; Move dồn về sau lúc mạng đứng thì chỉ bỏ gói thừa, [Giới hạn](docs/rules/limits.md#tần-suất-gói));
 - IP đã có đủ số kết nối cùng lúc: kết nối mới nhận Error "Quá nhiều kết nối từ địa chỉ này" rồi bị đóng ngay.
 
 ## Luật

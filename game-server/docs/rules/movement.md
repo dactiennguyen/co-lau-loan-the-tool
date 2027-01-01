@@ -107,6 +107,11 @@ dốc lên bên phải, `0x42` dốc xuống bên phải, `0x08` đầu đi qua 
 - Gói đến dồn sau lúc mạng chậm (cách nhau gần 0 ms) vẫn được, vì thời gian chờ đã đổ vào thùng; đứng yên lâu rồi nhảy
   xa vẫn bị chặn vì thùng có đáy. Client phải gửi vị trí ít nhất mỗi giây khi đang đi.
 
+### Move tới sai lúc
+
+Move tới khi chưa đăng nhập hay chưa vào game thì bị bỏ qua, không trả lời, không đóng kết nối (gói khác trong game thì đóng):
+client tự nối lại trên bản đồ báo ngay chỗ đứng, trước cả gói đăng nhập. Chỗ đứng lúc vào game vẫn do server quyết định.
+
 ### Mạng lag hay tăng tốc
 
 Bước bị chặn vì quá tốc có hai nguyên nhân: mạng đứng quá 1 giây rồi gói dồn về, hay client chạy nhanh hơn giờ thật. Server
