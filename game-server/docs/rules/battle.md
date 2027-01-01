@@ -373,6 +373,8 @@ Cả 27 kỹ năng đều dùng được trong trận, người chơi lẫn quá
   30/12 [chủ game đặt]: 5% ở cấp 1, mỗi cấp +1%, cấp 11 nhảy 2%, 25% ở cấp 20 (game gốc cộng thẳng 10 → 167, yếu dần khi
   P.Thủ lên cao). Auto của app chấm 1% bằng 167/25 điểm (`AutoAiSpec.PercentBuffPoints`). App 1.0.11 trở về trước vẫn
   hiện mô tả cũ "Tăng 10 … 167 lực phòng thủ" trong bảng kỹ năng có sẵn (`Resources/SkillTree.txt`) tới bản app sau.
+  Quái dùng kỹ năng (cấp `[battle] mob_skill_level`) mà `buff` có `mob_amount` thì cộng thẳng số đó, không theo %
+  (`SkillUse::of_mob`): Kim Cang Hộ Thể của quái vẫn +10 ở cấp 1 như game gốc, quái P.Thủ cao không trâu thêm theo.
 - **Giảm P.Thủ** (`weaken`, Chấn Lôi Ma Công 2004): sau phần sát thương, `chance`% làm đối phương giảm `amount` P.Thủ
   (không dưới 0) trong `turns` nước.
 - **Đếm nước:** hiệu ứng có tác dụng ở `turns` nước ngay sau nước dùng kỹ năng, đếm **mọi nước của cả hai bên**, cả

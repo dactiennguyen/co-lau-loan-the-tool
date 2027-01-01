@@ -293,6 +293,19 @@ pub fn back(cat: &Catalog, npc: &NpcDef, open: &Open) -> Option<Picked> {
     })
 }
 
+/// Nút cha đầu tiên trên đường `path` đang bị tắt (`path` đúng, như sau [`at`]).
+fn off_parent<'a>(cat: &Catalog, npc: &'a NpcDef, path: &[u8]) -> Option<&'a MenuRow> {
+    let mut rows = npc.menu.as_slice();
+    for &i in path {
+        let r = rows.get(i as usize)?;
+        if is_off(cat, npc.id, &r.label) {
+            return Some(r);
+        }
+        rows = &r.menu;
+    }
+    None
+}
+
 /// Bấm nút `row` của menu đang mở `open` (cùng NPC). `None`: không có nút đó (gói cũ, admin vừa sửa menu): không làm gì.
 /// Nút vừa bị tắt lúc menu đang mở thì báo "chưa mở".
 pub fn pick(cat: &Catalog, npc: &NpcDef, open: &Open, row: u8) -> Option<Picked> {
@@ -304,6 +317,10 @@ pub fn pick(cat: &Catalog, npc: &NpcDef, open: &Open, row: u8) -> Option<Picked>
         return (row == 0).then_some(Picked::Close);
     }
     let item = items.get(row as usize)?;
+    // Nhóm cha vừa bị tắt lúc menu con đang mở: nút con cũng tắt theo (menu gửi xuống đã ẩn cả nhóm).
+    if let Some(off) = off_parent(cat, npc, path) {
+        return Some(Picked::Off(plain(&off.label)));
+    }
     if !shown(cat, npc.id, item) {
         return Some(Picked::Off(plain(&item.label)));
     }

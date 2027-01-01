@@ -21,7 +21,9 @@ Server in các mức đang dùng lúc khởi động (`Giới hạn: …`). `Sha
 
 Thùng token mỗi kết nối: thùng đầy `GAME_PACKET_BURST` gói, mỗi gói trừ Move (kể cả Hello, Ping) tốn một, hồi `GAME_PACKETS_PER_SEC` mỗi giây. Client đi bộ gửi Move vài lần mỗi giây và Ping mỗi ~20 giây nên xa mức này. Chỗ nào client tự gửi liên tiếp (Ghép nhiều, Ghép nhanh nhẫn) phải tự nghỉ giữa hai gói, không dựa vào độ trễ mạng.
 
-Move có thùng riêng cùng hai mức đó (`Packets`), vì client gửi Move theo đồng hồ (tối đa 10 gói mỗi giây), không chờ trả lời: mạng đứng vài giây rồi thông thì mọi Move trong lúc đó tới cùng lúc. Move vượt thùng chỉ bị **bỏ qua**, kết nối vẫn giữ và các gói khác không bị tính lây; bỏ quá 1200 gói (`MOVE_BACKLOG`, 120 giây đi bộ, client biết mạng chết sau 90 tới 120 giây; hồi cũng theo `GAME_PACKETS_PER_SEC`) thì mới đóng như gửi phá. Người chơi vừa đứng mạng lâu như vậy thì đằng nào cũng bị đưa về chỗ server giữ ([Tốc độ](movement.md#tốc-độ)).
+Move có thùng riêng cùng hai mức đó (`Packets`), vì client gửi Move theo đồng hồ (tối đa 10 gói mỗi giây), không chờ trả lời: mạng đứng vài giây rồi thông thì mọi Move trong lúc đó tới cùng lúc. Move vượt thùng chỉ bị **bỏ qua**, kết nối vẫn giữ và các gói khác không bị tính lây; bỏ quá 1200 gói (`MOVE_BACKLOG`, 120 giây đi bộ, client biết mạng chết sau 90 tới 120 giây) thì mới đóng như gửi phá. Thùng Move dồn hồi chậm, 1 gói mỗi giây
+(`MOVE_BACKLOG_PER_SEC`): nó chỉ đỡ những lần mạng đứng rồi thông; client gửi thừa Move mãi (quá tốc độ hồi của thùng Move)
+thì cạn dần rồi bị đóng. Người chơi vừa đứng mạng lâu như vậy thì đằng nào cũng bị đưa về chỗ server giữ ([Tốc độ](movement.md#tốc-độ)).
 
 ## Theo IP
 

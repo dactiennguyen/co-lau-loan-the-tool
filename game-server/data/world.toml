@@ -609,7 +609,8 @@ level = [10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95,
 mp = 50
 # Chủ game 30/12/2026: tăng % P.Thủ gốc (5% → 25%, cấp 11 nhảy 2% như bảng gốc) thay vì cộng thẳng 10 → 167 của game gốc,
 # để về cuối game không yếu dần. % tính trên P.Thủ chưa có hiệu ứng nào.
-buff = { stat = "defense", amount = [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25], turns = 6, percent = true }
+# Quái dùng (mob_skill_level) vẫn cộng thẳng như game gốc: mob_amount.
+buff = { stat = "defense", amount = [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25], turns = 6, percent = true, mob_amount = [10, 18, 26, 34, 42, 50, 58, 66, 74, 82, 95, 103, 111, 119, 127, 135, 143, 151, 159, 167] }
 
 [[skill]]
 id = 2002

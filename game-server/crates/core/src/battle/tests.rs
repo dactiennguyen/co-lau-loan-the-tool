@@ -567,6 +567,35 @@ fn a_percent_buff_adds_a_share_of_the_base_stat() {
 }
 
 #[test]
+fn a_mob_casting_kim_cang_adds_the_flat_amount() {
+    let cat = crate::data::Catalog::load(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../data/world.toml"
+    ))
+    .unwrap();
+    let def = cat.skill(2001).unwrap();
+    let player = SkillUse::of(def, 1).buff.unwrap();
+    assert_eq!(
+        (player.amount, player.percent),
+        (5, true),
+        "người chơi: 5% P.Thủ gốc"
+    );
+    let mob = SkillUse::of_mob(def, 1).buff.unwrap();
+    assert_eq!(
+        (mob.amount, mob.percent),
+        (10, false),
+        "quái: +10 như game gốc"
+    );
+    assert_eq!(SkillUse::of_mob(def, 20).buff.unwrap().amount, 167);
+    let plain = cat.skill(2002).unwrap();
+    assert_eq!(
+        SkillUse::of_mob(plain, 1),
+        SkillUse::of(plain, 1),
+        "kỹ năng không có mob_amount không đổi"
+    );
+}
+
+#[test]
 fn a_buff_lasts_its_turns_counting_both_sides() {
     let (cat, mut b) = strong(1);
     let r = BattleRules::default();

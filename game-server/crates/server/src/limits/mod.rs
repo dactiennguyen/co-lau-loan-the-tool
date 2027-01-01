@@ -261,14 +261,14 @@ pub struct Bucket {
 
 impl Bucket {
     pub fn new(l: &Limits, now: Instant) -> Self {
-        Self::holding(l, l.packet_burst, now)
+        Self::holding(l, l.packet_burst, l.packets_per_sec as f64, now)
     }
 
-    /// Như [`Bucket::new`] nhưng thùng chứa `cap` gói.
-    fn holding(l: &Limits, cap: u32, now: Instant) -> Self {
+    /// Thùng chứa `cap` gói, hồi `rate` token mỗi giây; `rate` 0 khi `packets_per_sec` 0 (tắt giới hạn).
+    fn holding(l: &Limits, cap: u32, rate: f64, now: Instant) -> Self {
         let cap = cap.max(1) as f64;
         Self {
-            rate: l.packets_per_sec as f64,
+            rate: if l.packets_per_sec == 0 { 0.0 } else { rate },
             cap,
             tokens: cap,
             at: now,
@@ -293,6 +293,9 @@ impl Bucket {
 /// Số gói Move thừa được bỏ qua trước khi coi là gửi phá: client gửi tối đa 10 Move mỗi giây và chỉ biết mạng chết im sau
 /// 90 tới 120 giây, nên mạng thông lại thì dồn về nhiều nhất chừng này.
 const MOVE_BACKLOG: u32 = 1200;
+/// Thùng Move dồn hồi chậm: chỉ đỡ những lần mạng đứng rồi thông, không cho gửi thừa Move mãi (hồi bằng `moves` thì
+/// một client gửi 60 Move mỗi giây không bao giờ bị đóng, mỗi Move lại gửi cho cả bản đồ).
+const MOVE_BACKLOG_PER_SEC: f64 = 1.0;
 
 /// Làm gì với một gói vừa tới, xét theo tần suất.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -316,7 +319,7 @@ impl Packets {
         Self {
             other: Bucket::new(l, now),
             moves: Bucket::new(l, now),
-            late_moves: Bucket::holding(l, MOVE_BACKLOG, now),
+            late_moves: Bucket::holding(l, MOVE_BACKLOG, MOVE_BACKLOG_PER_SEC, now),
         }
     }
 

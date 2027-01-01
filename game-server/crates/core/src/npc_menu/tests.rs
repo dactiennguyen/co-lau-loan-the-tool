@@ -447,3 +447,23 @@ fn unknown_off_rows_are_accepted_and_blank_ones_are_not() {
     cat.npc_menu.off[0].label = " ".into();
     assert_eq!(cat.problems(), ["npc_menu: off 0: chữ trên nút trống"]);
 }
+
+#[test]
+fn a_child_row_is_off_when_its_group_was_switched_off_while_open() {
+    // Người chơi đang mở nhóm "Chế tạo" (đường [2]) thì admin tắt cả nhóm: bấm nút con cũng báo "chưa mở".
+    let npc = wizard();
+    let cat = with_off(&[(161, "Chế tạo")]);
+    assert_eq!(
+        pick(&cat, &npc, &open(&[2]), 0),
+        Some(Picked::Off("Chế tạo".into()))
+    );
+    assert_eq!(
+        pick(&cat, &npc, &open(&[2, 1]), 0),
+        Some(Picked::Off("Chế tạo".into()))
+    );
+    // Nhóm khác vẫn bấm được.
+    assert_eq!(
+        pick(&cat, &npc, &open(&[0]), 0),
+        Some(Picked::Unavailable("Nâng cấp [Thường]".into()))
+    );
+}

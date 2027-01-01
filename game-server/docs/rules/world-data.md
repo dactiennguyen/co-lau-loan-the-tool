@@ -65,8 +65,12 @@ Bộ hiện có là **thế giới thật của game gốc**:
   ví dụ Hồng Xà 1030, Báo Nâu 1620), chủ game thấy quá trâu nên hạ về mức này. battle_log production 28–31/12 (cấp 100+,
   trước khi đổi): ngoài 4.500–5.300 EXP/phút, Luyện Ngục 5.600–6.200; ý chủ game: Luyện Ngục tốn tiền nên phải nhanh
   hơn, ngoài không cần nhanh. M33, M34: `design/mob-art/wire.py` `stats()` nhân đôi P.Thủ gốc.
-  Production đặt số này qua bản sửa `mobs` trong admin (chưa có quái M33, M34): deploy server có world.toml này thì bấm
-  **Về mặc định** cho mục `mobs`, không thì bản sửa che quái M33, M34 và mọi thay đổi quái sau này.
+  Production đặt số này qua bản sửa `mobs` trong admin (chưa có quái M33, M34). Bản sửa `mobs` chỉ thay các quái có trong
+  nó, quái khác lấy số của world.toml (`Patch::Mobs`), nên quái M33, M34 vẫn ra đủ; nhưng quái có trong bản sửa thì không
+  theo các thay đổi world.toml sau này. Bản sửa production (v73) còn Chính xác +250, Né −250 của quái 331–336 mà world.toml
+  không có: bấm **Về mặc định** thì mất hai số này. Khác với `mobs`, bản sửa `map_bosses`, `spawns`, `npcs`, `portals`,
+  `quests` thay cả mục: production có bản sửa `map_bosses` (máu boss đi rong 622–627 đã hạ) nên thiếu boss 820 (M33),
+  840 (M34) tới khi thêm hai boss này vào bản sửa.
 
 Phần thế giới sinh bằng `python3 tools/world-from-data.py` từ `data/maps.json`, `data/quests.json`, `data/items.json` ở
 gốc repo, ghi vào vùng có dòng đánh dấu cuối `world.toml`; phần trên (luật, kỹ năng, vật phẩm bình máu) vẫn sửa tay.

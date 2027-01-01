@@ -325,6 +325,19 @@ pub struct SkillUse {
 }
 
 impl SkillUse {
+    /// Kỹ năng quái dùng: như [`SkillUse::of`], riêng tăng chỉ số có `mob_amount` thì cộng thẳng số đó.
+    pub fn of_mob(k: &SkillDef, level: u8) -> SkillUse {
+        let mut u = Self::of(k, level);
+        if let (Some(c), Some(m)) = (
+            u.buff.as_mut(),
+            k.buff.as_ref().and_then(|b| b.mob_amount.as_ref()),
+        ) {
+            c.amount = m.at(level);
+            c.percent = false;
+        }
+        u
+    }
+
     pub fn of(k: &SkillDef, level: u8) -> SkillUse {
         let board = if let Some(a) = &k.areas {
             let (min, max) = a.range(level);
@@ -423,7 +436,7 @@ pub fn mob_skills(cat: &Catalog, m: &MobDef) -> Vec<SkillUse> {
     cat.mob_skills(m)
         .into_iter()
         .filter(|k| k.usable())
-        .map(|k| SkillUse::of(k, cat.battle.mob_skill_level))
+        .map(|k| SkillUse::of_mob(k, cat.battle.mob_skill_level))
         .collect()
 }
 

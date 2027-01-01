@@ -103,6 +103,10 @@ pub struct Buff {
     /// Tấn công, P.Thủ (chủ game 30/12: Kim Cang Hộ Thể tăng % P.Thủ để không yếu dần về cuối game).
     #[serde(default)]
     pub percent: bool,
+    /// Quái dùng kỹ năng này thì cộng thẳng số này (theo `[battle] mob_skill_level`) thay cho `amount`. Kim Cang Hộ Thể tính
+    /// % P.Thủ chỉ cho người chơi; quái giữ số cộng của game gốc (10 ở cấp 1) để độ trâu quái không đổi theo.
+    #[serde(default)]
+    pub mob_amount: Option<PerLevel<u32>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -320,7 +324,12 @@ fn skill_problems(out: &mut Vec<String>, at: &str, k: &SkillDef, max_level: u16)
         }
     }
     if let Some(b) = &k.buff {
-        lens.push(("buff", b.amount.len_ok(n) && b.turns.len_ok(n)));
+        lens.push((
+            "buff",
+            b.amount.len_ok(n)
+                && b.turns.len_ok(n)
+                && b.mob_amount.as_ref().is_none_or(|m| m.len_ok(n)),
+        ));
         if b.percent && b.stat == BuffStat::Evasion {
             out.push(format!("{at}: buff.percent chỉ dùng cho attack, defense"));
         }

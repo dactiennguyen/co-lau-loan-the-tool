@@ -156,3 +156,22 @@ fn late_moves_are_skipped_without_spending_the_other_packets() {
     let mut free = Packets::new(&Limits::none(), t);
     assert!((0..5000).all(|_| free.check(c2s::MOVE, t) == Gate::Take));
 }
+
+#[test]
+fn sending_too_many_moves_for_long_is_closed() {
+    // Client gửi 20 Move mỗi giây (gấp đôi client thật, thùng `moves` chỉ hồi 10): thùng Move dồn hồi 1 mỗi giây nên
+    // cạn sau chừng 1200 / 9 giây, kết nối bị đóng thay vì nhận mãi.
+    let t = Instant::now();
+    let mut p = Packets::new(
+        &Limits {
+            packets_per_sec: 10,
+            packet_burst: 3,
+            ..Limits::none()
+        },
+        t,
+    );
+    let step = Duration::from_millis(50);
+    let closed = (0..20 * 300u32).position(|i| p.check(c2s::MOVE, t + step * i) == Gate::Close);
+    let at = closed.expect("gửi thừa mãi phải bị đóng") as u32;
+    assert!((20 * 120..20 * 150).contains(&at), "đóng ở gói {at}");
+}
